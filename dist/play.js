@@ -1,0 +1,986 @@
+(() => {
+  'use strict';
+  const H=Harbour, $=id=>document.getElementById(id), cash=n=>(n<0?'−':'')+'HK$'+Math.abs(n);
+  const saveKey='harbour.dispatch.network.v1';
+  const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
+  let book={mode:H.progression[0],story:H.progression[0],challenge:null,actions:{},best:{},camera:'follow'};
+  try{
+    const old=JSON.parse(localStorage.getItem(saveKey));
+    if(old && Object.hasOwn(H.levels,old.mode)){
+      const seed=old.challenge?.seed;
+      const challenge=Number.isInteger(seed)&&seed>=1&&seed<=0xffffff?{seed,best:Number.isFinite(old.challenge.best)?old.challenge.best:null}:null;
+      const story=H.progression.includes(old.mode)?old.mode:H.progression.includes(old.story)?old.story:'practice';
+      book={mode:old.mode==='challenge'&&!challenge?story:old.mode,story,challenge,actions:{...old.actions},best:{...old.best},camera:old.camera==='wide'?'wide':'follow'};
+      if(!challenge)delete book.actions.challenge;
+    }
+  }catch{}
+  let mode=book.mode, state, actions, animation=0, flying=false, activeFlight=null, lastMessage='';
+  let ground=null;
+  let targetSeed,profitTarget;
+  const map={zoom:FlightView.overviewZoom,angle:0,tilt:80,x:50,y:50,onboard:null};
+  const gimbal={yaw:0,pitch:4,zoom:1};
+  const scene=$('scene'),world=$('flight-world');
+  const railView=createRailView($('rail-traffic'),$('rail-status'));
+  const scenery=HarbourTraffic.attach(scene,$('road-traffic'),$('scenery-motion'),reducedMotion,railView);
+  const campuses=createCampusGuide(scene);
+  HarbourOutdoors.init($('outdoor-map'),$('place-select'));
+  const places={
+    ...HarbourOutdoors.places,
+    ...HarbourCampuses.places,
+    summit:{x:-44.564,y:97.874,zoom:2,name:'Tai Mo Shan',detail:'The summit marks the high ground at the western edge of the chart.'},
+    village:{x:85.607,y:-24.311,zoom:2.5,name:'Tai Mei Tuk',detail:'Find the village on the northeastern shore, beside Plover Cove Reservoir.'},
+    highway:{x:42.95,y:47.69,zoom:4,name:'Tolo Highway',detail:'Follow the red and blue cars around the bend. The two carriageways carry traffic in opposite directions. Look for the longer gold buses.'},
+    egg:{x:57.97,y:66.59,name:'Golden Egg',detail:'The gold-coloured Charles K. Kao Auditorium marks the Science Park campus beside your home pad.'},
+    lookout:{x:21.01,y:21.36,name:'Spiral Lookout',detail:'The 32.4-metre lookout stands in Tai Po Waterfront Park near the picnic handoff.'},
+    island:{x:19.65,y:29.59,name:'Island House',detail:'This former district officer’s residence stood on the islet of Yuen Chau Tsai. Today it houses WWF’s conservation studies centre.'},
+    park:{x:80.89,y:65.84,name:'Ma On Shan Park',detail:'Find the park on the eastern waterfront, north of the promenade delivery stop.'},
+    university:HarbourRail.place('east','University','Watch East Rail trains pull into the curve beside the university. Follow the blue tracks north along the harbour.'),
+    market:HarbourRail.place('east','Tai Po Market','Watch the nine-car East Rail trains brake for Tai Po Market.'),
+    mos:HarbourRail.place('tuen','Ma On Shan','Follow the viaduct along the eastern shore to watch trains approach Ma On Shan.'),
+    wks:HarbourRail.place('tuen','Wu Kai Sha','This is the end of the Tuen Ma Line. Watch a train stop, change ends and head back towards Tai Wai.'),
+    heng:HarbourRail.place('tuen','Heng On','Watch eight-car Tuen Ma trains stop at Heng On. Follow the tracks northeast towards Ma On Shan and Wu Kai Sha.')
+  };
+  let selectedPlace=null;
+  let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
+  let mapAspect=1.5,frameView;
+  let in3D=false,orbit=null,requestId=0,pendingTerrain=null;
+  let dragTool='pan',terrainHeading=0;
+  const stage=$('map-stage'),cameraDialog=$('camera-dialog');
+  const mapKeys=$('map-keys').textContent;
+  const preferenceKey='harbour.map.display';
+  function describeMap(){
+    const stops=H.levels[mode].routes.map(key=>H.routes[key].place).join(' and ');
+    const viewName=map.onboard?'First-person drone camera':in3D?'3D terrain':'North-up 2D map';
+    scene.setAttribute('aria-label',viewName+' from Hong Kong Science Park to '+stops);
+  }
+  function display3D(on,note,first=false){
+    if(in3D&&!on)terrainHeading=map.angle;
+    if(!in3D&&on)map.angle=terrainHeading;
+    in3D=on;scene.dataset.orbit=String(on);
+    map.onboard=first&&on?gimbal:null;
+    scene.dataset.onboard=String(!!map.onboard);
+    if(!on){
+      map.zoom=Math.min(map.zoom,FlightView.maxChartZoom);map.angle=0;
+      if(cameraDialog.open)cameraDialog.close();
+    }
+    $('view-3d').setAttribute('aria-pressed',String(on&&!first));$('view-2d').setAttribute('aria-pressed',String(!on));
+    $('view-first').setAttribute('aria-pressed',String(!!map.onboard));
+    for(const id of ['map-north','drag-tools','orbit-tools'])$(id).hidden=!on||first;
+    $('map-expand').hidden=!on;$('pilot-bearing').hidden=!map.onboard;
+    $('map-reset').textContent=first?'Look ahead':'Reset view';
+    $('map-reset').title=first?'Centre the lens on the flight direction':'Show the full harbour in its original orientation';
+    $('map-keys').textContent=first?'Use the arrow keys or drag to look around from the drone. Press plus or minus to zoom the lens, or Home to look ahead. Select 3D terrain to return to the external camera.':mapKeys;
+    scenery.setOrbit(on);showCameraChoice();
+    showDragTool();
+    $('map-left').disabled=$('map-right').disabled=!on;
+    $('map-view-note').textContent=note||(first?'Onboard camera':on?'Orbit the harbour':'North-up · low graphics');
+    if(on)world.style.transform='none';
+    else if(orbit)for(const pin of world.querySelectorAll('.pin, .pad-queue')){
+      for(const key of ['left','top','visibility'])pin.style.removeProperty(key);
+    }
+    if(selectedPlace&&!on)positionPlace();
+    describeMap();updateMap();orbit?.activate(on);
+  }
+  function lostContext(){
+    requestId++;display3D(false,'2D map · 3D graphics unavailable');
+    $('view-3d').disabled=$('view-first').disabled=true;
+  }
+  async function chooseDisplay(value,remember=true,automatic=false){
+    const id=++requestId;
+    if(remember)try{localStorage.setItem(preferenceKey,value)}catch{}
+    if(value==='2d'){display3D(false);return}
+    if(orbit){display3D(true,null,value==='first');return}
+    try{
+      const canvas=$('harbour-orbit');
+      const gl=canvas.getContext?.('webgl',{alpha:true,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:automatic});
+      if(!gl){
+        if(remember)lostContext();
+        else display3D(false,'North-up · low graphics');
+        return;
+      }
+      $('map-view-note').textContent='Loading terrain…';
+      if(!pendingTerrain){
+        const embedded=$('offline-terrain').textContent.trim();
+        pendingTerrain=embedded?Promise.resolve(JSON.parse(embedded)):fetch('terrain-data.json').then(response=>{
+          if(!response.ok)throw Error('Terrain unavailable');
+          return response.json();
+        });
+      }
+      const data=await pendingTerrain;
+      if(id!==requestId)return;
+      async function imageFrom(src){
+        const image=new Image();image.src=src;await image.decode();return image;
+      }
+      const [surface,streetInk,photos,canopy,shade,sky]=await Promise.all([
+        imageFrom(data.surface),imageFrom(data.roads.ink),
+        data.campusPhotos&&imageFrom(data.campusPhotos.image).catch(()=>null),
+        data.woodlandTile&&imageFrom(data.woodlandTile).catch(()=>null),
+        data.cityShade&&imageFrom(data.cityShade.image).catch(()=>null),
+        imageFrom('harbour-sky.webp').catch(()=>null)
+      ]);
+      if(id!==requestId)return;
+      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky},lostContext,scenery,campuses);
+      display3D(true,null,value==='first');
+    }catch{
+      if(id!==requestId)return;
+      pendingTerrain=null;display3D(false,'2D map · terrain could not load');
+    }
+  }
+  $('view-2d').onclick=()=>chooseDisplay('2d');
+  $('view-3d').onclick=()=>chooseDisplay('3d');
+  $('view-first').onclick=()=>chooseDisplay('first');
+  function dealBook(){
+    let seed;
+    do {seed=1+Math.floor(Math.random()*0xffffff)} while(seed===book.challenge?.seed);
+    book.challenge={seed,best:null};
+    book.actions.challenge=[];
+  }
+  function save(){try{localStorage.setItem(saveKey,JSON.stringify(book))}catch{}}
+  function showCameraChoice(){
+    $('camera-follow').setAttribute('aria-pressed',String(!map.onboard&&book.camera==='follow'));
+    $('camera-wide').setAttribute('aria-pressed',String(!map.onboard&&book.camera==='wide'));
+  }
+  function setCamera(choice){
+    if(map.onboard)chooseDisplay('3d');
+    if(choice==='follow'&&selectedPlace)clearPlace();
+    book.camera=choice;showCameraChoice();save();
+    if(!flying)mapFollow=Number(choice==='follow');
+    paintMap();
+  }
+  function paintMap(){
+    if(in3D){
+      orbit.set(map,mapPose,mapFollow,H.levels[mode].routes,selectedPlace);
+      return;
+    }
+    frameView=FlightView.mapCamera(mapPose,mapFollow,map,mapAspect);
+    world.style.transform='translate(50%, 50%) rotate('+map.angle+'deg) scale('+frameView.scale+') translate('+(-frameView.x)+'%, '+(-frameView.y)+'%)';
+    scenery.setChartZoom(frameView.scale);
+    const metresPerPixel=8700/(Math.max(1,scene.clientWidth)*frameView.scale);
+    scene.style.setProperty('--outdoor-unit',String(metresPerPixel));
+    scene.dataset.peakLabels=String(metresPerPixel<13);
+    scene.dataset.buildings=String(metresPerPixel<7);
+    if(metresPerPixel<7)HarbourOutdoors.drawBuildings($('building-map'));
+    const rulerMetres=metresPerPixel<2.8?200:metresPerPixel<6?500:1000;
+    scene.style.setProperty('--ruler-metres',String(rulerMetres));
+    $('ruler-label').textContent=rulerMetres===1000?'1 km':rulerMetres+' m';
+    campuses.layout((x,y)=>[50+(x-frameView.x)*frameView.scale,50+(y-frameView.y)*frameView.scale],H.levels[mode].routes);
+    scene.style.setProperty?.('--chart-zoom',String(frameView.scale));
+    world.style.setProperty?.('--pin-turn',(-map.angle)+'deg');
+    world.style.setProperty?.('--pin-scale',String(1/frameView.baseScale));
+  }
+  function updateMap(){
+    paintMap();
+    const heading=(Math.round(map.angle)%360+360)%360,tilt=Math.round(map.tilt);
+    $('map-horizon').setAttribute('aria-pressed',String(map.tilt===80));
+    $('map-overhead').setAttribute('aria-pressed',String(map.tilt===0));
+    $('map-tilt').value=tilt;
+    $('map-tilt').setAttribute('aria-valuetext',tilt+' degrees from top-down');
+    $('tilt-angle').textContent=tilt+'°';
+    if(!in3D&&book.camera==='wide'){map.x=frameView.x;map.y=frameView.y}
+    const zoom=map.onboard?gimbal.zoom:map.zoom;
+    $('map-zoom').textContent=Math.round(zoom*100)+'%';
+    $('map-angle').textContent=heading+'°';
+    $('map-out').disabled=map.onboard?zoom<=1:zoom<=FlightView.overviewZoom;
+    $('map-in').disabled=map.onboard?zoom>=3:zoom===FlightView.nextZoom(zoom,1,in3D);
+    $('map-feedback').textContent='Zoom '+Math.round(zoom*100)+' percent.'+(map.onboard?' First person.':in3D?' Heading '+heading+' degrees. Tilt '+tilt+' degrees.':'');
+  }
+  function adjustMap(zoomStep){
+    if(map.onboard){zoomLens(gimbal.zoom+.25*zoomStep);return}
+    map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D);
+    updateMap();
+  }
+  function limitZoom(value){
+    return Math.max(FlightView.overviewZoom,Math.min(in3D?FlightView.maxTerrainZoom:FlightView.maxChartZoom,value));
+  }
+  function exploreHere(){
+    if(map.onboard)chooseDisplay('3d');
+    if(book.camera==='wide'&&!mapFollow)return;
+    const centre=in3D?orbit.focus():{x:frameView.x,y:frameView.y,zoom:map.zoom+frameView.scale-frameView.baseScale};
+    Object.assign(map,centre,{zoom:limitZoom(centre.zoom)});
+    mapFollow=0;setCamera('wide');
+  }
+  function zoomBy(ratio,point){
+    if(map.onboard){zoomLens(gimbal.zoom*ratio);return}
+    exploreHere();
+    const zoom=limitZoom(map.zoom*ratio);
+    if(zoom===map.zoom)return;
+    if(!in3D){
+      // Keep the ground beneath the cursor or the pinch centre stationary.
+      const rect=scene.getBoundingClientRect();
+      const x=100*((point.x-rect.left)/rect.width-.5),y=100*((point.y-rect.top)/rect.height-.5);
+      const anchor=FlightView.panBy(frameView,-x,-y,mapAspect);
+      const next=FlightView.mapCamera(mapPose,0,{...map,zoom},mapAspect);
+      const offset=FlightView.panBy(next,x,y,mapAspect);
+      map.x=anchor.x+offset.x-next.x;map.y=anchor.y+offset.y-next.y;
+    }
+    map.zoom=zoom;updateMap();
+  }
+  function resetMap(){
+    if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:4,zoom:1});updateMap();return}
+    clearPlace();
+    terrainHeading=0;
+    Object.assign(map,{zoom:FlightView.overviewZoom,angle:0,x:50,y:50,tilt:0});
+    mapFollow=0;setCamera('wide');updateMap();
+  }
+  function clearPlace(){
+    selectedPlace=null;$('place-select').value='';campuses.select(null);scenery.selectStation(null);scene.dataset.station='false';scene.dataset.stationEdge='false';
+    $('place-marker').hidden=true;$('place-note').hidden=true;
+  }
+  function positionPlace(){
+    const marker=$('place-marker');
+    marker.style.left=selectedPlace.x+'%';marker.style.top=selectedPlace.y+'%';
+    marker.style.visibility='';
+  }
+  function focusPlace(key){
+    if(map.onboard)chooseDisplay('3d');
+    $('place-select').value=key;selectedPlace=places[key]||null;
+    if(!selectedPlace){resetMap();return}
+    campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null);
+    scene.dataset.station=String(!!selectedPlace.station);scene.dataset.stationEdge=String(!!selectedPlace.station&&selectedPlace.x>86);
+    const marker=$('place-marker');
+    marker.querySelector('span').textContent=selectedPlace.name;marker.hidden=!!selectedPlace.campus;
+    $('place-note').textContent=selectedPlace.detail;$('place-note').hidden=!!selectedPlace.campus;
+    const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);
+    Object.assign(map,{x:selectedPlace.x,y:selectedPlace.y,zoom});
+    mapFollow=0;positionPlace();setCamera('wide');updateMap();
+  }
+  $('place-select').onchange=()=>focusPlace($('place-select').value);
+  for(const key of Object.keys(HarbourCampuses.places))$('label-'+key).onclick=()=>focusPlace(key);
+  function panMap(dx,dy,reveal=true){
+    if(!dx&&!dy)return;
+    exploreHere();
+    if(in3D){Object.assign(map,orbit.pan(dx,dy));paintMap();return}
+    // A fitted chart has no pan range. Give the first drag room to move.
+    if(reveal&&map.zoom===FlightView.overviewZoom)adjustMap(1);
+    Object.assign(map,FlightView.panBy(frameView,dx,dy,mapAspect));
+    paintMap();map.x=frameView.x;map.y=frameView.y;
+  }
+  $('map-in').onclick=()=>adjustMap(1);
+  $('map-out').onclick=()=>adjustMap(-1);
+  function orient(heading,tilt){
+    if(!in3D)return;
+    map.angle=((heading+180)%360+360)%360-180;
+    map.tilt=Math.max(0,Math.min(80,tilt));
+    updateMap();
+  }
+  function showDragTool(){
+    $('drag-pan').setAttribute('aria-pressed',String(dragTool==='pan'));
+    $('drag-orbit').setAttribute('aria-pressed',String(dragTool==='orbit'));
+    let hint='Drag to explore. Scroll or pinch to zoom.';
+    if(map.onboard)hint='Drag or use the arrow keys to look around. Scroll or pinch to zoom the lens.';
+    else if(in3D){
+      if(dragTool==='orbit')hint='Drag sideways to rotate and up or down to tilt. Scroll or pinch to zoom.';
+      else if(matchMedia('(pointer: coarse)').matches)hint='Drag to pan. Pinch to zoom or twist two fingers to rotate.';
+      else hint='Drag to pan. Right-drag or Shift-drag to orbit. Scroll to zoom.';
+    }
+    $('map-pan-hint').textContent=hint;
+  }
+  $('drag-pan').onclick=()=>{dragTool='pan';showDragTool()};
+  function zoomLens(value){
+    gimbal.zoom=Math.max(1,Math.min(3,value));updateMap();
+  }
+  function lookAround(turn,pitch){
+    gimbal.yaw=((gimbal.yaw+turn+180)%360+360)%360-180;
+    gimbal.pitch=Math.max(-65,Math.min(80,gimbal.pitch+pitch));paintMap();
+  }
+  $('drag-orbit').onclick=()=>{dragTool='orbit';showDragTool()};
+  $('map-left').onclick=()=>orient(map.angle-15,map.tilt);
+  $('map-right').onclick=()=>orient(map.angle+15,map.tilt);
+  $('map-north').onclick=()=>orient(0,map.tilt);
+  $('map-tilt').oninput=e=>orient(map.angle,Number(e.target.value));
+  $('map-overhead').onclick=()=>orient(map.angle,0);
+  $('map-horizon').onclick=()=>orient(map.angle,map.tilt===80?0:80);
+  $('map-expand').onclick=()=>{
+    if(cameraDialog.open){cameraDialog.close();return}
+    cameraDialog.appendChild(stage);cameraDialog.showModal();
+    $('map-expand').textContent='Collapse';$('map-expand').setAttribute('aria-label','Exit expanded map');
+    scene.focus({preventScroll:true});
+  };
+  cameraDialog.addEventListener('close',()=>{
+    cameraDialog.before(stage);$('map-expand').textContent='Expand';$('map-expand').setAttribute('aria-label','Expand map');
+    (in3D?$('map-expand'):$('view-2d')).focus({preventScroll:true});
+  });
+  $('map-left').disabled=$('map-right').disabled=!in3D;
+  $('map-reset').onclick=resetMap;
+  const pointers=new Map();
+  let suppressClick=false,orbitDrag=false;
+  function gesture(){
+    const [a,b]=pointers.values();
+    if(!b)return a;
+    return {x:(a.x+b.x)/2,y:(a.y+b.y)/2,span:Math.hypot(b.x-a.x,b.y-a.y),angle:Math.atan2(b.y-a.y,b.x-a.x)};
+  }
+  scene.addEventListener('pointerdown',e=>{
+    if(e.target.closest('#map-north')){suppressClick=false;return}
+    if(pointers.size>=2)return;
+    if(e.button!==0&&!(in3D&&e.button===2))return;
+    if(!pointers.size){
+      suppressClick=false;
+      orbitDrag=in3D&&(dragTool==='orbit'||e.button===2||e.shiftKey);
+    }
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const target=e.target.closest('button')||scene;
+    target.setPointerCapture(e.pointerId);
+    if(target===scene)scene.focus({preventScroll:true});
+  });
+  scene.addEventListener('pointermove',e=>{
+    const prior=pointers.get(e.pointerId);
+    if(!prior)return;
+    if(pointers.size===1&&!suppressClick&&Math.hypot(e.clientX-prior.x,e.clientY-prior.y)<3)return;
+    const before=gesture();
+    pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
+    const after=gesture();
+    suppressClick=true;scene.dataset.dragging='true';
+    const dx=(after.x-before.x)/scene.clientWidth,dy=(after.y-before.y)/scene.clientHeight;
+    if(map.onboard){
+      if(before.span>2&&after.span>2)zoomLens(gimbal.zoom*after.span/before.span);
+      lookAround(-dx*140/gimbal.zoom,-dy*95/gimbal.zoom);return;
+    }
+    if(pointers.size===1&&orbitDrag&&in3D){
+      orient(map.angle-dx*200,map.tilt-dy*100);
+      return;
+    }
+    if(before.span>2&&after.span>2){
+      zoomBy(after.span/before.span,before);
+      if(in3D)orient(map.angle-(after.angle-before.angle)*180/Math.PI,map.tilt);
+    }
+    panMap(100*dx,100*dy,pointers.size===1);
+  });
+  function endPointer(e){
+    pointers.delete(e.pointerId);
+    if(!pointers.size)scene.dataset.dragging='false';
+  }
+  for(const event of ['pointerup','pointercancel','lostpointercapture'])scene.addEventListener(event,endPointer);
+  scene.addEventListener('click',e=>{
+    if(suppressClick&&e.detail){e.preventDefault();e.stopPropagation()}
+  },true);
+  scene.addEventListener('dragstart',e=>e.preventDefault());
+  scene.addEventListener('contextmenu',e=>{if(in3D)e.preventDefault()});
+  scene.addEventListener('wheel',e=>{
+    if(!e.deltaY)return;
+    e.preventDefault();
+    const unit=e.deltaMode===1?16:e.deltaMode===2?scene.clientHeight:1;
+    const delta=Math.max(-240,Math.min(240,e.deltaY*unit));
+    const sensitivity=e.ctrlKey ? .012 : .0025;
+    zoomBy(Math.exp(-delta*sensitivity),{x:e.clientX,y:e.clientY});
+  },{passive:false});
+  function mapKey(e){
+    if(e.ctrlKey||e.metaKey||e.altKey||e.target.matches('input,select'))return;
+    if(map.onboard){
+      const turns={ArrowLeft:[-10,0],ArrowRight:[10,0],ArrowUp:[0,-5],ArrowDown:[0,5]};
+      if(Object.hasOwn(turns,e.key))lookAround(...turns[e.key]);
+      else if(e.key==='Home')resetMap();
+      else if(e.key==='+'||e.key==='=')adjustMap(1);
+      else if(e.key==='-')adjustMap(-1);
+      else return;
+      e.preventDefault();return;
+    }
+    if(in3D&&e.shiftKey&&e.key.startsWith('Arrow')){
+      const turn=e.key==='ArrowLeft'?-15:e.key==='ArrowRight'?15:0;
+      const tilt=e.key==='ArrowUp'?5:e.key==='ArrowDown'?-5:0;
+      orient(map.angle+turn,map.tilt+tilt);
+      e.preventDefault();return;
+    }
+    switch(e.key){
+      case '+': case '=': adjustMap(1);break;
+      case '-': adjustMap(-1);break;
+      case '[': orient(map.angle-15,map.tilt);break;
+      case ']': orient(map.angle+15,map.tilt);break;
+      case 'n': case 'N': if(!in3D)return;orient(0,map.tilt);break;
+      case 't': case 'T': if(!in3D)return;orient(map.angle,0);break;
+      case 'Home': resetMap();break;
+      default:{
+        const directions={ArrowLeft:[8,0],ArrowRight:[-8,0],ArrowUp:[0,8],ArrowDown:[0,-8]};
+        if(!Object.hasOwn(directions,e.key))return;
+        panMap(...directions[e.key]);
+      }
+    }
+    e.preventDefault();
+  }
+  scene.addEventListener('keydown',mapKey);
+  document.querySelector('.map-controls').addEventListener('keydown',mapKey);
+  function sizeMap(){
+    if(scene.clientHeight)mapAspect=scene.clientWidth/scene.clientHeight;
+    paintMap();
+  }
+  if('ResizeObserver' in window)new ResizeObserver(sizeMap).observe(scene);
+  function load(){
+    if(mode==='challenge'&&!book.challenge)dealBook();
+    const seed=book.challenge?.seed;
+    ({state,actions}=H.restore(mode,book.actions[mode],seed));book.mode=mode;
+    if(mode==='challenge'&&targetSeed!==seed){
+      profitTarget=H.maximumProfit(H.fresh(mode,seed));targetSeed=seed;
+    }
+    if(mode!=='challenge')book.story=mode;
+    if(state.finished)record();
+  }
+  function selectLevel(key,focusTitle=false){
+    if(flying||!Object.hasOwn(H.levels,key))return;
+    clearGround();
+    if(key!==mode){$('walkthrough').open=false;$('solution').open=false}
+    mode=key;lastMessage='';load();save();render();
+    if(focusTitle)$('mission').focus();
+    announce(key==='challenge'?'Profit challenge. Target '+cash(profitTarget)+'.':H.levels[key].difficulty+' · '+H.levels[key].name);
+  }
+  function record(updateBest=true){
+    book.actions[mode]=actions;
+    if(state.finished && updateBest){
+      const a=H.totals(state), best=book.best[mode];
+      if(mode==='challenge'){
+        if(book.challenge.best==null||a.profit>book.challenge.best)book.challenge.best=a.profit;
+      }else if(!best || a.stars>best.stars || a.stars===best.stars && a.profit>best.profit) book.best[mode]={stars:a.stars,profit:a.profit};
+    }
+    save();
+  }
+  function radio(s){
+    $('radio').textContent=s;
+    if(flying)$('flight-phase').textContent=s;
+  }
+  function announce(s){$('announce').textContent=s}
+  function showDeliverySlip(){
+    const f=state.flights.at(-1);
+    const visible=!flying&&!state.finished&&f&&actions.at(-1)===f.key;
+    $('delivery-slip').hidden=!visible;
+    if(!visible)return;
+    const onTime=f.receipts.filter(o=>!o.late).length;
+    const credits=f.receipts.reduce((sum,o)=>sum+o.credit,0);
+    const title=onTime===f.receipts.length?'Delivered on time':'Delivery with late credit';
+    $('delivery-slip').innerHTML='<div><strong>'+title+'</strong><b>'+cash(f.net)+' flight profit</b></div>'+
+      '<p>'+f.receipts.map(o=>o.name).join(' + ')+' · '+H.routes[f.key].name+' at '+H.time(f.handoff)+'.</p>'+
+      '<p>'+cash(f.earned+credits)+' in fares − '+cash(f.cost)+' trip cost'+(credits?' − '+cash(credits)+' in credits':'')+'.</p>';
+  }
+  function showWalkthrough(){
+    if(mode==='challenge')return;
+    const level=H.levels[mode],moves=level.winningMoves;
+    $('walkthrough-title').textContent=level.difficulty+' hint & walkthrough (spoilers)';
+    $('walk-hint').textContent=level.hint;
+    if(!$('solution').open)return;
+    $('walk-why').textContent=level.explanation;
+    // Replay the example on its own state so every time and fare comes from the game.
+    let example=H.fresh(mode);
+    const played=flying?actions.slice(0,-1):actions;
+    const missed=played.findIndex((action,i)=>action!==moves[i]);
+    const rows=moves.map((action,i)=>{
+      const start=H.time(example.now);
+      const wait=action==='wait'?kitchenWait(example):null;
+      example=H.step(example,action);
+      let label,detail;
+      if(action==='wait'){
+        label=wait.label;
+        detail='At '+H.time(example.now)+' the order is ready. The drone is still at Science Park.';
+      }else{
+        const f=example.flights[example.flights.length-1];
+        label=mode==='split'?'Dispatch to '+H.routes[action].name:'Send now';
+        detail=f.receipts.map(o=>o.name).join(' + ')+' · Handoff '+H.time(f.handoff)+' · Back '+H.time(f.back)+' · '+cash(f.net)+' net.';
+      }
+      const current=missed<0 && i===played.length;
+      return '<li'+(current?' aria-current="step"':'')+'><time>'+start+'</time> <strong>'+label+'</strong><span>'+detail+'</span></li>';
+    });
+    const score=H.totals(example);
+    $('walk-steps').innerHTML=rows.join('');
+    let position='Your next move is step '+(played.length+1)+'.';
+    if(missed>=0)position=state.finished && H.totals(state).stars===3?'Your own plan also earned three stars.':'Your shift took a different path at step '+(missed+1)+'. You can keep playing your plan.';
+    else if(played.length===moves.length)position='You completed every step in this walkthrough.';
+    $('walk-position').textContent=position;
+    $('walk-result').textContent='Walkthrough result · '+score.stars+' stars · '+score.onTime+' of '+score.wanted+' on time · '+cash(score.profit)+' operating profit.';
+  }
+  function parcelCount(n){
+    return n+' '+(n===1?'parcel':'parcels');
+  }
+  function forecast(f){
+    if(f.blocked)return '<span class="move-note">'+f.blocked+'</span>';
+    const onTime=f.receipts.filter(o=>!o.late).length;
+    return '<span class="move-facts"><span>'+(f.key==='tai'?'Host collects ':'Deliver at ')+'<b>'+H.time(f.handoff)+'</b></span>'+
+      '<span class="'+(onTime===f.receipts.length?'on-time':'at-risk')+'">'+onTime+'/'+f.receipts.length+' on time</span>'+
+      '<span><b>'+cash(f.net)+'</b> flight profit</span></span>';
+  }
+  function routeCard(key){
+    const f=H.project(state,key), r=H.routes[key], count=f.receipts.length;
+    if(f.blocked)return '<div class="unavailable"><b>'+r.name+'</b> · '+f.blocked+'</div>';
+    const title=H.levels[mode].routes.length>1?'Send to '+r.name:'Send '+parcelCount(count)+' now';
+    const orders=f.receipts.map(o=>o.name+' (due '+H.time(o.due)+')').join(' + ');
+    let detail=key==='tai'?'Land '+H.time(f.arrival)+' · Ready at base '+H.time(f.back):'Ready at base '+H.time(f.back);
+    const other=H.otherShore(state,f);
+    if(other && (other.handoff==null || other.handoff>other.first.due)){
+      detail+=' · '+other.first.name+(other.handoff==null?' would miss the shift.':' would be late on the other shore.');
+    }
+    return '<button type="button" data-route="'+key+'" class="move flight-move '+key+'"><span class="move-head"><strong>'+title+'</strong><span class="move-tag">'+count+'/2 aboard</span></span>'+
+      '<span class="move-orders">'+orders+'</span>'+forecast(f)+'<span class="move-note">'+detail+'</span></button>';
+  }
+  function kitchenWait(s){
+    const next=H.nextPack(s);
+    if(!Number.isFinite(next))return null;
+    const items=H.remaining(s).filter(o=>o.packed===next);
+    const names=items.map(o=>o.name.toLowerCase()).join(' and ');
+    const label='Wait '+(next-s.now)+' min for the '+names;
+    return {next,label};
+  }
+  function waitCard(wait){
+    if(!wait)return '';
+    const after=H.step(state,'wait');
+    let consequence='';
+    if(after.finished)consequence='<span class="move-note at-risk">Waiting this long ends the shift.</span>';
+    else if(H.levels[mode].routes.length===1){
+      const key=H.levels[mode].routes[0],later=H.project(after,key);
+      const full=H.project(state,key).receipts.length===2;
+      const late=later.receipts.filter(o=>o.late).map(o=>o.name);
+      const note=(full?'Both spaces are full. The new order stays in the queue. ':'')+(late.length?late.join(' and ')+' would arrive late. ':'');
+      consequence='<span class="move-note">'+note+'If you send '+parcelCount(later.receipts.length)+' then</span>'+forecast(later);
+    }else{
+      const options=H.levels[mode].routes.map(key=>{
+        const f=H.project(after,key);
+        return H.routes[key].name+' · '+(f.blocked?f.blocked.toLowerCase():(key==='tai'?'pickup ':'delivery ')+H.time(f.handoff));
+      });
+      consequence='<span class="move-note">If you fly then</span><span class="move-facts">'+options.map(option=>'<span>'+option+'</span>').join('')+'</span>';
+    }
+    return '<button type="button" data-route="wait" class="move wait-move"><span class="move-head"><strong>'+wait.label+'</strong></span>'+
+      '<span class="move-orders">Stay at Science Park until <b>'+H.time(wait.next)+'</b>, then choose again.</span>'+consequence+'</button>';
+  }
+  function moveBoard(wait){
+    if(flying||state.finished)return '';
+    return H.levels[mode].routes.map(routeCard).join('')+waitCard(wait);
+  }
+  function showParkForecast(wait){
+    if(mode!=='park'||state.finished||flying)return;
+    const choices=[{title:'Send now',flight:H.project(state,'tai')}];
+    if(wait)choices.push({title:'Fly after waiting',flight:H.project(H.step(state,'wait'),'tai')});
+    const row=(name,content,highlight=false)=>'<tr'+(highlight?' class="handoff-row"':'')+'><th scope="row">'+name+'</th>'+choices.map(c=>'<td>'+(c.flight.blocked?'—':content(c.flight))+'</td>').join('')+'</tr>';
+    const heads=choices.map(c=>'<th scope="col">'+c.title+'</th>').join('');
+    const timeline=row('Baskets on board',f=>f.receipts.length+' / 2')
+      +row('Leave Science Park',f=>H.time(f.start))
+      +row('Land at Tai Po',f=>H.time(f.arrival))
+      +row('Host collects',f=>'<strong>'+H.time(f.handoff)+'</strong><small>'+(f.arrival===f.handoff?'On landing':(f.handoff-f.arrival)+' min after landing')+'</small>',true)
+      +row('Delivered on time',f=>f.receipts.filter(o=>!o.late).length+' of '+f.receipts.length)
+      +row('Ready to fly again',f=>H.time(f.back))
+      +row('Profit for this flight',f=>{
+        const credits=f.receipts.reduce((sum,o)=>sum+o.credit,0);
+        return '<strong>'+cash(f.net)+'</strong><small>'+cash(f.earned+credits)+' fares − '+cash(f.cost)+' cost'+(credits?' − '+cash(credits)+' late credit':'')+'</small>';
+      });
+    $('park-forecast').innerHTML='<table class="park-compare"><caption class="sr">Tai Po flight forecasts from '+H.time(state.now)+'</caption><thead><tr><th scope="col">Flight plan</th>'+heads+'</tr></thead><tbody>'+timeline+'</tbody></table>';
+  }
+  function showManifest(snapshot=state){
+    const results=new Map(snapshot.flights.flatMap(f=>f.receipts.map(r=>[r.id,{late:r.late,at:f.handoff}])));
+    $('orders').innerHTML=[...H.ordersFor(snapshot)].sort((a,b)=>a.packed-b.packed).map(o=>{
+      const r=results.get(o.id), status=r?(r.late?'Late ':'On time ')+H.time(r.at):snapshot.finished?'Unserved':snapshot.now>=o.packed?'Ready':'In kitchen';
+      return '<tr><td>'+o.name+'</td><td>'+H.routes[o.route].name+'</td><td>'+cash(o.fare)+'</td><td>'+H.time(o.packed)+'</td><td>'+H.time(o.due)+'</td><td class="'+(r?(r.late?'late':'ok'):'')+'">'+status+'</td></tr>';
+    }).join('');
+  }
+  function previewHold(){
+    const minute=Number($('hold-time').value);
+    const later=H.step(state,minute);
+    const label=H.time(minute);
+    $('hold-commit').textContent='Wait until '+label;
+    if(later.finished){
+      $('hold-preview').textContent='Waiting until '+label+' ends the shift. No more deliveries would fit.';
+      return;
+    }
+    const packed=H.remaining(state).filter(o=>o.packed>state.now && o.packed<=minute);
+    const kitchen=packed.length?packed.map(o=>o.name).join(' and ')+' ready by '+label+'.':'No new orders by '+label+'.';
+    const outlook=H.levels[mode].routes.map(key=>{
+      const flight=H.project(later,key);
+      if(flight.blocked)return H.routes[key].name+' · '+flight.blocked.toLowerCase();
+      const onTime=flight.receipts.filter(o=>!o.late).length;
+      return H.routes[key].name+' · '+(key==='tai'?'pickup ':'delivery ')+H.time(flight.handoff)+' · '+onTime+'/'+flight.receipts.length+' on time';
+    });
+    $('hold-preview').textContent=kitchen+' Flight options at '+label+' — '+outlook.join('. ')+'.';
+  }
+  function showDispatchTools(){
+    $('dispatch-tools').hidden=state.finished||flying;
+    if(state.finished||flying)return;
+    const first=state.now+1,end=H.levels[mode].end;
+    $('hold-time').innerHTML=Array.from({length:end-state.now},(_,i)=>'<option value="'+(first+i)+'">'+H.time(first+i)+'</option>').join('');
+    $('hold-time').value=String(first);
+    previewHold();
+    const candidates=H.rushOptions(state);
+    const used=state.rush && H.ordersFor(state).find(o=>o.id===state.rush.id);
+    $('rush-note').textContent=used?used.name+' was packed early at '+H.time(state.rush.packed)+'. The '+cash(H.rushFee)+' fee is included in shift profit.':
+      'Once per shift, pay '+cash(H.rushFee)+' to pack an order up to '+H.rushWindow+' min early. '+(candidates.length?'You decide when to send it.':'No eligible order right now.');
+    $('rush-note').hidden=Boolean(candidates.length);
+    $('rush-orders').innerHTML=candidates.map(o=>{
+      const gain=o.packed-state.now;
+      return '<button type="button" data-rush="'+o.id+'" class="move rush-move"><span class="move-head"><strong>Call the kitchen</strong><span class="move-tag">'+cash(H.rushFee)+' fee</span></span>'+
+        '<span class="move-orders">Pack '+o.name.toLowerCase()+' '+gain+' min early. Keep the drone here.</span><span class="move-note">One call per shift</span></button>';
+    }).join('');
+  }
+  function showStoryResults(score){
+    const level=H.levels[mode],target=level.minimum;
+    const goals=['Serve at least '+target+' orders','Earn at least '+cash(level.target)+' in profit','Deliver all '+score.wanted+' orders on time'];
+    $('shift-close').textContent='Base closes '+H.time(level.end);
+    $('service-target').textContent=(score.goals[0]?'★':'☆')+' Serve '+target+' orders';
+    $('time-target').textContent=(score.goals[2]?'★':'☆')+' All '+score.wanted+' on time';
+    $('profit-target').textContent=(score.goals[1]?'★':'☆')+' Earn '+cash(level.target);
+    $('goals').innerHTML=goals.map((g,i)=>'<li><span class="star" aria-label="'+(score.goals[i]?'Achieved':'Outstanding')+'">'+(score.goals[i]?'★':'☆')+'</span>'+g+'</li>').join('');
+    const won=H.progression.filter(key=>book.best[key]?.stars===3);
+    const gameWon=won.length===H.progression.length;
+    $('campaign').textContent=gameWon?'Game won · all levels complete':won.length+' of '+H.progression.length+' levels won';
+    const best=book.best[mode];$('best').textContent=best?'Best '+best.stars+'/3 · '+cash(best.profit):'';
+    $('score').hidden=!state.finished;
+    if(state.finished){
+      const title=score.stars===3?(gameWon?'Game won':'Shift won'):'Shift complete';
+      const gaps=[];
+      if(!score.goals[0])gaps.push('serve '+(target-score.served)+' more');
+      if(!score.goals[1])gaps.push('earn '+cash(level.target-score.profit)+' more profit');
+      if(!score.goals[2])gaps.push('deliver '+(score.wanted-score.onTime)+' more on time');
+      const hint=gaps.length?'For three stars, '+gaps.join(' and ')+'.':gameWon?'You have earned three stars on Easy, Medium and Hard.':'You met all three targets for '+level.difficulty+'.';
+      const trips=state.flights.length, costs=state.flights.reduce((n,f)=>n+f.cost,0);
+      $('score').dataset.won=String(score.stars===3);
+      const award=Array.from({length:3},(_,i)=>i<score.stars?'<span class="earned">★</span>':'<span>☆</span>').join('');
+      $('score').innerHTML='<div class="award-stars" aria-hidden="true">'+award+'</div><h2>'+score.stars+' / 3 stars · '+title+'</h2>'+
+        '<p>'+score.served+' orders delivered · '+score.onTime+' on time · <b>'+cash(score.profit)+' profit</b>.</p>'+
+        '<p>'+(trips?'You filled '+score.served+' of '+(2*trips)+' cargo spaces across '+trips+(trips===1?' flight':' flights')+'. Trip costs came to '+cash(costs)+'.':'The drone stayed at base for this shift.')+'</p><p>'+hint+'</p>';
+      if(state.rush){
+        const fee=document.createElement('p');
+        fee.textContent='Shift profit includes the '+cash(H.rushFee)+' kitchen fee.';
+        $('score').append(fee);
+      }
+      if(gaps.length){
+        const help=document.createElement('button');
+        help.className='walk-help';help.dataset.guide='solution';help.textContent='See the three-star walkthrough (spoiler)';
+        $('score').append(help);
+      }
+      const nextKey=gameWon?null:H.progression[H.progression.indexOf(mode)+1];
+      if(nextKey){
+        const next=H.levels[nextKey],button=document.createElement('button');
+        button.className='advance';button.dataset.level=nextKey;
+        button.textContent='Continue to '+next.difficulty+' · '+next.name;
+        $('score').append(button);
+      }
+    }
+  }
+  function showChallengeResults(score){
+    const best=book.challenge.best;
+    const bestText=best==null?'Set a personal best':'Your best '+cash(best);
+    $('service-target').textContent='Two spaces per flight';
+    $('time-target').textContent='Late orders earn less';
+    $('profit-target').textContent='Book maximum '+cash(profitTarget);
+    $('shift-close').textContent='Base closes '+H.time(H.levels.challenge.end);
+    $('campaign').textContent=bestText;
+    $('best').textContent=best==null?'':bestText;
+    const report=$('score');
+    report.hidden=!state.finished;
+    if(!state.finished)return;
+    const receipts=state.flights.flatMap(f=>f.receipts);
+    const fares=receipts.reduce((sum,o)=>sum+o.fare,0);
+    const credits=receipts.reduce((sum,o)=>sum+o.credit,0);
+    const costs=state.flights.reduce((sum,f)=>sum+f.cost,0);
+    const gap=profitTarget-score.profit;
+    report.dataset.won=String(gap===0);
+    report.innerHTML='<h2>'+cash(score.profit)+' shift profit</h2><p><strong>'+
+      (gap===0?'You matched the maximum for this book.':cash(gap)+' below the maximum of '+cash(profitTarget)+'.')+
+      '</strong></p><dl class="profit-ledger">'+[['Customer fares',fares],['Flight costs',-costs],['Late credits',-credits],['Kitchen call',state.rush?-H.rushFee:0]].map(([label,value])=>'<div><dt>'+label+'</dt><dd>'+cash(value)+'</dd></div>').join('')+
+      '</dl><p>'+score.served+' of '+score.wanted+' orders served. Your best on this book is '+cash(best??score.profit)+'.</p>'+
+      '<div class="report-actions"><button type="button" data-rematch="same">Replay this book</button><button type="button" data-rematch="new">Deal new orders</button></div>';
+  }
+  function showResults(){
+    const score=H.totals(state);
+    if(mode==='challenge')showChallengeResults(score);
+    else showStoryResults(score);
+    $('flight-count').textContent='('+state.flights.length+')';
+    $('history').innerHTML=state.flights.length?state.flights.map(f=>'<p><b>'+H.time(f.start)+' · '+H.routes[f.key].name+'</b><br>'+f.receipts.map(o=>o.name+' ('+(o.late?cash(o.credit)+' credit':'on time')+')').join(' · ')+'<br>Handoff '+H.time(f.handoff)+' · Ready '+H.time(f.back)+' · Net '+cash(f.net)+'</p>').reverse().join(''):'<p>Your first delivery will appear here.</p>';
+    $('served').textContent=score.served+' / '+score.wanted;$('ontime').textContent=score.served?score.onTime+' / '+score.served:'—';$('profit').textContent=cash(score.profit);
+  }
+  function showPickups(){
+    $('pickup-board').hidden=mode!=='park';
+    if(mode!=='park')return;
+    const next=H.project(state,'tai').handoff;
+    $('pickup-list').innerHTML=H.slotTimes.map(slot=>{
+      const leave=slot-H.routes.tai.leg;
+      const used=state.flights.some(f=>f.handoff===slot);
+      const status=used?'Collected':state.finished?'Shift ended':state.now>slot?'Past pickup':state.now>leave?'Too late to leave':slot===next?'Next pickup':'Later';
+      return '<li class="'+(status==='Next pickup'?'upcoming':'')+'"><strong>'+H.time(slot)+'</strong><span>Leave by '+H.time(leave)+'</span><small>'+status+'</small></li>';
+    }).join('');
+  }
+  function render(){
+    const level=H.levels[mode],challenge=mode==='challenge';
+    $('story-mode').setAttribute('aria-pressed',String(!challenge));
+    $('challenge-mode').setAttribute('aria-pressed',String(challenge));
+    $('story-mode').disabled=$('challenge-mode').disabled=$('new-book').disabled=flying;
+    $('level').hidden=challenge;$('book-tools').hidden=!challenge;
+    if(challenge)$('book-code').textContent='Book '+book.challenge.seed.toString(16).toUpperCase().padStart(6,'0');
+    $('mode-guide').textContent=challenge?'View fares and packing times':'How to win & walkthrough';
+    $('mode-guide').setAttribute('href',challenge?'#book-title':'#win-title');
+    $('win-title').textContent=challenge?'How to score':'How to win';
+    $('win-intro').textContent=challenge?'Earn as much operating profit as you can. Fares add to your score. Flights, late credits and a kitchen call reduce it. Replay the same book to beat your best.':'Earn all three stars on each route to win the game.';
+    $('walkthrough').hidden=$('goals').hidden=challenge;
+    $('close-challenge').hidden=!challenge||state.finished||flying;
+    $('close-challenge').disabled=false;
+    $('restart').hidden=challenge&&state.finished;
+    $('restart').textContent=challenge?'Replay this book':'Replay shift';
+    $('mission').textContent=level.name;$('difficulty').textContent=challenge?'Profit challenge · Both shores':'Level '+(H.progression.indexOf(mode)+1)+' of '+H.progression.length+' · '+level.difficulty;
+    $('brief').textContent=level.brief;
+    showWalkthrough();
+    for(const button of $('level').querySelectorAll('button')){
+      button.disabled=flying;button.setAttribute('aria-pressed',String(button.dataset.level===mode));
+      const key=button.dataset.level,won=book.best[key]?.stars===3;
+      button.dataset.won=String(won);
+      button.setAttribute('aria-label',H.levels[key].difficulty+' · '+H.levels[key].shore+(won?' · Level won':''));
+    }
+    $('clock').textContent=H.time(state.now);$('close-time').textContent='Base closes '+H.time(level.end);
+    for(const key of Object.keys(H.routes)){
+      const active=level.routes.includes(key);
+      $('pin-'+key).hidden=!active;$('line-'+key).style.display=active?'':'none';
+    }
+    describeMap();
+    if(in3D)paintMap();
+    const park=mode==='park', wait=kitchenWait(state);
+    $('desk-title').textContent=state.finished?'Shift report':flying?'Flight to '+H.routes[activeFlight.key].name:'Choose your move';
+    $('capacity').textContent=level.routes.length>1?'One drone · 2 spaces':park?'2 baskets · HK$36 per trip':'2 parcels · HK$24 per trip';
+    $('park-update').hidden=flying||state.finished||!lastMessage||(level.routes.includes(actions.at(-1))&&!lastMessage.startsWith('Decision undone'));
+    $('park-update').textContent=lastMessage;
+    showDeliverySlip();
+    $('flight-tracker').hidden=!flying;
+    showPickups();
+    showDispatchTools();
+    showParkForecast(wait);
+    $('park-plans').hidden=!park||flying||state.finished;
+    $('routes').innerHTML=moveBoard(wait);
+    $('undo').disabled=flying||!actions.length;$('restart').disabled=flying||!actions.length;
+    $('skip').hidden=!flying;$('drone-status').textContent=state.finished?'Shift closed':'Drone at Science Park';
+    const routeRules={
+      ma:'Ma On Shan takes five minutes each way with immediate handoff. Each round trip costs HK$24. A late lunch earns its customer a HK$15 credit.',
+      tai:'Tai Po takes eight minutes each way and costs HK$36 per round trip. The picnic host collects parcels at '+H.slotTimes.map(H.time).join(', ')+'. Arriving exactly at pickup time counts. A late Tai Po order earns a HK$24 credit.'
+    };
+    $('rules').innerHTML='<p>Each flight takes up to two packed orders for the same shore, oldest first. The drone returns to Science Park before the next dispatch. It must be ready again by '+H.time(level.end)+'. Each trip includes one minute for handoff and one minute at base.</p>'+level.routes.map(key=>'<p>'+routeRules[key]+'</p>').join('');
+    showManifest();showResults();
+    radio(flying?'Taking off from Science Park.':lastMessage||(state.finished?'Shift closed. Your dispatch report is ready.':actions.length?'At Science Park. The drone is ready for your next move.':level.opening));
+  }
+  function paintFlight(pose,follow){
+    mapPose=pose;mapFollow=flying?follow:Number(book.camera==='follow');paintMap();
+    const craft=$('aircraft'),shadow=$('aircraft-shadow');
+    craft.style.left=pose.x+'%';craft.style.top=(pose.y-pose.lift)+'%';
+    craft.style.transform='translate(-50%, -85%) rotate('+pose.bank+'deg) scale('+pose.depth+')';
+    shadow.style.left=(pose.x+.18*pose.lift)+'%';shadow.style.top=(pose.y+.22*pose.lift)+'%';
+    shadow.style.transform='translate(-50%,-50%) scale('+pose.depth*(1+.07*pose.lift)+')';
+    shadow.style.opacity=String(.35-.037*pose.lift);
+    shadow.style.filter='blur('+(1+.55*pose.lift)+'px)';
+    $('scene').dataset.motors=String(pose.motors);
+    $('scene').dataset.loaded=String(pose.carrying);
+    $('landed-parcel').style.opacity=String(pose.groundParcel);
+  }
+  function stopFlight(){
+    if(animation) cancelAnimationFrame(animation);
+    animation=0;flying=false;activeFlight=null;$('scene').dataset.flying='';
+    $('flight-console').dataset.airborne='false';
+    paintFlight({x:FlightView.base[0],y:FlightView.base[1],heading:mapPose.heading,lift:0,bank:0,depth:1,zoom:1,motors:false,carrying:false,groundParcel:0},0);
+    if(state.finished)record();
+    render();
+    if(state.finished) $('score').focus({preventScroll:true});
+    else $('desk-title').focus({preventScroll:true});
+    announce(lastMessage);
+  }
+  function clearGround(){
+    if(!ground)return;
+    cancelAnimationFrame(ground.frame);
+    ground.slide?.cancel();
+    ground=null;
+    $('ground-action').hidden=true;
+    $('pad-queue').hidden=true;
+    $('decision-content').hidden=false;
+  }
+  function finishGround(){
+    clearGround();
+    render();announce(lastMessage);
+    (state.finished?$('score'):$('desk-title')).focus({preventScroll:true});
+  }
+  function animateGround(before,packed){
+    if(reducedMotion.matches){finishGround();return}
+    const start=before.now,end=state.now,call=end===start;
+    const readyAtStart=H.remaining(before).filter(o=>o.packed<=start).length;
+    const duration=call?1450:Math.min(2050,1120+(end-start)*35);
+    const counter=$('ground-action'),parcel=$('counter-parcel');
+    const playback={frame:0};
+    ground=playback;
+    counter.hidden=false;$('decision-content').hidden=true;
+    $('pad-queue').hidden=false;
+    $('desk-title').textContent=call?'Calling the kitchen':'Waiting at Science Park';
+    $('drone-status').textContent='Parked at Science Park';
+    counter.dataset.work=String(packed.length>0);
+    $('undo').disabled=false;$('restart').disabled=false;
+    $('close-challenge').disabled=true;
+    const opening=call?'Calling about '+packed[0].name.toLowerCase()+'.':
+      'Holding the drone at base until '+H.time(end)+'.';
+    radio(opening);announce(opening);
+    $('ground-skip').focus({preventScroll:true});
+    let first,previousMinute,previousStage,previousCount=-1;
+    function draw(progress){
+      const travel=Math.max(0,Math.min(1,(progress-.06)/.69));
+      const now=start+(end-start)*travel;
+      const minute=travel===1?end:Math.floor(now);
+      const arrived=call?(progress>=.68?packed:[]):packed.filter(o=>o.packed<=minute);
+      const stage=call && progress<.30?'calling':arrived.length?'ready':call?'packing':'waiting';
+      if(minute!==previousMinute){
+        $('clock').textContent=$('ground-clock').textContent=H.time(minute);
+        if(!call)showManifest({...before,now:minute});
+        previousMinute=minute;
+      }
+      $('ground-hour').setAttribute('transform','rotate('+(now*.5)+')');
+      $('ground-minute').setAttribute('transform','rotate('+(now*6)+')');
+      if(stage===previousStage && arrived.length===previousCount)return;
+      counter.dataset.stage=stage;
+      $('ground-queue').textContent=parcelCount(readyAtStart+arrived.length)+' ready at base';
+      $('pad-queue').textContent=(readyAtStart+arrived.length)+' ready';
+      const latest=arrived.at(-1);
+      let caption=opening;
+      if(latest){
+        const names=arrived.filter(o=>o.packed===latest.packed).map(o=>o.name);
+        caption=names.join(' and ')+(names.length===1?' is':' are')+' ready'+(call?' early. Kitchen fee '+cash(H.rushFee)+'.':' at '+H.time(latest.packed)+'.');
+        // Each kitchen release moves a parcel from the packing bench onto the collection shelf.
+        playback.slide?.cancel();
+        playback.slide=parcel.animate?.([{transform:'translateX(0px)',opacity:.55},{transform:'translateX(102px)',opacity:1}],{duration:280,easing:'ease-out'});
+      }else if(stage==='packing')caption='Packing '+packed[0].name.toLowerCase()+' early.';
+      else if(!call && packed.length)caption='Next from the kitchen · '+packed[0].name+' at '+H.time(packed[0].packed)+'.';
+      else if(!call)caption='The drone stays parked. No new orders are due during this wait.';
+      if(call && latest){
+        $('profit').textContent=cash(H.totals(state).profit);
+        showManifest(state);
+      }
+      $('ground-caption').textContent=caption;radio(caption);
+      previousStage=stage;previousCount=arrived.length;
+    }
+    draw(0);
+    function frame(ts){
+      if(ground!==playback)return;
+      if(first==null)first=ts;
+      const progress=(ts-first)/duration;
+      if(progress>=1){finishGround();return}
+      draw(progress);
+      playback.frame=requestAnimationFrame(frame);
+    }
+    playback.frame=requestAnimationFrame(frame);
+  }
+  function animate(f){
+    const r=H.routes[f.key],plan=FlightView.timeline(f,r);
+    plan.initialHeading=mapPose.heading;
+    lastMessage=r.name+' received '+f.receipts.length+' order'+(f.receipts.length===1?'':'s')+' at '+H.time(f.handoff)+'. Base ready '+H.time(f.back)+' · '+cash(f.net)+' net.';
+    if(reducedMotion.matches){stopFlight();return}
+    flying=true;activeFlight=f;
+    $('scene').dataset.flying=f.key;
+    $('flight-console').dataset.airborne='true';
+    $('landed-parcel').style.left=(r.point[0]+1.4)+'%';
+    $('landed-parcel').style.top=(r.point[1]-.3)+'%';
+    $('flight-progress').value=0;
+    $('flight-itinerary').textContent=f.receipts.map(o=>o.name).join(' + ')+' · '+(f.key==='tai'?'Host collects ':'Handoff ')+H.time(f.handoff)+' · Ready at base '+H.time(f.back);
+    // Keep the dispatch board on the preflight state until the animation lands.
+    const committed=state;state=H.restore(mode,actions.slice(0,-1),book.challenge?.seed).state;render();state=committed;
+    $('skip').focus({preventScroll:true});
+    let first,previous,phase='';
+    mapFollow=Number(book.camera==='follow');
+    function frame(ts){
+      if(first==null){first=ts;previous=ts}
+      const elapsed=ts-first;
+      if(elapsed>=plan.end){stopFlight();return}
+      const pose=FlightView.sample(plan,elapsed);
+      const follow=mapFollow+(Number(book.camera==='follow')-mapFollow)*(1-Math.exp(-(ts-previous)/130));
+      previous=ts;
+      paintFlight(pose,follow);
+      if(phase!==pose.phase){
+        phase=pose.phase;$('drone-status').textContent=phase;
+        const destination=pose.returning?'Science Park':r.name;
+        const messages={'Taking off':'Lifting off from '+(pose.returning?r.name:'Science Park')+'.','Outbound':'Crossing the harbour with '+parcelCount(f.receipts.length)+'.','Approaching':'Descending toward '+destination+'.','Waiting for pickup':'Landed at Tai Po. The host collects at '+H.time(f.handoff)+'.','Customer handoff':'Handing over '+parcelCount(f.receipts.length)+' at '+H.time(f.handoff)+'.','Returning':'Parcels delivered. Flying back to Science Park.','At Science Park':'Back on the pad. Preparing for the next dispatch.'};
+        radio(messages[phase]);
+      }
+      $('flight-progress').value=(pose.minute-f.start)/(f.back-f.start);
+      $('clock').textContent=H.time(Math.floor(pose.minute));
+      animation=requestAnimationFrame(frame);
+    }
+    animation=requestAnimationFrame(frame);
+  }
+  function choose(a){
+    if(flying||ground) return;
+    const before=state,start=before.now,next=H.step(before,a);
+    if(next===state) return;
+    const isFlight=next.flights.length>state.flights.length;
+    const savedAction=typeof a==='number' && a===H.nextPack(state)?'wait':a;
+    state=next;actions=[...actions,savedAction];record(!isFlight);
+    if(a==='close'){
+      lastMessage='Shift closed. Your profit report is ready.';
+      render();announce(lastMessage);$('score').focus();return;
+    }
+    if(isFlight){animate(state.flights.at(-1));return;}
+    let packed;
+    if(state.now===start){
+      const order=H.ordersFor(state).find(o=>o.id===state.rush.id);
+      packed=[order];
+      lastMessage=order.name+' is ready early. The kitchen charged '+cash(H.rushFee)+'. The drone is still at Science Park.';
+    }else{
+      packed=H.remaining(state).filter(o=>o.packed>start && o.packed<=state.now).sort((a,b)=>a.packed-b.packed);
+      const update=packed.length?packed.map(o=>o.name).join(' and ')+(packed.length===1?' is':' are')+' now packed.':'No new orders were packed.';
+      lastMessage='You waited '+(state.now-start)+' min at Science Park. '+update;
+      if(mode==='park'&&!state.finished){
+        const flight=H.project(state,'tai');
+        if(!flight.blocked)lastMessage+=' The next reachable pickup is '+H.time(flight.handoff)+'.';
+      }
+      if(mode==='practice'&&!state.finished){
+        const load=H.project(state,'ma').receipts.length;
+        if(load)lastMessage+=' You can now send '+load+(load===1?' parcel.':' parcels together.');
+      }
+    }
+    animateGround(before,packed);
+  }
+  $('routes').addEventListener('click',e=>{const b=e.target.closest('button[data-route]');if(b&&!b.disabled) choose(b.dataset.route)});
+  $('skip').onclick=stopFlight;
+  $('ground-skip').onclick=()=>{if(ground)finishGround()};
+  reducedMotion.addEventListener?.('change',event=>{
+    if(!event.matches)return;
+    if(flying)stopFlight();
+    else if(ground)finishGround();
+  });
+  $('camera-follow').onclick=()=>setCamera('follow');
+  $('camera-wide').onclick=exploreHere;
+  $('hold-time').onchange=previewHold;
+  $('hold-commit').onclick=()=>choose(Number($('hold-time').value));
+  $('rush-orders').addEventListener('click',e=>{
+    const button=e.target.closest('button[data-rush]');
+    if(button)choose('rush:'+button.dataset.rush);
+  });
+  function showReset(){
+    record();render();announce(lastMessage);
+    if(!reducedMotion.matches)$('clock').animate?.([{transform:'translateX(7px)',opacity:.45},{transform:'translateX(0)',opacity:1}],{duration:300,easing:'ease-out'});
+  }
+  $('undo').onclick=()=>{if(flying||!actions.length)return;clearGround();({state,actions}=H.restore(mode,actions.slice(0,-1),book.challenge?.seed));lastMessage='Decision undone. The clock is back at '+H.time(state.now)+'.';showReset()};
+  function replay(){
+    if(flying)return;
+    clearGround();actions=[];state=H.fresh(mode,book.challenge?.seed);
+    lastMessage='Same orders, same pickup slots. Try another dispatch sequence.';showReset();
+  }
+  function newBook(){
+    if(flying||mode!=='challenge')return;
+    if(actions.length&&!state.finished&&!window.confirm('Deal new orders and replace this unfinished challenge?'))return;
+    dealBook();selectLevel('challenge',true);
+  }
+  $('restart').onclick=replay;
+  $('story-mode').onclick=()=>{
+    if(mode!=='challenge')return;
+    if(window.location?.hash==='#challenge-mode')window.location.hash='story-mode';
+    selectLevel(book.story);
+  };
+  $('challenge-mode').onclick=()=>{if(mode!=='challenge')selectLevel('challenge')};
+  $('new-book').onclick=newBook;
+  $('close-challenge').onclick=()=>choose('close');
+  $('level').innerHTML=H.progression.map(key=>{
+    const level=H.levels[key];
+    return '<button type="button" data-level="'+key+'"><strong>'+level.difficulty+'</strong><span>'+level.shore+'</span></button>';
+  }).join('');
+  $('level').addEventListener('click',e=>{const b=e.target.closest('button[data-level]');if(b)selectLevel(b.dataset.level)});
+  $('walkthrough').ontoggle=()=>{if(!$('walkthrough').open)$('solution').open=false};
+  $('solution').ontoggle=()=>{if($('solution').open)showWalkthrough()};
+  $('score').addEventListener('click',e=>{
+    const button=e.target.closest('button');
+    if(button?.dataset.rematch==='same'){replay();$('desk-title').focus()}
+    if(button?.dataset.rematch==='new')newBook();
+    if(button?.dataset.level)selectLevel(button.dataset.level,true);
+    if(button?.dataset.guide){
+      $('walkthrough').open=true;$('solution').open=true;
+      showWalkthrough();$('solution-title').focus();
+    }
+  });
+  if(window.location?.hash==='#challenge-mode')mode='challenge';
+  window.addEventListener?.('hashchange',()=>{
+    if(window.location.hash==='#challenge-mode'&&mode!=='challenge')selectLevel('challenge');
+  });
+  mapFollow=Number(book.camera==='follow');updateMap();
+  showCameraChoice();load();save();render();
+  let preferred;
+  try{preferred=localStorage.getItem(preferenceKey)}catch{}
+  const lowMemory=typeof navigator!=='undefined'&&navigator.deviceMemory>0&&navigator.deviceMemory<=4;
+  chooseDisplay(preferred==='first'?'first':preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
+})();

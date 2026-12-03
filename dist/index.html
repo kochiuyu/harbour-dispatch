@@ -1,0 +1,190 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102a2a"><title>Harbour Dispatch · Route training</title><link rel="stylesheet" href="ui.css"></head>
+<body>
+<header class="mast"><div class="mast-in"><div class="brand"><span class="brand-icon" aria-hidden="true">◈</span> Harbour Dispatch</div><span class="area">TOLO HARBOUR <span>/</span> HONG KONG</span></div></header>
+<main>
+<div class="mode-picker" role="group" aria-label="Game mode"><button type="button" id="story-mode">Story mode</button><button type="button" id="challenge-mode">Profit challenge</button></div>
+<section class="heading"><div><p class="eyebrow" id="difficulty"></p><h1 id="mission" tabindex="-1"></h1><p id="brief"></p></div><div class="level-menu"><div class="level-steps" id="level" role="group" aria-label="Choose a difficulty level"></div><div id="book-tools" hidden><strong id="book-code"></strong><button type="button" id="new-book">Deal new orders</button></div><a id="mode-guide" href="#win-title">How to win &amp; walkthrough</a></div></section>
+<section class="stats" aria-label="Shift results"><div><small>Dispatch clock</small><strong id="clock"></strong><span id="shift-close"></span></div><div><small>Orders served</small><strong id="served"></strong><span id="service-target"></span></div><div><small>On time</small><strong id="ontime"></strong><span id="time-target"></span></div><div><small>Operating profit</small><strong id="profit"></strong><span id="profit-target"></span></div></section>
+<div class="console" id="flight-console">
+<section class="monitor" aria-label="Harbour view"><div class="panel-title"><h2>Harbour view</h2><div class="camera-switch" role="group" aria-label="Flight camera"><button type="button" id="camera-follow" aria-pressed="true">Follow drone</button><button type="button" id="camera-wide" aria-pressed="false">Explore map</button></div></div>
+<div id="map-stage">
+<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button></div><span id="map-view-note" role="status">North-up · low graphics</span></div>
+<div class="scene" id="scene" role="group" tabindex="0" aria-label="Tolo Harbour routes" aria-describedby="map-keys">
+<span id="pilot-bearing" aria-label="Camera heading" title="Camera heading" hidden></span>
+<canvas id="harbour-orbit" aria-hidden="true" hidden></canvas>
+<div class="flight-world" id="flight-world"><img src="tolo-chart.webp" id="harbour-art" alt="">
+<svg id="building-map" viewBox="-8700 -5800 17400 11600" preserveAspectRatio="none" focusable="false" aria-hidden="true"></svg>
+<svg id="campus-ground" viewBox="-8700 -5800 17400 11600" preserveAspectRatio="none" focusable="false" aria-hidden="true"></svg>
+<svg id="outdoor-map" viewBox="-8700 -5800 17400 11600" preserveAspectRatio="none" focusable="false" aria-hidden="true"></svg>
+<svg id="road-traffic" viewBox="-8700 -5800 17400 11600" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+<svg id="rail-traffic" viewBox="-8700 -5800 17400 11600" preserveAspectRatio="none" aria-hidden="true" focusable="false"></svg>
+
+<svg viewBox="0 0 1000 666.6667" preserveAspectRatio="none" class="traces" aria-hidden="true"><g id="line-ma"><path class="outline" d="M587.2 434.8 Q666.9 388 720.1 555.4"/><path class="dash ma" d="M587.2 434.8 Q666.9 388 720.1 555.4"/></g><g id="line-tai"><path class="outline" d="M587.2 434.8 Q515.4 162.8 218.1 144.333"/><path class="dash tai" d="M587.2 434.8 Q515.4 162.8 218.1 144.333"/></g></svg>
+<div class="pin base"><i></i><b>Science Park</b></div><div class="pin mos" id="pin-ma"><i></i><b>Ma On Shan</b></div><div class="pin tp" id="pin-tai"><i></i><b>Tai Po</b></div>
+<div id="place-marker" hidden aria-hidden="true"><i></i><span></span></div>
+<div id="aircraft-shadow" aria-hidden="true"></div><div id="landed-parcel" aria-hidden="true"></div>
+<div id="pad-queue" class="pad-queue" aria-hidden="true" hidden></div>
+<div id="aircraft" aria-hidden="true"><svg viewBox="0 0 88 58">
+  <defs>
+    <linearGradient id="airframe" x2=".3" y2="1" gradientUnits="objectBoundingBox"><stop stop-color="#fffdf0"/><stop offset=".5" stop-color="#dce9e4"/><stop offset="1" stop-color="#79978f"/></linearGradient>
+    <g id="rotor"><ellipse class="rotor-disc" rx="15" ry="4.4" fill="#d8e9e4" stroke="#385754" stroke-width=".9"/>
+      <g transform="scale(1 .28)"><g class="rotor-blades"><path d="M-14-1.3 Q-7-3 0-1 L14 1.3 Q7 3 0 1Z" fill="#29403e"/></g></g>
+      <ellipse rx="2.1" ry="1.3" fill="#253b38"/>
+    </g>
+  </defs>
+  <g stroke="#304541" stroke-width="2.7" stroke-linecap="round" fill="none"><path d="m34 31-3 16 7 2m16-18 2 16 5-2"/></g>
+  <g id="flight-cargo"><path d="m34 32 12-4 10 4-1 12-10 4-11-5z" fill="#dca25d" stroke="#664e36" stroke-width="1.3"/><path d="m45 36 10-4-1 12-9 4z" fill="#af7542"/><path d="m39 30 10 4v5" fill="none" stroke="#f7dfa1" stroke-width="2.8"/></g>
+  <g stroke="#324b47" stroke-linecap="round" stroke-width="4.7"><path d="M44 26 21 12m23 14 22-15m-22 15L18 32m26-6 26 5"/></g>
+  <g stroke="#a2b6ae" stroke-width="1.4"><path d="m23 12 17 10m8 1 17-12M22 31l17-6m10 1 16 4"/></g>
+  <path d="m29 24 12-9 14 3 6 8-9 9-16-1z" fill="url(#airframe)" stroke="#2c4543" stroke-width="1.8"/>
+  <path d="m35 22 8-5 9 2 3 3-13 4z" fill="#506f6b"/><path d="m48 31 8-3-2 4-6 1z" fill="#e7ad4d"/>
+  <use href="#rotor" x="20" y="12"/><use href="#rotor" x="65" y="10"/><use href="#rotor" x="17" y="32"/><use href="#rotor" x="70" y="30"/>
+  </svg></div></div>
+<div id="campus-labels" role="group" aria-label="Explore campus landmarks">
+  <svg aria-hidden="true" focusable="false"><line id="leader-cuhk"/><line id="leader-science"/><circle id="dot-cuhk" r="3"/><circle id="dot-science" r="3"/></svg>
+  <button id="label-cuhk" type="button" aria-label="Explore CUHK, The Chinese University of Hong Kong" aria-controls="campus-guide">CUHK</button>
+  <button id="label-science" type="button" aria-label="Explore Hong Kong Science Park" aria-controls="campus-guide">Science Park</button>
+</div><div class="chart-north" aria-hidden="true">↑ N</div>
+<button type="button" id="map-north" hidden aria-label="Face north" title="Face north (N)"><span>N</span><i aria-hidden="true"></i></button>
+<div class="chart-ruler" aria-hidden="true"><i></i><span id="ruler-label">1 km</span></div><span id="drone-status" class="scene-status"></span></div>
+<div class="map-controls" role="group" aria-label="Harbour map controls">
+  <div class="map-adjust" role="group" aria-label="Zoom"><span>Zoom</span><button type="button" id="map-out" aria-label="Zoom out" title="Zoom out">−</button><b id="map-zoom">50%</b><button type="button" id="map-in" aria-label="Zoom in" title="Zoom in">+</button></div>
+  <div id="drag-tools" hidden class="drag-tools" role="group" aria-label="Drag tool"><button type="button" id="drag-pan" aria-pressed="true">Pan</button><button type="button" id="drag-orbit" aria-pressed="false">Orbit</button></div>
+  <button type="button" id="map-expand" hidden aria-haspopup="dialog" aria-label="Expand map" aria-controls="camera-dialog">Expand</button>
+  <button type="button" id="map-reset" title="Show the full harbour in its original orientation">Reset view</button>
+  <div id="orbit-tools" class="orbit-tools" role="group" aria-label="Camera orientation" hidden>
+    <div class="map-adjust heading-control"><span>Heading</span><button type="button" id="map-left" aria-label="Rotate left" title="Rotate left 15°">↶</button><b id="map-angle">0°</b><button type="button" id="map-right" aria-label="Rotate right" title="Rotate right 15°">↷</button></div>
+    <label class="tilt-control" for="map-tilt">Tilt <input id="map-tilt" type="range" min="0" max="80" step="1" value="80"><output id="tilt-angle" for="map-tilt">80°</output></label>
+    <div class="view-presets" role="group" aria-label="Camera presets"><button type="button" id="map-overhead" aria-pressed="false">Top-down</button><button type="button" id="map-horizon" aria-pressed="true">Horizon</button></div>
+  </div>
+  <small id="map-pan-hint">Drag to explore. Scroll or pinch to zoom.</small>
+</div>
+<p class="sr" id="map-keys">Use the arrow keys to pan, plus and minus to zoom, or Home to fit the harbour. In 3D, Shift and the arrow keys rotate or tilt. N faces north and T looks straight down. Select Follow drone to resume following.</p>
+<div class="place-finder"><label for="place-select">Find a place</label><select id="place-select"><option value="">Harbour overview</option><optgroup label="Regional landmarks"><option value="summit">Tai Mo Shan</option><option value="village">Tai Mei Tuk</option></optgroup><optgroup label="Campus landmarks"><option value="cuhk">CUHK · University Mall</option><option value="science">Hong Kong Science Park · Waterfront</option></optgroup><optgroup label="Waterfront landmarks"><option value="egg">Golden Egg · Science Park</option><option value="lookout">Spiral Lookout · Tai Po</option><option value="island">Island House · Tai Po</option><option value="park">Ma On Shan Park</option></optgroup><optgroup label="Road traffic"><option value="highway">Tolo Highway · moving traffic</option></optgroup><optgroup label="Rail stations"><option value="university">University · East Rail</option><option value="market">Tai Po Market · East Rail</option><option value="heng">Heng On · Tuen Ma</option><option value="mos">Ma On Shan · Tuen Ma</option><option value="wks">Wu Kai Sha · Tuen Ma terminus</option></optgroup></select></div>
+</div>
+<dialog id="camera-dialog" aria-label="Expanded harbour map"></dialog>
+<section id="campus-guide" aria-labelledby="campus-name" hidden>
+  <header><h3 id="campus-name"></h3><span id="campus-local" lang="zh-HK"></span></header>
+  <p id="campus-description"></p>
+  <figure>
+    <div class="campus-aerial" id="aerial-cuhk" hidden><img width="840" height="400" data-src="cuhk-landmark.webp" alt="North-up aerial view of CUHK's central campus, with the University Library at the west end of University Mall."></div>
+    <div class="campus-aerial" id="aerial-science" hidden><img width="840" height="400" data-src="science-landmark.webp" alt="North-up aerial view of Science Park, with the oval gold auditorium inland from the Tolo Harbour waterfront."></div>
+    <figcaption>2025 aerial photograph · North up · © Hong Kong Lands Department</figcaption>
+  </figure>
+</section>
+<p class="place-note" id="place-note" aria-live="polite" hidden></p>
+<div id="platform-panel" hidden><svg id="platform-view" viewBox="-186 0 372 47" role="img" aria-label="Side view of trains at the selected station" preserveAspectRatio="xMidYMid meet">
+<defs>
+  <linearGradient id="platform-sky" x2="0" y2="1"><stop stop-color="#b4d8d7"/><stop offset="1" stop-color="#ebdfbb"/></linearGradient>
+  <pattern id="rail-sleepers" width="6" height="3" patternUnits="userSpaceOnUse"><rect width="6" height="3" fill="#576962"/><path d="M2 0l-1 3" stroke="#879189" stroke-width="1.3"/></pattern>
+  <pattern id="platform-tiles" width="15" height="6" patternUnits="userSpaceOnUse"><rect width="15" height="6" fill="#e0d8bd"/><path d="M0 0h15M0 0v6" stroke="#c3bea7" stroke-width=".5"/></pattern>
+</defs>
+<rect x="-186" width="372" height="47" fill="url(#platform-sky)"/>
+<path d="M-186 17l26-4 10 1 24-7 26 8 21-4 19 5 27-7 19 5 18-4 14 4 29-5 13 2 26-8 20 8 18-4 22 4 12-2 28 6v11h-372z" fill="#8ea9a0"/>
+<path d="M-186 12q45 4 91 0 47 4 93 0 48 4 92 0 48 4 96 0" fill="none" stroke="#687f79" stroke-width=".6"/>
+<path d="M-95 10v18M-2 10v18M90 10v18" stroke="#798b82" stroke-width="1.1"/>
+<rect x="-186" y="24" width="372" height="4" fill="url(#rail-sleepers)"/>
+<g id="platform-far"></g>
+<rect x="-92" y="25" width="184" height="7" fill="url(#platform-tiles)"/>
+<path d="M-92 26H92M-92 31H92" stroke="#e6b949" stroke-width="1.1"/>
+<path d="M-186 39h372v8h-372z" fill="#62756b"/><rect x="-186" y="38" width="372" height="4" fill="url(#rail-sleepers)"/>
+<g id="platform-near"></g>
+</svg></div>
+<p class="rail-status" id="rail-status" aria-live="off" hidden></p>
+<div class="chart-key"><span><i class="maclehose-key"></i>MacLehose Trail</span><span><i class="wilson-key"></i>Wilson Trail</span><span><i class="east-key"></i>East Rail</span><span><i class="tuen-key"></i>Tuen Ma</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+<span class="sr" aria-live="polite" id="map-feedback"></span>
+<div class="radio"><div><small>Flight radio</small><p id="radio"></p></div><button type="button" id="skip" hidden>Skip flight</button></div>
+</section>
+<section class="desk" aria-labelledby="desk-title">
+  <div class="panel-title"><h2 id="desk-title" tabindex="-1">Dispatch board</h2><small id="capacity">2 parcels / flight</small></div>
+  <div id="ground-action" class="ground-action" hidden>
+    <svg class="packing-counter" viewBox="0 0 360 100" aria-hidden="true" focusable="false">
+      <g transform="translate(45 39)">
+        <circle r="27" fill="#43665b"/><circle r="23" fill="#fff9df"/>
+        <path d="M0-20v4m20 16h-4M0 20v-4m-20-16h4" fill="none" stroke="#667a66" stroke-width="2"/>
+        <path id="ground-hour" d="M0 3V-11" stroke="#304b42" stroke-width="3.6" stroke-linecap="round"/>
+        <path id="ground-minute" d="M0 3V-17" stroke="#aa6433" stroke-width="2.1" stroke-linecap="round"/>
+        <circle r="2.5" fill="#304b42"/>
+      </g>
+      <path d="M0 82h360v18H0z" fill="#47796d"/><path d="M0 81h360" stroke="#224f47" stroke-width="4"/>
+      <ellipse cx="120" cy="80" rx="28" ry="3" fill="#a4b6a4"/>
+      <path d="M100 78l6-16h26l8 16z" fill="#314e49"/><path d="M109 67h17l3 7h-22z" fill="#7a9a89"/>
+      <g class="counter-handset"><path d="M99 62q20-14 41 0l-3 7-9-3 1-4q-9-3-17 0l1 4-10 3z" fill="#254039"/></g>
+      <path class="call-waves" d="M94 52q-7 5-7 12m10-17q-15 7-16 19" fill="none" stroke="#a76224" stroke-width="2.5" stroke-linecap="round"/>
+      <g fill="#628375"><path d="M278 77h54v4h-54z"/><path d="M283 71h44v4h-44z" opacity=".45"/></g>
+      <g id="counter-parcel">
+        <path d="M182 56l19-6 18 6-18 6z" fill="#f5cd86"/>
+        <path d="M182 56l19 6v17l-19-6z" fill="#c38c4c"/><path d="M201 62l18-6v17l-18 6z" fill="#a7743d"/>
+        <path d="M189 54l18 6 5-2-18-6z" fill="#fff0ca"/><path d="M207 60l5-2v8l-5 2z" fill="#e8d3a5"/>
+      </g>
+    </svg>
+    <div class="ground-readout"><strong id="ground-clock"></strong><span id="ground-queue"></span><button type="button" id="ground-skip">Skip animation</button></div>
+    <p id="ground-caption"></p>
+  </div>
+  <div id="decision-content">
+  <p id="park-update" class="park-update" hidden></p>
+  <div id="delivery-slip" class="delivery-slip" hidden></div>
+  <div id="flight-tracker" class="flight-tracker" hidden>
+    <div class="flight-head"><strong id="flight-phase"></strong></div>
+    <progress id="flight-progress" aria-label="Round trip progress" max="1" value="0"></progress>
+    <p id="flight-itinerary"></p>
+  </div>
+  <section class="summary" id="score" hidden tabindex="-1"></section>
+  <div id="routes"></div>
+  <div id="dispatch-tools" class="dispatch-tools">
+    <div id="rush-orders"></div>
+    <details id="custom-hold"><summary>Choose my own wait time</summary>
+      <div class="hold-controls"><label for="hold-time">Hold at base until</label><select id="hold-time" aria-describedby="hold-preview"></select><button type="button" id="hold-commit">Wait here</button></div>
+      <p id="hold-preview" aria-live="polite"></p>
+    </details>
+    <p id="rush-note"></p>
+  </div>
+  <details id="park-plans" class="pickup-board" hidden><summary>Compare Tai Po flight times and fares</summary><div id="park-forecast"></div></details>
+  <details id="pickup-board" class="pickup-board" hidden><summary>Full Tai Po pickup timetable</summary><p>Leave Science Park eight minutes before a pickup to reach it exactly on time.</p><ol id="pickup-list"></ol></details>
+  </div>
+  <div class="replay"><button id="undo">Undo last decision</button><button id="restart">Replay shift</button><button type="button" id="close-challenge" hidden>Finish shift now</button></div>
+</section>
+</div>
+<section class="win-guide" aria-labelledby="win-title">
+  <div class="win-heading"><h2 id="win-title" tabindex="-1">How to win</h2><span id="campaign"></span></div>
+  <p id="win-intro">Earn all three stars on each route to win the game.</p>
+  <ul class="goals" id="goals" aria-label="Targets for this shift"></ul>
+  <details id="walkthrough" class="walkthrough">
+    <summary id="walkthrough-title">Hint &amp; walkthrough (spoilers)</summary>
+    <p id="walk-hint"></p>
+    <details id="solution">
+      <summary id="solution-title">Reveal the three-star walkthrough</summary>
+      <p id="walk-why"></p>
+      <p class="walk-position" id="walk-position"></p>
+      <ol class="walk-steps" id="walk-steps"></ol>
+      <p class="walk-result" id="walk-result"></p>
+    </details>
+  </details>
+</section>
+<div class="lower"><section class="section-card"><div class="panel-title"><h2 id="book-title" tabindex="-1">Order book</h2><small id="close-time"></small></div><div class="manifest-wrap"><table><thead><tr><th>Order</th><th>Shore</th><th>Fare</th><th>Packed</th><th>Due</th><th>Status</th></tr></thead><tbody id="orders"></tbody></table></div></section>
+<section class="section-card"><div class="panel-title"><h2>Shift record</h2><small id="best"></small></div><details class="more" id="history-panel"><summary>Flight log <span id="flight-count"></span></summary><div id="history"></div></details></section></div>
+<details class="info"><summary>Route data &amp; game rules</summary><div id="rules"></div><p>Hong Kong’s Transport and Logistics Bureau lists drone delivery trials between Science Park and both waterfronts. Both views use mapped shorelines and terrain. The pads represent the waterfront destinations. Building footprints are mapped. Flight paths are illustrative. Flight and handling times, pickup slots, orders, fares and costs are game assumptions.</p><p><a href="https://www.tlb.gov.hk/eng/highlights/transport/List_of_project_implemented_%28by_end_of_Mar_2026%29_EN_rev.pdf" target="_blank" rel="noopener">Tai Po route record · March 2026</a> · <a href="https://www.tlb.gov.hk/eng/highlights/transport/List_of_project_implemented_%28as_of_end_of_15_Sep_2025%29_EN.pdf" target="_blank" rel="noopener">Ma On Shan route record · September 2025</a></p></details>
+<details class="info"><summary>Map sources &amp; scale</summary><p>The north-up chart covers 17.4 km east to west and 11.6 km north to south. The 3D view uses the same ground positions, with relief exaggerated 1.3× to make the ridges easier to read. Its terrain grid has a spacing of 100 metres. The flight markers are enlarged for play.</p><p>Terrain and B50K land cover © Hong Kong SAR Government, Lands Department. Road detail is drawn from the Transport Department road network via the HK Traffic Sign Map. The original 5-metre terrain dataset was processed by Hong Kong Sandbox and resampled for this game. Shorelines are adapted from Paul Chu’s Hong Kong district outlines. The game places each pad on the mapped coast near its destination.</p>
+<p><a href="https://data.gov.hk/en-data/dataset/hk-landsd-openmap-5m-grid-dtm">Lands Department terrain data</a> · <a href="https://github.com/wiiiimm/hongkong-sandbox">Terrain and land-cover processing</a> · <a href="https://github.com/Paulkit/HKMap">Shoreline source</a> · <a href="https://github.com/williamchong/hk-traffic-sign-map">Road source</a> · <a href="https://data.gov.hk/en-data/dataset/hk-td-tis_15-road-network-v2">Transport Department road network</a></p><p>Moving cars, vans and buses follow the mapped carriageways of Tolo Highway. Their speeds and spacing are simulated. Trains follow mapped tracks, bridges and tunnels. Station dwell times and service intervals are simulated. The railway runs at three times normal speed while the scenery plays. Highway geometry, building outlines, recreation grounds and railways © OpenStreetMap contributors. Where available around Science Park and the university, building heights use the Lands Department’s iB1000 data. Other heights are estimated by building type. Zoom in on the 3D map to see smaller buildings. Aerial photographs show the grounds and rooftops at Science Park and CUHK. Window patterns and woodland textures are illustrative.</p><p>Hiking routes and summit positions are drawn from OpenStreetMap. The MacLehose and Wilson trail lines follow the <a href="https://github.com/nicholas-fong/Hong-Kong-Trails-GPX-KML">Hong Kong Trails compilation</a>. Summit points come from the <a href="https://github.com/ottoykh/ALS-Address">Hong Kong OSM natural-features extract</a>. The sports grounds use mapped track, pitch and pool footprints. Pitch markings and pool lanes are illustrative.</p><p><a href="https://www.mtr.com.hk/en/customer/services/system_map.html">MTR station map</a> · <a href="https://www.cuhk.edu.hk/english/images/campus/campus-map.pdf">CUHK campus map</a> · <a href="https://www.gohk.gov.hk/en/spots/spot_detail.php?spot=Hong+Kong+Science+Park">Science Park landmark guide</a> · <a href="https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1701762716904_4826">Lands Department orthophotos</a> via <a href="https://github.com/1155194577/campus-digital-twin">Campus Atlas</a> · <a href="https://portal.csdi.gov.hk/csdi-webpage/doc/TNC">Image terms</a> · <a href="harbour-map-data.zip" download>Download the neighbourhood map data (GeoJSON ZIP)</a> · <a href="https://opendatacommons.org/licenses/odbl/1-0/">Open Database Licence</a> · <a href="https://github.com/1155194577/campus-digital-twin">Building height source</a></p><details><summary>Shoreline licence</summary><p class="map-license">MIT License<br>Copyright (c) 2018 Paul Chu
+
+Permission is hereby granted, free of charge, to any person obtaining a copy
+of this software and associated documentation files (the "Software"), to deal
+in the Software without restriction, including without limitation the rights
+to use, copy, modify, merge, publish, distribute, sublicense, and/or sell
+copies of the Software, and to permit persons to whom the Software is
+furnished to do so, subject to the following conditions:
+
+The above copyright notice and this permission notice shall be included in all
+copies or substantial portions of the Software.
+
+THE SOFTWARE IS PROVIDED "AS IS", WITHOUT WARRANTY OF ANY KIND, EXPRESS OR
+IMPLIED, INCLUDING BUT NOT LIMITED TO THE WARRANTIES OF MERCHANTABILITY,
+FITNESS FOR A PARTICULAR PURPOSE AND NONINFRINGEMENT. IN NO EVENT SHALL THE
+AUTHORS OR COPYRIGHT HOLDERS BE LIABLE FOR ANY CLAIM, DAMAGES OR OTHER
+LIABILITY, WHETHER IN AN ACTION OF CONTRACT, TORT OR OTHERWISE, ARISING FROM,
+OUT OF OR IN CONNECTION WITH THE SOFTWARE OR THE USE OR OTHER DEALINGS IN THE
+SOFTWARE.</p></details></details>
+</main><div id="announce" class="sr" aria-live="polite"></div>
+<script type="application/json" id="offline-terrain"></script>
+<script src="model.js"></script><script src="flight-view.js"></script><script src="highway-paths.js"></script><script src="rail-paths.js"></script><script src="rail.js"></script><script src="rail-view.js"></script><script src="traffic.js"></script><script src="landmark-data.js"></script><script src="campuses.js"></script><script src="outdoor-data.js"></script><script src="outdoors.js"></script><script src="road-mesh.js"></script><script src="harbour-orbit.js"></script><script src="play.js"></script></body></html>

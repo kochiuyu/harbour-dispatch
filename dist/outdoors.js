@@ -1,0 +1,162 @@
+/* Cartographic details shared by the north-up chart and the relief model. */
+const HarbourOutdoors = (() => {
+  'use strict';
+  const {trails,sites,peaks}=HarbourOutdoorData;
+  const groundStyles={
+    ground:{fill:'#90a18a',lift:.010},
+    track:{fill:'#bd755c',lift:.020},
+    pitch:{fill:'#71a578',lift:.028},
+    swimming_pool:{fill:'#5eb8c3',lift:.030}
+  };
+  const trailInk=['#a44922','#554a9b'];
+  const key=name=>'outdoor-'+name.toLowerCase().replaceAll(' ','-');
+  const places={};
+  const groups=[];
+  function group(label,features,zoom,detailZoom,describe){
+    const options=[];
+    for(const f of features){
+      const id=key(f.name);
+      places[id]={name:f.name,x:50+f.point[0]/87,y:50+f.point[1]/58,zoom,detailZoom,detail:describe(f)};
+      options.push([id,f.name]);
+    }
+    groups.push({label,options});
+  }
+  group('Hiking trails',trails,2.5,3.5,f=>f===trails[0]
+    ?'Follow the ochre dashes around Pyramid Hill on the Ma On Shan ridge.'
+    :'Follow the violet route across the slopes west of Grassy Hill.');
+  group('Summits',peaks.filter(p=>p.name!=='Tai Mo Shan'),2,3,f=>'The triangle marks the mapped summit of '+f.name+'.');
+  group('Sports grounds',sites,8,8,f=>{
+    if(f===sites[0])return 'Look for the playing field inside Tai Po Sports Ground and the swimming pools immediately to its east.';
+    if(f===sites[1])return 'The running track surrounds the playing field beside the Ma On Shan waterfront.';
+    return 'The oval track and neighbouring courts mark Lingnan Stadium on the CUHK campus.';
+  });
+
+  const areaStyles=Object.keys(groundStyles);
+  const areas=sites.flatMap(s=>s.areas).sort((a,b)=>areaStyles.indexOf(a.kind)-areaStyles.indexOf(b.kind));
+  const pathD=points=>'M'+points.map(p=>p.join(',')).join('L');
+  const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
+  function markings(area){
+    if(!['pitch','swimming_pool'].includes(area.kind))return [];
+    const ring=area.rings[0];
+    // Only add standard markings to rectangular footprints of the right size.
+    let a=ring[0],b=ring[1];
+    for(let i=1;i<ring.length;i++)
+      if(length(ring[i-1],ring[i])>length(a,b)){a=ring[i-1];b=ring[i]}
+    const len=length(a,b);
+    if(!len)return [];
+    const dx=(b[0]-a[0])/len,dz=(b[1]-a[1])/len;
+    const along=ring.map(([x,z])=>dx*x+dz*z),across=ring.map(([x,z])=>-dz*x+dx*z);
+    const u0=Math.min(...along),u1=Math.max(...along),v0=Math.min(...across),v1=Math.max(...across);
+    const width=v1-v0,span=u1-u0;
+    const twiceArea=ring.slice(1).reduce((s,p,i)=>s+ring[i][0]*p[1]-p[0]*ring[i][1],0);
+    if(Math.abs(twiceArea)<1.86*span*width)return [];
+    const local=(u,v)=>{
+      u+=(u0+u1)/2;v+=(v0+v1)/2;
+      return [u*dx-v*dz,u*dz+v*dx];
+    };
+    if(area.kind==='swimming_pool'){
+      if(span<24||span>53||width<11||width>28)return [];
+      const count=Math.round(width/2.5);
+      return Array.from({length:count-1},(_,i)=>{
+        const v=width*((i+1)/count-.5);
+        return [local(-span/2+1,v),local(span/2-1,v)];
+      });
+    }
+    if(span<88||span>122||width<51||width>82)return [];
+    const end=span/2-1,side=width/2-1;
+    const paths=[[local(0,-side),local(0,side)]];
+    paths.push(Array.from({length:41},(_,i)=>local(9.15*Math.cos(i*Math.PI/20),9.15*Math.sin(i*Math.PI/20))));
+    for(const sign of [-1,1]){
+      paths.push([local(sign*end,-20.16),local(sign*(end-16.5),-20.16),
+        local(sign*(end-16.5),20.16),local(sign*end,20.16)]);
+    }
+    return paths;
+  }
+  const details=areas.map(area=>({...area,lines:markings(area)}));
+
+  function init(chart,select){
+    function element(name,attributes,parent=chart){
+      const node=document.createElementNS('http://www.w3.org/2000/svg',name);
+      for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);
+      parent.appendChild(node);
+      return node;
+    }
+    for(const {label,options} of groups){
+      const group=document.createElement('optgroup');
+      group.label=label;
+      for(const [value,text] of options)group.appendChild(new Option(text,value));
+      select.appendChild(group);
+    }
+    for(const area of details){
+      element('path',{d:area.rings.map(r=>pathD(r)+'Z').join(''),fill:groundStyles[area.kind].fill,
+        'fill-rule':'evenodd',stroke:area.kind==='ground'?'none':'#e2e7d0','stroke-width':1.3});
+      for(const line of area.lines)element('path',{d:pathD(line),fill:'none',stroke:'#f1edda','stroke-width':1.15});
+    }
+    trails.forEach((trail,i)=>{
+      const d=trail.paths.map(pathD).join('');
+      element('path',{d,class:'trail-casing'});
+      element('path',{d,class:'trail-ink trail-'+i,stroke:trailInk[i]});
+    });
+    for(const {point,name} of peaks){
+      const anchor=element('g',{transform:'translate('+point.join(' ')+')'});
+      const symbol=element('g',{class:'summit-symbol'},anchor);
+      element('path',{d:'M0 -4.8 L4.8 3.7 H-4.8 Z'},symbol);
+      element('text',{x:8,y:3},symbol).textContent=name;
+    }
+  }
+
+  // Even-odd scan conversion splits concave footprints and holes into convex
+  // strips. Each strip can then be clipped to the underlying terrain facets.
+  function strips(rings,emit){
+    const edges=rings.flatMap(r=>r.slice(1).map((p,i)=>[r[i],p])).filter(([a,b])=>a[1]!==b[1]);
+    const levels=[...new Set(edges.flatMap(([a,b])=>[a[1],b[1]]))].sort((a,b)=>a-b);
+    const at=([a,b],z)=>a[0]+(z-a[1])*(b[0]-a[0])/(b[1]-a[1]);
+    for(let i=1;i<levels.length;i++){
+      const low=levels[i-1],high=levels[i],mid=(low+high)/2;
+      const active=edges.filter(([a,b])=>(a[1]>mid)!==(b[1]>mid)).sort((a,b)=>at(a,mid)-at(b,mid));
+      for(let j=1;j<active.length;j+=2){
+        const a=active[j-1],b=active[j];
+        emit([[at(a,low),low],[at(b,low),low],[at(b,high),high],[at(a,high),high]]);
+      }
+    }
+  }
+  function terrain(vertices,data,height){
+    const ribbon=(p,w,lift,mat)=>HarbourRoadMesh.appendDeck(vertices,data,height,p,w,lift,mat);
+    for(const area of details){
+      const {fill,lift}=groundStyles[area.kind];
+      const rgb=[1,3,5].map(i=>parseInt(fill.slice(i,i+2),16)/255);
+      strips(area.rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,height,quad,rgb,lift));
+      if(area.kind!=='ground')for(const r of area.rings)ribbon(r,1.35,lift+.004,9);
+      for(const p of area.lines)ribbon(p,1.1,lift+.006,9);
+    }
+    trails.forEach((trail,i)=>{for(const p of trail.paths)ribbon(p,12,.037+i*.003,7+i)});
+    for(const {point:[x,z]} of peaks){
+      const tri=[[x,z-19],[x+17,z+12],[x-17,z+12],[x,z-19]];
+      ribbon(tri,5,.047,9);
+    }
+  }
+  function drawBuildings(svg){
+    if(svg.childElementCount)return;
+    const ns='http://www.w3.org/2000/svg';
+    const defs=document.createElementNS(ns,'defs');
+    svg.appendChild(defs);
+    for(const [i,tiles] of HarbourOutdoorData.streets.entries()){
+      const layer=document.createElementNS(ns,'g');
+      layer.setAttribute('id','chart-streets-'+i);
+      for(const d of tiles){
+        const path=document.createElementNS(ns,'path');path.setAttribute('d',d);layer.appendChild(path);
+      }
+      defs.appendChild(layer);
+      for(const style of ['street-edge',i?'main-street':'local-street']){
+        const ink=document.createElementNS(ns,'use');
+        ink.setAttribute('href','#chart-streets-'+i);
+        ink.setAttribute('class',style);svg.appendChild(ink);
+      }
+    }
+    for(const [style,d] of HarbourOutdoorData.buildings){
+      const path=document.createElementNS(ns,'path');
+      path.setAttribute('class',style);path.setAttribute('d',d);svg.appendChild(path);
+    }
+  }
+  return {init,places,terrain,drawBuildings};
+})();
