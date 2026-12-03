@@ -1,1 +1,15 @@
-# harbour-dispatch
+# Harbour Dispatch
+
+A low-altitude economy simulation set around Hong Kong Science Park and Tolo Harbour. Schedule drone deliveries to Ma On Shan and Tai Po, account for pickup times and operating costs, and explore the terrain in 2D, external 3D, or first person.
+
+[Play Harbour Dispatch on GitHub Pages](https://kochiuyu.github.io/harbour-dispatch/)
+
+[Download the standalone simulator](https://raw.githubusercontent.com/kochiuyu/harbour-dispatch/main/dist/Harbour-Dispatch-Split-Shift.html) and open the saved HTML in a browser to play offline.
+
+## Camera
+
+Select **First person** and dispatch a delivery to see the flight from the drone. Drag or use the arrow keys to look around. Scroll or pinch to zoom, and select **Look ahead** to face the flight direction again. Switch to **3D terrain** at any time for the external camera.
+
+## Development
+
+The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.

@@ -1,0 +1,31 @@
+name: Import verified simulator source
+on:
+  push:
+    branches: [import-simulator]
+permissions:
+  contents: write
+jobs:
+  import:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          path: upload
+      - uses: actions/checkout@v4
+        with:
+          ref: main
+          path: site
+      - name: Restore source and test the simulator
+        working-directory: site
+        run: |
+          cat ../upload/transfer/source.* > "$RUNNER_TEMP/harbour-source.zip"
+          echo "c51466c0aa858713df74d20df397c8f56ecd7075957271c5befe82b7ef0bb9ea  $RUNNER_TEMP/harbour-source.zip" | sha256sum --check
+          unzip -q "$RUNNER_TEMP/harbour-source.zip"
+          cp ../upload/index.html ../upload/README.md ../upload/.nojekyll .
+          python build_offline.py
+          node --test tests/*.cjs
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add -- .
+          git commit -m "Publish Harbour Dispatch simulator, maps and first-person camera"
+          git push origin HEAD:main
