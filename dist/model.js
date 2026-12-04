@@ -20,7 +20,7 @@ const Harbour = (() => {
   const levels = {
     practice:{
       name:'Promenade practice', difficulty:'Easy', shore:'Ma On Shan', routes:['ma'], end:48, minimum:4, target:80, orders:maOrders,
-      brief:'Choose when to fly lunches to Ma On Shan. Two can share a HK$24 flight. Set your own departure time or call the kitchen if the next lunch is nearly ready.',
+      brief:'Deliver four lunches from Science Park to Ma On Shan on time and earn at least HK$80 in profit by 12:48. Each HK$24 flight carries up to two lunches.',
       opening:'One lunch is ready now. Check when the egg tart box will be packed before you dispatch.',
       hint:'A flight costs the same with one parcel or two. How long can the first lunch wait and still arrive by its deadline?',
       explanation:'Two full flights cost HK$48 in total. On the second run, the lemon tea can wait four minutes for the noodles and still arrive on time.',

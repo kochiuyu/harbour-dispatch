@@ -489,22 +489,22 @@
   function forecast(f){
     if(f.blocked)return '<span class="move-note">'+f.blocked+'</span>';
     const onTime=f.receipts.filter(o=>!o.late).length;
-    return '<span class="move-facts"><span>'+(f.key==='tai'?'Host collects ':'Deliver at ')+'<b>'+H.time(f.handoff)+'</b></span>'+
-      '<span class="'+(onTime===f.receipts.length?'on-time':'at-risk')+'">'+onTime+'/'+f.receipts.length+' on time</span>'+
-      '<span><b>'+cash(f.net)+'</b> flight profit</span></span>';
+    return '<span class="move-facts"><span>'+(f.key==='tai'?'Pickup ':'Delivery ')+'<b>'+H.time(f.handoff)+'</b></span>'+
+      '<span><b>'+cash(f.net)+'</b> profit</span>'+
+      '<span class="'+(onTime===f.receipts.length?'on-time':'at-risk')+'">'+onTime+'/'+f.receipts.length+' on time</span></span>';
   }
   function routeCard(key){
     const f=H.project(state,key), r=H.routes[key], count=f.receipts.length;
     if(f.blocked)return '<div class="unavailable"><b>'+r.name+'</b> · '+f.blocked+'</div>';
     const title=H.levels[mode].routes.length>1?'Send to '+r.name:'Send '+parcelCount(count)+' now';
     const orders=f.receipts.map(o=>o.name+' (due '+H.time(o.due)+')').join(' + ');
-    let detail=key==='tai'?'Land '+H.time(f.arrival)+' · Ready at base '+H.time(f.back):'Ready at base '+H.time(f.back);
+    let detail=(key==='tai'?'Land '+H.time(f.arrival)+' · ':'')+'Back at '+H.time(f.back);
     const other=H.otherShore(state,f);
     if(other && (other.handoff==null || other.handoff>other.first.due)){
       detail+=' · '+other.first.name+(other.handoff==null?' would miss the shift.':' would be late on the other shore.');
     }
     return '<button type="button" data-route="'+key+'" class="move flight-move '+key+'"><span class="move-head"><strong>'+title+'</strong><span class="move-tag">'+count+'/2 aboard</span></span>'+
-      '<span class="move-orders">'+orders+'</span>'+forecast(f)+'<span class="move-note">'+detail+'</span></button>';
+      forecast(f)+'<span class="move-orders">'+orders+' <span class="move-note">· '+detail+'</span></span></button>';
   }
   function kitchenWait(s){
     const next=H.nextPack(s);
@@ -517,23 +517,26 @@
   function waitCard(wait){
     if(!wait)return '';
     const after=H.step(state,'wait');
-    let consequence='';
-    if(after.finished)consequence='<span class="move-note at-risk">Waiting this long ends the shift.</span>';
+    let consequence='',detail='';
+    if(after.finished)consequence='<span class="move-note at-risk">Waiting until '+H.time(wait.next)+' ends the shift.</span>';
     else if(H.levels[mode].routes.length===1){
       const key=H.levels[mode].routes[0],later=H.project(after,key);
       const full=H.project(state,key).receipts.length===2;
       const late=later.receipts.filter(o=>o.late).map(o=>o.name);
-      const note=(full?'Both spaces are full. The new order stays in the queue. ':'')+(late.length?late.join(' and ')+' would arrive late. ':'');
-      consequence='<span class="move-note">'+note+'If you send '+parcelCount(later.receipts.length)+' then</span>'+forecast(later);
+      consequence=forecast(later);
+      detail=later.blocked?'Choose again at '+H.time(wait.next)+'.':'Forecast assumes you send '+parcelCount(later.receipts.length)+' at '+H.time(wait.next)+'.';
+      if(full)detail+=' Both spaces are full. The new order stays in the queue.';
+      if(late.length)detail+=' '+late.join(' and ')+' would arrive late.';
     }else{
       const options=H.levels[mode].routes.map(key=>{
         const f=H.project(after,key);
-        return H.routes[key].name+' · '+(f.blocked?f.blocked.toLowerCase():(key==='tai'?'pickup ':'delivery ')+H.time(f.handoff));
+        return H.routes[key].name+' · '+(f.blocked?f.blocked.toLowerCase():(key==='tai'?'pickup ':'delivery ')+H.time(f.handoff)+' · '+cash(f.net)+' profit');
       });
-      consequence='<span class="move-note">If you fly then</span><span class="move-facts">'+options.map(option=>'<span>'+option+'</span>').join('')+'</span>';
+      consequence='<span class="move-options">'+options.map(option=>'<span>'+option+'</span>').join('')+'</span>';
+      detail='Forecasts assume you fly at '+H.time(wait.next)+'.';
     }
     return '<button type="button" data-route="wait" class="move wait-move"><span class="move-head"><strong>'+wait.label+'</strong></span>'+
-      '<span class="move-orders">Stay at Science Park until <b>'+H.time(wait.next)+'</b>, then choose again.</span>'+consequence+'</button>';
+      consequence+(detail?'<span class="move-note">'+detail+'</span>':'')+'</button>';
   }
   function moveBoard(wait){
     if(flying||state.finished)return '';

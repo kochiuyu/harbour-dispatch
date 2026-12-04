@@ -180,6 +180,7 @@ h1, h2, h3, p { margin: 0 }
 .flight-move .move-head strong { color: #fff; background: var(--stripe); border-radius: 4px; padding: 3px 8px; margin-bottom: 2px }
 .move-orders { font-size: .95rem }.move-note,.unavailable { color: var(--muted); font-size: .875rem }
 .move-facts { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: .94rem; font-variant-numeric: tabular-nums }
+.move-options { display: grid; gap: 3px; font-size: .94rem; font-variant-numeric: tabular-nums }
 .move-facts>span { white-space: nowrap }.on-time { color: #246245 }.at-risk,.move .at-risk { color: #913d1d; font-weight: 650 }
 .wait-move { --stripe: #496983; --tint: #edf2f6 }.rush-move,.move.tai { --stripe: #8a521f; --tint: #faf1df }
 .unavailable { padding: 7px 10px; background: #f1f3ea; border-radius: 5px }
@@ -223,7 +224,14 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 }
 @media(max-width: 490px) {
   .level-menu { display: block }.level-menu>a { margin-top: 4px }.area { font-size: .66rem;letter-spacing: .04em }
-  .mast-in { min-height: 43px }.brand { font-size: 1.18rem }.heading { padding: 10px 0 }.heading p:last-child { font-size: .93rem }
+  .mast-in { min-height: 43px }.brand { font-size: 1.18rem }.heading { padding: 7px 0; gap: 5px }.heading p:last-child { font-size: .93rem }
+  .mode-picker { margin-top: 7px }
+  .level-steps button { min-height: 44px; padding: 3px 6px; line-height: 1.15 }
+  .stats small span { display: none }
+  .stats small::first-letter { text-transform: uppercase }
+  .desk .panel-title { gap: 6px; padding: 8px 9px }
+  .desk .panel-title h2 { font-size: 1.15rem }
+  #capacity { max-width: 38%; text-align: right; line-height: 1.2 }
   .stats div { padding: 6px }.stats small { font-size: .73rem;letter-spacing: 0;text-transform: none }.stats div>span { font-size: .76rem }.stats strong { font-size: 1.15rem }
   #routes:not(:empty) { padding: 9px 9px 0 }.dispatch-tools { padding-inline: 9px }.move { padding: 9px;gap: 3px }.move-head { align-items: flex-start }.move-facts { gap: 2px 9px }
   .goals { display: grid }.pickup-board ol { grid-template-columns: repeat(2,1fr) }.win-heading { flex-wrap: wrap }

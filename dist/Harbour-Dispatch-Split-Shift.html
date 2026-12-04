@@ -182,6 +182,7 @@ h1, h2, h3, p { margin: 0 }
 .flight-move .move-head strong { color: #fff; background: var(--stripe); border-radius: 4px; padding: 3px 8px; margin-bottom: 2px }
 .move-orders { font-size: .95rem }.move-note,.unavailable { color: var(--muted); font-size: .875rem }
 .move-facts { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: .94rem; font-variant-numeric: tabular-nums }
+.move-options { display: grid; gap: 3px; font-size: .94rem; font-variant-numeric: tabular-nums }
 .move-facts>span { white-space: nowrap }.on-time { color: #246245 }.at-risk,.move .at-risk { color: #913d1d; font-weight: 650 }
 .wait-move { --stripe: #496983; --tint: #edf2f6 }.rush-move,.move.tai { --stripe: #8a521f; --tint: #faf1df }
 .unavailable { padding: 7px 10px; background: #f1f3ea; border-radius: 5px }
@@ -225,7 +226,14 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 }
 @media(max-width: 490px) {
   .level-menu { display: block }.level-menu>a { margin-top: 4px }.area { font-size: .66rem;letter-spacing: .04em }
-  .mast-in { min-height: 43px }.brand { font-size: 1.18rem }.heading { padding: 10px 0 }.heading p:last-child { font-size: .93rem }
+  .mast-in { min-height: 43px }.brand { font-size: 1.18rem }.heading { padding: 7px 0; gap: 5px }.heading p:last-child { font-size: .93rem }
+  .mode-picker { margin-top: 7px }
+  .level-steps button { min-height: 44px; padding: 3px 6px; line-height: 1.15 }
+  .stats small span { display: none }
+  .stats small::first-letter { text-transform: uppercase }
+  .desk .panel-title { gap: 6px; padding: 8px 9px }
+  .desk .panel-title h2 { font-size: 1.15rem }
+  #capacity { max-width: 38%; text-align: right; line-height: 1.2 }
   .stats div { padding: 6px }.stats small { font-size: .73rem;letter-spacing: 0;text-transform: none }.stats div>span { font-size: .76rem }.stats strong { font-size: 1.15rem }
   #routes:not(:empty) { padding: 9px 9px 0 }.dispatch-tools { padding-inline: 9px }.move { padding: 9px;gap: 3px }.move-head { align-items: flex-start }.move-facts { gap: 2px 9px }
   .goals { display: grid }.pickup-board ol { grid-template-columns: repeat(2,1fr) }.win-heading { flex-wrap: wrap }
@@ -310,8 +318,57 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 <main>
 <div class="mode-picker" role="group" aria-label="Game mode"><button type="button" id="story-mode">Story mode</button><button type="button" id="challenge-mode">Profit challenge</button></div>
 <section class="heading"><div><p class="eyebrow" id="difficulty"></p><h1 id="mission" tabindex="-1"></h1><p id="brief"></p></div><div class="level-menu"><div class="level-steps" id="level" role="group" aria-label="Choose a difficulty level"></div><div id="book-tools" hidden><strong id="book-code"></strong><button type="button" id="new-book">Deal new orders</button></div><a id="mode-guide" href="#win-title">How to win &amp; walkthrough</a></div></section>
-<section class="stats" aria-label="Shift results"><div><small>Dispatch clock</small><strong id="clock"></strong><span id="shift-close"></span></div><div><small>Orders served</small><strong id="served"></strong><span id="service-target"></span></div><div><small>On time</small><strong id="ontime"></strong><span id="time-target"></span></div><div><small>Operating profit</small><strong id="profit"></strong><span id="profit-target"></span></div></section>
+<section class="stats" aria-label="Shift results"><div><small><span>Dispatch </span>clock</small><strong id="clock"></strong><span id="shift-close"></span></div><div><small><span>Orders </span>served</small><strong id="served"></strong><span id="service-target"></span></div><div><small>On time</small><strong id="ontime"></strong><span id="time-target"></span></div><div><small><span>Operating </span>profit</small><strong id="profit"></strong><span id="profit-target"></span></div></section>
 <div class="console" id="flight-console">
+<section class="desk" aria-labelledby="desk-title">
+  <div class="panel-title"><h2 id="desk-title" tabindex="-1">Dispatch board</h2><small id="capacity">2 parcels / flight</small></div>
+  <div id="ground-action" class="ground-action" hidden>
+    <svg class="packing-counter" viewBox="0 0 360 100" aria-hidden="true" focusable="false">
+      <g transform="translate(45 39)">
+        <circle r="27" fill="#43665b"/><circle r="23" fill="#fff9df"/>
+        <path d="M0-20v4m20 16h-4M0 20v-4m-20-16h4" fill="none" stroke="#667a66" stroke-width="2"/>
+        <path id="ground-hour" d="M0 3V-11" stroke="#304b42" stroke-width="3.6" stroke-linecap="round"/>
+        <path id="ground-minute" d="M0 3V-17" stroke="#aa6433" stroke-width="2.1" stroke-linecap="round"/>
+        <circle r="2.5" fill="#304b42"/>
+      </g>
+      <path d="M0 82h360v18H0z" fill="#47796d"/><path d="M0 81h360" stroke="#224f47" stroke-width="4"/>
+      <ellipse cx="120" cy="80" rx="28" ry="3" fill="#a4b6a4"/>
+      <path d="M100 78l6-16h26l8 16z" fill="#314e49"/><path d="M109 67h17l3 7h-22z" fill="#7a9a89"/>
+      <g class="counter-handset"><path d="M99 62q20-14 41 0l-3 7-9-3 1-4q-9-3-17 0l1 4-10 3z" fill="#254039"/></g>
+      <path class="call-waves" d="M94 52q-7 5-7 12m10-17q-15 7-16 19" fill="none" stroke="#a76224" stroke-width="2.5" stroke-linecap="round"/>
+      <g fill="#628375"><path d="M278 77h54v4h-54z"/><path d="M283 71h44v4h-44z" opacity=".45"/></g>
+      <g id="counter-parcel">
+        <path d="M182 56l19-6 18 6-18 6z" fill="#f5cd86"/>
+        <path d="M182 56l19 6v17l-19-6z" fill="#c38c4c"/><path d="M201 62l18-6v17l-18 6z" fill="#a7743d"/>
+        <path d="M189 54l18 6 5-2-18-6z" fill="#fff0ca"/><path d="M207 60l5-2v8l-5 2z" fill="#e8d3a5"/>
+      </g>
+    </svg>
+    <div class="ground-readout"><strong id="ground-clock"></strong><span id="ground-queue"></span><button type="button" id="ground-skip">Skip animation</button></div>
+    <p id="ground-caption"></p>
+  </div>
+  <div id="decision-content">
+  <p id="park-update" class="park-update" hidden></p>
+  <div id="delivery-slip" class="delivery-slip" hidden></div>
+  <div id="flight-tracker" class="flight-tracker" hidden>
+    <div class="flight-head"><strong id="flight-phase"></strong></div>
+    <progress id="flight-progress" aria-label="Round trip progress" max="1" value="0"></progress>
+    <p id="flight-itinerary"></p>
+  </div>
+  <section class="summary" id="score" hidden tabindex="-1"></section>
+  <div id="routes"></div>
+  <div id="dispatch-tools" class="dispatch-tools">
+    <div id="rush-orders"></div>
+    <details id="custom-hold"><summary>Choose my own wait time</summary>
+      <div class="hold-controls"><label for="hold-time">Hold at base until</label><select id="hold-time" aria-describedby="hold-preview"></select><button type="button" id="hold-commit">Wait here</button></div>
+      <p id="hold-preview" aria-live="polite"></p>
+    </details>
+    <p id="rush-note"></p>
+  </div>
+  <details id="park-plans" class="pickup-board" hidden><summary>Compare Tai Po flight times and fares</summary><div id="park-forecast"></div></details>
+  <details id="pickup-board" class="pickup-board" hidden><summary>Full Tai Po pickup timetable</summary><p>Leave Science Park eight minutes before a pickup to reach it exactly on time.</p><ol id="pickup-list"></ol></details>
+  </div>
+  <div class="replay"><button id="undo">Undo last decision</button><button id="restart">Replay shift</button><button type="button" id="close-challenge" hidden>Finish shift now</button></div>
+</section>
 <section class="monitor" aria-label="Harbour view"><div class="panel-title"><h2>Harbour view</h2><div class="camera-switch" role="group" aria-label="Flight camera"><button type="button" id="camera-follow" aria-pressed="true">Follow drone</button><button type="button" id="camera-wide" aria-pressed="false">Explore map</button></div></div>
 <div id="map-stage">
 <div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button></div><span id="map-view-note" role="status">North-up · low graphics</span></div>
@@ -401,55 +458,6 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 <span class="sr" aria-live="polite" id="map-feedback"></span>
 <div class="radio"><div><small>Flight radio</small><p id="radio"></p></div><button type="button" id="skip" hidden>Skip flight</button></div>
 </section>
-<section class="desk" aria-labelledby="desk-title">
-  <div class="panel-title"><h2 id="desk-title" tabindex="-1">Dispatch board</h2><small id="capacity">2 parcels / flight</small></div>
-  <div id="ground-action" class="ground-action" hidden>
-    <svg class="packing-counter" viewBox="0 0 360 100" aria-hidden="true" focusable="false">
-      <g transform="translate(45 39)">
-        <circle r="27" fill="#43665b"/><circle r="23" fill="#fff9df"/>
-        <path d="M0-20v4m20 16h-4M0 20v-4m-20-16h4" fill="none" stroke="#667a66" stroke-width="2"/>
-        <path id="ground-hour" d="M0 3V-11" stroke="#304b42" stroke-width="3.6" stroke-linecap="round"/>
-        <path id="ground-minute" d="M0 3V-17" stroke="#aa6433" stroke-width="2.1" stroke-linecap="round"/>
-        <circle r="2.5" fill="#304b42"/>
-      </g>
-      <path d="M0 82h360v18H0z" fill="#47796d"/><path d="M0 81h360" stroke="#224f47" stroke-width="4"/>
-      <ellipse cx="120" cy="80" rx="28" ry="3" fill="#a4b6a4"/>
-      <path d="M100 78l6-16h26l8 16z" fill="#314e49"/><path d="M109 67h17l3 7h-22z" fill="#7a9a89"/>
-      <g class="counter-handset"><path d="M99 62q20-14 41 0l-3 7-9-3 1-4q-9-3-17 0l1 4-10 3z" fill="#254039"/></g>
-      <path class="call-waves" d="M94 52q-7 5-7 12m10-17q-15 7-16 19" fill="none" stroke="#a76224" stroke-width="2.5" stroke-linecap="round"/>
-      <g fill="#628375"><path d="M278 77h54v4h-54z"/><path d="M283 71h44v4h-44z" opacity=".45"/></g>
-      <g id="counter-parcel">
-        <path d="M182 56l19-6 18 6-18 6z" fill="#f5cd86"/>
-        <path d="M182 56l19 6v17l-19-6z" fill="#c38c4c"/><path d="M201 62l18-6v17l-18 6z" fill="#a7743d"/>
-        <path d="M189 54l18 6 5-2-18-6z" fill="#fff0ca"/><path d="M207 60l5-2v8l-5 2z" fill="#e8d3a5"/>
-      </g>
-    </svg>
-    <div class="ground-readout"><strong id="ground-clock"></strong><span id="ground-queue"></span><button type="button" id="ground-skip">Skip animation</button></div>
-    <p id="ground-caption"></p>
-  </div>
-  <div id="decision-content">
-  <p id="park-update" class="park-update" hidden></p>
-  <div id="delivery-slip" class="delivery-slip" hidden></div>
-  <div id="flight-tracker" class="flight-tracker" hidden>
-    <div class="flight-head"><strong id="flight-phase"></strong></div>
-    <progress id="flight-progress" aria-label="Round trip progress" max="1" value="0"></progress>
-    <p id="flight-itinerary"></p>
-  </div>
-  <section class="summary" id="score" hidden tabindex="-1"></section>
-  <div id="routes"></div>
-  <div id="dispatch-tools" class="dispatch-tools">
-    <div id="rush-orders"></div>
-    <details id="custom-hold"><summary>Choose my own wait time</summary>
-      <div class="hold-controls"><label for="hold-time">Hold at base until</label><select id="hold-time" aria-describedby="hold-preview"></select><button type="button" id="hold-commit">Wait here</button></div>
-      <p id="hold-preview" aria-live="polite"></p>
-    </details>
-    <p id="rush-note"></p>
-  </div>
-  <details id="park-plans" class="pickup-board" hidden><summary>Compare Tai Po flight times and fares</summary><div id="park-forecast"></div></details>
-  <details id="pickup-board" class="pickup-board" hidden><summary>Full Tai Po pickup timetable</summary><p>Leave Science Park eight minutes before a pickup to reach it exactly on time.</p><ol id="pickup-list"></ol></details>
-  </div>
-  <div class="replay"><button id="undo">Undo last decision</button><button id="restart">Replay shift</button><button type="button" id="close-challenge" hidden>Finish shift now</button></div>
-</section>
 </div>
 <section class="win-guide" aria-labelledby="win-title">
   <div class="win-heading"><h2 id="win-title" tabindex="-1">How to win</h2><span id="campaign"></span></div>
@@ -515,7 +523,7 @@ const Harbour = (() => {
   const levels = {
     practice:{
       name:'Promenade practice', difficulty:'Easy', shore:'Ma On Shan', routes:['ma'], end:48, minimum:4, target:80, orders:maOrders,
-      brief:'Choose when to fly lunches to Ma On Shan. Two can share a HK$24 flight. Set your own departure time or call the kitchen if the next lunch is nearly ready.',
+      brief:'Deliver four lunches from Science Park to Ma On Shan on time and earn at least HK$80 in profit by 12:48. Each HK$24 flight carries up to two lunches.',
       opening:'One lunch is ready now. Check when the egg tart box will be packed before you dispatch.',
       hint:'A flight costs the same with one parcel or two. How long can the first lunch wait and still arrive by its deadline?',
       explanation:'Two full flights cost HK$48 in total. On the second run, the lemon tea can wait four minutes for the noodles and still arrive on time.',
@@ -2796,22 +2804,22 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   function forecast(f){
     if(f.blocked)return '<span class="move-note">'+f.blocked+'</span>';
     const onTime=f.receipts.filter(o=>!o.late).length;
-    return '<span class="move-facts"><span>'+(f.key==='tai'?'Host collects ':'Deliver at ')+'<b>'+H.time(f.handoff)+'</b></span>'+
-      '<span class="'+(onTime===f.receipts.length?'on-time':'at-risk')+'">'+onTime+'/'+f.receipts.length+' on time</span>'+
-      '<span><b>'+cash(f.net)+'</b> flight profit</span></span>';
+    return '<span class="move-facts"><span>'+(f.key==='tai'?'Pickup ':'Delivery ')+'<b>'+H.time(f.handoff)+'</b></span>'+
+      '<span><b>'+cash(f.net)+'</b> profit</span>'+
+      '<span class="'+(onTime===f.receipts.length?'on-time':'at-risk')+'">'+onTime+'/'+f.receipts.length+' on time</span></span>';
   }
   function routeCard(key){
     const f=H.project(state,key), r=H.routes[key], count=f.receipts.length;
     if(f.blocked)return '<div class="unavailable"><b>'+r.name+'</b> · '+f.blocked+'</div>';
     const title=H.levels[mode].routes.length>1?'Send to '+r.name:'Send '+parcelCount(count)+' now';
     const orders=f.receipts.map(o=>o.name+' (due '+H.time(o.due)+')').join(' + ');
-    let detail=key==='tai'?'Land '+H.time(f.arrival)+' · Ready at base '+H.time(f.back):'Ready at base '+H.time(f.back);
+    let detail=(key==='tai'?'Land '+H.time(f.arrival)+' · ':'')+'Back at '+H.time(f.back);
     const other=H.otherShore(state,f);
     if(other && (other.handoff==null || other.handoff>other.first.due)){
       detail+=' · '+other.first.name+(other.handoff==null?' would miss the shift.':' would be late on the other shore.');
     }
     return '<button type="button" data-route="'+key+'" class="move flight-move '+key+'"><span class="move-head"><strong>'+title+'</strong><span class="move-tag">'+count+'/2 aboard</span></span>'+
-      '<span class="move-orders">'+orders+'</span>'+forecast(f)+'<span class="move-note">'+detail+'</span></button>';
+      forecast(f)+'<span class="move-orders">'+orders+' <span class="move-note">· '+detail+'</span></span></button>';
   }
   function kitchenWait(s){
     const next=H.nextPack(s);
@@ -2824,23 +2832,26 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   function waitCard(wait){
     if(!wait)return '';
     const after=H.step(state,'wait');
-    let consequence='';
-    if(after.finished)consequence='<span class="move-note at-risk">Waiting this long ends the shift.</span>';
+    let consequence='',detail='';
+    if(after.finished)consequence='<span class="move-note at-risk">Waiting until '+H.time(wait.next)+' ends the shift.</span>';
     else if(H.levels[mode].routes.length===1){
       const key=H.levels[mode].routes[0],later=H.project(after,key);
       const full=H.project(state,key).receipts.length===2;
       const late=later.receipts.filter(o=>o.late).map(o=>o.name);
-      const note=(full?'Both spaces are full. The new order stays in the queue. ':'')+(late.length?late.join(' and ')+' would arrive late. ':'');
-      consequence='<span class="move-note">'+note+'If you send '+parcelCount(later.receipts.length)+' then</span>'+forecast(later);
+      consequence=forecast(later);
+      detail=later.blocked?'Choose again at '+H.time(wait.next)+'.':'Forecast assumes you send '+parcelCount(later.receipts.length)+' at '+H.time(wait.next)+'.';
+      if(full)detail+=' Both spaces are full. The new order stays in the queue.';
+      if(late.length)detail+=' '+late.join(' and ')+' would arrive late.';
     }else{
       const options=H.levels[mode].routes.map(key=>{
         const f=H.project(after,key);
-        return H.routes[key].name+' · '+(f.blocked?f.blocked.toLowerCase():(key==='tai'?'pickup ':'delivery ')+H.time(f.handoff));
+        return H.routes[key].name+' · '+(f.blocked?f.blocked.toLowerCase():(key==='tai'?'pickup ':'delivery ')+H.time(f.handoff)+' · '+cash(f.net)+' profit');
       });
-      consequence='<span class="move-note">If you fly then</span><span class="move-facts">'+options.map(option=>'<span>'+option+'</span>').join('')+'</span>';
+      consequence='<span class="move-options">'+options.map(option=>'<span>'+option+'</span>').join('')+'</span>';
+      detail='Forecasts assume you fly at '+H.time(wait.next)+'.';
     }
     return '<button type="button" data-route="wait" class="move wait-move"><span class="move-head"><strong>'+wait.label+'</strong></span>'+
-      '<span class="move-orders">Stay at Science Park until <b>'+H.time(wait.next)+'</b>, then choose again.</span>'+consequence+'</button>';
+      consequence+(detail?'<span class="move-note">'+detail+'</span>':'')+'</button>';
   }
   function moveBoard(wait){
     if(flying||state.finished)return '';
