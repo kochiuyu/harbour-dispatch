@@ -26,12 +26,12 @@ test('rotated map covers the viewport at every stop, including zoom and pan limi
   }
 });
 
-test('the regional overview spans 34.8 by 23.2 km and retains the harbour view at 50 percent',()=>{
+test('the Hong Kong overview spans 78.3 by 52.2 km and retains the harbour view at 50 percent',()=>{
   const pose={x:view.base[0],y:view.base[1],lift:0,zoom:1};
   const v=view.mapCamera(pose,0,{zoom:view.overviewZoom,x:50,y:50,angle:0},1.5);
   const nw=view.panBy(v,50,50,1.5),se=view.panBy(v,-50,-50,1.5);
-  assert.equal((se.x-nw.x)*87,34800);
-  assert.equal((se.y-nw.y)*58,23200);
+  assert.ok(Math.abs((se.x-nw.x)*87-78300)<.001);
+  assert.ok(Math.abs((se.y-nw.y)*58-52200)<.001);
   const harbour=view.mapCamera(pose,0,{zoom:.5,x:50,y:50,angle:0},1.5);
   assert.deepEqual([harbour.x,harbour.y,harbour.scale],[50,50,.5]);
   assert.ok(nw.x<0&&nw.y<0&&se.x>100&&se.y>100);

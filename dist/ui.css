@@ -130,12 +130,10 @@ html:lang(zh) #campus-local { display:none }
 .northern-blocks{display:none;stroke:#8d9389;stroke-width:1;fill-rule:evenodd}
 .scene[data-buildings=true] .northern-blocks{display:block}
 .northern-blocks .shatin-low{fill:#c1b5a3}.northern-blocks .shatin-podium{fill:#d5cabb}.northern-blocks .shatin-tower{fill:#a5b8ae}
-.scene[data-north-compact=true] :is([data-north-name="outdoor-sheung-shui"],[data-north-name="outdoor-lok-ma-chau"]),
-.scene[data-north-place="outdoor-lo-wu"] [data-north-name="outdoor-lo-wu"],
-.scene[data-north-place="outdoor-lok-ma-chau"] [data-north-name="outdoor-lok-ma-chau"],
-.scene[data-north-place="outdoor-sheung-shui"] [data-north-name="outdoor-sheung-shui"],
-.scene[data-north-place="outdoor-sha-tau-kok"] [data-north-name="outdoor-sha-tau-kok"]{display:none}
+.scene[data-territory-scale=true] :is(.pin,.pad-queue,#campus-labels,#outdoor-map){display:none}
 .chart-key .boundary-key{border-top:2px dashed #e3a1ad}
+.maritime-ink{fill:none;stroke:#456978;stroke-width:calc(1.2px * var(--outdoor-unit));stroke-dasharray:calc(5px * var(--outdoor-unit)) calc(3px * var(--outdoor-unit))}
+.chart-key .maritime-key{border-top:2px dashed #a0c1d4}
 /* These georeferenced layers extend beyond the original dispatch coordinates. */
 .flight-world #harbour-art,.flight-world #campus-ground,.flight-world #road-traffic,.flight-world #rail-traffic{inset:-50% auto auto -50%;width:200%;height:200%}
 .flight-world #harbour-art{mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent),linear-gradient(to bottom,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}

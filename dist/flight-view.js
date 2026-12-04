@@ -1,9 +1,9 @@
 const FlightView = (() => {
   const base = [58.72, 65.22];
   // Position percentages use the original dispatch chart's 8.7 × 5.8 km grid.
-  const bounds = {west:-225,east:175,north:-250,south:150};
+  const bounds = {west:-450,east:450,north:-250,south:650};
   const overviewZoom = 100/(bounds.east-bounds.west);
-  const zoomStops = [overviewZoom,.35,.5,.65,.8,1,1.25,1.5,1.75,2,2.25,2.5,2.75,3,3.25,3.5,3.75,4,5,6,8];
+  const zoomStops = [overviewZoom,.15,.2,.25,.35,.5,.65,.8,1,1.25,1.5,1.75,2,2.25,2.5,2.75,3,3.25,3.5,3.75,4,5,6,8];
   const terrainStops = [...zoomStops,10];
   function nextZoom(zoom,step,terrain=false) {
     const stops=terrain?terrainStops:zoomStops;
@@ -125,7 +125,7 @@ const FlightView = (() => {
     const width = Math.abs(c)+Math.abs(s)/aspect;
     const height = Math.abs(c)+Math.abs(s)*aspect;
     const baseScale = map.zoom + overviewZoom*(Math.max(width,height)-1);
-    const scale = baseScale+automatic.scale-1;
+    const scale = baseScale+(automatic.scale-1);
     const halfX = 50*width/scale, halfY = 50*height/scale;
     const track = clamp(follow);
     const x = clamp(map.x+(pose.x-map.x)*track,bounds.west+halfX,bounds.east-halfX);

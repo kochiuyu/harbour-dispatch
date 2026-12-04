@@ -27,12 +27,25 @@ const HarbourOutdoors = (() => {
     }
     groups.push({label,options});
   }
+  const regionNotes={
+    'Hong Kong Island':'Victoria Harbour lies to the north of Hong Kong Island. Stanley faces the South China Sea.',
+    'Kowloon':'Follow the Kowloon waterfront from Tsim Sha Tsui in the west towards Kwun Tong in the east.',
+    'New Territories':'The New Territories stretch from Tuen Mun in the west to the sheltered bays of Sai Kung in the east.',
+    'Outlying islands':'Lantau, Cheung Chau and Lamma lie west of Hong Kong Island. Po Toi lies to its southeast and Tung Ping Chau is in Mirs Bay.'
+  };
+  const b=FlightView.bounds;
+  places['hong-kong']={name:'All Hong Kong',overview:true,x:(b.west+b.east)/2,y:(b.north+b.south)/2,
+    zoom:FlightView.overviewZoom,detailZoom:FlightView.overviewZoom,
+    detail:'Explore Hong Kong Island, Kowloon, the New Territories and the outlying islands. Choose a place to look closer.'};
+  for(const [region,features] of Object.entries(HarbourNorth.regions)){
+    group(region,features,1.25,1.25,()=>regionNotes[region]);
+  }
   group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);
   const bx=HarbourNorth.boundary.map(p=>p[0]),bz=HarbourNorth.boundary.map(p=>p[1]);
   places.boundary={name:'Shenzhen boundary',overview:true,x:50+(Math.min(...bx)+Math.max(...bx))/174,
     y:50+(Math.min(...bz)+Math.max(...bz))/116,zoom:.35,detailZoom:.35,
     detail:'Follow the dashed boundary from Deep Bay along the Shenzhen River and east to Sha Tau Kok.'};
-  groups[0].options.unshift(['boundary','Shenzhen boundary']);
+  groups.at(-1).options.unshift(['boundary','Shenzhen boundary']);
   group('Hiking trails',trails,2.5,3.5,f=>f===trails[0]
     ?'Follow the ochre dashes around Pyramid Hill on the Ma On Shan ridge.'
     :'Follow the violet route across the slopes west of Grassy Hill.');
@@ -86,6 +99,41 @@ const HarbourOutdoors = (() => {
   }
   const details=areas.map(area=>({...area,lines:markings(area)}));
 
+  const regionalPlaces=Object.values(HarbourNorth.regions).flat();
+  const mainLabels=['Hong Kong Island','Kowloon','Lantau Island','Tung Ping Chau','Sai Kung','Tuen Mun',
+    'Po Toi','Lamma Island','Cheung Chau','Shenzhen'];
+  const labels=[...regionalPlaces,...HarbourNorth.places,...HarbourNorth.labels]
+    .sort((a,b)=>(mainLabels.includes(a.name)?mainLabels.indexOf(a.name):100)-(mainLabels.includes(b.name)?mainLabels.indexOf(b.name):100));
+  const chartLabels=[];
+  const labelWidths=new Map();
+  let measure;
+  function labelWidth(label){
+    const title=label.textContent;
+    if(!labelWidths.has(title)){
+      if(!measure)measure=document.createElement('canvas').getContext('2d');
+      measure.font='600 11px system-ui';
+      labelWidths.set(title,Math.ceil(measure.measureText(title).width)+8);
+    }
+    return labelWidths.get(title);
+  }
+  function layoutLabels(view,width,height,selected){
+    // The chart is north-up. Reserve actual label space at this viewport size.
+    const occupied=[];
+    for(const {place,node,label,id} of chartLabels){
+      const x=(.5+(50+place.point[0]/87-view.x)*view.scale/100)*width;
+      const y=(.5+(50+place.point[1]/58-view.y)*view.scale/100)*height;
+      const w=labelWidth(label),flip=x+w>width,left=flip?x-w:x,right=flip?x:x+w;
+      const hidden=id===selected || left<0 || right>width || y<18 || y>height ||
+        (y<39&&(left<145||right>width-36)) ||
+        occupied.some(([l,top,r])=>left<r && right>l && Math.abs(top-y)<17);
+      node.style.display=hidden?'none':'';
+      if(!hidden){
+        label.setAttribute('text-anchor',flip?'end':'start');
+        label.setAttribute('x',flip?-5:5);
+        occupied.push([left-4,y,right+4]);
+      }
+    }
+  }
   function init(chart,select){
     function element(name,attributes,parent=chart){
       const node=document.createElementNS('http://www.w3.org/2000/svg',name);
@@ -93,11 +141,13 @@ const HarbourOutdoors = (() => {
       parent.appendChild(node);
       return node;
     }
+    const originalGroups=select.querySelector('optgroup');
+    select.insertBefore(new Option('All Hong Kong','hong-kong'),originalGroups);
     for(const {label,options} of groups){
       const group=document.createElement('optgroup');
       group.label=label;
       for(const [value,text] of options)group.appendChild(new Option(text,value));
-      if(label==='Northern New Territories')select.insertBefore(group,select.querySelector('optgroup'));
+      if(label==='Northern New Territories'||Object.hasOwn(HarbourNorth.regions,label))select.insertBefore(group,originalGroups);
       else select.appendChild(group);
     }
     const north=document.getElementById('northern-map');
@@ -112,12 +162,15 @@ const HarbourOutdoors = (() => {
     const boundary=pathD(HarbourNorth.boundary);
     element('path',{d:boundary,class:'boundary-casing'},north);
     element('path',{d:boundary,class:'boundary-ink'},north);
-    for(const place of [...HarbourNorth.places,...HarbourNorth.labels]){
+    element('path',{d:pathD(HarbourNorth.maritime),class:'maritime-ink'},north);
+    for(const place of labels){
       const {name,point}=place,area=HarbourNorth.labels.includes(place);
       const pin=element('g',{transform:'translate('+point.join(' ')+')','data-north-name':key(name)},north);
       const symbol=element('g',{class:area?'north-symbol area-name':'north-symbol'},pin);
       if(!area)element('circle',{r:2.6},symbol);
-      element('text',{x:5,y:-4},symbol).textContent=name;
+      const label=element('text',{x:5,y:-4},symbol);
+      label.textContent=name;
+      chartLabels.push({place,node:pin,label,id:key(name)});
     }
     for(const area of details){
       element('path',{d:area.rings.map(r=>pathD(r)+'Z').join(''),fill:groundStyles[area.kind].fill,
@@ -155,6 +208,7 @@ const HarbourOutdoors = (() => {
   function terrain(vertices,data,height){
     const ribbon=(p,w,lift,mat)=>HarbourRoadMesh.appendDeck(vertices,data,height,p,w,lift,mat);
     ribbon(HarbourNorth.boundary,110,.065,10);
+    ribbon(HarbourNorth.maritime,210,.065,11);
     for(const area of details){
       const {fill,lift}=groundStyles[area.kind];
       const rgb=[1,3,5].map(i=>parseInt(fill.slice(i,i+2),16)/255);
@@ -191,5 +245,5 @@ const HarbourOutdoors = (() => {
       path.setAttribute('class',style);path.setAttribute('d',d);svg.appendChild(path);
     }
   }
-  return {init,places,terrain,drawBuildings};
+  return {init,places,labels,layoutLabels,terrain,drawBuildings};
 })();

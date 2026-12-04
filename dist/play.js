@@ -33,7 +33,7 @@
     cityOne:{x:50-113/87,y:50+5385/58,zoom:8,detailZoom:5,name:'City One Shatin',detail:'Look for the rows of cross-shaped residential towers beside the Shing Mun River.'},
     royalAscot:{x:50-187/87,y:50+3779/58,zoom:8,detailZoom:6,name:'Royal Ascot',detail:'The towers rise from a long podium beside the East Rail tracks in Fo Tan.'},
     racecourse:{x:50+56/87,y:50+3780/58,zoom:8,detailZoom:6,name:'Sha Tin Racecourse',detail:'The long grandstand buildings face the racecourse, with Royal Ascot across the tracks.'},
-    summit:{x:-44.564,y:97.874,zoom:2,name:'Tai Mo Shan',detail:'The summit marks the high ground at the western edge of the chart.'},
+    summit:{x:-44.564,y:97.874,zoom:2,name:'Tai Mo Shan',detail:'Tai Mo Shan rises west of Sha Tin and north of Tsuen Wan.'},
     village:{x:85.607,y:-24.311,zoom:2.5,name:'Tai Mei Tuk',detail:'Find the village on the northeastern shore, beside Plover Cove Reservoir.'},
     highway:{x:42.95,y:47.69,zoom:4,name:'Tolo Highway',detail:'Follow the red and blue cars around the bend. The two carriageways carry traffic in opposite directions. Look for the longer gold buses.'},
     egg:{x:57.97,y:66.59,name:'Golden Egg',detail:'The gold-coloured Charles K. Kao Auditorium marks the Science Park campus beside your home pad.'},
@@ -57,7 +57,7 @@
   function describeMap(){
     const stops=H.levels[mode].routes.map(key=>H.routes[key].place).join(' and ');
     const viewName=map.onboard?'First-person drone camera':in3D?'3D terrain':'North-up 2D map';
-    scene.setAttribute('aria-label',viewName+' from Hong Kong Science Park to '+stops);
+    scene.setAttribute('aria-label',selectedPlace&&!map.onboard?viewName+' · '+selectedPlace.name:viewName+' from Hong Kong Science Park to '+stops);
   }
   function display3D(on,note,first=false){
     if(in3D!==on && !selectedPlace){
@@ -164,6 +164,7 @@
     paintMap();
   }
   function paintMap(){
+    scene.dataset.territoryScale=String(!map.onboard&&map.zoom<=.2);
     if(in3D){
       orbit.set(map,mapPose,mapFollow,H.levels[mode].routes,selectedPlace);
       return;
@@ -174,12 +175,12 @@
     const metresPerPixel=8700/(Math.max(1,scene.clientWidth)*frameView.scale);
     scene.style.setProperty('--outdoor-unit',String(metresPerPixel));
     scene.dataset.peakLabels=String(metresPerPixel<13);
-    scene.dataset.northCompact=String(metresPerPixel>45);
+    HarbourOutdoors.layoutLabels(frameView,scene.clientWidth,scene.clientHeight,scene.dataset.northPlace);
     scene.dataset.buildings=String(metresPerPixel<7);
     if(metresPerPixel<7)HarbourOutdoors.drawBuildings($('building-map'));
-    const rulerMetres=metresPerPixel<2.8?200:metresPerPixel<6?500:1000;
+    const rulerMetres=metresPerPixel<2.8?200:metresPerPixel<6?500:metresPerPixel<40?1000:metresPerPixel<150?5000:10000;
     scene.style.setProperty('--ruler-metres',String(rulerMetres));
-    $('ruler-label').textContent=rulerMetres===1000?'1 km':rulerMetres+' m';
+    $('ruler-label').textContent=rulerMetres>=1000?(rulerMetres/1000)+' km':rulerMetres+' m';
     campuses.layout((x,y)=>[50+(x-frameView.x)*frameView.scale,50+(y-frameView.y)*frameView.scale],H.levels[mode].routes);
     scene.style.setProperty?.('--chart-zoom',String(frameView.scale));
     world.style.setProperty?.('--pin-turn',(-map.angle)+'deg');
@@ -243,6 +244,7 @@
     delete scene.dataset.northPlace;
     selectedPlace=null;$('place-select').value='';campuses.select(null);scenery.selectStation(null);scene.dataset.station='false';scene.dataset.stationEdge='false';
     $('place-marker').hidden=true;$('place-note').hidden=true;
+    describeMap();
   }
   function positionPlace(){
     const marker=$('place-marker');
@@ -263,15 +265,16 @@
     Object.assign(map,{x:selectedPlace.x,y:selectedPlace.y,zoom});
     if(selectedPlace.overview){map.angle=0;map.tilt=0;terrainHeading=0}
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
+    describeMap();
   }
   $('place-select').onchange=()=>focusPlace($('place-select').value);
   for(const key of Object.keys(HarbourCampuses.places))$('label-'+key).onclick=()=>focusPlace(key);
   function panMap(dx,dy,reveal=true){
     if(!dx&&!dy)return;
     exploreHere();
-    if(in3D){Object.assign(map,orbit.pan(dx,dy));paintMap();return}
     // A fitted chart has no pan range. Give the first drag room to move.
     if(reveal&&map.zoom===FlightView.overviewZoom)adjustMap(1);
+    if(in3D){Object.assign(map,orbit.pan(dx,dy));paintMap();return}
     Object.assign(map,FlightView.panBy(frameView,dx,dy,mapAspect));
     paintMap();map.x=frameView.x;map.y=frameView.y;
   }
@@ -427,6 +430,7 @@
     paintMap();
   }
   if('ResizeObserver' in window)new ResizeObserver(sizeMap).observe(scene);
+  $('language').addEventListener('change',()=>requestAnimationFrame(paintMap));
   function load(){
     if(mode==='challenge'&&!book.challenge)dealBook();
     const seed=book.challenge?.seed;
@@ -1054,8 +1058,10 @@
   let preferred;
   try{preferred=localStorage.getItem(preferenceKey)}catch{}
   const lowMemory=typeof navigator!=='undefined'&&navigator.deviceMemory>0&&navigator.deviceMemory<=4;
-  const openBoundary=new URLSearchParams(window.location?.search).get('place')==='boundary';
-  if(openBoundary)focusPlace('boundary');
-  chooseDisplay(preferred==='first'&&!openBoundary?'first':preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
+  const targetPlace=new URLSearchParams(window.location?.search).get('place');
+  const openPlace=targetPlace&&Object.hasOwn(places,targetPlace);
+  if(openPlace)focusPlace(targetPlace);
+  chooseDisplay(preferred==='first'&&!openPlace?'first':preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
   HarbourLanguage.init();
+  paintMap();
 })();

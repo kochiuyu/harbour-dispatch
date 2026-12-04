@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const dist=path.join(__dirname,'../dist');
 const ctx=vm.createContext({});
-for(const name of ['outdoor-data','north-data','outdoors']){
+for(const name of ['flight-view','outdoor-data','north-data','outdoors']){
   vm.runInContext(fs.readFileSync(path.join(dist,name+'.js'),'utf8'),ctx);
 }
 const data=vm.runInContext('HarbourOutdoorData',ctx);
@@ -12,6 +12,37 @@ const north=vm.runInContext('HarbourNorth',ctx);
 const polygonArea=ring=>Math.abs(ring.reduce((sum,p,i)=>{
   const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-p[1]*q[0];
 },0))/2;
+
+test('both maps cover the territory including offshore islands and the airport reclamation',()=>{
+  const terrain=require('../dist/terrain-data.json'),view=require('../dist/flight-view.js');
+  const data=Buffer.from(terrain.cells,'base64');
+  const coast=(x,z)=>{
+    const col=Math.round((x*.022-terrain.x0)/terrain.step),row=Math.round((z*.022-terrain.z0)/terrain.step);
+    assert.ok(col>=0&&col<terrain.cols&&row>=0&&row<terrain.rows);
+    return data[(row*terrain.cols+col)*4+2]-128;
+  };
+  // Corners of the Lands Department's geographic envelope in local metres.
+  for(const [x,z] of [[-39886,-16450],[32100,-16443],[-40007,33383],[32211,33389]]){
+    assert.ok(50+x/87>=view.bounds.west && 50+x/87<=view.bounds.east);
+    assert.ok(50+z/58>=view.bounds.north && 50+z/58<=view.bounds.south);
+    coast(x,z);
+  }
+  assert.equal(outdoors.places['hong-kong'].zoom,view.overviewZoom);
+  const ends=points=>[points[0].join(','),points.at(-1).join(',')].sort();
+  assert.deepEqual(ends(north.maritime),ends(north.boundary));
+  assert.ok(north.maritime.every((p,i)=>!i||p.join(',')!==north.maritime[i-1].join(',')));
+  const {phrase}=require('../dist/language.js');
+  for(const {name,point} of Object.values(north.regions).flat()){
+    const target=Object.values(outdoors.places).find(p=>p.name===name);
+    assert.ok(target);
+    for(const locale of ['zh-HK','zh-CN']){
+      assert.notEqual(phrase(name,locale),name);
+      assert.notEqual(phrase(target.detail,locale),target.detail);
+    }
+    assert.ok(name==='Victoria Harbour'?coast(...point)<0:coast(...point)>0,name);
+  }
+  assert.ok(coast(-31600,12000)>0,'reclaimed airport island');
+});
 
 test('the full land boundary and northern town targets lie inside both playable maps',()=>{
   const view=require('../dist/flight-view.js'),terrain=require('../dist/terrain-data.json');

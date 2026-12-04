@@ -10,6 +10,8 @@ A low-altitude economy simulation set around Hong Kong Science Park and Tolo Har
 
 Select **First person** and dispatch a delivery to see the flight from the drone. Drag or use the arrow keys to look around. Scroll or pinch to zoom, and select **Look ahead** to face the flight direction again. Switch to **3D terrain** at any time for the external camera.
 
+Choose [**All Hong Kong**](https://kochiuyu.github.io/harbour-dispatch/dist/?place=hong-kong#scene) in **Find a place** for a north-up view of the whole territory. Zoom or jump to places on Hong Kong Island, in Kowloon and the New Territories, or on the outlying islands. The same chart and terrain are available offline.
+
 Choose **Find a place → Shenzhen boundary** to see the land boundary from Deep Bay to Sha Tau Kok in 2D or 3D. Choose **Sheung Shui** and tilt the 3D view to see the northern town skyline. **Reset view** returns to the harbour.
 
 ## Development
