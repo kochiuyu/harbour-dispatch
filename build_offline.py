@@ -1,9 +1,29 @@
-"""Build a self-contained offline copy of the three-level game."""
+"""Version the hosted scripts and stylesheet, then build the self-contained game."""
 from base64 import b64encode
+from hashlib import sha256
 from pathlib import Path
+import re
 
 dist = Path(__file__).resolve().parent / "dist"
-html = (dist / "index.html").read_text(encoding="utf-8")
+entry = dist / "index.html"
+source = entry.read_text(encoding="utf-8")
+# A returning browser can have fresh HTML and still reuse older camera or map code.
+asset = re.compile(r'((?:src|href)=")([\w-]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(")')
+def versioned(match):
+    prefix, name, suffix = match.groups()
+    content = (dist / name).read_text(encoding="utf-8").encode()
+    return f"{prefix}{name}?v={sha256(content).hexdigest()[:12]}{suffix}"
+
+hosted = asset.sub(versioned, source)
+if hosted != source:
+    entry.write_bytes(hosted.encode())
+launcher = dist.parent / "index.html"
+launch_source = launcher.read_text(encoding="utf-8")
+release = sha256(hosted.encode()).hexdigest()[:12]
+launch_html = re.sub(r"dist/\?v=[0-9a-f]{12}", f"dist/?v={release}", launch_source)
+if launch_html != launch_source:
+    launcher.write_bytes(launch_html.encode())
+html = asset.sub(r"\1\2\3", source)
 for name in ("zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "outdoors.js", "road-mesh.js", "harbour-orbit.js", "play.js"):
     code = (dist / name).read_text(encoding="utf-8")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{code}\n</script>")
