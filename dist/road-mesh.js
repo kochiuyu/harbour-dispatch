@@ -33,7 +33,7 @@ const HarbourRoadMesh = (() => {
       }
     }
   }
-  function appendDeck(vertices,data,terrainHeight,points,width,lift,material=3){
+  function appendDeck(vertices,data,terrainHeight,points,width,lift,material=3,color){
     const normals=[];
     for(let i=1;i<points.length;i++){
       const dx=points[i][0]-points[i-1][0],dz=points[i][1]-points[i-1][1],length=Math.hypot(dx,dz);
@@ -47,7 +47,7 @@ const HarbourRoadMesh = (() => {
       const dx=(before[0]+after[0])/divisor*width/2,dz=(before[1]+after[1])/divisor*width/2;
       if(i)along+=before[2];
       const section=[-1,1].map(side=>[(points[i][0]+side*dx)*.022,(points[i][1]+side*dz)*.022,side,along]);
-      if(previous)roadPatch(vertices,data,terrainHeight,[previous[0],section[0],section[1],previous[1]],width,lift,material);
+      if(previous)roadPatch(vertices,data,terrainHeight,[previous[0],section[0],section[1],previous[1]],width,lift,material,color);
       previous=section;
     }
   }

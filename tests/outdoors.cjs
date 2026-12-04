@@ -17,10 +17,10 @@ test('CBD detail is deferred at Science Park and a failed district request can b
   const refresh=()=>redraws++;
   await outdoors.loadDistrictsNear(759,883,1800,refresh);
   assert.equal(requests,0);
-  await outdoors.loadDistrictsNear(-4658,16600,1200,refresh);
+  await outdoors.loadDistrictsNear(2100,13600,300,refresh);
   assert.ok(outdoors.districtUnavailable);
   outdoors.retryDistricts();
-  await Promise.all([1,2].map(()=>outdoors.loadDistrictsNear(-4658,16600,1200,refresh)));
+  await Promise.all([1,2].map(()=>outdoors.loadDistrictsNear(2100,13600,300,refresh)));
   assert.equal(requests,2);assert.equal(redraws,2);
   assert.equal(outdoors.surveys[0].data.tiles,packet.tiles);assert.ok(!outdoors.districtUnavailable);
   const requested=[];
@@ -29,12 +29,16 @@ test('CBD detail is deferred at Science Park and a failed district request can b
   assert.deepEqual(requested,['airport-buildings.json']);
   await outdoors.loadDistrictsNear(-3708,12886,1000,refresh);
   assert.deepEqual(requested,['airport-buildings.json','kowloon-buildings.json']);
+  await outdoors.loadDistrictsNear(-7619,19285,700,refresh);
+  assert.deepEqual(requested,['airport-buildings.json','kowloon-buildings.json','island-buildings.json']);
 });
 
-test('airport and Kowloon places are unique, translated and framed for their buildings',()=>{
+test('airport, Kowloon and island places are unique, translated and framed for their buildings',()=>{
   const {phrase}=require('../dist/language.js');
   const names=['Hong Kong International Airport','Terminal 1','Terminal 2','T1 Midfield Concourse','AsiaWorld-Expo',
-    'Sham Shui Po','Mong Kok','Yau Ma Tei','Hung Hom','Kowloon City','Kai Tak Sports Park'];
+    'Sham Shui Po','Mong Kok','Yau Ma Tei','Hung Hom','Kowloon City','Kai Tak Sports Park',
+    'Causeway Bay','Victoria Park','Cyberport','Cyberport Waterfront Park','North Point','North Point Ferry Piers',
+    'Happy Valley','Kennedy Town','Aberdeen'];
   for(const name of names){
     const place=outdoors.places['outdoor-'+name.toLowerCase().replaceAll(' ','-')];
     assert.equal(place.name,name);assert.ok(Number.isFinite(place.bearing));
@@ -53,6 +57,28 @@ test('airport and Kowloon places are unique, translated and framed for their bui
 const polygonArea=ring=>Math.abs(ring.reduce((sum,p,i)=>{
   const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-p[1]*q[0];
 },0))/2;
+
+test('island terrain preserves park holes, courts, both ferry piers and the Chun Yeung Street tram',()=>{
+  const {spaces}=require('../dist/island-buildings.json');
+  const areas=spaces.areas, paths=spaces.paths;
+  const near=(points,x,z,r)=>points.some(p=>Math.hypot(p[0]-x,p[1]-z)<r);
+  const areaAt=(kind,x,z,r)=>areas.some(([k,[ring]])=>k===kind&&near(ring,x,z,r));
+  assert.ok(areaAt('tennis',-1537,16874,180));
+  assert.ok(areaAt('park',-7573,19675,200));
+  assert.ok(areaAt('pier',-477,15647,40)&&areaAt('pier',-371,15619,40));
+  assert.ok(paths.some(([k,line])=>k==='tram'&&near(line,-765,15957,40)));
+  assert.ok(paths.some(([k,line])=>k==='path'&&near(line,-7573,19675,140)));
+  assert.ok(paths.some(([k])=>k==='court-line'));
+  const expected=areas.reduce((s,[,rings])=>s+polygonArea(rings[0])-rings.slice(1).reduce((t,r)=>t+polygonArea(r),0),0);
+  let painted=0,decks=0;
+  ctx.HarbourRoadMesh={
+    appendSurface(v,g,h,q){painted+=polygonArea(q)},
+    appendDeck(v,g,h,line,width){assert.ok(width>0&&line.length>1);decks++}
+  };
+  outdoors.buildPublicSpaces([],{},()=>0,spaces);
+  assert.ok(Math.abs(painted-expected)<.01);
+  assert.equal(decks,paths.length);
+});
 
 test('both maps cover the territory including offshore islands and the airport reclamation',()=>{
   const terrain=require('../dist/terrain-data.json'),view=require('../dist/flight-view.js');

@@ -16,6 +16,8 @@ Choose [**All Hong Kong**](https://kochiuyu.github.io/harbour-dispatch/dist/?pla
 
 Choose **Find a place → Shenzhen boundary** to see the land boundary from Deep Bay to Sha Tau Kok in 2D or 3D. Choose **Sheung Shui** and tilt the 3D view to see the northern town skyline. For surveyed office towers and podiums on both sides of Victoria Harbour, choose a destination under **Find a place → Business districts**.
 
+Under **Find a place → Hong Kong Island**, choose **Victoria Park** for the courts and pitches, **Cyberport** for the hillside campus, or **North Point Ferry Piers** for the waterfront. The island chart and 3D view share the same surveyed buildings, park paths and tram tracks.
+
 ## Development
 
 The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.

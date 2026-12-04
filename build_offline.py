@@ -31,7 +31,7 @@ for name in ("zh.js", "language.js", "model.js", "flight-view.js", "highway-path
 # packet in the offline edition so both views work without a connection.
 html = html.replace('id="offline-terrain"></script>', 'id="offline-terrain">' +
                     (dist / "terrain-data.json").read_text(encoding="utf-8") + "</script>")
-for region in ("cbd", "airport", "kowloon"):
+for region in ("cbd", "airport", "kowloon", "island"):
     tag = f'id="offline-{region}">'
     html = html.replace(tag + "</script>", tag +
                         (dist / (region + "-buildings.json")).read_text(encoding="utf-8") + "</script>")

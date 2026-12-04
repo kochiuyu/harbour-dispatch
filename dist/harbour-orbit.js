@@ -157,8 +157,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
     const words=new DataView(bytes.buffer);let pos=0;
     const next=()=>{const value=words.getInt16(pos,true);pos+=2;return value};
-    const walls=['#c9bea9','#9baaad','#c3cbbe','#d3c4b3','#91b5c1','#658c9e','#adb1a8','#91adb5','#94a6bd','#d5c4b3'];
-    const roofs=['#d6c6b2','#c2c9c9','#d3dbcf','#e0d4c5','#bacbd0','#abbaC3','#c1b79d','#e0e4e0','#c3cbd7','#dbcabc'];
+    const walls=['#c9bea9','#9baaad','#c3cbbe','#d3c4b3','#91b5c1','#658c9e','#adb1a8','#91adb5','#94a6bd','#d5c4b3','#91bcb9'];
+    const roofs=['#d6c6b2','#c2c9c9','#d3dbcf','#e0d4c5','#bacbd0','#abbaC3','#c1b79d','#e0e4e0','#c3cbd7','#dbcabc','#cad9d3'];
     while(pos<words.byteLength){
       const height=next()*.0022,style=next(),ringCount=next(),pointCount=next(),indexCount=next();
       const lengths=Array.from({length:ringCount},next),base=[];
@@ -674,6 +674,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     const surveyedTiles=[...(data.shaTin||[]),...(data.northernBuildings||[])].map(tileBounds);
     const districtBounds=new WeakMap();
+    const publicSpaceBuffers=new WeakMap();
+    function drawPublicSpaces(spaces){
+      let mesh=publicSpaceBuffers.get(spaces);
+      if(!mesh){
+        const groundVertices=[];
+        HarbourOutdoors.buildPublicSpaces(groundVertices,data,terrainHeight,spaces);
+        mesh={buffer:gl.createBuffer(),count:groundVertices.length};
+        gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
+        gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(groundVertices),gl.STATIC_DRAW);
+        publicSpaceBuffers.set(spaces,mesh);
+      }
+      drawBuffer(mesh.buffer,mesh.count);
+    }
     function visibleTile({x,y,z,radius}){
       const dx=x-view.target[0],dy=y-view.target[1],dz=z-view.target[2];
       const across=dx*view.c+dz*view.s,near=-dx*view.s+dz*view.c;
@@ -697,6 +710,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawSurvey(surveyedTiles);
       if(map.zoom>=.5)for(const survey of HarbourOutdoors.surveys){
         if(!survey.data)continue;
+        if(survey.near&&survey.data.spaces)drawPublicSpaces(survey.data.spaces);
         if(!districtBounds.has(survey.data))districtBounds.set(survey.data,survey.data.tiles.map(tileBounds));
         drawSurvey(districtBounds.get(survey.data));
       }

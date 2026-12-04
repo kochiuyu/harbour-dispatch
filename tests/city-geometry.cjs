@@ -71,10 +71,11 @@ test('northern town meshes have valid roofs on both sides of the Sheung Shui to 
   assert.ok(totals.west>0 && totals.east>0);
 });
 
-test('CBD chart and survey meshes include the same rings, with towers at all eight destinations',()=>{
+test('CBD chart and survey meshes include waterfront towers and the adjoining island landmarks',()=>{
   const {tiles,chart}=require('../dist/cbd-buildings.json');
   const targets=[[-4658,16600,350,4],[-4068,17297,90],[-3189,17182,300,6],[853,16349,180,4],
-    [-3739,15299,90],[-4560,14598,400,4],[444,12768,95],[2136,13603,105]];
+    [-3739,15299,90],[-4560,14598,400,4],[444,12768,95],[2136,13603,105],
+    [-2131,17209,140,4],[-2456,18072,35]];
   const found=new Set();let rings=0,braced=0;
   for(const tile of tiles){
     for(const layer of ['skyline','detail'])checkBuildings(tile[layer],tile,(points,height,style,count)=>{
@@ -93,10 +94,11 @@ test('CBD chart and survey meshes include the same rings, with towers at all eig
   assert.equal(chart.reduce((n,[,d])=>n+(d.match(/M/g)||[]).length,0),rings);
 });
 
-test('airport halls and Kowloon landmarks retain their surveyed roofs in both maps',()=>{
+test('airport, island and Kowloon landmarks retain their surveyed roofs in both maps',()=>{
   const regions=[
     ['airport',100,[[-27789,13252,7],[-27403,13118,7],[-29545,13834,7],[-26911,12589,null]]],
-    ['kowloon',6000,[[-3708,12886,2],[-4606,11528,null],[-3636,13598,null],[-2312,14815,9],[-733,12511,8],[-1616,11738,null]]]
+    ['kowloon',6000,[[-3708,12886,2],[-4606,11528,null],[-3636,13598,null],[-2312,14815,9],[-733,12511,8],[-1616,11738,null]]],
+    ['island',4500,[[-1650,16906,null],[-7619,19285,10],[-477,15647,null],[-7520,16511,null],[-5568,20726,null]]]
   ];
   for(const [name,minimum,targets] of regions){
     const {tiles,chart}=require('../dist/'+name+'-buildings.json');
@@ -109,7 +111,7 @@ test('airport halls and Kowloon landmarks retain their surveyed roofs in both ma
         targets.forEach(([x,z,s],i)=>{
           if((s===null||s===style)&&points.some(([px,pz])=>Math.hypot(x-px,z-pz)<210))found.add(i);
         });
-      },9);
+      },10);
     }
     assert.equal(found.size,targets.length,name);
     assert.ok(footprints>=minimum,name);

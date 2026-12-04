@@ -49,12 +49,33 @@ const HarbourOutdoors = (() => {
     {name:'Kowloon City',point:[-1616,11738],bearing:35,detail:'The compact street blocks of Kowloon City meet the open grounds of Kowloon Walled City Park to the north.'},
     {name:'Kai Tak Sports Park',point:[-733,12511],bearing:335,tilt:53,detailZoom:4.5,detail:'The oval Kai Tak Stadium and its blue-purple exterior stand south of Kai Tak Arena.'}
   ];
-  const detailedPlaces=[...districts,...airport,...kowloon];
+  const island=[
+    {name:'Causeway Bay',point:[-2131,17209],bearing:13,tilt:53,detailZoom:3.7,
+      detail:'Hysan Place rises above the tram corridor. The twin towers of Times Square stand to its southwest.'},
+    {name:'Victoria Park',point:[-1622,16906],bearing:335,tilt:38,detailZoom:5,
+      detail:'Find the tennis courts and football pitches between the shopping streets of Causeway Bay and the typhoon shelter.'},
+    {name:'Cyberport',point:[-7619,19285],bearing:110,tilt:55,detailZoom:4.4,
+      detail:'The connected wings of Cyberport 3 step along the hillside behind The Arcade.'},
+    {name:'Cyberport Waterfront Park',point:[-7573,19675],bearing:22,tilt:42,detailZoom:5,
+      detail:'Follow the paths through the waterfront park, with the Cyberport campus uphill and the sea to the west.'},
+    {name:'North Point',point:[-765,15957],bearing:160,tilt:53,detailZoom:4.6,
+      detail:'Follow the tram tracks through the market on Chun Yeung Street, a few blocks inland from the ferry piers.'},
+    {name:'North Point Ferry Piers',point:[-425,15635],bearing:170,tilt:44,detailZoom:5.4,
+      detail:'The east and west passenger piers extend into Victoria Harbour beside the North Point promenade.'},
+    {name:'Happy Valley',point:[-2330,18001],bearing:195,tilt:42,detailZoom:3.5,
+      detail:'The racecourse wraps around the playing fields, with the grandstands along its western edge.'},
+    {name:'Kennedy Town',point:[-7520,16511],bearing:220,tilt:52,detailZoom:4,
+      detail:'Kennedy Town Swimming Pool fronts the harbour at the western end of the island’s tram district.'},
+    {name:'Aberdeen',point:[-5460,20700],bearing:15,tilt:53,detailZoom:4,
+      detail:'The low roofs of the wholesale fish market line the harbour below the taller blocks of Aberdeen.'}
+  ];
+  const detailedPlaces=[...districts,...airport,...kowloon,...island];
   const districtNames=new Set(detailedPlaces.map(p=>p.name));
   const surveys=[
     {name:'cbd',bounds:[-6200,11600,2800,18300]},
     {name:'airport',bounds:[-30000,11700,-26600,14400]},
-    {name:'kowloon',bounds:[-5700,10800,100,15100]}
+    {name:'kowloon',bounds:[-5700,10800,100,15100]},
+    {name:'island',bounds:[-8800,15400,750,21900]}
   ];
   let districtLayer;
   async function loadSurvey(survey,redraw){
@@ -86,10 +107,34 @@ const HarbourOutdoors = (() => {
       if(survey.near)return loadSurvey(survey,redraw);
     }));
   }
+  const spaceStyles={
+    park:{ink:'#96b694',lift:.045}, racecourse:{ink:'#9caa78',lift:.060},
+    tennis:{ink:'#6497a6',lift:.072}, pitch:{ink:'#72a680',lift:.071},
+    hardcourt:{ink:'#be8d76',lift:.072}, pier:{ink:'#bda987',lift:.17},
+    path:{ink:'#e3d4b3',lift:.078,width:3.5}, tram:{ink:'#84624b',lift:.085,width:5},
+    'court-line':{ink:'#eef1e1',lift:.081,width:.55}
+  };
+  function drawPublicChart(spaces){
+    const ns='http://www.w3.org/2000/svg';
+    const ground=document.createElementNS(ns,'g');
+    ground.setAttribute('class','island-public-spaces');
+    for(const [kind,geometry] of [...spaces.areas,...spaces.paths]){
+      const {ink,width}=spaceStyles[kind];
+      const path=document.createElementNS(ns,'path');
+      path.setAttribute('data-kind',kind);
+      path.setAttribute('d',width?pathD(geometry):geometry.map(r=>pathD(r)+'Z').join(''));
+      path.setAttribute('fill',width?'none':ink);
+      path.setAttribute('stroke',width?ink:'none');
+      if(width)path.setAttribute('stroke-width',width);
+      ground.appendChild(path);
+    }
+    districtLayer.before(ground);
+  }
   function drawDistrictChart(){
     const ns='http://www.w3.org/2000/svg';
     for(const survey of surveys){
       if(!survey.data||survey.layer)continue;
+      if(survey.data.spaces)drawPublicChart(survey.data.spaces);
       const layer=document.createElementNS(ns,'g');
       layer.setAttribute('data-survey',survey.name);
       for(const [style,d] of survey.data.chart){
@@ -124,6 +169,7 @@ const HarbourOutdoors = (() => {
   for(const [region,features] of Object.entries(HarbourNorth.regions)){
     const regional=features.filter(p=>!districtNames.has(p.name));
     if(region==='Kowloon')regional.push(...kowloon.map(p=>({zoom:6,detailZoom:3.5,...p})));
+    if(region==='Hong Kong Island')regional.push(...island.map(p=>({zoom:6,...p})));
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
   group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);
@@ -315,6 +361,17 @@ const HarbourOutdoors = (() => {
       ribbon(tri,5,.047,9);
     }
   }
+  function buildPublicSpaces(vertices,data,height,spaces){
+    const rgb=ink=>[1,3,5].map(i=>parseInt(ink.slice(i,i+2),16)/255);
+    for(const [kind,rings] of spaces.areas){
+      const {ink,lift}=spaceStyles[kind],color=rgb(ink);
+      strips(rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,height,quad,color,lift));
+    }
+    for(const [kind,points] of spaces.paths){
+      const {width,lift,ink}=spaceStyles[kind];
+      HarbourRoadMesh.appendDeck(vertices,data,height,points,width,lift,0,rgb(ink));
+    }
+  }
   function drawBuildings(svg){
     if(svg.childElementCount)return;
     const ns='http://www.w3.org/2000/svg';
@@ -338,7 +395,7 @@ const HarbourOutdoors = (() => {
       path.setAttribute('class',style);path.setAttribute('d',d);svg.appendChild(path);
     }
   }
-  return {init,places,labels,layoutLabels,terrain,drawBuildings,loadDistrictsNear,drawDistrictChart,
+  return {init,places,labels,layoutLabels,terrain,buildPublicSpaces,drawBuildings,loadDistrictsNear,drawDistrictChart,
     surveys,
     get districtUnavailable(){return surveys.some(s=>s.near&&s.retryAfter>0&&!s.loading)},
     retryDistricts(){for(const survey of surveys)if(survey.near)survey.retryAfter=0}};
