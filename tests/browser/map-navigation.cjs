@@ -87,6 +87,7 @@ async function testNavigation(browser, terrain, touch) {
   const box = await scene.boundingBox();
   const x = box.x + box.width * .40, y = box.y + box.height * .29;
   const initial = await zoom();
+  assert.equal(initial, terrain ? 125 : 50);
 
   if (touch) {
     const session = await page.context().newCDPSession(page);
@@ -122,7 +123,8 @@ async function testNavigation(browser, terrain, touch) {
   }
   assert.equal(await page.locator('#camera-wide').getAttribute('aria-pressed'), 'true');
   await scene.focus();await page.keyboard.press('Home');
-  assert.equal(await zoom(), 50);
+  assert.equal(await zoom(), initial);
+  if(terrain)assert.equal(await page.locator('#map-tilt').inputValue(),'50');
   if(terrain)await testCamera(page,touch);
   assert.deepEqual(errors, []);
   await page.close();

@@ -17,7 +17,10 @@
   let mode=book.mode, state, actions, animation=0, flying=false, activeFlight=null, lastMessage='';
   let ground=null;
   let targetSeed,profitTarget;
-  const map={zoom:FlightView.overviewZoom,angle:0,tilt:80,x:50,y:50,onboard:null};
+  const chartOverview={x:50,y:50,zoom:FlightView.overviewZoom};
+  const terrainOverview={x:FlightView.base[0],y:FlightView.base[1],zoom:1.25};
+  const overviewTilt=50;
+  const map={...chartOverview,angle:0,tilt:overviewTilt,onboard:null};
   const gimbal={yaw:0,pitch:4,zoom:1};
   const scene=$('scene'),world=$('flight-world');
   const railView=createRailView($('rail-traffic'),$('rail-status'));
@@ -54,6 +57,13 @@
     scene.setAttribute('aria-label',viewName+' from Hong Kong Science Park to '+stops);
   }
   function display3D(on,note,first=false){
+    if(in3D!==on && !selectedPlace){
+      // Each overview fits its display. Carry a player's custom framing across modes.
+      const previous=in3D?terrainOverview:chartOverview;
+      if(map.x===previous.x && map.y===previous.y && map.zoom===previous.zoom){
+        Object.assign(map,on?terrainOverview:chartOverview);
+      }
+    }
     if(in3D&&!on)terrainHeading=map.angle;
     if(!in3D&&on)map.angle=terrainHeading;
     in3D=on;scene.dataset.orbit=String(on);
@@ -68,7 +78,7 @@
     for(const id of ['map-north','drag-tools','orbit-tools'])$(id).hidden=!on||first;
     $('map-expand').hidden=!on;$('pilot-bearing').hidden=!map.onboard;
     $('map-reset').textContent=first?'Look ahead':'Reset view';
-    $('map-reset').title=first?'Centre the lens on the flight direction':'Show the full harbour in its original orientation';
+    $('map-reset').title=first?'Centre the lens on the flight direction':on?'Return to the Science Park harbour view':'Show the full harbour in its original orientation';
     $('map-keys').textContent=first?'Use the arrow keys or drag to look around from the drone. Press plus or minus to zoom the lens, or Home to look ahead. Select 3D terrain to return to the external camera.':mapKeys;
     scenery.setOrbit(on);showCameraChoice();
     showDragTool();
@@ -219,7 +229,7 @@
     if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:4,zoom:1});updateMap();return}
     clearPlace();
     terrainHeading=0;
-    Object.assign(map,{zoom:FlightView.overviewZoom,angle:0,x:50,y:50,tilt:0});
+    Object.assign(map,in3D?terrainOverview:chartOverview,{angle:0,tilt:overviewTilt});
     mapFollow=0;setCamera('wide');updateMap();
   }
   function clearPlace(){

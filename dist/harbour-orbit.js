@@ -313,7 +313,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
     }
   }
-  let map={angle:0,tilt:80,zoom:1,x:50,y:50},pose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},track=0,keys=['ma'];
+  // set() supplies the current camera and flight pose before activate() draws.
+  let map,pose,track=0,keys=['ma'];
   let selected=null;
   let yaw=0,watch=0,prev=0,lastDraw=0,frame=0,visible=true,dirty=true,active=false;
   let W=450,H=300,cssWidth=450,view;
