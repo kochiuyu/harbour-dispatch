@@ -759,15 +759,22 @@
     $('scene').dataset.loaded=String(pose.carrying);
     $('landed-parcel').style.opacity=String(pose.groundParcel);
   }
+  function focusDispatchResult(){
+    const result=state.finished?$('score'):$('desk-title');
+    result.focus({preventScroll:true});
+    result.scrollIntoView({block:'nearest'});
+  }
   function stopFlight(){
+    const skipFocused=document.activeElement===$('skip');
+    const returnToDesk=!cameraDialog.open && (!flying || skipFocused || document.activeElement===document.body);
     if(animation) cancelAnimationFrame(animation);
     animation=0;flying=false;activeFlight=null;$('scene').dataset.flying='';
     $('flight-console').dataset.airborne='false';
     paintFlight({x:FlightView.base[0],y:FlightView.base[1],heading:mapPose.heading,lift:0,bank:0,depth:1,zoom:1,motors:false,carrying:false,groundParcel:0},0);
     if(state.finished)record();
     render();
-    if(state.finished) $('score').focus({preventScroll:true});
-    else $('desk-title').focus({preventScroll:true});
+    if(returnToDesk)focusDispatchResult();
+    else if(cameraDialog.open && skipFocused)scene.focus({preventScroll:true});
     announce(lastMessage);
   }
   function clearGround(){
@@ -782,7 +789,7 @@
   function finishGround(){
     clearGround();
     render();announce(lastMessage);
-    (state.finished?$('score'):$('desk-title')).focus({preventScroll:true});
+    focusDispatchResult();
   }
   function animateGround(before,packed){
     if(reducedMotion.matches){finishGround();return}
@@ -864,7 +871,7 @@
     $('flight-itinerary').textContent=f.receipts.map(o=>o.name).join(' + ')+' · '+(f.key==='tai'?'Host collects ':'Handoff ')+H.time(f.handoff)+' · Ready at base '+H.time(f.back);
     // Keep the dispatch board on the preflight state until the animation lands.
     const committed=state;state=H.restore(mode,actions.slice(0,-1),book.challenge?.seed).state;render();state=committed;
-    $('skip').focus({preventScroll:true});
+    $('skip').focus();
     let first,previous,phase='';
     mapFollow=Number(book.camera==='follow');
     function frame(ts){

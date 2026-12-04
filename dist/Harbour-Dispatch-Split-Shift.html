@@ -371,7 +371,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 </section>
 <section class="monitor" aria-label="Harbour view"><div class="panel-title"><h2>Harbour view</h2><div class="camera-switch" role="group" aria-label="Flight camera"><button type="button" id="camera-follow" aria-pressed="true">Follow drone</button><button type="button" id="camera-wide" aria-pressed="false">Explore map</button></div></div>
 <div id="map-stage">
-<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button></div><span id="map-view-note" role="status">North-up · low graphics</span></div>
+<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button></div><span id="map-view-note" role="status">North-up · low graphics</span><button type="button" id="skip" hidden>Skip flight</button></div>
 <div class="scene" id="scene" role="group" tabindex="0" aria-label="Tolo Harbour routes" aria-describedby="map-keys">
 <span id="pilot-bearing" aria-label="Camera heading" title="Camera heading" hidden></span>
 <canvas id="harbour-orbit" aria-hidden="true" hidden></canvas>
@@ -456,7 +456,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 <p class="rail-status" id="rail-status" aria-live="off" hidden></p>
 <div class="chart-key"><span><i class="maclehose-key"></i>MacLehose Trail</span><span><i class="wilson-key"></i>Wilson Trail</span><span><i class="east-key"></i>East Rail</span><span><i class="tuen-key"></i>Tuen Ma</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
 <span class="sr" aria-live="polite" id="map-feedback"></span>
-<div class="radio"><div><small>Flight radio</small><p id="radio"></p></div><button type="button" id="skip" hidden>Skip flight</button></div>
+<div class="radio"><div><small>Flight radio</small><p id="radio"></p></div></div>
 </section>
 </div>
 <section class="win-guide" aria-labelledby="win-title">
@@ -3074,15 +3074,22 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     $('scene').dataset.loaded=String(pose.carrying);
     $('landed-parcel').style.opacity=String(pose.groundParcel);
   }
+  function focusDispatchResult(){
+    const result=state.finished?$('score'):$('desk-title');
+    result.focus({preventScroll:true});
+    result.scrollIntoView({block:'nearest'});
+  }
   function stopFlight(){
+    const skipFocused=document.activeElement===$('skip');
+    const returnToDesk=!cameraDialog.open && (!flying || skipFocused || document.activeElement===document.body);
     if(animation) cancelAnimationFrame(animation);
     animation=0;flying=false;activeFlight=null;$('scene').dataset.flying='';
     $('flight-console').dataset.airborne='false';
     paintFlight({x:FlightView.base[0],y:FlightView.base[1],heading:mapPose.heading,lift:0,bank:0,depth:1,zoom:1,motors:false,carrying:false,groundParcel:0},0);
     if(state.finished)record();
     render();
-    if(state.finished) $('score').focus({preventScroll:true});
-    else $('desk-title').focus({preventScroll:true});
+    if(returnToDesk)focusDispatchResult();
+    else if(cameraDialog.open && skipFocused)scene.focus({preventScroll:true});
     announce(lastMessage);
   }
   function clearGround(){
@@ -3097,7 +3104,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   function finishGround(){
     clearGround();
     render();announce(lastMessage);
-    (state.finished?$('score'):$('desk-title')).focus({preventScroll:true});
+    focusDispatchResult();
   }
   function animateGround(before,packed){
     if(reducedMotion.matches){finishGround();return}
@@ -3179,7 +3186,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     $('flight-itinerary').textContent=f.receipts.map(o=>o.name).join(' + ')+' · '+(f.key==='tai'?'Host collects ':'Handoff ')+H.time(f.handoff)+' · Ready at base '+H.time(f.back);
     // Keep the dispatch board on the preflight state until the animation lands.
     const committed=state;state=H.restore(mode,actions.slice(0,-1),book.challenge?.seed).state;render();state=committed;
-    $('skip').focus({preventScroll:true});
+    $('skip').focus();
     let first,previous,phase='';
     mapFollow=Number(book.camera==='follow');
     function frame(ts){
