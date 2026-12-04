@@ -130,6 +130,7 @@ html:lang(zh) #campus-local { display:none }
 .northern-blocks{display:none;stroke:#8d9389;stroke-width:1;fill-rule:evenodd}
 .scene[data-buildings=true] .northern-blocks{display:block}
 .northern-blocks .shatin-low{fill:#c1b5a3}.northern-blocks .shatin-podium{fill:#d5cabb}.northern-blocks .shatin-tower{fill:#a5b8ae}
+#district-buildings .cbd-landmark{fill:#779ba8;stroke:#486e7c}
 .scene[data-territory-scale=true] :is(.pin,.pad-queue,#campus-labels,#outdoor-map){display:none}
 .chart-key .boundary-key{border-top:2px dashed #e3a1ad}
 .maritime-ink{fill:none;stroke:#456978;stroke-width:calc(1.2px * var(--outdoor-unit));stroke-dasharray:calc(5px * var(--outdoor-unit)) calc(3px * var(--outdoor-unit))}

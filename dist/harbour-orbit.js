@@ -157,8 +157,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
     const words=new DataView(bytes.buffer);let pos=0;
     const next=()=>{const value=words.getInt16(pos,true);pos+=2;return value};
-    const walls=['#c9bea9','#9baaad','#c3cbbe','#d3c4b3'];
-    const roofs=['#d6c6b2','#c2c9c9','#d3dbcf','#e0d4c5'];
+    const walls=['#c9bea9','#9baaad','#c3cbbe','#d3c4b3','#91b5c1','#658c9e','#adb1a8'];
+    const roofs=['#d6c6b2','#c2c9c9','#d3dbcf','#e0d4c5','#bacbd0','#abbaC3','#c1b79d'];
     while(pos<words.byteLength){
       const height=next()*.0022,style=next(),ringCount=next(),pointCount=next(),indexCount=next();
       const lengths=Array.from({length:ringCount},next),base=[];
@@ -181,7 +181,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         for(let i=0;i<length;i++){
           const j=start+i,k=start+(i+1)%length;
           const runsNorth=Math.abs(base[j][2]-base[k][2])>Math.abs(base[j][0]-base[k][0]);
-          const material=style===1?0:5+Number(runsNorth)+floorPhase;
+          const wallType=style>=4?12+2*(style-4):5;
+          const material=style===1?0:wallType+Number(runsNorth)+floorPhase;
           face([base[j],base[k],top[k],top[j]],wall,1,material);
         }
         start+=length;
@@ -370,6 +371,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const follow=track*clamp(Math.max(0,map.zoom-1)*1.8+(pose.zoom-1)*1.9,0,.99);
     const target=aim.map((n,i)=>n+(craft[i]-n)*follow);
     target[1]=terrainHeight(target[0],target[2])+2+pose.lift*.55*follow;
+    if(selected?.bearing!==undefined&&map.tilt>0)target[1]+=1.4;
     if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0){
       const b=FlightView.bounds;
       const across=(b.east-b.west)*scaleX,deep=(b.south-b.north)*scaleZ;
@@ -455,7 +457,23 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       void main(){vec3 color=col;
         if(wet<-.5){gl_FragColor=vec4(skyColour(normalize(loc)),1.);return;}
-        if(wet>9.5){
+        if(wet>11.5){
+          float side=floor(wet+.0001)-12.;
+          float along=mod(side,2.)>.5?loc.z:loc.x;
+          float pixels=.022*pixelFocal/dist;
+          float floorBand=fract(fract(wet)/.45-loc.y/(.022*3.6));
+          float fin=abs(fract(along/(.022*6.))-.5);
+          color=col*(.89+.09*smoothstep(0.,.46,fin));
+          color*=1.-.16*smoothstep(.23,.44,floorBand)*(1.-smoothstep(.63,.83,floorBand))*smoothstep(.9,2.4,pixels*3.6);
+          vec3 metal=side>=4.?vec3(.85,.73,.49):vec3(.86,.90,.91);
+          color=mix(color,metal,.38*(1.-smoothstep(.04,.18,fin))*smoothstep(1.,3.,pixels*6.));
+          if(side>=2.&&side<4.){
+            vec2 bay=vec2(along,loc.y)/(.022*55.);
+            float diagonal=min(abs(fract(bay.x+bay.y)-.5),abs(fract(bay.x-bay.y)-.5));
+            float edge=clamp(1./max(1.,pixels*55.),.008,.09);
+            color=mix(color,metal,(1.-smoothstep(.016,.016+edge,diagonal))*smoothstep(3.,8.,pixels*55.));
+          }
+        }else if(wet>9.5){
           float px=max(.01,col.z*.022*pixelFocal/dist);
           float side=abs(col.x)*px;
           if(side>2.3)discard;
@@ -629,11 +647,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawBuffer(mesh.buffer,mesh.count);
     }
     // Cache city blocks only when their tile enters either camera's view.
-    const surveyedTiles=[...(data.shaTin||[]),...(data.northernBuildings||[])].map(tile=>{
+    function tileBounds(tile){
       const [left,top,right,bottom,height]=tile.bounds;
       return {tile,x:(left+right)*.011,y:height/2,z:(top+bottom)*.011,
         radius:Math.hypot((right-left)*.011,height/2,(bottom-top)*.011)};
-    });
+    }
+    const surveyedTiles=[...(data.shaTin||[]),...(data.northernBuildings||[])].map(tileBounds);
+    let districtTiles;
     function visibleTile({x,y,z,radius}){
       const dx=x-view.target[0],dy=y-view.target[1],dz=z-view.target[2];
       const across=dx*view.c+dz*view.s,near=-dx*view.s+dz*view.c;
@@ -643,16 +663,24 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       return depth+radius>0 && Math.abs(across)<=depth*side+radius*Math.hypot(1,side)
         && down<=depth*lower+radius*Math.hypot(1,lower) && -down<=depth*upper+radius*Math.hypot(1,upper);
     }
-    function drawNeighbourhoods(){
+    function drawSurvey(tiles){
       const reach=map.onboard?75:Math.min(80,view.distance*1.6)+12;
       const close=!!map.onboard||map.zoom>=2;
-      for(const bounds of surveyedTiles){
+      for(const bounds of tiles){
         if(!visibleTile(bounds))continue;
         drawBuildings(bounds.tile,'skyline');
         if(close&&Math.hypot(bounds.x-view.target[0],bounds.z-view.target[2])<reach+bounds.radius)
           drawBuildings(bounds.tile,'detail');
       }
-      if(!close)return;
+    }
+    function drawNeighbourhoods(){
+      drawSurvey(surveyedTiles);
+      if(map.zoom>=.5&&HarbourOutdoors.districtTiles){
+        districtTiles??=HarbourOutdoors.districtTiles.map(tileBounds);
+        drawSurvey(districtTiles);
+      }
+      if(!map.onboard&&map.zoom<2)return;
+      const reach=map.onboard?75:Math.min(80,view.distance*1.6)+12;
       for(const tile of data.neighbourhoods||[]){
         const x=tile.x*.022,z=tile.z*.022;
         if(Math.hypot(x-view.target[0],z-view.target[2])>reach)continue;

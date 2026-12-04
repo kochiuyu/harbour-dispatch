@@ -50,7 +50,7 @@ def polygons(geometry):
             yield from polygons(part)
 
 
-def bake(features, terrain, min_south=3390):
+def bake(features, terrain, min_south=3390, tower_styles=None):
     tiles = defaultdict(lambda: {"skyline": bytearray(), "detail": bytearray(), "bounds": []})
     cells = base64.b64decode(terrain["cells"])
 
@@ -99,6 +99,8 @@ def bake(features, terrain, min_south=3390):
                 height = max(top-base, top-ground)
                 podium = props["BuildingBlockType"] == "Podium"
                 style = 1 if podium else (2 if height >= 40 else 0)
+                if tower_styles and style==2 and props["BuildingBlockType"]=="Tower":
+                    style=tower_styles.get(props.get("BuildingNameEN"),style)
                 layer = "skyline" if height >= 40 or (piece.area >= 3200 and height >= 7) else "detail"
                 words = [round(height*10), style, len(lengths), len(coords), len(indices), *lengths,
                          *coords.ravel(), *indices]

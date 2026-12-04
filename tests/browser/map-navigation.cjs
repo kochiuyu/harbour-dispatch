@@ -87,7 +87,8 @@ async function testNavigation(browser, terrain, touch) {
   const box = await scene.boundingBox();
   const x = box.x + box.width * .40, y = box.y + box.height * .29;
   const initial = await zoom();
-  assert.equal(initial, terrain ? 125 : 50);
+  assert.equal(initial,300);
+  assert.equal(await page.locator('#place-select option:checked').innerText(),'Science Park · home pad');
 
   if (touch) {
     const session = await page.context().newCDPSession(page);

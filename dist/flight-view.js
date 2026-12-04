@@ -129,7 +129,7 @@ const FlightView = (() => {
     const halfX = 50*width/scale, halfY = 50*height/scale;
     const track = clamp(follow);
     const x = clamp(map.x+(pose.x-map.x)*track,bounds.west+halfX,bounds.east-halfX);
-    const targetY = pose.y-pose.lift-4/scale;
+    const targetY = pose.y-pose.lift-(pose.zoom>1?4/scale:0);
     const y = clamp(map.y+(targetY-map.y)*track,bounds.north+halfY,bounds.south-halfY);
     return {x,y,scale,c,s,baseScale};
   }

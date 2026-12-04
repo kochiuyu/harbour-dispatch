@@ -2,18 +2,18 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const {buildings,neighbourhoods,campusPhotos,shaTin,northernBuildings}=require('../dist/terrain-data.json');
 
-function checkBuildings(encoded,tile,visit){
+function checkBuildings(encoded,tile,visit,maxStyle=3){
   const bytes=Buffer.from(encoded,'base64');
   let offset=0,count=0;
   function next(){const value=bytes.readInt16LE(offset);offset+=2;return value}
   while(offset<bytes.length){
     const height=next(),style=next(),rings=next(),points=next(),indices=next();
-    assert.ok(height>0&&style>=0&&style<=3&&rings>0&&points>=3);
+    assert.ok(height>0&&style>=0&&style<=maxStyle&&rings>0&&points>=3);
     const lengths=Array.from({length:rings},next);
     assert.ok(lengths.every(n=>n>=3));
     assert.equal(lengths.reduce((sum,n)=>sum+n,0),points);
     const coords=Array.from({length:points},()=>[next(),next()]);
-    if(visit)visit(coords,height/10);
+    if(visit)visit(coords,height/10,style,rings);
     if(tile){
       // The outer ring determines the tile. Courtyard vertices do not affect it.
       const firstRing=coords.slice(0,lengths[0]);
@@ -69,4 +69,26 @@ test('northern town meshes have valid roofs on both sides of the Sheung Shui to 
     for(const name of ['detail','skyline'])totals[group]+=checkBuildings(tile[name],tile);
   }
   assert.ok(totals.west>0 && totals.east>0);
+});
+
+test('CBD chart and survey meshes include the same rings, with towers at all eight destinations',()=>{
+  const {tiles,chart}=require('../dist/cbd-buildings.json');
+  const targets=[[-4658,16600,350,4],[-4068,17297,90],[-3189,17182,300,6],[853,16349,180,4],
+    [-3739,15299,90],[-4560,14598,400,4],[444,12768,95],[2136,13603,105]];
+  const found=new Set();let rings=0,braced=0;
+  for(const tile of tiles){
+    for(const layer of ['skyline','detail'])checkBuildings(tile[layer],tile,(points,height,style,count)=>{
+      rings+=count;
+      if(style===5)braced++;
+      const [left,top,right,bottom,maxY]=tile.bounds;
+      assert.ok(points.every(([x,z])=>x>=left&&x<=right&&z>=top&&z<=bottom));
+      assert.ok(height*.022<=maxY);
+      targets.forEach(([x,z,min,material],i)=>{
+        if(height>=min&&(material===undefined||style===material)&&points.some(([px,pz])=>Math.hypot(x-px,z-pz)<220))found.add(i);
+      });
+    },6);
+  }
+  assert.equal(found.size,targets.length);
+  assert.ok(braced>0 && rings>6000);
+  assert.equal(chart.reduce((n,[,d])=>n+(d.match(/M/g)||[]).length,0),rings);
 });

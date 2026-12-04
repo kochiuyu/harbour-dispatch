@@ -17,10 +17,9 @@
   let mode=book.mode, state, actions, animation=0, flying=false, activeFlight=null, lastMessage='';
   let ground=null;
   let targetSeed,profitTarget;
-  const chartOverview={x:50,y:50,zoom:.5};
-  const terrainOverview={x:FlightView.base[0],y:FlightView.base[1],zoom:1.25};
+  const homeView={x:FlightView.base[0],y:FlightView.base[1],zoom:3};
   const overviewTilt=50;
-  const map={...chartOverview,angle:0,tilt:overviewTilt,onboard:null};
+  const map={...homeView,angle:0,tilt:overviewTilt,onboard:null};
   const gimbal={yaw:0,pitch:4,zoom:1};
   const scene=$('scene'),world=$('flight-world');
   const railView=createRailView($('rail-traffic'),$('rail-status'));
@@ -60,12 +59,9 @@
     scene.setAttribute('aria-label',selectedPlace&&!map.onboard?viewName+' · '+selectedPlace.name:viewName+' from Hong Kong Science Park to '+stops);
   }
   function display3D(on,note,first=false){
-    if(in3D!==on && !selectedPlace){
-      // Each overview fits its display. Carry a player's custom framing across modes.
-      const previous=in3D?terrainOverview:chartOverview;
-      if(map.x===previous.x && map.y===previous.y && map.zoom===previous.zoom){
-        Object.assign(map,on?terrainOverview:chartOverview);
-      }
+    if(in3D!==on&&selectedPlace?.bearing!==undefined&&map.x===selectedPlace.x&&map.y===selectedPlace.y
+      &&map.zoom===(in3D?selectedPlace.detailZoom:selectedPlace.zoom)){
+      map.zoom=on?selectedPlace.detailZoom:selectedPlace.zoom;
     }
     if(in3D&&!on)terrainHeading=map.angle;
     if(!in3D&&on)map.angle=terrainHeading;
@@ -81,7 +77,7 @@
     for(const id of ['map-north','camera-controls-toggle','drag-tools','orbit-tools'])$(id).hidden=!on||first;
     $('map-expand').hidden=!on;$('pilot-bearing').hidden=!map.onboard;
     $('map-reset').textContent=first?'Look ahead':'Reset view';
-    $('map-reset').title=first?'Centre the lens on the flight direction':on?'Return to the Science Park harbour view':'Show the full harbour in its original orientation';
+    $('map-reset').title=first?'Centre the lens on the flight direction':'Return to the Science Park home pad';
     $('map-keys').textContent=first?'Use the arrow keys or drag to look around from the drone. Press plus or minus to zoom the lens, or Home to look ahead. Select 3D terrain to return to the external camera.':mapKeys;
     scenery.setOrbit(on);showCameraChoice();
     showDragTool();
@@ -164,8 +160,11 @@
     paintMap();
   }
   function paintMap(){
+    $('district-error').hidden=!(selectedPlace?.bearing!==undefined&&HarbourOutdoors.districtUnavailable);
     scene.dataset.territoryScale=String(!map.onboard&&map.zoom<=.2);
     if(in3D){
+      if(!map.onboard&&map.zoom>=.5)
+        HarbourOutdoors.loadDistrictsNear((map.x-50)*87,(map.y-50)*58,5000/map.zoom,paintMap);
       orbit.set(map,mapPose,mapFollow,H.levels[mode].routes,selectedPlace);
       return;
     }
@@ -177,7 +176,11 @@
     scene.dataset.peakLabels=String(metresPerPixel<13);
     HarbourOutdoors.layoutLabels(frameView,scene.clientWidth,scene.clientHeight,scene.dataset.northPlace);
     scene.dataset.buildings=String(metresPerPixel<7);
-    if(metresPerPixel<7)HarbourOutdoors.drawBuildings($('building-map'));
+    if(metresPerPixel<7){
+      HarbourOutdoors.loadDistrictsNear((frameView.x-50)*87,(frameView.y-50)*58,4350/frameView.scale,paintMap);
+      HarbourOutdoors.drawBuildings($('building-map'));
+      HarbourOutdoors.drawDistrictChart();
+    }
     const rulerMetres=metresPerPixel<2.8?200:metresPerPixel<6?500:metresPerPixel<40?1000:metresPerPixel<150?5000:10000;
     scene.style.setProperty('--ruler-metres',String(rulerMetres));
     $('ruler-label').textContent=rulerMetres>=1000?(rulerMetres/1000)+' km':rulerMetres+' m';
@@ -237,7 +240,7 @@
     if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:4,zoom:1});updateMap();return}
     clearPlace();
     terrainHeading=0;
-    Object.assign(map,in3D?terrainOverview:chartOverview,{angle:0,tilt:overviewTilt});
+    Object.assign(map,homeView,{angle:0,tilt:overviewTilt});
     mapFollow=0;setCamera('wide');updateMap();
   }
   function clearPlace(){
@@ -264,10 +267,14 @@
     const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);
     Object.assign(map,{x:selectedPlace.x,y:selectedPlace.y,zoom});
     if(selectedPlace.overview){map.angle=0;map.tilt=0;terrainHeading=0}
+    if(selectedPlace.bearing!==undefined){
+      terrainHeading=selectedPlace.bearing;map.angle=in3D?terrainHeading:0;map.tilt=66;
+    }
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
     describeMap();
   }
   $('place-select').onchange=()=>focusPlace($('place-select').value);
+  $('district-retry').onclick=()=>{HarbourOutdoors.retryDistricts();paintMap()};
   for(const key of Object.keys(HarbourCampuses.places))$('label-'+key).onclick=()=>focusPlace(key);
   function panMap(dx,dy,reveal=true){
     if(!dx&&!dy)return;
@@ -1061,7 +1068,8 @@
   const targetPlace=new URLSearchParams(window.location?.search).get('place');
   const openPlace=targetPlace&&Object.hasOwn(places,targetPlace);
   if(openPlace)focusPlace(targetPlace);
-  chooseDisplay(preferred==='first'&&!openPlace?'first':preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
+  // First person is entered explicitly each visit. Direct place links open in an external view.
+  chooseDisplay(preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
   HarbourLanguage.init();
   paintMap();
 })();

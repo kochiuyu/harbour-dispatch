@@ -18,6 +18,49 @@ const HarbourOutdoors = (() => {
     'Sha Tau Kok':'The eastern end of the land boundary meets Starling Inlet at Sha Tau Kok.',
     'Sheung Shui':'Sheung Shui lies between Tolo Harbour and the Shenzhen River.'
   };
+  const districts=[
+    {name:'Central',point:[-4658,16600],bearing:178,detail:'Two International Finance Centre stands by the ferry piers. The smaller blocks to its south run up the hillside.'},
+    {name:'Admiralty',point:[-4068,17297],bearing:175,detail:'Look inland from the harbour towards the offices and podiums around Pacific Place.'},
+    {name:'Wan Chai',point:[-3189,17182],bearing:175,detail:'Central Plaza rises behind the low waterfront buildings of the Convention and Exhibition Centre.'},
+    {name:'Quarry Bay',point:[853,16349],bearing:155,detail:'One Taikoo Place and One Island East rise above the surrounding blocks in Quarry Bay.'},
+    {name:'Tsim Sha Tsui',point:[-3739,15299],bearing:35,detail:'The Gateway towers line the western side of Tsim Sha Tsui above the Harbour City podiums.'},
+    {name:'West Kowloon',point:[-4560,14598],bearing:25,detail:'The International Commerce Centre and the towers of The Cullinan stand above Kowloon Station.'},
+    {name:'Kowloon Bay',point:[444,12768],bearing:50,detail:'Find the two Enterprise Square Five towers above the MegaBox podium.'},
+    {name:'Kwun Tong',point:[2136,13603],bearing:35,detail:'The Millennium City buildings rise between Kwun Tong Road and the waterfront.'}
+  ];
+  const districtNames=new Set(districts.map(p=>p.name));
+  let districtData=null,loadingDistricts=false,retryAfter=0,districtLayer;
+  async function loadDistrictsNear(x,z,margin,redraw){
+    if(districtData||loadingDistricts||Date.now()<retryAfter)return;
+    if(!districts.some(p=>Math.abs(x-p.point[0])<margin+1700&&Math.abs(z-p.point[1])<margin+1700))return;
+    loadingDistricts=true;
+    try{
+      const embedded=document.getElementById('offline-districts').textContent;
+      let packet;
+      if(embedded)packet=JSON.parse(embedded);
+      else{
+        const response=await fetch('cbd-buildings.json');
+        if(!response.ok)throw Error('Buildings unavailable');
+        packet=await response.json();
+      }
+      if(!Array.isArray(packet.tiles)||!Array.isArray(packet.chart))throw Error('Incomplete building data');
+      districtData=packet;
+    }catch{
+      retryAfter=Date.now()+5000;
+    }finally{
+      loadingDistricts=false;
+    }
+    redraw();
+  }
+  function drawDistrictChart(){
+    if(!districtData||districtLayer.childElementCount)return;
+    const paths=document.createDocumentFragment();
+    for(const [style,d] of districtData.chart){
+      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+      path.setAttribute('class',style);path.setAttribute('d',d);paths.appendChild(path);
+    }
+    districtLayer.appendChild(paths);
+  }
   function group(label,features,zoom,detailZoom,describe){
     const options=[];
     for(const f of features){
@@ -37,8 +80,10 @@ const HarbourOutdoors = (() => {
   places['hong-kong']={name:'All Hong Kong',overview:true,x:(b.west+b.east)/2,y:(b.north+b.south)/2,
     zoom:FlightView.overviewZoom,detailZoom:FlightView.overviewZoom,
     detail:'Explore Hong Kong Island, Kowloon, the New Territories and the outlying islands. Choose a place to look closer.'};
+  group('Business districts',districts,6,3.5,f=>f.detail);
+  for(const p of districts)places[key(p.name)].bearing=p.bearing;
   for(const [region,features] of Object.entries(HarbourNorth.regions)){
-    group(region,features,1.25,1.25,()=>regionNotes[region]);
+    group(region,features.filter(p=>!districtNames.has(p.name)),1.25,1.25,()=>regionNotes[region]);
   }
   group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);
   const bx=HarbourNorth.boundary.map(p=>p[0]),bz=HarbourNorth.boundary.map(p=>p[1]);
@@ -99,7 +144,7 @@ const HarbourOutdoors = (() => {
   }
   const details=areas.map(area=>({...area,lines:markings(area)}));
 
-  const regionalPlaces=Object.values(HarbourNorth.regions).flat();
+  const regionalPlaces=[...districts,...Object.values(HarbourNorth.regions).flat().filter(p=>!districtNames.has(p.name))];
   const mainLabels=['Hong Kong Island','Kowloon','Lantau Island','Tung Ping Chau','Sai Kung','Tuen Mun',
     'Po Toi','Lamma Island','Cheung Chau','Shenzhen'];
   const labels=[...regionalPlaces,...HarbourNorth.places,...HarbourNorth.labels]
@@ -147,7 +192,7 @@ const HarbourOutdoors = (() => {
       const group=document.createElement('optgroup');
       group.label=label;
       for(const [value,text] of options)group.appendChild(new Option(text,value));
-      if(label==='Northern New Territories'||Object.hasOwn(HarbourNorth.regions,label))select.insertBefore(group,originalGroups);
+      if(label==='Business districts'||label==='Northern New Territories'||Object.hasOwn(HarbourNorth.regions,label))select.insertBefore(group,originalGroups);
       else select.appendChild(group);
     }
     const north=document.getElementById('northern-map');
@@ -159,6 +204,7 @@ const HarbourOutdoors = (() => {
     north.setAttribute('viewBox',[left,top,right-left,bottom-top].join(' '));
     const blocks=element('g',{class:'northern-blocks'},north);
     for(const [style,d] of HarbourNorth.buildings)element('path',{class:style,d},blocks);
+    districtLayer=element('g',{id:'district-buildings'},blocks);
     const boundary=pathD(HarbourNorth.boundary);
     element('path',{d:boundary,class:'boundary-casing'},north);
     element('path',{d:boundary,class:'boundary-ink'},north);
@@ -245,5 +291,8 @@ const HarbourOutdoors = (() => {
       path.setAttribute('class',style);path.setAttribute('d',d);svg.appendChild(path);
     }
   }
-  return {init,places,labels,layoutLabels,terrain,drawBuildings};
+  return {init,places,labels,layoutLabels,terrain,drawBuildings,loadDistrictsNear,drawDistrictChart,
+    get districtTiles(){return districtData?.tiles},
+    get districtUnavailable(){return !districtData&&retryAfter>0&&!loadingDistricts},
+    retryDistricts(){retryAfter=0}};
 })();

@@ -57,7 +57,7 @@ def centre(ring):
     return [round(sum(p[i] for p in ring[:-1]) / (len(ring) - 1)) for i in (0, 1)]
 
 
-def shatin_paths(tiles):
+def shatin_paths(tiles, max_south=5800):
     # Reuse the 3D outlines, including courtyards. Draw podiums before towers.
     paths = defaultdict(list)
     for i,tile in enumerate(tiles):
@@ -71,7 +71,7 @@ def shatin_paths(tiles):
                 offset += 2*nrings
                 points = list(struct.iter_unpack("<2h",data[offset:offset+4*npoints]))
                 offset += 4*npoints + 2*nindices
-                if min(z for x,z in points) > 5800:
+                if max_south is not None and min(z for x,z in points) > max_south:
                     continue
                 start = 0
                 for length in lengths:
@@ -81,7 +81,7 @@ def shatin_paths(tiles):
                     edges = " ".join(f"{b[0]-a[0]},{b[1]-a[1]}" for a,b in zip(ring,ring[1:]))
                     paths[(style != 1,style,i)].append(f"M{x},{z}l{edges}z")
     styles = {0:"shatin-low",1:"shatin-podium",2:"shatin-tower"}
-    return [[styles[style],"".join(parts)] for (_,style,_),parts in sorted(paths.items())]
+    return [[styles.get(style,"cbd-landmark"),"".join(parts)] for (_,style,_),parts in sorted(paths.items())]
 
 
 def build():

@@ -11,6 +11,8 @@ for name in ("zh.js", "language.js", "model.js", "flight-view.js", "highway-path
 # packet in the offline edition so both views work without a connection.
 html = html.replace('id="offline-terrain"></script>', 'id="offline-terrain">' +
                     (dist / "terrain-data.json").read_text(encoding="utf-8") + "</script>")
+html = html.replace('id="offline-districts"></script>', 'id="offline-districts">' +
+                    (dist / "cbd-buildings.json").read_text(encoding="utf-8") + "</script>")
 css = (dist / "ui.css").read_text(encoding="utf-8")
 sky = b64encode((dist / "harbour-sky.webp").read_bytes()).decode("ascii")
 html = html.replace("imageFrom('harbour-sky.webp')", f"imageFrom('data:image/webp;base64,{sky}')")

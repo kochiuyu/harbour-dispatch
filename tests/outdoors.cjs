@@ -9,6 +9,21 @@ for(const name of ['flight-view','outdoor-data','north-data','outdoors']){
 const data=vm.runInContext('HarbourOutdoorData',ctx);
 const outdoors=vm.runInContext('HarbourOutdoors',ctx);
 const north=vm.runInContext('HarbourNorth',ctx);
+test('CBD detail is deferred at Science Park and a failed district request can be retried',async()=>{
+  const packet={tiles:[],chart:[]};
+  ctx.document={getElementById:()=>({textContent:''})};
+  let requests=0,redraws=0;
+  ctx.fetch=async()=>({ok:++requests>1,json:async()=>packet});
+  const refresh=()=>redraws++;
+  await outdoors.loadDistrictsNear(759,883,1800,refresh);
+  assert.equal(requests,0);
+  await outdoors.loadDistrictsNear(-4658,16600,1200,refresh);
+  assert.ok(outdoors.districtUnavailable);
+  outdoors.retryDistricts();
+  await Promise.all([1,2].map(()=>outdoors.loadDistrictsNear(-4658,16600,1200,refresh)));
+  assert.equal(requests,2);assert.equal(redraws,2);
+  assert.equal(outdoors.districtTiles,packet.tiles);assert.ok(!outdoors.districtUnavailable);
+});
 const polygonArea=ring=>Math.abs(ring.reduce((sum,p,i)=>{
   const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-p[1]*q[0];
 },0))/2;
