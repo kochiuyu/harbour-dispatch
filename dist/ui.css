@@ -135,6 +135,7 @@ html:lang(zh) #campus-local { display:none }
 #district-buildings .kai-tak-stadium{fill:#a7afcf;stroke:#697e9a;stroke-width:3}
 #district-buildings .coliseum{fill:#d9c7b7;stroke:#8a776f;stroke-width:2}
 #district-buildings .cyberport-office{fill:#a2c4be;stroke:#597f7b;stroke-width:1.5}
+#district-buildings .aviary-pagoda{fill:#b75d43;stroke:#703b30;stroke-width:1.4}
 .airport-runways path{fill:none;stroke:#747d80;stroke-width:60}
 .airport-runways .runway-centre{stroke:#dce0da;stroke-width:3;stroke-dasharray:50 50}
 .scene[data-territory-scale=true] :is(.pin,.pad-queue,#campus-labels,#outdoor-map){display:none}

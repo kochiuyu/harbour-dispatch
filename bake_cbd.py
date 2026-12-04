@@ -43,11 +43,9 @@ ISLAND = {
     "aberdeen-harbour": "114.143,22.241,114.168,22.255",
 }
 
-def island_spaces():
+def public_spaces(features):
     from shapely.geometry import Polygon
     from math import hypot
-    with ZipFile(DIST / "harbour-map-data.zip") as source:
-        features = json.loads(source.read("hong-kong-island-public-spaces.geojson"))["features"]
     areas, paths = [], []
     for feature in features:
         kind = feature["properties"]["kind"]
@@ -81,7 +79,7 @@ def island_spaces():
     return {"source":"© OpenStreetMap contributors, ODbL 1.0", "areas":areas, "paths":paths}
 
 
-def read_geopackage(path, bbox):
+def read_geopackage(path, bbox, minimum_area=110):
     from pyproj import Transformer
     from shapely import from_wkb, transform
     from shapely.geometry import box, mapping
@@ -94,11 +92,11 @@ def read_geopackage(path, bbox):
     sql = """SELECT OBJECTID, BuildingCSUID, BuildingBlockType, BuildingNameEN, TopHeight, BaseHeight, geom
              FROM Building JOIN rtree_Building_geom r ON Building.id=r.id
              WHERE r.maxx>=? AND r.minx<=? AND r.maxy>=? AND r.miny<=?
-             AND Shape_Area>=110 AND TopHeight>BaseHeight"""
+             AND Shape_Area>=? AND TopHeight>BaseHeight"""
     rows = []
     with sqlite3.connect(path.resolve().as_uri() + "?mode=ro", uri=True) as db:
         db.row_factory = sqlite3.Row
-        for row in db.execute(sql, (west, east, south, north)):
+        for row in db.execute(sql, (west, east, south, north, minimum_area)):
             props = dict(row)
             data = props.pop("geom")
             # OGC GeoPackage header followed by its optional envelope and WKB.
@@ -168,7 +166,8 @@ def build(cache, island_gpkg=None):
                   "sourceURL": "https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1637211194312_35158",
                   "tiles": tiles, "chart": shatin_paths(tiles, max_south=None)}
         if region == "island":
-            packet["spaces"] = island_spaces()
+            with ZipFile(DIST / "harbour-map-data.zip") as archive:
+                packet["spaces"] = public_spaces(json.loads(archive.read("hong-kong-island-public-spaces.geojson"))["features"])
         (DIST / (region + "-buildings.json")).write_bytes(json.dumps(packet, separators=(",", ":")).encode())
         print(f"{region}: {count} mapped footprints in {len(tiles)} tiles", flush=True)
 

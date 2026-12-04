@@ -31,14 +31,20 @@ test('CBD detail is deferred at Science Park and a failed district request can b
   assert.deepEqual(requested,['airport-buildings.json','kowloon-buildings.json']);
   await outdoors.loadDistrictsNear(-7619,19285,700,refresh);
   assert.deepEqual(requested,['airport-buildings.json','kowloon-buildings.json','island-buildings.json']);
+  for(const [district,x,z] of [['yuen-long',-18386,-1030],['tuen-mun',-23781,4837],['tsuen-wan',-10212,8764]]){
+    requested.length=0;
+    await outdoors.loadDistrictsNear(x,z,800,refresh);
+    assert.deepEqual(requested,[district+'-buildings.json']);
+  }
 });
 
-test('airport, Kowloon and island places are unique, translated and framed for their buildings',()=>{
+test('surveyed places are unique, translated and framed for their buildings',()=>{
   const {phrase}=require('../dist/language.js');
   const names=['Hong Kong International Airport','Terminal 1','Terminal 2','T1 Midfield Concourse','AsiaWorld-Expo',
     'Sham Shui Po','Mong Kok','Yau Ma Tei','Hung Hom','Kowloon City','Kai Tak Sports Park',
     'Causeway Bay','Victoria Park','Cyberport','Cyberport Waterfront Park','North Point','North Point Ferry Piers',
-    'Happy Valley','Kennedy Town','Aberdeen'];
+    'Happy Valley','Kennedy Town','Aberdeen','Yuen Long','Yuen Long Park','YOHO Mall','Tuen Mun','Tuen Mun Park',
+    'Tuen Mun Ferry Terminal','Tin Shui Wai','Kam Tin','Tsuen Wan','Tsing Yi'];
   for(const name of names){
     const place=outdoors.places['outdoor-'+name.toLowerCase().replaceAll(' ','-')];
     assert.equal(place.name,name);assert.ok(Number.isFinite(place.bearing));
@@ -52,6 +58,25 @@ test('airport, Kowloon and island places are unique, translated and framed for t
     const [left,top,right,bottom]=survey.bounds;
     const {tiles}=require('../dist/'+survey.name+'-buildings.json');
     for(const {bounds:[l,t,r,b]} of tiles)assert.ok(l>=left&&t>=top&&r<=right&&b<=bottom,survey.name);
+  }
+});
+test('western town cameras reach surveyed blocks and their mapped public landmarks',()=>{
+  const expected={
+    'yuen-long':[['Yuen Long','light-rail',90],['Yuen Long Park','park',260],['YOHO Mall','light-rail',350],
+      ['Tin Shui Wai','water',300],['Kam Tin','water',500]],
+    'tuen-mun':[['Tuen Mun','light-rail',300],['Tuen Mun Park','water',250],['Tuen Mun Ferry Terminal','pier',100]],
+    'tsuen-wan':[['Tsuen Wan','park',400],['Tsing Yi','water',180]]
+  };
+  for(const [district,targets] of Object.entries(expected)){
+    const {tiles,spaces,chart}=require('../dist/'+district+'-buildings.json');
+    const surfaces=[...spaces.paths,...spaces.areas.map(([kind,[ring]])=>[kind,ring])];
+    for(const [name,kind,radius] of targets){
+      const place=outdoors.places['outdoor-'+name.toLowerCase().replaceAll(' ','-')];
+      const x=(place.x-50)*87,z=(place.y-50)*58;
+      assert.ok(tiles.some(tile=>Math.hypot(tile.x-x,tile.z-z)<850),name);
+      assert.ok(surfaces.some(([type,points])=>type===kind&&points.some(([px,pz])=>Math.hypot(px-x,pz-z)<radius)),name);
+    }
+    if(district==='yuen-long')assert.equal(chart.filter(([kind])=>kind==='aviary-pagoda').length,1);
   }
 });
 const polygonArea=ring=>Math.abs(ring.reduce((sum,p,i)=>{

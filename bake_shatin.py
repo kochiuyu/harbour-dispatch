@@ -50,7 +50,7 @@ def polygons(geometry):
             yield from polygons(part)
 
 
-def bake(features, terrain, min_south=3390, tower_styles=None):
+def bake(features, terrain, min_south=3390, tower_styles=None, minimum_area=100):
     tiles = defaultdict(lambda: {"skyline": bytearray(), "detail": bytearray(), "bounds": []})
     cells = base64.b64decode(terrain["cells"])
 
@@ -84,7 +84,7 @@ def bake(features, terrain, min_south=3390, tower_styles=None):
             if not poly.is_valid:
                 poly = poly.buffer(0)
             for piece in polygons(set_precision(poly.simplify(1.1, preserve_topology=True), 1)):
-                if piece.is_empty or piece.area < 100:
+                if piece.is_empty or piece.area < minimum_area:
                     continue
                 rings_xy = [list(r.coords)[:-1] for r in (piece.exterior, *piece.interiors)]
                 lengths = [len(r) for r in rings_xy]

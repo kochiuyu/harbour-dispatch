@@ -87,21 +87,21 @@ def extract(pbf):
     return {"type":"FeatureCollection","features":result}
 
 
-def write_archive(features):
+def write_archive(features, name=NAME, description="Public parks, recreation grounds, tram tracks and piers."):
     archive = DIST / "harbour-map-data.zip"
     output = io.BytesIO()
     with ZipFile(archive) as original, ZipFile(output, "w", ZIP_DEFLATED) as dest:
         for entry in original.infolist():
-            if entry.filename == NAME:
+            if entry.filename == name:
                 continue
             content = original.read(entry)
             if entry.filename == "SOURCES.txt":
-                lines = [s for s in content.decode().splitlines() if not s.startswith(NAME + ":")]
-                lines.append(NAME + ": Public parks, recreation grounds, tram tracks and piers. "
+                lines = [s for s in content.decode().splitlines() if not s.startswith(name + ":")]
+                lines.append(name + ": " + description + " "
                              "© OpenStreetMap contributors, ODbL 1.0. Geofabrik Hong Kong extract, 2026-12-03.")
                 content = ("\n".join(lines) + "\n").encode()
             dest.writestr(entry, content)
-        dest.writestr(ZipInfo(NAME, (2026,12,3,0,0,0)), json.dumps(features, separators=(",",":")).encode(),
+        dest.writestr(ZipInfo(name, (2026,12,3,0,0,0)), json.dumps(features, separators=(",",":")).encode(),
                       compress_type=ZIP_DEFLATED)
     archive.write_bytes(output.getvalue())
 

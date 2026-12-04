@@ -69,13 +69,38 @@ const HarbourOutdoors = (() => {
     {name:'Aberdeen',point:[-5460,20700],bearing:15,tilt:53,detailZoom:4,
       detail:'The low roofs of the wholesale fish market line the harbour below the taller blocks of Aberdeen.'}
   ];
-  const detailedPlaces=[...districts,...airport,...kowloon,...island];
+  const westernTowns=[
+    {name:'Yuen Long',point:[-18386,-1030],bearing:87,tilt:46,detailZoom:4.4,
+      detail:'Follow the Light Rail along Castle Peak Road as it crosses the San Pui River in the town centre.'},
+    {name:'Yuen Long Park',point:[-19068,-735],bearing:290,tilt:53,detailZoom:8,
+      detail:'The red Aviary Pagoda rises above the park paths. Yuen Long Stadium lies just east of the hill.'},
+    {name:'YOHO Mall',point:[-17331,-1050],bearing:136,tilt:55,detailZoom:4.2,
+      detail:'The mall and residential towers cluster around Yuen Long Station at the eastern end of town.'},
+    {name:'Tuen Mun',point:[-23447,4715],bearing:145,tilt:52,detailZoom:4.2,
+      detail:'Find the low roof of Tuen Mun Town Hall beside the taller blocks of Tuen Mun Town Plaza.'},
+    {name:'Tuen Mun Park',point:[-23781,4837],bearing:12,tilt:40,detailZoom:4.9,
+      detail:'Follow the park paths around the lake, between the town centre and the Tuen Mun River.'},
+    {name:'Tuen Mun Ferry Terminal',point:[-24562,7010],bearing:180,tilt:46,detailZoom:4.6,
+      detail:'The pier projects into the harbour at the southern end of Tuen Mun, near the Light Rail terminus.'},
+    {name:'Tin Shui Wai',point:[-20817,-2356],bearing:330,tilt:44,detailZoom:4,
+      detail:'Tin Shui Wai Park sits among the Kingswood Villas towers. Trace the lakeside paths or look east to the sports ground.'},
+    {name:'Kam Tin',point:[-14710,-617],bearing:25,tilt:46,detailZoom:5.3,
+      detail:'Look down on the small roofs and narrow gaps between buildings in the old Kam Tin market.'},
+    {name:'Tsuen Wan',point:[-9460,7360],bearing:165,tilt:45,detailZoom:4,
+      detail:'Look from Tsuen Wan Park towards the waterfront, with Tsuen Wan Town Hall just inland.'},
+    {name:'Tsing Yi',point:[-10212,8764],bearing:25,tilt:46,detailZoom:4.2,
+      detail:'Follow the paths around the lake in Tsing Yi Park, then look east towards the waterfront towers.'}
+  ];
+  const detailedPlaces=[...districts,...airport,...kowloon,...island,...westernTowns];
   const districtNames=new Set(detailedPlaces.map(p=>p.name));
   const surveys=[
     {name:'cbd',bounds:[-6200,11600,2800,18300]},
     {name:'airport',bounds:[-30000,11700,-26600,14400]},
     {name:'kowloon',bounds:[-5700,10800,100,15100]},
-    {name:'island',bounds:[-8800,15400,750,21900]}
+    {name:'island',bounds:[-8800,15400,750,21900]},
+    {name:'yuen-long',bounds:[-22200,-4100,-13700,300]},
+    {name:'tuen-mun',bounds:[-25800,2400,-22400,7500]},
+    {name:'tsuen-wan',bounds:[-11500,6100,-7900,10100]}
   ];
   let districtLayer;
   async function loadSurvey(survey,redraw){
@@ -111,13 +136,16 @@ const HarbourOutdoors = (() => {
     park:{ink:'#96b694',lift:.045}, racecourse:{ink:'#9caa78',lift:.060},
     tennis:{ink:'#6497a6',lift:.072}, pitch:{ink:'#72a680',lift:.071},
     hardcourt:{ink:'#be8d76',lift:.072}, pier:{ink:'#bda987',lift:.17},
+    water:{ink:'#6baeb6',lift:.062}, 'running-track':{ink:'#c9876c',lift:.066},
     path:{ink:'#e3d4b3',lift:.078,width:3.5}, tram:{ink:'#84624b',lift:.085,width:5},
+    'light-rail':{ink:'#85644e',lift:.088,width:3},
     'court-line':{ink:'#eef1e1',lift:.081,width:.55}
   };
-  function drawPublicChart(spaces){
+  function drawPublicChart(spaces,name){
     const ns='http://www.w3.org/2000/svg';
     const ground=document.createElementNS(ns,'g');
-    ground.setAttribute('class','island-public-spaces');
+    ground.setAttribute('class','public-spaces');
+    ground.setAttribute('data-district',name);
     for(const [kind,geometry] of [...spaces.areas,...spaces.paths]){
       const {ink,width}=spaceStyles[kind];
       const path=document.createElementNS(ns,'path');
@@ -134,7 +162,7 @@ const HarbourOutdoors = (() => {
     const ns='http://www.w3.org/2000/svg';
     for(const survey of surveys){
       if(!survey.data||survey.layer)continue;
-      if(survey.data.spaces)drawPublicChart(survey.data.spaces);
+      if(survey.data.spaces)drawPublicChart(survey.data.spaces,survey.name);
       const layer=document.createElementNS(ns,'g');
       layer.setAttribute('data-survey',survey.name);
       for(const [style,d] of survey.data.chart){
@@ -170,6 +198,7 @@ const HarbourOutdoors = (() => {
     const regional=features.filter(p=>!districtNames.has(p.name));
     if(region==='Kowloon')regional.push(...kowloon.map(p=>({zoom:6,detailZoom:3.5,...p})));
     if(region==='Hong Kong Island')regional.push(...island.map(p=>({zoom:6,...p})));
+    if(region==='New Territories')regional.push(...westernTowns.map(p=>({zoom:6,...p})));
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
   group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);

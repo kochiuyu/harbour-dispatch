@@ -18,6 +18,8 @@ Choose **Find a place → Shenzhen boundary** to see the land boundary from Deep
 
 Under **Find a place → Hong Kong Island**, choose **Victoria Park** for the courts and pitches, **Cyberport** for the hillside campus, or **North Point Ferry Piers** for the waterfront. The island chart and 3D view share the same surveyed buildings, park paths and tram tracks.
 
+Under **Find a place → New Territories**, follow the Light Rail through **Yuen Long**, find the seven-storey Aviary Pagoda in **Yuen Long Park**, or trace the river from **Tuen Mun Park** towards the ferry terminal. **Tin Shui Wai**, **Kam Tin**, **Tsuen Wan** and **Tsing Yi** also have surveyed town views.
+
 ## Development
 
 The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.

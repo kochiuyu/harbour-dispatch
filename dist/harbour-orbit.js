@@ -152,6 +152,27 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     face([[a[0],-.02,a[2]],[b[0],-.02,b[2]],b,a],'#9a998b');
   }
   face(deck,'#c1bba7');
+  // Seven receding eaves follow the surveyed plan and roof height of the Aviary Pagoda.
+  function aviaryPagoda(base,roofHeight){
+    const cx=base.reduce((sum,p)=>sum+p[0],0)/base.length;
+    const cz=base.reduce((sum,p)=>sum+p[2],0)/base.length;
+    const floor=Math.min(...base.map(p=>p[1])),height=roofHeight-floor;
+    const ring=(scale,level)=>base.map(([x,,z])=>[cx+(x-cx)*scale,floor+height*level,cz+(z-cz)*scale]);
+    function band(low,high,ink){
+      for(let i=0;i<low.length;i++){
+        const j=(i+1)%low.length;
+        face([low[i],low[j],high[j],high[i]],ink);
+      }
+    }
+    for(let i=0;i<7;i++){
+      const level=i/7,width=1-i*.052;
+      const wall=ring(width*.77,level+.09),eave=ring(width,level+.096);
+      band(ring(width*.77,level),wall,'#a74937');
+      band(wall,eave,'#e2c8a4');
+      const peak=ring(i===6?0:(width-.052)*.77,(i+1)/7);
+      band(eave,peak,'#794536');
+    }
+  }
   function cityBlocks(encoded){
     // Static walls and triangulated roofs share the terrain's metre grid.
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
@@ -168,6 +189,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         base.push([x,y-.07,z]);sum+=y;highest=Math.max(highest,y);
       }
       const y=Math.max(sum/pointCount+height,highest+Math.min(height,.04));
+      if(style===11){
+        aviaryPagoda(base.slice(0,lengths[0]),y);
+        pos+=indexCount*2;
+        continue;
+      }
       const top=base.map(([x,,z])=>[x,y,z]);
       const centre=base.reduce((c,p)=>[c[0]+p[0],c[1]+p[2]],[0,0]);
       // The Coliseum's roof overhangs its narrower lower walls.

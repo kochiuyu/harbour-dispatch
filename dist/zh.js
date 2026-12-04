@@ -1,6 +1,23 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Yuen Long Park", "元朗公園", "元朗公园"],
+  ["YOHO Mall", "形點", "形点"],
+  ["Tuen Mun Park", "屯門公園", "屯门公园"],
+  ["Tuen Mun Ferry Terminal", "屯門客運碼頭", "屯门客运码头"],
+  ["Tin Shui Wai", "天水圍", "天水围"],
+  ["Kam Tin", "錦田", "锦田"],
+  ["Tsing Yi", "青衣", "青衣"],
+  ["Follow the Light Rail along Castle Peak Road as it crosses the San Pui River in the town centre.", "沿青山公路追蹤輕鐵路軌，看它在元朗市中心橫過山貝河。", "沿青山公路追踪轻铁轨道，看它在元朗市中心跨过山贝河。"],
+  ["The red Aviary Pagoda rises above the park paths. Yuen Long Stadium lies just east of the hill.", "紅色的百鳥塔矗立在公園小徑之上，山丘東面就是元朗大球場。", "红色的百鸟塔矗立在公园小径之上，山丘东面就是元朗大球场。"],
+  ["The mall and residential towers cluster around Yuen Long Station at the eastern end of town.", "商場和住宅大廈圍繞元朗站而建，位於元朗市中心東端。", "商场和住宅楼环绕元朗站，位于元朗市中心东端。"],
+  ["Find the low roof of Tuen Mun Town Hall beside the taller blocks of Tuen Mun Town Plaza.", "在屯門市廣場的高樓旁，找找屯門大會堂較低矮的屋頂。", "在屯门市广场的高楼旁，找找屯门大会堂较低矮的屋顶。"],
+  ["Follow the park paths around the lake, between the town centre and the Tuen Mun River.", "沿小徑繞湖一周，公園一旁是市中心，另一旁是屯門河。", "沿小径绕湖一周，公园一侧是市中心，另一侧是屯门河。"],
+  ["The pier projects into the harbour at the southern end of Tuen Mun, near the Light Rail terminus.", "碼頭從屯門南端伸向海港，旁邊就是輕鐵總站。", "码头从屯门南端伸向海港，旁边就是轻铁总站。"],
+  ["Tin Shui Wai Park sits among the Kingswood Villas towers. Trace the lakeside paths or look east to the sports ground.", "天水圍公園坐落在嘉湖山莊的樓群之間。沿湖邊小徑走，向東可見運動場。", "天水围公园坐落在嘉湖山庄的楼群之间。沿湖边小径走，向东可见运动场。"],
+  ["Look down on the small roofs and narrow gaps between buildings in the old Kam Tin market.", "從高處俯瞰錦田舊墟的小屋頂和屋宇之間的窄巷。", "从高处俯瞰锦田老集市的小屋顶和房屋之间的窄巷。"],
+  ["Look from Tsuen Wan Park towards the waterfront, with Tsuen Wan Town Hall just inland.", "從荃灣公園望向海濱，往內陸方向不遠就是荃灣大會堂。", "从荃湾公园望向海滨，往内陆方向不远就是荃湾大会堂。"],
+  ["Follow the paths around the lake in Tsing Yi Park, then look east towards the waterfront towers.", "沿青衣公園的環湖小徑走，再向東望向海濱的樓群。", "沿青衣公园的环湖小径走，再向东眺望海滨的楼群。"],
   ["Business districts", "商業區", "商务区"],
   ["Causeway Bay", "銅鑼灣", "铜锣湾"],
   ["Victoria Park", "維多利亞公園", "维多利亚公园"],
