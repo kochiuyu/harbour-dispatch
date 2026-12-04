@@ -869,7 +869,8 @@
   }
   function animate(f){
     const r=H.routes[f.key],plan=FlightView.timeline(f,r);
-    plan.initialHeading=mapPose.heading;
+    const idleRoute=H.levels[mode].routes[0];
+    plan.initialHeading=mapPose.heading ?? FlightView.routeHeading(idleRoute,H.routes[idleRoute].point,0);
     lastMessage=r.name+' received '+f.receipts.length+' order'+(f.receipts.length===1?'':'s')+' at '+H.time(f.handoff)+'. Base ready '+H.time(f.back)+' · '+cash(f.net)+' net.';
     if(reducedMotion.matches){stopFlight();return}
     flying=true;activeFlight=f;
@@ -882,15 +883,16 @@
     // Keep the dispatch board on the preflight state until the animation lands.
     const committed=state;state=H.restore(mode,actions.slice(0,-1),book.challenge?.seed).state;render();state=committed;
     $('skip').focus();
-    let first,previous,phase='';
+    const advanceOnboard=FlightView.onboardPlayback(plan);
+    let previous,elapsed=0,phase='';
     mapFollow=Number(book.camera==='follow');
     function frame(ts){
-      if(first==null){first=ts;previous=ts}
-      const elapsed=ts-first;
+      const frameMs=ts-(previous ?? ts);
+      previous=ts;
+      elapsed=map.onboard?advanceOnboard(elapsed,frameMs):elapsed+frameMs;
       if(elapsed>=plan.end){stopFlight();return}
       const pose=FlightView.sample(plan,elapsed);
-      const follow=mapFollow+(Number(book.camera==='follow')-mapFollow)*(1-Math.exp(-(ts-previous)/130));
-      previous=ts;
+      const follow=mapFollow+(Number(book.camera==='follow')-mapFollow)*(1-Math.exp(-frameMs/130));
       paintFlight(pose,follow);
       if(phase!==pose.phase){
         phase=pose.phase;$('drone-status').textContent=phase;

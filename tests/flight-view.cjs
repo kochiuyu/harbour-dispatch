@@ -141,6 +141,29 @@ test('the onboard heading follows both routes, turns on the pad and faces home o
   }
 });
 
+test('onboard playback slows crossings and pad turns without skipping a phase', () => {
+  const flight=H.project(H.fresh('practice'),'ma');
+  const plan=view.timeline(flight,H.routes.ma);
+  const advance=view.onboardPlayback(plan);
+  function play(tick,from,wallMs,step) {
+    let elapsed=from;
+    for(let ms=0;ms<wallMs;ms+=step)elapsed=tick(elapsed,Math.min(step,wallMs-ms));
+    return elapsed;
+  }
+  assert.equal(advance(1000,80),1040);
+  assert.equal(advance(1000,5000),1050);
+  assert.equal(advance(plan.pickup-10,60),plan.pickup+10);
+  assert.equal(play(advance,plan.pickup,3400,20),plan.returnStart);
+  assert.equal(play(advance,0,13700,20),plan.end);
+
+  plan.initialHeading=view.routeHeading('ma',H.routes.ma.point,0)+180;
+  const nextFlight=view.onboardPlayback(plan);
+  const halfway=play(nextFlight,0,1700,100);
+  const pose=view.sample(plan,halfway);
+  assert.deepEqual([pose.x,pose.y],view.base);
+  assert.ok(Math.abs(Math.abs(pose.heading-plan.initialHeading)-90)<.001);
+});
+
 for (const [mode, key, at] of [['practice','ma',0], ['park','tai',3], ['park','tai',2], ['split','ma',2]]) {
   test(mode+' at '+H.time(at)+' follows the actual flight through pickup and return', () => {
     const start=H.fresh(mode);

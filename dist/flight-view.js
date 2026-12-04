@@ -16,6 +16,7 @@ const FlightView = (() => {
     const t = clamp(x);
     return t * t * (3 - 2 * t);
   }
+  const departureTurnFraction = .11;
 
   function timeline(flight, route) {
     const crossing = 1800 + 90 * route.leg;
@@ -26,12 +27,38 @@ const FlightView = (() => {
     return {flight, route, crossing, pickup, returnStart, touchdown, end: touchdown + 650};
   }
 
+  function onboardPlayback(plan) {
+    const departure = routeHeading(plan.flight.key,plan.route.point,0);
+    const initial = plan.initialHeading ?? departure;
+    const turnDegrees = Math.abs(((departure-initial+540)%360+360)%360-180);
+    const turnMs = 3400; // Wall time for a half-turn on a delivery pad.
+    const aligned = plan.crossing * departureTurnFraction;
+    const phases = [
+      {end:aligned, rate:aligned / Math.max(2*aligned, turnMs*turnDegrees/180)},
+      {end:plan.pickup, rate:.5},
+      {end:plan.returnStart, rate:(plan.returnStart-plan.pickup)/turnMs},
+      {end:plan.end, rate:.5}
+    ];
+    return function advance(elapsed, frameMs) {
+      // A stalled frame or background tab should not jump the viewpoint ahead.
+      let remaining = Math.min(frameMs,100);
+      for (const {end,rate} of phases) {
+        if (elapsed >= end) continue;
+        const wallMs = (end-elapsed)/rate;
+        if (remaining <= wallMs) return elapsed + remaining*rate;
+        elapsed = end;
+        remaining -= wallMs;
+      }
+      return plan.end;
+    };
+  }
+
   function sample(plan, time) {
     const {flight, route, crossing, pickup, returnStart, touchdown, end} = plan;
     const ms = clamp(time, 0, end);
     const returning = ms >= returnStart;
     const travel = clamp((ms - (returning ? returnStart : 0)) / crossing);
-    const distance = ease((travel - .11) / .80);
+    const distance = ease((travel - departureTurnFraction) / .80);
     const along = returning ? 1 - distance : distance;
     const altitude = ease(travel / .22) * ease((1 - travel) / .25);
     const [ex] = route.point;
@@ -39,9 +66,9 @@ const FlightView = (() => {
     let heading=routeHeading(flight.key,route.point,along);
     // Turn on the delivery pad before starting the return leg.
     heading+=180*ease((ms-pickup)/(returnStart-pickup));
-    if(Number.isFinite(plan.initialHeading)&&ms<crossing*.11){
+    if(Number.isFinite(plan.initialHeading)&&ms<crossing*departureTurnFraction){
       const delta=((heading-plan.initialHeading+540)%360+360)%360-180;
-      heading=plan.initialHeading+delta*ease(ms/(crossing*.11));
+      heading=plan.initialHeading+delta*ease(ms/(crossing*departureTurnFraction));
     }
     const depth = 1 - .39 * (base[1] - y) / (base[1] - 21.65);
     const lift = altitude * 5.8 * depth;
@@ -176,6 +203,6 @@ const FlightView = (() => {
     const cp=1/Math.hypot(1,slope);
     return {c,s,target,distance:reach/cp,sp:slope*cp,cp};
   }
-  return {base, bends, bounds, overviewZoom, maxChartZoom:zoomStops.at(-1), maxTerrainZoom:terrainStops.at(-1), nextZoom, timeline, sample, groundPoint, routeHeading, camera, mapCamera, panBy, terrainFrame, horizonFrame};
+  return {base, bends, bounds, overviewZoom, maxChartZoom:zoomStops.at(-1), maxTerrainZoom:terrainStops.at(-1), nextZoom, timeline, onboardPlayback, sample, groundPoint, routeHeading, camera, mapCamera, panBy, terrainFrame, horizonFrame};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FlightView;
