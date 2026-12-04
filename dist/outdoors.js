@@ -12,6 +12,12 @@ const HarbourOutdoors = (() => {
   const key=name=>'outdoor-'+name.toLowerCase().replaceAll(' ','-');
   const places={};
   const groups=[];
+  const northNotes={
+    'Lo Wu':'The Shenzhen River curves past Lo Wu, north of Sheung Shui.',
+    'Lok Ma Chau':'Follow the river west from Lok Ma Chau towards the fish ponds and Deep Bay.',
+    'Sha Tau Kok':'The eastern end of the land boundary meets Starling Inlet at Sha Tau Kok.',
+    'Sheung Shui':'Sheung Shui lies between Tolo Harbour and the Shenzhen River.'
+  };
   function group(label,features,zoom,detailZoom,describe){
     const options=[];
     for(const f of features){
@@ -21,6 +27,12 @@ const HarbourOutdoors = (() => {
     }
     groups.push({label,options});
   }
+  group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);
+  const bx=HarbourNorth.boundary.map(p=>p[0]),bz=HarbourNorth.boundary.map(p=>p[1]);
+  places.boundary={name:'Shenzhen boundary',overview:true,x:50+(Math.min(...bx)+Math.max(...bx))/174,
+    y:50+(Math.min(...bz)+Math.max(...bz))/116,zoom:.35,detailZoom:.35,
+    detail:'Follow the dashed boundary from Deep Bay along the Shenzhen River and east to Sha Tau Kok.'};
+  groups[0].options.unshift(['boundary','Shenzhen boundary']);
   group('Hiking trails',trails,2.5,3.5,f=>f===trails[0]
     ?'Follow the ochre dashes around Pyramid Hill on the Ma On Shan ridge.'
     :'Follow the violet route across the slopes west of Grassy Hill.');
@@ -85,7 +97,27 @@ const HarbourOutdoors = (() => {
       const group=document.createElement('optgroup');
       group.label=label;
       for(const [value,text] of options)group.appendChild(new Option(text,value));
-      select.appendChild(group);
+      if(label==='Northern New Territories')select.insertBefore(group,select.querySelector('optgroup'));
+      else select.appendChild(group);
+    }
+    const north=document.getElementById('northern-map');
+    const [left,top,right,bottom]=HarbourNorth.frame;
+    for(const node of [north,document.getElementById('northern-art')]){
+      Object.assign(node.style,{left:(50+left/87)+'%',top:(50+top/58)+'%',
+        width:(right-left)/87+'%',height:(bottom-top)/58+'%'});
+    }
+    north.setAttribute('viewBox',[left,top,right-left,bottom-top].join(' '));
+    const blocks=element('g',{class:'northern-blocks'},north);
+    for(const [style,d] of HarbourNorth.buildings)element('path',{class:style,d},blocks);
+    const boundary=pathD(HarbourNorth.boundary);
+    element('path',{d:boundary,class:'boundary-casing'},north);
+    element('path',{d:boundary,class:'boundary-ink'},north);
+    for(const place of [...HarbourNorth.places,...HarbourNorth.labels]){
+      const {name,point}=place,area=HarbourNorth.labels.includes(place);
+      const pin=element('g',{transform:'translate('+point.join(' ')+')','data-north-name':key(name)},north);
+      const symbol=element('g',{class:area?'north-symbol area-name':'north-symbol'},pin);
+      if(!area)element('circle',{r:2.6},symbol);
+      element('text',{x:5,y:-4},symbol).textContent=name;
     }
     for(const area of details){
       element('path',{d:area.rings.map(r=>pathD(r)+'Z').join(''),fill:groundStyles[area.kind].fill,
@@ -122,6 +154,7 @@ const HarbourOutdoors = (() => {
   }
   function terrain(vertices,data,height){
     const ribbon=(p,w,lift,mat)=>HarbourRoadMesh.appendDeck(vertices,data,height,p,w,lift,mat);
+    ribbon(HarbourNorth.boundary,110,.065,10);
     for(const area of details){
       const {fill,lift}=groundStyles[area.kind];
       const rgb=[1,3,5].map(i=>parseInt(fill.slice(i,i+2),16)/255);

@@ -1,6 +1,6 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {buildings,neighbourhoods,campusPhotos,shaTin}=require('../dist/terrain-data.json');
+const {buildings,neighbourhoods,campusPhotos,shaTin,northernBuildings}=require('../dist/terrain-data.json');
 
 function checkBuildings(encoded,tile,visit){
   const bytes=Buffer.from(encoded,'base64');
@@ -60,4 +60,13 @@ test('campus photographs cover their landmarks in the projected scene coordinate
     const u=(.022*east-x)/width,v=(.022*south-z)/depth;
     assert.ok(u>.12 && u<.88 && v>.12 && v<.88);
   }
+});
+
+test('northern town meshes have valid roofs on both sides of the Sheung Shui to Sha Tau Kok corridor',()=>{
+  const totals={west:0,east:0};
+  for(const tile of northernBuildings){
+    const group=tile.x<0?'west':'east';
+    for(const name of ['detail','skyline'])totals[group]+=checkBuildings(tile[name],tile);
+  }
+  assert.ok(totals.west>0 && totals.east>0);
 });

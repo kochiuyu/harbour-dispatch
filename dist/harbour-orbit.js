@@ -1,6 +1,6 @@
 /* Perspective renderer for the georeferenced Tolo Harbour terrain grid. */
 'use strict';
-window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky},onLost,scenery,campuses) {
+window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses) {
   const el=id=>document.getElementById(id), scene=el('scene');
   const scaleX=1.914,scaleZ=1.276;
   const TAU=2*Math.PI,rad=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -79,10 +79,31 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     face(points,'#ffffff',1,2);
   }
   face([[-1500,0,-1500],[-1500,0,1500],[1500,0,1500],[1500,0,-1500]],'#378e93',1,1);
-  for(let j=0;j<data.rows-1;j++)for(let i=0;i<data.cols-1;i++){
-    const k=j*data.cols+i,a=land[k],b=land[k+1],c=land[k+data.cols],d=land[k+data.cols+1];
-    landFace([a,b,c]);landFace([b,d,c]);
+  function landPatch(left,top,right,bottom){
+    for(let j=top;j<bottom;j++)for(let i=left;i<right;i++){
+      const k=j*data.cols+i,a=land[k],b=land[k+1],c=land[k+data.cols],d=land[k+data.cols+1];
+      landFace([a,b,c]);landFace([b,d,c]);
+    }
   }
+  const core=data.harbourGrid||data;
+  const west=Math.round((core.x0-data.x0)/data.step),north=Math.round((core.z0-data.z0)/data.step);
+  const east=west+core.cols-1,south=north+core.rows-1;
+  landPatch(west,north,east,south);
+  // The surrounding survey shares the core's grid edges. Upload its tiles on first sight.
+  const regionalTiles=[];
+  function tileStrip(left,top,right,bottom){
+    for(let j=top;j<bottom;j+=32)for(let i=left;i<right;i+=32){
+      const endX=Math.min(right,i+32),endZ=Math.min(bottom,j+32);
+      let height=0;
+      for(let row=j;row<=endZ;row++)for(let col=i;col<=endX;col++)
+        height=Math.max(height,land[row*data.cols+col].y);
+      const dx=(endX-i)*data.step/2,dz=(endZ-j)*data.step/2;
+      regionalTiles.push({i,j,endX,endZ,x:data.x0+i*data.step+dx,y:height/2,z:data.z0+j*data.step+dz,
+        radius:Math.hypot(dx,dz,height/2),mesh:null});
+    }
+  }
+  tileStrip(0,0,data.cols-1,north);tileStrip(0,south,data.cols-1,data.rows-1);
+  tileStrip(0,north,west,south);tileStrip(east,north,data.cols-1,south);
   function shore(key,inland){
     const [x,,z]=ports[key],a=inland*rad;
     // The Science Park plaza has room for a 30-metre pad between buildings.
@@ -364,6 +385,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         col=tint;loc=point;wet=sea;}`;
     const fragment=`precision highp float; varying vec3 col; varying vec3 loc; varying float dist; varying float wet;uniform float clock;
       uniform sampler2D surfaceMap; uniform vec4 extent;
+      uniform sampler2D northernMap; uniform vec4 harbourFrame;
       uniform sampler2D streetMap; uniform vec4 streetExtent; uniform float pixelFocal; uniform float hazeOffset;
       uniform sampler2D campusAtlas; uniform sampler2D woodland;
       uniform vec4 cuhkFrame; uniform vec4 scienceFrame; uniform float photoAmount;
@@ -411,7 +433,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       void main(){vec3 color=col;
         if(wet<-.5){gl_FragColor=vec4(skyColour(normalize(loc)),1.);return;}
-        if(wet>8.5){
+        if(wet>9.5){
+          float px=max(.01,col.z*.022*pixelFocal/dist);
+          float side=abs(col.x)*px;
+          if(side>2.3)discard;
+          float dash=smoothstep(.12,.22,fract(col.y/260.));
+          color=mix(vec3(.98,.92,.81),vec3(.50,.22,.30),dash*(1.-smoothstep(1.,1.8,side)));
+        }else if(wet>8.5){
           color=vec3(.92,.92,.80);
         }else if(wet>6.5){
           float pixels=col.z*.022*pixelFocal/dist;
@@ -442,7 +470,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           color=mix(color,vec3(.95,.90,.71),dash*centre*detail);
           color=streetShadow(color);
         }else if(wet>1.5){
-          color=texture2D(surfaceMap,(loc.xz-extent.xy)/extent.zw).rgb*(.65+.35*col);
+          vec2 coastUV=(loc.xz-harbourFrame.xy)/harbourFrame.zw;
+          vec2 coastEdge=min(coastUV,1.-coastUV)*harbourFrame.zw;
+          vec3 regional=texture2D(northernMap,(loc.xz-extent.xy)/extent.zw).rgb;
+          color=mix(regional,texture2D(surfaceMap,coastUV).rgb,
+                    smoothstep(0.,32.,min(coastEdge.x,coastEdge.y)))*(.65+.35*col);
           vec2 uv=(loc.xz-streetExtent.xy)/streetExtent.zw;
           if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){
             vec3 ink=texture2D(streetMap,uv).rgb;
@@ -486,6 +518,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     gl.generateMipmap(gl.TEXTURE_2D);
     gl.uniform1i(gl.getUniformLocation(program,'surfaceMap'),0);
     gl.uniform4f(gl.getUniformLocation(program,'extent'),data.x0,data.z0,data.width,data.depth);
+    gl.uniform4f(gl.getUniformLocation(program,'harbourFrame'),core.x0,core.z0,core.width,core.depth);
     gl.activeTexture(gl.TEXTURE1);
     gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
     const maxTexture=gl.getParameter(gl.MAX_TEXTURE_SIZE);
@@ -521,6 +554,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     detailTexture(4,'cityShade',shade,gl.CLAMP_TO_EDGE,gl.LUMINANCE);
     detailTexture(5,'cloudDome',sky,gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+    detailTexture(6,'northernMap',northern,gl.CLAMP_TO_EDGE);
     gl.uniform1f(gl.getUniformLocation(program,'cloudAmount'),sky?1:0);
     gl.uniform4fv(gl.getUniformLocation(program,'shadeFrame'),shade?data.cityShade.extent:[1e6,1e6,1,1]);
     if(photos){
@@ -557,7 +591,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawBuffer(mesh.buffer,mesh.count);
     }
     // Cache city blocks only when their tile enters either camera's view.
-    const shaTinTiles=(data.shaTin||[]).map(tile=>{
+    const surveyedTiles=[...(data.shaTin||[]),...(data.northernBuildings||[])].map(tile=>{
       const [left,top,right,bottom,height]=tile.bounds;
       return {tile,x:(left+right)*.011,y:height/2,z:(top+bottom)*.011,
         radius:Math.hypot((right-left)*.011,height/2,(bottom-top)*.011)};
@@ -574,7 +608,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     function drawNeighbourhoods(){
       const reach=map.onboard?75:Math.min(80,view.distance*1.6)+12;
       const close=!!map.onboard||map.zoom>=2;
-      for(const bounds of shaTinTiles){
+      for(const bounds of surveyedTiles){
         if(!visibleTile(bounds))continue;
         drawBuildings(bounds.tile,'skyline');
         if(close&&Math.hypot(bounds.x-view.target[0],bounds.z-view.target[2])<reach+bounds.radius)
@@ -587,12 +621,26 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         drawBuildings(tile,'buildings');
       }
     }
+    function drawRegion(){
+      for(const tile of regionalTiles){
+        if(!visibleTile(tile))continue;
+        if(!tile.mesh){
+          const mobile=vertices;vertices=[];
+          landPatch(tile.i,tile.j,tile.endX,tile.endZ);
+          tile.mesh={buffer:gl.createBuffer(),count:vertices.length};
+          gl.bindBuffer(gl.ARRAY_BUFFER,tile.mesh.buffer);
+          gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.STATIC_DRAW);
+          vertices=mobile;
+        }
+        if(tile.mesh.count)drawBuffer(tile.mesh.buffer,tile.mesh.count);
+      }
+    }
     paint=()=>{
       gl.viewport(0,0,W,H);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
       gl.uniform3fv(uniforms.focus,view.target);gl.uniform4f(uniforms.axes,view.c,view.s,view.sp,view.cp);
       gl.uniform1f(uniforms.centreOffset,1.-2*view.centreY);
       gl.uniform1f(uniforms.skyline,map.onboard||map.tilt>0?1:0);
-      const near=map.onboard ? .025 : .8,far=800;
+      const near=map.onboard ? .025 : .8,far=1400;
       gl.uniform2f(uniforms.clipDepth,(far+near)/(far-near),2*far*near/(far-near));
       gl.uniform2f(uniforms.eyeXZ,view.target[0]-view.distance*view.cp*view.s,view.target[2]+view.distance*view.cp*view.c);
       gl.uniform1f(uniforms.cloudPhase,(watch/2400)%100);
@@ -601,6 +649,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform3f(uniforms.lens,view.distance,2*view.f/W,2*view.f/H);gl.uniform1f(uniforms.clock,watch%4096);
       gl.uniform1f(uniforms.pixelFocal,view.f*cssWidth/W);
       drawBuffer(staticBuffer,fixed.length);
+      drawRegion();
       drawNeighbourhoods();
       gl.bindBuffer(gl.ARRAY_BUFFER,mobileBuffer);gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.DYNAMIC_DRAW);
       drawBuffer(mobileBuffer,vertices.length);
@@ -610,28 +659,29 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   useWebGL();
   canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();onLost()},{once:true});
   const pins={base:scene.querySelector('.pin.base'),ma:el('pin-ma'),tai:el('pin-tai')};
-  const peakLabels=HarbourOutdoorData.peaks.map(({name,point})=>{
+  const mapLabels=[...HarbourNorth.places,...HarbourNorth.labels,...HarbourOutdoorData.peaks].map((place)=>{
+    const {name,point}=place,town=!HarbourOutdoorData.peaks.includes(place);
     const node=document.createElement('span');
     node.className='terrain-peak';node.textContent=name;node.hidden=true;
     node.setAttribute('aria-hidden','true');scene.appendChild(node);
     const x=point[0]*.022,z=point[1]*.022;
-    return {name,node,pos:[x,terrainHeight(x,z)+.11,z]};
+    return {name,node,town,pos:[x,terrainHeight(x,z)+.11,z]};
   });
   function labelPeaks(){
     const {target,distance,c,s,cp,sp}=view;
     const eye=[target[0]-s*cp*distance,target[1]+sp*distance,target[2]+c*cp*distance];
     const occupied=[];
-    if(selected){
+    if(selected&&!selected.overview){
       const p=ground(selected.x,selected.y);p[1]=terrainHeight(p[0],p[2])+.9;
       const [x,y]=project(p);
       occupied.push([x/W*cssWidth,y/W*cssWidth-16,selected.name.length*3.5+12]);
     }
-    for(const {name,node,pos} of peakLabels){
+    for(const {name,node,pos,town} of mapLabels){
       node.hidden=true;
-      if(map.zoom<1.25||selected?.name===name)continue;
+      if((!town&&map.zoom<1.25)||selected?.name===name)continue;
       const [x,y,d]=project(pos),px=x/W*cssWidth,py=y/W*cssWidth-7;
       const half=name.length*3.4+7;
-      if(d<1||d>108||px<half+4||px>cssWidth-half-4||y/H<.14||y/H>.94)continue;
+      if(d<1||d>(town?view.distance+115:108)||px<half+4||px>cssWidth-half-4||y/H<.14||y/H>.94)continue;
       if(occupied.some(([cx,cy,w])=>Math.abs(cx-px)<w+half&&Math.abs(cy-py)<20))continue;
       const steps=Math.ceil(Math.hypot(eye[0]-pos[0],eye[2]-pos[2])/1.8);
       let clear=true;
@@ -738,8 +788,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const dz=across*current.s+near*current.c,wx=across*current.c-near*current.s;
       const y=dz/scaleZ;
       const margin=14/map.zoom;
-      const low=FlightView.bounds.min+margin,high=FlightView.bounds.max-margin;
-      return {x:clamp(50+(current.target[0]+wx)/scaleX,low,high),y:clamp(50+current.target[2]/scaleZ+y,low,high)};
+      const {west,east,north,south}=FlightView.bounds;
+      return {x:clamp(50+(current.target[0]+wx)/scaleX,west+margin,east-margin),
+        y:clamp(50+current.target[2]/scaleZ+y,north+margin,south-margin)};
     }
   };
 };

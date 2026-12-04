@@ -10,6 +10,8 @@ A low-altitude economy simulation set around Hong Kong Science Park and Tolo Har
 
 Select **First person** and dispatch a delivery to see the flight from the drone. Drag or use the arrow keys to look around. Scroll or pinch to zoom, and select **Look ahead** to face the flight direction again. Switch to **3D terrain** at any time for the external camera.
 
+Choose **Find a place → Shenzhen boundary** to see the land boundary from Deep Bay to Sha Tau Kok in 2D or 3D. Choose **Sheung Shui** and tilt the 3D view to see the northern town skyline. **Reset view** returns to the harbour.
+
 ## Development
 
 The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.

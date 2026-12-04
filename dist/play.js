@@ -17,7 +17,7 @@
   let mode=book.mode, state, actions, animation=0, flying=false, activeFlight=null, lastMessage='';
   let ground=null;
   let targetSeed,profitTarget;
-  const chartOverview={x:50,y:50,zoom:FlightView.overviewZoom};
+  const chartOverview={x:50,y:50,zoom:.5};
   const terrainOverview={x:FlightView.base[0],y:FlightView.base[1],zoom:1.25};
   const overviewTilt=50;
   const map={...chartOverview,angle:0,tilt:overviewTilt,onboard:null};
@@ -132,7 +132,10 @@
         imageFrom('harbour-sky.webp').catch(()=>null)
       ]);
       if(id!==requestId)return;
-      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky},lostContext,scenery,campuses);
+      const northern=$('northern-art');
+      await northern.decode();
+      if(id!==requestId)return;
+      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses);
       display3D(true,null,value==='first');
     }catch{
       if(id!==requestId)return;
@@ -171,6 +174,7 @@
     const metresPerPixel=8700/(Math.max(1,scene.clientWidth)*frameView.scale);
     scene.style.setProperty('--outdoor-unit',String(metresPerPixel));
     scene.dataset.peakLabels=String(metresPerPixel<13);
+    scene.dataset.northCompact=String(metresPerPixel>45);
     scene.dataset.buildings=String(metresPerPixel<7);
     if(metresPerPixel<7)HarbourOutdoors.drawBuildings($('building-map'));
     const rulerMetres=metresPerPixel<2.8?200:metresPerPixel<6?500:1000;
@@ -236,6 +240,7 @@
     mapFollow=0;setCamera('wide');updateMap();
   }
   function clearPlace(){
+    delete scene.dataset.northPlace;
     selectedPlace=null;$('place-select').value='';campuses.select(null);scenery.selectStation(null);scene.dataset.station='false';scene.dataset.stationEdge='false';
     $('place-marker').hidden=true;$('place-note').hidden=true;
   }
@@ -248,13 +253,15 @@
     if(map.onboard)chooseDisplay('3d');
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
+    scene.dataset.northPlace=key;
     campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null);
     scene.dataset.station=String(!!selectedPlace.station);scene.dataset.stationEdge=String(!!selectedPlace.station&&selectedPlace.x>86);
     const marker=$('place-marker');
-    marker.querySelector('span').textContent=selectedPlace.name;marker.hidden=!!selectedPlace.campus;
+    marker.querySelector('span').textContent=selectedPlace.name;marker.hidden=!!(selectedPlace.campus||selectedPlace.overview);
     $('place-note').textContent=selectedPlace.detail;$('place-note').hidden=!!selectedPlace.campus;
     const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);
     Object.assign(map,{x:selectedPlace.x,y:selectedPlace.y,zoom});
+    if(selectedPlace.overview){map.angle=0;map.tilt=0;terrainHeading=0}
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
   }
   $('place-select').onchange=()=>focusPlace($('place-select').value);
@@ -1047,6 +1054,8 @@
   let preferred;
   try{preferred=localStorage.getItem(preferenceKey)}catch{}
   const lowMemory=typeof navigator!=='undefined'&&navigator.deviceMemory>0&&navigator.deviceMemory<=4;
-  chooseDisplay(preferred==='first'?'first':preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
+  const openBoundary=new URLSearchParams(window.location?.search).get('place')==='boundary';
+  if(openBoundary)focusPlace('boundary');
+  chooseDisplay(preferred==='first'&&!openBoundary?'first':preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
   HarbourLanguage.init();
 })();

@@ -119,8 +119,26 @@ html:lang(zh) #campus-local { display:none }
 }
 .flight-world,.flight-world>img,.traces{position:absolute;inset:0;width:100%;height:100%}
 .flight-world{transform-origin:0 0}
+.flight-world #northern-art,.flight-world #northern-map{position:absolute;inset:auto;pointer-events:none}
+.scene[data-orbit=true] #northern-map{display:none}
+#northern-map .boundary-casing,#northern-map .boundary-ink{fill:none;stroke-linejoin:round;stroke-linecap:round}
+.boundary-casing{stroke:#fff4d9;stroke-width:calc(3.9px * var(--outdoor-unit))}
+.boundary-ink{stroke:#803c4e;stroke-width:calc(2.2px * var(--outdoor-unit));stroke-dasharray:calc(6px * var(--outdoor-unit)) calc(3px * var(--outdoor-unit))}
+.north-symbol{transform:scale(var(--outdoor-unit));fill:#554341;stroke:#fff6de;stroke-width:1.2}
+.north-symbol text{font:600 11px system-ui;stroke-width:3px;paint-order:stroke}
+.north-symbol.area-name text{font:italic 600 12px Georgia,serif;fill:#435b5b}
+.northern-blocks{display:none;stroke:#8d9389;stroke-width:1;fill-rule:evenodd}
+.scene[data-buildings=true] .northern-blocks{display:block}
+.northern-blocks .shatin-low{fill:#c1b5a3}.northern-blocks .shatin-podium{fill:#d5cabb}.northern-blocks .shatin-tower{fill:#a5b8ae}
+.scene[data-north-compact=true] :is([data-north-name="outdoor-sheung-shui"],[data-north-name="outdoor-lok-ma-chau"]),
+.scene[data-north-place="outdoor-lo-wu"] [data-north-name="outdoor-lo-wu"],
+.scene[data-north-place="outdoor-lok-ma-chau"] [data-north-name="outdoor-lok-ma-chau"],
+.scene[data-north-place="outdoor-sheung-shui"] [data-north-name="outdoor-sheung-shui"],
+.scene[data-north-place="outdoor-sha-tau-kok"] [data-north-name="outdoor-sha-tau-kok"]{display:none}
+.chart-key .boundary-key{border-top:2px dashed #e3a1ad}
 /* These georeferenced layers extend beyond the original dispatch coordinates. */
 .flight-world #harbour-art,.flight-world #campus-ground,.flight-world #road-traffic,.flight-world #rail-traffic{inset:-50% auto auto -50%;width:200%;height:200%}
+.flight-world #harbour-art{mask-image:linear-gradient(to right,transparent,#000 4%,#000 96%,transparent),linear-gradient(to bottom,transparent,#000 6%,#000 94%,transparent);mask-composite:intersect}
 #road-traffic,#rail-traffic{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .flight-world #outdoor-map{position:absolute;inset:-50% auto auto -50%;width:200%;height:200%;pointer-events:none}
 .scene[data-orbit=true] #outdoor-map{display:none}

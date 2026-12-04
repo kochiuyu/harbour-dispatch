@@ -6,14 +6,14 @@ const view = require('../dist/flight-view.js');
 test('rotated map covers the viewport at every stop, including zoom and pan limits',()=>{
   const pose={x:83,y:48.4,lift:2,zoom:1.5},aspect=1.5;
   for(let angle=-180;angle<180;angle+=15){
-    for(const zoom of [view.overviewZoom,.65,.8,1,1.25,2.5,4,6,8]){
-      for(const focus of [[-50,140],[180,-50],[50,50]]){
+    for(const zoom of [view.overviewZoom,.35,.5,.65,.8,1,1.25,2.5,4,6,8]){
+      for(const focus of [[-230,140],[180,-255],[50,50]]){
         for(const follow of [0,.5,1]){
           const v=view.mapCamera(pose,follow,{angle,zoom,x:focus[0],y:focus[1]},aspect);
           for(const dx of [-50,50])for(const dy of [-50,50]){
             const p=view.panBy(v,dx,dy,aspect);
-            assert.ok(p.x>=view.bounds.min-.00001&&p.x<=view.bounds.max+.00001);
-            assert.ok(p.y>=view.bounds.min-.00001&&p.y<=view.bounds.max+.00001);
+            assert.ok(p.x>=view.bounds.west-.00001&&p.x<=view.bounds.east+.00001);
+            assert.ok(p.y>=view.bounds.north-.00001&&p.y<=view.bounds.south+.00001);
           }
           if(follow===1){
             const dx=pose.x-v.x,dy=pose.y-pose.lift-v.y;
@@ -26,12 +26,14 @@ test('rotated map covers the viewport at every stop, including zoom and pan limi
   }
 });
 
-test('the regional overview spans 17.4 by 11.6 km and retains the former harbour view',()=>{
+test('the regional overview spans 34.8 by 23.2 km and retains the harbour view at 50 percent',()=>{
   const pose={x:view.base[0],y:view.base[1],lift:0,zoom:1};
   const v=view.mapCamera(pose,0,{zoom:view.overviewZoom,x:50,y:50,angle:0},1.5);
   const nw=view.panBy(v,50,50,1.5),se=view.panBy(v,-50,-50,1.5);
-  assert.equal((se.x-nw.x)*87,17400);
-  assert.equal((se.y-nw.y)*58,11600);
+  assert.equal((se.x-nw.x)*87,34800);
+  assert.equal((se.y-nw.y)*58,23200);
+  const harbour=view.mapCamera(pose,0,{zoom:.5,x:50,y:50,angle:0},1.5);
+  assert.deepEqual([harbour.x,harbour.y,harbour.scale],[50,50,.5]);
   assert.ok(nw.x<0&&nw.y<0&&se.x>100&&se.y>100);
   const campus=view.mapCamera(pose,0,{zoom:3.5,x:pose.x,y:pose.y,angle:0},1.5);
   assert.deepEqual([campus.x,campus.y,campus.scale],[pose.x,pose.y,3.5]);

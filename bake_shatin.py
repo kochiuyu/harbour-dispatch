@@ -27,9 +27,8 @@ def query(**params):
     return data
 
 
-def download():
-    ids = sorted(query(f="json", geometry=BBOX, geometryType="esriGeometryEnvelope", inSR=4326,
-                       where="Shape_Area >= 110 AND TopHeight IS NOT NULL AND BaseHeight IS NOT NULL",
+def download(bbox=BBOX, where="Shape_Area >= 110 AND TopHeight IS NOT NULL AND BaseHeight IS NOT NULL"):
+    ids = sorted(query(f="json", geometry=bbox, geometryType="esriGeometryEnvelope", inSR=4326, where=where,
                        returnIdsOnly="true")["objectIds"])
     features = []
     for start in range(0, len(ids), 200):
@@ -51,7 +50,7 @@ def polygons(geometry):
             yield from polygons(part)
 
 
-def bake(features, terrain):
+def bake(features, terrain, min_south=3390):
     tiles = defaultdict(lambda: {"skyline": bytearray(), "detail": bytearray(), "bounds": []})
     cells = base64.b64decode(terrain["cells"])
 
@@ -80,7 +79,7 @@ def bake(features, terrain):
             outlines = [[metres(p) for p in ring] for ring in rings]
             poly = Polygon(outlines[0], outlines[1:])
             # Do not overlay the pre-existing OSM buildings at the northern seam.
-            if poly.bounds[1] < 3390:
+            if min_south is not None and poly.bounds[1] < min_south:
                 continue
             if not poly.is_valid:
                 poly = poly.buffer(0)
