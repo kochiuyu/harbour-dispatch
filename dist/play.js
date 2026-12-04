@@ -75,7 +75,7 @@
     }
     $('view-3d').setAttribute('aria-pressed',String(on&&!first));$('view-2d').setAttribute('aria-pressed',String(!on));
     $('view-first').setAttribute('aria-pressed',String(!!map.onboard));
-    for(const id of ['map-north','drag-tools','orbit-tools'])$(id).hidden=!on||first;
+    for(const id of ['map-north','camera-controls-toggle','drag-tools','orbit-tools'])$(id).hidden=!on||first;
     $('map-expand').hidden=!on;$('pilot-bearing').hidden=!map.onboard;
     $('map-reset').textContent=first?'Look ahead':'Reset view';
     $('map-reset').title=first?'Centre the lens on the flight direction':on?'Return to the Science Park harbour view':'Show the full harbour in its original orientation';
@@ -286,6 +286,10 @@
     $('map-pan-hint').textContent=hint;
   }
   $('drag-pan').onclick=()=>{dragTool='pan';showDragTool()};
+  $('camera-controls-toggle').onclick=e=>{
+    const toggle=e.currentTarget;
+    toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
+  };
   function zoomLens(value){
     gimbal.zoom=Math.max(1,Math.min(3,value));updateMap();
   }
@@ -496,25 +500,33 @@
   function parcelCount(n){
     return n+' '+(n===1?'parcel':'parcels');
   }
-  function forecast(f){
+  function riskWarnings(snapshot,f){
+    const risks=H.queuedRisks(snapshot,f);
+    function warning(key,outcome){
+      const shores=risks.filter(r=>r[key]>0);
+      const count=shores.reduce((sum,r)=>sum+r[key],0);
+      if(!count)return '';
+      const where=H.levels[mode].routes.length>1?' · '+shores.map(r=>r[key]+' '+H.routes[r.route].name).join(', '):'';
+      const subject=count===1?' order':' orders';
+      return '<span class="queue-warning">'+count+subject+' left behind will '+outcome+where+'</span>';
+    }
+    return warning('late','be late')+warning('missed','miss the shift');
+  }
+  function forecast(snapshot,f){
     if(f.blocked)return '<span class="move-note">'+f.blocked+'</span>';
     const onTime=f.receipts.filter(o=>!o.late).length;
     return '<span class="move-facts"><span>'+(f.key==='tai'?'Pickup ':'Delivery ')+'<b>'+H.time(f.handoff)+'</b></span>'+
       '<span><b>'+cash(f.net)+'</b> profit</span>'+
-      '<span class="'+(onTime===f.receipts.length?'on-time':'at-risk')+'">'+onTime+'/'+f.receipts.length+' on time</span></span>';
+      '<span class="'+(onTime===f.receipts.length?'on-time':'at-risk')+'">'+onTime+'/'+f.receipts.length+' on time</span>'+riskWarnings(snapshot,f)+'</span>';
   }
   function routeCard(key){
     const f=H.project(state,key), r=H.routes[key], count=f.receipts.length;
     if(f.blocked)return '<div class="unavailable"><b>'+r.name+'</b> · '+f.blocked+'</div>';
     const title=H.levels[mode].routes.length>1?'Send to '+r.name:'Send '+parcelCount(count)+' now';
     const orders=f.receipts.map(o=>o.name+' (due '+H.time(o.due)+')').join(' + ');
-    let detail=(key==='tai'?'Land '+H.time(f.arrival)+' · ':'')+'Back at '+H.time(f.back);
-    const other=H.otherShore(state,f);
-    if(other && (other.handoff==null || other.handoff>other.first.due)){
-      detail+=' · '+other.first.name+(other.handoff==null?' would miss the shift.':' would be late on the other shore.');
-    }
+    const detail=(key==='tai'?'Land '+H.time(f.arrival)+' · ':'')+'Back at '+H.time(f.back);
     return '<button type="button" data-route="'+key+'" class="move flight-move '+key+'"><span class="move-head"><strong>'+title+'</strong><span class="move-tag">'+count+'/2 aboard</span></span>'+
-      forecast(f)+'<span class="move-orders">'+orders+' <span class="move-note">· '+detail+'</span></span></button>';
+      forecast(state,f)+'<span class="move-orders">'+orders+' <span class="move-note">· '+detail+'</span></span></button>';
   }
   function kitchenWait(s){
     const next=H.nextPack(s);
@@ -522,7 +534,11 @@
     const items=H.remaining(s).filter(o=>o.packed===next);
     const names=items.map(o=>o.name.toLowerCase()).join(' and ');
     const label='Wait '+(next-s.now)+' min for the '+names;
-    return {next,label};
+    return {next,label,items};
+  }
+  function packingForecast(wait){
+    return 'Next to pack at '+H.time(wait.next)+' · '+
+      wait.items.map(o=>o.name+' (due '+H.time(o.due)+')').join(' · ');
   }
   function waitCard(wait){
     if(!wait)return '';
@@ -533,20 +549,21 @@
       const key=H.levels[mode].routes[0],later=H.project(after,key);
       const full=H.project(state,key).receipts.length===2;
       const late=later.receipts.filter(o=>o.late).map(o=>o.name);
-      consequence=forecast(later);
+      consequence=forecast(after,later);
       detail=later.blocked?'Choose again at '+H.time(wait.next)+'.':'Forecast assumes you send '+parcelCount(later.receipts.length)+' at '+H.time(wait.next)+'.';
       if(full)detail+=' Both spaces are full. The new order stays in the queue.';
       if(late.length)detail+=' '+late.join(' and ')+' would arrive late.';
     }else{
       const options=H.levels[mode].routes.map(key=>{
         const f=H.project(after,key);
-        return H.routes[key].name+' · '+(f.blocked?f.blocked.toLowerCase():(key==='tai'?'pickup ':'delivery ')+H.time(f.handoff)+' · '+cash(f.net)+' profit');
+        return H.routes[key].name+' · '+(f.blocked?f.blocked.toLowerCase():(key==='tai'?'pickup ':'delivery ')+H.time(f.handoff)+' · '+cash(f.net)+' profit '+riskWarnings(after,f));
       });
       consequence='<span class="move-options">'+options.map(option=>'<span>'+option+'</span>').join('')+'</span>';
       detail='Forecasts assume you fly at '+H.time(wait.next)+'.';
     }
+    const packing=H.levels[mode].routes.length===1?'<span class="move-note">'+packingForecast(wait)+'</span>':'';
     return '<button type="button" data-route="wait" class="move wait-move"><span class="move-head"><strong>'+wait.label+'</strong></span>'+
-      consequence+(detail?'<span class="move-note">'+detail+'</span>':'')+'</button>';
+      consequence+packing+(detail?'<span class="move-note">'+detail+'</span>':'')+'</button>';
   }
   function moveBoard(wait){
     if(flying||state.finished)return '';
@@ -746,8 +763,12 @@
     showParkForecast(wait);
     $('park-plans').hidden=!park||flying||state.finished;
     $('routes').innerHTML=moveBoard(wait);
+    const upcoming=$('next-to-pack');
+    upcoming.hidden=!wait||level.routes.length===1||flying||state.finished;
+    if(!upcoming.hidden)upcoming.textContent=packingForecast(wait);
     $('undo').disabled=flying||!actions.length;$('restart').disabled=flying||!actions.length;
-    $('skip').hidden=!flying;$('drone-status').textContent=state.finished?'Shift closed':'Drone at Science Park';
+    $('flight-controls').hidden=$('skip').hidden=!flying;
+    $('drone-status').textContent=state.finished?'Shift closed':'Drone at Science Park';
     const routeRules={
       ma:'Ma On Shan takes five minutes each way with immediate handoff. Each round trip costs HK$24. A late lunch earns its customer a HK$15 credit.',
       tai:'Tai Po takes eight minutes each way and costs HK$36 per round trip. The picnic host collects parcels at '+H.slotTimes.map(H.time).join(', ')+'. Arriving exactly at pickup time counts. A late Tai Po order earns a HK$24 credit.'
@@ -775,16 +796,19 @@
     result.scrollIntoView({block:'nearest'});
   }
   function stopFlight(){
-    const skipFocused=document.activeElement===$('skip');
-    const returnToDesk=!cameraDialog.open && (!flying || skipFocused || document.activeElement===document.body);
+    const playbackFocused=$('flight-controls').contains(document.activeElement);
+    const returnToDesk=!cameraDialog.open && (!flying || playbackFocused || document.activeElement===document.body);
     if(animation) cancelAnimationFrame(animation);
     animation=0;flying=false;activeFlight=null;$('scene').dataset.flying='';
+    delete scene.dataset.flightPaused;
+    $('pause-flight').onclick=null;
+    $('pause-flight').textContent='Pause flight';
     $('flight-console').dataset.airborne='false';
     paintFlight({x:FlightView.base[0],y:FlightView.base[1],heading:mapPose.heading,lift:0,bank:0,depth:1,zoom:1,motors:false,carrying:false,groundParcel:0},0);
     if(state.finished)record();
     render();
     if(returnToDesk)focusDispatchResult();
-    else if(cameraDialog.open && skipFocused)scene.focus({preventScroll:true});
+    else if(cameraDialog.open && playbackFocused)scene.focus({preventScroll:true});
     announce(lastMessage);
   }
   function clearGround(){
@@ -882,10 +906,26 @@
     $('flight-itinerary').textContent=f.receipts.map(o=>o.name).join(' + ')+' · '+(f.key==='tai'?'Host collects ':'Handoff ')+H.time(f.handoff)+' · Ready at base '+H.time(f.back);
     // Keep the dispatch board on the preflight state until the animation lands.
     const committed=state;state=H.restore(mode,actions.slice(0,-1),book.challenge?.seed).state;render();state=committed;
-    $('skip').focus();
+    $('pause-flight').focus();
     const advanceOnboard=FlightView.onboardPlayback(plan);
-    let previous,elapsed=0,phase='';
+    let previous,elapsed=0,phase='',paused=false;
     mapFollow=Number(book.camera==='follow');
+    $('pause-flight').onclick=()=>{
+      paused=!paused;
+      scene.dataset.flightPaused=String(paused);
+      $('pause-flight').textContent=paused?'Resume flight':'Pause flight';
+      $('drone-status').textContent=(paused?'Flight paused · ':'')+(phase||'Taking off');
+      announce(paused?'Flight paused.':'Flight resumed.');
+      if(paused){
+        cancelAnimationFrame(animation);
+        animation=0;
+        // The terrain renderer may still have the last flight pose queued for paint.
+        orbit?.drawNow();
+      }else{
+        previous=undefined;
+        animation=requestAnimationFrame(frame);
+      }
+    };
     function frame(ts){
       const frameMs=ts-(previous ?? ts);
       previous=ts;

@@ -83,6 +83,7 @@ h1, h2, h3, p { margin: 0 }
 .tilt-control input{flex:1;width:70px;min-width:52px;height:34px;accent-color:#efc16f}
 .tilt-control output{min-width:2.3em;font-variant-numeric:tabular-nums}
 .map-controls #map-expand{border:1px solid #668376;font-size:.875rem;margin-left:auto}
+#camera-controls-toggle{display:none}
 .map-adjust button{font-size:1.22rem}.map-controls button:hover:enabled{background:#315b50}
 #map-reset{border:1px solid #668376;font-size:.875rem}
 #map-expand[hidden]+#map-reset{margin-left:auto}
@@ -94,12 +95,17 @@ h1, h2, h3, p { margin: 0 }
 #camera-dialog .scene{width:100%;height:100%;min-height:0;aspect-ratio:auto}
 #camera-dialog .map-controls{gap:6px 12px}
 #camera-dialog .tilt-control{flex:0 1 200px}
-@media(max-width:490px){
-  #map-stage .map-controls:has(#orbit-tools:not([hidden])){display:grid;grid-template-columns:minmax(0,1fr) auto auto;grid-template-areas:"zoom drag drag" "heading tilt tilt" "presets expand reset" "hint hint hint";gap:5px}
-  .map-controls>.map-adjust{grid-area:zoom}.drag-tools{grid-area:drag}.drag-tools button,.view-presets button{flex:1}
-  .orbit-tools{display:contents}.heading-control{grid-area:heading}.tilt-control{grid-area:tilt}
-  .view-presets{grid-area:presets}#map-expand{grid-area:expand}#map-reset{grid-area:reset}#map-pan-hint{grid-area:hint}
-  #map-stage #map-expand{margin:0}.map-controls .heading-control b{min-width:2.1em}
+@media(max-width:600px){
+  .monitor .scene{aspect-ratio:1.22}
+  #camera-controls-toggle{display:inline-flex;align-items:center;gap:8px;color:#e2ecdf;font-size:.86rem}
+  #camera-controls-toggle::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg)}
+  #camera-controls-toggle[aria-expanded=true]::before{transform:rotate(45deg)}
+  .map-controls:has(#camera-controls-toggle[aria-expanded=false]:not([hidden])) :is(#drag-tools,#orbit-tools,#map-pan-hint){display:none}
+  .map-controls:has(#camera-controls-toggle:not([hidden])){gap:3px 6px}
+  #camera-controls-toggle{margin-right:auto}
+  .map-controls>.map-adjust{flex:1 0 max-content}
+  .map-controls #map-expand{margin-left:0}
+  .map-controls .heading-control b{min-width:2.1em}
 }
 .flight-world,.flight-world>img,.traces{position:absolute;inset:0;width:100%;height:100%}
 .flight-world{transform-origin:0 0}
@@ -166,11 +172,13 @@ h1, h2, h3, p { margin: 0 }
 .camera-switch button{min-height:34px;border:0;border-radius:4px;background:transparent;color:#dbe9de;padding:4px 9px;font-size:.86rem;font-weight:650}
 .camera-switch button[aria-pressed=true]{color:#183b32;background:#edf0d9}
 .radio{display:flex;align-items:center;justify-content:space-between;gap:8px}
-#skip{flex:none;padding:6px 10px;min-height:38px;background:transparent;color:#fff9dd;border:1px solid #89a899;border-radius:4px;font-weight:650}
+#flight-controls{display:flex;gap:6px;align-items:center;flex-wrap:wrap}
+#flight-controls button{padding:6px 10px;min-height:40px;background:transparent;color:#fff9dd;border:1px solid #89a899;border-radius:4px;font-weight:650}
 @media(max-width:780px){.console[data-airborne=true]{grid-template-areas:"view" "desk"}}
 .scene[data-flying=ma] #line-tai,.scene[data-flying=tai] #line-ma { opacity: .32 }
 .scene[data-flying=ma] #line-ma .dash,.scene[data-flying=tai] #line-tai .dash { stroke-width: 3; animation: trace 1.2s linear infinite }
 @keyframes trace { to { stroke-dashoffset: -22 } }
+.scene[data-flight-paused=true] :is(.rotor-blades,.traces .dash){animation-play-state:paused!important}
 .radio { padding: 10px 16px 13px; color: #f8f7e5 }.radio small { color: #eec78e }.radio p { margin-top: 2px; font-size: .95rem }
 #routes,#rush-orders { display: grid; gap: 8px }
 #routes:not(:empty) { padding: 12px 14px 0 }
@@ -184,6 +192,8 @@ h1, h2, h3, p { margin: 0 }
 .move-facts { display: flex; flex-wrap: wrap; gap: 3px 14px; font-size: .94rem; font-variant-numeric: tabular-nums }
 .move-options { display: grid; gap: 3px; font-size: .94rem; font-variant-numeric: tabular-nums }
 .move-facts>span { white-space: nowrap }.on-time { color: #246245 }.at-risk,.move .at-risk { color: #913d1d; font-weight: 650 }
+.move .queue-warning { display:inline-block;max-width:100%;white-space:normal;border-radius:3px;padding:0 5px;background:#fae5d2;color:#773214;font-size:.86rem;font-weight:700 }
+#next-to-pack { margin:8px 14px 0;border-left:2px solid #a3b8a6;padding-left:8px;color:var(--muted);font-size:.89rem }
 .wait-move { --stripe: #496983; --tint: #edf2f6 }.rush-move,.move.tai { --stripe: #8a521f; --tint: #faf1df }
 .unavailable { padding: 7px 10px; background: #f1f3ea; border-radius: 5px }
 .dispatch-tools { padding: 8px 14px 10px }
@@ -231,11 +241,12 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
   .level-steps button { min-height: 44px; padding: 3px 6px; line-height: 1.15 }
   .stats small span { display: none }
   .stats small::first-letter { text-transform: uppercase }
-  .desk .panel-title { gap: 6px; padding: 8px 9px }
+  .desk .panel-title { gap: 6px; padding: 6px 9px }
   .desk .panel-title h2 { font-size: 1.15rem }
   #capacity { max-width: 38%; text-align: right; line-height: 1.2 }
   .stats div { padding: 6px }.stats small { font-size: .73rem;letter-spacing: 0;text-transform: none }.stats div>span { font-size: .76rem }.stats strong { font-size: 1.15rem }
   #routes:not(:empty) { padding: 9px 9px 0 }.dispatch-tools { padding-inline: 9px }.move { padding: 9px;gap: 3px }.move-head { align-items: flex-start }.move-facts { gap: 2px 9px }
+  #next-to-pack { margin-inline:9px }
   .goals { display: grid }.pickup-board ol { grid-template-columns: repeat(2,1fr) }.win-heading { flex-wrap: wrap }
 }
 .ground-action { padding:12px 15px 14px;background:#f3f5e9 }
@@ -355,6 +366,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
     <p id="flight-itinerary"></p>
   </div>
   <section class="summary" id="score" hidden tabindex="-1"></section>
+  <p id="next-to-pack" hidden></p>
   <div id="routes"></div>
   <div id="dispatch-tools" class="dispatch-tools">
     <div id="rush-orders"></div>
@@ -371,7 +383,9 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 </section>
 <section class="monitor" aria-label="Harbour view"><div class="panel-title"><h2>Harbour view</h2><div class="camera-switch" role="group" aria-label="Flight camera"><button type="button" id="camera-follow" aria-pressed="true">Follow drone</button><button type="button" id="camera-wide" aria-pressed="false">Explore map</button></div></div>
 <div id="map-stage">
-<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button></div><span id="map-view-note" role="status">North-up · low graphics</span><button type="button" id="skip" hidden>Skip flight</button></div>
+<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button></div><span id="map-view-note" role="status">North-up · low graphics</span>
+  <div id="flight-controls" hidden><button type="button" id="pause-flight">Pause flight</button><button type="button" id="skip">Skip flight</button></div>
+</div>
 <div class="scene" id="scene" role="group" tabindex="0" aria-label="Tolo Harbour routes" aria-describedby="map-keys">
 <span id="pilot-bearing" aria-label="Camera heading" title="Camera heading" hidden></span>
 <canvas id="harbour-orbit" aria-hidden="true" hidden></canvas>
@@ -412,9 +426,10 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 <div class="chart-ruler" aria-hidden="true"><i></i><span id="ruler-label">1 km</span></div><span id="drone-status" class="scene-status"></span></div>
 <div class="map-controls" role="group" aria-label="Harbour map controls">
   <div class="map-adjust" role="group" aria-label="Zoom"><span>Zoom</span><button type="button" id="map-out" aria-label="Zoom out" title="Zoom out">−</button><b id="map-zoom">50%</b><button type="button" id="map-in" aria-label="Zoom in" title="Zoom in">+</button></div>
-  <div id="drag-tools" hidden class="drag-tools" role="group" aria-label="Drag tool"><button type="button" id="drag-pan" aria-pressed="true">Pan</button><button type="button" id="drag-orbit" aria-pressed="false">Orbit</button></div>
   <button type="button" id="map-expand" hidden aria-haspopup="dialog" aria-label="Expand map" aria-controls="camera-dialog">Expand</button>
   <button type="button" id="map-reset" title="Show the full harbour in its original orientation">Reset view</button>
+  <button type="button" id="camera-controls-toggle" aria-expanded="false" aria-controls="drag-tools orbit-tools map-pan-hint" hidden>Camera controls</button>
+  <div id="drag-tools" hidden class="drag-tools" role="group" aria-label="Drag tool"><button type="button" id="drag-pan" aria-pressed="true">Pan</button><button type="button" id="drag-orbit" aria-pressed="false">Orbit</button></div>
   <div id="orbit-tools" class="orbit-tools" role="group" aria-label="Camera orientation" hidden>
     <div class="map-adjust heading-control"><span>Heading</span><button type="button" id="map-left" aria-label="Rotate left" title="Rotate left 15°">↶</button><b id="map-angle">0°</b><button type="button" id="map-right" aria-label="Rotate right" title="Rotate right 15°">↷</button></div>
     <label class="tilt-control" for="map-tilt">Tilt <input id="map-tilt" type="range" min="0" max="80" step="1" value="50"><output id="tilt-angle" for="map-tilt">50°</output></label>
@@ -623,6 +638,30 @@ const Harbour = (() => {
     const next=project({...s,now:Math.max(flight.back,first.packed)},other);
     return {first,handoff:next.blocked?null:next.handoff};
   }
+  function queuedRisks(s,flight){
+    if(!flight||flight.blocked)return [];
+    const returned={...s,now:flight.back,flights:[...s.flights,flight]};
+    const queue=remaining(returned).filter(o=>o.packed<=flight.back);
+    const risks=[];
+    // These orders are already packed on return. Serving their shore immediately,
+    // oldest first, gives each of them its earliest possible next handoff.
+    for(const key of levels[s.mode].routes){
+      const orders=queue.filter(o=>o.route===key);
+      let next={...returned,orders,flights:[]};
+      let late=0,missed=0;
+      while(remaining(next).length){
+        const trip=project(next,key);
+        if(trip.blocked){
+          missed=remaining(next).length;
+          break;
+        }
+        late+=trip.receipts.filter(o=>o.late).length;
+        next={...next,now:trip.back,flights:[...next.flights,trip]};
+      }
+      if(late||missed)risks.push({route:key,late,missed});
+    }
+    return risks;
+  }
   const nextPack = s => Math.min(...remaining(s).filter(o=>o.packed>s.now).map(o=>o.packed));
   function isOver(s){
     const level=levels[s.mode];
@@ -701,7 +740,7 @@ const Harbour = (() => {
     }
     return search(initial,0);
   }
-  return {routes,levels,progression,slotTimes,time,fresh,ordersFor,remaining,rushOptions,rushFee,rushWindow,project,otherShore,nextPack,step,totals,restore,maximumProfit};
+  return {routes,levels,progression,slotTimes,time,fresh,ordersFor,remaining,rushOptions,rushFee,rushWindow,project,otherShore,queuedRisks,nextPack,step,totals,restore,maximumProfit};
 })();
 if(typeof module!=='undefined' && module.exports) module.exports=Harbour;
 
@@ -2315,6 +2354,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   if('IntersectionObserver' in window)new IntersectionObserver(e=>{visible=e[0].isIntersecting;sync()}).observe(scene);
   if('ResizeObserver' in window)new ResizeObserver(resize).observe(scene);else window.addEventListener('resize',resize);
   return {
+    drawNow(){
+      if(active&&dirty)draw();
+    },
     activate(value){
       active=value;canvas.hidden=!value;
       if(value){resize();sync()}
@@ -2418,7 +2460,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     $('view-3d').setAttribute('aria-pressed',String(on&&!first));$('view-2d').setAttribute('aria-pressed',String(!on));
     $('view-first').setAttribute('aria-pressed',String(!!map.onboard));
-    for(const id of ['map-north','drag-tools','orbit-tools'])$(id).hidden=!on||first;
+    for(const id of ['map-north','camera-controls-toggle','drag-tools','orbit-tools'])$(id).hidden=!on||first;
     $('map-expand').hidden=!on;$('pilot-bearing').hidden=!map.onboard;
     $('map-reset').textContent=first?'Look ahead':'Reset view';
     $('map-reset').title=first?'Centre the lens on the flight direction':on?'Return to the Science Park harbour view':'Show the full harbour in its original orientation';
@@ -2629,6 +2671,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     $('map-pan-hint').textContent=hint;
   }
   $('drag-pan').onclick=()=>{dragTool='pan';showDragTool()};
+  $('camera-controls-toggle').onclick=e=>{
+    const toggle=e.currentTarget;
+    toggle.setAttribute('aria-expanded',String(toggle.getAttribute('aria-expanded')!=='true'));
+  };
   function zoomLens(value){
     gimbal.zoom=Math.max(1,Math.min(3,value));updateMap();
   }
@@ -2839,25 +2885,33 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   function parcelCount(n){
     return n+' '+(n===1?'parcel':'parcels');
   }
-  function forecast(f){
+  function riskWarnings(snapshot,f){
+    const risks=H.queuedRisks(snapshot,f);
+    function warning(key,outcome){
+      const shores=risks.filter(r=>r[key]>0);
+      const count=shores.reduce((sum,r)=>sum+r[key],0);
+      if(!count)return '';
+      const where=H.levels[mode].routes.length>1?' · '+shores.map(r=>r[key]+' '+H.routes[r.route].name).join(', '):'';
+      const subject=count===1?' order':' orders';
+      return '<span class="queue-warning">'+count+subject+' left behind will '+outcome+where+'</span>';
+    }
+    return warning('late','be late')+warning('missed','miss the shift');
+  }
+  function forecast(snapshot,f){
     if(f.blocked)return '<span class="move-note">'+f.blocked+'</span>';
     const onTime=f.receipts.filter(o=>!o.late).length;
     return '<span class="move-facts"><span>'+(f.key==='tai'?'Pickup ':'Delivery ')+'<b>'+H.time(f.handoff)+'</b></span>'+
       '<span><b>'+cash(f.net)+'</b> profit</span>'+
-      '<span class="'+(onTime===f.receipts.length?'on-time':'at-risk')+'">'+onTime+'/'+f.receipts.length+' on time</span></span>';
+      '<span class="'+(onTime===f.receipts.length?'on-time':'at-risk')+'">'+onTime+'/'+f.receipts.length+' on time</span>'+riskWarnings(snapshot,f)+'</span>';
   }
   function routeCard(key){
     const f=H.project(state,key), r=H.routes[key], count=f.receipts.length;
     if(f.blocked)return '<div class="unavailable"><b>'+r.name+'</b> · '+f.blocked+'</div>';
     const title=H.levels[mode].routes.length>1?'Send to '+r.name:'Send '+parcelCount(count)+' now';
     const orders=f.receipts.map(o=>o.name+' (due '+H.time(o.due)+')').join(' + ');
-    let detail=(key==='tai'?'Land '+H.time(f.arrival)+' · ':'')+'Back at '+H.time(f.back);
-    const other=H.otherShore(state,f);
-    if(other && (other.handoff==null || other.handoff>other.first.due)){
-      detail+=' · '+other.first.name+(other.handoff==null?' would miss the shift.':' would be late on the other shore.');
-    }
+    const detail=(key==='tai'?'Land '+H.time(f.arrival)+' · ':'')+'Back at '+H.time(f.back);
     return '<button type="button" data-route="'+key+'" class="move flight-move '+key+'"><span class="move-head"><strong>'+title+'</strong><span class="move-tag">'+count+'/2 aboard</span></span>'+
-      forecast(f)+'<span class="move-orders">'+orders+' <span class="move-note">· '+detail+'</span></span></button>';
+      forecast(state,f)+'<span class="move-orders">'+orders+' <span class="move-note">· '+detail+'</span></span></button>';
   }
   function kitchenWait(s){
     const next=H.nextPack(s);
@@ -2865,7 +2919,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const items=H.remaining(s).filter(o=>o.packed===next);
     const names=items.map(o=>o.name.toLowerCase()).join(' and ');
     const label='Wait '+(next-s.now)+' min for the '+names;
-    return {next,label};
+    return {next,label,items};
+  }
+  function packingForecast(wait){
+    return 'Next to pack at '+H.time(wait.next)+' · '+
+      wait.items.map(o=>o.name+' (due '+H.time(o.due)+')').join(' · ');
   }
   function waitCard(wait){
     if(!wait)return '';
@@ -2876,20 +2934,21 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const key=H.levels[mode].routes[0],later=H.project(after,key);
       const full=H.project(state,key).receipts.length===2;
       const late=later.receipts.filter(o=>o.late).map(o=>o.name);
-      consequence=forecast(later);
+      consequence=forecast(after,later);
       detail=later.blocked?'Choose again at '+H.time(wait.next)+'.':'Forecast assumes you send '+parcelCount(later.receipts.length)+' at '+H.time(wait.next)+'.';
       if(full)detail+=' Both spaces are full. The new order stays in the queue.';
       if(late.length)detail+=' '+late.join(' and ')+' would arrive late.';
     }else{
       const options=H.levels[mode].routes.map(key=>{
         const f=H.project(after,key);
-        return H.routes[key].name+' · '+(f.blocked?f.blocked.toLowerCase():(key==='tai'?'pickup ':'delivery ')+H.time(f.handoff)+' · '+cash(f.net)+' profit');
+        return H.routes[key].name+' · '+(f.blocked?f.blocked.toLowerCase():(key==='tai'?'pickup ':'delivery ')+H.time(f.handoff)+' · '+cash(f.net)+' profit '+riskWarnings(after,f));
       });
       consequence='<span class="move-options">'+options.map(option=>'<span>'+option+'</span>').join('')+'</span>';
       detail='Forecasts assume you fly at '+H.time(wait.next)+'.';
     }
+    const packing=H.levels[mode].routes.length===1?'<span class="move-note">'+packingForecast(wait)+'</span>':'';
     return '<button type="button" data-route="wait" class="move wait-move"><span class="move-head"><strong>'+wait.label+'</strong></span>'+
-      consequence+(detail?'<span class="move-note">'+detail+'</span>':'')+'</button>';
+      consequence+packing+(detail?'<span class="move-note">'+detail+'</span>':'')+'</button>';
   }
   function moveBoard(wait){
     if(flying||state.finished)return '';
@@ -3089,8 +3148,12 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     showParkForecast(wait);
     $('park-plans').hidden=!park||flying||state.finished;
     $('routes').innerHTML=moveBoard(wait);
+    const upcoming=$('next-to-pack');
+    upcoming.hidden=!wait||level.routes.length===1||flying||state.finished;
+    if(!upcoming.hidden)upcoming.textContent=packingForecast(wait);
     $('undo').disabled=flying||!actions.length;$('restart').disabled=flying||!actions.length;
-    $('skip').hidden=!flying;$('drone-status').textContent=state.finished?'Shift closed':'Drone at Science Park';
+    $('flight-controls').hidden=$('skip').hidden=!flying;
+    $('drone-status').textContent=state.finished?'Shift closed':'Drone at Science Park';
     const routeRules={
       ma:'Ma On Shan takes five minutes each way with immediate handoff. Each round trip costs HK$24. A late lunch earns its customer a HK$15 credit.',
       tai:'Tai Po takes eight minutes each way and costs HK$36 per round trip. The picnic host collects parcels at '+H.slotTimes.map(H.time).join(', ')+'. Arriving exactly at pickup time counts. A late Tai Po order earns a HK$24 credit.'
@@ -3118,16 +3181,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     result.scrollIntoView({block:'nearest'});
   }
   function stopFlight(){
-    const skipFocused=document.activeElement===$('skip');
-    const returnToDesk=!cameraDialog.open && (!flying || skipFocused || document.activeElement===document.body);
+    const playbackFocused=$('flight-controls').contains(document.activeElement);
+    const returnToDesk=!cameraDialog.open && (!flying || playbackFocused || document.activeElement===document.body);
     if(animation) cancelAnimationFrame(animation);
     animation=0;flying=false;activeFlight=null;$('scene').dataset.flying='';
+    delete scene.dataset.flightPaused;
+    $('pause-flight').onclick=null;
+    $('pause-flight').textContent='Pause flight';
     $('flight-console').dataset.airborne='false';
     paintFlight({x:FlightView.base[0],y:FlightView.base[1],heading:mapPose.heading,lift:0,bank:0,depth:1,zoom:1,motors:false,carrying:false,groundParcel:0},0);
     if(state.finished)record();
     render();
     if(returnToDesk)focusDispatchResult();
-    else if(cameraDialog.open && skipFocused)scene.focus({preventScroll:true});
+    else if(cameraDialog.open && playbackFocused)scene.focus({preventScroll:true});
     announce(lastMessage);
   }
   function clearGround(){
@@ -3225,10 +3291,26 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     $('flight-itinerary').textContent=f.receipts.map(o=>o.name).join(' + ')+' · '+(f.key==='tai'?'Host collects ':'Handoff ')+H.time(f.handoff)+' · Ready at base '+H.time(f.back);
     // Keep the dispatch board on the preflight state until the animation lands.
     const committed=state;state=H.restore(mode,actions.slice(0,-1),book.challenge?.seed).state;render();state=committed;
-    $('skip').focus();
+    $('pause-flight').focus();
     const advanceOnboard=FlightView.onboardPlayback(plan);
-    let previous,elapsed=0,phase='';
+    let previous,elapsed=0,phase='',paused=false;
     mapFollow=Number(book.camera==='follow');
+    $('pause-flight').onclick=()=>{
+      paused=!paused;
+      scene.dataset.flightPaused=String(paused);
+      $('pause-flight').textContent=paused?'Resume flight':'Pause flight';
+      $('drone-status').textContent=(paused?'Flight paused · ':'')+(phase||'Taking off');
+      announce(paused?'Flight paused.':'Flight resumed.');
+      if(paused){
+        cancelAnimationFrame(animation);
+        animation=0;
+        // The terrain renderer may still have the last flight pose queued for paint.
+        orbit?.drawNow();
+      }else{
+        previous=undefined;
+        animation=requestAnimationFrame(frame);
+      }
+    };
     function frame(ts){
       const frameMs=ts-(previous ?? ts);
       previous=ts;

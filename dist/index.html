@@ -42,6 +42,7 @@
     <p id="flight-itinerary"></p>
   </div>
   <section class="summary" id="score" hidden tabindex="-1"></section>
+  <p id="next-to-pack" hidden></p>
   <div id="routes"></div>
   <div id="dispatch-tools" class="dispatch-tools">
     <div id="rush-orders"></div>
@@ -58,7 +59,9 @@
 </section>
 <section class="monitor" aria-label="Harbour view"><div class="panel-title"><h2>Harbour view</h2><div class="camera-switch" role="group" aria-label="Flight camera"><button type="button" id="camera-follow" aria-pressed="true">Follow drone</button><button type="button" id="camera-wide" aria-pressed="false">Explore map</button></div></div>
 <div id="map-stage">
-<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button></div><span id="map-view-note" role="status">North-up · low graphics</span><button type="button" id="skip" hidden>Skip flight</button></div>
+<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button></div><span id="map-view-note" role="status">North-up · low graphics</span>
+  <div id="flight-controls" hidden><button type="button" id="pause-flight">Pause flight</button><button type="button" id="skip">Skip flight</button></div>
+</div>
 <div class="scene" id="scene" role="group" tabindex="0" aria-label="Tolo Harbour routes" aria-describedby="map-keys">
 <span id="pilot-bearing" aria-label="Camera heading" title="Camera heading" hidden></span>
 <canvas id="harbour-orbit" aria-hidden="true" hidden></canvas>
@@ -99,9 +102,10 @@
 <div class="chart-ruler" aria-hidden="true"><i></i><span id="ruler-label">1 km</span></div><span id="drone-status" class="scene-status"></span></div>
 <div class="map-controls" role="group" aria-label="Harbour map controls">
   <div class="map-adjust" role="group" aria-label="Zoom"><span>Zoom</span><button type="button" id="map-out" aria-label="Zoom out" title="Zoom out">−</button><b id="map-zoom">50%</b><button type="button" id="map-in" aria-label="Zoom in" title="Zoom in">+</button></div>
-  <div id="drag-tools" hidden class="drag-tools" role="group" aria-label="Drag tool"><button type="button" id="drag-pan" aria-pressed="true">Pan</button><button type="button" id="drag-orbit" aria-pressed="false">Orbit</button></div>
   <button type="button" id="map-expand" hidden aria-haspopup="dialog" aria-label="Expand map" aria-controls="camera-dialog">Expand</button>
   <button type="button" id="map-reset" title="Show the full harbour in its original orientation">Reset view</button>
+  <button type="button" id="camera-controls-toggle" aria-expanded="false" aria-controls="drag-tools orbit-tools map-pan-hint" hidden>Camera controls</button>
+  <div id="drag-tools" hidden class="drag-tools" role="group" aria-label="Drag tool"><button type="button" id="drag-pan" aria-pressed="true">Pan</button><button type="button" id="drag-orbit" aria-pressed="false">Orbit</button></div>
   <div id="orbit-tools" class="orbit-tools" role="group" aria-label="Camera orientation" hidden>
     <div class="map-adjust heading-control"><span>Heading</span><button type="button" id="map-left" aria-label="Rotate left" title="Rotate left 15°">↶</button><b id="map-angle">0°</b><button type="button" id="map-right" aria-label="Rotate right" title="Rotate right 15°">↷</button></div>
     <label class="tilt-control" for="map-tilt">Tilt <input id="map-tilt" type="range" min="0" max="80" step="1" value="50"><output id="tilt-angle" for="map-tilt">50°</output></label>

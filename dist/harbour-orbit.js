@@ -688,6 +688,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   if('IntersectionObserver' in window)new IntersectionObserver(e=>{visible=e[0].isIntersecting;sync()}).observe(scene);
   if('ResizeObserver' in window)new ResizeObserver(resize).observe(scene);else window.addEventListener('resize',resize);
   return {
+    drawNow(){
+      if(active&&dirty)draw();
+    },
     activate(value){
       active=value;canvas.hidden=!value;
       if(value){resize();sync()}

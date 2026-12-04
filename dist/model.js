@@ -120,6 +120,30 @@ const Harbour = (() => {
     const next=project({...s,now:Math.max(flight.back,first.packed)},other);
     return {first,handoff:next.blocked?null:next.handoff};
   }
+  function queuedRisks(s,flight){
+    if(!flight||flight.blocked)return [];
+    const returned={...s,now:flight.back,flights:[...s.flights,flight]};
+    const queue=remaining(returned).filter(o=>o.packed<=flight.back);
+    const risks=[];
+    // These orders are already packed on return. Serving their shore immediately,
+    // oldest first, gives each of them its earliest possible next handoff.
+    for(const key of levels[s.mode].routes){
+      const orders=queue.filter(o=>o.route===key);
+      let next={...returned,orders,flights:[]};
+      let late=0,missed=0;
+      while(remaining(next).length){
+        const trip=project(next,key);
+        if(trip.blocked){
+          missed=remaining(next).length;
+          break;
+        }
+        late+=trip.receipts.filter(o=>o.late).length;
+        next={...next,now:trip.back,flights:[...next.flights,trip]};
+      }
+      if(late||missed)risks.push({route:key,late,missed});
+    }
+    return risks;
+  }
   const nextPack = s => Math.min(...remaining(s).filter(o=>o.packed>s.now).map(o=>o.packed));
   function isOver(s){
     const level=levels[s.mode];
@@ -198,6 +222,6 @@ const Harbour = (() => {
     }
     return search(initial,0);
   }
-  return {routes,levels,progression,slotTimes,time,fresh,ordersFor,remaining,rushOptions,rushFee,rushWindow,project,otherShore,nextPack,step,totals,restore,maximumProfit};
+  return {routes,levels,progression,slotTimes,time,fresh,ordersFor,remaining,rushOptions,rushFee,rushWindow,project,otherShore,queuedRisks,nextPack,step,totals,restore,maximumProfit};
 })();
 if(typeof module!=='undefined' && module.exports) module.exports=Harbour;

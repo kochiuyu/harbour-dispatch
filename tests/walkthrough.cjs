@@ -2,6 +2,25 @@ const test = require('node:test');
 const assert = require('node:assert/strict');
 const game = require('../dist/model.js');
 
+test('dispatch warnings include orders packed while away and respect pickup slots and close', () => {
+  const initial = game.fresh('split');
+  const risks = (state, route) => game.queuedRisks(state, game.project(state, route));
+  assert.deepEqual(risks(initial, 'tai'), [
+    {route:'ma', late:2, missed:0}, {route:'tai', late:1, missed:0}
+  ]);
+  assert.deepEqual(risks(initial, 'ma'), [{route:'ma', late:1, missed:0}]);
+  // After the first pair goes east, both baskets can still make their exact deadline.
+  const paired = game.step(game.step(initial, 'wait'), 'ma');
+  assert.deepEqual(risks(paired, 'tai'), []);
+  const finalPickup = game.step(initial, 47);
+  // Two baskets fly. The others cannot be picked up once the drone gets back.
+  assert.deepEqual(risks(finalPickup, 'tai'), [
+    {route:'ma', late:0, missed:4}, {route:'tai', late:0, missed:2}
+  ]);
+  assert.deepEqual(risks(game.fresh('park'), 'ma'), []);
+  assert.deepEqual(risks(game.step(game.fresh('practice'), 'rush:M2'), 'ma'), []);
+});
+
 test('two player-designed Easy schedules win with different costs', () => {
   const held = game.restore('practice', [4, 'ma', 28, 'ma']);
   const rushed = game.restore('practice', ['rush:M2', 'ma', 27, 'ma']);
