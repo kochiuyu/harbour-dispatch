@@ -1,6 +1,8 @@
 """Build the shared chart and terrain geometry from the downloadable map data."""
 import json
 import math
+import base64
+import struct
 from collections import defaultdict
 from pathlib import Path
 from zipfile import ZipFile
@@ -53,6 +55,33 @@ def simplify(points, tolerance=3):
 
 def centre(ring):
     return [round(sum(p[i] for p in ring[:-1]) / (len(ring) - 1)) for i in (0, 1)]
+
+
+def shatin_paths(tiles):
+    # Reuse the 3D outlines, including courtyards. Draw podiums before towers.
+    paths = defaultdict(list)
+    for i,tile in enumerate(tiles):
+        for layer in ("skyline", "detail"):
+            data = base64.b64decode(tile[layer])
+            offset = 0
+            while offset < len(data):
+                _,style,nrings,npoints,nindices = struct.unpack_from("<5h",data,offset)
+                offset += 10
+                lengths = struct.unpack_from(f"<{nrings}h",data,offset)
+                offset += 2*nrings
+                points = list(struct.iter_unpack("<2h",data[offset:offset+4*npoints]))
+                offset += 4*npoints + 2*nindices
+                if min(z for x,z in points) > 5800:
+                    continue
+                start = 0
+                for length in lengths:
+                    ring = points[start:start+length]
+                    start += length
+                    x,z = ring[0]
+                    edges = " ".join(f"{b[0]-a[0]},{b[1]-a[1]}" for a,b in zip(ring,ring[1:]))
+                    paths[(style != 1,style,i)].append(f"M{x},{z}l{edges}z")
+    styles = {0:"shatin-low",1:"shatin-podium",2:"shatin-tower"}
+    return [[styles[style],"".join(parts)] for (_,style,_),parts in sorted(paths.items())]
 
 
 def build():
@@ -109,6 +138,8 @@ def build():
             segments = [f"{b[0]-a[0]},{b[1]-a[1]}" for a,b in zip(ring, ring[1:-1])]
             blocks[tile].append(f"M{ring[0][0]},{ring[0][1]}l" + " ".join(segments) + "z")
     buildings = [[tile[2], "".join(paths)] for tile, paths in sorted(blocks.items())]
+    terrain = json.loads((DIST / "terrain-data.json").read_bytes())
+    buildings.extend(shatin_paths(terrain.get("shaTin", [])))
     main_lines = [f["geometry"]["coordinates"] for f in main_roads if f["geometry"]["type"] == "LineString"
                   and f["properties"].get("layer", 0) >= 0]
     road_paths = []
@@ -123,7 +154,8 @@ def build():
             tiles[(x//1000,z//1000)].append(f"M{x},{z}l" + " ".join(segments))
         road_paths.append(["".join(parts) for parts in tiles.values()])
     packet = json.dumps(dict(trails=trails, peaks=peaks, sites=sites, buildings=buildings, streets=road_paths), separators=(",", ":"))
-    (DIST / "outdoor-data.js").write_text("const HarbourOutdoorData=" + packet + ";\n", encoding="utf-8")
+    credit = "// Sha Tin building data © HKSAR Government, Lands Department, via the CSDI Portal.\n"
+    (DIST / "outdoor-data.js").write_bytes((credit + "const HarbourOutdoorData=" + packet + ";\n").encode())
     print([(t["name"], len(t["paths"]), sum(map(len, t["paths"]))) for t in trails])
     print([(s["name"], len(s["areas"])) for s in sites])
 

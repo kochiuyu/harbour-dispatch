@@ -541,22 +541,50 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.drawArrays(gl.TRIANGLES,0,count/7);
     }
     const neighbourhoodBuffers=new Map();
+    function drawBuildings(tile,layer){
+      if(!tile[layer])return;
+      let layers=neighbourhoodBuffers.get(tile);
+      if(!layers){layers={};neighbourhoodBuffers.set(tile,layers)}
+      let mesh=layers[layer];
+      if(!mesh){
+        const mobile=vertices;vertices=[];
+        cityBlocks(tile[layer]);
+        mesh={buffer:gl.createBuffer(),count:vertices.length};
+        gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
+        gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.STATIC_DRAW);
+        vertices=mobile;layers[layer]=mesh;
+      }
+      drawBuffer(mesh.buffer,mesh.count);
+    }
+    // Cache city blocks only when their tile enters either camera's view.
+    const shaTinTiles=(data.shaTin||[]).map(tile=>{
+      const [left,top,right,bottom,height]=tile.bounds;
+      return {tile,x:(left+right)*.011,y:height/2,z:(top+bottom)*.011,
+        radius:Math.hypot((right-left)*.011,height/2,(bottom-top)*.011)};
+    });
+    function visibleTile({x,y,z,radius}){
+      const dx=x-view.target[0],dy=y-view.target[1],dz=z-view.target[2];
+      const across=dx*view.c+dz*view.s,near=-dx*view.s+dz*view.c;
+      const depth=view.distance-near*view.cp-dy*view.sp;
+      const down=near*view.sp-dy*view.cp;
+      const side=W/(2*view.f),upper=H*view.centreY/view.f,lower=H*(1-view.centreY)/view.f;
+      return depth+radius>0 && Math.abs(across)<=depth*side+radius*Math.hypot(1,side)
+        && down<=depth*lower+radius*Math.hypot(1,lower) && -down<=depth*upper+radius*Math.hypot(1,upper);
+    }
     function drawNeighbourhoods(){
-      if(!map.onboard&&map.zoom<2)return;
       const reach=map.onboard?75:Math.min(80,view.distance*1.6)+12;
+      const close=!!map.onboard||map.zoom>=2;
+      for(const bounds of shaTinTiles){
+        if(!visibleTile(bounds))continue;
+        drawBuildings(bounds.tile,'skyline');
+        if(close&&Math.hypot(bounds.x-view.target[0],bounds.z-view.target[2])<reach+bounds.radius)
+          drawBuildings(bounds.tile,'detail');
+      }
+      if(!close)return;
       for(const tile of data.neighbourhoods||[]){
         const x=tile.x*.022,z=tile.z*.022;
         if(Math.hypot(x-view.target[0],z-view.target[2])>reach)continue;
-        let mesh=neighbourhoodBuffers.get(tile);
-        if(!mesh){
-          const mobile=vertices;vertices=[];
-          cityBlocks(tile.buildings);
-          mesh={buffer:gl.createBuffer(),count:vertices.length};
-          gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
-          gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.STATIC_DRAW);
-          vertices=mobile;neighbourhoodBuffers.set(tile,mesh);
-        }
-        drawBuffer(mesh.buffer,mesh.count);
+        drawBuildings(tile,'buildings');
       }
     }
     paint=()=>{

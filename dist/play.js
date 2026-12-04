@@ -30,6 +30,9 @@
   const places={
     ...HarbourOutdoors.places,
     ...HarbourCampuses.places,
+    cityOne:{x:50-113/87,y:50+5385/58,zoom:8,detailZoom:5,name:'City One Shatin',detail:'Look for the rows of cross-shaped residential towers beside the Shing Mun River.'},
+    royalAscot:{x:50-187/87,y:50+3779/58,zoom:8,detailZoom:6,name:'Royal Ascot',detail:'The towers rise from a long podium beside the East Rail tracks in Fo Tan.'},
+    racecourse:{x:50+56/87,y:50+3780/58,zoom:8,detailZoom:6,name:'Sha Tin Racecourse',detail:'The long grandstand buildings face the racecourse, with Royal Ascot across the tracks.'},
     summit:{x:-44.564,y:97.874,zoom:2,name:'Tai Mo Shan',detail:'The summit marks the high ground at the western edge of the chart.'},
     village:{x:85.607,y:-24.311,zoom:2.5,name:'Tai Mei Tuk',detail:'Find the village on the northeastern shore, beside Plover Cove Reservoir.'},
     highway:{x:42.95,y:47.69,zoom:4,name:'Tolo Highway',detail:'Follow the red and blue cars around the bend. The two carriageways carry traffic in opposite directions. Look for the longer gold buses.'},

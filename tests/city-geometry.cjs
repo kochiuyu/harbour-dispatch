@@ -1,8 +1,8 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
-const {buildings,neighbourhoods,campusPhotos}=require('../dist/terrain-data.json');
+const {buildings,neighbourhoods,campusPhotos,shaTin}=require('../dist/terrain-data.json');
 
-function checkBuildings(encoded,tile){
+function checkBuildings(encoded,tile,visit){
   const bytes=Buffer.from(encoded,'base64');
   let offset=0,count=0;
   function next(){const value=bytes.readInt16LE(offset);offset+=2;return value}
@@ -13,6 +13,7 @@ function checkBuildings(encoded,tile){
     assert.ok(lengths.every(n=>n>=3));
     assert.equal(lengths.reduce((sum,n)=>sum+n,0),points);
     const coords=Array.from({length:points},()=>[next(),next()]);
+    if(visit)visit(coords,height/10);
     if(tile){
       // The outer ring determines the tile. Courtyard vertices do not affect it.
       const firstRing=coords.slice(0,lengths[0]);
@@ -30,6 +31,27 @@ test('both scales of mapped buildings have closed wall rings and valid roof tria
   assert.ok(checkBuildings(buildings)>1000);
   const count=neighbourhoods.reduce((n,tile)=>n+checkBuildings(tile.buildings,tile),0);
   assert.ok(neighbourhoods.length>50 && count>3800);
+});
+
+test('Sha Tin skyline and close-up footprints stay within their draw bounds and cover the landmark views',()=>{
+  const targets=[[-113,5385,60],[-187,3779,95],[56,3780,25]];
+  const hits=targets.map(()=>0);
+  let skyline=0,detail=0;
+  for(const tile of shaTin){
+    const [left,top,right,bottom,maxY]=tile.bounds;
+    for(const layer of ['skyline','detail']){
+      const n=checkBuildings(tile[layer],tile,(points,height)=>{
+        assert.ok(points.every(([x,z])=>x>=left&&x<=right&&z>=top&&z<=bottom));
+        assert.ok(maxY>=height*.022);
+        if(layer==='skyline')targets.forEach(([x,z,minHeight],i)=>{
+          if(height>=minHeight && points.some(([px,pz])=>Math.hypot(x-px,z-pz)<240))hits[i]++;
+        });
+      });
+      if(layer==='skyline')skyline+=n;else detail+=n;
+    }
+  }
+  assert.ok(skyline>0 && detail>0);
+  assert.ok(hits.every(n=>n>0),'surveyed buildings should appear at all three Sha Tin places');
 });
 
 test('campus photographs cover their landmarks in the projected scene coordinates',()=>{

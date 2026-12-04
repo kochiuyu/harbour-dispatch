@@ -1,6 +1,15 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Sha Tin buildings", "沙田建築", "沙田建筑"],
+  ["City One Shatin", "沙田第一城", "沙田第一城"],
+  ["Royal Ascot", "駿景園", "骏景园"],
+  ["Sha Tin Racecourse", "沙田馬場", "沙田马场"],
+  ["Look for the rows of cross-shaped residential towers beside the Shing Mun River.", "沿城門河望去，可見一排排呈十字形的住宅大廈。", "沿城门河望去，可以看到一排排十字形住宅楼。"],
+  ["The towers rise from a long podium beside the East Rail tracks in Fo Tan.", "在火炭，住宅大廈建於東鐵綫路軌旁的長形平台上。", "在火炭，住宅塔楼建在东铁线轨道旁的长条形裙楼上。"],
+  ["The long grandstand buildings face the racecourse, with Royal Ascot across the tracks.", "長形看台面向馬場，路軌另一邊就是駿景園。", "长条形看台面向马场，铁轨另一侧就是骏景园。"],
+  ["Sha Tin building footprints and roof levels", "沙田建築物輪廓及天台標高", "沙田建筑轮廓及屋顶标高"],
+  ["© Hong Kong SAR Government, Lands Department, via the CSDI Portal. Tower and podium outlines are simplified for display.", "© 香港特別行政區政府地政總署，資料來自空間數據共享平台。圖中大廈及平台的輪廓已簡化。", "© 香港特别行政区政府地政总署，数据来自空间数据共享平台。图中塔楼和裙楼的轮廓已简化。"],
   ["The shoreline data is licensed under the MIT License. The original terms follow.", "MIT 授權條款中譯（下附英文原文）。版權 © 2018 Paul Chu。任何取得本軟件及相關文件副本的人士，均可免費、不受限制地使用、複製、修改、合併、發布、分發、再授權或出售本軟件的副本，亦可允許獲提供本軟件的人士這樣做。所有副本或實質部分均須保留上述版權聲明及本許可聲明。本軟件按現狀提供，不附帶任何明示或默示的保證，包括適銷性、特定用途適用性及不侵權的保證。對於因本軟件、使用本軟件或其他相關交易而產生或與之有關的申索、損害或其他責任，不論基於合約、侵權或其他法律依據，作者及版權持有人概不負責。", "MIT 许可证中文译文（附英文原文）。版权所有 © 2018 Paul Chu。任何获得本软件及相关文档副本的人，均可免费、不受限制地使用、复制、修改、合并、发布、分发、再许可或出售本软件的副本，也可允许获得本软件的人这样做。所有副本或实质性部分均须保留上述版权声明和本许可声明。本软件按现状提供，不附带任何明示或默示的保证，包括适销性、特定用途适用性和不侵权的保证。对于因本软件、使用本软件或其他相关交易而产生或与之有关的索赔、损害或其他责任，无论基于合同、侵权或其他法律依据，作者及版权持有人均不承担责任。"],
   ["Harbour Dispatch", "吐露港速遞", "吐露港速递"],
   ["Harbour Dispatch · Route training", "吐露港速遞 · 航線訓練", "吐露港速递 · 航线训练"],

@@ -131,6 +131,7 @@ html:lang(zh) #campus-local { display:none }
 .flight-world #building-map{display:none;position:absolute;inset:-50% auto auto -50%;width:200%;height:200%;pointer-events:none;fill-rule:evenodd;stroke:#746f66;stroke-width:1.15;stroke-linejoin:round}
 .scene[data-orbit=false][data-buildings=true] #building-map{display:block}
 #building-map .residential{fill:#b9b1a4}#building-map .industrial{fill:#a0aab0}#building-map .public{fill:#b6a195}
+#building-map .shatin-podium{fill:#d5cabb}#building-map .shatin-low{fill:#c1b5a3}#building-map .shatin-tower{fill:#a5b8ae}
 #building-map use{fill:none;stroke-linejoin:round;stroke-linecap:round}
 #building-map .street-edge{stroke:#bcb69d;stroke-width:13px}
 #building-map .local-street{stroke:#f6eed7;stroke-width:7px}
