@@ -4,7 +4,7 @@ from pathlib import Path
 
 dist = Path(__file__).resolve().parent / "dist"
 html = (dist / "index.html").read_text(encoding="utf-8")
-for name in ("model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "outdoors.js", "road-mesh.js", "harbour-orbit.js", "play.js"):
+for name in ("zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "outdoors.js", "road-mesh.js", "harbour-orbit.js", "play.js"):
     code = (dist / name).read_text(encoding="utf-8")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{code}\n</script>")
 # The hosted chart loads terrain only when 3D is selected. Embed the same

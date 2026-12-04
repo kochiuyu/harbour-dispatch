@@ -1006,7 +1006,7 @@
   }
   function newBook(){
     if(flying||mode!=='challenge')return;
-    if(actions.length&&!state.finished&&!window.confirm('Deal new orders and replace this unfinished challenge?'))return;
+    if(actions.length&&!state.finished&&!window.confirm(HarbourLanguage.translate('Deal new orders and replace this unfinished challenge?')))return;
     dealBook();selectLevel('challenge',true);
   }
   $('restart').onclick=replay;
@@ -1045,4 +1045,5 @@
   try{preferred=localStorage.getItem(preferenceKey)}catch{}
   const lowMemory=typeof navigator!=='undefined'&&navigator.deviceMemory>0&&navigator.deviceMemory<=4;
   chooseDisplay(preferred==='first'?'first':preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
+  HarbourLanguage.init();
 })();
