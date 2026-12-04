@@ -11,7 +11,7 @@ const outdoors=vm.runInContext('HarbourOutdoors',ctx);
 const north=vm.runInContext('HarbourNorth',ctx);
 test('CBD detail is deferred at Science Park and a failed district request can be retried',async()=>{
   const packet={tiles:[],chart:[]};
-  ctx.document={getElementById:()=>({textContent:''})};
+  ctx.document={getElementById:id=>({textContent:'',dataset:{src:id.slice(8)+'-buildings.json'}})};
   let requests=0,redraws=0;
   ctx.fetch=async()=>({ok:++requests>1,json:async()=>packet});
   const refresh=()=>redraws++;
@@ -22,7 +22,33 @@ test('CBD detail is deferred at Science Park and a failed district request can b
   outdoors.retryDistricts();
   await Promise.all([1,2].map(()=>outdoors.loadDistrictsNear(-4658,16600,1200,refresh)));
   assert.equal(requests,2);assert.equal(redraws,2);
-  assert.equal(outdoors.districtTiles,packet.tiles);assert.ok(!outdoors.districtUnavailable);
+  assert.equal(outdoors.surveys[0].data.tiles,packet.tiles);assert.ok(!outdoors.districtUnavailable);
+  const requested=[];
+  ctx.fetch=async url=>{requested.push(url);return {ok:true,json:async()=>packet}};
+  await outdoors.loadDistrictsNear(-29546,13833,1000,refresh);
+  assert.deepEqual(requested,['airport-buildings.json']);
+  await outdoors.loadDistrictsNear(-3708,12886,1000,refresh);
+  assert.deepEqual(requested,['airport-buildings.json','kowloon-buildings.json']);
+});
+
+test('airport and Kowloon places are unique, translated and framed for their buildings',()=>{
+  const {phrase}=require('../dist/language.js');
+  const names=['Hong Kong International Airport','Terminal 1','Terminal 2','T1 Midfield Concourse','AsiaWorld-Expo',
+    'Sham Shui Po','Mong Kok','Yau Ma Tei','Hung Hom','Kowloon City','Kai Tak Sports Park'];
+  for(const name of names){
+    const place=outdoors.places['outdoor-'+name.toLowerCase().replaceAll(' ','-')];
+    assert.equal(place.name,name);assert.ok(Number.isFinite(place.bearing));
+    assert.equal(outdoors.labels.filter(p=>p.name===name).length,1);
+    assert.ok(name==='Hong Kong International Airport'?place.detailZoom<2:place.detailZoom>=3);
+    for(const lang of ['zh-HK','zh-CN']){
+      assert.notEqual(phrase(name,lang),name);assert.notEqual(phrase(place.detail,lang),place.detail);
+    }
+  }
+  for(const survey of outdoors.surveys){
+    const [left,top,right,bottom]=survey.bounds;
+    const {tiles}=require('../dist/'+survey.name+'-buildings.json');
+    for(const {bounds:[l,t,r,b]} of tiles)assert.ok(l>=left&&t>=top&&r<=right&&b<=bottom,survey.name);
+  }
 });
 const polygonArea=ring=>Math.abs(ring.reduce((sum,p,i)=>{
   const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-p[1]*q[0];

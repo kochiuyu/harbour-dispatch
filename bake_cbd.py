@@ -1,4 +1,4 @@
-"""Build the shared 2D and 3D business-district footprints from the Lands Department survey."""
+"""Build the shared 2D and 3D district footprints from the Lands Department survey."""
 import argparse
 import json
 import time
@@ -17,6 +17,19 @@ DISTRICTS = {
     "west-kowloon": "114.154,22.298,114.169,22.313",
     "kowloon-bay": "114.201,22.315,114.218,22.329",
     "kwun-tong": "114.212,22.304,114.230,22.319",
+}
+
+KOWLOON = {
+    "sham-shui-po": "114.151,22.325,114.171,22.336",
+    "yau-ma-tei-mong-kok": "114.162,22.304,114.177,22.328",
+    "hung-hom": "114.176,22.298,114.197,22.318",
+    "kowloon-city-kai-tak": "114.180,22.316,114.205,22.335",
+}
+
+AIRPORT = {
+    "passenger-terminals": "113.924,22.308,113.945,22.324",
+    "midfield-halls": "113.914,22.305,113.923,22.329",
+    "skycity": "113.938,22.315,113.947,22.325",
 }
 
 
@@ -44,21 +57,35 @@ def build(cache):
         print(f"{name}: {len(features)} survey records", flush=True)
         return features
 
-    # The windows overlap at district edges. Each surveyed block is baked once.
-    with ThreadPoolExecutor(max_workers=3) as pool:
-        features = {f["properties"]["OBJECTID"]: f for rows in pool.map(district, DISTRICTS.items()) for f in rows}
     terrain = json.loads((DIST / "terrain-data.json").read_bytes())
     # Apply illustrative facade treatments only to named survey tower blocks.
     tower_styles = dict.fromkeys(("One International Finance Centre", "Two International Finance Centre",
                                   "International Commerce Centre", "One Island East", "One Taikoo Place",
                                   "Two Taikoo Place"), 4)
     tower_styles.update({"Bank of China Tower": 5, "Central Plaza": 6})
-    tiles, count = bake([features[k] for k in sorted(features)], terrain, min_south=None, tower_styles=tower_styles)
-    packet = {"source": "Building layer © HKSAR Government, Lands Department, via CSDI",
-              "sourceURL": "https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1637211194312_35158",
-              "tiles": tiles, "chart": shatin_paths(tiles, max_south=None)}
-    (DIST / "cbd-buildings.json").write_bytes(json.dumps(packet, separators=(",", ":")).encode())
-    print(f"{count} mapped footprints in {len(tiles)} tiles", flush=True)
+    tower_styles.update(dict.fromkeys(("Hong Kong International Airport Terminal 1",
+                                      "Hong Kong International Airport Terminal 2", "Central Concourse",
+                                      "Northwest Concourse", "Southwest Concourse", "Midfield Concourse",
+                                      "T1 Midfield Concourse"), 7))
+    tower_styles.update({"Kai Tak Stadium": 8, "Hong Kong Coliseum": 9})
+    # Some windows straddle existing CBDs. Keep one mesh per surveyed block across packets.
+    seen = set()
+    for region, windows in [("cbd", DISTRICTS), ("airport", AIRPORT), ("kowloon", KOWLOON)]:
+        with ThreadPoolExecutor(max_workers=3) as pool:
+            features = {f["properties"]["OBJECTID"]: f for rows in pool.map(district, windows.items()) for f in rows}
+        # The Tsim Sha Tsui window crosses Hung Hom Station. Keep the entire
+        # Coliseum in the Hung Hom packet so its close-up can load independently.
+        if region == "cbd":
+            features = {k: f for k, f in features.items()
+                        if (f["properties"].get("BuildingNameEN") or "").casefold() != "hong kong coliseum"}
+        rows = [features[k] for k in sorted(features.keys() - seen)]
+        seen.update(features)
+        tiles, count = bake(rows, terrain, min_south=None, tower_styles=tower_styles)
+        packet = {"source": "Building layer © HKSAR Government, Lands Department, via CSDI",
+                  "sourceURL": "https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1637211194312_35158",
+                  "tiles": tiles, "chart": shatin_paths(tiles, max_south=None)}
+        (DIST / (region + "-buildings.json")).write_bytes(json.dumps(packet, separators=(",", ":")).encode())
+        print(f"{region}: {count} mapped footprints in {len(tiles)} tiles", flush=True)
 
 
 if __name__ == "__main__":

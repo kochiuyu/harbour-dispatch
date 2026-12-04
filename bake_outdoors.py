@@ -80,7 +80,8 @@ def shatin_paths(tiles, max_south=5800):
                     x,z = ring[0]
                     edges = " ".join(f"{b[0]-a[0]},{b[1]-a[1]}" for a,b in zip(ring,ring[1:]))
                     paths[(style != 1,style,i)].append(f"M{x},{z}l{edges}z")
-    styles = {0:"shatin-low",1:"shatin-podium",2:"shatin-tower"}
+    styles = {0:"shatin-low",1:"shatin-podium",2:"shatin-tower",
+              7:"terminal-hall",8:"kai-tak-stadium",9:"coliseum"}
     return [[styles.get(style,"cbd-landmark"),"".join(parts)] for (_,style,_),parts in sorted(paths.items())]
 
 

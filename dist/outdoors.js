@@ -9,6 +9,12 @@ const HarbourOutdoors = (() => {
     swimming_pool:{fill:'#5eb8c3',lift:.030}
   };
   const trailInk=['#a44922','#554a9b'];
+  // Joined runway segments from hong-kong-boundary-and-transport.geojson in the map archive.
+  const airportRunways=[
+    [[-33361,12607],[-29603,11313]],
+    [[-32034,13890],[-28039,12514]],
+    [[-31586,15361],[-27993,14123]]
+  ];
   const key=name=>'outdoor-'+name.toLowerCase().replaceAll(' ','-');
   const places={};
   const groups=[];
@@ -28,44 +34,77 @@ const HarbourOutdoors = (() => {
     {name:'Kowloon Bay',point:[444,12768],bearing:50,detail:'Find the two Enterprise Square Five towers above the MegaBox podium.'},
     {name:'Kwun Tong',point:[2136,13603],bearing:35,detail:'The Millennium City buildings rise between Kwun Tong Road and the waterfront.'}
   ];
-  const districtNames=new Set(districts.map(p=>p.name));
-  let districtData=null,loadingDistricts=false,retryAfter=0,districtLayer;
-  async function loadDistrictsNear(x,z,margin,redraw){
-    if(districtData||loadingDistricts||Date.now()<retryAfter)return;
-    if(!districts.some(p=>Math.abs(x-p.point[0])<margin+1700&&Math.abs(z-p.point[1])<margin+1700))return;
-    loadingDistricts=true;
+  const airport=[
+    {name:'Hong Kong International Airport',point:[-30000,13300],bearing:12,tilt:35,zoom:1.25,detailZoom:1.05,detail:'Three parallel runways span Chek Lap Kok. Choose a terminal to see the passenger halls and concourses up close.'},
+    {name:'Terminal 1',point:[-28082,13336],bearing:335,tilt:47,detailZoom:3.2,detail:'Follow the branching passenger concourses west from the broad roof of Terminal 1.'},
+    {name:'Terminal 2',point:[-27403,13118],bearing:200,detail:'Terminal 2 stands east of Airport Station, across the railway from Terminal 1.'},
+    {name:'T1 Midfield Concourse',point:[-29546,13833],bearing:30,detail:'The long midfield passenger hall stands west of Terminal 1, between two runways.'},
+    {name:'AsiaWorld-Expo',point:[-26911,12589],bearing:205,detail:'The exhibition halls sit beside the waterfront at the northeast end of the terminal area.'}
+  ];
+  const kowloon=[
+    {name:'Sham Shui Po',point:[-4606,11528],bearing:30,detail:'The broad roof of Dragon Centre breaks up the narrow blocks of Sham Shui Po.'},
+    {name:'Mong Kok',point:[-3708,12886],bearing:25,detail:'The Langham Place office tower rises above its shopping centre and the surrounding street blocks.'},
+    {name:'Yau Ma Tei',point:[-3636,13598],bearing:125,detail:'Yau Ma Tei Theatre sits among the low blocks of the fruit market, west of Nathan Road.'},
+    {name:'Hung Hom',point:[-2312,14815],bearing:30,tilt:55,detailZoom:5,detail:'The Hong Kong Coliseum widens towards its roof beside Hung Hom Station.'},
+    {name:'Kowloon City',point:[-1616,11738],bearing:35,detail:'The compact street blocks of Kowloon City meet the open grounds of Kowloon Walled City Park to the north.'},
+    {name:'Kai Tak Sports Park',point:[-733,12511],bearing:335,tilt:53,detailZoom:4.5,detail:'The oval Kai Tak Stadium and its blue-purple exterior stand south of Kai Tak Arena.'}
+  ];
+  const detailedPlaces=[...districts,...airport,...kowloon];
+  const districtNames=new Set(detailedPlaces.map(p=>p.name));
+  const surveys=[
+    {name:'cbd',bounds:[-6200,11600,2800,18300]},
+    {name:'airport',bounds:[-30000,11700,-26600,14400]},
+    {name:'kowloon',bounds:[-5700,10800,100,15100]}
+  ];
+  let districtLayer;
+  async function loadSurvey(survey,redraw){
+    if(survey.data||survey.loading||Date.now()<survey.retryAfter)return;
+    survey.loading=true;
     try{
-      const embedded=document.getElementById('offline-districts').textContent;
+      const source=document.getElementById('offline-'+survey.name);
       let packet;
-      if(embedded)packet=JSON.parse(embedded);
+      if(source.textContent)packet=JSON.parse(source.textContent);
       else{
-        const response=await fetch('cbd-buildings.json');
+        const response=await fetch(source.dataset.src);
         if(!response.ok)throw Error('Buildings unavailable');
         packet=await response.json();
       }
       if(!Array.isArray(packet.tiles)||!Array.isArray(packet.chart))throw Error('Incomplete building data');
-      districtData=packet;
+      survey.data=packet;
+      survey.retryAfter=0;
     }catch{
-      retryAfter=Date.now()+5000;
+      survey.retryAfter=Date.now()+5000;
     }finally{
-      loadingDistricts=false;
+      survey.loading=false;
     }
     redraw();
   }
+  function loadDistrictsNear(x,z,margin,redraw){
+    return Promise.all(surveys.map(survey=>{
+      const [left,top,right,bottom]=survey.bounds;
+      survey.near=x+margin>=left&&x-margin<=right&&z+margin>=top&&z-margin<=bottom;
+      if(survey.near)return loadSurvey(survey,redraw);
+    }));
+  }
   function drawDistrictChart(){
-    if(!districtData||districtLayer.childElementCount)return;
-    const paths=document.createDocumentFragment();
-    for(const [style,d] of districtData.chart){
-      const path=document.createElementNS('http://www.w3.org/2000/svg','path');
-      path.setAttribute('class',style);path.setAttribute('d',d);paths.appendChild(path);
+    const ns='http://www.w3.org/2000/svg';
+    for(const survey of surveys){
+      if(!survey.data||survey.layer)continue;
+      const layer=document.createElementNS(ns,'g');
+      layer.setAttribute('data-survey',survey.name);
+      for(const [style,d] of survey.data.chart){
+        const path=document.createElementNS(ns,'path');
+        path.setAttribute('class',style);path.setAttribute('d',d);layer.appendChild(path);
+      }
+      districtLayer.appendChild(layer);survey.layer=layer;
     }
-    districtLayer.appendChild(paths);
   }
   function group(label,features,zoom,detailZoom,describe){
     const options=[];
     for(const f of features){
       const id=key(f.name);
-      places[id]={name:f.name,x:50+f.point[0]/87,y:50+f.point[1]/58,zoom,detailZoom,detail:describe(f)};
+      places[id]={name:f.name,x:50+f.point[0]/87,y:50+f.point[1]/58,zoom:f.zoom??zoom,
+        detailZoom:f.detailZoom??detailZoom,bearing:f.bearing,tilt:f.tilt,detail:describe(f)};
       options.push([id,f.name]);
     }
     groups.push({label,options});
@@ -81,9 +120,11 @@ const HarbourOutdoors = (() => {
     zoom:FlightView.overviewZoom,detailZoom:FlightView.overviewZoom,
     detail:'Explore Hong Kong Island, Kowloon, the New Territories and the outlying islands. Choose a place to look closer.'};
   group('Business districts',districts,6,3.5,f=>f.detail);
-  for(const p of districts)places[key(p.name)].bearing=p.bearing;
+  group('Airport',airport,6,3.5,f=>f.detail);
   for(const [region,features] of Object.entries(HarbourNorth.regions)){
-    group(region,features.filter(p=>!districtNames.has(p.name)),1.25,1.25,()=>regionNotes[region]);
+    const regional=features.filter(p=>!districtNames.has(p.name));
+    if(region==='Kowloon')regional.push(...kowloon.map(p=>({zoom:6,detailZoom:3.5,...p})));
+    group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
   group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);
   const bx=HarbourNorth.boundary.map(p=>p[0]),bz=HarbourNorth.boundary.map(p=>p[1]);
@@ -144,7 +185,7 @@ const HarbourOutdoors = (() => {
   }
   const details=areas.map(area=>({...area,lines:markings(area)}));
 
-  const regionalPlaces=[...districts,...Object.values(HarbourNorth.regions).flat().filter(p=>!districtNames.has(p.name))];
+  const regionalPlaces=[...detailedPlaces,...Object.values(HarbourNorth.regions).flat().filter(p=>!districtNames.has(p.name))];
   const mainLabels=['Hong Kong Island','Kowloon','Lantau Island','Tung Ping Chau','Sai Kung','Tuen Mun',
     'Po Toi','Lamma Island','Cheung Chau','Shenzhen'];
   const labels=[...regionalPlaces,...HarbourNorth.places,...HarbourNorth.labels]
@@ -192,7 +233,7 @@ const HarbourOutdoors = (() => {
       const group=document.createElement('optgroup');
       group.label=label;
       for(const [value,text] of options)group.appendChild(new Option(text,value));
-      if(label==='Business districts'||label==='Northern New Territories'||Object.hasOwn(HarbourNorth.regions,label))select.insertBefore(group,originalGroups);
+      if(label==='Business districts'||label==='Airport'||label==='Northern New Territories'||Object.hasOwn(HarbourNorth.regions,label))select.insertBefore(group,originalGroups);
       else select.appendChild(group);
     }
     const north=document.getElementById('northern-map');
@@ -202,6 +243,11 @@ const HarbourOutdoors = (() => {
         width:(right-left)/87+'%',height:(bottom-top)/58+'%'});
     }
     north.setAttribute('viewBox',[left,top,right-left,bottom-top].join(' '));
+    const runways=element('g',{class:'airport-runways'},north);
+    for(const line of airportRunways){
+      element('path',{d:pathD(line)},runways);
+      element('path',{d:pathD(line),class:'runway-centre'},runways);
+    }
     const blocks=element('g',{class:'northern-blocks'},north);
     for(const [style,d] of HarbourNorth.buildings)element('path',{class:style,d},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
@@ -253,6 +299,7 @@ const HarbourOutdoors = (() => {
   }
   function terrain(vertices,data,height){
     const ribbon=(p,w,lift,mat)=>HarbourRoadMesh.appendDeck(vertices,data,height,p,w,lift,mat);
+    for(const line of airportRunways)ribbon(line,60,.055,18);
     ribbon(HarbourNorth.boundary,110,.065,10);
     ribbon(HarbourNorth.maritime,210,.065,11);
     for(const area of details){
@@ -292,7 +339,7 @@ const HarbourOutdoors = (() => {
     }
   }
   return {init,places,labels,layoutLabels,terrain,drawBuildings,loadDistrictsNear,drawDistrictChart,
-    get districtTiles(){return districtData?.tiles},
-    get districtUnavailable(){return !districtData&&retryAfter>0&&!loadingDistricts},
-    retryDistricts(){retryAfter=0}};
+    surveys,
+    get districtUnavailable(){return surveys.some(s=>s.near&&s.retryAfter>0&&!s.loading)},
+    retryDistricts(){for(const survey of surveys)if(survey.near)survey.retryAfter=0}};
 })();

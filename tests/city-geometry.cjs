@@ -92,3 +92,27 @@ test('CBD chart and survey meshes include the same rings, with towers at all eig
   assert.ok(braced>0 && rings>6000);
   assert.equal(chart.reduce((n,[,d])=>n+(d.match(/M/g)||[]).length,0),rings);
 });
+
+test('airport halls and Kowloon landmarks retain their surveyed roofs in both maps',()=>{
+  const regions=[
+    ['airport',100,[[-27789,13252,7],[-27403,13118,7],[-29545,13834,7],[-26911,12589,null]]],
+    ['kowloon',6000,[[-3708,12886,2],[-4606,11528,null],[-3636,13598,null],[-2312,14815,9],[-733,12511,8],[-1616,11738,null]]]
+  ];
+  for(const [name,minimum,targets] of regions){
+    const {tiles,chart}=require('../dist/'+name+'-buildings.json');
+    let footprints=0,rings=0;const found=new Set();
+    for(const tile of tiles)for(const layer of ['skyline','detail']){
+      footprints+=checkBuildings(tile[layer],tile,(points,height,style,count)=>{
+        rings+=count;
+        const [l,t,r,b,maxY]=tile.bounds;
+        assert.ok(height*.022<=maxY&&points.every(([x,z])=>x>=l&&x<=r&&z>=t&&z<=b));
+        targets.forEach(([x,z,s],i)=>{
+          if((s===null||s===style)&&points.some(([px,pz])=>Math.hypot(x-px,z-pz)<210))found.add(i);
+        });
+      },9);
+    }
+    assert.equal(found.size,targets.length,name);
+    assert.ok(footprints>=minimum,name);
+    assert.equal(rings,chart.reduce((n,[,d])=>n+(d.match(/M/g)||[]).length,0));
+  }
+});

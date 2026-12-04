@@ -159,12 +159,16 @@
     if(!flying)mapFollow=Number(choice==='follow');
     paintMap();
   }
-  function paintMap(){
+  function loadLocalBuildings(x,y,margin){
+    HarbourOutdoors.loadDistrictsNear((x-50)*87,(y-50)*58,margin,paintMap);
     $('district-error').hidden=!(selectedPlace?.bearing!==undefined&&HarbourOutdoors.districtUnavailable);
+  }
+  function paintMap(){
+    $('district-error').hidden=true;
     scene.dataset.territoryScale=String(!map.onboard&&map.zoom<=.2);
     if(in3D){
       if(!map.onboard&&map.zoom>=.5)
-        HarbourOutdoors.loadDistrictsNear((map.x-50)*87,(map.y-50)*58,5000/map.zoom,paintMap);
+        loadLocalBuildings(map.x,map.y,5000/map.zoom);
       orbit.set(map,mapPose,mapFollow,H.levels[mode].routes,selectedPlace);
       return;
     }
@@ -175,9 +179,10 @@
     scene.style.setProperty('--outdoor-unit',String(metresPerPixel));
     scene.dataset.peakLabels=String(metresPerPixel<13);
     HarbourOutdoors.layoutLabels(frameView,scene.clientWidth,scene.clientHeight,scene.dataset.northPlace);
-    scene.dataset.buildings=String(metresPerPixel<7);
-    if(metresPerPixel<7){
-      HarbourOutdoors.loadDistrictsNear((frameView.x-50)*87,(frameView.y-50)*58,4350/frameView.scale,paintMap);
+    const showBuildings=metresPerPixel<7||(!mapFollow&&selectedPlace?.bearing!==undefined&&map.zoom>=1.25);
+    scene.dataset.buildings=String(showBuildings);
+    if(showBuildings){
+      loadLocalBuildings(frameView.x,frameView.y,4350/frameView.scale);
       HarbourOutdoors.drawBuildings($('building-map'));
       HarbourOutdoors.drawDistrictChart();
     }
@@ -268,7 +273,7 @@
     Object.assign(map,{x:selectedPlace.x,y:selectedPlace.y,zoom});
     if(selectedPlace.overview){map.angle=0;map.tilt=0;terrainHeading=0}
     if(selectedPlace.bearing!==undefined){
-      terrainHeading=selectedPlace.bearing;map.angle=in3D?terrainHeading:0;map.tilt=66;
+      terrainHeading=selectedPlace.bearing;map.angle=in3D?terrainHeading:0;map.tilt=selectedPlace.tilt??66;
     }
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
     describeMap();

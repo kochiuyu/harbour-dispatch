@@ -8,7 +8,7 @@ dist = Path(__file__).resolve().parent / "dist"
 entry = dist / "index.html"
 source = entry.read_text(encoding="utf-8")
 # A returning browser can have fresh HTML and still reuse older camera or map code.
-asset = re.compile(r'((?:src|href)=")([\w-]+\.(?:js|css))(?:\?v=[0-9a-f]+)?(")')
+asset = re.compile(r'((?:src|href)=")([\w-]+\.(?:js|css|json))(?:\?v=[0-9a-f]+)?(")')
 def versioned(match):
     prefix, name, suffix = match.groups()
     content = (dist / name).read_text(encoding="utf-8").encode()
@@ -31,8 +31,10 @@ for name in ("zh.js", "language.js", "model.js", "flight-view.js", "highway-path
 # packet in the offline edition so both views work without a connection.
 html = html.replace('id="offline-terrain"></script>', 'id="offline-terrain">' +
                     (dist / "terrain-data.json").read_text(encoding="utf-8") + "</script>")
-html = html.replace('id="offline-districts"></script>', 'id="offline-districts">' +
-                    (dist / "cbd-buildings.json").read_text(encoding="utf-8") + "</script>")
+for region in ("cbd", "airport", "kowloon"):
+    tag = f'id="offline-{region}">'
+    html = html.replace(tag + "</script>", tag +
+                        (dist / (region + "-buildings.json")).read_text(encoding="utf-8") + "</script>")
 css = (dist / "ui.css").read_text(encoding="utf-8")
 sky = b64encode((dist / "harbour-sky.webp").read_bytes()).decode("ascii")
 html = html.replace("imageFrom('harbour-sky.webp')", f"imageFrom('data:image/webp;base64,{sky}')")

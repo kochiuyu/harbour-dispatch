@@ -157,8 +157,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
     const words=new DataView(bytes.buffer);let pos=0;
     const next=()=>{const value=words.getInt16(pos,true);pos+=2;return value};
-    const walls=['#c9bea9','#9baaad','#c3cbbe','#d3c4b3','#91b5c1','#658c9e','#adb1a8'];
-    const roofs=['#d6c6b2','#c2c9c9','#d3dbcf','#e0d4c5','#bacbd0','#abbaC3','#c1b79d'];
+    const walls=['#c9bea9','#9baaad','#c3cbbe','#d3c4b3','#91b5c1','#658c9e','#adb1a8','#91adb5','#94a6bd','#d5c4b3'];
+    const roofs=['#d6c6b2','#c2c9c9','#d3dbcf','#e0d4c5','#bacbd0','#abbaC3','#c1b79d','#e0e4e0','#c3cbd7','#dbcabc'];
     while(pos<words.byteLength){
       const height=next()*.0022,style=next(),ringCount=next(),pointCount=next(),indexCount=next();
       const lengths=Array.from({length:ringCount},next),base=[];
@@ -170,6 +170,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const y=Math.max(sum/pointCount+height,highest+Math.min(height,.04));
       const top=base.map(([x,,z])=>[x,y,z]);
       const centre=base.reduce((c,p)=>[c[0]+p[0],c[1]+p[2]],[0,0]);
+      // The Coliseum's roof overhangs its narrower lower walls.
+      if(style===9)for(const p of base){
+        p[0]=.68*p[0]+.32*centre[0]/pointCount;
+        p[2]=.68*p[2]+.32*centre[1]/pointCount;
+      }
       const campus=HarbourCampuses.buildingCampus(centre[0]/(.022*pointCount),centre[1]/(.022*pointCount));
       const wall=campus==='cuhk'?'#bba9a8':campus==='science'?'#aac5bc':walls[style];
       const roof=campus==='cuhk'?'#cdc0d0':campus==='science'?'#b0cfc9':roofs[style];
@@ -181,13 +186,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         for(let i=0;i<length;i++){
           const j=start+i,k=start+(i+1)%length;
           const runsNorth=Math.abs(base[j][2]-base[k][2])>Math.abs(base[j][0]-base[k][0]);
-          const wallType=style>=4?12+2*(style-4):5;
-          const material=style===1?0:wallType+Number(runsNorth)+floorPhase;
+          const wallType=style>=4&&style<=6?12+2*(style-4):5;
+          let material=wallType+Number(runsNorth)+floorPhase;
+          if(style===1||style===9)material=0;
+          if(style===8)material=21;
           face([base[j],base[k],top[k],top[j]],wall,1,material);
         }
         start+=length;
       }
-      for(let i=0;i<indexCount;i+=3)face([top[next()],top[next()],top[next()]],roof,1,4);
+      for(let i=0;i<indexCount;i+=3)face([top[next()],top[next()],top[next()]],roof,1,style===7?19:4);
     }
   }
   const roadLift=.055;
@@ -457,7 +464,20 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       void main(){vec3 color=col;
         if(wet<-.5){gl_FragColor=vec4(skyColour(normalize(loc)),1.);return;}
-        if(wet>11.5){
+        if(wet>20.5){
+          // The stadium's triangular cladding shifts between blue and violet.
+          float panel=.5+.5*cos((loc.x+loc.z)*1.7+loc.y*3.);
+          color=mix(col*vec3(.78,.93,1.10),col*vec3(1.04,.83,1.08),panel);
+        }else if(wet>18.5){
+          float pixels=.022*pixelFocal/dist;
+          float rib=.5+.5*cos(dot(loc.xz,vec2(.946,-.325))*(6.283/(.022*32.)));
+          color=col*(1.-.11*rib*smoothstep(.5,2.5,pixels*32.));
+        }else if(wet>17.5){
+          float pixels=.022*pixelFocal/dist;
+          float dash=1.-smoothstep(.18,.30,abs(fract(col.y/100.)-.5));
+          float stripe=(1.-smoothstep(.025,.085,abs(col.x)))*dash;
+          color=mix(vec3(.43,.46,.47),vec3(.85,.86,.80),stripe*smoothstep(.5,2.,pixels*6.));
+        }else if(wet>11.5){
           float side=floor(wet+.0001)-12.;
           float along=mod(side,2.)>.5?loc.z:loc.x;
           float pixels=.022*pixelFocal/dist;
@@ -653,7 +673,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         radius:Math.hypot((right-left)*.011,height/2,(bottom-top)*.011)};
     }
     const surveyedTiles=[...(data.shaTin||[]),...(data.northernBuildings||[])].map(tileBounds);
-    let districtTiles;
+    const districtBounds=new WeakMap();
     function visibleTile({x,y,z,radius}){
       const dx=x-view.target[0],dy=y-view.target[1],dz=z-view.target[2];
       const across=dx*view.c+dz*view.s,near=-dx*view.s+dz*view.c;
@@ -675,9 +695,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     function drawNeighbourhoods(){
       drawSurvey(surveyedTiles);
-      if(map.zoom>=.5&&HarbourOutdoors.districtTiles){
-        districtTiles??=HarbourOutdoors.districtTiles.map(tileBounds);
-        drawSurvey(districtTiles);
+      if(map.zoom>=.5)for(const survey of HarbourOutdoors.surveys){
+        if(!survey.data)continue;
+        if(!districtBounds.has(survey.data))districtBounds.set(survey.data,survey.data.tiles.map(tileBounds));
+        drawSurvey(districtBounds.get(survey.data));
       }
       if(!map.onboard&&map.zoom<2)return;
       const reach=map.onboard?75:Math.min(80,view.distance*1.6)+12;
@@ -768,7 +789,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   function anchor(node,p,offset=0){
     const [x,y,d]=project(p);
     node.style.left=(100*x/W)+'%';node.style.top='calc('+(100*y/H)+'% + '+offset+'px)';
-    node.style.visibility=d>1&&x>=0&&x<=W&&y>=0&&y<=H?'':'hidden';
+    node.style.visibility=d>1&&d<=view.distance+115&&x>=0&&x<=W&&y>=0&&y<=H?'':'hidden';
   }
   function draw(){
     view=camera();watch=scenery.time();
@@ -801,7 +822,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     campuses.layout((x,y)=>{
       const p=ground(x,y);p[1]=terrainHeight(p[0],p[2])+.5;
       const [sx,sy,depth]=project(p);
-      return depth>1?[100*sx/W,100*sy/H]:[-1000,-1000];
+      return depth>1&&depth<=view.distance+115?[100*sx/W,100*sy/H]:[-1000,-1000];
     },keys);
     if(selected){
       const pos=ground(selected.x,selected.y);
