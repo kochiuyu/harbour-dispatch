@@ -992,5 +992,13 @@ const HarbourMessages = [
   ["Mapped paths cross Lam Tsuen Country Park.", "地圖上的小徑穿過林村郊野公園。", "地图上的小路穿过林村郊野公园。"],
   ["Tai Lam Country Park", "大欖郊野公園", "大榄郊野公园"],
   ["Lam Tsuen Country Park", "林村郊野公園", "林村郊野公园"],
+  ["Mapped paths cross Sai Kung West Country Park (Wan Tsai Extension).", "地圖上的小徑穿過西貢西郊野公園（灣仔擴建部分）。", "地图上的小路穿过西贡西郊野公园（湾仔扩建部分）。"],
+  ["Surveyed roofs stand inside Ma On Shan Country Park. Mapped paths cross the same ground.", "測量所得的屋頂位於馬鞍山郊野公園內。地圖上的小徑穿過同一帶地面。", "测绘屋顶位于马鞍山郊野公园内。地图上的小路穿过同一带地面。"],
+  ["Surveyed roofs stand inside Sai Kung East Country Park. Mapped paths cross the same ground.", "測量所得的屋頂位於西貢東郊野公園內。地圖上的小徑穿過同一帶地面。", "测绘屋顶位于西贡东郊野公园内。地图上的小路穿过同一带地面。"],
+  ["Surveyed roofs stand inside Sai Kung West Country Park. Mapped paths cross the same ground.", "測量所得的屋頂位於西貢西郊野公園內。地圖上的小徑穿過同一帶地面。", "测绘屋顶位于西贡西郊野公园内。地图上的小路穿过同一带地面。"],
+  ["Sai Kung West Country Park (Wan Tsai Extension)", "西貢西郊野公園（灣仔擴建部分）", "西贡西郊野公园（湾仔扩建部分）"],
+  ["Ma On Shan Country Park", "馬鞍山郊野公園", "马鞍山郊野公园"],
+  ["Sai Kung East Country Park", "西貢東郊野公園", "西贡东郊野公园"],
+  ["Sai Kung West Country Park", "西貢西郊野公園", "西贡西郊野公园"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;
