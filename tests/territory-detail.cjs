@@ -44,7 +44,7 @@ const near=(points,x,z,r)=>points.some(([a,b])=>(a-x)**2+(b-z)**2<=r*r);
 const latin=/[A-Za-z]{4}/;
 
 test('surveyed territory packets stay inside their frames and match the bake manifest',()=>{
-  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','discovery-bay','mui-wo'];
+  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo'];
   assert.deepEqual(detail.surveys.map(survey=>survey.name),expected);
   const ctx=vm.createContext({});
   for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
@@ -88,8 +88,12 @@ test('new places keep both Chinese scripts in step with the English detail',()=>
     assert.equal(phrase(place.detail,'zh-CN'),place.cn);
     assert.notEqual(place.hk,place.detail);
     assert.notEqual(place.cn,place.detail);
-    assert.doesNotMatch(place.hk,latin);
-    assert.doesNotMatch(place.cn,latin);
+    // A mapped brand such as GO PARK is part of the OSM name. Other English in the
+    // Chinese sentence is still an untranslated leak.
+    const brand=(place.name.match(/[A-Za-z]{4,}/g)||[]);
+    const withoutBrand=text=>brand.reduce((line,word)=>line.replaceAll(word,''),text);
+    assert.doesNotMatch(withoutBrand(place.hk),latin);
+    assert.doesNotMatch(withoutBrand(place.cn),latin);
     assert.notEqual(phrase(place.name,'zh-HK'),place.name);
     assert.notEqual(phrase(place.name,'zh-CN'),place.name);
     const survey=detail.surveys.find(item=>item.bounds[0]<=place.point[0]&&place.point[0]<=item.bounds[2]
@@ -104,6 +108,45 @@ test('new places keep both Chinese scripts in step with the English detail',()=>
     assert.match(text,/Surveyed (village )?roofs/);
     for(const lang of ['zh-HK','zh-CN'])assert.notEqual(phrase(text,lang),text);
   }
+});
+
+test('Sai Sha is a lazy Lands window east of Ma On Shan town',()=>{
+  const survey=detail.surveys.find(row=>row.name==='sai-sha');
+  assert.ok(survey);
+  assert.equal(survey.roofs,1223);
+  assert.equal(survey.paths,148);
+  assert.equal(survey.piers,4);
+  assert.equal(survey.parks,4);
+  const names=['Sai Sha','Nai Chung','Cheung Muk Tau','GO PARK Sai Sha'];
+  for(const name of names){
+    const place=detail.places.find(row=>row.name===name);
+    assert.ok(place,name);
+    assert.equal(place.group,'New Territories');
+    assert.match(place.detail,/Surveyed roofs fill/);
+    assert.equal(phrase(place.detail,'zh-HK'),place.hk);
+    assert.equal(phrase(place.detail,'zh-CN'),place.cn);
+  }
+  assert.equal(phrase('Sai Sha','zh-HK'),'西沙');
+  assert.equal(phrase('Sai Sha','zh-CN'),'西沙');
+  assert.equal(phrase('Nai Chung','zh-HK'),'泥涌');
+  assert.equal(phrase('Cheung Muk Tau','zh-HK'),'樟木頭');
+  assert.equal(phrase('Cheung Muk Tau','zh-CN'),'樟木头');
+  assert.equal(phrase('GO PARK Sai Sha','zh-HK'),'西沙GO PARK');
+  assert.equal(phrase('GO PARK Sai Sha','zh-CN'),'西沙GO PARK');
+  for(const name of ['Symphony Bay','Sai Sha Villa','Zessa Vista','Sai Sha Residences','Tseng Tau Village','Kei Ling Ha','Kei Ling Ha Lo Wai','Yung Shue O']){
+    assert.equal(detail.places.some(row=>row.name===name),false,name);
+  }
+  const packet=require('../dist/sai-sha-buildings.json');
+  assert.match(packet.source,/Lands Department/);
+  assert.match(packet.source,/landsd_rcd_1637211194312_35158/);
+  assert.match(packet.spaces.source,/OpenStreetMap/);
+  assert.ok(packet.spaces.areas.some(([kind])=>kind==='pier'));
+  assert.equal(terrain.toloShores.maOnShan,856);
+  const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+  assert.match(index,/id="offline-sai-sha"/);
+  assert.match(index,/sai-sha-buildings\.json\?v=[0-9a-f]{12}/);
+  assert.match(index,/Traffic, aircraft and timings in these views are simulated/);
+  assert.match(detail.skipped.bus,/not baked/);
 });
 
 test('Yat Tung Estate is a lazy Lands window on Lantau, outside the Tung Chung station circle',()=>{
@@ -192,7 +235,7 @@ test('Discovery Bay and Mui Wo are separate windows with beaches, golf grounds a
   assert.deepEqual(names,[
     'Sai Kung','Tseung Kwan O','Stanley','Lamma Island','Cheung Chau','Tung Ping Chau',
     'Hung Shui Kiu','Sham Tseng','Shau Kei Wan','Sai Wan Ho','Aldrich Bay','Chai Wan','Siu Sai Wan',
-    'Yat Tung Estate','Discovery Bay','Mui Wo'
+    'Yat Tung Estate','Sai Sha','Nai Chung','Cheung Muk Tau','GO PARK Sai Sha','Discovery Bay','Mui Wo'
   ]);
   const discovery=detail.places.find(place=>place.name==='Discovery Bay');
   const muiWo=detail.places.find(place=>place.name==='Mui Wo');

@@ -108,7 +108,7 @@ const HarbourOutdoors = (() => {
   const surveys=[
     {name:'cbd',bounds:[-6200,11600,2800,18300]},
     {name:'airport',bounds:[-30000,11700,-26600,14400]},
-    {name:'kowloon',bounds:[-5700,10800,1177,15100]},
+    {name:'kowloon',bounds:[-5700,10444,1177,15100]},
     {name:'island',bounds:[-8800,15400,750,21900]},
     {name:'yuen-long',bounds:[-22200,-4100,-13700,300]},
     {name:'tuen-mun',bounds:[-25800,2400,-22400,7500]},
@@ -387,6 +387,14 @@ const HarbourOutdoors = (() => {
     const blocks=element('g',{class:'northern-blocks'},north);
     for(const [style,d] of HarbourNorth.buildings)element('path',{class:style,d},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
+    if(typeof CampusGeometry!=='undefined'&&CampusGeometry.cityu&&CampusGeometry.cityu.buildings.length){
+      const tint=element('g',{id:'campus-tint'},blocks);
+      element('path',{
+        class:'footprint-cityu',
+        'fill-rule':'evenodd',
+        d:CampusGeometry.cityu.buildings.map(ring=>'M'+ring.map(point=>point.join(',')).join('L')+'Z').join('')
+      },tint);
+    }
     airportPath('airport-boarding',airfield.bridges);
     airportPath('airport-skybridge',[airfield.skyBridge]);
     airportPath('airport-paint',HarbourAirport.markings);
