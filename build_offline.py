@@ -39,7 +39,8 @@ for region in ("cbd", "airport", "kowloon", "island", "yuen-long", "tuen-mun", "
                "peak", "ocean-park", "ngong-ping", "hung-shui-kiu", "sham-tseng", "lo-wu",
                "sai-kung", "tseung-kwan-o", "stanley", "lamma", "cheung-chau", "tung-ping-chau",
                "hebe-haven", "gold-coast", "shau-kei-wan", "siu-sai-wan", "shenzhen-lo-wu",
-               "shenzhen-futian", "shenzhen-luohu", "shenzhen-nanshan", "shenzhen-qianhai"):
+               "shenzhen-futian", "shenzhen-luohu", "shenzhen-nanshan", "shenzhen-qianhai",
+               "yat-tung"):
     tag = f'id="offline-{region}">'
     html = html.replace(tag + "</script>", tag +
                         (dist / (region + "-buildings.json")).read_text(encoding="utf-8") + "</script>")
