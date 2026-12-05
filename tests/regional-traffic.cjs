@@ -1,0 +1,59 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const {build,position}=require('../dist/regional-traffic.js');
+const {nearby,regionalScale}=require('../dist/traffic.js');
+const {places}=require('../dist/highways.js');
+const data=require('../dist/highway-data.js');
+
+function segment(points,overrides={}){
+  return {road:0,rank:2,kind:'surface',paths:[points],traffic:3,oneway:true,...overrides};
+}
+test('two-way traffic keeps left and one-way traffic follows the mapped direction',()=>{
+  const {lanes}=build([segment([[0,0],[700,0]],{oneway:false}),
+    segment([[600,20],[0,20]],{road:1})],[['Test Road'],['Westbound']]);
+  const [east,west,oneWay]=lanes.map(l=>position(l,100));
+  assert.ok(east.z<0&&west.z>0);
+  assert.equal(east.angle,0);assert.equal(west.angle,Math.PI);
+  assert.equal(oneWay.x,500);assert.equal(oneWay.angle,Math.PI);
+});
+test('vehicles continue along a named road, cross a raised deck and disappear in a tunnel',()=>{
+  const network=build([segment([[0,0],[500,0]]),
+    segment([[500,0,0],[750,0,15],[1000,0,0]],{kind:'bridge'}),
+    segment([[1000,0],[1500,0]],{kind:'tunnel'}),segment([[1500,0],[2000,0]]),
+    segment([[0,100],[2000,100]],{road:1,traffic:0}),segment([[0,200],[2000,200]],{road:2,pending:true})],
+    [['Example'],['Private'],['Scheduled']]);
+  assert.equal(network.lanes.length,1);
+  assert.equal(network.lanes[0].length,2000);
+  assert.equal(position(network.lanes[0],750).rise,15);
+  assert.ok(!network.nearby(1250,0,200,0).length);
+  const frame=network.nearby(1000,0,1100,40);
+  assert.ok(frame.some(v=>v.p.rise>0)&&frame.some(v=>v.p.x>1500));
+  assert.ok(frame.every(v=>v.road===0&&!(v.p.x>1000&&v.p.x<1500)));
+  const before=network.nearby(1000,0,1100,41),after=network.nearby(1000,0,1100,41.1);
+  const same=after.find(v=>before.some(other=>other.id===v.id));
+  const old=before.find(v=>v.id===same.id);
+  assert.ok(Math.abs(same.p.x-old.p.x-network.lanes[0].speed*.1)<1e-6);
+});
+test('bus-only roads and closed loops keep the permitted vehicles and continuous motion',()=>{
+  const a=segment([[0,0],[200,0],[300,100],[200,200],[0,200],[-100,100],[0,0]],{traffic:2});
+  const network=build([a],[['Example loop']]);
+  assert.ok(network.lanes[0].loop);
+  const cars=network.nearby(100,100,400,0);
+  assert.ok(cars.length&&cars.every(v=>v.kind==='bus'&&v.p.size===1));
+});
+test('named major roads across Hong Kong have local vehicles and a searchable place in both scripts',()=>{
+  const roads=['nathan-road','queen-s-road-central','king-s-road','kwun-tong-road','argyle-street','heung-sze-wui-street',
+    'science-park-road','castle-peak-road-yuen-long','lung-mun-road','south-lantau-road','clear-water-bay-road',
+    'fan-kam-road','pok-fu-lam-road','tat-chee-avenue','tai-po-road-sha-tin','wan-po-road','po-tung-road','tin-shui-road'];
+  for(const name of roads){
+    const place=places['road-'+name];assert.ok(place,name);
+    assert.ok(data.names[place.road].every(Boolean));
+    const local=nearby((place.x-50)*87,(place.y-50)*58,900,30,place.road);
+    assert.ok(local.some(v=>v.road===place.road),name);
+    assert.ok(local.length<=160);
+    assert.equal(new Set(local.map(v=>v.id)).size,local.length);
+  }
+  const counts=new Set(data.segments.map(s=>s.rank));
+  assert.deepEqual([...counts].sort(),[0,1,2,3,4]);
+  assert.equal(regionalScale(5,8),.24);
+});

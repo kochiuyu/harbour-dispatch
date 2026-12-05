@@ -187,18 +187,20 @@
       });
     }
     world.style.transform='translate(50%, 50%) rotate('+map.angle+'deg) scale('+frameView.scale+') translate('+(-frameView.x)+'%, '+(-frameView.y)+'%)';
-    scenery.setChartZoom(frameView.scale);
     const metresPerPixel=8700/(Math.max(1,scene.clientWidth)*frameView.scale);
     scene.style.setProperty('--outdoor-unit',String(metresPerPixel));
     scene.dataset.peakLabels=String(metresPerPixel<13);
     HarbourOutdoors.layoutLabels(frameView,scene.clientWidth,scene.clientHeight,scene.dataset.northPlace);
     const showBuildings=metresPerPixel<7||(!mapFollow&&selectedPlace?.bearing!==undefined&&map.zoom>=1.25);
+    const showRoads=showBuildings||frameView.scale>=1.2;
+    scene.dataset.roadDetail=String(showRoads);
+    scenery.setChartZoom(frameView.scale,(frameView.x-50)*87,(frameView.y-50)*58,selectedPlace?.road,showRoads);
+    if(showRoads)HarbourHighways.drawChart();
     scene.dataset.buildings=String(showBuildings);
     if(showBuildings){
       loadLocalBuildings(frameView.x,frameView.y,4350/frameView.scale);
       HarbourOutdoors.drawBuildings($('building-map'));
       HarbourOutdoors.drawDistrictChart();
-      HarbourHighways.drawChart();
     }
     const rulerMetres=metresPerPixel<2.8?200:metresPerPixel<6?500:metresPerPixel<40?1000:metresPerPixel<150?5000:10000;
     scene.style.setProperty('--ruler-metres',String(rulerMetres));

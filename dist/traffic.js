@@ -16,6 +16,15 @@ const HarbourTraffic = (() => {
     bus: {length: 44, width: 12, height: 13}
   };
   const colours = ['#fff0d1', '#ce5c4a', '#d7e5ec', '#3c8799', '#e4b366', '#becac8'];
+  let regionalNetwork;
+  function nearby(x,z,radius,seconds,focus){
+    if(!regionalNetwork){
+      const data=typeof module==='undefined'?HarbourHighwayData:require('./highway-data.js');
+      const traffic=typeof module==='undefined'?HarbourRoadTraffic:require('./regional-traffic.js');
+      regionalNetwork=traffic.build(data.segments,data.names,lanes);
+    }
+    return regionalNetwork.nearby(x,z,radius,seconds,focus);
+  }
   const fleet = [];
   let seed = 31457;
   function random() {
@@ -50,6 +59,10 @@ const HarbourTraffic = (() => {
     const target=3.6+1.4*Math.min(3,Math.max(0,zoom-1));
     return Math.max(1,Math.min(4,target/(models.car.length*pixelsPerMetre)));
   }
+  function regionalScale(pixelsPerMetre,zoom){
+    const target=3.4+Math.min(zoom,8)*.18;
+    return Math.max(.24,Math.min(1,target/(models.car.length*pixelsPerMetre)));
+  }
   function attach(scene, svg, button, reducedMotion, railView) {
     const ns = 'http://www.w3.org/2000/svg';
     const element = (tag, props, parent) => {
@@ -73,11 +86,33 @@ const HarbourTraffic = (() => {
       if (kind==='bus') element('rect',{x:-m.length*.28,y:-2.5,width:8,height:5,rx:1,fill:'#faf4db'},shape);
     }
     const icons = fleet.map(v=>element('use',{href:'#traffic-'+v.kind,color:v.colour},svg));
+    const regional=document.getElementById('regional-traffic'),pool=[];
     const shapes=Array.from(defs.children);
-    let lastSize='';
-    function setChartZoom(zoom) {
+    let lastSize='',windowKey='',chart=null,iconScale=1;
+    function regionalDraw(seconds){
+      const vehicles=chart?nearby(chart.x,chart.z,chart.radius,seconds,chart.road):[];
+      for(let i=0;i<vehicles.length;i++){
+        const v=vehicles[i],p=v.p,node=pool[i]||(pool[i]=element('use',{},regional));
+        if(node.dataset.vehicle!==v.id){
+          node.dataset.vehicle=v.id;node.setAttribute('href','#traffic-'+v.kind);node.setAttribute('color',v.colour);
+        }
+        node.removeAttribute('display');
+        node.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.z.toFixed(1)+') rotate('+
+          (p.angle*180/Math.PI).toFixed(1)+') scale('+(p.size*iconScale).toFixed(3)+')');
+      }
+      for(let i=vehicles.length;i<pool.length;i++)pool[i].setAttribute('display','none');
+    }
+    function setChartZoom(zoom,x,z,road,showTraffic) {
       railView.zoom(zoom,scene.clientWidth);
-      const size=symbolScale(scene.clientWidth*zoom/8700,zoom).toFixed(2);
+      const pixelsPerMetre=scene.clientWidth*zoom/8700;
+      const size=symbolScale(pixelsPerMetre,zoom).toFixed(2);
+      iconScale=regionalScale(pixelsPerMetre,zoom)/Number(size);
+      const radius=Math.hypot(4350,2900)/zoom;
+      const key=[zoom.toFixed(3),Math.round(x),Math.round(z),road,showTraffic].join();
+      if(key!==windowKey){
+        windowKey=key;chart=showTraffic?{x,z,radius,road}:null;
+        if(!orbit)regionalDraw(time());
+      }
       if(size===lastSize)return;
       lastSize=size;
       for(const shape of shapes)shape.setAttribute('transform','scale('+size+')');
@@ -96,6 +131,7 @@ const HarbourTraffic = (() => {
         icons[i].setAttribute('transform', 'translate('+p.x.toFixed(1)+' '+p.z.toFixed(1)+') rotate('+
           (p.angle*180/Math.PI).toFixed(1)+')'+(p.size<1?' scale('+p.size.toFixed(2)+')':''));
       }
+      regionalDraw(seconds);
       railView.draw(seconds);railView.report(seconds,playing());
       if (playing()) timer=setTimeout(draw,80);
     }
@@ -119,6 +155,6 @@ const HarbourTraffic = (() => {
     return {time,playing,setChartZoom,selectStation(name){railView.select(name,time(),playing())},
       updateStation(){railView.report(time(),playing())},setOrbit(value){orbit=value;sync()}};
   }
-  return {lanes,models,fleet,position,symbolScale,attach};
+  return {lanes,models,fleet,position,symbolScale,regionalScale,nearby,attach};
 })();
 if (typeof module !== 'undefined') module.exports=HarbourTraffic;

@@ -1,4 +1,4 @@
-"""Bake Hong Kong strategic routes, major highways, slip roads and signed exits from OSM."""
+"""Bake Hong Kong strategic routes, arterial streets, connecting roads and exits from OSM."""
 import argparse
 import heapq
 import json
@@ -16,7 +16,7 @@ from bake_island_spaces import write_archive
 from bake_outdoors import DIST, metres
 
 MAJOR = {"motorway","trunk","motorway_link","trunk_link"}
-NAMED_ROADS = {"primary","secondary","tertiary","primary_link","secondary_link","tertiary_link"}
+ROAD_CLASS = {k:i for i,k in enumerate(("motorway","trunk","primary","secondary","tertiary"))}
 # The Transport Department also designates sections of these lower-classified
 # streets as expressways. Keep their public carriageway geometry in the guide.
 EXPRESSWAY_ACCESS = {"Tai Po Tai Wo Road","Yuen Shin Road","Ma Wan Road"}
@@ -44,7 +44,8 @@ def build(pbf):
         en = tags.get(prefix+":en")
         if not en:
             return -1
-        en = re.sub(r"\s+", " ", en.strip()).replace("Central Wan Chai Bypass","Central–Wan Chai Bypass")
+        en = re.sub(r"\s+", " ", en.strip())
+        en = re.sub(r"Central[ -]Wan Chai Bypass","Central–Wan Chai Bypass",en)
         hk = tags.get(prefix+":zh-Hant") or tags.get(prefix+":zh") or ""
         if not hk:
             hk = re.sub(r"[ -~]+","",tags.get(prefix) or "").strip()
@@ -75,8 +76,11 @@ def build(pbf):
             routes.add(int(tags["ref"]))
         pending = hw=="construction" and 6 in routes
         named = "highway" in en.lower() or en in EXPRESSWAY_ACCESS or tags.get("motorroad")=="yes"
-        if not (hw in MAJOR or pending or (hw in NAMED_ROADS and (routes or named))):
+        road_type = (tags.get("construction") or "primary") if pending else hw
+        base_class = road_type.removesuffix("_link")
+        if base_class not in ROAD_CLASS or tags.get("area")=="yes":
             continue
+        street = not (hw in MAJOR or routes or named or pending)
         coords = [(n.lon,n.lat) for n in way.nodes if n.location.valid()]
         if len(coords)<2:
             continue
@@ -99,9 +103,19 @@ def build(pbf):
                 if n.ref in junctions and (10 in routes or territory.covers(Point(junctions[n.ref]["point"]))):
                     junctions[n.ref]["routes"].update(routes)
                     mapped_exits.add(n.ref)
-        direction = tags.get("oneway", "yes" if hw=="motorway" else "no")
+        direction = tags.get("oneway", "yes" if hw=="motorway" or tags.get("junction")=="roundabout" else "no")
         directed = direction in ("yes","1","true","-1")
-        key = tuple(sorted(routes)),road,structure,kind,lanes,ramp,pending,directed
+        # Keep the mapped road visible even when it is closed to ordinary motor traffic.
+        access = tags.get("motor_vehicle",tags.get("vehicle",tags.get("access","yes")))
+        allowed = ("yes","permissive","designated","destination","permit")
+        cars = tags.get("motorcar",access) in (*allowed,"customers")
+        buses = tags.get("bus",tags.get("psv",access)) in allowed
+        traffic = int(cars)+2*int(buses)
+        if traffic and access=="permit":
+            traffic |= 4
+        if pending or direction in ("alternating","reversible"):
+            traffic = 0
+        key = tuple(sorted(routes)),road,structure,kind,lanes,ramp,pending,directed,ROAD_CLASS[base_class],street,traffic
         for p in pieces:
             coords_local = p.segmentize(80).coords if kind=="bridge" else p.coords
             pts = [(round(x),round(y)) for x,y in coords_local]
@@ -119,7 +133,7 @@ def build(pbf):
             else:
                 approaches.update((pts[0],pts[-1]))
         archive.append({"type":"Feature","properties":{"osm_way":way.id,"highway":hw,"name":en,
-                        "routes":sorted(routes),"structure":kind,"lanes":lanes or None},
+                        "routes":sorted(routes),"structure":kind,"lanes":lanes or None,"oneway":direction},
                         "geometry":{"type":"LineString","coordinates":[[round(x,6),round(y,6)] for x,y in coords]}})
     # Ramp schematic bridge decks smoothly from ground-level approach nodes.
     distance = {p:0 for p in approaches.intersection(bridge_edges)}
@@ -135,7 +149,7 @@ def build(pbf):
                 distance[q]=estimate
                 heapq.heappush(queue,(estimate,q))
     segments = []
-    for (routes,road,structure,kind,lanes,ramp,pending,directed),parts in sorted(groups.items()):
+    for (routes,road,structure,kind,lanes,ramp,pending,directed,rank,street,traffic),parts in sorted(groups.items()):
         paths = []
         geom = line_merge(MultiLineString(parts),directed=True)
         for part in getattr(geom,"geoms",[geom]):
@@ -148,7 +162,7 @@ def build(pbf):
                     points.append(p)
             paths.append(points)
         segments.append(dict(routes=routes,road=road,crossing=structure,kind=kind,lanes=lanes,ramp=ramp,oneway=directed,
-                             pending=pending,paths=paths))
+                             pending=pending,rank=rank,street=street,traffic=traffic,paths=paths))
     exits = [dict(j,routes=sorted(j["routes"])) for node,j in sorted(junctions.items()) if node in mapped_exits]
     # Towers with mapped heights on the two distinctive Route 8 spans.
     towers = defaultdict(list)
@@ -169,7 +183,7 @@ def build(pbf):
     (DIST/"highway-data.js").write_bytes(("/* Road geometry © OpenStreetMap contributors, ODbL 1.0. */\n"
         "const HarbourHighwayData="+js+";\nif(typeof module!=='undefined')module.exports=HarbourHighwayData;\n").encode())
     write_archive({"type":"FeatureCollection","features":archive},"hong-kong-highways.geojson",
-                  "Source ways for highway carriageways, connecting ramps and strategic routes.")
+                  "Source ways for motorway, trunk, primary, secondary and tertiary roads and connecting ramps.")
     print(f"{len(archive)} road ways, {len(exits)} signed junction nodes, {len(segments)} road groups",flush=True)
 
 

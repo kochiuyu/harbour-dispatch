@@ -327,23 +327,39 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     block(P,0,0,0,l,w,h*.45,vehicle.colour);
     const cabin=vehicle.kind==='car'?.56:.88;
     block(P,-l*.035,0,h*.45,l*cabin,w*.89,h*.55,'#455e66',vehicle.colour);
+    if(vehicle.kind==='bus'){
+      block(P,-l*.035,0,h*.68,l*cabin+.01,w*.91,h*.09,vehicle.colour);
+      block(P,-l*.21,0,h,l*.2,w*.45,h*.065,'#bdc7bc');
+    }else if(vehicle.kind==='van'){
+      block(P,-l*.22,0,h*.47,l*.48,w*.91,h*.51,vehicle.colour);
+    }
     const mesh=Float32Array.from(vertices);
     vertices=mobile;vehicleMeshes.set(key,mesh);return mesh;
   }
   function roadTraffic(){
     const pixelsPerUnit=view.f*cssWidth/W;
-    for(const v of HarbourTraffic.fleet){
-      const p=HarbourTraffic.position(v,watch),x=p.x*.022,z=p.z*.022;
-      const y=terrainHeight(x,z)+roadLift+.045+HarbourHighways.trafficLift(p.x,p.z), [sx,sy,depth]=project([x,y,z]);
-      if(depth<1||sx< -15||sy< -15||sx>W+15||sy>H+15||p.size<=.02)continue;
+    function drawVehicle(v,p,lift,regional){
+      const x=p.x*.022,z=p.z*.022;
+      const y=terrainHeight(x,z)+roadLift+.045+lift, [sx,sy,depth]=project([x,y,z]);
+      if(depth<.1||sx< -15||sy< -15||sx>W+15||sy>H+15||p.size<=.02)return;
       const c=Math.cos(p.angle),s=Math.sin(p.angle);
-      const displaySize=p.size*HarbourTraffic.symbolScale(pixelsPerUnit*.022/depth,map.zoom);
-      const slope=(terrainHeight(x+c*.35,z+s*.35)-terrainHeight(x-c*.35,z-s*.35))/.7;
+      const scale=regional?HarbourTraffic.regionalScale:HarbourTraffic.symbolScale;
+      const displaySize=p.size*scale(pixelsPerUnit*.022/depth,map.zoom);
+      const slope=(terrainHeight(x+c*.35,z+s*.35)-terrainHeight(x-c*.35,z-s*.35))/.7+(p.slope||0);
       const mesh=vehicleMesh(v);
       for(let j=0;j<mesh.length;j+=7){
         const u=mesh[j]*displaySize,h=mesh[j+1]*displaySize,w=mesh[j+2]*displaySize;
         vertices.push(x+u*c-w*s,y+h+slope*u,z+u*s+w*c,mesh[j+3],mesh[j+4],mesh[j+5],0);
       }
+    }
+    for(const v of HarbourTraffic.fleet){
+      const p=HarbourTraffic.position(v,watch);
+      drawVehicle(v,p,HarbourHighways.trafficLift(p.x,p.z),false);
+    }
+    if(map.onboard||map.zoom>=1.2){
+      const radius=map.onboard?2400:Math.min(3600,Math.max(1000,view.distance/.022*1.5));
+      const vehicles=HarbourTraffic.nearby(view.target[0]/.022,view.target[2]/.022,radius,watch,selected?.road);
+      for(const v of vehicles)drawVehicle(v,v.p,v.p.rise*.022,true);
     }
   }
   const trainMeshes=new Map();
@@ -734,7 +750,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.drawArrays(gl.TRIANGLES,0,count/7);
     }
     const neighbourhoodBuffers=new Map();
-    const highwayTiles=HarbourHighways.terrainTiles();
+    const highwayTiles=HarbourHighways.terrainTiles(800);
     function drawHighways(){
       for(const tile of highwayTiles){
         const close=(map.onboard||map.zoom>=.75)&&Math.hypot(tile.x*.022-view.target[0],tile.z*.022-view.target[2])<115;
@@ -742,6 +758,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           if(tile.mesh){gl.deleteBuffer(tile.mesh.buffer);tile.mesh=null}
           continue;
         }
+        if(!tile.bounds){
+          const x=tile.x*.022,z=tile.z*.022;
+          let low=Infinity,high=-Infinity,radius=0;
+          for(const run of tile.runs)for(const p of run.points){
+            const px=p[0]*.022,pz=p[1]*.022,h=terrainHeight(px,pz)+(p[2]||0)*.022;
+            low=Math.min(low,h);high=Math.max(high,h);radius=Math.max(radius,Math.hypot(px-x,pz-z));
+          }
+          tile.bounds={x,z,y:(low+high)/2,radius:Math.hypot(radius,(high-low)/2)+2};
+        }
+        if(!visibleTile(tile.bounds))continue;
         if(!tile.mesh){
           const vertices=[];
           for(const {s,points} of tile.runs){

@@ -325,10 +325,16 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 #highway-guide{padding:10px 12px;background:#eef2e8;color:#213e34;border-top:1px solid #becec2;font-size:.87rem}
 #highway-guide strong,#highway-guide small,#highway-guide span{display:block;margin-bottom:5px}
 #highway-guide label{display:flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:6px 0;font-weight:650}
-#highway-guide select{max-width:100%;min-width:0;border:1px solid #a7bbad;border-radius:4px;background:#fffefa;color:#213e34;padding:4px;font:inherit}
+#highway-guide select,#highway-guide input{max-width:100%;min-width:0;border:1px solid #a7bbad;border-radius:4px;background:#fffefa;color:#213e34;padding:4px;font:inherit}
 #highway-guide a{color:#24594b;text-decoration:underline}
+.road-shortcuts{display:flex;gap:5px;flex-wrap:wrap;margin:6px 0}
+.road-shortcuts button{border:1px solid #9bb2a4;border-radius:4px;background:#fffefa;padding:4px 7px;color:#24594b;font:inherit;cursor:pointer}
 .flight-world #highway-chart{display:none;position:absolute;inset:auto;pointer-events:none;fill:none;stroke-linecap:round;stroke-linejoin:round}
-.scene[data-orbit=false][data-buildings=true] #highway-chart{display:block}
+.flight-world #regional-traffic{position:absolute;display:none;inset:auto;pointer-events:none}
+.scene[data-orbit=false][data-road-detail=true] :is(#highway-chart,#regional-traffic){display:block}
+#highway-chart .road-surface.road-class-2{stroke:#bf9e72}
+#highway-chart .road-surface.road-class-3{stroke:#cbb797}
+#highway-chart .road-surface.road-class-4{stroke:#dbccb1}
 #highway-chart .road-surface{stroke:#b29a76}
 #highway-chart .road-bridge{stroke:#d5c09c}
 #highway-chart .road-rim{stroke:#766b55}

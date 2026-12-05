@@ -178,7 +178,7 @@ def add_roadside(path, features, segments):
     to_geo = Transformer.from_crs(2326,4326,always_xy=True)
     ox,oy = to_grid.transform(114.2045,22.4352)
     lines = [LineString([(ox+p[0],oy-p[1]) for p in part])
-             for segment in segments for part in segment["paths"]]
+             for segment in segments if not segment.get("street") for part in segment["paths"]]
     roads = STRtree(lines)
     sql = """SELECT BuildingCSUID, OBJECTID, BuildingNameEN, BuildingBlockType, TopHeight, BaseHeight, geom
              FROM Building WHERE Shape_Area>=40 AND TopHeight>BaseHeight"""
