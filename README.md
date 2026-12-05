@@ -32,6 +32,10 @@ Choose **Roads & traffic** beside **Find a place** to explore [Hong Kong’s maj
 
 The [Highways guide](https://kochiuyu.github.io/harbour-dispatch/dist/?place=highway-network#scene) covers Routes 1–10 and unnumbered roads such as Heung Yuen Wai Highway and Hiram’s Highway. Select a route, then pick a road, crossing or mapped exit. Both views show the carriageways, slip roads and nearby surveyed buildings. The chart marks tunnels with dashes. In 3D, the Tsing Ma Bridge has suspended cables and the Stonecutters Bridge has fan-shaped stays. Deck elevations and cables are illustrative.
 
+### Landmark guide
+
+Choose **Landmarks**, then **Look closer** to explore 21 places across six destinations. Open [HKUST’s Red Bird Sundial](https://kochiuyu.github.io/harbour-dispatch/dist/?place=hkust-sundial#scene), [Disneyland’s castle](https://kochiuyu.github.io/harbour-dispatch/dist/?place=disneyland-castle#scene) or [Ocean Park’s cable cars](https://kochiuyu.github.io/harbour-dispatch/dist/?place=ocean-park#scene). The guide also covers Ngong Ping, The Peak, and Chi Lin Nunnery with Nan Lian Garden. The chart and terrain share the mapped paths and surveyed building outlines. Sculptures, roofs and cable car cabins are illustrative. **Pause scenery** holds the cabins in both views.
+
 ## Development
 
 The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.

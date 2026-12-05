@@ -297,7 +297,8 @@ const HarbourOutdoors = (() => {
       }
     }
   }
-  function init(chart,select){
+  function init(chart,select,landmarks=[]){
+    labels.push(...landmarks);
     for(const packet of HarbourStationAreas.packets)surveys.push({...packet,stationArea:true});
     function element(name,attributes,parent=chart){
       const node=document.createElementNS('http://www.w3.org/2000/svg',name);
@@ -355,12 +356,12 @@ const HarbourOutdoors = (() => {
     element('path',{d:pathD(HarbourNorth.maritime),class:'maritime-ink'},north);
     for(const place of labels){
       const {name,point}=place,area=HarbourNorth.labels.includes(place);
-      const pin=element('g',{transform:'translate('+point.join(' ')+')','data-north-name':key(name)},north);
+      const pin=element('g',{transform:'translate('+point.join(' ')+')','data-north-name':place.id||key(name)},north);
       const symbol=element('g',{class:area?'north-symbol area-name':'north-symbol'},pin);
       if(!area)element('circle',{r:2.6},symbol);
       const label=element('text',{x:5,y:-4},symbol);
       label.textContent=name;
-      chartLabels.push({place,node:pin,label,id:key(name)});
+      chartLabels.push({place,node:pin,label,id:place.id||key(name)});
     }
     for(const area of details){
       element('path',{d:area.rings.map(r=>pathD(r)+'Z').join(''),fill:groundStyles[area.kind].fill,

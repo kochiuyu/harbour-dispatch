@@ -1,6 +1,6 @@
 /* Perspective renderer for the georeferenced Tolo Harbour terrain grid. */
 'use strict';
-window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr,highways,transit,airportView,marineView) {
+window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr,highways,transit,airportView,marineView,sightGuide) {
   const el=id=>document.getElementById(id), scene=el('scene');
   const scaleX=1.914,scaleZ=1.276;
   const TAU=2*Math.PI,rad=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -184,7 +184,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       band(eave,peak,'#794536');
     }
   }
-  function cityBlocks(encoded){
+  function cityBlocks(encoded,sight=false){
     // Static walls and triangulated roofs share the terrain's metre grid.
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
     const words=new DataView(bytes.buffer);let pos=0;
@@ -200,13 +200,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         base.push([x,y-.07,z]);sum+=y;highest=Math.max(highest,y);
       }
       const y=Math.max(sum/pointCount+height,highest+Math.min(height,.04));
+      const centre=base.reduce((c,p)=>[c[0]+p[0],c[1]+p[2]],[0,0]);
+      if(!sight&&HarbourSights.replacesBuilding(centre[0]/(.022*pointCount),centre[1]/(.022*pointCount))){
+        pos+=indexCount*2;continue;
+      }
       if(style===11){
         aviaryPagoda(base.slice(0,lengths[0]),y);
         pos+=indexCount*2;
         continue;
       }
       const top=base.map(([x,,z])=>[x,y,z]);
-      const centre=base.reduce((c,p)=>[c[0]+p[0],c[1]+p[2]],[0,0]);
       // The Coliseum's roof overhangs its narrower lower walls.
       if(style===9)for(const p of base){
         p[0]=.68*p[0]+.32*centre[0]/pointCount;
@@ -460,6 +463,40 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       airliner(p,scale);
     }
   }
+  const cableStops=HarbourSights.sites['ocean-park'].stops.filter(s=>s.id==='summit'||s.id==='waterfront');
+  function cableTop(x,z){
+    const distance=Math.min(...cableStops.map(s=>Math.hypot(x-s.point[0],z-s.point[1])));
+    return terrainHeight(x*.022,z*.022)+.022*(6+12*clamp(distance/75,0,1));
+  }
+  const cableHeights=HarbourSights.cables.map(c=>c.points.map(([x,z])=>cableTop(x,z)));
+  function cablePoint(line,i,t){
+    const c=HarbourSights.cables[line],a=c.points[i-1],b=c.points[i],h=cableHeights[line];
+    const x=(a[0]+(b[0]-a[0])*t)*.022,z=(a[1]+(b[1]-a[1])*t)*.022;
+    const sag=Math.sin(Math.PI*t)*Math.min(.045,(c.distances[i]-c.distances[i-1])*.00055);
+    return [x,Math.max(terrainHeight(x,z)+.095,h[i-1]+(h[i]-h[i-1])*t-sag),z];
+  }
+  function cableInfrastructure(site){
+    for(const [x,z] of site.pylons){
+      const floor=terrainHeight(x*.022,z*.022),p=local(x*.022,z*.022,0,floor),h=cableTop(x,z)-floor;
+      block(p,0,0,0,.032,.032,h,'#77827a');block(p,0,0,h-.03,.13,.045,.03,'#586c68');
+    }
+    for(const c of HarbourSights.cables)for(let i=1;i<c.points.length;i++){
+      let a=cablePoint(c.line,i,0);
+      for(let n=1;n<=5;n++){const b=cablePoint(c.line,i,n/5);ribbon(a,b,.018,'#475959');a=b}
+    }
+  }
+  function cableCars(){
+    const [sx,sz]=cableStops[0].point;
+    if((!map.onboard&&map.zoom<1.4)||Math.hypot(view.target[0]-sx*.022,view.target[2]-sz*.022)>110)return;
+    const colours=['#cb583e','#d3a334','#418794','#ba6357'];
+    HarbourSights.cabins(watch,(line,n,i,t)=>{
+      const [x,y,z]=cablePoint(line,i,t),points=HarbourSights.cables[line].points,a=points[i-1],b=points[i];
+      const p=local(x,z,Math.atan2(b[1]-a[1],b[0]-a[0]),y);
+      block(p,0,0,-.045,.012,.012,.045,'#444f4d');
+      block(p,0,0,-.104,.069,.059,.06,colours[n%4]);
+      block(p,0,0,-.079,.071,.061,.025,'#547a87',colours[n%4]);
+    });
+  }
   function marineTraffic(){
     const focal=view.f*cssWidth/W;
     marineView.visit(watch,p=>{
@@ -586,8 +623,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const subject=selected?.airportEvent&&Math.abs(map.x-selected.x)<.001&&Math.abs(map.y-selected.y)<.001&&airportView.subject(watch);
     if(subject){aim[0]=subject.x*.022;aim[2]=subject.z*.022}
     const target=aim.map((n,i)=>n+(craft[i]-n)*follow);
-    target[1]=terrainHeight(target[0],target[2])+(subject?subject.altitude*.022+.15:2)+pose.lift*.55*follow;
-    if(!subject&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
+    target[1]=terrainHeight(target[0],target[2])+(subject?subject.altitude*.022+.15:selected?.sight?selected.lookHeight*.022:2)+pose.lift*.55*follow;
+    if(!subject&&!selected?.sight&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
     if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0){
       const b=FlightView.bounds;
       const across=(b.east-b.west)*scaleX,deep=(b.south-b.north)*scaleZ;
@@ -976,6 +1013,43 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         drawBuffer(mesh.buffer,mesh.count);
       }
     }
+    const sightMeshes=new Map();
+    const sightBounds=Object.entries(HarbourSights.bounds).map(([id,b])=>{
+      const x=(b.left+b.right)*.011,z=(b.top+b.bottom)*.011;
+      return {id,x,z,y:terrainHeight(x,z),radius:Math.hypot(b.right-b.left,b.bottom-b.top)*.011+5};
+    });
+    function drawSights(){
+      if(!map.onboard&&map.zoom<.65)return;
+      for(const bounds of sightBounds){
+        if(!visibleTile(bounds))continue;
+        let mesh=sightMeshes.get(bounds.id);
+        if(!mesh){
+          const site=HarbourSights.sites[bounds.id],mobile=vertices;vertices=[];
+          for(const [kind,rings] of site.spaces){
+            const [colour,lift]=HarbourSightArt.styles[kind],rgb=pigment(colour);
+            HarbourOutdoors.strips(rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,terrainHeight,quad,rgb,lift));
+          }
+          for(const [kind,points] of site.routes){
+            const [colour,lift,width]=HarbourSightArt.styles[kind];
+            HarbourRoadMesh.appendDeck(vertices,data,terrainHeight,points,width,lift,0,pigment(colour));
+          }
+          for(const tile of site.tiles)for(const packet of [tile.skyline,tile.detail])if(packet)cityBlocks(packet,true);
+          for(const stop of site.stops){
+            const floor=terrainHeight(stop.point[0]*.022,stop.point[1]*.022);
+            HarbourSightArt.model(stop,(pts,colour)=>face(pts.map(([east,h,south])=>{
+              const x=east*.022,z=south*.022;
+              return [x,h===0?Math.min(floor,terrainHeight(x,z)-.02):floor+h*.022,z];
+            }),colour));
+          }
+          if(site.cables.length)cableInfrastructure(site);
+          mesh={buffer:gl.createBuffer(),count:vertices.length};
+          gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
+          gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.STATIC_DRAW);
+          vertices=mobile;sightMeshes.set(bounds.id,mesh);
+        }
+        drawBuffer(mesh.buffer,mesh.count);
+      }
+    }
     let airfieldMesh;
     function drawAirfield(){
       if(map.zoom<.42||!visibleTile({x:-660,y:1,z:295,radius:102}))return;
@@ -1047,7 +1121,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawBuffer(staticBuffer,fixed.length);
       drawRegion();
       drawHighways();
-      drawAirfield();drawPorts();drawNeighbourhoods();
+      drawAirfield();drawPorts();drawNeighbourhoods();drawSights();
       gl.bindBuffer(gl.ARRAY_BUFFER,mobileBuffer);gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.DYNAMIC_DRAW);
       drawBuffer(mobileBuffer,vertices.length);
       drawBuffer(skyBuffer,21);
@@ -1097,12 +1171,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     node.style.left=(100*x/W)+'%';node.style.top='calc('+(100*y/H)+'% + '+offset+'px)';
     node.style.visibility=d>1&&d<=view.distance+115&&x>=0&&x<=W&&y>=0&&y<=H?'':'hidden';
   }
+  let sightLayoutKey='';
   function draw(){
     watch=scenery.time();view=camera();
     scene.style.setProperty('--compass-turn',(-yaw)+'deg');
     vertices=[];
     if(!map.onboard)routes(keys,scene.dataset.flying);
-    roadTraffic();railway();airTraffic();marineTraffic();
+    roadTraffic();railway();airTraffic();marineTraffic();cableCars();
     const a=watch*.035;
     const vessels=[[14,4,13,7,1,0,.55],[2,-15,11,5,.7,2,.42]];
     for(const [cx,cz,rx,rz,speed,phase,size] of vessels){
@@ -1123,6 +1198,17 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       el('pilot-bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+' '+String(heading).padStart(3,'0')+'°';
       dirty=false;return;
     }
+    if(selected?.sight){
+      const key=[selected.sight,selected.sightStop,document.documentElement.lang,...view.target,view.c,view.s,view.sp,
+        view.distance,W,H,cssWidth,scene.clientHeight].join();
+      if(sightLayoutKey!==key||sightGuide.needsLayout()){
+        sightGuide.layout(cssWidth,scene.clientHeight,(east,south,lift)=>{
+          const x=east*.022,z=south*.022,[px,py,d]=project([x,terrainHeight(x,z)+lift*.022,z]);
+          return d>.5?[px*cssWidth/W,py*scene.clientHeight/H]:null;
+        });
+        sightLayoutKey=key;
+      }
+    }else sightLayoutKey='';
     labelPeaks();
     if(selected?.transit||selected?.rail||selected?.highway){
       const cssHeight=scene.clientHeight;
@@ -1167,6 +1253,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   function sync(){prev=0;dirty=true;schedule()}
   function resize(){
     if(!active)return;
+    sightLayoutKey='';
     cssWidth=Math.max(1,scene.clientWidth);
     W=Math.max(2,Math.round(gl?scene.clientWidth*Math.min(devicePixelRatio||1,1.75):Math.min(680,scene.clientWidth*1.25)));
     H=Math.max(2,Math.round(scene.clientHeight*W/Math.max(1,scene.clientWidth)));
