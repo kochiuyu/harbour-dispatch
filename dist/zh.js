@@ -907,5 +907,7 @@ const HarbourMessages = [
   ["Aldrich Bay", "愛秩序灣", "爱秩序湾"],
   ["Chai Wan", "柴灣", "柴湾"],
   ["Siu Sai Wan", "小西灣", "小西湾"],
+  ["Surveyed roofs fill Yat Tung Estate. Mapped paths cross the same ground.", "測量所得的屋頂覆蓋逸東邨。地圖上的小徑穿過同一帶地面。", "测绘屋顶覆盖逸东邨。地图上的小路穿过同一带地面。"],
+  ["Yat Tung Estate", "逸東邨", "逸东邨"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;
