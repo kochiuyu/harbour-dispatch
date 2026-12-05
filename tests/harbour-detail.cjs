@@ -1,0 +1,131 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
+const vm=require('node:vm');
+
+const dist=path.join(__dirname,'../dist');
+const detail=require('../dist/territory-detail.js');
+const {phrase}=require('../dist/language.js');
+
+function pieces(packet){
+  const rows=[];
+  for(const tile of packet.tiles)for(const layer of ['skyline','detail']){
+    const data=Buffer.from(tile[layer]||'','base64');
+    for(let at=0;at<data.length;){
+      const height=data.readInt16LE(at)/10,style=data.readInt16LE(at+2);
+      const rings=data.readInt16LE(at+4),points=data.readInt16LE(at+6),indices=data.readInt16LE(at+8);
+      at+=10+2*rings;
+      const coords=[];
+      for(let i=0;i<points;i++){coords.push([data.readInt16LE(at),data.readInt16LE(at+2)]);at+=4}
+      at+=2*indices;
+      rows.push({height,style,coords});
+    }
+  }
+  return rows;
+}
+const near=(rows,x,z,r,pred)=>rows.some(row=>pred(row)&&row.coords.some(([a,b])=>(a-x)**2+(b-z)**2<=r*r));
+
+test('eastern island and Shenzhen packets stay lazy and off the existing camera probes',()=>{
+  const probes=[
+    ['science-park',759,883,1800],['kowloon-bay',2100,13600,300],['airport',-29546,13833,1000],
+    ['mong-kok',-3708,12886,1000],['cyberport',-7619,19285,700],['yuen-long',-18386,-1030,800],
+    ['tuen-mun',-23781,4837,800],['tsing-yi',-10212,8764,800]
+  ];
+  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu']){
+    const survey=detail.surveys.find(row=>row.name===id);
+    assert.ok(survey,id);
+    assert.ok(survey.roofs>=12,id);
+    const [left,top,right,bottom]=survey.bounds;
+    for(const [name,x,z,margin] of probes){
+      const hit=x+margin>=left&&x-margin<=right&&z+margin>=top&&z-margin<=bottom;
+      assert.equal(hit,false,name+' '+id);
+    }
+  }
+  const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu']){
+    assert.match(index,new RegExp('id="offline-'+id+'"'));
+    assert.match(index,new RegExp(id+'-buildings\\.json\\?v=[0-9a-f]{12}'));
+  }
+});
+
+test('Chai Wan, Siu Sai Wan and Shau Kei Wan use surveyed names in both Chinese scripts',()=>{
+  for(const name of ['Chai Wan','Siu Sai Wan','Shau Kei Wan']){
+    const place=detail.places.find(row=>row.name===name);
+    assert.ok(place,name);
+    assert.equal(phrase(place.detail,'zh-HK'),place.hk);
+    assert.equal(phrase(place.detail,'zh-CN'),place.cn);
+    assert.equal(phrase(name,'zh-HK')!==name,true);
+    assert.match(place.detail,/Surveyed roofs fill/);
+    assert.doesNotMatch(place.detail,/checkpoint|immigration|customs|procedure/i);
+  }
+});
+
+test('Shenzhen outlines sit north of the mapped boundary and stay labelled as illustrative',()=>{
+  const ctx=vm.createContext({});
+  for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
+    vm.runInContext(fs.readFileSync(path.join(dist,name+'.js'),'utf8'),ctx);
+  }
+  const boundary=vm.runInContext('HarbourNorth',ctx).boundary;
+  const packet=require('../dist/shenzhen-lo-wu-buildings.json');
+  function boundaryZ(x){
+    let best=null;
+    for(let i=1;i<boundary.length;i++){
+      const [x0,z0]=boundary[i-1],[x1,z1]=boundary[i];
+      const lo=Math.min(x0,x1),hi=Math.max(x0,x1);
+      if(x<lo-30||x>hi+30)continue;
+      const span=x1-x0||1;
+      const t=Math.max(0,Math.min(1,(x-x0)/span));
+      const z=z0+(z1-z0)*t;
+      const miss=x<lo||x>hi?Math.min(Math.abs(x-x0),Math.abs(x-x1)):0;
+      if(!best||miss<best.miss)best={z,miss};
+    }
+    assert.ok(best,'boundary near '+x);
+    return best.z;
+  }
+  const roofs=pieces(packet);
+  assert.ok(roofs.length>=12);
+  for(const roof of roofs){
+    const x=roof.coords.reduce((sum,p)=>sum+p[0],0)/roof.coords.length;
+    const z=roof.coords.reduce((sum,p)=>sum+p[1],0)/roof.coords.length;
+    // North of the boundary is the smaller z. Keep a few metres of clearance.
+    assert.ok(z<boundaryZ(x)-5,x+','+z);
+    assert.ok(roof.height>=6&&roof.height<=400);
+  }
+  assert.match(packet.source,/illustrative/);
+  assert.match(packet.source,/not an official Shenzhen or border product/i);
+  assert.doesNotMatch(JSON.stringify(packet.source),/checkpoint|immigration|customs|procedure/i);
+  const note=vm.runInContext('HarbourOutdoors',ctx).places['outdoor-lo-wu'].detail;
+  assert.match(note,/OpenStreetMap building outlines/);
+  assert.match(note,/not an official Shenzhen or border product/);
+  assert.match(note,/Hong Kong side of the river/);
+  assert.doesNotMatch(note,/checkpoint|immigration|customs|procedure/i);
+  for(const lang of ['zh-HK','zh-CN'])assert.notEqual(phrase(note,lang),note);
+});
+
+test('harbour packets keep the same footprints and gain podium and skyline styles',()=>{
+  const counts={cbd:6639,island:4865,kowloon:6083};
+  for(const [name,expected] of Object.entries(counts)){
+    const packet=require(path.join(dist,name+'-buildings.json'));
+    const roofs=pieces(packet);
+    assert.equal(roofs.length,expected,name);
+    assert.equal(roofs.filter(row=>row.style===1).length,0,name+' blank podiums');
+    assert.ok(roofs.some(row=>row.style===3),name+' harbour podiums');
+    assert.match(packet.source,/illustrative/);
+    assert.match(packet.source,/Lands Department/);
+  }
+  const cbd=pieces(require('../dist/cbd-buildings.json'));
+  assert.ok(near(cbd,-4658,16600,220,row=>row.height>=350&&row.style===4),'IFC fins');
+  assert.ok(near(cbd,-3189,17182,220,row=>row.height>=300&&row.style===6),'Central Plaza');
+  assert.ok(cbd.some(row=>row.style===5),'Bank of China Tower');
+  assert.ok(cbd.some(row=>row.style===12||row.style===13||row.style===14),'varied skyline palettes');
+  const shaTin=require('../dist/terrain-data.json').shaTin;
+  let blank=0,harbour=0;
+  for(const tile of shaTin)for(const row of pieces({tiles:[tile]})){
+    if(row.style===1)blank++;
+    if(row.style===3)harbour++;
+  }
+  assert.ok(blank>0&&harbour===0,'Sha Tin podiums stay blank');
+  const airport=pieces(require('../dist/airport-buildings.json'));
+  assert.equal(airport.filter(row=>row.style===3).length,0);
+});

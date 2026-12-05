@@ -134,17 +134,20 @@ def build(cache, island_gpkg=None):
         return features
 
     terrain = json.loads((DIST / "terrain-data.json").read_bytes())
-    # Apply illustrative facade treatments only to named survey tower blocks.
-    tower_styles = dict.fromkeys(("One International Finance Centre", "Two International Finance Centre",
-                                  "International Commerce Centre", "One Island East", "One Taikoo Place",
-                                  "Two Taikoo Place"), 4)
-    tower_styles.update({"Bank of China Tower": 5, "Central Plaza": 6})
+    # Illustrative facade treatments. Styles 5 and 6 stay unique to the two named towers.
+    # Other tall named towers are varied in bake_facades.style_for so the waterfront
+    # is not one repeated fin pattern. These are not measured facade drawings.
+    tower_styles = {
+        "One International Finance Centre": 4,
+        "Two International Finance Centre": 4,
+        "Bank of China Tower": 5,
+        "Central Plaza": 6,
+    }
     tower_styles.update(dict.fromkeys(("Hong Kong International Airport Terminal 1",
                                       "Hong Kong International Airport Terminal 2", "Central Concourse",
                                       "Northwest Concourse", "Southwest Concourse", "Midfield Concourse",
                                       "T1 Midfield Concourse"), 7))
     tower_styles.update({"Kai Tak Stadium": 8, "Hong Kong Coliseum": 9})
-    tower_styles["Hysan Place"] = 4
     tower_styles.update(dict.fromkeys(("Cyberport 1", "Cyberport 2", "Cyberport 3",
                                       "The Arcade Cyberport", *("Cyberport 3 " + c + " Core" for c in "ABCDEF")), 10))
     # Some windows straddle existing CBDs. Keep one mesh per surveyed block across packets.
@@ -161,7 +164,9 @@ def build(cache, island_gpkg=None):
                         if (f["properties"].get("BuildingNameEN") or "").casefold() != "hong kong coliseum"}
         rows = sorted((features[k] for k in features.keys() - seen), key=lambda f: f["properties"]["OBJECTID"])
         seen.update(features)
-        tiles, count = bake(rows, terrain, min_south=None, tower_styles=tower_styles)
+        harbour = region != "airport"
+        tiles, count = bake(rows, terrain, min_south=None, tower_styles=tower_styles,
+                            podium_style=3 if harbour else 1, vary_towers=harbour)
         packet = {"source": "Building layer © HKSAR Government, Lands Department, via CSDI",
                   "sourceURL": "https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1637211194312_35158",
                   "tiles": tiles, "chart": shatin_paths(tiles, max_south=None)}

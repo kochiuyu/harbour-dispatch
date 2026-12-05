@@ -13,7 +13,7 @@ const HarbourOutdoors = (() => {
   const places={};
   const groups=[];
   const northNotes={
-    'Lo Wu':'The Shenzhen River curves past Lo Wu, north of Sheung Shui. Surveyed roofs stand beside Lo Wu Station, on the Hong Kong side of the river.',
+    'Lo Wu':'The Shenzhen River curves past Lo Wu, north of Sheung Shui. Surveyed roofs stand beside Lo Wu Station, on the Hong Kong side of the river. North of the mapped boundary, OpenStreetMap building outlines fill a short stretch of this illustrative frame. They are not an official Shenzhen or border product.',
     'Lok Ma Chau':'Follow the river west from Lok Ma Chau towards the fish ponds and Deep Bay.',
     'Sha Tau Kok':'The eastern end of the land boundary meets Starling Inlet at Sha Tau Kok.',
     'Sheung Shui':'Sheung Shui lies between Tolo Harbour and the Shenzhen River.'
@@ -173,7 +173,7 @@ const HarbourOutdoors = (() => {
       for(const [style,d] of survey.data.chart){
         const path=document.createElementNS(ns,'path');
         path.setAttribute('class',style);path.setAttribute('d',d);
-        (style==='shatin-podium'?podiums:layer).appendChild(path);
+        (style==='shatin-podium'||style==='harbour-podium'?podiums:layer).appendChild(path);
       }
       // A late-arriving podium can extend underneath a tower in another packet.
       districtLayer.prepend(podiums);districtLayer.appendChild(layer);

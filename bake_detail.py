@@ -26,7 +26,7 @@ from pathlib import Path
 
 from opencc import OpenCC
 from shapely.geometry import LineString, Point, Polygon, box
-from shapely.ops import unary_union
+from shapely.ops import split, unary_union
 from shapely.strtree import STRtree
 
 from bake_cbd import public_spaces
@@ -104,6 +104,17 @@ AREAS = (
          osm_place="Hung Shui Kiu", group="New Territories", bearing=75, exclude=True),
     dict(id="sham-tseng", bboxes=("114.002,22.364,114.095,22.382",), min_area=42,
          osm_place="Sham Tseng", group="New Territories", bearing=155, exclude=True),
+    # East of Quarry Bay the island and cbd packets stop. These two windows
+    # continue the shore through Shau Kei Wan and Heng Fa Chuen into Chai Wan and Siu Sai Wan.
+    dict(id="shau-kei-wan", bboxes=("114.217,22.272,114.242,22.290",), min_area=70,
+         osm_places=("Shau Kei Wan", "Sai Wan Ho", "Aldrich Bay"), bearings=(150, 160, 25),
+         group="Hong Kong Island", detail_zoom=4.8),
+    dict(id="siu-sai-wan", bboxes=("114.230,22.250,114.265,22.285",), min_area=70,
+         osm_places=("Chai Wan", "Siu Sai Wan"), bearings=(175, 165),
+         group="Hong Kong Island", detail_zoom=4.8),
+    # OpenStreetMap outlines only, north of the mapped boundary. Lands Department does not cover Shenzhen.
+    dict(id="shenzhen-lo-wu", bboxes=("114.108,22.530,114.128,22.545",), min_area=36,
+         osm_buildings=True, north_of_boundary=True),
 )
 BLURBS = {
     "the-peak": (
@@ -131,6 +142,19 @@ LO_WU_NOTE = (
     "測量所得的屋頂位於羅湖站旁，在深圳河的香港一側。",
     "测绘屋顶位于罗湖站旁，在深圳河的香港一侧。",
 )
+# Appended only when the Shenzhen outlines are baked. No checkpoint or crossing is named.
+SHENZHEN_NOTE = (
+    "The Shenzhen River curves past Lo Wu, north of Sheung Shui. Surveyed roofs stand beside Lo Wu Station, on the Hong Kong side of the river.",
+    " North of the mapped boundary, OpenStreetMap building outlines fill a short stretch of this illustrative frame. They are not an official Shenzhen or border product.",
+    "已繪邊界以北，OpenStreetMap 的建築物輪廓填上這個示意範圍的一小段，並非官方的深圳或邊界產品。",
+    "已绘边界以北，OpenStreetMap 的建筑轮廓填上这个示意范围的一小段，并非官方的深圳或边界产品。",
+)
+OSM_FRAME = ("OpenStreetMap building outlines (ODbL) in the existing illustrative frame, north of Lo Wu. "
+             "Not an official Shenzhen or border product. Where a building has no height or building:levels tag, "
+             "the roof uses a low illustrative extrusion.")
+SKIPPED_HARBOUR = ("Victoria Harbour and the airport are already comparatively dense. "
+                   "Extra footprints, berths or stands are not added. Colours, fins and window bands on the "
+                   "existing surveyed towers and podiums are illustrative.")
 
 
 def parse_box(text):
@@ -582,12 +606,184 @@ def bounds_of(tiles, points):
     return [left, top, right, bottom]
 
 
-def build(cache):
+def boundary_line():
+    text = (DIST / "north-data.js").read_text(encoding="utf-8")
+    data = json.JSONDecoder().raw_decode(text.split("const HarbourNorth=", 1)[1])[0]
+    return LineString(data["boundary"])
+
+
+def north_mask(bbox_text, line):
+    """The part of a window that sits north of the mapped boundary (smaller z)."""
+    window = local_box(bbox_text)
+    parts = split(window, line)
+    geoms = list(parts.geoms) if parts.geom_type == "GeometryCollection" else [parts]
+    kept = []
+    for part in geoms:
+        if part.is_empty:
+            continue
+        point = part.representative_point()
+        nearest = line.interpolate(line.project(point))
+        if point.y < nearest.y - 5:
+            kept.append(part)
+    if not kept:
+        raise RuntimeError("No ground north of the mapped boundary in " + bbox_text)
+    return unary_union(kept)
+
+
+def parse_height(tags):
+    """Use a mapped height or level count. Otherwise a low illustrative extrusion."""
+    for key in ("height", "building:height"):
+        match = re.search(r"\d+(?:\.\d+)?", (tags.get(key) or "").replace(",", "."))
+        if not match:
+            continue
+        value = float(match.group())
+        if 2.5 <= value <= 400:
+            return max(value, 6), True
+    match = re.search(r"\d+(?:\.\d+)?", (tags.get("building:levels") or "").replace(",", "."))
+    if match:
+        levels = float(match.group())
+        if 1 <= levels <= 120:
+            return max(3.15 * levels, 6), True
+    return 12, False
+
+
+def to_local_feature(poly):
+    def ring(coords):
+        points = [unmetres(x, z) for x, z in coords]
+        if points[0] != points[-1]:
+            points.append(points[0])
+        return points
+
+    parts = [poly] if poly.geom_type == "Polygon" else [part for part in poly.geoms if part.geom_type == "Polygon"]
+    coordinates = []
+    for part in parts:
+        if part.is_empty or part.area < 12:
+            continue
+        coordinates.append([ring(part.exterior.coords), *[ring(hole.coords) for hole in part.interiors]])
+    if not coordinates:
+        return None
+    if len(coordinates) == 1:
+        geometry = {"type": "Polygon", "coordinates": coordinates[0]}
+    else:
+        geometry = {"type": "MultiPolygon", "coordinates": coordinates}
+    return geometry
+
+
+def osm_buildings(cache, area, mask):
+    boxes = [parse_box(text) for text in area["bboxes"]]
+    west, south = min(box_[0] for box_ in boxes), min(box_[1] for box_ in boxes)
+    east, north = max(box_[2] for box_ in boxes), max(box_[3] for box_ in boxes)
+    query = f"""
+[out:json][timeout:120];
+(
+  way["building"]({south},{west},{north},{east});
+  relation["building"]({south},{west},{north},{east});
+);
+out geom;
+"""
+    elements = overpass(query, cache / f"osm-buildings-{area['id']}.json")["elements"]
+    candidates = []
+    for element in elements:
+        tags = element.get("tags") or {}
+        if tags.get("building") in ("no", "roof") or tags.get("location") in ("underground", "underwater"):
+            continue
+        geom = element_geometry(element)
+        if geom is None or geom.is_empty:
+            continue
+        feature = {"type": "Feature", "properties": {}, "geometry": geom.__geo_interface__}
+        poly = local_polygon(feature)
+        if poly is None or poly.is_empty:
+            continue
+        if mask is not None:
+            poly = poly.intersection(mask)
+            if poly.geom_type == "GeometryCollection":
+                poly = unary_union([part for part in poly.geoms if part.geom_type in ("Polygon", "MultiPolygon")])
+        if poly is None or poly.is_empty or poly.area < area["min_area"]:
+            continue
+        geometry = to_local_feature(poly)
+        if geometry is None:
+            continue
+        height, _tagged = parse_height(tags)
+        props = {
+            "TopHeight": height,
+            "BaseHeight": 0,
+            "BuildingBlockType": "Tower" if height >= 40 else "Low",
+            "BuildingNameEN": (tags.get("name:en") or "").strip(),
+            "OBJECTID": f"{element['type']}/{element['id']}",
+        }
+        candidates.append((poly.area, {"properties": props, "geometry": geometry}, poly))
+    candidates.sort(key=lambda item: item[0], reverse=True)
+    kept, shapes = [], []
+    tree = None
+    for _area, feature, poly in candidates:
+        if overlaps(tree, None, poly):
+            continue
+        kept.append(feature)
+        shapes.append(poly)
+        tree = STRtree(shapes)
+    return kept
+
+
+def clip_spaces(spaces, mask):
+    if mask is None:
+        return spaces
+    areas = []
+    for kind, rings in spaces["areas"]:
+        if not rings or len(rings[0]) < 3:
+            continue
+        poly = Polygon(rings[0], rings[1:])
+        if not poly.is_valid:
+            poly = poly.buffer(0)
+        if poly.is_empty or not mask.contains(poly.centroid):
+            continue
+        areas.append([kind, rings])
+    paths = []
+    for kind, points in spaces["paths"]:
+        if points and mask.contains(Point(points[len(points) // 2])):
+            paths.append([kind, points])
+    return {"source": spaces["source"], "areas": areas, "paths": paths}
+
+
+def place_entries(area, mapped, centroids, counts):
+    places, points, name_rows = [], [], []
+    bearings = area.get("bearings") or ()
+    for index, english in enumerate(area["osm_places"]):
+        choices = [row for row in mapped["places"] if row[0].casefold() == english.casefold()]
+        if not choices:
+            if index == 0:
+                sample = sorted({row[0] for row in mapped["places"]})[:12]
+                raise ValueError(f"OpenStreetMap has no place named {english}. Nearby names: {sample}")
+            print("skip missing place", english, flush=True)
+            continue
+        centre = Point(*median_point(centroids))
+        row = min(choices, key=lambda item: centre.distance(Point(metres((item[3], item[4])))))
+        point = metres((row[3], row[4]))
+        # Stay inside the distance the place test allows.
+        if closest(point, centroids) > 800:
+            if index == 0:
+                raise ValueError(english + " is too far from the surveyed roofs")
+            print("skip distant place", english, round(closest(point, centroids)), flush=True)
+            continue
+        detail = with_extras(fill_sentence(row[0], row[1], row[2]), counts["paths"], counts["piers"])
+        bearing = bearings[index] if index < len(bearings) else area.get("bearing", 160)
+        places.append(dict(name=row[0], group=area["group"], point=point, bearing=bearing, tilt=48,
+                           detailZoom=area.get("detail_zoom", 4.6), detail=detail[0], hk=detail[1], cn=detail[2]))
+        name_rows.append(row[:3])
+        points.append(point)
+    return places, points, name_rows
+
+
+def build(cache, only=None):
     cache.mkdir(parents=True, exist_ok=True)
+    selected = [area for area in AREAS if not only or area["id"] in only]
+    if only and len(selected) != len(set(only)):
+        found = {area["id"] for area in selected}
+        raise SystemExit("Unknown area id: " + ", ".join(sorted(set(only) - found)))
     marker = DIST / "territory-detail.js"
-    if marker.exists():
+    merging = marker.exists() and bool(only)
+    if marker.exists() and not only:
         raise SystemExit("Territory detail is already baked. Delete dist/territory-detail.js before running again.")
-    for area in AREAS:
+    for area in (selected if merging else AREAS):
         stale = DIST / f"{area['id']}-buildings.json"
         if stale.exists():
             stale.unlink()
@@ -595,7 +791,7 @@ def build(cache):
     if abs(check[0] - 114.2) > 1e-4 or abs(check[1] - 22.35) > 1e-4:
         raise RuntimeError("local grid inverse drifted")
     terrain = json.loads((DIST / "terrain-data.json").read_text(encoding="utf-8"))
-    targets = unary_union([local_box(bbox).buffer(80) for area in AREAS for bbox in area["bboxes"]])
+    targets = unary_union([local_box(bbox).buffer(80) for area in selected for bbox in area["bboxes"]])
     print("indexing roofs already on the map", flush=True)
     shapes = existing_shapes(terrain, targets)
     tree = STRtree(shapes) if shapes else None
@@ -606,17 +802,30 @@ def build(cache):
     stops = sight_points()
     messages = load_messages()
     ready, blurbs, notes, anchors, names = [], [], {}, [], []
-    for area in AREAS:
+    boundary = boundary_line()
+    for area in selected:
         print("fetch", area["id"], flush=True)
-        features = fetch_area(cache, area)
+        mask = unary_union([north_mask(bbox, boundary) for bbox in area["bboxes"]]) if area.get("north_of_boundary") else None
+        if area.get("osm_buildings"):
+            features = osm_buildings(cache, area, mask)
+        else:
+            features = fetch_area(cache, area)
         active = STRtree(shapes + fresh) if shapes or fresh else None
         kept, shore_drops, overlap_drops = choose(features, area, active, signed, windows if area.get("exclude") else [])
+        if mask is not None:
+            # choose() does not know the boundary. Drop anything still on the Hong Kong side.
+            filtered = []
+            for feature, poly in kept:
+                if mask.contains(poly.centroid) or (mask.intersects(poly) and mask.intersection(poly).area >= poly.area * 0.5):
+                    filtered.append((feature, poly))
+            kept = filtered
         if len(kept) < 8:
             raise RuntimeError(f"{area['id']} kept {len(kept)} of {len(features)} (shore {shore_drops}, overlap {overlap_drops})")
         tiles, count = bake([feature for feature, _poly in kept], terrain, min_south=None, minimum_area=area["min_area"] - 1)
         clip = unary_union([box(*parse_box(text)).buffer(0.0004) for text in area["bboxes"]])
         mapped = map_features(osm_for(cache, area), clip)
         spaces, _prepared = spaces_from(mapped)
+        spaces = clip_spaces(spaces, mask)
         counts = count_spaces(spaces)
         centroids = roof_centroids(kept)
         fresh.extend(poly for _feature, poly in kept)
@@ -628,7 +837,11 @@ def build(cache):
         if area["id"] == "tung-ping-chau":
             extra_points.append([23525, -12158])
         places = []
-        if area.get("place") or area.get("osm_place"):
+        if area.get("osm_places"):
+            places, place_points, place_names = place_entries(area, mapped, centroids, counts)
+            extra_points.extend(place_points)
+            names.extend(place_names)
+        elif area.get("place") or area.get("osm_place"):
             node_point = None
             if area.get("osm_place"):
                 choices = find_named(mapped, area["osm_place"])
@@ -734,6 +947,12 @@ def build(cache):
         notes["Lo Wu"] = old + addition
         replace_message(old, (notes["Lo Wu"], hk + hk_add, cn + cn_add))
         extend_text(DIST / "outdoors.js", old, addition)
+    if any(item["area"]["id"] == "shenzhen-lo-wu" and item["count"] >= 8 for item in ready):
+        old, addition, hk_add, cn_add = SHENZHEN_NOTE
+        hk, cn = glossary(load_messages(), old)
+        notes["Lo Wu"] = old + addition
+        replace_message(old, (notes["Lo Wu"], hk + hk_add, cn + cn_add))
+        extend_text(DIST / "outdoors.js", old, addition)
     for sight in blurbs:
         old, addition, hk_add, cn_add = BLURBS[sight]
         hk, cn = glossary(load_messages(), old)
@@ -742,12 +961,12 @@ def build(cache):
     append_messages(append_rows)
     for item in ready:
         area = item["area"]
-        packet = {"source": LANDS, "spacesSource": OSM, "tiles": item["tiles"],
-                  "chart": shatin_paths(item["tiles"], max_south=None), "spaces": item["spaces"]}
+        packet = {"source": OSM_FRAME if area.get("osm_buildings") else LANDS, "spacesSource": OSM,
+                  "tiles": item["tiles"], "chart": shatin_paths(item["tiles"], max_south=None), "spaces": item["spaces"]}
         (DIST / f"{area['id']}-buildings.json").write_text(
             json.dumps(packet, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
-    lo_wu = next(item for item in ready if item["area"]["id"] == "lo-wu")
-    picks = lo_wu_names(lo_wu["kept"], load_messages())
+    lo_wu = next((item for item in ready if item["area"]["id"] == "lo-wu"), None)
+    picks = lo_wu_names(lo_wu["kept"], load_messages()) if lo_wu else []
 
     def merge_names(payload):
         current = list(payload["landmarks"].get("LOW") or [])
@@ -761,19 +980,31 @@ def build(cache):
 
     if picks:
         patch_const(DIST / "station-areas.js", "HarbourStationAreas", merge_names)
-    payload = {
-        "surveys": [dict(name=item["area"]["id"], bounds=item["bounds"], roofs=item["count"], **item["counts"]) for item in ready],
-        "places": [place for item in ready for place in item["places"]],
-        "notes": notes,
-        "blurbs": blurbs,
-        "anchors": anchors,
-        "loWuNames": len(picks),
-        "skipped": {
-            "victoriaHarbour": "Victoria Harbour and the airport are already comparatively dense. Extra berths or stands would grow always-loaded marine and airport payloads, so this pass leaves them.",
-            "bus": "Franchised bus routes are not baked. A route guide would be a new subsystem, and no route list is invented. Simulated buses already follow OpenStreetMap roads.",
-            "unmodelledKaito": "Kaito crossings are not added unless both ends are already berths in this harbour model.",
-        },
-    }
+    new_surveys = [dict(name=item["area"]["id"], bounds=item["bounds"], roofs=item["count"], **item["counts"]) for item in ready]
+    new_places = [place for item in ready for place in item["places"]]
+    if merging:
+        payload = json.JSONDecoder().raw_decode(marker.read_text(encoding="utf-8").split("const HarbourTerritoryDetail=", 1)[1])[0]
+        ids = {item["area"]["id"] for item in ready}
+        place_names = {place["name"] for place in new_places}
+        payload["surveys"] = [row for row in payload["surveys"] if row["name"] not in ids] + new_surveys
+        payload["places"] = [row for row in payload["places"] if row["name"] not in place_names] + new_places
+        payload["anchors"] = [row for row in payload.get("anchors") or [] if row["survey"] not in ids] + anchors
+        payload["notes"] = {**(payload.get("notes") or {}), **notes}
+        payload["skipped"]["victoriaHarbour"] = SKIPPED_HARBOUR
+    else:
+        payload = {
+            "surveys": new_surveys,
+            "places": new_places,
+            "notes": notes,
+            "blurbs": blurbs,
+            "anchors": anchors,
+            "loWuNames": len(picks),
+            "skipped": {
+                "victoriaHarbour": SKIPPED_HARBOUR,
+                "bus": "Franchised bus routes are not baked. A route guide would be a new subsystem, and no route list is invented. Simulated buses already follow OpenStreetMap roads.",
+                "unmodelledKaito": "Kaito crossings are not added unless both ends are already berths in this harbour model.",
+            },
+        }
     marker.write_text("const HarbourTerritoryDetail=" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
                       + ";\nif(typeof module!=='undefined')module.exports=HarbourTerritoryDetail;\n", encoding="utf-8")
     print(json.dumps({"roofs": {item["area"]["id"]: item["count"] for item in ready},
@@ -785,4 +1016,7 @@ if __name__ == "__main__":
     import argparse
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=Path("/tmp/harbour-detail-cache"))
-    build(parser.parse_args().cache)
+    parser.add_argument("--only", default="", help="Comma-separated area ids. Keeps packets that are already baked.")
+    args = parser.parse_args()
+    only = [part.strip() for part in args.only.split(",") if part.strip()]
+    build(args.cache, only or None)

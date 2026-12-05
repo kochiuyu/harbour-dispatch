@@ -44,7 +44,7 @@ const near=(points,x,z,r)=>points.some(([a,b])=>(a-x)**2+(b-z)**2<=r*r);
 const latin=/[A-Za-z]{4}/;
 
 test('surveyed territory packets stay inside their frames and match the bake manifest',()=>{
-  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng'];
+  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu'];
   assert.deepEqual(detail.surveys.map(survey=>survey.name),expected);
   const ctx=vm.createContext({});
   for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
@@ -58,7 +58,11 @@ test('surveyed territory packets stay inside their frames and match the bake man
     assert.equal(packet.spaces.paths.filter(([kind])=>kind==='path').length,survey.paths);
     assert.equal(packet.spaces.areas.filter(([kind])=>kind==='pier').length,survey.piers);
     assert.equal(packet.spaces.areas.filter(([kind])=>kind==='park').length,survey.parks);
-    assert.match(packet.source,/Lands Department/);
+    if(survey.name==='shenzhen-lo-wu'){
+      assert.match(packet.source,/OpenStreetMap/);
+      assert.match(packet.source,/not an official Shenzhen or border product/i);
+      assert.doesNotMatch(packet.source,/Lands Department/);
+    }else assert.match(packet.source,/Lands Department/);
     assert.match(packet.spaces.source,/OpenStreetMap/);
     const loaded=outdoors.surveys.find(item=>item.name===survey.name);
     assert.equal(JSON.stringify(loaded.bounds),JSON.stringify(survey.bounds));

@@ -133,6 +133,12 @@ html:lang(zh) #campus-local { display:none }
 .scene[data-buildings=true] .northern-blocks{display:block}
 .northern-blocks .shatin-low{fill:#c1b5a3}.northern-blocks .shatin-podium{fill:#d5cabb}.northern-blocks .shatin-tower{fill:#a5b8ae}
 #district-buildings .cbd-landmark{fill:#779ba8;stroke:#486e7c}
+#district-buildings .harbour-podium{fill:#d9cfc0;stroke:#7d7468;stroke-width:1.15}
+#district-buildings .cbd-diagonal{fill:#6e8b98;stroke:#3e5c68}
+#district-buildings .cbd-gold{fill:#c2b089;stroke:#8a7044}
+#district-buildings .cbd-wide-fins{fill:#8aa0ae;stroke:#4d6874}
+#district-buildings .cbd-bands{fill:#b7a28f;stroke:#6e5c4c}
+#district-buildings .cbd-mullions{fill:#8f9a94;stroke:#5c5148}
 #district-buildings .terminal-hall{fill:#d9e1e0;stroke:#778f96;stroke-width:2}
 #district-buildings .kai-tak-stadium{fill:#a7afcf;stroke:#697e9a;stroke-width:3}
 #district-buildings .coliseum{fill:#d9c7b7;stroke:#8a776f;stroke-width:2}
