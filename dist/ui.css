@@ -501,3 +501,11 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 .sight-pickers select{max-width:100%;width:100%;min-width:0;font:inherit;color:inherit}
 #sight-note{margin:7px 0 3px;font-size:.85rem;line-height:1.45}
 #sight-source{font-size:.78rem;color:#285f55;text-decoration:underline}
+.what-if-note{margin:0;padding:7px 12px;background:#3c2a4a;color:#f8ecd4;font-size:.86rem}
+#what-if-toggle[aria-pressed=true]{background:#6d4e92;border-color:#ead8f6;color:#fff}
+.what-if-label{position:absolute;z-index:2;transform:translate(-50%,-125%);color:#4a2038;background:#f8e7c8f2;border:1px solid #9a3d55;border-radius:2px;padding:1px 5px;pointer-events:none;white-space:nowrap;font:600 11px/1.25 system-ui}
+.scene[data-orbit=false] .what-if-label{display:none}
+#what-if-layer{display:none}
+.scene[data-what-if=true] #what-if-layer{display:block}
+.north-symbol.what-if-symbol,.north-symbol.what-if-symbol text{fill:#5c2342}
+.chart-key .what-if-key{border-top-color:#c4526a}
