@@ -162,10 +162,10 @@ test('Yantian and Meisha keep sourced outlines, beaches and unmixed labels',()=>
   const yantian=detail.surveys.find(row=>row.name==='shenzhen-yantian');
   const meisha=detail.surveys.find(row=>row.name==='shenzhen-meisha');
   const luohu=detail.surveys.find(row=>row.name==='shenzhen-luohu');
-  assert.equal(yantian.roofs,858);
-  assert.equal(yantian.paths,268);
-  assert.equal(yantian.piers,5);
-  assert.equal(yantian.parks,28);
+  assert.equal(yantian.roofs,848);
+  assert.equal(yantian.paths,243);
+  assert.equal(yantian.piers,2);
+  assert.equal(yantian.parks,25);
   assert.equal(yantian.beaches,0);
   assert.equal(meisha.roofs,65);
   assert.equal(meisha.paths,292);
@@ -173,9 +173,7 @@ test('Yantian and Meisha keep sourced outlines, beaches and unmixed labels',()=>
   assert.equal(meisha.parks,5);
   assert.equal(meisha.beaches,4);
   assert.ok(yantian.bounds[0]>luohu.bounds[2]+5000,'Yantian stays east of Luohu');
-  // Fetch boxes overlap by about 500 m. Kept roofs do not: Meisha starts just east of Yantian.
-  assert.ok(meisha.bounds[0]<=yantian.bounds[2]+150,'Meisha meets the Yantian seam');
-  assert.ok(meisha.bounds[0]>=yantian.bounds[2]-40,'Meisha does not swallow Yantian');
+  assert.ok(meisha.bounds[0]>yantian.bounds[2],'Meisha stays east of the Yantian roofs');
   const labels=[
     ['Yantian','鹽田','盐田'],
     ['Yantian Port','鹽田港','盐田港'],
@@ -226,6 +224,13 @@ test('Yantian and Meisha keep sourced outlines, beaches and unmixed labels',()=>
   const buckets=new Set(yantianRoofs.map(([x,z])=>Math.round(x)+':'+Math.round(z)));
   const copied=meishaRoofs.filter(([x,z])=>buckets.has(Math.round(x)+':'+Math.round(z)));
   assert.equal(copied.length,0,'Meisha repeats a Yantian roof');
+  // Ap Chau and Kat O sit in the bay east of Starling Inlet. The mask drops that detached land.
+  for(const [name,x,z] of [['Ap Chau',6705,-12870],['Kat O',9005,-12831],['Kat O police post',9009,-12673]]){
+    for(const roofs of [yantianRoofs,meishaRoofs]){
+      const near=roofs.some(([a,b])=>Math.hypot(a-x,b-z)<1500);
+      assert.equal(near,false,name);
+    }
+  }
   for(const [x,z] of [...yantianRoofs,...meishaRoofs]){
     assert.ok(x>=-32768&&x<=32767&&z>=-32768&&z<=32767);
     assert.ok(x>-2000&&x<20000,x+','+z);

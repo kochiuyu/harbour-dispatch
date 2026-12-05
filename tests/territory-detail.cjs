@@ -336,7 +336,7 @@ test('Discovery Bay and Mui Wo are separate windows with beaches, golf grounds a
     'Hung Shui Kiu','Sham Tseng','Shau Kei Wan','Sai Wan Ho','Aldrich Bay','Chai Wan','Siu Sai Wan',
     'Yat Tung Estate','Sai Sha','Nai Chung','Cheung Muk Tau','GO PARK Sai Sha','Discovery Bay','Mui Wo',
     'Mai Po Nature Reserve','Hong Kong Wetland Park','Lung Fu Shan Country Park','Pok Fu Lam Country Park',
-    'Aberdeen Country Park','Yantian','Yantian Port','Shatoujiao','Haishan','Dameisha','Xiaomeisha'
+    'Aberdeen Country Park','Dameisha','Xiaomeisha','Yantian','Yantian Port','Shatoujiao','Haishan'
   ]);
   const discovery=detail.places.find(place=>place.name==='Discovery Bay');
   const muiWo=detail.places.find(place=>place.name==='Mui Wo');

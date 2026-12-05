@@ -136,6 +136,8 @@ AREAS = (
     # two windows do not meet. The box stops at 114.295 / 22.595: the inland gap,
     # Mount Wutong and Dapeng stay out. Cargo yards and quays are not drawn.
     # north_of_boundary drops Chung Ying Street and Hong Kong Sha Tau Kok.
+    # East of Starling Inlet the same mask also drops bay islands the drawn
+    # boundary does not reach. Ap Chau and Kat O are detached from the Shenzhen shore.
     dict(id="shenzhen-yantian", bboxes=("114.210,22.548,114.295,22.595",), min_area=36,
          osm_buildings=True, north_of_boundary=True, frame="futian", drop_floating_piers=True,
          group="Shenzhen", detail_zoom=4.8,
@@ -838,6 +840,81 @@ def north_mask(bbox_text, line):
     if not kept:
         raise RuntimeError("No ground north of the mapped boundary in " + bbox_text)
     return unary_union(kept)
+
+
+def exclude_detached_bay_islands(mask, line, signed, terrain):
+    """Remove Hong Kong islets in the bay east of Starling Inlet.
+
+    The mapped boundary stops at the inlet. Ap Chau, Kat O, and any similar
+    islet further east still fall inside a rectangular window and sit just
+    north of that endpoint, so the boundary test keeps them. The terrain
+    raster shows open water between those islets and the Shenzhen shore.
+    Land that does not connect to the shore, or to the inlet end of the
+    boundary, is taken back out of the mask.
+    """
+    east_x = max(point[0] for point in line.coords)
+    minx, miny, maxx, maxy = mask.bounds
+    if maxx <= east_x + 50:
+        return mask
+    step, x0, z0 = terrain["step"], terrain["x0"], terrain["z0"]
+    cols, rows = terrain["cols"], terrain["rows"]
+
+    def centre(i, j):
+        return ((i + 0.5) * step + x0) / 0.022, ((j + 0.5) * step + z0) / 0.022
+
+    def index(x, z):
+        return int((x * 0.022 - x0) / step), int((z * 0.022 - z0) / step)
+
+    i0, j_north = index(minx, miny)
+    i1, j_south = index(maxx, maxy)
+    i0, i1 = max(0, min(i0, i1) - 1), min(cols - 2, max(i0, i1) + 1)
+    j0, j1 = max(0, min(j_north, j_south) - 1), min(rows - 2, max(j_north, j_south) + 1)
+    land = {}
+    for i in range(i0, i1 + 1):
+        for j in range(j0, j1 + 1):
+            x, z = centre(i, j)
+            if x < minx - 80 or x > maxx + 80 or z < miny - 80 or z > maxy + 80:
+                continue
+            sample = signed(x, z)
+            if sample is not None and sample >= -4:
+                land[(i, j)] = (x, z)
+    if not land:
+        return mask
+    # The Shenzhen shore touches the inlet and the north edge of the window.
+    # A window that reaches neither, such as Meisha north of the raster edge,
+    # has no shore to connect to. Leave that mask unchanged.
+    seeds = [key for key, (x, z) in land.items() if x <= east_x + 200 or z <= miny + 150]
+    if not seeds:
+        return mask
+    seen = set()
+    stack = list(seeds)
+    while stack:
+        key = stack.pop()
+        if key in seen or key not in land:
+            continue
+        seen.add(key)
+        i, j = key
+        for di in (-1, 0, 1):
+            for dj in (-1, 0, 1):
+                nxt = (i + di, j + dj)
+                if nxt in land and nxt not in seen:
+                    stack.append(nxt)
+    detached = [land[key] for key in land if key not in seen]
+    if not detached:
+        return mask
+    half = step / 0.022 / 2
+    # One extra cell catches a roof that sits just beside its land sample.
+    islands = unary_union([box(x - half, z - half, x + half, z + half) for x, z in detached]).buffer(step / 0.022)
+    cut = mask.difference(islands)
+    if not cut.is_valid:
+        cut = cut.buffer(0)
+    if cut.is_empty:
+        raise RuntimeError("Bay-island mask removed the whole window")
+    xs = [x for x, _z in detached]
+    zs = [z for _x, z in detached]
+    print("bay islands excluded", len(detached), "cells",
+          [round(min(xs)), round(min(zs)), round(max(xs)), round(max(zs))], flush=True)
+    return cut
 
 
 def parse_height(tags):
@@ -2066,6 +2143,7 @@ def build(cache, only=None, pbf=None):
         print("fetch", area["id"], flush=True)
         if area.get("north_of_boundary"):
             mask = unary_union([north_mask(bbox, boundary) for bbox in area["bboxes"]])
+            mask = exclude_detached_bay_islands(mask, boundary, signed, terrain)
         elif area.get("clip_south"):
             mask = unary_union([hong_kong_mask(bbox, boundary) for bbox in area["bboxes"]])
         else:
