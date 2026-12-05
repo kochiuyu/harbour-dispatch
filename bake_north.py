@@ -25,6 +25,7 @@ from shapely.ops import polygonize
 
 from bake_outdoors import DIST, metres, shatin_paths
 import bake_shatin
+from terrain_spikes import repair_dem_spikes
 
 SCALE = .022
 CHART_SIZE = (4096, 2048)
@@ -240,7 +241,6 @@ def build(cache):
                                       (z-zs[0])*CHART_SIZE[1]/(zs[-1]-zs[0])) for x,z in coast],fill=1)
     cover[np.asarray(airport) & (cover==80)] = 50
     dem = elevations(cache,xs,zs)
-    heights = np.clip(dem.round(),0,65535).astype("<u2")
     # Sample at mesh vertices. Upland reservoirs stay on the terrain at their own elevation.
     high_water = cover==80
     pixel_size = ((zs[-1]-zs[0])/cover.shape[0],(xs[-1]-xs[0])/cover.shape[1])
@@ -248,12 +248,16 @@ def build(cache):
     distance -= ndimage.distance_transform_edt(high_water,sampling=pixel_size)
     iz = np.linspace(0,cover.shape[0]-1,rows).round().astype(int)
     ix = np.linspace(0,cover.shape[1]-1,cols).round().astype(int)
+    sampled_cover = cover[np.ix_(iz,ix)]
+    # Drop terrarium needles before any sample above 5 m is treated as inland.
+    dem = repair_dem_spikes(dem, sampled_cover)
+    heights = np.clip(np.rint(dem),0,65535).astype("<u2")
     metres_to_water = distance[np.ix_(iz,ix)]
     metres_to_water = np.where(dem>5,np.maximum(40,metres_to_water),metres_to_water)
     cells = np.empty((rows,cols,4),dtype="uint8")
     cells[:,:,0],cells[:,:,1] = heights%256,heights//256
     cells[:,:,2] = np.clip(np.rint(metres_to_water/2)+128,0,255)
-    cells[:,:,3] = cover[np.ix_(iz,ix)]
+    cells[:,:,3] = sampled_cover
     cells[top:top+core["rows"],left:left+core["cols"]] = original
     write_chart(cover,dem,roads,limits)
     export_sources(border,maritime,roads,coast)
