@@ -6,8 +6,8 @@ const {phrase} = require('../dist/language.js');
 const distance = (a,b) => Math.hypot(a.x-b[0],a.z-b[1]);
 
 test('all terminal choices resolve to mapped infrastructure and an appropriate vessel', () => {
-  assert.equal(Object.keys(M.ports).length,13);
-  assert.equal(Object.keys(M.services).length,10);
+  assert.equal(Object.keys(M.ports).length,14);
+  assert.equal(Object.keys(M.services).length,11);
   assert.deepEqual(Object.keys(M.types),['ferry','cargo','cruise','yacht']);
   for(const [type,port] of Object.entries(M.defaults)){
     const p=M.places['marine-'+type];
@@ -19,7 +19,8 @@ test('all terminal choices resolve to mapped infrastructure and an appropriate v
     for(const r of M.byPort(id)){
       const p=M.places['marine-'+id+'-'+r.key],berth=M.berth(r,id);
       assert.ok(distance({x:(p.x-50)*87,z:(p.y-50)*58},berth)<.01);
-      assert.equal(r.type==='ferry',r.stops.length===2);
+      if(r.key==='sheung-wan')assert.deepEqual(r.stops,['sheung-wan']);
+      else assert.equal(r.type==='ferry',r.stops.length===2);
     }
   }
   assert.equal(M.byPort('tst').length,2);
@@ -88,10 +89,51 @@ test('each 3D vessel has a distinct finite mesh and the cargo yards have cranes 
   for(const y of Object.values(art.yards))assert.ok(y.cranes.length>=3 && y.boxes.length>10);
 });
 
+test('Victoria Harbour shores and the Sheung Wan Macau ferry stay on mapped water', () => {
+  const shores=M.data.shores.areas;
+  const counts=shores.reduce((map,[kind])=>(map[kind]=(map[kind]||0)+1,map),{});
+  assert.ok(counts.pier>=12&&counts.park>=8&&counts.breakwater>=4);
+  assert.match(M.data.shores.source,/OpenStreetMap/);
+  const near=(kind,x,z,r)=>shores.some(([k,rings])=>k===kind&&rings[0].some(([a,b])=>(a-x)**2+(b-z)**2<=r*r));
+  assert.ok(near('pier',-4367,16401,50),'Central Pier 8');
+  assert.ok(near('park',-3638,15686,80),'Tsim Sha Tsui Promenade');
+  assert.ok(near('park',-7703,16540,80),'Belcher Bay Promenade');
+  assert.ok(near('park',1912,14213,120),'Kwun Tong Promenade');
+  const r=M.services['sheung-wan'];
+  assert.equal(r.type,'ferry');
+  assert.equal(r.title,'Sheung Wan ↔ Macau');
+  assert.equal(M.ports['sheung-wan'],'Hong Kong-Macau Ferry Terminal');
+  assert.notEqual(r.key,'kai-tak');
+  const end=r.outbound.points.at(-1);
+  assert.ok(end[0]<-20000&&end[0]>-43500&&end[1]<34800,'offshore end stays on the chart');
+  const offshore=M.state(r,r.dwell+r.out+1-r.offset);
+  assert.equal(offshore.status,'Offshore');
+  assert.equal(offshore.opacity,0);
+  const coast=require('../dist/coast.js');
+  const rings=coast.rings();
+  function land(x,z){
+    let hit=false;
+    for(const pts of rings){
+      let inside=false;
+      for(let i=1;i<pts.length;i++){
+        const [a,b]=pts[i-1],[c,d]=pts[i];
+        if((b>z)!==(d>z)&&x<(c-a)*(z-b)/(d-b)+a)inside=!inside;
+      }
+      if(inside)hit=!hit;
+    }
+    return hit;
+  }
+  for(let i=1;i<r.outbound.points.length;i++){
+    const a=r.outbound.points[i-1],b=r.outbound.points[i];
+    for(const t of [0,.5,1])assert.equal(land(a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t),false);
+  }
+});
+
 test('both Chinese editions translate destinations, services and berth updates', () => {
   for(const lang of ['zh-HK','zh-CN'])for(const label of [
     ...Object.values(M.ports),...Object.values(M.types),...Object.values(M.services).map(r=>r.title),
     'Harbour traffic','Watch arrival','Watch departure','Terminal or marina','Ferry route','Vessel',
-    'Alongside','Under way','Offshore','Arriving','Departing','Vessel movements are simulated.'
+    'Alongside','Under way','Offshore','Arriving','Departing','Vessel movements are simulated.',
+    'This high-speed ferry follows the mapped Sheung Wan–Macau route until it leaves the chart.','Timings are simulated.'
   ])assert.notEqual(phrase(label,lang),label,lang+' '+label);
 });

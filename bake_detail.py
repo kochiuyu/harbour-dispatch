@@ -173,8 +173,8 @@ FUTIAN_FRAME = ("OpenStreetMap building outlines (ODbL) in the existing illustra
 FRAMES = {"futian": FUTIAN_FRAME}
 # ODbL extract used only when Overpass does not answer. Not a Shenzhen government product.
 GUANGDONG_PBF = "https://download.geofabrik.de/asia/china/guangdong/guangdong-261204.osm.pbf"
-SKIPPED_HARBOUR = ("Victoria Harbour and the airport are already comparatively dense. "
-                   "Extra footprints, berths or stands are not added. Colours, fins and window bands on the "
+SKIPPED_HARBOUR = ("Victoria Harbour tower footprints and the airport are already comparatively dense. "
+                   "This building pass does not add footprints or airport stands. Colours, fins and window bands on the "
                    "existing surveyed towers and podiums are illustrative.")
 
 

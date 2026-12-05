@@ -52,6 +52,11 @@ const HarbourMarineArt=(()=>{
       const el=document.createElementNS(ns,tag);
       for(const [k,v] of Object.entries(attributes))el.setAttribute(k,v);parent.append(el);return el;
     };
+    const shoreCss={park:'#96b694',pier:'#bda987',breakwater:'#9d9c88'};
+    for(const [kind,rings] of M.data.shores?.areas||[]){
+      const d=rings.map(ring=>path(ring)+'Z').join('');
+      add('path',{'data-shore':kind,d,fill:shoreCss[kind]||'#bda987','fill-rule':'evenodd',stroke:'#718887','stroke-width':1.2});
+    }
     for(const [id,features] of Object.entries(M.data.facilities)){
       for(const [kind,closed,points] of features)add('path',{'data-port':id,d:path(points)+(closed?'Z':''),
         fill:closed?css[kind]:'none',stroke:closed?'#718887':css[kind],'stroke-width':closed?1.5:kind==='breakwater'?8:3.5});
@@ -69,7 +74,7 @@ const HarbourMarineArt=(()=>{
     const P=(u,v,h)=>[p.x*.022+(u*c-v*s)*unit,.055+h*unit,p.z*.022+(u*s+v*c)*unit];
     const box=(u,v,y,w,d,h,col,top)=>block(P,u*L,v*B,y*B,w*L,d*B,h*B,col,top);
     const ferry=p.type==='ferry',cargo=p.type==='cargo',cruise=p.type==='cruise';
-    const colour=ferry?(p.key==='tolo-kaito'?'#307b98':'#256b54'):cargo?'#994a39':cruise?'#38566a':'#376c81';
+    const colour=ferry?(p.key==='sheung-wan'?'#1d5f86':p.key==='tolo-kaito'?'#307b98':'#256b54'):cargo?'#994a39':cruise?'#38566a':'#376c81';
     const deck=ferry?'#e7d5aa':cargo?'#8c796a':cruise?'#ddc39f':'#c0a079';
     const hull=ferry?[[.5,0],[.42,.39],[.29,.5],[-.29,.5],[-.42,.39],[-.5,0],[-.42,-.39],[-.29,-.5],[.29,-.5],[.42,-.39]]:
       [[.5,0],[.43,.24],[.28,.47],[.09,.50],[-.43,.50],[-.49,.36],[-.49,-.36],[-.43,-.50],[.09,-.50],[.28,-.47],[.43,-.24]];
