@@ -168,3 +168,34 @@ test('Ma On Shan town is a Lands roof fill in the Sha Tin palette',()=>{
     assert.ok(near(starts(style),2795,1150,250),style);
   }
 });
+
+test('Science Park and CUHK colours follow named survey footprints',()=>{
+  const ctx=vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(dist,'landmark-data.js'),'utf8'),ctx);
+  vm.runInContext(fs.readFileSync(path.join(dist,'campuses.js'),'utf8'),ctx);
+  const campus=vm.runInContext('HarbourCampuses.buildingCampus',ctx);
+  const geo=vm.runInContext('CampusGeometry',ctx);
+  // 18 and 10 are the authored core. The rest are Lands footprints inside the named
+  // Science Park and CUHK estates, plus OpenStreetMap buildings the survey does not cover.
+  assert.equal(geo.science.buildings.length,42);
+  assert.equal(geo.cuhk.buildings.length,263);
+  assert.equal(geo.science.paths.length,0);
+  assert.equal(campus(694.3,961.6),'science');
+  assert.equal(campus(862.8,1236.8),'science');
+  assert.equal(campus(911.5,1312.2),'science');
+  assert.equal(campus(969.1,1094.5),'science');
+  assert.equal(campus(258.2,1793.2),'cuhk');
+  assert.equal(campus(44.5,1739.5),'cuhk');
+  assert.equal(campus(-169.5,1447.5),'cuhk');
+  assert.equal(campus(183.1,1099),'cuhk');
+  assert.equal(campus(2795,1150),null);
+  assert.equal(campus(-400,1690),null);
+  assert.equal(campus(-2518,-1664),null);
+  assert.deepEqual(terrain.campusPhotos.science,[1.133101,10.234208,24.92157,24.353085]);
+  assert.deepEqual(terrain.campusPhotos.cuhk,[-14.721336,16.44499,38.857577,44.945091]);
+  assert.equal(terrain.toloShores.pakShekKok,1056);
+  assert.equal(terrain.toloShores.maOnShan,856);
+  vm.runInContext(fs.readFileSync(path.join(dist,'outdoor-data.js'),'utf8'),ctx);
+  const paths=vm.runInContext('HarbourOutdoorData.shores.paths',ctx);
+  assert.ok(near(paths.filter(([kind])=>kind==='path').flatMap(([,line])=>line),766,857,40),'Science Park footway');
+});
