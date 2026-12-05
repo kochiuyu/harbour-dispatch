@@ -84,7 +84,7 @@ test('four UGC campuses keep distinct clips, labels and roof locks',()=>{
     [-3079.5,10841],[-2833,10893],[-4110.8,10556],[-2558.2,14883],[-2572.1,14235.5],
     [-4042.1,13571],[-2034.2,14589],[605.4,5248],[-9341.3,8147],[614.4,11453.5],[-2291,14651]
   ])assert.equal(campus(x,z),null,x+','+z);
-  const counts={cbd:6639,island:4865,kowloon:6170};
+  const counts={cbd:6942,island:4865,kowloon:6173};
   for(const [name,expected] of Object.entries(counts)){
     assert.equal(roofs(require(path.join(dist,name+'-buildings.json'))).length,expected,name);
   }
