@@ -386,6 +386,8 @@ const HarbourMessages = [
   ["Camera heading", "鏡頭方向", "镜头方向"],
   ["Science Park", "科學園", "科学园"],
   ["Hong Kong Science Park", "香港科學園", "香港科学园"],
+  ["City University of Hong Kong", "香港城市大學", "香港城市大学"],
+  ["The Kowloon Tong campus of City University of Hong Kong, with Cornwall Street Park beside it. Surveyed building names include Alice Cheng Hall, the Mong Man-wai Building and the Fong Yun-wah Building.", "香港城市大學的九龍塘校園，旁邊是歌和老街公園。測量所得的建築物名稱包括張永珍學人樓、蒙民偉樓及方潤華樓。", "香港城市大学的九龙塘校园，旁边是歌和老街公园。测量所得的建筑物名称包括张永珍学人楼、蒙民伟楼及方润华楼。"],
   ["Ma On Shan", "馬鞍山", "马鞍山"],
   ["Tai Po", "大埔", "大埔"],
   ["Explore campus landmarks", "探索校園及科學園地標", "探索校园及科学园地标"],
