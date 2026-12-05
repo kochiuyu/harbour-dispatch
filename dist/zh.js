@@ -988,5 +988,9 @@ const HarbourMessages = [
   ["Kam Shan Country Park", "金山郊野公園", "金山郊野公园"],
   ["Shing Mun Country Park", "城門郊野公園", "城门郊野公园"],
   ["Tai Mo Shan Country Park", "大帽山郊野公園", "大帽山郊野公园"],
+  ["Surveyed roofs stand inside Tai Lam Country Park. Mapped paths cross the same ground.", "測量所得的屋頂位於大欖郊野公園內。地圖上的小徑穿過同一帶地面。", "测绘屋顶位于大榄郊野公园内。地图上的小路穿过同一带地面。"],
+  ["Mapped paths cross Lam Tsuen Country Park.", "地圖上的小徑穿過林村郊野公園。", "地图上的小路穿过林村郊野公园。"],
+  ["Tai Lam Country Park", "大欖郊野公園", "大榄郊野公园"],
+  ["Lam Tsuen Country Park", "林村郊野公園", "林村郊野公园"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;

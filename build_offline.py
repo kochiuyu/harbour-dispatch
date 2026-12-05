@@ -50,7 +50,8 @@ for region in ("cbd", "airport", "kowloon", "island", "yuen-long", "tuen-mun", "
                "yat-tung", "sai-sha", "discovery-bay", "mui-wo", "mai-po", "eduhk",
                "wetland-park", "lung-fu-shan", "pok-fu-lam", "aberdeen-country-park",
                "tai-tam-quarry-bay", "tai-tam", "shek-o",
-               "lion-rock", "kam-shan", "shing-mun", "tai-mo-shan"):
+               "lion-rock", "kam-shan", "shing-mun", "tai-mo-shan",
+               "tai-lam", "lam-tsuen"):
     tag = f'id="offline-{region}">'
     html = html.replace(tag + "</script>", tag +
                         (dist / (region + "-buildings.json")).read_text(encoding="utf-8") + "</script>")
