@@ -184,6 +184,31 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       band(eave,peak,'#794536');
     }
   }
+  // Three set-back bands suggest the museum's stacked volumes. The surveyed roof stays.
+  function museumStacks(base,lengths,roofY,wall,roofInk,material){
+    const cx=base.reduce((sum,p)=>sum+p[0],0)/base.length;
+    const cz=base.reduce((sum,p)=>sum+p[2],0)/base.length;
+    const at=(p,scale,level)=>[cx+(p[0]-cx)*scale,p[1]+(roofY-p[1])*level,cz+(p[2]-cz)*scale];
+    const bands=[[0,.34,1],[.34,.68,.9],[.68,1,.82]];
+    let start=0;
+    for(const length of lengths){
+      for(let i=0;i<length;i++){
+        const j=start+i,k=start+(i+1)%length;
+        let prev=1;
+        for(const [lo,hi,scale] of bands){
+          const a0=at(base[j],scale,lo),b0=at(base[k],scale,lo);
+          const a1=at(base[j],scale,hi),b1=at(base[k],scale,hi);
+          face([a0,b0,b1,a1],wall,1,material);
+          if(scale!==prev){
+            face([at(base[j],prev,lo),at(base[k],prev,lo),b0,a0],roofInk,1,4);
+            prev=scale;
+          }
+        }
+        face([at(base[j],.82,1),at(base[k],.82,1),at(base[k],1,1),at(base[j],1,1)],roofInk,1,4);
+      }
+      start+=length;
+    }
+  }
   function cityBlocks(encoded,sight=false){
     // Static walls and triangulated roofs share the terrain's metre grid.
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
@@ -216,8 +241,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         p[2]=.68*p[2]+.32*centre[1]/pointCount;
       }
       const campus=HarbourCampuses.buildingCampus(centre[0]/(.022*pointCount),centre[1]/(.022*pointCount));
-      // Styles 12–14 vary the illustrative harbour palettes. They are not measured copies.
-      const varied={12:['#9aafbc','#c5d0d6'],13:['#c4b5a4','#ddd2c4'],14:['#9aa39c','#cfd4cf']};
+      // Styles 12–17 are illustrative harbour exteriors. They are not measured copies.
+      const varied={12:['#9aafbc','#c5d0d6'],13:['#c4b5a4','#ddd2c4'],14:['#9aa39c','#cfd4cf'],
+        15:['#8d98a1','#d5dde2'],16:['#c4a27a','#d8c3a2'],17:['#e7eef2','#f7f8f6']};
       const wall=varied[style]?varied[style][0]:campus==='cuhk'?'#bba9a8':campus==='science'?'#aac5bc':walls[style];
       const roof=varied[style]?varied[style][1]:campus==='cuhk'?'#cdc0d0':campus==='science'?'#b0cfc9':roofs[style];
       // The integer selects the wall's horizontal axis. Its fraction aligns the
@@ -230,15 +256,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           const runsNorth=Math.abs(base[j][2]-base[k][2])>Math.abs(base[j][0]-base[k][0]);
           const wallType=style>=4&&style<=6?12+2*(style-4):5;
           let material=wallType+Number(runsNorth)+floorPhase;
-          if(style>=12&&style<=14)material=41+2*(style-12)+Number(!runsNorth)+floorPhase;
+          if(style>=12&&style<=17)material=41+2*(style-12)+Number(!runsNorth)+floorPhase;
           // Harbour podiums stay under material 5 so they do not use the tower grid.
           if(style===3)material=4.55+(runsNorth?.22:0)+floorPhase*.35;
           if(style===1||style===9)material=0;
           if(style===8)material=21;
-          face([base[j],base[k],top[k],top[j]],wall,1,material);
+          if(style!==16)face([base[j],base[k],top[k],top[j]],wall,1,material);
         }
         start+=length;
       }
+      if(style===16)museumStacks(base,lengths,y,wall,roof,49+floorPhase);
       for(let i=0;i<indexCount;i+=3)face([top[next()],top[next()],top[next()]],roof,1,style===7?19:4);
     }
   }
@@ -766,12 +793,35 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             float bay=fract(along/(.022*5.5));
             float pane=smoothstep(.12,.28,bay)*(1.-smoothstep(.72,.88,bay));
             color=mix(col*vec3(1.04,.98,.92),col*.55+vec3(.05,.05,.06),band*pane*smoothstep(.8,2.2,pixels*4.));
-          }else{
+          }else if(kind<2.5){
             float fin=abs(fract(along/(.022*2.8))-.5);
             float spandrel=smoothstep(0.,.12,row)*(1.-smoothstep(.28,.42,row));
             color=col*(.9+.08*smoothstep(.05,.4,fin));
             color=mix(color,vec3(.55,.42,.30),spandrel*.5*smoothstep(.8,2.4,pixels*3.));
             color=mix(color,col*.42+vec3(.03,.06,.08),(1.-spandrel)*smoothstep(.1,.38,fin)*smoothstep(1.,3.,pixels*3.));
+          }else if(kind<3.5){
+            // Illustrative HSBC hanger: steel masts and truss bands. Not a measured elevation.
+            float mast=abs(fract(along/(.022*14.))-.5);
+            float level=fract(loc.y/(.022*28.));
+            float hanger=smoothstep(.05,.14,level)*(1.-smoothstep(.30,.46,level));
+            float brace=abs(fract(along/(.022*14.)+level)-.5);
+            color=col*(.9+.08*smoothstep(.1,.45,mast));
+            color=mix(color,vec3(.78,.84,.88),(1.-smoothstep(.02,.09,mast))*smoothstep(1.,3.2,pixels*10.));
+            color=mix(color,vec3(.45,.52,.58),hanger*(.35+.65*smoothstep(.06,.22,brace))*smoothstep(.7,2.2,pixels*8.));
+          }else if(kind<4.5){
+            // Illustrative Palace Museum: ochre and bronze stacked bands. Not a measured elevation.
+            float seam=fract(loc.y/(.022*14.));
+            float bronze=step(.55,seam);
+            color=mix(col*vec3(1.08,.94,.78),vec3(.62,.42,.24),bronze*.72);
+            color=mix(color,vec3(.35,.24,.16),smoothstep(.48,.55,seam)*(1.-smoothstep(.55,.62,seam)));
+          }else if(kind<5.5){
+            // Illustrative HKCEC: white glass and two atrium bays. Not a measured elevation.
+            float bay=fract(along/(.022*36.));
+            float atrium=max(smoothstep(.06,.16,bay)*(1.-smoothstep(.30,.40,bay)),
+              smoothstep(.56,.66,bay)*(1.-smoothstep(.80,.90,bay)));
+            float pane=smoothstep(.14,.30,row)*(1.-smoothstep(.62,.82,row));
+            color=mix(vec3(.93,.95,.96),vec3(.62,.78,.84),pane*atrium*smoothstep(.6,2.2,pixels*8.));
+            color=mix(color,vec3(.98,.99,1.),.22);
           }
         }else if(wet>21.5){
           float lanes=floor(wet-22.+.01),pixels=col.z*.022*pixelFocal/dist;

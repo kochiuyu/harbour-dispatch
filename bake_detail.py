@@ -113,8 +113,11 @@ AREAS = (
          osm_places=("Chai Wan", "Siu Sai Wan"), bearings=(175, 165),
          group="Hong Kong Island", detail_zoom=4.8),
     # OpenStreetMap outlines only, north of the mapped boundary. Lands Department does not cover Shenzhen.
+    # Futian is its own lazy window, west of Lo Wu. It does not widen the Lo Wu packet.
     dict(id="shenzhen-lo-wu", bboxes=("114.108,22.530,114.128,22.545",), min_area=36,
          osm_buildings=True, north_of_boundary=True),
+    dict(id="shenzhen-futian", bboxes=("114.045,22.530,114.065,22.548",), min_area=36,
+         osm_buildings=True, north_of_boundary=True, frame="futian"),
 )
 BLURBS = {
     "the-peak": (
@@ -152,6 +155,13 @@ SHENZHEN_NOTE = (
 OSM_FRAME = ("OpenStreetMap building outlines (ODbL) in the existing illustrative frame, north of Lo Wu. "
              "Not an official Shenzhen or border product. Where a building has no height or building:levels tag, "
              "the roof uses a low illustrative extrusion.")
+# Same disclaimer as the Lo Wu frame. This window is north of the mapped boundary, not a Lo Wu extension.
+FUTIAN_FRAME = ("OpenStreetMap building outlines (ODbL) in the existing illustrative frame, north of the mapped boundary. "
+                "Not an official Shenzhen or border product. Where a building has no height or building:levels tag, "
+                "the roof uses a low illustrative extrusion.")
+FRAMES = {"futian": FUTIAN_FRAME}
+# ODbL extract used only when Overpass does not answer. Not a Shenzhen government product.
+GUANGDONG_PBF = "https://download.geofabrik.de/asia/china/guangdong/guangdong-261204.osm.pbf"
 SKIPPED_HARBOUR = ("Victoria Harbour and the airport are already comparatively dense. "
                    "Extra footprints, berths or stands are not added. Colours, fins and window bands on the "
                    "existing surveyed towers and podiums are illustrative.")
@@ -428,7 +438,8 @@ def osm_for(cache, area):
 );
 out geom;
 """
-    return overpass(query, cache / f"osm-{area['id']}.json")["elements"]
+    return overpass_elements(query, cache / f"osm-{area['id']}.json",
+                             lambda: guangdong_elements(cache, (west, south, east, north), "scenery"))
 
 
 def explode(geom):
@@ -669,6 +680,130 @@ def to_local_feature(poly):
     return geometry
 
 
+def packet_source(area):
+    if area.get("frame"):
+        return FRAMES[area["frame"]]
+    if area.get("osm_buildings"):
+        return OSM_FRAME
+    return LANDS
+
+
+def guangdong_pbf(cache):
+    """Download the pinned Guangdong Geofabrik extract once. ODbL, same as Overpass."""
+    path = cache / "guangdong-261204.osm.pbf"
+    if path.exists() and path.stat().st_size > 1_000_000:
+        return path
+    from urllib.request import Request, urlopen
+    path.parent.mkdir(parents=True, exist_ok=True)
+    tmp = path.with_name(path.name + ".part")
+    request = Request(GUANGDONG_PBF, headers={"User-Agent": "harbour-dispatch-bake"})
+    with urlopen(request, timeout=180) as response, tmp.open("wb") as handle:
+        while True:
+            chunk = response.read(1 << 20)
+            if not chunk:
+                break
+            handle.write(chunk)
+    if tmp.stat().st_size < 1_000_000:
+        tmp.unlink(missing_ok=True)
+        raise RuntimeError("Guangdong extract download was incomplete")
+    tmp.replace(path)
+    return path
+
+
+def tag_dict(tags):
+    return {tag.k: tag.v for tag in tags}
+
+
+def ring_geometry(ring):
+    points = [{"lon": node.lon, "lat": node.lat} for node in ring]
+    if points and points[0] != points[-1]:
+        points.append(points[0])
+    return points
+
+
+def ring_hits(points, frame):
+    if len(points) < 2:
+        return False
+    west, south, east, north = frame
+    lons = [point["lon"] for point in points]
+    lats = [point["lat"] for point in points]
+    return not (max(lons) < west or min(lons) > east or max(lats) < south or min(lats) > north)
+
+
+def overpass_elements(query, cache_file, fallback):
+    try:
+        return overpass(query, cache_file)["elements"]
+    except RuntimeError as error:
+        print(f"Overpass unavailable ({error}). Using the Geofabrik Guangdong extract.", flush=True)
+        return fallback()
+
+
+def read_guangdong_elements(path, box_, wanted):
+    """OSM elements inside one WGS84 box from a Guangdong extract.
+
+    wanted is "buildings" or "scenery". Outlines are clipped later by the same
+    north-of-boundary mask as an Overpass bake. This is not an official Shenzhen product.
+    """
+    import osmium
+    west, south, east, north = box_
+    pad = 0.004 if wanted == "buildings" else 0.02
+    frame = (west - pad, south - pad, east + pad, north + pad)
+    elements = []
+    for obj in osmium.FileProcessor(str(path)).with_areas():
+        if obj.is_node() and wanted == "scenery":
+            tags = tag_dict(obj.tags)
+            if not tags.get("place"):
+                continue
+            location = obj.location
+            if not location.valid():
+                continue
+            if not (frame[0] <= location.lon <= frame[2] and frame[1] <= location.lat <= frame[3]):
+                continue
+            elements.append({"type": "node", "id": int(obj.id), "lon": location.lon, "lat": location.lat, "tags": tags})
+            continue
+        if obj.is_way() and wanted == "scenery":
+            tags = tag_dict(obj.tags)
+            highway = tags.get("highway") or ""
+            if highway not in ("footway", "path", "pedestrian", "steps") and tags.get("railway") != "light_rail" \
+                    and "Castle Peak Road" not in (tags.get("name:en") or ""):
+                continue
+            coords = [{"lon": node.lon, "lat": node.lat} for node in obj.nodes if node.location.valid()]
+            if len(coords) >= 2 and ring_hits(coords, frame):
+                elements.append({"type": "way", "id": int(obj.id), "tags": tags, "geometry": coords})
+            continue
+        if not obj.is_area():
+            continue
+        tags = tag_dict(obj.tags)
+        if wanted == "buildings":
+            if not tags.get("building") or tags.get("building") in ("no", "roof"):
+                continue
+            if tags.get("location") in ("underground", "underwater"):
+                continue
+        else:
+            leisure = tags.get("leisure") or ""
+            if leisure not in ("park", "pitch", "playground", "garden", "track") \
+                    and tags.get("landuse") != "recreation_ground" and tags.get("man_made") != "pier":
+                continue
+        members, useful = [], False
+        for outer in obj.outer_rings():
+            geom = ring_geometry(outer)
+            if ring_hits(geom, frame):
+                useful = True
+            members.append({"type": "way", "role": "outer", "geometry": geom})
+            for inner in obj.inner_rings(outer):
+                members.append({"type": "way", "role": "inner", "geometry": ring_geometry(inner)})
+        if not useful:
+            continue
+        kind = "way" if obj.from_way() else "relation"
+        elements.append({"type": "relation", "id": int(obj.orig_id()), "tags": tags, "members": members,
+                         "sourceType": kind})
+    return elements
+
+
+def guangdong_elements(cache, box_, wanted):
+    return read_guangdong_elements(guangdong_pbf(cache), box_, wanted)
+
+
 def osm_buildings(cache, area, mask):
     boxes = [parse_box(text) for text in area["bboxes"]]
     west, south = min(box_[0] for box_ in boxes), min(box_[1] for box_ in boxes)
@@ -681,7 +816,9 @@ def osm_buildings(cache, area, mask):
 );
 out geom;
 """
-    elements = overpass(query, cache / f"osm-buildings-{area['id']}.json")["elements"]
+    elements = overpass_elements(
+        query, cache / f"osm-buildings-{area['id']}.json",
+        lambda: guangdong_elements(cache, (west, south, east, north), "buildings"))
     candidates = []
     for element in elements:
         tags = element.get("tags") or {}
@@ -961,7 +1098,7 @@ def build(cache, only=None):
     append_messages(append_rows)
     for item in ready:
         area = item["area"]
-        packet = {"source": OSM_FRAME if area.get("osm_buildings") else LANDS, "spacesSource": OSM,
+        packet = {"source": packet_source(area), "spacesSource": OSM,
                   "tiles": item["tiles"], "chart": shatin_paths(item["tiles"], max_south=None), "spaces": item["spaces"]}
         (DIST / f"{area['id']}-buildings.json").write_text(
             json.dumps(packet, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")

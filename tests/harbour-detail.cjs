@@ -32,7 +32,7 @@ test('eastern island and Shenzhen packets stay lazy and off the existing camera 
     ['mong-kok',-3708,12886,1000],['cyberport',-7619,19285,700],['yuen-long',-18386,-1030,800],
     ['tuen-mun',-23781,4837,800],['tsing-yi',-10212,8764,800]
   ];
-  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu']){
+  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian']){
     const survey=detail.surveys.find(row=>row.name===id);
     assert.ok(survey,id);
     assert.ok(survey.roofs>=12,id);
@@ -43,7 +43,7 @@ test('eastern island and Shenzhen packets stay lazy and off the existing camera 
     }
   }
   const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
-  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu']){
+  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian']){
     assert.match(index,new RegExp('id="offline-'+id+'"'));
     assert.match(index,new RegExp(id+'-buildings\\.json\\?v=[0-9a-f]{12}'));
   }
@@ -68,6 +68,7 @@ test('Shenzhen outlines sit north of the mapped boundary and stay labelled as il
   }
   const boundary=vm.runInContext('HarbourNorth',ctx).boundary;
   const packet=require('../dist/shenzhen-lo-wu-buildings.json');
+  const futian=require('../dist/shenzhen-futian-buildings.json');
   function boundaryZ(x){
     let best=null;
     for(let i=1;i<boundary.length;i++){
@@ -83,18 +84,25 @@ test('Shenzhen outlines sit north of the mapped boundary and stay labelled as il
     assert.ok(best,'boundary near '+x);
     return best.z;
   }
-  const roofs=pieces(packet);
-  assert.ok(roofs.length>=12);
-  for(const roof of roofs){
-    const x=roof.coords.reduce((sum,p)=>sum+p[0],0)/roof.coords.length;
-    const z=roof.coords.reduce((sum,p)=>sum+p[1],0)/roof.coords.length;
-    // North of the boundary is the smaller z. Keep a few metres of clearance.
-    assert.ok(z<boundaryZ(x)-5,x+','+z);
-    assert.ok(roof.height>=6&&roof.height<=400);
+  const futianSurvey=detail.surveys.find(row=>row.name==='shenzhen-futian');
+  const loWuSurvey=detail.surveys.find(row=>row.name==='shenzhen-lo-wu');
+  assert.ok(futianSurvey.bounds[2]<loWuSurvey.bounds[0]-500,'empty ground remains between Futian and Lo Wu');
+  const shenzhen=vm.runInContext('HarbourNorth',ctx).labels.find(row=>row.name==='Shenzhen');
+  assert.equal(JSON.stringify(shenzhen.point),'[-15072,-11943]');
+  for(const [name,roofs,source] of [['Lo Wu',pieces(packet),packet.source],['Futian',pieces(futian),futian.source]]){
+    assert.ok(roofs.length>=12,name);
+    for(const roof of roofs){
+      const x=roof.coords.reduce((sum,p)=>sum+p[0],0)/roof.coords.length;
+      const z=roof.coords.reduce((sum,p)=>sum+p[1],0)/roof.coords.length;
+      // North of the boundary is the smaller z. Keep a few metres of clearance.
+      assert.ok(z<boundaryZ(x)-5,name+' '+x+','+z);
+      assert.ok(roof.height>=6&&roof.height<=400);
+    }
+    assert.match(source,/illustrative/);
+    assert.match(source,/OpenStreetMap/);
+    assert.match(source,/not an official Shenzhen or border product/i);
+    assert.doesNotMatch(source,/Lands Department|checkpoint|immigration|customs|procedure/i);
   }
-  assert.match(packet.source,/illustrative/);
-  assert.match(packet.source,/not an official Shenzhen or border product/i);
-  assert.doesNotMatch(JSON.stringify(packet.source),/checkpoint|immigration|customs|procedure/i);
   const note=vm.runInContext('HarbourOutdoors',ctx).places['outdoor-lo-wu'].detail;
   assert.match(note,/OpenStreetMap building outlines/);
   assert.match(note,/not an official Shenzhen or border product/);
@@ -119,6 +127,27 @@ test('harbour packets keep the same footprints and gain podium and skyline style
   assert.ok(near(cbd,-3189,17182,220,row=>row.height>=300&&row.style===6),'Central Plaza');
   assert.ok(cbd.some(row=>row.style===5),'Bank of China Tower');
   assert.ok(cbd.some(row=>row.style===12||row.style===13||row.style===14),'varied skyline palettes');
+  assert.equal(cbd.filter(row=>row.style===15).length,1,'HSBC exoskeleton');
+  assert.equal(cbd.filter(row=>row.style===16).length,1,'Palace Museum stacks');
+  assert.equal(cbd.filter(row=>row.style===17).length,1,'HKCEC atriums');
+  assert.ok(near(cbd,-4634,17153,40,row=>row.height>160&&row.height<190&&row.style===15),'HSBC Main Building');
+  assert.ok(near(cbd,-5079,14798,40,row=>row.height>40&&row.height<55&&row.style===16),'Hong Kong Palace Museum');
+  assert.ok(near(cbd,-3238,16823,120,row=>row.height>60&&row.height<75&&row.style===17),'Hong Kong Convention and Exhibition Centre');
+  const chart=require('../dist/cbd-buildings.json').chart.map(row=>row[0]);
+  for(const name of ['hsbc-exoskeleton','palace-stacks','hkcec-atrium'])assert.ok(chart.includes(name),name);
+  const css=fs.readFileSync(path.join(dist,'ui.css'),'utf8');
+  const shader=fs.readFileSync(path.join(dist,'harbour-orbit.js'),'utf8');
+  for(const name of ['hsbc-exoskeleton','palace-stacks','hkcec-atrium']){
+    assert.match(css,new RegExp('#district-buildings \\.'+name));
+  }
+  const variedAt=shader.indexOf('if(wet>40.5)');
+  const roadAt=shader.indexOf('else if(wet>21.5)');
+  assert.ok(variedAt>0&&roadAt>variedAt,'styles 12–17 stay ahead of the road shader');
+  const block=shader.slice(variedAt,roadAt);
+  assert.match(block,/kind<2\.5/);
+  assert.match(block,/kind<3\.5/);
+  assert.match(block,/kind<4\.5/);
+  assert.match(block,/kind<5\.5/);
   const shaTin=require('../dist/terrain-data.json').shaTin;
   let blank=0,harbour=0;
   for(const tile of shaTin)for(const row of pieces({tiles:[tile]})){

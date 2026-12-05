@@ -88,7 +88,7 @@ test('CBD chart and survey meshes include waterfront towers and the adjoining is
       targets.forEach(([x,z,min,material],i)=>{
         if(height>=min&&(material===undefined||style===material)&&points.some(([px,pz])=>Math.hypot(x-px,z-pz)<220))found.add(i);
       });
-    },14);
+    },17);
   }
   assert.equal(found.size,targets.length);
   assert.ok(braced>0 && rings>6000);
