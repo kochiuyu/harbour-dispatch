@@ -164,6 +164,31 @@ AREAS = (
          way_place=121115691, group="New Territories", bearing=15, detail_zoom=5.2,
          scenery="reserve", clip_south=True, sparse_civic=True,
          corners=((114.024, 22.477), (114.052, 22.477), (114.024, 22.501), (114.052, 22.501))),
+    # Hong Kong Wetland Park is OSM way 100134959 (leisure=park). The AFCD
+    # special-area label is 61 ha. The way's shoelace on the pinned extract is
+    # 52.47 ha, cited as about 52.7 ha. Those are the only two area labels.
+    # Hard-clip to the way so Tin Shui Wai housing stays out. Occupied roofs
+    # already in the yuen-long packet, including the visitor centre, are not copied.
+    dict(id="wetland-park", bboxes=("113.9995,22.4633,114.0140,22.4735",), min_area=40, min_roofs=1,
+         named=True, way_place=100134959, outline_way=100134959,
+         group="New Territories", bearing=18, detail_zoom=5.2,
+         scenery="reserve", hard_clip=True, civic_profile="wetland", afcd_ha=61),
+    # Light country-park fills. AFCD labels: Lung Fu Shan 47 ha, Pok Fu Lam 270 ha,
+    # Aberdeen 423 ha. Drawn from the OSM relations, never as stock parks.
+    dict(id="lung-fu-shan", bboxes=("114.1309,22.2721,114.1392,22.2825",), min_area=40, min_roofs=0,
+         named=True, relation_place=7742351, outline_relation=7742351,
+         group="Hong Kong Island", bearing=40, detail_zoom=5.0,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True, afcd_ha=47),
+    dict(id="pok-fu-lam", bboxes=("114.1326,22.2522,114.1541,22.2812",), min_area=40, min_roofs=0,
+         named=True, relation_place=7932862, outline_relation=7932862,
+         group="Hong Kong Island", bearing=25, detail_zoom=4.4,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         clip_paths=("peak",), avoid_label=("peak",), avoid_probe="cyberport", afcd_ha=270),
+    dict(id="aberdeen-country-park", bboxes=("114.1500,22.2504,114.1888,22.2695",), min_area=40, min_roofs=0,
+         named=True, relation_place=7932947, outline_relation=7932947,
+         group="Hong Kong Island", bearing=150, detail_zoom=4.3,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         clip_paths=("peak",), avoid_label=("peak",), exclude_ground=("ocean-park",), afcd_ha=423),
 )
 BLURBS = {
     "the-peak": (
@@ -719,13 +744,17 @@ def lo_wu_names(kept, messages):
 
 
 def bounds_of(tiles, points):
-    left = min(tile["bounds"][0] for tile in tiles)
-    top = min(tile["bounds"][1] for tile in tiles)
-    right = max(tile["bounds"][2] for tile in tiles)
-    bottom = max(tile["bounds"][3] for tile in tiles)
+    xs, zs = [], []
+    for tile in tiles:
+        left, top, right, bottom = tile["bounds"][:4]
+        xs.extend((left, right))
+        zs.extend((top, bottom))
     for x, z in points:
-        left, top, right, bottom = min(left, x), min(top, z), max(right, x), max(bottom, z)
-    return [left, top, right, bottom]
+        xs.append(x)
+        zs.append(z)
+    if not xs:
+        raise RuntimeError("A packet with no roofs still needs outline corners for its lazy window")
+    return [min(xs), min(zs), max(xs), max(zs)]
 
 
 def boundary_line():
@@ -1482,6 +1511,327 @@ def estate_from_extract(elements, estate_char):
     return english, hk, cn, found[0]["lon"], found[0]["lat"]
 
 
+# Finder labels. zh-CN is OpenCC from OSM name:zh. Aberdeen is 香港仔, never 阿伯丁.
+EXPECTED_LABELS = {
+    "wetland-park": ("Hong Kong Wetland Park", "香港濕地公園", "香港湿地公园"),
+    "lung-fu-shan": ("Lung Fu Shan Country Park", "龍虎山郊野公園", "龙虎山郊野公园"),
+    "pok-fu-lam": ("Pok Fu Lam Country Park", "薄扶林郊野公園", "薄扶林郊野公园"),
+    "aberdeen-country-park": ("Aberdeen Country Park", "香港仔郊野公園", "香港仔郊野公园"),
+}
+# Existing packet boxes the new windows must not rewrite. Peak paths are clipped
+# out of Pok Fu Lam. Ocean Park's box is subtracted from Aberdeen as a safety cut.
+PACKET_BOXES = {
+    "peak": box(-6340.0, 17628.0, -4754.0, 19043.0),
+    "ocean-park": box(-4140.0, 20559.0, -2486.0, 22414.0),
+}
+# Cyberport camera probe (±700 m). Pok Fu Lam's full box meets this square, so the
+# published lazy window stops at x=-6918. The outline itself is still stored.
+CYBERPORT_PROBE = box(-8319, 18585, -6919, 19985)
+CYBER_SAFE_X = -6918
+WETLAND_CIVIC = re.compile(
+    r"visitor centre|discovery centre|ticket office|viewing pavilion|\bhide\b|pui pui|觀鳥|涼亭|售票|訪客中心|探索中心|貝貝",
+    re.I)
+WETLAND_DENY = re.compile(
+    r"fairview|wetland seasons|vianni|grandeur|tin yat|tin heng|tin fu|hotel|mall|estate|\bhouse\b|block\b|school|college|kindergarten",
+    re.I)
+COUNTRY_CIVIC = re.compile(
+    r"tree centre|management centre|visitor centre|toilet|barbecue|\bbbq\b|pavilion|ranger|country park",
+    re.I)
+COUNTRY_DENY = re.compile(
+    r"school|pumping|treatment|tunnel|quarters|reservoir|german swiss",
+    re.I)
+HIDE_NAME = re.compile(r"\bhide\b|觀鳥|pavilion|涼亭", re.I)
+
+
+def _ring_coords(nodes):
+    coords = [(node.lon, node.lat) for node in nodes if node.location.valid()]
+    return coords
+
+
+def _bbox_hits(coords, frame):
+    lons = [point[0] for point in coords]
+    lats = [point[1] for point in coords]
+    west, south, east, north = frame
+    return not (max(lons) < west or min(lons) > east or max(lats) < south or min(lats) > north)
+
+
+def assemble_outers(ways, member_ids):
+    """Join outer ways of a boundary relation into one polygon."""
+    missing = [ref for ref in member_ids if ref not in ways]
+    if missing:
+        raise RuntimeError("Outline ways missing from the extract: " + ", ".join(map(str, missing)))
+    lines = [LineString(ways[ref]) for ref in member_ids]
+    # linemerge joins the shared country-park boundary into closed rings.
+    from shapely.ops import linemerge, polygonize
+    merged = linemerge(lines)
+    geoms = list(merged.geoms) if merged.geom_type == "MultiLineString" else [merged]
+    polygons = []
+    for part in geoms:
+        if len(part.coords) >= 4 and part.coords[0] == part.coords[-1]:
+            polygons.append(Polygon(part.coords))
+    if not polygons:
+        polygons = [poly for poly in polygonize(merged) if poly.geom_type == "Polygon"]
+    if not polygons:
+        raise RuntimeError("Could not assemble an outline ring")
+    shape = unary_union(polygons)
+    if not shape.is_valid:
+        shape = shape.buffer(0)
+    if shape.is_empty:
+        raise RuntimeError("Outline assembly was empty")
+    return shape
+
+
+def local_polygon_from_wgs(geom):
+    parts = []
+    geoms = [geom] if geom.geom_type == "Polygon" else [part for part in geom.geoms if part.geom_type == "Polygon"]
+    for part in geoms:
+        exterior = [metres(point) for point in part.exterior.coords]
+        holes = [[metres(point) for point in ring.coords] for ring in part.interiors]
+        poly = Polygon(exterior, holes)
+        if not poly.is_valid:
+            poly = poly.buffer(0)
+        if not poly.is_empty:
+            parts.append(poly)
+    if not parts:
+        return None
+    shape = unary_union(parts)
+    return shape if shape.is_valid else shape.buffer(0)
+
+
+def packet_path_mask(names, buffer_m=6):
+    """Local buffer around paths already drawn in other packets."""
+    lines = []
+    for name in names:
+        path = DIST / f"{name}-buildings.json"
+        if not path.exists():
+            continue
+        packet = json.loads(path.read_text(encoding="utf-8"))
+        for kind, points in (packet.get("spaces") or {}).get("paths") or []:
+            if kind == "path" and len(points) >= 2:
+                lines.append(LineString(points))
+    if not lines:
+        return None
+    mask = unary_union(lines).buffer(buffer_m)
+    return mask if mask.is_valid else mask.buffer(0)
+
+
+def prepare_window(pbf, area):
+    """Outline, civic supporters, ponds and paths for one reserve window.
+
+    Country parks stay a light fill: the relation outline and the paths that
+    fall inside it. Wetland Park also keeps wetland, ponds and named hides.
+    Stock leisure=park polygons, including Tin Shui Wai Park, are not copied.
+    """
+    import osmium
+    outline_way = area.get("outline_way")
+    outline_relation = area.get("outline_relation")
+    boxes = [parse_box(text) for text in area["bboxes"]]
+    west, south = min(item[0] for item in boxes), min(item[1] for item in boxes)
+    east, north = max(item[2] for item in boxes), max(item[3] for item in boxes)
+    frame = (west - 0.004, south - 0.004, east + 0.004, north + 0.004)
+    relation_tags, member_ids = None, []
+    if outline_relation:
+        for obj in osmium.FileProcessor(str(pbf)).with_filter(osmium.filter.EntityFilter(osmium.osm.RELATION)):
+            if int(obj.id) != int(outline_relation):
+                continue
+            relation_tags = tag_dict(obj.tags)
+            member_ids = [int(member.ref) for member in obj.members if member.type == "w" and member.role == "outer"]
+            break
+        if relation_tags is None or not member_ids:
+            raise RuntimeError(f"OSM relation {outline_relation} was not in the Geofabrik extract")
+    wanted_ways = set(member_ids)
+    if outline_way:
+        wanted_ways.add(int(outline_way))
+    stored = {}
+    for obj in osmium.FileProcessor(str(pbf)).with_locations().with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)):
+        coords = _ring_coords(obj.nodes)
+        if len(coords) < 2:
+            continue
+        if int(obj.id) not in wanted_ways and not _bbox_hits(coords, frame):
+            continue
+        stored[int(obj.id)] = (tag_dict(obj.tags), coords)
+    if outline_way:
+        if int(outline_way) not in stored:
+            raise RuntimeError(f"OSM way {outline_way} was not in the Geofabrik extract")
+        tags, coords = stored[int(outline_way)]
+        if coords[0] != coords[-1]:
+            coords = coords + [coords[0]]
+        outline = Polygon(coords)
+    else:
+        tags = relation_tags
+        outline = assemble_outers({ref: stored[ref][1] for ref in member_ids if ref in stored}, member_ids)
+    if not outline.is_valid:
+        outline = outline.buffer(0)
+    english = (tags.get("name:en") or "").strip()
+    traditional = chinese_name(tags)
+    simplified = simplified_name(tags, traditional)
+    expected = EXPECTED_LABELS[area["id"]]
+    if (english, traditional, simplified) != expected:
+        raise RuntimeError(f"{area['id']} labels {english!r} / {traditional!r} / {simplified!r} != {expected}")
+    if "阿伯丁" in traditional + simplified:
+        raise RuntimeError("Aberdeen must stay 香港仔")
+    local = local_polygon_from_wgs(outline)
+    if local is None or local.is_empty:
+        raise RuntimeError(area["id"] + " outline did not project")
+    for name in area.get("exclude_ground") or ():
+        blocked = PACKET_BOXES[name]
+        local = local.difference(blocked)
+        if not local.is_valid:
+            local = local.buffer(0)
+    if local.is_empty:
+        raise RuntimeError(area["id"] + " outline was removed by an exclude box")
+    # Keep the WGS outline in step with the local cut (Ocean Park safety box).
+    outline = to_wgs(local)
+    if not outline.is_valid:
+        outline = outline.buffer(0)
+    profile = area.get("civic_profile")
+    civic_re = WETLAND_CIVIC if profile == "wetland" else COUNTRY_CIVIC
+    supporters, raw_areas, raw_paths = [], [], []
+    seen = {"water": 0, "wetland": 0, "hide": 0, "paths": 0}
+    for ident, (way_tags, coords) in stored.items():
+        if ident == outline_way or ident in member_ids or ident == 25637587:
+            # The outline is the reserve. Tin Shui Wai Park (way 25637587) stays
+            # in the yuen-long packet and is not copied here.
+            if way_tags.get("highway") not in PATH_WAYS:
+                continue
+        highway = way_tags.get("highway") or ""
+        if highway in PATH_WAYS:
+            if way_tags.get("tunnel") == "yes" or way_tags.get("indoor") == "yes" or way_tags.get("access") in ("no", "private"):
+                continue
+            if way_tags.get("area") == "yes" or len(coords) < 2:
+                continue
+            line = LineString(coords)
+            if line.intersects(outline):
+                raw_paths.append(line)
+                seen["paths"] += 1
+            continue
+        closed = len(coords) >= 4 and coords[0] == coords[-1]
+        if not closed:
+            continue
+        poly = Polygon(coords)
+        if not poly.is_valid:
+            poly = poly.buffer(0)
+        if poly.is_empty or not outline.intersects(poly):
+            continue
+        overlap = outline.intersection(poly)
+        if overlap.is_empty or overlap.area < poly.area * 0.4:
+            continue
+        name = way_tags.get("name:en") or way_tags.get("name") or ""
+        amenity = way_tags.get("amenity") or ""
+        # A named visitor building supports a Lands roof on a light fill too.
+        # It is not drawn as extra ground unless this window keeps wetland and hides.
+        if civic_re.search(name) or amenity in ("toilets", "ranger_station") or HIDE_NAME.search(name):
+            local_support = local_polygon_from_wgs(overlap)
+            if local_support is not None and not local_support.is_empty:
+                supporters.append(local_support.buffer(4))
+        if area.get("light_reserve"):
+            continue
+        kind = None
+        if way_tags.get("natural") == "wetland":
+            kind = "wetland"
+        elif (way_tags.get("water") or "") == "pond" or (
+                way_tags.get("natural") == "water" and (way_tags.get("water") or "") not in WATER_SKIP):
+            kind = "water"
+        elif HIDE_NAME.search(name):
+            kind = "hide"
+        if kind in ("wetland", "water", "hide"):
+            raw_areas.append((kind, overlap))
+            seen[kind] += 1
+    avoid = [PACKET_BOXES[name] for name in area.get("avoid_label") or ()]
+    if area.get("avoid_probe") == "cyberport":
+        avoid.append(box(-1e9, -1e9, CYBER_SAFE_X, 1e9))
+    label_geom = local
+    for blocked in avoid:
+        label_geom = label_geom.difference(blocked)
+        if not label_geom.is_valid:
+            label_geom = label_geom.buffer(0)
+    if label_geom.is_empty:
+        label_geom = local
+    label_point = label_geom.representative_point()
+    label = tuple(unmetres(label_point.x, label_point.y))
+    minx, miny, maxx, maxy = local.bounds
+    if area.get("avoid_probe") == "cyberport":
+        minx = max(minx, CYBER_SAFE_X)
+    corners = [[minx, miny], [maxx, miny], [minx, maxy], [maxx, maxy]]
+    print(area["id"], "outline ha", round(local.area / 10000, 2),
+          "afcd label", area.get("afcd_ha"), "supporters", len(supporters), seen, flush=True)
+    return dict(wgs=outline, local=local, tags=tags, label=label, corners=corners,
+                supporters=supporters, raw_areas=raw_areas, raw_paths=raw_paths, seen=seen)
+
+
+def clip_lines_local(lines, outline_local, mask):
+    kept = []
+    for line in lines:
+        local = LineString([metres(point) for point in line.coords])
+        if local.length < 18 or not outline_local.intersects(local):
+            continue
+        cut = local.intersection(outline_local)
+        if mask is not None and not mask.is_empty and not cut.is_empty:
+            try:
+                cut = cut.difference(mask)
+            except Exception:
+                cut = cut.buffer(0).difference(mask.buffer(0))
+        for part in explode(cut):
+            if part.geom_type == "LineString" and part.length >= 18:
+                kept.append(LineString([unmetres(x, z) for x, z in part.coords]))
+    return kept
+
+
+def scenery_from_window(pack, path_mask):
+    frame = pack["wgs"]
+    polygons = []
+    for part in explode(frame):
+        if part.geom_type == "Polygon" and not part.is_empty:
+            polygons.append(("reserve", part))
+    for kind, geom in pack["raw_areas"]:
+        clipped = geom.intersection(frame) if not frame.covers(geom) else geom
+        for part in explode(clipped):
+            if part.geom_type == "Polygon" and not part.is_empty:
+                polygons.append((kind, part))
+    paths = [("path", line) for line in clip_lines_local(pack["raw_paths"], pack["local"], path_mask)]
+    return dict(polygons=polygons, paths=paths, way_tags=pack["tags"], label=pack["label"],
+                seen=pack["seen"], corners=pack["corners"])
+
+
+def roofs_inside_outline(kept, outline):
+    chosen = []
+    for feature, poly in kept:
+        if outline.covers(poly.centroid) or (
+                outline.intersects(poly) and outline.intersection(poly).area >= poly.area * 0.5):
+            chosen.append((feature, poly))
+    return chosen
+
+
+def supported_civic_roofs(kept, supporters, profile):
+    """Lands roofs whose own name, or a matching OSM name, is a visitor building."""
+    pattern = WETLAND_CIVIC if profile == "wetland" else COUNTRY_CIVIC
+    deny = WETLAND_DENY if profile == "wetland" else COUNTRY_DENY
+    chosen = []
+    for feature, poly in kept:
+        props = feature["properties"]
+        blob = " ".join((
+            props.get("BuildingNameEN") or "",
+            props.get("BuildingNameTC") or "",
+        ))
+        if deny.search(blob):
+            continue
+        named = bool(pattern.search(blob))
+        near_named = False
+        if not named:
+            for supporter in supporters:
+                if not poly.intersects(supporter):
+                    continue
+                shared = poly.intersection(supporter).area
+                if shared >= min(poly.area, max(supporter.area, 1)) * 0.35:
+                    near_named = True
+                    break
+        if named or near_named:
+            chosen.append((feature, poly))
+    print("civic roofs", [(round(poly.area, 1), (feature["properties"].get("BuildingNameEN") or "").strip())
+                          for feature, poly in chosen], flush=True)
+    return chosen
+
+
 def build(cache, only=None, pbf=None):
     cache.mkdir(parents=True, exist_ok=True)
     selected = [area for area in AREAS if not only or area["id"] in only]
@@ -1512,6 +1862,9 @@ def build(cache, only=None, pbf=None):
     messages = load_messages()
     ready, blurbs, notes, anchors, names = [], [], {}, [], []
     boundary = boundary_line()
+    # Paths accepted by an earlier reserve in this run. Stops a shared country-park
+    # boundary from being drawn twice. Existing packets are not rewritten.
+    running_paths = None
     for area in selected:
         print("fetch", area["id"], flush=True)
         if area.get("north_of_boundary"):
@@ -1525,7 +1878,9 @@ def build(cache, only=None, pbf=None):
         else:
             features = fetch_area(cache, area)
         active = STRtree(shapes + fresh) if shapes or fresh else None
-        kept, shore_drops, overlap_drops = choose(features, area, active, signed, windows if area.get("exclude") else [])
+        # A hard-clipped outline already keeps the sea and the housing out.
+        shore_signed = (lambda x, z: 0) if area.get("hard_clip") else signed
+        kept, shore_drops, overlap_drops = choose(features, area, active, shore_signed, windows if area.get("exclude") else [])
         if mask is not None:
             # choose() does not know the boundary. Drop anything still on the Hong Kong side.
             filtered = []
@@ -1533,7 +1888,16 @@ def build(cache, only=None, pbf=None):
                 if mask.contains(poly.centroid) or (mask.intersects(poly) and mask.intersection(poly).area >= poly.area * 0.5):
                     filtered.append((feature, poly))
             kept = filtered
-        if area.get("sparse_civic"):
+        window_pack = None
+        if area.get("hard_clip"):
+            if pbf is None:
+                raise RuntimeError(area["id"] + " needs the Geofabrik Hong Kong extract (--pbf)")
+            window_pack = prepare_window(pbf, area)
+            before = len(kept)
+            kept = roofs_inside_outline(kept, window_pack["local"])
+            kept = supported_civic_roofs(kept, window_pack["supporters"], area["civic_profile"])
+            print(area["id"], "roofs outside outline or unnamed", before - len(kept), flush=True)
+        elif area.get("sparse_civic"):
             kept = civic_roofs(kept)
         admin = None
         elements = None
@@ -1560,14 +1924,31 @@ def build(cache, only=None, pbf=None):
                   "shore_drops", shore_drops, "overlap_drops", overlap_drops,
                   "kept", len(kept), "meshed_later", "east_of_114.255", east,
                   "min_area", area["min_area"], "optional_estate_names", estate_names, flush=True)
-        tiles, count = bake([feature for feature, _poly in kept], terrain, min_south=None, minimum_area=area["min_area"] - 1)
+        if kept:
+            tiles, count = bake([feature for feature, _poly in kept], terrain, min_south=None, minimum_area=area["min_area"] - 1)
+        else:
+            tiles, count = [], 0
         if admin is not None:
             clip = admin
         elif area.get("tight") or area.get("shore_kinds"):
             clip = unary_union([box(*parse_box(text)) for text in area["bboxes"]])
         else:
             clip = unary_union([box(*parse_box(text)).buffer(0.0004) for text in area["bboxes"]])
-        if area.get("scenery") == "reserve":
+        if area.get("hard_clip"):
+            masks = []
+            occupied_paths = packet_path_mask(area.get("clip_paths") or ())
+            if occupied_paths is not None:
+                masks.append(occupied_paths)
+            if running_paths is not None:
+                masks.append(running_paths)
+            path_mask = unary_union(masks) if masks else None
+            mapped = scenery_from_window(window_pack, path_mask)
+            spaces, prepared = reserve_spaces(mapped)
+            accepted = [LineString([metres(point) for point in geom.coords]) for _kind, geom in mapped["paths"]]
+            if accepted:
+                added = unary_union(accepted).buffer(3)
+                running_paths = added if running_paths is None else running_paths.union(added)
+        elif area.get("scenery") == "reserve":
             if pbf is None:
                 raise RuntimeError("Mai Po scenery needs the Geofabrik Hong Kong extract (--pbf)")
             mapped = map_reserve(pbf, area, mask)
@@ -1601,6 +1982,9 @@ def build(cache, only=None, pbf=None):
                                             grounds_max=GROUNDS_CAP if area.get("shore_kinds") else 250_000)
             spaces = clip_spaces(spaces, mask)
         counts = count_spaces(spaces)
+        if area.get("hard_clip"):
+            for key, kind in (("reserves", "reserve"), ("wetland", "wetland"), ("water", "water"), ("hides", "hide")):
+                counts[key] = sum(1 for got, _rings in spaces["areas"] if got == kind)
         centroids = roof_centroids(kept)
         fresh.extend(poly for _feature, poly in kept)
         extra_points = []
@@ -1611,26 +1995,47 @@ def build(cache, only=None, pbf=None):
         if area["id"] == "tung-ping-chau":
             extra_points.append([23525, -12158])
         places = []
-        if area.get("way_place"):
+        if area.get("way_place") or area.get("relation_place"):
             tags = mapped["way_tags"]
             english = (tags.get("name:en") or "").strip()
             traditional = chinese_name(tags)
+            source_id = area.get("way_place") or area.get("relation_place")
             if not english or not traditional:
-                raise ValueError("OpenStreetMap way %s is missing a sourced name" % area["way_place"])
+                raise ValueError("OpenStreetMap feature %s is missing a sourced name" % source_id)
             simplified = simplified_name(tags, traditional)
+            expected = EXPECTED_LABELS.get(area["id"])
+            if expected and (english, traditional, simplified) != expected:
+                raise RuntimeError(f"{area['id']} labels changed after the outline check")
             names.append([english, traditional, simplified])
             node_point = metres(mapped["label"])
-            if closest(node_point, centroids) > 850:
+            if centroids and closest(node_point, centroids) > 850:
                 node_point = median_point(centroids)
-            base = (f"Surveyed roofs stand beside the ponds and wetland of {english}.",
-                    f"測量所得的屋頂位於{traditional}的池塘和濕地旁。",
-                    f"测绘屋顶位于{simplified}的池塘和湿地旁。")
+            if area["id"] == "wetland-park":
+                # Two labels only: OSM outline about 52.7 ha, AFCD special-area label 61 ha.
+                base = (f"Surveyed roofs stand beside the wetland and ponds of {english}. The mapped outline is about 52.7 ha. The AFCD special-area label is 61 ha.",
+                        f"測量所得的屋頂位於{traditional}的濕地和池塘旁。地圖輪廓約 52.7 公頃。漁農自然護理署的特別地區標示為 61 公頃。",
+                        f"测绘屋顶位于{simplified}的湿地和池塘旁。地图轮廓约 52.7 公顷。渔农自然护理署的特别地区标示为 61 公顷。")
+            elif area.get("light_reserve") and count == 0:
+                base = (f"Mapped paths cross {english}.",
+                        f"地圖上的小徑穿過{traditional}。",
+                        f"地图上的小路穿过{simplified}。")
+            elif area.get("light_reserve"):
+                base = (f"Surveyed roofs stand inside {english}.",
+                        f"測量所得的屋頂位於{traditional}內。",
+                        f"测绘屋顶位于{simplified}内。")
+            else:
+                base = (f"Surveyed roofs stand beside the ponds and wetland of {english}.",
+                        f"測量所得的屋頂位於{traditional}的池塘和濕地旁。",
+                        f"测绘屋顶位于{simplified}的池塘和湿地旁。")
             detail = with_extras(base, counts["paths"], counts["piers"])
             places.append(dict(name=english, group=area["group"], point=node_point, bearing=area.get("bearing", 20),
                                tilt=48, detailZoom=area.get("detail_zoom", 5.2), detail=detail[0],
                                hk=detail[1], cn=detail[2]))
             extra_points.append(node_point)
-            extra_points.extend(metres(tuple(corner)) for corner in area.get("corners") or [])
+            if mapped.get("corners"):
+                extra_points.extend(mapped["corners"])
+            else:
+                extra_points.extend(metres(tuple(corner)) for corner in area.get("corners") or [])
         elif area.get("osm_places"):
             places, place_points, place_names = place_entries(area, mapped, centroids, counts)
             extra_points.extend(place_points)
