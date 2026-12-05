@@ -3,6 +3,9 @@ function createMarineView(scene,finder,jump){
   const M=HarbourMarine,svg=document.getElementById('marine-traffic'),panel=document.getElementById('marine-guide');
   const kind=document.getElementById('marine-kind'),port=document.getElementById('marine-port'),line=document.getElementById('marine-service');
   const report=document.getElementById('marine-status'),terminal=document.getElementById('marine-name');
+  const note=document.getElementById('marine-note');
+  const simulated='Vessel movements are simulated.';
+  const macauNote=simulated+' This high-speed ferry follows the mapped Sheung Wan–Macau route until it leaves the chart. Timings are simulated.';
   const all=Object.values(M.services),offsets=new Map(),nodes=new Map();
   const ns='http://www.w3.org/2000/svg';
   function el(type,props,parent){
@@ -52,6 +55,7 @@ function createMarineView(scene,finder,jump){
     for(const s of M.byPort(current.port))option(line,s.key,s.title);
     line.value=r.key;line.parentElement.hidden=line.options.length<2;
     terminal.textContent=M.ports[p.port];report.dataset.message='';
+    if(note)note.textContent=r.key==='sheung-wan'?macauNote:simulated;
     const boat=state(r,seconds),[x,z]=M.berth(r,p.port);
     if(changed&&(boat.opacity<.1||Math.hypot(boat.x-x,boat.z-z)>Math.max(120,r.length*2)))cue('arrival',seconds);
     else board(boat);

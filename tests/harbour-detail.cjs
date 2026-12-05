@@ -32,7 +32,7 @@ test('eastern island and Shenzhen packets stay lazy and off the existing camera 
     ['mong-kok',-3708,12886,1000],['cyberport',-7619,19285,700],['yuen-long',-18386,-1030,800],
     ['tuen-mun',-23781,4837,800],['tsing-yi',-10212,8764,800]
   ];
-  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian']){
+  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai']){
     const survey=detail.surveys.find(row=>row.name===id);
     assert.ok(survey,id);
     assert.ok(survey.roofs>=12,id);
@@ -43,7 +43,7 @@ test('eastern island and Shenzhen packets stay lazy and off the existing camera 
     }
   }
   const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
-  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian']){
+  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai']){
     assert.match(index,new RegExp('id="offline-'+id+'"'));
     assert.match(index,new RegExp(id+'-buildings\\.json\\?v=[0-9a-f]{12}'));
   }
@@ -69,7 +69,15 @@ test('Shenzhen outlines sit north of the mapped boundary and stay labelled as il
   const boundary=vm.runInContext('HarbourNorth',ctx).boundary;
   const packet=require('../dist/shenzhen-lo-wu-buildings.json');
   const futian=require('../dist/shenzhen-futian-buildings.json');
+  const extra=[
+    ['Luohu',require('../dist/shenzhen-luohu-buildings.json')],
+    ['Nanshan',require('../dist/shenzhen-nanshan-buildings.json')],
+    ['Qianhai',require('../dist/shenzhen-qianhai-buildings.json')]
+  ];
   function boundaryZ(x){
+    // West of the drawn line, the same north test uses the line's western end.
+    const west=boundary.reduce((best,point)=>point[0]<best[0]?point:best);
+    if(x<west[0]-30)return west[1];
     let best=null;
     for(let i=1;i<boundary.length;i++){
       const [x0,z0]=boundary[i-1],[x1,z1]=boundary[i];
@@ -86,10 +94,40 @@ test('Shenzhen outlines sit north of the mapped boundary and stay labelled as il
   }
   const futianSurvey=detail.surveys.find(row=>row.name==='shenzhen-futian');
   const loWuSurvey=detail.surveys.find(row=>row.name==='shenzhen-lo-wu');
-  assert.ok(futianSurvey.bounds[2]<loWuSurvey.bounds[0]-500,'empty ground remains between Futian and Lo Wu');
+  const luohuSurvey=detail.surveys.find(row=>row.name==='shenzhen-luohu');
+  assert.equal(futianSurvey.roofs,606);
+  assert.equal(loWuSurvey.roofs,418);
+  assert.ok(futianSurvey.bounds[2]<loWuSurvey.bounds[0]-500,'Futian and Lo Wu packets stay apart');
+  assert.ok(luohuSurvey.bounds[0]<=futianSurvey.bounds[2]+30,'Luohu meets the Futian edge');
+  assert.ok(luohuSurvey.bounds[2]>=loWuSurvey.bounds[0]-30,'Luohu meets the Lo Wu edge');
+  const gapLeft=futianSurvey.bounds[2],gapRight=loWuSurvey.bounds[0];
+  const gapXs=pieces(extra[0][1]).map(row=>row.coords.reduce((sum,p)=>sum+p[0],0)/row.coords.length)
+    .filter(x=>x>=gapLeft&&x<=gapRight).sort((a,b)=>a-b);
+  assert.ok(gapXs.length>=12,'Luohu roofs occupy the Futian–Lo Wu gap');
+  let hole=0,prev=gapLeft;
+  for(const x of gapXs){hole=Math.max(hole,x-prev);prev=x}
+  hole=Math.max(hole,gapRight-prev);
+  assert.ok(hole<1500,'open stretch remains inside the Luohu gap: '+hole);
+  const nanshanSurvey=detail.surveys.find(row=>row.name==='shenzhen-nanshan');
+  const qianhaiSurvey=detail.surveys.find(row=>row.name==='shenzhen-qianhai');
+  assert.ok(nanshanSurvey.bounds[2]>=futianSurvey.bounds[0]-40,'Nanshan meets Futian');
+  assert.ok(nanshanSurvey.bounds[2]<futianSurvey.bounds[0]+80,'Nanshan does not swallow Futian');
+  assert.ok(qianhaiSurvey.bounds[2]>=nanshanSurvey.bounds[0]-40,'Qianhai meets Nanshan');
+  assert.ok(qianhaiSurvey.bounds[0]>=-32768,'Qianhai stays inside the building mesh');
+  function deepInside(bounds,packet){
+    return pieces(packet).some(row=>{
+      const x=row.coords.reduce((sum,p)=>sum+p[0],0)/row.coords.length;
+      const z=row.coords.reduce((sum,p)=>sum+p[1],0)/row.coords.length;
+      return x>bounds[0]+40&&x<bounds[2]-40&&z>bounds[1]+40&&z<bounds[3]-40;
+    });
+  }
+  assert.equal(deepInside(futianSurvey.bounds,extra[0][1]),false,'Luohu copies Futian roofs');
+  assert.equal(deepInside(loWuSurvey.bounds,extra[0][1]),false,'Luohu copies Lo Wu roofs');
+  assert.equal(deepInside(futianSurvey.bounds,extra[1][1]),false,'Nanshan copies Futian roofs');
+  assert.equal(deepInside(nanshanSurvey.bounds,extra[2][1]),false,'Qianhai copies Nanshan roofs');
   const shenzhen=vm.runInContext('HarbourNorth',ctx).labels.find(row=>row.name==='Shenzhen');
   assert.equal(JSON.stringify(shenzhen.point),'[-15072,-11943]');
-  for(const [name,roofs,source] of [['Lo Wu',pieces(packet),packet.source],['Futian',pieces(futian),futian.source]]){
+  for(const [name,roofs,source] of [['Lo Wu',pieces(packet),packet.source],['Futian',pieces(futian),futian.source],...extra.map(([name,item])=>[name,pieces(item),item.source])]){
     assert.ok(roofs.length>=12,name);
     for(const roof of roofs){
       const x=roof.coords.reduce((sum,p)=>sum+p[0],0)/roof.coords.length;
@@ -97,6 +135,7 @@ test('Shenzhen outlines sit north of the mapped boundary and stay labelled as il
       // North of the boundary is the smaller z. Keep a few metres of clearance.
       assert.ok(z<boundaryZ(x)-5,name+' '+x+','+z);
       assert.ok(roof.height>=6&&roof.height<=400);
+      for(const [x,z] of roof.coords)assert.ok(x>=-32768&&x<=32767,name+' mesh '+x);
     }
     assert.match(source,/illustrative/);
     assert.match(source,/OpenStreetMap/);
@@ -111,8 +150,10 @@ test('Shenzhen outlines sit north of the mapped boundary and stay labelled as il
   for(const lang of ['zh-HK','zh-CN'])assert.notEqual(phrase(note,lang),note);
 });
 
-test('harbour packets keep the same footprints and gain podium and skyline styles',()=>{
-  const counts={cbd:6639,island:4865,kowloon:6083};
+test('harbour packets keep podium and skyline styles on surveyed footprints',()=>{
+  // Kowloon gained 87 Lands Department roofs on the former Kai Tak runway
+  // (6083 → 6170). Central and the island windows were not rebuilt.
+  const counts={cbd:6639,island:4865,kowloon:6170};
   for(const [name,expected] of Object.entries(counts)){
     const packet=require(path.join(dist,name+'-buildings.json'));
     const roofs=pieces(packet);
@@ -157,4 +198,29 @@ test('harbour packets keep the same footprints and gain podium and skyline style
   assert.ok(blank>0&&harbour===0,'Sha Tin podiums stay blank');
   const airport=pieces(require('../dist/airport-buildings.json'));
   assert.equal(airport.filter(row=>row.style===3).length,0);
+});
+
+test('Kai Tak runway roofs and West Kowloon park grounds stay on surveyed sources',()=>{
+  const kowloon=require('../dist/kowloon-buildings.json');
+  const cbd=require('../dist/cbd-buildings.json');
+  const roofs=pieces(kowloon);
+  assert.equal(roofs.length,6170);
+  assert.equal(roofs.filter(row=>row.style===8).length,1,'Kai Tak Stadium');
+  assert.equal(roofs.filter(row=>row.style===1).length,0,'no blank podiums');
+  assert.ok(near(roofs,264,13521,250,row=>row.height>=40&&(row.style===0||row.style===2||row.style===3)),
+    'runway towers use ordinary harbour styles');
+  function nearSpace(spaces,x,z,radius,kind){
+    return spaces.areas.some(([got,rings])=>got===kind&&rings.some(ring=>ring.some(([a,b])=>(a-x)**2+(b-z)**2<=radius*radius)));
+  }
+  assert.ok(nearSpace(cbd.spaces,-4912,14922,280,'park'),'Art Park');
+  assert.ok(nearSpace(cbd.spaces,-4994,14670,280,'park'),'Nursery Park');
+  assert.ok(nearSpace(kowloon.spaces,-534,12403,500,'park'),'Kai Tak Sports Park');
+  assert.ok(nearSpace(kowloon.spaces,255,13562,180,'park'),'Kai Tak Promenade');
+  assert.ok(nearSpace(kowloon.spaces,887,14282,200,'park'),'Kai Tak Cruise Terminal Park');
+  assert.ok(cbd.spaces.paths.some(([kind])=>kind==='path'));
+  assert.ok(kowloon.spaces.paths.some(([kind])=>kind==='path'));
+  assert.match(cbd.spaces.source,/OpenStreetMap/);
+  assert.match(kowloon.spaces.source,/OpenStreetMap/);
+  assert.match(kowloon.source,/Lands Department/);
+  assert.match(kowloon.source,/illustrative/);
 });

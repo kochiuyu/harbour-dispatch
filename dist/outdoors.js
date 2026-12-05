@@ -108,7 +108,7 @@ const HarbourOutdoors = (() => {
   const surveys=[
     {name:'cbd',bounds:[-6200,11600,2800,18300]},
     {name:'airport',bounds:[-30000,11700,-26600,14400]},
-    {name:'kowloon',bounds:[-5700,10800,100,15100]},
+    {name:'kowloon',bounds:[-5700,10800,1177,15100]},
     {name:'island',bounds:[-8800,15400,750,21900]},
     {name:'yuen-long',bounds:[-22200,-4100,-13700,300]},
     {name:'tuen-mun',bounds:[-25800,2400,-22400,7500]},
@@ -152,6 +152,7 @@ const HarbourOutdoors = (() => {
     park:{ink:'#96b694',lift:.045}, racecourse:{ink:'#9caa78',lift:.060},
     tennis:{ink:'#6497a6',lift:.072}, pitch:{ink:'#72a680',lift:.071},
     hardcourt:{ink:'#be8d76',lift:.072}, pier:{ink:'#bda987',lift:.17},
+    breakwater:{ink:'#9d9c88',lift:.09},
     water:{ink:'#6baeb6',lift:.062}, 'running-track':{ink:'#c9876c',lift:.066},
     path:{ink:'#e3d4b3',lift:.078,width:3.5}, tram:{ink:'#84624b',lift:.085,width:5},
     'light-rail':{ink:'#85644e',lift:.088,width:3},

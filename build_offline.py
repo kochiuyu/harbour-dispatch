@@ -25,7 +25,9 @@ release = sha256(hosted.encode()).hexdigest()[:12]
 launch_html = re.sub(r"dist/\?v=[0-9a-f]{12}", f"dist/?v={release}", launch_source)
 if launch_html != launch_source:
     launcher.write_bytes(launch_html.encode())
-html = shore_image.sub(r"\1\2\3", asset.sub(r"\1\2\3", source))
+# The hosted chart cache-busts lazy packets on data-src. The offline file inlines them.
+data_src = re.compile(r'(data-src="[^"]+?)\?v=[0-9a-f]{12}(")')
+html = data_src.sub(r"\1\2", shore_image.sub(r"\1\2\3", asset.sub(r"\1\2\3", source)))
 for name in ("sights-data.js", "sights.js", "sight-art.js", "sight-view.js", "coast-data.js", "coast.js", "marine-data.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "territory-detail.js", "outdoors.js", "road-mesh.js", "harbour-orbit.js", "play.js"):
     code = (dist / name).read_text(encoding="utf-8")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{code}\n</script>")
@@ -37,7 +39,7 @@ for region in ("cbd", "airport", "kowloon", "island", "yuen-long", "tuen-mun", "
                "peak", "ocean-park", "ngong-ping", "hung-shui-kiu", "sham-tseng", "lo-wu",
                "sai-kung", "tseung-kwan-o", "stanley", "lamma", "cheung-chau", "tung-ping-chau",
                "hebe-haven", "gold-coast", "shau-kei-wan", "siu-sai-wan", "shenzhen-lo-wu",
-               "shenzhen-futian"):
+               "shenzhen-futian", "shenzhen-luohu", "shenzhen-nanshan", "shenzhen-qianhai"):
     tag = f'id="offline-{region}">'
     html = html.replace(tag + "</script>", tag +
                         (dist / (region + "-buildings.json")).read_text(encoding="utf-8") + "</script>")
