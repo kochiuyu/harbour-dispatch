@@ -216,8 +216,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         p[2]=.68*p[2]+.32*centre[1]/pointCount;
       }
       const campus=HarbourCampuses.buildingCampus(centre[0]/(.022*pointCount),centre[1]/(.022*pointCount));
-      const wall=campus==='cuhk'?'#bba9a8':campus==='science'?'#aac5bc':walls[style];
-      const roof=campus==='cuhk'?'#cdc0d0':campus==='science'?'#b0cfc9':roofs[style];
+      // Styles 12–14 vary the illustrative harbour palettes. They are not measured copies.
+      const varied={12:['#9aafbc','#c5d0d6'],13:['#c4b5a4','#ddd2c4'],14:['#9aa39c','#cfd4cf']};
+      const wall=varied[style]?varied[style][0]:campus==='cuhk'?'#bba9a8':campus==='science'?'#aac5bc':walls[style];
+      const roof=varied[style]?varied[style][1]:campus==='cuhk'?'#cdc0d0':campus==='science'?'#b0cfc9':roofs[style];
       // The integer selects the wall's horizontal axis. Its fraction aligns the
       // repeated 3.6-metre floor bands with this roof, including on hillsides.
       const floorPhase=.45*((y/(.022*3.6))%1);
@@ -228,6 +230,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           const runsNorth=Math.abs(base[j][2]-base[k][2])>Math.abs(base[j][0]-base[k][0]);
           const wallType=style>=4&&style<=6?12+2*(style-4):5;
           let material=wallType+Number(runsNorth)+floorPhase;
+          if(style>=12&&style<=14)material=41+2*(style-12)+Number(!runsNorth)+floorPhase;
+          // Harbour podiums stay under material 5 so they do not use the tower grid.
+          if(style===3)material=4.55+(runsNorth?.22:0)+floorPhase*.35;
           if(style===1||style===9)material=0;
           if(style===8)material=21;
           face([base[j],base[k],top[k],top[j]],wall,1,material);
@@ -744,7 +749,31 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       void main(){vec3 color=col;
         if(wet<-.5){gl_FragColor=vec4(skyColour(normalize(loc)),1.);return;}
-        if(wet>21.5){
+        if(wet>40.5){
+          // Illustrative harbour variations. Spacing and metal are not measured facade drawings.
+          float kind=floor((wet-41.)/2.+.0001);
+          float along=mod(floor(wet+.0001),2.)<.5?loc.x:loc.z;
+          float pixels=.022*pixelFocal/dist;
+          float row=fract(fract(wet)/.45-loc.y/(.022*3.6));
+          if(kind<.5){
+            float fin=abs(fract(along/(.022*8.4))-.5);
+            float band=smoothstep(.18,.36,row)*(1.-smoothstep(.62,.84,row));
+            color=col*(.86+.12*smoothstep(0.,.48,fin));
+            color=mix(color,col*.45+vec3(.04,.08,.12),band*smoothstep(.9,2.2,pixels*3.6));
+            color=mix(color,vec3(.78,.84,.88),.28*(1.-smoothstep(.03,.16,fin))*smoothstep(1.,3.,pixels*8.));
+          }else if(kind<1.5){
+            float band=smoothstep(.08,.22,row)*(1.-smoothstep(.55,.78,row));
+            float bay=fract(along/(.022*5.5));
+            float pane=smoothstep(.12,.28,bay)*(1.-smoothstep(.72,.88,bay));
+            color=mix(col*vec3(1.04,.98,.92),col*.55+vec3(.05,.05,.06),band*pane*smoothstep(.8,2.2,pixels*4.));
+          }else{
+            float fin=abs(fract(along/(.022*2.8))-.5);
+            float spandrel=smoothstep(0.,.12,row)*(1.-smoothstep(.28,.42,row));
+            color=col*(.9+.08*smoothstep(.05,.4,fin));
+            color=mix(color,vec3(.55,.42,.30),spandrel*.5*smoothstep(.8,2.4,pixels*3.));
+            color=mix(color,col*.42+vec3(.03,.06,.08),(1.-spandrel)*smoothstep(.1,.38,fin)*smoothstep(1.,3.,pixels*3.));
+          }
+        }else if(wet>21.5){
           float lanes=floor(wet-22.+.01),pixels=col.z*.022*pixelFocal/dist;
           float edge=smoothstep(.88,.98,abs(col.x));
           float across=(col.x*.5+.5)*lanes;
@@ -800,14 +829,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           color=mix(ink,vec3(.92,.86,.70),max(edge,(1.-dash)*smoothstep(.7,2.,pixels)));
         }else if(wet>4.5){
           float axis=floor(wet+.0001);
-          float along=axis>5.5?loc.z:loc.x;
-          float row=fract((wet-axis)/.45-loc.y/(.022*3.6));
-          float bay=fract(along/(.022*3.2));
+          // Materials just under 5 are harbour podiums: wider bands, not a curtain wall.
+          float podium=1.-step(4.995,wet);
+          float along=podium>.5?(wet>4.74?loc.z:loc.x):(axis>5.5?loc.z:loc.x);
+          float storey=mix(3.6,4.8,podium);
+          float bayW=mix(3.2,6.4,podium);
+          float row=fract((wet-axis)/.45-loc.y/(.022*storey));
+          float bay=fract(along/(.022*bayW));
           float pixels=.022*pixelFocal/dist;
           float band=smoothstep(.16,.34,row)*(1.-smoothstep(.68,.86,row));
           float pane=smoothstep(.09,.21,bay)*(1.-smoothstep(.78,.90,bay));
           float glass=band*mix(.82,pane,smoothstep(1.6,3.2,pixels*3.2));
-          color=mix(col,col*.43+vec3(.025,.067,.10),glass*smoothstep(.95,2.45,pixels*3.6));
+          vec3 glassTint=mix(vec3(.025,.067,.10),vec3(.06,.045,.03),podium);
+          color=mix(col,col*mix(.43,.62,podium)+glassTint,glass*smoothstep(.95,2.45,pixels*3.6));
         }else if(wet>3.5){
           color=campusDetail(col,.87);
         }else if(wet>2.5){

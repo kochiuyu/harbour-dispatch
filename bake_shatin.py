@@ -50,7 +50,7 @@ def polygons(geometry):
             yield from polygons(part)
 
 
-def bake(features, terrain, min_south=3390, tower_styles=None, minimum_area=100):
+def bake(features, terrain, min_south=3390, tower_styles=None, minimum_area=100, podium_style=1, vary_towers=False):
     tiles = defaultdict(lambda: {"skyline": bytearray(), "detail": bytearray(), "bounds": []})
     cells = base64.b64decode(terrain["cells"])
 
@@ -98,11 +98,18 @@ def bake(features, terrain, min_south=3390, tower_styles=None, minimum_area=100)
                 # On hills the 100 m terrain can cross a roof; preserve the surveyed wall height.
                 height = max(top-base, top-ground)
                 podium = props["BuildingBlockType"] == "Podium"
-                style = 1 if podium else (2 if height >= 40 else 0)
-                if tower_styles and props["BuildingBlockType"]=="Tower":
-                    landmark = tower_styles.get(props.get("BuildingNameEN"))
+                style = podium_style if podium else (2 if height >= 40 else 0)
+                if (not podium) and props["BuildingBlockType"]=="Tower":
+                    # Named harbour towers can share a small set of illustrative palettes.
+                    # Bank of China Tower and Central Plaza stay on their own styles.
+                    landmark = (tower_styles or {}).get(props.get("BuildingNameEN"))
                     if landmark is not None and (style == 2 or landmark >= 7):
                         style = landmark
+                    elif vary_towers and style == 2:
+                        from bake_facades import style_for
+                        varied = style_for(props.get("BuildingNameEN"), height)
+                        if varied is not None:
+                            style = varied
                 layer = "skyline" if height >= 40 or (piece.area >= 3200 and height >= 7) else "detail"
                 words = [round(height*10), style, len(lengths), len(coords), len(indices), *lengths,
                          *coords.ravel(), *indices]

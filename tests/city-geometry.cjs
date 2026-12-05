@@ -74,9 +74,9 @@ test('northern town meshes have valid roofs on both sides of the Sheung Shui to 
 
 test('CBD chart and survey meshes include waterfront towers and the adjoining island landmarks',()=>{
   const {tiles,chart}=require('../dist/cbd-buildings.json');
-  const targets=[[-4658,16600,350,4],[-4068,17297,90],[-3189,17182,300,6],[853,16349,180,4],
-    [-3739,15299,90],[-4560,14598,400,4],[444,12768,95],[2136,13603,105],
-    [-2131,17209,140,4],[-2456,18072,35]];
+  const targets=[[-4658,16600,350,4],[-4068,17297,90],[-3189,17182,300,6],[853,16349,180,14],
+    [-3739,15299,90],[-4560,14598,400,12],[444,12768,95],[2136,13603,105],
+    [-2131,17209,140,13],[-2456,18072,35]];
   const found=new Set();let rings=0,braced=0;
   for(const tile of tiles){
     for(const layer of ['skyline','detail'])checkBuildings(tile[layer],tile,(points,height,style,count)=>{
@@ -88,7 +88,7 @@ test('CBD chart and survey meshes include waterfront towers and the adjoining is
       targets.forEach(([x,z,min,material],i)=>{
         if(height>=min&&(material===undefined||style===material)&&points.some(([px,pz])=>Math.hypot(x-px,z-pz)<220))found.add(i);
       });
-    },6);
+    },14);
   }
   assert.equal(found.size,targets.length);
   assert.ok(braced>0 && rings>6000);
@@ -112,7 +112,7 @@ test('airport, island and Kowloon landmarks retain their surveyed roofs in both 
         targets.forEach(([x,z,s],i)=>{
           if((s===null||s===style)&&points.some(([px,pz])=>Math.hypot(x-px,z-pz)<210))found.add(i);
         });
-      },10);
+      },14);
     }
     assert.equal(found.size,targets.length,name);
     assert.ok(footprints>=minimum,name);
