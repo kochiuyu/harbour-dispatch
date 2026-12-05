@@ -55,7 +55,7 @@ const near=(points,x,z,r)=>points.some(([a,b])=>(a-x)**2+(b-z)**2<=r*r);
 const latin=/[A-Za-z]{4}/;
 
 test('surveyed territory packets stay inside their frames and match the bake manifest',()=>{
-  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo','mai-po','wetland-park','lung-fu-shan','pok-fu-lam','aberdeen-country-park'];
+  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','shenzhen-yantian','shenzhen-meisha','yat-tung','sai-sha','discovery-bay','mui-wo','mai-po','wetland-park','lung-fu-shan','pok-fu-lam','aberdeen-country-park'];
   assert.deepEqual(detail.surveys.map(survey=>survey.name),expected);
   const ctx=vm.createContext({});
   for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
@@ -336,7 +336,7 @@ test('Discovery Bay and Mui Wo are separate windows with beaches, golf grounds a
     'Hung Shui Kiu','Sham Tseng','Shau Kei Wan','Sai Wan Ho','Aldrich Bay','Chai Wan','Siu Sai Wan',
     'Yat Tung Estate','Sai Sha','Nai Chung','Cheung Muk Tau','GO PARK Sai Sha','Discovery Bay','Mui Wo',
     'Mai Po Nature Reserve','Hong Kong Wetland Park','Lung Fu Shan Country Park','Pok Fu Lam Country Park',
-    'Aberdeen Country Park'
+    'Aberdeen Country Park','Yantian','Yantian Port','Shatoujiao','Haishan','Dameisha','Xiaomeisha'
   ]);
   const discovery=detail.places.find(place=>place.name==='Discovery Bay');
   const muiWo=detail.places.find(place=>place.name==='Mui Wo');

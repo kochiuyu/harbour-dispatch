@@ -41,6 +41,7 @@ LANDS = "Building layer © HKSAR Government, Lands Department, via the CSDI Port
 OSM = "© OpenStreetMap contributors, ODbL 1.0"
 WHERE = "Shape_Area >= 18 AND TopHeight > BaseHeight AND BaseHeight IS NOT NULL"
 CHINESE = OpenCC("t2s")
+TRADITIONAL = OpenCC("s2t")
 # Town windows already baked by bake_west. Roadside packets stay outside them.
 WEST = (
     "114.013,22.434,114.043,22.452",
@@ -130,6 +131,34 @@ AREAS = (
     # int16 metres, so the west edge is 113.887 (about x=-32670) to stay inside that mesh.
     dict(id="shenzhen-qianhai", bboxes=("113.887,22.510,113.930,22.550",), min_area=36,
          osm_buildings=True, north_of_boundary=True, frame="futian"),
+    # Coastal strip east of Luohu: Shatoujiao, Haishan and Yantian Port.
+    # 114.210 is about 10 km east of the Luohu packet (east edge 114.108), so the
+    # two windows do not meet. The box stops at 114.295 / 22.595: the inland gap,
+    # Mount Wutong and Dapeng stay out. Cargo yards and quays are not drawn.
+    # north_of_boundary drops Chung Ying Street and Hong Kong Sha Tau Kok.
+    dict(id="shenzhen-yantian", bboxes=("114.210,22.548,114.295,22.595",), min_area=36,
+         osm_buildings=True, north_of_boundary=True, frame="futian", drop_floating_piers=True,
+         group="Shenzhen", detail_zoom=4.8,
+         label_specs=(
+             ("Yantian", "鹽田", "盐田", 20),
+             ("Yantian Port", "鹽田港", "盐田港", 160),
+             ("Shatoujiao", "沙頭角", "沙头角", 200),
+             ("Haishan", "海山", "海山", 40),
+         )),
+    # Thin west seam over the Yantian window (114.290–114.295). Roofs already kept
+    # there drop through the occupied index. Beaches are Dameisha and Xiaomeisha.
+    # The Hong Kong terrain raster ends near local z=-18480; Xiaomeisha is just
+    # north of that edge, so a cell outside the raster is not treated as water.
+    # Floating marina berths are not ordinary piers. The east edge stops at 114.340,
+    # short of Dapeng and Kuichong.
+    dict(id="shenzhen-meisha", bboxes=("114.290,22.585,114.340,22.615",), min_area=36,
+         osm_buildings=True, north_of_boundary=True, frame="futian", beaches=True,
+         beach_cap=160_000, drop_floating_piers=True, keep_outside_raster=True,
+         group="Shenzhen", detail_zoom=5.0,
+         label_specs=(
+             ("Dameisha", "大梅沙", "大梅沙", 170),
+             ("Xiaomeisha", "小梅沙", "小梅沙", 150),
+         )),
     # West of Tung Chung station, outside its 500 m circle. Not an airport window
     # and not a new station. The east edge stops at 113.9394 so North Lantau
     # Hospital's tower stays with the podium already inside the estate, without
@@ -389,7 +418,8 @@ def land_sign(terrain):
         row = (z * .022 - z0) / step
         i, j = math.floor(column), math.floor(row)
         if i < 0 or j < 0 or i >= cols - 1 or j >= terrain["rows"] - 1:
-            return -99
+            # Outside the Hong Kong raster. Callers decide whether that is water.
+            return None
         return cells[4 * (j * cols + i) + 2] - 128
 
     return signed
@@ -483,7 +513,14 @@ def choose(features, area, tree, signed, windows):
             if any(window.covers(poly.centroid) for window in windows):
                 overlap_drops += 1
                 continue
-            if signed(poly.centroid.x, poly.centroid.y) < limit:
+            sample = signed(poly.centroid.x, poly.centroid.y)
+            # None means the centroid is outside the Hong Kong terrain raster.
+            # Xiaomeisha sits just north of that raster, so the miss is not water.
+            if sample is None:
+                if not area.get("keep_outside_raster"):
+                    shore_drops += 1
+                    continue
+            elif sample < limit:
                 shore_drops += 1
                 continue
             if overlaps(tree, None, poly):
@@ -512,6 +549,18 @@ def osm_for(cache, area):
         return elements
     # Place nodes can sit just outside the roof window. Scenery is clipped back to the roofs.
     west, south, east, north = west - 0.012, south - 0.012, east + 0.012, north + 0.012
+    extra = ""
+    # Stock windows omit natural=beach. A window turns beaches on explicitly.
+    if area.get("beaches") or area.get("shore_kinds"):
+        extra += f"""
+  way["natural"="beach"]({south},{west},{north},{east});
+  relation["natural"="beach"]({south},{west},{north},{east});"""
+    label_names = tuple(spec[0] for spec in area.get("label_specs") or ())
+    if label_names:
+        # Exact English names only. Longer admin names such as 盐田街道 stay out.
+        pattern = "|".join(re.escape(name) for name in label_names)
+        extra += f"""
+  nwr["name:en"~"^({pattern})$"]({south},{west},{north},{east});"""
     query = f"""
 [out:json][timeout:120];
 (
@@ -523,12 +572,16 @@ def osm_for(cache, area):
   way["highway"~"^(footway|path|pedestrian|steps)$"]({south},{west},{north},{east});
   node["place"~"^(town|village|suburb|quarter|neighbourhood)$"]({south},{west},{north},{east});
   way["railway"="light_rail"]({south},{west},{north},{east});
-  way["name:en"~"Castle Peak Road"]({south},{west},{north},{east});
+  way["name:en"~"Castle Peak Road"]({south},{west},{north},{east});{extra}
 );
 out geom;
 """
-    return overpass_elements(query, cache / f"osm-{area['id']}.json",
-                             lambda: guangdong_elements(cache, (west, south, east, north), "scenery"))
+    return overpass_elements(
+        query, cache / f"osm-{area['id']}.json",
+        lambda: guangdong_elements(
+            cache, (west, south, east, north), "scenery",
+            include_beaches=bool(area.get("beaches") or area.get("shore_kinds")),
+            label_names=label_names))
 
 
 def explode(geom):
@@ -544,11 +597,11 @@ def explode(geom):
         yield geom
 
 
-def scenery_kind(tags, shore_kinds):
-    """Kind for one OSM element. Shore kinds are only enabled for the two new windows."""
+def scenery_kind(tags, shore_kinds, beaches=False):
+    """Kind for one OSM element. Beaches stay off unless a window asks for them."""
     if tags.get("man_made") == "pier" or (shore_kinds and tags.get("amenity") == "ferry_terminal"):
         return "pier"
-    if shore_kinds and tags.get("natural") == "beach":
+    if (shore_kinds or beaches) and tags.get("natural") == "beach":
         return "beach"
     if shore_kinds and tags.get("leisure") == "golf_course":
         return "grounds"
@@ -600,11 +653,16 @@ def clip_parts(part, kind, clip, trim):
         yield piece
 
 
-def map_features(elements, clip, shore_kinds=False, trim=False):
+def map_features(elements, clip, shore_kinds=False, trim=False, beaches=False, drop_floating_piers=False):
     parks, pitches, piers, paths = [], [], [], []
     places, roads, light_rail = [], [], False
+    floating_piers_dropped = 0
     for element in elements:
         tags = element.get("tags") or {}
+        if drop_floating_piers and tags.get("man_made") == "pier" and tags.get("floating") == "yes":
+            # Dameisha marina berths are floating=yes. They are not fixed piers.
+            floating_piers_dropped += 1
+            continue
         if element["type"] == "node" and (tags.get("place") or element.get("labelSource")):
             english = (tags.get("name:en") or "").strip()
             traditional = chinese_name(tags)
@@ -620,7 +678,7 @@ def map_features(elements, clip, shore_kinds=False, trim=False):
             roads.append((tags["name:en"].strip(), chinese_name(tags), simplified_name(tags, chinese_name(tags))))
         if tags.get("tunnel") == "yes" or tags.get("indoor") == "yes" or tags.get("access") in ("no", "private"):
             continue
-        kind = scenery_kind(tags, shore_kinds)
+        kind = scenery_kind(tags, shore_kinds, beaches)
         if kind is None:
             continue
         for part in explode(geom):
@@ -633,10 +691,11 @@ def map_features(elements, clip, shore_kinds=False, trim=False):
                     pitches.append((kind, piece))
                 else:
                     parks.append((kind, piece))
-    return dict(parks=parks, pitches=pitches, piers=piers, paths=paths, places=places, roads=roads, light_rail=light_rail)
+    return dict(parks=parks, pitches=pitches, piers=piers, paths=paths, places=places, roads=roads,
+                light_rail=light_rail, floating_piers_dropped=floating_piers_dropped)
 
 
-def spaces_from(mapped, park_min=200, grounds_max=250_000):
+def spaces_from(mapped, park_min=200, grounds_max=250_000, beach_max=BEACH_CAP):
     prepared = []
     for kind, geom in mapped["parks"] + mapped["pitches"] + mapped["piers"]:
         feature = {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [list(geom.exterior.coords), *[list(ring.coords) for ring in geom.interiors]]}}
@@ -647,7 +706,7 @@ def spaces_from(mapped, park_min=200, grounds_max=250_000):
             continue
         if kind == "grounds" and not park_min <= poly.area <= grounds_max:
             continue
-        if kind == "beach" and not 200 <= poly.area <= BEACH_CAP:
+        if kind == "beach" and not 200 <= poly.area <= beach_max:
             continue
         if kind not in ("park", "pier", "grounds", "beach") and not 120 <= poly.area <= 80000:
             continue
@@ -887,7 +946,8 @@ def overpass_elements(query, cache_file, fallback):
         return fallback()
 
 
-def read_guangdong_elements(path, box_, wanted, include_sports=False, include_grounds=False):
+def read_guangdong_elements(path, box_, wanted, include_sports=False, include_grounds=False,
+                            include_beaches=False, label_names=()):
     """OSM elements inside one WGS84 box from a Guangdong extract.
 
     wanted is "buildings" or "scenery". Outlines are clipped later by the same
@@ -898,10 +958,12 @@ def read_guangdong_elements(path, box_, wanted, include_sports=False, include_gr
     pad = 0.004 if wanted == "buildings" else 0.02
     frame = (west - pad, south - pad, east + pad, north + pad)
     elements = []
+    labels = set(label_names)
     for obj in osmium.FileProcessor(str(path)).with_areas():
         if obj.is_node() and wanted == "scenery":
             tags = tag_dict(obj.tags)
-            if not tags.get("place"):
+            named = (tags.get("name:en") or "") in labels
+            if not tags.get("place") and not named:
                 continue
             location = obj.location
             if not location.valid():
@@ -913,8 +975,9 @@ def read_guangdong_elements(path, box_, wanted, include_sports=False, include_gr
         if obj.is_way() and wanted == "scenery":
             tags = tag_dict(obj.tags)
             highway = tags.get("highway") or ""
+            named = (tags.get("name:en") or "") in labels
             if highway not in ("footway", "path", "pedestrian", "steps") and tags.get("railway") != "light_rail" \
-                    and "Castle Peak Road" not in (tags.get("name:en") or ""):
+                    and "Castle Peak Road" not in (tags.get("name:en") or "") and not named:
                 continue
             coords = [{"lon": node.lon, "lat": node.lat} for node in obj.nodes if node.location.valid()]
             if len(coords) >= 2 and ring_hits(coords, frame):
@@ -949,9 +1012,11 @@ def read_guangdong_elements(path, box_, wanted, include_sports=False, include_gr
             grounds = include_grounds and (
                 amenity in ("school", "kindergarten", "college", "hospital")
                 or tags.get("healthcare") == "hospital")
+            named = (tags.get("name:en") or "") in labels
+            beach = include_beaches and tags.get("natural") == "beach"
             if leisure not in ("park", "pitch", "playground", "garden", "track") \
                     and tags.get("landuse") != "recreation_ground" and tags.get("man_made") != "pier" \
-                    and not sports and not grounds:
+                    and not sports and not grounds and not beach and not named:
                 continue
         members, useful = [], False
         for outer in obj.outer_rings():
@@ -969,8 +1034,9 @@ def read_guangdong_elements(path, box_, wanted, include_sports=False, include_gr
     return elements
 
 
-def guangdong_elements(cache, box_, wanted):
-    return read_guangdong_elements(guangdong_pbf(cache), box_, wanted)
+def guangdong_elements(cache, box_, wanted, include_beaches=False, label_names=()):
+    return read_guangdong_elements(
+        guangdong_pbf(cache), box_, wanted, include_beaches=include_beaches, label_names=label_names)
 
 
 def lonlat_to_local(geom):
@@ -1177,6 +1243,137 @@ def place_entries(area, mapped, centroids, counts):
         places.append(dict(name=row[0], group=area["group"], point=point, bearing=bearing, tilt=48,
                            detailZoom=area.get("detail_zoom", 4.6), detail=detail[0], hk=detail[1], cn=detail[2]))
         name_rows.append(row[:3])
+        points.append(point)
+    return places, points, name_rows
+
+
+def hans_name(tags):
+    for key in ("name:zh-Hans", "name:zh", "name"):
+        value = (tags.get(key) or "").strip()
+        if value and has_cjk(value):
+            return value
+    return ""
+
+
+def label_rank(tags):
+    """Prefer the geographic feature over a stop that carries the same short name."""
+    if tags.get("natural") == "beach":
+        return 0
+    if tags.get("landuse") or tags.get("industrial") or tags.get("harbour"):
+        return 1
+    if tags.get("place"):
+        return 2
+    if tags.get("railway") or tags.get("public_transport") or tags.get("subway"):
+        return 4
+    return 3
+
+
+def element_local(element):
+    if element.get("type") == "node" and "lon" in element and "lat" in element:
+        return Point(*metres((element["lon"], element["lat"])))
+    geom = element_geometry(element)
+    if geom is None or geom.is_empty:
+        return None
+    return lonlat_to_local(geom)
+
+
+def nearest_on_feature(local, centroids):
+    """A point on the named feature, as close as possible to a kept roof."""
+    if local.geom_type == "Point":
+        dist = min(local.distance(centre) for centre in centroids)
+        if dist > 800:
+            return None
+        return dist, local
+    best = None
+    for centre in centroids:
+        if local.covers(centre):
+            dist, anchor = 0.0, centre
+        else:
+            target = local.boundary
+            if target is None or target.is_empty:
+                target = local
+            anchor = target.interpolate(target.project(centre))
+            dist = anchor.distance(centre)
+        if best is None or dist < best[0]:
+            best = (dist, anchor)
+    if best is None or best[0] > 800:
+        return None
+    return best
+
+
+def shenzhen_fill(english, traditional, simplified, beaches):
+    """OSM outlines, not a Lands Department survey. Chinese stays free of Latin brands."""
+    english_text = (
+        f"OpenStreetMap building outlines fill {english}, north of the mapped boundary. "
+        "They are not an official Shenzhen or border product."
+    )
+    hk = f"地圖上的建築物輪廓覆蓋{traditional}，位於已繪邊界以北，並非官方的深圳或邊界產品。"
+    cn = f"地图上的建筑轮廓覆盖{simplified}，位于已绘边界以北，并非官方的深圳或边界产品。"
+    if beaches:
+        english_text += " Mapped beaches line this shore."
+        hk += "地圖上的沙灘沿著這段岸邊。"
+        cn += "地图上的沙滩沿着这段岸边。"
+    return english_text, hk, cn
+
+
+def exact_place_entries(area, elements, centroids, counts, mask):
+    """Finder labels whose OSM name:en and simplified name match the window exactly.
+
+    name:zh on these Shenzhen features is simplified. zh-HK uses name:zh-Hant when
+    that tag is the short traditional form, otherwise the OpenCC traditional reading
+    of the tagged simplified name. 盐田街道 and 大梅沙社区 are different names and are
+    not shortened. No metro geometry is read from a stop that happens to carry a name.
+    """
+    if not centroids:
+        raise RuntimeError(area["id"] + " has no roofs to anchor a label")
+    specs = list(area["label_specs"])
+    wanted = {english: (hant, hans) for english, hant, hans, _bearing in specs}
+    grouped = {english: [] for english in wanted}
+    for element in elements:
+        tags = element.get("tags") or {}
+        english = (tags.get("name:en") or "").strip()
+        if english not in wanted:
+            continue
+        hant, hans = wanted[english]
+        raw = hans_name(tags)
+        if raw != hans:
+            continue
+        tagged = (tags.get("name:zh-Hant") or tags.get("name:zh-Hant-HK") or "").strip()
+        if tagged == hant:
+            traditional, how = tagged, "name:zh-Hant"
+        else:
+            traditional, how = TRADITIONAL.convert(hans), "s2t"
+        if traditional != hant:
+            raise RuntimeError(f"{english} traditional form became {traditional}, expected {hant}")
+        if any(char in traditional for char in "盐头") or any(char in hans for char in "鹽頭"):
+            raise RuntimeError(f"{english} mixes scripts: {traditional} / {hans}")
+        local = element_local(element)
+        if local is None or local.is_empty:
+            continue
+        found = nearest_on_feature(local, centroids)
+        if found is None:
+            continue
+        dist, anchor = found
+        point = [round(anchor.x), round(anchor.y)]
+        if mask is not None and mask.distance(Point(point)) > 3:
+            continue
+        grouped[english].append((label_rank(tags), dist, point, traditional, hans, how,
+                                 element.get("type"), element.get("id")))
+    places, points, name_rows = [], [], []
+    beaches = counts.get("beaches", 0) >= 1
+    for english, hant, hans, bearing in specs:
+        choices = grouped[english]
+        if not choices:
+            raise ValueError(f"OpenStreetMap has no in-window feature named {english} / {hans}")
+        rank, dist, point, traditional, simplified, how, kind, ident = min(choices, key=lambda item: (item[0], item[1]))
+        if traditional != hant or simplified != hans:
+            raise RuntimeError(f"{english} labels {traditional}/{simplified} do not match {hant}/{hans}")
+        print(area["id"], "label", english, traditional, simplified, how, kind, ident,
+              "rank", rank, "metres", round(dist), "at", point, flush=True)
+        detail = with_extras(shenzhen_fill(english, traditional, simplified, beaches), counts["paths"], counts["piers"])
+        places.append(dict(name=english, group=area["group"], point=point, bearing=bearing, tilt=48,
+                           detailZoom=area.get("detail_zoom", 4.6), detail=detail[0], hk=detail[1], cn=detail[2]))
+        name_rows.append([english, traditional, simplified])
         points.append(point)
     return places, points, name_rows
 
@@ -1975,11 +2172,16 @@ def build(cache, only=None, pbf=None):
                 )
                 for ident, label in watched:
                     print("extract", label, ident, "carried" if ident in present else "ABSENT", flush=True)
-            mapped = map_features(elements, clip, shore_kinds=bool(area.get("shore_kinds")), trim=bool(area.get("shore_kinds")))
+            mapped = map_features(
+                elements, clip, shore_kinds=bool(area.get("shore_kinds")),
+                trim=bool(area.get("shore_kinds") or area.get("beaches")),
+                beaches=bool(area.get("beaches") or area.get("shore_kinds")),
+                drop_floating_piers=bool(area.get("drop_floating_piers")))
             if area.get("tight"):
                 mapped = clip_mapped(mapped, clip)
             spaces, _prepared = spaces_from(mapped, park_min=area.get("park_min", 200),
-                                            grounds_max=GROUNDS_CAP if area.get("shore_kinds") else 250_000)
+                                            grounds_max=GROUNDS_CAP if area.get("shore_kinds") else 250_000,
+                                            beach_max=area.get("beach_cap", BEACH_CAP))
             spaces = clip_spaces(spaces, mask)
         counts = count_spaces(spaces)
         if area.get("hard_clip"):
@@ -2036,6 +2238,10 @@ def build(cache, only=None, pbf=None):
                 extra_points.extend(mapped["corners"])
             else:
                 extra_points.extend(metres(tuple(corner)) for corner in area.get("corners") or [])
+        elif area.get("label_specs"):
+            places, place_points, place_names = exact_place_entries(area, elements, centroids, counts, mask)
+            extra_points.extend(place_points)
+            names.extend(place_names)
         elif area.get("osm_places"):
             places, place_points, place_names = place_entries(area, mapped, centroids, counts)
             extra_points.extend(place_points)
@@ -2144,8 +2350,14 @@ def build(cache, only=None, pbf=None):
         fallback = sum(1 for feature, _poly in kept if feature["properties"].get("IllustrativeExtrusion"))
         ready.append(dict(area=area, tiles=tiles, count=count, spaces=spaces, counts=counts, bounds=survey_bounds,
                           places=places, kept=kept, mapped=mapped, fallback=fallback))
-        print(area["id"], count, "roofs", "fallback", fallback, "kept", len(kept), counts,
-              "places", [place["name"] for place in places], "bounds", survey_bounds, flush=True)
+        if centroids:
+            xs = [centre.x for centre in centroids]
+            zs = [centre.y for centre in centroids]
+            print(area["id"], "coords", round(min(xs)), round(max(xs)), round(min(zs)), round(max(zs)), flush=True)
+        print(area["id"], count, "roofs", "fallback", fallback, "kept", len(kept),
+              "shore_drops", shore_drops, "overlap_drops", overlap_drops,
+              "floating_piers_dropped", mapped.get("floating_piers_dropped", 0),
+              counts, "places", [place["name"] for place in places], "bounds", survey_bounds, flush=True)
 
     append_rows = []
     for item in ready:
@@ -2199,7 +2411,10 @@ def build(cache, only=None, pbf=None):
         payload = json.JSONDecoder().raw_decode(marker.read_text(encoding="utf-8").split("const HarbourTerritoryDetail=", 1)[1])[0]
         ids = {item["area"]["id"] for item in ready}
         place_names = {place["name"] for place in new_places}
-        payload["surveys"] = [row for row in payload["surveys"] if row["name"] not in ids] + new_surveys
+        order = {spec["id"]: index for index, spec in enumerate(AREAS)}
+        payload["surveys"] = sorted(
+            [row for row in payload["surveys"] if row["name"] not in ids] + new_surveys,
+            key=lambda row: order[row["name"]])
         payload["places"] = [row for row in payload["places"] if row["name"] not in place_names] + new_places
         payload["anchors"] = [row for row in payload.get("anchors") or [] if row["survey"] not in ids] + anchors
         payload["notes"] = {**(payload.get("notes") or {}), **notes}

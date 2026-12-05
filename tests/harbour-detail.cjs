@@ -32,7 +32,7 @@ test('eastern island and Shenzhen packets stay lazy and off the existing camera 
     ['mong-kok',-3708,12886,1000],['cyberport',-7619,19285,700],['yuen-long',-18386,-1030,800],
     ['tuen-mun',-23781,4837,800],['tsing-yi',-10212,8764,800]
   ];
-  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai']){
+  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','shenzhen-yantian','shenzhen-meisha']){
     const survey=detail.surveys.find(row=>row.name===id);
     assert.ok(survey,id);
     assert.ok(survey.roofs>=12,id);
@@ -43,7 +43,7 @@ test('eastern island and Shenzhen packets stay lazy and off the existing camera 
     }
   }
   const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
-  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai']){
+  for(const id of ['shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','shenzhen-yantian','shenzhen-meisha']){
     assert.match(index,new RegExp('id="offline-'+id+'"'));
     assert.match(index,new RegExp(id+'-buildings\\.json\\?v=[0-9a-f]{12}'));
   }
@@ -72,12 +72,17 @@ test('Shenzhen outlines sit north of the mapped boundary and stay labelled as il
   const extra=[
     ['Luohu',require('../dist/shenzhen-luohu-buildings.json')],
     ['Nanshan',require('../dist/shenzhen-nanshan-buildings.json')],
-    ['Qianhai',require('../dist/shenzhen-qianhai-buildings.json')]
+    ['Qianhai',require('../dist/shenzhen-qianhai-buildings.json')],
+    ['Yantian',require('../dist/shenzhen-yantian-buildings.json')],
+    ['Meisha',require('../dist/shenzhen-meisha-buildings.json')]
   ];
   function boundaryZ(x){
     // West of the drawn line, the same north test uses the line's western end.
+    // East of Starling Inlet, Yantian and Meisha use the line's eastern end.
     const west=boundary.reduce((best,point)=>point[0]<best[0]?point:best);
+    const east=boundary.reduce((best,point)=>point[0]>best[0]?point:best);
     if(x<west[0]-30)return west[1];
+    if(x>east[0]+30)return east[1];
     let best=null;
     for(let i=1;i<boundary.length;i++){
       const [x0,z0]=boundary[i-1],[x1,z1]=boundary[i];
@@ -97,6 +102,9 @@ test('Shenzhen outlines sit north of the mapped boundary and stay labelled as il
   const luohuSurvey=detail.surveys.find(row=>row.name==='shenzhen-luohu');
   assert.equal(futianSurvey.roofs,606);
   assert.equal(loWuSurvey.roofs,418);
+  assert.equal(luohuSurvey.roofs,1735);
+  assert.equal(detail.surveys.find(row=>row.name==='shenzhen-nanshan').roofs,3555);
+  assert.equal(detail.surveys.find(row=>row.name==='shenzhen-qianhai').roofs,2284);
   assert.ok(futianSurvey.bounds[2]<loWuSurvey.bounds[0]-500,'Futian and Lo Wu packets stay apart');
   assert.ok(luohuSurvey.bounds[0]<=futianSurvey.bounds[2]+30,'Luohu meets the Futian edge');
   assert.ok(luohuSurvey.bounds[2]>=loWuSurvey.bounds[0]-30,'Luohu meets the Lo Wu edge');
@@ -148,6 +156,83 @@ test('Shenzhen outlines sit north of the mapped boundary and stay labelled as il
   assert.match(note,/Hong Kong side of the river/);
   assert.doesNotMatch(note,/checkpoint|immigration|customs|procedure/i);
   for(const lang of ['zh-HK','zh-CN'])assert.notEqual(phrase(note,lang),note);
+});
+
+test('Yantian and Meisha keep sourced outlines, beaches and unmixed labels',()=>{
+  const yantian=detail.surveys.find(row=>row.name==='shenzhen-yantian');
+  const meisha=detail.surveys.find(row=>row.name==='shenzhen-meisha');
+  const luohu=detail.surveys.find(row=>row.name==='shenzhen-luohu');
+  assert.equal(yantian.roofs,858);
+  assert.equal(yantian.paths,268);
+  assert.equal(yantian.piers,5);
+  assert.equal(yantian.parks,28);
+  assert.equal(yantian.beaches,0);
+  assert.equal(meisha.roofs,65);
+  assert.equal(meisha.paths,292);
+  assert.equal(meisha.piers,3);
+  assert.equal(meisha.parks,5);
+  assert.equal(meisha.beaches,4);
+  assert.ok(yantian.bounds[0]>luohu.bounds[2]+5000,'Yantian stays east of Luohu');
+  // Fetch boxes overlap by about 500 m. Kept roofs do not: Meisha starts just east of Yantian.
+  assert.ok(meisha.bounds[0]<=yantian.bounds[2]+150,'Meisha meets the Yantian seam');
+  assert.ok(meisha.bounds[0]>=yantian.bounds[2]-40,'Meisha does not swallow Yantian');
+  const labels=[
+    ['Yantian','鹽田','盐田'],
+    ['Yantian Port','鹽田港','盐田港'],
+    ['Shatoujiao','沙頭角','沙头角'],
+    ['Haishan','海山','海山'],
+    ['Dameisha','大梅沙','大梅沙'],
+    ['Xiaomeisha','小梅沙','小梅沙']
+  ];
+  const placeCtx=vm.createContext({});
+  for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
+    vm.runInContext(fs.readFileSync(path.join(dist,name+'.js'),'utf8'),placeCtx);
+  }
+  const finder=vm.runInContext('HarbourOutdoors',placeCtx).places;
+  for(const [en,hk,cn] of labels){
+    assert.equal(phrase(en,'zh-HK'),hk);
+    assert.equal(phrase(en,'zh-CN'),cn);
+    const place=detail.places.find(row=>row.name===en);
+    assert.equal(place.group,'Shenzhen');
+    assert.equal(place.hk.includes(hk),true);
+    assert.equal(place.cn.includes(cn),true);
+    assert.doesNotMatch(place.hk,/盐|头/);
+    assert.doesNotMatch(place.cn,/鹽|頭/);
+    assert.match(place.detail,/OpenStreetMap building outlines fill /);
+    assert.match(place.detail,/not an official Shenzhen or border product/);
+    assert.doesNotMatch(place.detail,/checkpoint|immigration|customs|metro|subway/i);
+    assert.ok(Object.values(finder).some(row=>row.name===en),en);
+  }
+  assert.match(detail.places.find(row=>row.name==='Dameisha').detail,/Mapped beaches/);
+  assert.doesNotMatch(detail.places.find(row=>row.name==='Yantian').detail,/beach/i);
+  const messages=require('../dist/zh.js');
+  let hkSalt=0,cnSalt=0;
+  for(const [en,hk,cn] of messages){
+    if(hk.includes('鹽田'))hkSalt++;
+    if(cn.includes('盐田'))cnSalt++;
+    assert.equal(/盐|头/.test(hk),false,en);
+    assert.equal(/鹽|頭/.test(cn),false,en);
+  }
+  assert.ok(hkSalt>=1&&cnSalt>=1);
+  function centres(packet){
+    return pieces(packet).map(row=>{
+      const x=row.coords.reduce((sum,p)=>sum+p[0],0)/row.coords.length;
+      const z=row.coords.reduce((sum,p)=>sum+p[1],0)/row.coords.length;
+      return [x,z];
+    });
+  }
+  const yantianRoofs=centres(require('../dist/shenzhen-yantian-buildings.json'));
+  const meishaRoofs=centres(require('../dist/shenzhen-meisha-buildings.json'));
+  const buckets=new Set(yantianRoofs.map(([x,z])=>Math.round(x)+':'+Math.round(z)));
+  const copied=meishaRoofs.filter(([x,z])=>buckets.has(Math.round(x)+':'+Math.round(z)));
+  assert.equal(copied.length,0,'Meisha repeats a Yantian roof');
+  for(const [x,z] of [...yantianRoofs,...meishaRoofs]){
+    assert.ok(x>=-32768&&x<=32767&&z>=-32768&&z<=32767);
+    assert.ok(x>-2000&&x<20000,x+','+z);
+  }
+  const root=fs.readFileSync(path.join(dist,'../index.html'),'utf8');
+  assert.match(root,/dist\/\?v=[0-9a-f]{12}/);
+  assert.doesNotMatch(root,/58efd90817d9/);
 });
 
 test('harbour packets keep podium and skyline styles on surveyed footprints',()=>{

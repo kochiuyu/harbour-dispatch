@@ -937,5 +937,17 @@ const HarbourMessages = [
   ["Lung Fu Shan Country Park", "龍虎山郊野公園", "龙虎山郊野公园"],
   ["Pok Fu Lam Country Park", "薄扶林郊野公園", "薄扶林郊野公园"],
   ["Aberdeen Country Park", "香港仔郊野公園", "香港仔郊野公园"],
+  ["OpenStreetMap building outlines fill Yantian, north of the mapped boundary. They are not an official Shenzhen or border product. Mapped paths cross the same ground. A mapped pier meets the shore.", "地圖上的建築物輪廓覆蓋鹽田，位於已繪邊界以北，並非官方的深圳或邊界產品。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "地图上的建筑轮廓覆盖盐田，位于已绘边界以北，并非官方的深圳或边界产品。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["OpenStreetMap building outlines fill Yantian Port, north of the mapped boundary. They are not an official Shenzhen or border product. Mapped paths cross the same ground. A mapped pier meets the shore.", "地圖上的建築物輪廓覆蓋鹽田港，位於已繪邊界以北，並非官方的深圳或邊界產品。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "地图上的建筑轮廓覆盖盐田港，位于已绘边界以北，并非官方的深圳或边界产品。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["OpenStreetMap building outlines fill Shatoujiao, north of the mapped boundary. They are not an official Shenzhen or border product. Mapped paths cross the same ground. A mapped pier meets the shore.", "地圖上的建築物輪廓覆蓋沙頭角，位於已繪邊界以北，並非官方的深圳或邊界產品。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "地图上的建筑轮廓覆盖沙头角，位于已绘边界以北，并非官方的深圳或边界产品。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["OpenStreetMap building outlines fill Haishan, north of the mapped boundary. They are not an official Shenzhen or border product. Mapped paths cross the same ground. A mapped pier meets the shore.", "地圖上的建築物輪廓覆蓋海山，位於已繪邊界以北，並非官方的深圳或邊界產品。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "地图上的建筑轮廓覆盖海山，位于已绘边界以北，并非官方的深圳或边界产品。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["OpenStreetMap building outlines fill Dameisha, north of the mapped boundary. They are not an official Shenzhen or border product. Mapped beaches line this shore. Mapped paths cross the same ground. A mapped pier meets the shore.", "地圖上的建築物輪廓覆蓋大梅沙，位於已繪邊界以北，並非官方的深圳或邊界產品。地圖上的沙灘沿著這段岸邊。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "地图上的建筑轮廓覆盖大梅沙，位于已绘边界以北，并非官方的深圳或边界产品。地图上的沙滩沿着这段岸边。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["OpenStreetMap building outlines fill Xiaomeisha, north of the mapped boundary. They are not an official Shenzhen or border product. Mapped beaches line this shore. Mapped paths cross the same ground. A mapped pier meets the shore.", "地圖上的建築物輪廓覆蓋小梅沙，位於已繪邊界以北，並非官方的深圳或邊界產品。地圖上的沙灘沿著這段岸邊。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "地图上的建筑轮廓覆盖小梅沙，位于已绘边界以北，并非官方的深圳或边界产品。地图上的沙滩沿着这段岸边。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["Yantian", "鹽田", "盐田"],
+  ["Yantian Port", "鹽田港", "盐田港"],
+  ["Shatoujiao", "沙頭角", "沙头角"],
+  ["Haishan", "海山", "海山"],
+  ["Dameisha", "大梅沙", "大梅沙"],
+  ["Xiaomeisha", "小梅沙", "小梅沙"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;

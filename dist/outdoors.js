@@ -107,7 +107,8 @@ const HarbourOutdoors = (() => {
   const islandTowns=[...island,...extra('Hong Kong Island')];
   const ntTowns=[...westernTowns,...shoreTowns,...extra('New Territories')];
   const outlyingTowns=extra('Outlying islands');
-  const detailedPlaces=[...districts,...airport,...kowloon,...islandTowns,...ntTowns,...outlyingTowns];
+  const shenzhenTowns=extra('Shenzhen');
+  const detailedPlaces=[...districts,...airport,...kowloon,...islandTowns,...ntTowns,...outlyingTowns,...shenzhenTowns];
   const districtNames=new Set(detailedPlaces.map(p=>p.name));
   const surveys=[
     {name:'cbd',bounds:[-6200,11600,2800,18300]},
@@ -220,6 +221,7 @@ const HarbourOutdoors = (() => {
     if(region==='Outlying islands')regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
+  if(shenzhenTowns.length)group('Shenzhen',shenzhenTowns.map(p=>({zoom:6,...p})),6,4.6,p=>p.detail);
   if(territory.notes)Object.assign(northNotes,territory.notes);
   group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);
   const bx=HarbourNorth.boundary.map(p=>p[0]),bz=HarbourNorth.boundary.map(p=>p[1]);
@@ -358,7 +360,7 @@ const HarbourOutdoors = (() => {
       const group=document.createElement('optgroup');
       group.label=label;
       for(const [value,text] of options)group.appendChild(new Option(text,value));
-      if(label==='Business districts'||label==='Airport'||label==='Northern New Territories'||Object.hasOwn(HarbourNorth.regions,label))select.insertBefore(group,originalGroups);
+      if(label==='Business districts'||label==='Airport'||label==='Northern New Territories'||label==='Shenzhen'||Object.hasOwn(HarbourNorth.regions,label))select.insertBefore(group,originalGroups);
       else select.appendChild(group);
     }
     const north=document.getElementById('northern-map');

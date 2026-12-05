@@ -47,6 +47,7 @@ for region in ("cbd", "airport", "kowloon", "island", "yuen-long", "tuen-mun", "
                "sai-kung", "tseung-kwan-o", "stanley", "lamma", "cheung-chau", "tung-ping-chau",
                "hebe-haven", "gold-coast", "shau-kei-wan", "siu-sai-wan", "shenzhen-lo-wu",
                "shenzhen-futian", "shenzhen-luohu", "shenzhen-nanshan", "shenzhen-qianhai",
+               "shenzhen-yantian", "shenzhen-meisha",
                "yat-tung", "sai-sha", "discovery-bay", "mui-wo", "mai-po",
                "wetland-park", "lung-fu-shan", "pok-fu-lam", "aberdeen-country-park"):
     tag = f'id="offline-{region}">'
