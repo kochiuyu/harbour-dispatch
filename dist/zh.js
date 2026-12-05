@@ -907,5 +907,13 @@ const HarbourMessages = [
   ["Aldrich Bay", "愛秩序灣", "爱秩序湾"],
   ["Chai Wan", "柴灣", "柴湾"],
   ["Siu Sai Wan", "小西灣", "小西湾"],
+  ["Surveyed roofs fill Sai Sha. Mapped paths cross the same ground. A mapped pier meets the shore.", "測量所得的屋頂覆蓋西沙。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "测绘屋顶覆盖西沙。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["Surveyed roofs fill Nai Chung. Mapped paths cross the same ground. A mapped pier meets the shore.", "測量所得的屋頂覆蓋泥涌。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "测绘屋顶覆盖泥涌。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["Surveyed roofs fill Cheung Muk Tau. Mapped paths cross the same ground. A mapped pier meets the shore.", "測量所得的屋頂覆蓋樟木頭。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "测绘屋顶覆盖樟木头。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["Surveyed roofs fill GO PARK Sai Sha. Mapped paths cross the same ground. A mapped pier meets the shore.", "測量所得的屋頂覆蓋西沙GO PARK。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "测绘屋顶覆盖西沙GO PARK。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["Sai Sha", "西沙", "西沙"],
+  ["Nai Chung", "泥涌", "泥涌"],
+  ["Cheung Muk Tau", "樟木頭", "樟木头"],
+  ["GO PARK Sai Sha", "西沙GO PARK", "西沙GO PARK"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;

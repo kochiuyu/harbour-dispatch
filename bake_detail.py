@@ -129,6 +129,16 @@ AREAS = (
     # int16 metres, so the west edge is 113.887 (about x=-32670) to stay inside that mesh.
     dict(id="shenzhen-qianhai", bboxes=("113.887,22.510,113.930,22.550",), min_area=36,
          osm_buildings=True, north_of_boundary=True, frame="futian"),
+    # East of the Ma On Shan town bake (roofs roughly west of 114.255) and east of
+    # the Wu Kai Sha station circle (about 114.249). A lazy packet, not terrain.saiSha.
+    # The west edge is a thin seam; roofs already drawn there drop out through the
+    # occupied index. The east and south edges stop short of Kei Ling Ha Lo Wai,
+    # Yung Shue O, and Shap Sze Heung south of 22.415.
+    dict(id="sai-sha", bboxes=("114.252,22.415,114.276,22.438",), min_area=40,
+         hk_extract=True, sports_centres=True,
+         osm_places=("Sai Sha", "Nai Chung", "Cheung Muk Tau", "GO PARK Sai Sha"),
+         bearings=(70, 30, 250, 110), group="New Territories", detail_zoom=4.6,
+         label_relations=(21109028, 21109027)),
 )
 BLURBS = {
     "the-peak": (
@@ -173,6 +183,8 @@ FUTIAN_FRAME = ("OpenStreetMap building outlines (ODbL) in the existing illustra
 FRAMES = {"futian": FUTIAN_FRAME}
 # ODbL extract used only when Overpass does not answer. Not a Shenzhen government product.
 GUANGDONG_PBF = "https://download.geofabrik.de/asia/china/guangdong/guangdong-261204.osm.pbf"
+# Same pinned Hong Kong extract as bake_north. Sai Sha grounds come from this file, not live Overpass.
+HK_PBF = "https://download.geofabrik.de/asia/china/hong-kong/hong-kong-261203.osm.pbf"
 SKIPPED_HARBOUR = ("Victoria Harbour tower footprints and the airport are already comparatively dense. "
                    "This building pass does not add footprints or airport stands. Colours, fins and window bands on the "
                    "existing surveyed towers and podiums are illustrative.")
@@ -431,9 +443,18 @@ def choose(features, area, tree, signed, windows):
 
 def osm_for(cache, area):
     boxes = [parse_box(text) for text in area["bboxes"]]
+    west, south = min(box_[0] for box_ in boxes), min(box_[1] for box_ in boxes)
+    east, north = max(box_[2] for box_ in boxes), max(box_[3] for box_ in boxes)
+    if area.get("hk_extract"):
+        # Parks, sitting-out areas, footways and piers from the pinned Hong Kong extract.
+        elements = read_guangdong_elements(
+            hong_kong_pbf(cache), (west, south, east, north), "scenery",
+            include_sports=bool(area.get("sports_centres")))
+        if area.get("label_relations"):
+            elements.extend(relation_label_nodes(hong_kong_pbf(cache), area["label_relations"]))
+        return elements
     # Place nodes can sit just outside the roof window. Scenery is clipped back to the roofs.
-    west, south = min(box_[0] for box_ in boxes) - 0.012, min(box_[1] for box_ in boxes) - 0.012
-    east, north = max(box_[2] for box_ in boxes) + 0.012, max(box_[3] for box_ in boxes) + 0.012
+    west, south, east, north = west - 0.012, south - 0.012, east + 0.012, north + 0.012
     query = f"""
 [out:json][timeout:120];
 (
@@ -471,7 +492,7 @@ def map_features(elements, clip):
     places, roads, light_rail = [], [], False
     for element in elements:
         tags = element.get("tags") or {}
-        if element["type"] == "node" and tags.get("place"):
+        if element["type"] == "node" and (tags.get("place") or element.get("labelSource")):
             english = (tags.get("name:en") or "").strip()
             traditional = chinese_name(tags)
             if english and traditional and "{" not in english and clip.buffer(0.012).covers(Point(element["lon"], element["lat"])):
@@ -493,6 +514,9 @@ def map_features(elements, clip):
                 kind = "running-track"
             else:
                 kind = SPORTS.get((tags.get("sport") or "").split(";")[0], "pitch")
+        elif tags.get("leisure") == "sports_centre":
+            # Mapped sports halls use the same park fill as other grounds.
+            kind = "park"
         elif tags.get("leisure") in ("park", "garden") or tags.get("landuse") == "recreation_ground":
             kind = "park"
         elif tags.get("highway") in ("footway", "path", "pedestrian", "steps"):
@@ -699,15 +723,14 @@ def packet_source(area):
     return LANDS
 
 
-def guangdong_pbf(cache):
-    """Download the pinned Guangdong Geofabrik extract once. ODbL, same as Overpass."""
-    path = cache / "guangdong-261204.osm.pbf"
+def download_pbf(cache, name, url):
+    path = cache / name
     if path.exists() and path.stat().st_size > 1_000_000:
         return path
     from urllib.request import Request, urlopen
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".part")
-    request = Request(GUANGDONG_PBF, headers={"User-Agent": "harbour-dispatch-bake"})
+    request = Request(url, headers={"User-Agent": "harbour-dispatch-bake"})
     with urlopen(request, timeout=180) as response, tmp.open("wb") as handle:
         while True:
             chunk = response.read(1 << 20)
@@ -716,9 +739,19 @@ def guangdong_pbf(cache):
             handle.write(chunk)
     if tmp.stat().st_size < 1_000_000:
         tmp.unlink(missing_ok=True)
-        raise RuntimeError("Guangdong extract download was incomplete")
+        raise RuntimeError(name + " download was incomplete")
     tmp.replace(path)
     return path
+
+
+def guangdong_pbf(cache):
+    """Download the pinned Guangdong Geofabrik extract once. ODbL, same as Overpass."""
+    return download_pbf(cache, "guangdong-261204.osm.pbf", GUANGDONG_PBF)
+
+
+def hong_kong_pbf(cache):
+    """Pinned Geofabrik Hong Kong extract. Same file bake_north downloads."""
+    return download_pbf(cache, "hong-kong-261203.osm.pbf", HK_PBF)
 
 
 def tag_dict(tags):
@@ -749,7 +782,7 @@ def overpass_elements(query, cache_file, fallback):
         return fallback()
 
 
-def read_guangdong_elements(path, box_, wanted):
+def read_guangdong_elements(path, box_, wanted, include_sports=False):
     """OSM elements inside one WGS84 box from a Guangdong extract.
 
     wanted is "buildings" or "scenery". Outlines are clipped later by the same
@@ -792,8 +825,10 @@ def read_guangdong_elements(path, box_, wanted):
                 continue
         else:
             leisure = tags.get("leisure") or ""
+            sports = include_sports and leisure == "sports_centre"
             if leisure not in ("park", "pitch", "playground", "garden", "track") \
-                    and tags.get("landuse") != "recreation_ground" and tags.get("man_made") != "pier":
+                    and tags.get("landuse") != "recreation_ground" and tags.get("man_made") != "pier" \
+                    and not sports:
                 continue
         members, useful = [], False
         for outer in obj.outer_rings():
@@ -923,6 +958,51 @@ def place_entries(area, mapped, centroids, counts):
     return places, points, name_rows
 
 
+def relation_label_nodes(path, relation_ids):
+    """A place node at the centroid of each named relation the extract actually carries.
+
+    Sai Sha is a cluster relation and GO PARK Sai Sha is a multipolygon. Neither is a
+    place=* node, so the ordinary place query would drop the name.
+    """
+    import osmium
+    wanted = {int(item) for item in relation_ids}
+    relations = {}
+    for obj in osmium.FileProcessor(str(path)).with_filter(osmium.filter.EntityFilter(osmium.osm.RELATION)):
+        if int(obj.id) not in wanted:
+            continue
+        relations[int(obj.id)] = {
+            "tags": tag_dict(obj.tags),
+            "ways": [member.ref for member in obj.members if member.type == "w"],
+        }
+    missing = sorted(wanted - set(relations))
+    if missing:
+        print("skip relations missing from the Hong Kong extract", missing, flush=True)
+    way_ids = {ref for rel in relations.values() for ref in rel["ways"]}
+    coords = {ref: [] for ref in way_ids}
+    if way_ids:
+        for obj in osmium.FileProcessor(str(path)).with_locations().with_filter(osmium.filter.EntityFilter(osmium.osm.WAY)):
+            if int(obj.id) not in coords:
+                continue
+            coords[int(obj.id)] = [(node.lon, node.lat) for node in obj.nodes if node.location.valid()]
+    elements = []
+    for rel_id, rel in relations.items():
+        points = [point for ref in rel["ways"] for point in coords.get(ref) or []]
+        tags = rel["tags"]
+        english = (tags.get("name:en") or "").strip()
+        if not points or not english or not chinese_name(tags):
+            print("skip relation label without a name or outline", rel_id, english, flush=True)
+            continue
+        elements.append({
+            "type": "node",
+            "id": rel_id,
+            "lon": sum(point[0] for point in points) / len(points),
+            "lat": sum(point[1] for point in points) / len(points),
+            "tags": tags,
+            "labelSource": True,
+        })
+    return elements
+
+
 def build(cache, only=None):
     cache.mkdir(parents=True, exist_ok=True)
     selected = [area for area in AREAS if not only or area["id"] in only]
@@ -971,9 +1051,36 @@ def build(cache, only=None):
             kept = filtered
         if len(kept) < 8:
             raise RuntimeError(f"{area['id']} kept {len(kept)} of {len(features)} (shore {shore_drops}, overlap {overlap_drops})")
+        if area["id"] == "sai-sha":
+            below = sum(1 for feature in features if (local_polygon(feature) is None or local_polygon(feature).area < area["min_area"]))
+            east = sum(1 for _feature, poly in kept if unmetres(poly.centroid.x, poly.centroid.y)[0] > 114.255)
+            needles = ("symphony bay", "sai sha villa", "zessa", "sai sha residences")
+            estate_names = sorted({
+                (feature["properties"].get("BuildingNameEN") or "").strip()
+                for feature in features
+                if any(needle in (feature["properties"].get("BuildingNameEN") or "").casefold() for needle in needles)
+            })
+            print("sai-sha lands", "fetched", len(features), "below_min_area", below,
+                  "shore_drops", shore_drops, "overlap_drops", overlap_drops,
+                  "kept", len(kept), "meshed_later", "east_of_114.255", east,
+                  "min_area", area["min_area"], "optional_estate_names", estate_names, flush=True)
         tiles, count = bake([feature for feature, _poly in kept], terrain, min_south=None, minimum_area=area["min_area"] - 1)
         clip = unary_union([box(*parse_box(text)).buffer(0.0004) for text in area["bboxes"]])
-        mapped = map_features(osm_for(cache, area), clip)
+        osm_elements = osm_for(cache, area)
+        if area["id"] == "sai-sha":
+            present = {element.get("id") for element in osm_elements}
+            watched = (
+                (21109028, "Sai Sha relation"),
+                (21109027, "GO PARK Sai Sha relation"),
+                (1288601416, "GO PARK Sports"),
+                (1375142912, "GO PARK AQUA"),
+                (207475606, "Nai Chung Pier"),
+                (1187194540, "Nai Chung Sitting-out Area"),
+                (1375449025, "Tseng Tau Village Sitting-out Area"),
+            )
+            for ident, label in watched:
+                print("extract", label, ident, "carried" if ident in present else "ABSENT", flush=True)
+        mapped = map_features(osm_elements, clip)
         spaces, _prepared = spaces_from(mapped)
         spaces = clip_spaces(spaces, mask)
         counts = count_spaces(spaces)
