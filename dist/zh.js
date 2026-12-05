@@ -942,5 +942,13 @@ const HarbourMessages = [
   ["Surveyed roofs fill Mui Wo. Mapped paths cross the same ground. A mapped pier meets the shore.", "測量所得的屋頂覆蓋梅窩。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "测绘屋顶覆盖梅窝。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
   ["Discovery Bay", "愉景灣", "愉景湾"],
   ["Mui Wo", "梅窩", "梅窝"],
+  ["Surveyed roofs stand beside the wetland and ponds of Hong Kong Wetland Park. The mapped outline is about 52.7 ha. The AFCD special-area label is 61 ha. Mapped paths cross the same ground.", "測量所得的屋頂位於香港濕地公園的濕地和池塘旁。地圖輪廓約 52.7 公頃。漁農自然護理署的特別地區標示為 61 公頃。地圖上的小徑穿過同一帶地面。", "测绘屋顶位于香港湿地公园的湿地和池塘旁。地图轮廓约 52.7 公顷。渔农自然护理署的特别地区标示为 61 公顷。地图上的小路穿过同一带地面。"],
+  ["Mapped paths cross Lung Fu Shan Country Park.", "地圖上的小徑穿過龍虎山郊野公園。", "地图上的小路穿过龙虎山郊野公园。"],
+  ["Mapped paths cross Pok Fu Lam Country Park.", "地圖上的小徑穿過薄扶林郊野公園。", "地图上的小路穿过薄扶林郊野公园。"],
+  ["Surveyed roofs stand inside Aberdeen Country Park. Mapped paths cross the same ground.", "測量所得的屋頂位於香港仔郊野公園內。地圖上的小徑穿過同一帶地面。", "测绘屋顶位于香港仔郊野公园内。地图上的小路穿过同一带地面。"],
+  ["Hong Kong Wetland Park", "香港濕地公園", "香港湿地公园"],
+  ["Lung Fu Shan Country Park", "龍虎山郊野公園", "龙虎山郊野公园"],
+  ["Pok Fu Lam Country Park", "薄扶林郊野公園", "薄扶林郊野公园"],
+  ["Aberdeen Country Park", "香港仔郊野公園", "香港仔郊野公园"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;
