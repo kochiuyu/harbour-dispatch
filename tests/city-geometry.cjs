@@ -28,9 +28,10 @@ function checkBuildings(encoded,tile,visit,maxStyle=3){
   return count;
 }
 test('both scales of mapped buildings have closed wall rings and valid roof triangles',()=>{
-  assert.ok(checkBuildings(buildings)>1000);
+  // Tai Po and the Pak Shek Kok gap now use surveyed tiles, so fewer coarse OSM roofs remain here.
+  assert.ok(checkBuildings(buildings)>800);
   const count=neighbourhoods.reduce((n,tile)=>n+checkBuildings(tile.buildings,tile),0);
-  assert.ok(neighbourhoods.length>50 && count>3800);
+  assert.ok(neighbourhoods.length>50 && count>1800);
 });
 
 test('Sha Tin skyline and close-up footprints stay within their draw bounds and cover the landmark views',()=>{

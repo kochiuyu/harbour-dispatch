@@ -87,7 +87,15 @@ const HarbourOutdoors = (() => {
     {name:'Tsing Yi',point:[-10212,8764],bearing:25,tilt:46,detailZoom:4.2,
       detail:'Follow the paths around the lake in Tsing Yi Park, then look east towards the waterfront towers.'}
   ];
-  const detailedPlaces=[...districts,...airport,...kowloon,...island,...westernTowns];
+  const shoreTowns=[
+    {name:'Tai Po',point:[-3435,-1573],bearing:128,tilt:50,detailZoom:4.4,
+      detail:'Surveyed roofs fill the streets between Tai Wo and Tai Po Market. Tai Po Waterfront Park faces the harbour.'},
+    {name:'Sha Tin',point:[-1444,5941],bearing:42,tilt:48,detailZoom:4.2,
+      detail:'Surveyed blocks cover the town centre around New Town Plaza and Sha Tin Park, beyond the racecourse and City One.'},
+    {name:'Sha Tin Park',point:[-1551,6131],bearing:70,tilt:46,detailZoom:5.2,
+      detail:'Follow the paths through Sha Tin Park, beside the town centre and the Shing Mun River.'}
+  ];
+  const detailedPlaces=[...districts,...airport,...kowloon,...island,...westernTowns,...shoreTowns];
   const districtNames=new Set(detailedPlaces.map(p=>p.name));
   const surveys=[
     {name:'cbd',bounds:[-6200,11600,2800,18300]},
@@ -200,7 +208,7 @@ const HarbourOutdoors = (() => {
     const regional=features.filter(p=>!districtNames.has(p.name));
     if(region==='Kowloon')regional.push(...kowloon.map(p=>({zoom:6,detailZoom:3.5,...p})));
     if(region==='Hong Kong Island')regional.push(...island.map(p=>({zoom:6,...p})));
-    if(region==='New Territories')regional.push(...westernTowns.map(p=>({zoom:6,...p})));
+    if(region==='New Territories')regional.push(...westernTowns.map(p=>({zoom:6,...p})),...shoreTowns.map(p=>({zoom:6,...p})));
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
   group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);
@@ -368,6 +376,17 @@ const HarbourOutdoors = (() => {
         'fill-rule':'evenodd',stroke:area.kind==='ground'?'none':'#e2e7d0','stroke-width':1.3});
       for(const line of area.lines)element('path',{d:pathD(line),fill:'none',stroke:'#f1edda','stroke-width':1.15});
     }
+    if(HarbourOutdoorData.shores){
+      const shoreLayer=element('g',{'data-district':'tolo-shores'});
+      for(const [kind,geometry] of [...HarbourOutdoorData.shores.areas,...HarbourOutdoorData.shores.paths]){
+        const {ink,width}=spaceStyles[kind];
+        const path=element('path',{'data-kind':kind},shoreLayer);
+        path.setAttribute('d',width?pathD(geometry):geometry.map(ring=>pathD(ring)+'Z').join(''));
+        path.setAttribute('fill',width?'none':ink);
+        path.setAttribute('stroke',width?ink:'none');
+        if(width)path.setAttribute('stroke-width',width);
+      }
+    }
     trails.forEach((trail,i)=>{
       const d=trail.paths.map(pathD).join('');
       element('path',{d,class:'trail-casing'});
@@ -420,6 +439,7 @@ const HarbourOutdoors = (() => {
       for(const p of area.lines)ribbon(p,1.1,lift+.006,9);
     }
     trails.forEach((trail,i)=>{for(const p of trail.paths)ribbon(p,12,.037+i*.003,7+i)});
+    if(HarbourOutdoorData.shores)buildPublicSpaces(vertices,data,height,HarbourOutdoorData.shores);
     for(const {point:[x,z]} of peaks){
       const tri=[[x,z-19],[x+17,z+12],[x-17,z+12],[x,z-19]];
       ribbon(tri,5,.047,9);

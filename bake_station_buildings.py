@@ -166,7 +166,9 @@ def read_survey(path, stations):
                     continue
                 families.add(family)
                 picks.append(dict(en=en, hk=hk, cn=chinese.convert(hk), point=point, height=height))
-                if len(picks) == 3:
+                # The lunch-shift corridor already stores the roofs. Show more of their names.
+                limit = 8 if code in {"SHT", "FOT", "RAC", "UNI", "TAP", "TWO", "TSH", "HEO", "MOS", "WKS"} else 3
+                if len(picks) == limit:
                     break
             landmarks[code] = picks
     return features, landmarks
