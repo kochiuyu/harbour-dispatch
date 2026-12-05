@@ -102,7 +102,8 @@ const HarbourOutdoors = (() => {
   const extra=group=>territoryPlaces.filter(place=>place.group===group);
   const islandTowns=[...island,...extra('Hong Kong Island')];
   const ntTowns=[...westernTowns,...shoreTowns,...extra('New Territories')];
-  const outlyingTowns=extra('Outlying islands');
+  const cableOverlay=typeof HarbourNgongPingCable==='undefined'?null:HarbourNgongPingCable;
+  const outlyingTowns=[...extra('Outlying islands'),...(cableOverlay&&cableOverlay.place?[cableOverlay.place]:[])];
   const detailedPlaces=[...districts,...airport,...kowloon,...islandTowns,...ntTowns,...outlyingTowns];
   const districtNames=new Set(detailedPlaces.map(p=>p.name));
   const surveys=[
@@ -213,6 +214,8 @@ const HarbourOutdoors = (() => {
     if(region==='Outlying islands')regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
+  if(cableOverlay&&cableOverlay.tungChungDetail&&places['outdoor-tung-chung'])
+    places['outdoor-tung-chung'].detail=cableOverlay.tungChungDetail;
   if(territory.notes)Object.assign(northNotes,territory.notes);
   group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);
   const bx=HarbourNorth.boundary.map(p=>p[0]),bz=HarbourNorth.boundary.map(p=>p[1]);

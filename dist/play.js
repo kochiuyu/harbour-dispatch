@@ -193,6 +193,13 @@
     }
     frameView=FlightView.mapCamera(mapPose,mapFollow,map,mapAspect);
     airportView.setChart(frameView);marineView.setChart(frameView);sightGuide.setChart(frameView);
+    if(scene.clientWidth&&scene.clientHeight){
+      const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale,c,s}=frameView;
+      sightGuide.layoutCable(w,h,(east,south)=>{
+        const dx=(50+east/87-x)*scale*w/100,dy=(50+south/58-y)*scale*h/100;
+        return [w/2+c*dx-s*dy,h/2+s*dx+c*dy];
+      });
+    }
     if(selectedPlace?.sight){
       const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale,c,s}=frameView;
       sightGuide.layout(w,h,(east,south)=>{

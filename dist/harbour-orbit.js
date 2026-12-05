@@ -525,6 +525,47 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       for(let n=1;n<=5;n++){const b=cablePoint(c.line,i,n/5);ribbon(a,b,.018,'#475959');a=b}
     }
   }
+  // Static Ngong Ping 360 line. Pylon heights that the extract records are used;
+  // station ends use the same illustrative clearance as Ocean Park. No cabins.
+  function drawNgongPingCable(){
+    const cable=typeof HarbourNgongPingCable==='undefined'?null:HarbourNgongPingCable;
+    if(!cable||cable.cabins||!cable.cables.length)return;
+    if(!map.onboard&&map.zoom<.65)return;
+    const points=cable.cables[0];
+    let onScreen=false;
+    for(const [x,z] of points){
+      if(visibleTile({x:x*.022,y:2,z:z*.022,radius:16})){onScreen=true;break}
+    }
+    if(!onScreen)return;
+    const clearanceAt=point=>{
+      const index=points.findIndex(item=>item[0]===point[0]&&item[1]===point[1]);
+      return index<0?cable.stationClearance:cable.clearance[index];
+    };
+    for(const pylon of cable.pylons){
+      const [x,z]=pylon.point,metresHigh=pylon.height||clearanceAt(pylon.point);
+      const floor=terrainHeight(x*.022,z*.022),p=local(x*.022,z*.022,0,floor),h=Math.max(.08,metresHigh*.022);
+      block(p,0,0,0,.032,.032,h,'#77827a');block(p,0,0,h-.03,.13,.045,.03,'#586c68');
+    }
+    for(const stop of cable.angles){
+      if(stop.ring&&stop.ring.length>=4)
+        HarbourRoadMesh.appendSurface(vertices,data,terrainHeight,stop.ring,[.47,.52,.49],.08);
+    }
+    const width=Math.min(.35,Math.max(.018,1.8*view.distance/Math.max(view.f,1)));
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i],span=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const steps=Math.max(4,Math.min(10,Math.round(span/140)));
+      const y0=terrainHeight(a[0]*.022,a[1]*.022)+cable.clearance[i-1]*.022;
+      const y1=terrainHeight(b[0]*.022,b[1]*.022)+cable.clearance[i]*.022;
+      let prev=null;
+      for(let n=0;n<=steps;n++){
+        const t=n/steps,x=(a[0]+(b[0]-a[0])*t)*.022,z=(a[1]+(b[1]-a[1])*t)*.022;
+        const sag=Math.sin(Math.PI*t)*Math.min(.045,span*.00055);
+        const y=Math.max(terrainHeight(x,z)+.095,y0+(y1-y0)*t-sag),cur=[x,y,z];
+        if(prev)ribbon(prev,cur,width,'#475959');
+        prev=cur;
+      }
+    }
+  }
   function cableCars(){
     const [sx,sz]=cableStops[0].point;
     if((!map.onboard&&map.zoom<1.4)||Math.hypot(view.target[0]-sx*.022,view.target[2]-sz*.022)>110)return;
@@ -1336,7 +1377,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     scene.style.setProperty('--compass-turn',(-yaw)+'deg');
     vertices=[];
     if(!map.onboard)routes(keys,scene.dataset.flying);
-    roadTraffic();railway();airTraffic();marineTraffic();cableCars();racingHorses();
+    roadTraffic();railway();airTraffic();marineTraffic();cableCars();drawNgongPingCable();racingHorses();
     const a=watch*.035;
     const vessels=[[14,4,13,7,1,0,.55],[2,-15,11,5,.7,2,.42]];
     for(const [cx,cz,rx,rz,speed,phase,size] of vessels){
@@ -1368,6 +1409,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         sightLayoutKey=key;
       }
     }else sightLayoutKey='';
+    if(sightGuide.layoutCable)sightGuide.layoutCable(cssWidth,scene.clientHeight,(east,south,lift=12)=>{
+      const x=east*.022,z=south*.022,[px,py,d]=project([x,terrainHeight(x,z)+lift*.022,z]);
+      return d>.5?[px*cssWidth/W,py*scene.clientHeight/H]:null;
+    },!map.onboard&&map.zoom>=.65);
     labelPeaks();
     if(selected?.transit||selected?.rail||selected?.highway){
       const cssHeight=scene.clientHeight;

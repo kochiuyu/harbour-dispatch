@@ -487,6 +487,11 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 .sight-pin{position:absolute;pointer-events:auto;max-width:95%;padding:2px 5px;border:1px solid #a5b7a7;border-radius:4px;background:#fffff2ee;color:#253d35;font:600 11px/1.3 system-ui;white-space:nowrap}
 .sight-pin[aria-pressed=true]{background:#20564e;color:white;border-color:#d4e1c5}
 .sight-pin:focus-visible{outline:2px solid #f3ac34;outline-offset:1px}
+#sight-chart .np360-cable{fill:none;stroke:#627270;stroke-linejoin:round;stroke-linecap:round;stroke-width:calc(1.7px * var(--outdoor-unit))}
+#sight-chart .np360-station{fill:none;stroke:#3e534c;stroke-linejoin:round;stroke-width:calc(1.15px * var(--outdoor-unit))}
+#sight-chart .np360-pylon{fill:#77827a;stroke:#f4efe2;stroke-width:calc(.7px * var(--outdoor-unit))}
+#sight-chart .np360-roller{fill:#8d6b45;stroke:#f4efe2;stroke-width:calc(.7px * var(--outdoor-unit))}
+.cable-pin{position:absolute;pointer-events:none;max-width:95%;padding:2px 5px;border:1px solid #8aa394;border-radius:4px;background:#fffff2ee;color:#253d35;font:600 11px/1.3 system-ui;white-space:nowrap}
 .place-finder:has(#sights-open){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px}
 .place-finder:has(#sights-open) label{grid-column:1}
 .place-finder:has(#sights-open) select{grid-column:2/-1;width:100%;max-width:100%}
@@ -820,7 +825,7 @@ const HarbourSights=(()=>{
     hkust:[6,6,110,'The Red Bird stands at the entrance piazza. Follow the academic buildings downhill towards the athletics track on Port Shelter.'],
     disneyland:[7,7,96,'Follow Main Street to the castle, then find the white ribs of Hyperspace Mountain and the towers of Mystic Manor.'],
     'ocean-park':[3,3.25,275,'Trace the cable cars from the Grand Aquarium at the Waterfront to the Ocean Theatre at the Summit. Surveyed roofs and mapped paths fill the hillside between the two stations.'],
-    'ngong-ping':[8,8,20,'The seated Tian Tan Buddha looks across the stairway and piazza towards Po Lin Monastery. Surveyed village roofs and mapped paths surround the piazza.'],
+    'ngong-ping':[8,8,20,'The seated Tian Tan Buddha looks across the stairway and piazza towards Po Lin Monastery. Surveyed village roofs and mapped paths surround the piazza. The mapped Ngong Ping Cable Car runs from this plateau to Tung Chung. Cabins are not simulated on this line.'],
     'the-peak':[8,10,170,'The curved roof of the Peak Tower marks the upper tram terminus. Peak Galleria and the Lions Viewpoint stand nearby. Surveyed roofs and mapped paths cover the hillside around the terminus.'],
     'chi-lin':[8,10,15,'Look for the golden pavilion in Nan Lian Garden, then cross towards the timber halls and courtyards of Chi Lin Nunnery.']
   };
@@ -1191,6 +1196,11 @@ const HarbourSightArt=(()=>{
 if(typeof module!=='undefined')module.exports=HarbourSightArt;
 
 </script><script>
+/* Ngong Ping 360 aerialway © OpenStreetMap contributors. One mapped gondola way. Cabins are not simulated. */
+const HarbourNgongPingCable={"title":"Ngong Ping 360","hk":"昂坪360","cn":"昂坪360","source":"© OpenStreetMap contributors, ODbL 1.0","way":26351045,"lineName":"Ngong Ping Cable Car","lineHk":"昂坪纜車","lineCn":"昂坪缆车","routes":[{"id":6587868,"name":"Ngong Ping 360","hk":"昂坪360","cn":"昂坪360","fromEn":"Ngong Ping","toEn":"Tung Chung"},{"id":6587869,"name":"Ngong Ping 360","hk":"昂坪360","cn":"昂坪360","fromEn":"Tung Chung","toEn":"Ngong Ping"}],"cables":[[[-31237,19774],[-31230,19757],[-31065,19411],[-30649,18537],[-30563,18358],[-30514,18310],[-29900,17741],[-29170,16998],[-28104,15959],[-28034,15891],[-28007,15865],[-27915,15890],[-27575,15984],[-27462,16015],[-27409,16029]]],"clearance":[6.0,7.8,46.0,27.0,39.6,44.0,49.0,17.0,50.0,37.7,33.0,21.0,37.0,15.9,6.0],"segments":14,"pylons":[{"osm":1234252768,"ref":"7","point":[-31065,19411],"height":46.0},{"osm":2335541110,"ref":"6","point":[-30649,18537],"height":27.0},{"osm":2335541109,"ref":"5","point":[-30514,18310],"height":44.0},{"osm":2335541108,"ref":"4","point":[-29900,17741],"height":49.0},{"osm":288710869,"ref":"3","point":[-29170,16998],"height":17.0},{"osm":2335541107,"ref":"2B","point":[-28104,15959],"height":50.0},{"osm":14359203177,"ref":"","point":[-28034,15891],"height":null,"clearance":37.7},{"osm":11772558206,"ref":"2A","point":[-27915,15890],"height":21.0},{"osm":288710865,"ref":"1","point":[-27575,15984],"height":37.0}],"rollers":[{"osm":288709227,"name":"Nei Lak Shan","hk":"彌勒山","cn":"弥勒山","point":[-30563,18358]},{"osm":288710867,"name":"Airport Island","hk":"機場島","cn":"机场岛","point":[-28007,15865]}],"terminals":[{"id":"tung-chung-terminal","kind":"terminal","name":"Tung Chung Cable Car Terminal","hk":"東涌纜車站","cn":"东涌缆车站","point":[-27411,16034],"ring":[[-27460,16005],[-27424,16013],[-27373,16027],[-27373,16051],[-27373,16056],[-27373,16072],[-27373,16074],[-27390,16065],[-27400,16060],[-27414,16054],[-27409,16043],[-27414,16041],[-27421,16039],[-27430,16036],[-27454,16029],[-27465,16026],[-27464,16023],[-27462,16015],[-27460,16005]],"osm":26321659},{"id":"ngong-ping-terminal","kind":"terminal","name":"Ngong Ping Cable Car Terminal","hk":"昂坪纜車站","cn":"昂坪缆车站","point":[-31239,19781],"ring":[[-31268,19795],[-31266,19799],[-31260,19806],[-31254,19808],[-31246,19810],[-31237,19811],[-31230,19809],[-31224,19806],[-31206,19768],[-31217,19763],[-31230,19757],[-31257,19745],[-31263,19758],[-31253,19762],[-31268,19795]],"osm":103947139}],"angles":[{"id":"airport-island","kind":"angle","name":"Airport Island Angle Station","hk":"機場島轉向站","cn":"机场岛转向站","point":[-28005,15872],"ring":[[-27970,15864],[-28010,15854],[-28040,15882],[-28027,15896],[-28004,15874],[-27975,15882],[-27970,15864]],"osm":102141136},{"id":"nei-lak-shan","kind":"angle","name":"Nei Lak Shan Angle Station","hk":"彌勒山轉向站","cn":"弥勒山转向站","point":[-30562,18360],"ring":[[-30548,18332],[-30537,18343],[-30559,18364],[-30570,18388],[-30584,18382],[-30571,18355],[-30548,18332]],"osm":107670304}],"bounds":{"left":-31317,"top":15785,"right":-27329,"bottom":19854},"place":{"id":"outdoor-ngong-ping","name":"Ngong Ping","point":[-30956,19840],"bearing":20,"tilt":48,"zoom":6,"detailZoom":8,"detail":"Ngong Ping is the plateau village beside Tian Tan Buddha and Po Lin Monastery. The mapped cable car terminal is here.","osm":10092247248},"tungChungDetail":"Tung Chung meets the lower terminal of the mapped Ngong Ping Cable Car. The line climbs from here to Ngong Ping. Cabins are not simulated.","cabins":false,"stationClearance":6,"titleNode":5093611288,"missing":[],"skipped":[{"osm":849352499,"name":"Tung Chung","aerialway":"station","station":"gondola","reason":"Not one of the agreed terminal or angle-station ways, so it is not a second roof."},{"osm":849353851,"name":"Ngong Ping","aerialway":"station","station":"gondola","reason":"Not one of the agreed terminal or angle-station ways, so it is not a second roof."}]};
+if(typeof module!=="undefined")module.exports=HarbourNgongPingCable;
+
+</script><script>
 /* Shared landmark finder for the chart and terrain. */
 function createSightGuide(scene,finder,jump){
   const el=id=>document.getElementById(id),guide=el('sight-guide'),siteMenu=el('sight-site'),stopMenu=el('sight-stop');
@@ -1216,6 +1226,30 @@ function createSightGuide(scene,finder,jump){
   const [left,top,right,bottom]=HarbourNorth.frame;
   chart.setAttribute('viewBox',[left,top,right-left,bottom-top].join(' '));
   Object.assign(chart.style,{left:(50+left/87)+'%',top:(50+top/58)+'%',width:(right-left)/87+'%',height:(bottom-top)/58+'%'});
+  const cableData=typeof HarbourNgongPingCable==='undefined'?null:HarbourNgongPingCable;
+  let cableGroup=null,cableShown=false;
+  const cablePins=[];
+  if(cableData&&cableData.cables.length&&!cableData.cabins){
+    const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');
+    g.setAttribute('data-cable','ngong-ping-360');g.style.display='none';
+    const add=(tag,attrs)=>{
+      const node=document.createElementNS(ns,tag);
+      for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+      g.append(node);return node;
+    },path=pts=>'M'+pts.map(p=>p.join(' ')).join('L');
+    for(const stop of [...cableData.terminals,...cableData.angles]){
+      if(stop.ring&&stop.ring.length>=4)add('path',{d:path(stop.ring)+'Z',class:'np360-station'});
+    }
+    for(const pts of cableData.cables)add('path',{d:path(pts),class:'np360-cable'});
+    for(const pylon of cableData.pylons)add('circle',{cx:pylon.point[0],cy:pylon.point[1],r:'8',class:'np360-pylon'});
+    for(const roller of cableData.rollers)add('circle',{cx:roller.point[0],cy:roller.point[1],r:'5',class:'np360-roller'});
+    chart.append(g);cableGroup=g;
+    for(const stop of [...cableData.terminals,...cableData.angles]){
+      const node=document.createElement('span');
+      node.className='cable-pin';node.textContent=stop.name;node.hidden=true;
+      layer.append(node);cablePins.push({node,stop});
+    }
+  }
   const built=new Set(),groups=new Map(),cars=[],runners=new Map(),visibleCourses=new Set();
   let selected=null,labels=[],showCars=false,needsLayout=true;
   function renderSite(id){
@@ -1297,6 +1331,27 @@ function createSightGuide(scene,finder,jump){
       if(show&&HarbourSights.courses[id])visibleCourses.add(id);
       if(id==='ocean-park')showCars=show;
     }
+    if(cableGroup){
+      const b=cableData.bounds;
+      cableShown=frame.scale>=.65&&x+dx>b.left&&x-dx<b.right&&z+dz>b.top&&z-dz<b.bottom;
+      cableGroup.style.display=cableShown?'':'none';
+      if(!cableShown)for(const pin of cablePins)pin.node.hidden=true;
+    }
+  }
+  function layoutCable(w,h,project,show=cableShown){
+    if(!cablePins.length||!w||!h)return;
+    const occupied=[];
+    for(const {node,stop} of cablePins){
+      if(!show){node.hidden=true;continue}
+      const p=project(stop.point[0],stop.point[1],12);
+      if(!p||p[0]<3||p[0]>w-3||p[1]<18||p[1]>h-6){node.hidden=true;continue}
+      node.hidden=false;
+      const width=node.offsetWidth||72,height=node.offsetHeight||16;
+      const x=Math.max(3,Math.min(w-width-3,p[0]-width/2)),y=Math.max(2,p[1]-height-4);
+      if(occupied.some(b=>x<b[2]&&x+width>b[0]&&y<b[3]&&y+height>b[1])){node.hidden=true;continue}
+      occupied.push([x-3,y-2,x+width+3,y+height+2]);
+      node.style.left=x+'px';node.style.top=y+'px';
+    }
   }
   function draw(seconds){
     if(scene.dataset.orbit==='true')return;
@@ -1308,7 +1363,7 @@ function createSightGuide(scene,finder,jump){
       const node=cars[line*18+n];node.setAttribute('cx',x.toFixed(1));node.setAttribute('cy',z.toFixed(1));
     });
   }
-  return {select,layout,setChart,draw,needsLayout:()=>needsLayout};
+  return {select,layout,setChart,draw,needsLayout:()=>needsLayout,layoutCable};
 }
 
 </script><script>
@@ -2788,7 +2843,17 @@ const HarbourMessages = [
   ["The Red Bird stands at the entrance piazza. Follow the academic buildings downhill towards the athletics track on Port Shelter.", "紅鳥日晷矗立在校門廣場。沿教學大樓往山下走，便可到達牛尾海旁的田徑場。", "红鸟日晷矗立在校门广场。沿教学楼下山，就能到达牛尾海旁的田径场。"],
   ["Follow Main Street to the castle, then find the white ribs of Hyperspace Mountain and the towers of Mystic Manor.", "沿美國小鎮大街走到城堡，再找找「星戰極速穿梭」的白色稜脊和迷離大宅的尖塔。", "沿美国小镇大街走到城堡，再找找“星战极速穿梭”的白色棱脊和迷离大宅的尖塔。"],
   ["Trace the cable cars from the Grand Aquarium at the Waterfront to the Ocean Theatre at the Summit. Surveyed roofs and mapped paths fill the hillside between the two stations.", "從海濱樂園的海洋奇觀出發，沿纜車線上山，便可找到高峰樂園的海洋劇場。兩個纜車站之間的山坡有測量所得的屋頂和地圖上的小徑。", "从海滨乐园的海洋奇观出发，沿缆车线路上山，就能找到高峰乐园的海洋剧场。两座缆车站之间的山坡有测绘屋顶和地图上的小路。"],
-  ["The seated Tian Tan Buddha looks across the stairway and piazza towards Po Lin Monastery. Surveyed village roofs and mapped paths surround the piazza.", "天壇大佛端坐山上，面向石階和廣場另一端的寶蓮禪寺。廣場四周有測量所得的村落屋頂和地圖上的小徑。", "天坛大佛端坐山上，面向石阶和广场另一端的宝莲禅寺。广场四周有测绘所得的村落屋顶和地图上的小路。"],
+  ["The seated Tian Tan Buddha looks across the stairway and piazza towards Po Lin Monastery. Surveyed village roofs and mapped paths surround the piazza. The mapped Ngong Ping Cable Car runs from this plateau to Tung Chung. Cabins are not simulated on this line.", "天壇大佛端坐山上，面向石階和廣場另一端的寶蓮禪寺。廣場四周有測量所得的村落屋頂和地圖上的小徑。地圖上的昂坪纜車從這片坪地通往東涌。這條線沒有模擬車廂。", "天坛大佛端坐山上，面向石阶和广场另一端的宝莲禅寺。广场四周有测绘所得的村落屋顶和地图上的小路。地图上的昂坪缆车从这片坪地通往东涌。这条线没有模拟车厢。"],
+  ["Ngong Ping Cable Car", "昂坪纜車", "昂坪缆车"],
+  ["Ngong Ping 360", "昂坪360", "昂坪360"],
+  ["Ngong Ping Cable Car Terminal", "昂坪纜車站", "昂坪缆车站"],
+  ["Tung Chung Cable Car Terminal", "東涌纜車站", "东涌缆车站"],
+  ["Airport Island Angle Station", "機場島轉向站", "机场岛转向站"],
+  ["Nei Lak Shan Angle Station", "彌勒山轉向站", "弥勒山转向站"],
+  ["Nei Lak Shan", "彌勒山", "弥勒山"],
+  ["Airport Island", "機場島", "机场岛"],
+  ["Ngong Ping is the plateau village beside Tian Tan Buddha and Po Lin Monastery. The mapped cable car terminal is here.", "昂坪是坪上的村落，旁邊是天壇大佛和寶蓮禪寺。地圖上的纜車站就在這裡。", "昂坪是坪上的村落，旁边是天坛大佛和宝莲禅寺。地图上的缆车站就在这里。"],
+  ["Tung Chung meets the lower terminal of the mapped Ngong Ping Cable Car. The line climbs from here to Ngong Ping. Cabins are not simulated on this line.", "東涌連接地圖上昂坪纜車的下站。纜線從這裡通往昂坪。這條線沒有模擬車廂。", "东涌连接地图上昂坪缆车的下站。缆线从这里通往昂坪。这条线没有模拟车厢。"],
   ["The curved roof of the Peak Tower marks the upper tram terminus. Peak Galleria and the Lions Viewpoint stand nearby. Surveyed roofs and mapped paths cover the hillside around the terminus.", "認着凌霄閣的弧形屋頂，就能找到山頂纜車總站。山頂廣場和獅子亭觀景台就在附近。總站四周的山坡有測量所得的屋頂和地圖上的小徑。", "循着凌霄阁的弧形屋顶，就能找到山顶缆车总站。山顶广场和狮子亭观景台就在附近。总站四周的山坡有测绘屋顶和地图上的小路。"],
   ["Look for the golden pavilion in Nan Lian Garden, then cross towards the timber halls and courtyards of Chi Lin Nunnery.", "先找南蓮園池金色的圓滿閣，再過橋到志蓮淨苑看看木構殿堂和庭院。", "先找南莲园池金色的圆满阁，再过桥到志莲净苑看看木构殿堂和庭院。"],
   ["Landmark grounds and paths follow OpenStreetMap. Building outlines and heights use the Lands Department survey. Landmark roofs, sculptures and cable car cabins are illustrative.", "景點場地與步道取自 OpenStreetMap，建築物輪廓及高度採用地政總署測量資料。地標屋頂、雕塑及纜車車廂為示意模型。", "景点场地和步道取自 OpenStreetMap，建筑轮廓和高度采用香港地政总署测量资料。地标屋顶、雕塑和缆车车厢为示意模型。"],
@@ -5076,7 +5141,8 @@ const HarbourOutdoors = (() => {
   const extra=group=>territoryPlaces.filter(place=>place.group===group);
   const islandTowns=[...island,...extra('Hong Kong Island')];
   const ntTowns=[...westernTowns,...shoreTowns,...extra('New Territories')];
-  const outlyingTowns=extra('Outlying islands');
+  const cableOverlay=typeof HarbourNgongPingCable==='undefined'?null:HarbourNgongPingCable;
+  const outlyingTowns=[...extra('Outlying islands'),...(cableOverlay&&cableOverlay.place?[cableOverlay.place]:[])];
   const detailedPlaces=[...districts,...airport,...kowloon,...islandTowns,...ntTowns,...outlyingTowns];
   const districtNames=new Set(detailedPlaces.map(p=>p.name));
   const surveys=[
@@ -5187,6 +5253,8 @@ const HarbourOutdoors = (() => {
     if(region==='Outlying islands')regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
+  if(cableOverlay&&cableOverlay.tungChungDetail&&places['outdoor-tung-chung'])
+    places['outdoor-tung-chung'].detail=cableOverlay.tungChungDetail;
   if(territory.notes)Object.assign(northNotes,territory.notes);
   group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);
   const bx=HarbourNorth.boundary.map(p=>p[0]),bz=HarbourNorth.boundary.map(p=>p[1]);
@@ -6082,6 +6150,47 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       for(let n=1;n<=5;n++){const b=cablePoint(c.line,i,n/5);ribbon(a,b,.018,'#475959');a=b}
     }
   }
+  // Static Ngong Ping 360 line. Pylon heights that the extract records are used;
+  // station ends use the same illustrative clearance as Ocean Park. No cabins.
+  function drawNgongPingCable(){
+    const cable=typeof HarbourNgongPingCable==='undefined'?null:HarbourNgongPingCable;
+    if(!cable||cable.cabins||!cable.cables.length)return;
+    if(!map.onboard&&map.zoom<.65)return;
+    const points=cable.cables[0];
+    let onScreen=false;
+    for(const [x,z] of points){
+      if(visibleTile({x:x*.022,y:2,z:z*.022,radius:16})){onScreen=true;break}
+    }
+    if(!onScreen)return;
+    const clearanceAt=point=>{
+      const index=points.findIndex(item=>item[0]===point[0]&&item[1]===point[1]);
+      return index<0?cable.stationClearance:cable.clearance[index];
+    };
+    for(const pylon of cable.pylons){
+      const [x,z]=pylon.point,metresHigh=pylon.height||clearanceAt(pylon.point);
+      const floor=terrainHeight(x*.022,z*.022),p=local(x*.022,z*.022,0,floor),h=Math.max(.08,metresHigh*.022);
+      block(p,0,0,0,.032,.032,h,'#77827a');block(p,0,0,h-.03,.13,.045,.03,'#586c68');
+    }
+    for(const stop of cable.angles){
+      if(stop.ring&&stop.ring.length>=4)
+        HarbourRoadMesh.appendSurface(vertices,data,terrainHeight,stop.ring,[.47,.52,.49],.08);
+    }
+    const width=Math.min(.35,Math.max(.018,1.8*view.distance/Math.max(view.f,1)));
+    for(let i=1;i<points.length;i++){
+      const a=points[i-1],b=points[i],span=Math.hypot(b[0]-a[0],b[1]-a[1]);
+      const steps=Math.max(4,Math.min(10,Math.round(span/140)));
+      const y0=terrainHeight(a[0]*.022,a[1]*.022)+cable.clearance[i-1]*.022;
+      const y1=terrainHeight(b[0]*.022,b[1]*.022)+cable.clearance[i]*.022;
+      let prev=null;
+      for(let n=0;n<=steps;n++){
+        const t=n/steps,x=(a[0]+(b[0]-a[0])*t)*.022,z=(a[1]+(b[1]-a[1])*t)*.022;
+        const sag=Math.sin(Math.PI*t)*Math.min(.045,span*.00055);
+        const y=Math.max(terrainHeight(x,z)+.095,y0+(y1-y0)*t-sag),cur=[x,y,z];
+        if(prev)ribbon(prev,cur,width,'#475959');
+        prev=cur;
+      }
+    }
+  }
   function cableCars(){
     const [sx,sz]=cableStops[0].point;
     if((!map.onboard&&map.zoom<1.4)||Math.hypot(view.target[0]-sx*.022,view.target[2]-sz*.022)>110)return;
@@ -6893,7 +7002,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     scene.style.setProperty('--compass-turn',(-yaw)+'deg');
     vertices=[];
     if(!map.onboard)routes(keys,scene.dataset.flying);
-    roadTraffic();railway();airTraffic();marineTraffic();cableCars();racingHorses();
+    roadTraffic();railway();airTraffic();marineTraffic();cableCars();drawNgongPingCable();racingHorses();
     const a=watch*.035;
     const vessels=[[14,4,13,7,1,0,.55],[2,-15,11,5,.7,2,.42]];
     for(const [cx,cz,rx,rz,speed,phase,size] of vessels){
@@ -6925,6 +7034,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         sightLayoutKey=key;
       }
     }else sightLayoutKey='';
+    if(sightGuide.layoutCable)sightGuide.layoutCable(cssWidth,scene.clientHeight,(east,south,lift=12)=>{
+      const x=east*.022,z=south*.022,[px,py,d]=project([x,terrainHeight(x,z)+lift*.022,z]);
+      return d>.5?[px*cssWidth/W,py*scene.clientHeight/H]:null;
+    },!map.onboard&&map.zoom>=.65);
     labelPeaks();
     if(selected?.transit||selected?.rail||selected?.highway){
       const cssHeight=scene.clientHeight;
@@ -7206,6 +7319,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     frameView=FlightView.mapCamera(mapPose,mapFollow,map,mapAspect);
     airportView.setChart(frameView);marineView.setChart(frameView);sightGuide.setChart(frameView);
+    if(scene.clientWidth&&scene.clientHeight){
+      const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale,c,s}=frameView;
+      sightGuide.layoutCable(w,h,(east,south)=>{
+        const dx=(50+east/87-x)*scale*w/100,dy=(50+south/58-y)*scale*h/100;
+        return [w/2+c*dx-s*dy,h/2+s*dx+c*dy];
+      });
+    }
     if(selectedPlace?.sight){
       const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale,c,s}=frameView;
       sightGuide.layout(w,h,(east,south)=>{
