@@ -77,6 +77,11 @@ CAMERA_PROBES = (
     ("sai-wan-ho", 1755, 16915, 5000 / 4.8),
     ("chai-wan", 3452, 18779, 5000 / 4.8),
     ("siu-sai-wan", 4714, 18987, 5000 / 4.8),
+    # New Territories cameras the Kowloon-belt parks must not load for.
+    # Margins are 5000/detailZoom, the same radius loadDistrictsNear uses.
+    ("sha-tin", -1444, 5941, 5000 / 4.2),
+    ("sha-tin-park", -1551, 6131, 5000 / 5.2),
+    ("tsuen-wan", -9460, 7360, 5000 / 4),
 )
 SPORTS = {"soccer": "pitch", "basketball": "hardcourt", "tennis": "tennis", "athletics": "running-track"}
 CIVIC = re.compile(r"\b(mall|plaza|shopping|market|library|theatre|theater|museum|town hall|sports cent|"
@@ -239,6 +244,42 @@ AREAS = (
          avoid_cameras=("stanley", "chai-wan", "siu-sai-wan", "shau-kei-wan"),
          civic_deny=r"beach|big wave|village|country club|泳灘|大浪灣",
          afcd_ha=701),
+    # Country-park belt behind Kowloon. AFCD hectares as at 1 March 2024:
+    # Lion Rock 557, Kam Shan 339, Shing Mun 1,400, Tai Mo Shan 1,440.
+    # The mesh is the OSM boundary=national_park relation, including inner
+    # rings. light_reserve adds no water, fire breaks, or stock parks.
+    # window_clamp only shrinks the lazy-load box. Lion Rock's north edge
+    # stays south of the Sha Tin cameras. Shing Mun's west edge stays east
+    # of the Tsuen Wan camera. The Tai Mo Shan summit camera stays inside
+    # that park: it is the peak, not a town.
+    dict(id="lion-rock", bboxes=("114.1512,22.3453,114.2002,22.3738",), min_area=40, min_roofs=0,
+         named=True, relation_place=7732741, outline_relation=7732741,
+         group="Kowloon", bearing=15, detail_zoom=4.4,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True, clip_paths=("kowloon",),
+         window_clamp={"min_z": 7132},
+         avoid_cameras=("sha-tin", "sha-tin-park"),
+         afcd_ha=557),
+    dict(id="kam-shan", bboxes=("114.1412,22.3472,114.1600,22.3765",), min_area=40, min_roofs=0,
+         named=True, relation_place=7751765, outline_relation=7751765,
+         group="Kowloon", bearing=25, detail_zoom=4.6,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True, clip_paths=("kowloon",),
+         afcd_ha=339),
+    dict(id="shing-mun", bboxes=("114.1245,22.3756,114.1685,22.4173",), min_area=40, min_roofs=0,
+         named=True, relation_place=7927905, outline_relation=7927905,
+         group="New Territories", bearing=140, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True, clip_paths=("tsuen-wan",),
+         window_clamp={"min_x": -8209},
+         avoid_cameras=("tsuen-wan",),
+         afcd_ha=1400),
+    dict(id="tai-mo-shan", bboxes=("114.1036,22.3805,114.1715,22.4415",), min_area=40, min_roofs=0,
+         named=True, relation_place=7929049, outline_relation=7929049,
+         group="New Territories", bearing=20, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True, clip_paths=("tsuen-wan",),
+         afcd_ha=1440),
 )
 BLURBS = {
     "the-peak": (
@@ -1606,6 +1647,12 @@ EXPECTED_LABELS = {
         "大潭郊野公园（鲗鱼涌扩建部分）",
     ),
     "shek-o": ("Shek O Country Park", "石澳郊野公園", "石澳郊野公园"),
+    # Full country-park names. The peak "Tai Mo Shan" and "Shing Mun River"
+    # stay as they are; these keys are the longer official names.
+    "lion-rock": ("Lion Rock Country Park", "獅子山郊野公園", "狮子山郊野公园"),
+    "kam-shan": ("Kam Shan Country Park", "金山郊野公園", "金山郊野公园"),
+    "shing-mun": ("Shing Mun Country Park", "城門郊野公園", "城门郊野公园"),
+    "tai-mo-shan": ("Tai Mo Shan Country Park", "大帽山郊野公園", "大帽山郊野公园"),
 }
 
 
@@ -1740,17 +1787,18 @@ def prepare_window(pbf, area):
     west, south = min(item[0] for item in boxes), min(item[1] for item in boxes)
     east, north = max(item[2] for item in boxes), max(item[3] for item in boxes)
     frame = (west - 0.004, south - 0.004, east + 0.004, north + 0.004)
-    relation_tags, member_ids = None, []
+    relation_tags, member_ids, inner_ids = None, [], []
     if outline_relation:
         for obj in osmium.FileProcessor(str(pbf)).with_filter(osmium.filter.EntityFilter(osmium.osm.RELATION)):
             if int(obj.id) != int(outline_relation):
                 continue
             relation_tags = tag_dict(obj.tags)
             member_ids = [int(member.ref) for member in obj.members if member.type == "w" and member.role == "outer"]
+            inner_ids = [int(member.ref) for member in obj.members if member.type == "w" and member.role == "inner"]
             break
         if relation_tags is None or not member_ids:
             raise RuntimeError(f"OSM relation {outline_relation} was not in the Geofabrik extract")
-    wanted_ways = set(member_ids)
+    wanted_ways = set(member_ids) | set(inner_ids)
     if outline_way:
         wanted_ways.add(int(outline_way))
     stored = {}
@@ -1773,6 +1821,30 @@ def prepare_window(pbf, area):
         outline = assemble_outers({ref: stored[ref][1] for ref in member_ids if ref in stored}, member_ids)
     if not outline.is_valid:
         outline = outline.buffer(0)
+    # Inner rings are part of the mapped relation. Only the Kowloon-belt parks
+    # cut them, so an earlier country-park rebuild keeps its published outline.
+    if area.get("cut_inners") and inner_ids:
+        missing = [ref for ref in inner_ids if ref not in stored]
+        if missing:
+            raise RuntimeError("Inner ways missing from the extract: " + ", ".join(map(str, missing)))
+        holes = []
+        for ref in inner_ids:
+            coords = list(stored[ref][1])
+            if len(coords) < 4:
+                continue
+            if coords[0] != coords[-1]:
+                coords.append(coords[0])
+            hole = Polygon(coords)
+            if not hole.is_valid:
+                hole = hole.buffer(0)
+            if not hole.is_empty:
+                holes.append(hole)
+        if holes:
+            outline = outline.difference(unary_union(holes))
+            if not outline.is_valid:
+                outline = outline.buffer(0)
+            if outline.is_empty:
+                raise RuntimeError(area["id"] + " outline was removed by inner rings")
     english = (tags.get("name:en") or "").strip()
     traditional = chinese_name(tags)
     simplified = simplified_name(tags, traditional)
@@ -1929,8 +2001,12 @@ def roofs_inside_outline(kept, outline):
     return chosen
 
 
-def supported_civic_roofs(kept, supporters, profile, extra_deny=""):
-    """Lands roofs whose own name, or a matching OSM name, is a visitor building."""
+def supported_civic_roofs(kept, supporters, profile, extra_deny="", require_supporter=False):
+    """Lands roofs whose own name, or a matching OSM name, is a visitor building.
+
+    require_supporter keeps a roof only when it sits on a named OSM building.
+    A Lands name that merely contains "country park" is not enough.
+    """
     pattern = WETLAND_CIVIC if profile == "wetland" else COUNTRY_CIVIC
     deny = WETLAND_DENY if profile == "wetland" else COUNTRY_DENY
     if extra_deny:
@@ -1946,7 +2022,7 @@ def supported_civic_roofs(kept, supporters, profile, extra_deny=""):
             continue
         named = bool(pattern.search(blob))
         near_named = False
-        if not named:
+        if (not named) or require_supporter:
             for supporter in supporters:
                 if not poly.intersects(supporter):
                     continue
@@ -1954,7 +2030,10 @@ def supported_civic_roofs(kept, supporters, profile, extra_deny=""):
                 if shared >= min(poly.area, max(supporter.area, 1)) * 0.35:
                     near_named = True
                     break
-        if named or near_named:
+        if require_supporter:
+            if near_named:
+                chosen.append((feature, poly))
+        elif named or near_named:
             chosen.append((feature, poly))
     print("civic roofs", [(round(poly.area, 1), (feature["properties"].get("BuildingNameEN") or "").strip())
                           for feature, poly in chosen], flush=True)
@@ -2024,7 +2103,9 @@ def build(cache, only=None, pbf=None):
             window_pack = prepare_window(pbf, area)
             before = len(kept)
             kept = roofs_inside_outline(kept, window_pack["local"])
-            kept = supported_civic_roofs(kept, window_pack["supporters"], area["civic_profile"], area.get("civic_deny") or "")
+            kept = supported_civic_roofs(
+                kept, window_pack["supporters"], area["civic_profile"], area.get("civic_deny") or "",
+                require_supporter=bool(area.get("require_supporter")))
             safe = window_pack.get("safe")
             if safe is not None and kept:
                 inside = [(feature, poly) for feature, poly in kept if safe.covers(poly)]
