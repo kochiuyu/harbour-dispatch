@@ -169,7 +169,8 @@
     $('district-error').hidden=true;
     scene.dataset.territoryScale=String(!map.onboard&&map.zoom<=.2);
     if(in3D){
-      if(!map.onboard&&map.zoom>=.5)
+      if(map.onboard)loadLocalBuildings(mapPose.x,mapPose.y,1600);
+      else if(map.zoom>=.5)
         loadLocalBuildings(map.x,map.y,5000/map.zoom);
       orbit.set(map,mapPose,mapFollow,H.levels[mode].routes,selectedPlace);
       return;
@@ -267,11 +268,18 @@
     marker.style.left=selectedPlace.x+'%';marker.style.top=selectedPlace.y+'%';
     marker.style.visibility='';
   }
-  function focusPlace(key,exitRef){
+  function focusPlace(key,exitRef,buildingName){
     if(map.onboard)chooseDisplay('3d');
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
-    if(exitRef&&selectedPlace.railStop){
+    if(buildingName&&selectedPlace.railStop){
+      const building=HarbourStationAreas.landmarks[selectedPlace.railStop].find(b=>b.en===buildingName);
+      if(building){
+        const [x,z]=building.point;
+        selectedPlace={...selectedPlace,x:50+x/87,y:50+z/58,railBuilding:building,name:building.en,
+          zoom:8,detailZoom:8,detail:'',station:null};
+      }
+    }else if(exitRef&&selectedPlace.railStop){
       const exits=HarbourMtr.stations[selectedPlace.railStop].exits.filter(e=>e[0]===exitRef);
       if(exits.length){
         const x=exits.reduce((sum,e)=>sum+e[1],0)/exits.length,z=exits.reduce((sum,e)=>sum+e[2],0)/exits.length;

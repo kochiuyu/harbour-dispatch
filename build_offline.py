@@ -24,7 +24,7 @@ launch_html = re.sub(r"dist/\?v=[0-9a-f]{12}", f"dist/?v={release}", launch_sour
 if launch_html != launch_source:
     launcher.write_bytes(launch_html.encode())
 html = asset.sub(r"\1\2\3", source)
-for name in ("mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "outdoors.js", "road-mesh.js", "harbour-orbit.js", "play.js"):
+for name in ("station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "outdoors.js", "road-mesh.js", "harbour-orbit.js", "play.js"):
     code = (dist / name).read_text(encoding="utf-8")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{code}\n</script>")
 # The hosted chart loads terrain only when 3D is selected. Embed the same
@@ -36,6 +36,13 @@ for region in ("cbd", "airport", "kowloon", "island", "yuen-long", "tuen-mun", "
     html = html.replace(tag + "</script>", tag +
                         (dist / (region + "-buildings.json")).read_text(encoding="utf-8") + "</script>")
 css = (dist / "ui.css").read_text(encoding="utf-8")
+station_packets = re.findall(r'"src":"(station-areas/station-[\d-]+\.json)\?v=[0-9a-f]+"',
+                            (dist / "station-areas.js").read_text(encoding="utf-8"))
+if not station_packets:
+    raise ValueError("Missing station neighbourhood packets")
+html = html.replace("<!-- offline-station-areas -->", "\n".join(
+    f'<script type="application/json" id="offline-{Path(name).stem}">{(dist / name).read_text(encoding="utf-8")}</script>'
+    for name in station_packets))
 sky = b64encode((dist / "harbour-sky.webp").read_bytes()).decode("ascii")
 html = html.replace("imageFrom('harbour-sky.webp')", f"imageFrom('data:image/webp;base64,{sky}')")
 html = html.replace('<link rel="stylesheet" href="ui.css">', f"<style>\n{css}\n</style>")

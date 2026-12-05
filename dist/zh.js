@@ -673,6 +673,7 @@ const HarbourMessages = [
   ["Try another dispatch sequence", "試試另一個派送次序", "试试另一种配送顺序"],
   ["The triangle marks the mapped summit of {name}", "三角形標示{name}的山頂位置", "三角形标示{name}的山顶位置"],
   ["{name} station", "{name}站", "{name}站"],
+  ["Nearby buildings", "附近建築物", "附近建筑"],
   ["Side view of trains at {name} station", "{name}站列車側面圖", "{name}站列车侧面图"],
   ["towards {name}", "往{name}", "往{name}"],
   ["Next train in {n} s", "下一班列車將於 {n} 秒後抵達", "下一班列车将于 {n} 秒后抵达"],

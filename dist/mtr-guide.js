@@ -2,6 +2,7 @@
 const HarbourMtr=(()=>{
   'use strict';
   const {stations,lines}=typeof module==='undefined'?HarbourMtrData:require('./mtr-data.js');
+  const {landmarks}=typeof module==='undefined'?HarbourStationAreas:require('./station-areas.js');
   const routes={
     EAL:['East Rail Line','#419dc5'],TML:['Tuen Ma Line','#99643b'],KTL:['Kwun Tong Line','#248542'],
     TWL:['Tsuen Wan Line','#d32e32'],ISL:['Island Line','#1974ac'],TKL:['Tseung Kwan O Line','#8055a6'],
@@ -67,7 +68,7 @@ const HarbourMtr=(()=>{
       if(!active)return;
       const line=place.railLine,code=place.railStop,station=stations[code];
       const heading=document.createElement('strong');heading.tabIndex=-1;
-      heading.textContent=place.name;root.append(heading);
+      heading.textContent=place.railBuilding?station.en+' station':place.name;root.append(heading);
       const row=(label,items)=>{
         if(!items.length)return;
         const group=document.createElement('div'),caption=document.createElement('span');
@@ -98,6 +99,17 @@ const HarbourMtr=(()=>{
           picker.value=place.railExit||'';
           picker.onchange=()=>{
             jump(id(line,code),picker.value);root.querySelector('.mtr-exit-picker select')?.focus({preventScroll:true});
+          };
+          label.append(picker);root.append(label);
+        }
+        if(landmarks[code]?.length){
+          const label=document.createElement('label'),picker=document.createElement('select');
+          label.className='mtr-building-picker';label.append(document.createTextNode('Nearby buildings'));
+          picker.append(new Option('Station centre',''));
+          for(const building of landmarks[code])picker.append(new Option(building.en,building.en));
+          picker.value=place.railBuilding?.en||'';
+          picker.onchange=()=>{
+            jump(id(line,code),null,picker.value);root.querySelector('.mtr-building-picker select')?.focus({preventScroll:true});
           };
           label.append(picker);root.append(label);
         }

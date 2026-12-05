@@ -8,6 +8,10 @@ const HarbourLanguage = (() => {
   const escape=s=>s.replace(/[.*+?^\x24{}()|[\]\\]/g,'\\$&');
   const messages=typeof module!=='undefined'&&module.exports?require('./zh.js'):HarbourMessages;
   const network=typeof module!=='undefined'&&module.exports?require('./mtr-data.js'):HarbourMtrData;
+  const areas=typeof module!=='undefined'&&module.exports?require('./station-areas.js'):HarbourStationAreas;
+  for(const buildings of Object.values(areas.landmarks))for(const {en,hk,cn} of buildings){
+    exact.set(en.toLowerCase(),{'zh-HK':hk,'zh-CN':cn});
+  }
   for(const {en,hk,cn} of Object.values(network.stations)){
     exact.set(en.toLowerCase(),{'zh-HK':hk,'zh-CN':cn});
   }

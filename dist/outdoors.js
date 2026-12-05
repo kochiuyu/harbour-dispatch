@@ -109,9 +109,9 @@ const HarbourOutdoors = (() => {
     try{
       const source=document.getElementById('offline-'+survey.name);
       let packet;
-      if(source.textContent)packet=JSON.parse(source.textContent);
+      if(source?.textContent)packet=JSON.parse(source.textContent);
       else{
-        const response=await fetch(source.dataset.src);
+        const response=await fetch(survey.src||source.dataset.src);
         if(!response.ok)throw Error('Buildings unavailable');
         packet=await response.json();
       }
@@ -128,7 +128,10 @@ const HarbourOutdoors = (() => {
   function loadDistrictsNear(x,z,margin,redraw){
     return Promise.all(surveys.map(survey=>{
       const [left,top,right,bottom]=survey.bounds;
-      survey.near=x+margin>=left&&x-margin<=right&&z+margin>=top&&z-margin<=bottom;
+      survey.near=(!survey.stationArea||margin<=2500)&&x+margin>=left&&x-margin<=right&&z+margin>=top&&z-margin<=bottom;
+      if(!survey.near&&survey.stationArea&&survey.layer){
+        survey.layer.remove();survey.podiums.remove();survey.layer=null;survey.podiums=null;
+      }
       if(survey.near)return loadSurvey(survey,redraw);
     }));
   }
@@ -161,15 +164,18 @@ const HarbourOutdoors = (() => {
   function drawDistrictChart(){
     const ns='http://www.w3.org/2000/svg';
     for(const survey of surveys){
-      if(!survey.data||survey.layer)continue;
+      if(!survey.data||survey.layer||(survey.stationArea&&!survey.near))continue;
       if(survey.data.spaces)drawPublicChart(survey.data.spaces,survey.name);
-      const layer=document.createElementNS(ns,'g');
+      const layer=document.createElementNS(ns,'g'),podiums=document.createElementNS(ns,'g');
       layer.setAttribute('data-survey',survey.name);
       for(const [style,d] of survey.data.chart){
         const path=document.createElementNS(ns,'path');
-        path.setAttribute('class',style);path.setAttribute('d',d);layer.appendChild(path);
+        path.setAttribute('class',style);path.setAttribute('d',d);
+        (style==='shatin-podium'?podiums:layer).appendChild(path);
       }
-      districtLayer.appendChild(layer);survey.layer=layer;
+      // A late-arriving podium can extend underneath a tower in another packet.
+      districtLayer.prepend(podiums);districtLayer.appendChild(layer);
+      survey.podiums=podiums;survey.layer=layer;
     }
   }
   function group(label,features,zoom,detailZoom,describe){
@@ -296,6 +302,7 @@ const HarbourOutdoors = (() => {
     }
   }
   function init(chart,select){
+    for(const packet of HarbourStationAreas.packets)surveys.push({...packet,stationArea:true});
     function element(name,attributes,parent=chart){
       const node=document.createElementNS('http://www.w3.org/2000/svg',name);
       for(const [key,value] of Object.entries(attributes))node.setAttribute(key,value);

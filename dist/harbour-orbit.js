@@ -404,7 +404,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const follow=track*clamp(Math.max(0,map.zoom-1)*1.8+(pose.zoom-1)*1.9,0,.99);
     const target=aim.map((n,i)=>n+(craft[i]-n)*follow);
     target[1]=terrainHeight(target[0],target[2])+2+pose.lift*.55*follow;
-    if(selected?.bearing!==undefined&&map.tilt>0)target[1]+=1.4;
+    if(selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
     if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0){
       const b=FlightView.bounds;
       const across=(b.east-b.west)*scaleX,deep=(b.south-b.north)*scaleZ;
@@ -700,6 +700,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     const surveyedTiles=[...(data.shaTin||[]),...(data.northernBuildings||[])].map(tileBounds);
     const districtBounds=new WeakMap();
+    const activeStationPackets=new Set();
     const publicSpaceBuffers=new WeakMap();
     function drawPublicSpaces(spaces){
       let mesh=publicSpaceBuffers.get(spaces);
@@ -734,8 +735,18 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     function drawNeighbourhoods(){
       drawSurvey(surveyedTiles);
+      for(const survey of activeStationPackets){
+        if(survey.near&&map.zoom>=.5)continue;
+        for(const tile of survey.data.tiles){
+          const meshes=neighbourhoodBuffers.get(tile);
+          if(meshes)for(const mesh of Object.values(meshes))gl.deleteBuffer(mesh.buffer);
+          neighbourhoodBuffers.delete(tile);
+        }
+        activeStationPackets.delete(survey);
+      }
       if(map.zoom>=.5)for(const survey of HarbourOutdoors.surveys){
-        if(!survey.data)continue;
+        if(!survey.data||(survey.stationArea&&!survey.near))continue;
+        if(survey.stationArea)activeStationPackets.add(survey);
         if(survey.near&&survey.data.spaces)drawPublicSpaces(survey.data.spaces);
         if(!districtBounds.has(survey.data))districtBounds.set(survey.data,survey.data.tiles.map(tileBounds));
         drawSurvey(districtBounds.get(survey.data));
@@ -803,7 +814,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const eye=[target[0]-s*cp*distance,target[1]+sp*distance,target[2]+c*cp*distance];
     const occupied=[];
     if(selected&&!selected.overview){
-      const p=ground(selected.x,selected.y);p[1]=terrainHeight(p[0],p[2])+.9;
+      const p=selectedAnchor();
       const [x,y]=project(p);
       occupied.push([x/W*cssWidth,y/W*cssWidth-16,selected.name.length*3.5+12]);
     }
@@ -874,12 +885,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       return depth>1&&depth<=view.distance+115?[100*sx/W,100*sy/H]:[-1000,-1000];
     },keys);
     if(selected){
-      const pos=ground(selected.x,selected.y);
-      pos[1]=terrainHeight(pos[0],pos[2])+.9;
-      anchor(el('place-marker'),pos);
+      anchor(el('place-marker'),selectedAnchor());
     }
     anchor(el('pad-queue'),ports.base,31);
     dirty=false;
+  }
+  function selectedAnchor(){
+    const p=ground(selected.x,selected.y);
+    p[1]=terrainHeight(p[0],p[2])+.9+(selected.railBuilding?.height||0)*.022;
+    return p;
   }
   function tick(ts){
     frame=0;if(!active||!visible||document.hidden){prev=0;return}
