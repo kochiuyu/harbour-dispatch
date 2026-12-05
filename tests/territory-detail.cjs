@@ -55,7 +55,7 @@ const near=(points,x,z,r)=>points.some(([a,b])=>(a-x)**2+(b-z)**2<=r*r);
 const latin=/[A-Za-z]{4}/;
 
 test('surveyed territory packets stay inside their frames and match the bake manifest',()=>{
-  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo','mai-po','wetland-park','lung-fu-shan','pok-fu-lam','aberdeen-country-park','eduhk','tai-tam-quarry-bay','tai-tam','shek-o','lion-rock','kam-shan','shing-mun','tai-mo-shan','tai-lam','lam-tsuen','sai-kung-west-wan-tsai','ma-on-shan','sai-kung-east','sai-kung-west','clear-water-bay','kiu-tsui','plover-cove-extension','plover-cove','robins-nest','lantau-north-extension','lantau-north','lantau-south'];
+  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo','mai-po','wetland-park','lung-fu-shan','pok-fu-lam','aberdeen-country-park','eduhk','tai-tam-quarry-bay','tai-tam','shek-o','lion-rock','kam-shan','shing-mun','tai-mo-shan','tai-lam','lam-tsuen','sai-kung-west-wan-tsai','ma-on-shan','sai-kung-east','sai-kung-west','clear-water-bay','kiu-tsui','plover-cove-extension','plover-cove','robins-nest','lantau-north-extension','lantau-north','lantau-south','mid-levels'];
   assert.deepEqual(detail.surveys.map(survey=>survey.name),expected);
   const ctx=vm.createContext({});
   for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
@@ -65,7 +65,7 @@ test('surveyed territory packets stay inside their frames and match the bake man
   for(const survey of detail.surveys){
     const packet=require(path.join(dist,survey.name+'-buildings.json'));
     assert.equal(roofCount(packet),survey.roofs);
-    const floor={ 'mai-po':3, 'wetland-park':1, 'lung-fu-shan':0, 'pok-fu-lam':0, 'aberdeen-country-park':1, 'tai-tam-quarry-bay':0, 'tai-tam':0, 'shek-o':0, 'lion-rock':0, 'kam-shan':0, 'shing-mun':0, 'tai-mo-shan':0, 'tai-lam':0, 'lam-tsuen':0, 'sai-kung-west-wan-tsai':0, 'ma-on-shan':0, 'sai-kung-east':0, 'sai-kung-west':0, 'clear-water-bay':0, 'kiu-tsui':0, 'plover-cove-extension':0, 'plover-cove':0, 'robins-nest':0, 'lantau-north-extension':0, 'lantau-north':0, 'lantau-south':0 };
+    const floor={ 'mai-po':3, 'wetland-park':1, 'lung-fu-shan':0, 'pok-fu-lam':0, 'aberdeen-country-park':1, 'tai-tam-quarry-bay':0, 'tai-tam':0, 'shek-o':0, 'lion-rock':0, 'kam-shan':0, 'shing-mun':0, 'tai-mo-shan':0, 'tai-lam':0, 'lam-tsuen':0, 'sai-kung-west-wan-tsai':0, 'ma-on-shan':0, 'sai-kung-east':0, 'sai-kung-west':0, 'clear-water-bay':0, 'kiu-tsui':0, 'plover-cove-extension':0, 'plover-cove':0, 'robins-nest':0, 'lantau-north-extension':0, 'lantau-north':0, 'lantau-south':0, 'mid-levels':0 };
     assert.ok(survey.roofs>=(survey.name in floor?floor[survey.name]:12),survey.name);
     assert.equal(packet.spaces.paths.filter(([kind])=>kind==='path').length,survey.paths);
     assert.equal(packet.spaces.areas.filter(([kind])=>kind==='pier').length,survey.piers);
@@ -113,8 +113,13 @@ test('new places keep both Chinese scripts in step with the English detail',()=>
     assert.ok(survey,place.name);
     const packet=require(path.join(dist,survey.name+'-buildings.json'));
     if(survey.roofs===0){
-      const hit=packet.spaces.areas.some(([kind,rings])=>kind==='reserve'&&pointInRings(rings,place.point[0],place.point[1]));
-      assert.ok(hit,place.name);
+      if(survey.name==='mid-levels'){
+        const nearPath=packet.spaces.paths.some(([kind,line])=>kind==='path'&&line.some(([x,z])=>Math.hypot(x-place.point[0],z-place.point[1])<40));
+        assert.ok(nearPath,place.name);
+      }else{
+        const hit=packet.spaces.areas.some(([kind,rings])=>kind==='reserve'&&pointInRings(rings,place.point[0],place.point[1]));
+        assert.ok(hit,place.name);
+      }
     }else assert.ok(near(roofPoints(packet),place.point[0],place.point[1],850),place.name);
   }
   for(const id of ['the-peak','ocean-park','ngong-ping']){
@@ -1085,7 +1090,8 @@ test('Discovery Bay and Mui Wo are separate windows with beaches, golf grounds a
     'Clear Water Bay Country Park','Kiu Tsui Country Park',
     'Plover Cove Country Park (Extension)','Plover Cove Country Park',
     'Robin\'s Nest Country Park',
-    'Lantau North Country Park (Extension)','Lantau North Country Park','Lantau South Country Park'
+    'Lantau North Country Park (Extension)','Lantau North Country Park','Lantau South Country Park',
+    'Mid-Levels'
   ]);
   const discovery=detail.places.find(place=>place.name==='Discovery Bay');
   const muiWo=detail.places.find(place=>place.name==='Mui Wo');
@@ -1325,4 +1331,83 @@ test('Lantau country parks are reserve fills with locked 嶼 names',()=>{
   assert.equal(phrase(outdoors.places['outdoor-lantau-north-country-park-(extension)'].detail,'zh-HK').includes('北大嶼郊野公園（擴建部分）'),true);
   assert.equal(phrase('Ngong Ping','zh-HK'),'昂坪');
   assert.equal(phrase('Tai Mo Shan Country Park','zh-HK'),'大帽山郊野公園');
+});
+
+test('Mid-Levels is a slim slope corridor above the harbour',()=>{
+  const survey=detail.surveys.find(row=>row.name==='mid-levels');
+  assert.ok(survey);
+  assert.equal(survey.roofs,0);
+  assert.equal(survey.paths,34);
+  assert.equal(survey.parks,1);
+  assert.equal(survey.piers,0);
+  assert.ok(survey.paths<=320);
+  assert.deepEqual(survey.bounds,[-5546,17150,-5030,17610]);
+  const packet=require('../dist/mid-levels-buildings.json');
+  assert.match(packet.source,/Lands Department/);
+  assert.match(packet.spaces.source,/OpenStreetMap/);
+  const kinds=packet.spaces.areas.map(([kind])=>kind);
+  assert.equal(kinds.includes('reserve'),false);
+  assert.equal(kinds.includes('water'),false);
+  assert.equal(kinds.includes('beach'),false);
+  assert.equal(kinds.filter(kind=>kind==='park').length,1);
+  assert.equal(packet.spaces.paths.filter(([kind])=>kind==='path').length,34);
+  assert.equal(packet.tiles.length,0);
+  const place=detail.places.find(row=>row.name==='Mid-Levels');
+  assert.ok(place);
+  assert.equal(place.group,'Hong Kong Island');
+  assert.equal(phrase('Mid-Levels','zh-HK'),'半山');
+  assert.equal(phrase('Mid-Levels','zh-CN'),'半山');
+  assert.equal('半'.codePointAt(0),0x534a);
+  assert.equal('山'.codePointAt(0),0x5c71);
+  assert.equal('動'.codePointAt(0),0x52d5);
+  assert.equal('动'.codePointAt(0),0x52a8);
+  assert.equal('園'.codePointAt(0),0x5712);
+  assert.equal('园'.codePointAt(0),0x56ed);
+  for(const text of ['半山',place.hk,place.cn,place.detail]){
+    assert.equal(text.includes('\u5634'),false);
+    assert.equal(text.includes('\u5f4e'),false);
+    assert.equal(text.includes('\u5f2f'),false);
+  }
+  assert.equal(place.hk.includes('\u534a\u5c71'),true);
+  assert.equal(place.cn.includes('\u534a\u5c71'),true);
+  assert.equal(place.hk.includes('\u52d5\u690d\u7269\u516c\u5712'),true);
+  assert.equal(place.cn.includes('\u52a8\u690d\u7269\u516c\u56ed'),true);
+  assert.equal(phrase(place.detail,'zh-HK'),place.hk);
+  assert.equal(phrase(place.detail,'zh-CN'),place.cn);
+  const [x,z]=place.point;
+  const [left,top,right,bottom]=survey.bounds;
+  assert.ok(x>=left&&x<=right&&z>=top&&z<=bottom);
+  assert.ok(packet.spaces.paths.some(([kind,line])=>kind==='path'&&line.some(([px,pz])=>Math.hypot(px-x,pz-z)<40)));
+  const probes=[
+    [-3189,17182,5000/3.5],[-3739,15299,5000/3.5],[-2934,15594,5000/5.4],
+    [-3602,15681,5000/6.2],[-3536,15662,5000/4.8],[-3334,15687,5000/5.2],
+    [-3254,15622,5000/5.6],[-2947,15369,5000/5.6],[-5638,16176,5000/5.2],
+    [-6487,16032,5000/5.2],[-7008,16108,5000/5.2],[-4002,16849,5000/5],
+    [-4404,16586,5000/8],[-7520,16511,5000/4],[-2330,18001,5000/3.5],
+    [-2131,17209,5000/3.7],[-1622,16906,5000/5],[-765,15957,5000/4.6],
+    [-7619,19285,700],[759,883,1800],[-3708,12886,1000],[-29546,13833,1000]
+  ];
+  for(const [cx,cz,margin] of probes){
+    const hit=cx+margin>=left&&cx-margin<=right&&cz+margin>=top&&cz-margin<=bottom;
+    assert.equal(hit,false,cx+','+cz);
+  }
+  assert.equal(bottom<17628||top>19043,true);
+  const counts={cbd:6942,island:4865,kowloon:6173};
+  assert.equal(roofCount(require('../dist/cbd-buildings.json')),counts.cbd);
+  assert.equal(roofCount(require('../dist/island-buildings.json')),counts.island);
+  assert.equal(roofCount(require('../dist/kowloon-buildings.json')),counts.kowloon);
+  const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+  assert.match(index,/terrain-data\.json\?v=5614bade31fa/);
+  assert.match(index,/id="offline-mid-levels"/);
+  assert.match(index,/mid-levels-buildings\.json\?v=[0-9a-f]{12}/);
+  const ctx=vm.createContext({});
+  for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
+    vm.runInContext(fs.readFileSync(path.join(dist,name+'.js'),'utf8'),ctx);
+  }
+  const outdoors=vm.runInContext('HarbourOutdoors',ctx);
+  assert.equal(outdoors.places['outdoor-mid-levels'].name,'Mid-Levels');
+  assert.equal(phrase(outdoors.places['outdoor-mid-levels'].detail,'zh-HK').includes('半山'),true);
+  assert.equal(phrase('Tsim Sha Tsui','zh-HK'),'尖沙咀');
+  assert.equal(phrase('Tsim Sha Tsui','zh-CN'),'尖沙咀');
+  assert.equal(phrase('Tsim Sha Tsui','zh-HK').includes('\u5634'),false);
 });
