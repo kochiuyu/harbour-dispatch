@@ -1016,5 +1016,7 @@ const HarbourMessages = [
   ["Lantau North Country Park (Extension)", "北大嶼郊野公園（擴建部分）", "北大屿郊野公园（扩建部分）"],
   ["Lantau North Country Park", "北大嶼郊野公園", "北大屿郊野公园"],
   ["Lantau South Country Park", "南大嶼郊野公園", "南大屿郊野公园"],
+  ["Mapped paths cross the Mid-Levels slope above the harbour. The Hong Kong Zoological and Botanical Garden meets this slope.", "地圖上的小徑穿過海港以上的半山坡。香港動植物公園連接這段山坡。", "地图上的小路穿过海港以上的半山坡。香港动植物公园连接这段山坡。"],
+  ["Mid-Levels", "半山", "半山"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;

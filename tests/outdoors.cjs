@@ -69,6 +69,21 @@ test('surveyed places are unique, translated and framed for their buildings',()=
     assert.equal(phrase(name,'zh-CN'),cn,name);
   }
   assert.equal(phrase('Tsim Sha Tsui','zh-HK'),'尖沙咀');
+  assert.equal(phrase('Tsim Sha Tsui','zh-CN'),'尖沙咀');
+  assert.equal('咀'.codePointAt(0),0x5480);
+  assert.equal('嘴'.codePointAt(0),0x5634);
+  for(const lang of ['zh-HK','zh-CN']){
+    const label=phrase('Tsim Sha Tsui',lang);
+    assert.equal(label.includes('\u5480'),true,lang);
+    assert.equal(label.includes('\u5634'),false,lang);
+    assert.equal(label.codePointAt(label.indexOf('\u5480')),0x5480);
+  }
+  const zhRows=fs.readFileSync(path.join(dist,'zh.js'),'utf8');
+  for(const line of zhRows.split('\n')){
+    if(!line.includes('Tsim Sha Tsui')&&!line.includes('尖沙'))continue;
+    assert.equal(line.includes('\u5634'),false,line.slice(0,80));
+    if(line.includes('尖沙'))assert.equal(line.includes('\u5480'),true);
+  }
   for(const survey of outdoors.surveys){
     const [left,top,right,bottom]=survey.bounds;
     const {tiles}=require('../dist/'+survey.name+'-buildings.json');

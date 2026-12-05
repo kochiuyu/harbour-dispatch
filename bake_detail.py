@@ -27,7 +27,7 @@ from pathlib import Path
 from opencc import OpenCC
 from shapely import transform as map_coords
 from shapely.geometry import LineString, Point, Polygon, box, mapping, shape
-from shapely.ops import split, unary_union
+from shapely.ops import nearest_points, split, unary_union
 from shapely.strtree import STRtree
 
 from bake_cbd import public_spaces
@@ -135,6 +135,24 @@ CAMERA_PROBES = (
     ("disneyland", -16754, 13651, 5000 / 7),
     ("peng-chau", -17034, 16597, 5000 / 1.25),
     ("cheung-chau", -18034, 25061, 5000 / 4.6),
+    # Waterfront and town cameras a Mid-Levels slope window must not load for.
+    # Margins are 5000/detailZoom, the same radius loadDistrictsNear uses.
+    # Central and Admiralty are the harbour views that look up this slope, so
+    # they are not in this list. Hong Kong Park sits on the same hillside.
+    ("wan-chai", -3189, 17182, 5000 / 3.5),
+    ("tst", -3739, 15299, 5000 / 3.5),
+    ("avenue-of-stars", -2934, 15594, 5000 / 5.4),
+    ("tst-clock-tower", -3602, 15681, 5000 / 6.2),
+    ("cultural-centre", -3536, 15662, 5000 / 4.8),
+    ("museum-of-art", -3334, 15687, 5000 / 5.2),
+    ("salisbury-garden", -3254, 15622, 5000 / 5.6),
+    ("tst-east-garden", -2947, 15369, 5000 / 5.6),
+    ("sheung-wan-promenade", -5638, 16176, 5000 / 5.2),
+    ("sai-ying-pun-harbourfront", -6487, 16032, 5000 / 5.2),
+    ("western-wholesale-promenade", -7008, 16108, 5000 / 5.2),
+    ("central-promenade-section", -4002, 16849, 5000 / 5),
+    ("observation-wheel", -4404, 16586, 5000 / 8),
+    ("kennedy-town", -7520, 16511, 5000 / 4),
 )
 SPORTS = {"soccer": "pitch", "basketball": "hardcourt", "tennis": "tennis", "athletics": "running-track"}
 CIVIC = re.compile(r"\b(mall|plaza|shopping|market|library|theatre|theater|museum|town hall|sports cent|"
@@ -530,6 +548,28 @@ AREAS = (
          window_clamp={"min_x": -31095, "min_z": 20640, "max_x": -19161},
          avoid_cameras=LANTAU_CAMERAS,
          afcd_ha=5646),
+    # Inland slope above the harbour. The terrain already climbs from about
+    # 3 m at the Central piers to above 200 m on Robinson Road and Conduit
+    # Road. Wan Chai stays near 40–60 m until Bowen Road, and Tsim Sha Tsui
+    # has no sustained rise, so this is the light contrast. Not a new town:
+    # a 120 m strip of OSM paths and open space. A Lands roof is kept only
+    # when it sits on a named OSM building and is not already drawn.
+    # window_clamp only shrinks the lazy-load box, off the waterfront
+    # close-ups, Wan Chai, and Tsim Sha Tsui. The stored paths stay on the strip.
+    dict(id="mid-levels", bboxes=("114.1485,22.2745,114.1575,22.2828",), min_area=40, min_roofs=0,
+         named=True, slope_corridor=True,
+         centerline=((-5060, 16974), (-5254, 17258), (-5447, 17543)),
+         half_width=120,
+         group="Hong Kong Island", bearing=185, detail_zoom=5.2,
+         clip_paths=("peak", "island", "cbd", "lung-fu-shan", "pok-fu-lam"),
+         window_clamp={"min_z": 17150, "max_z": 17610, "max_x": -5030},
+         avoid_cameras=("wan-chai", "tst", "avenue-of-stars", "tst-clock-tower",
+                        "cultural-centre", "museum-of-art", "salisbury-garden",
+                        "tst-east-garden", "sheung-wan-promenade", "sai-ying-pun-harbourfront",
+                        "western-wholesale-promenade", "central-promenade-section",
+                        "observation-wheel", "kennedy-town", "happy-valley",
+                        "causeway-bay", "victoria-park", "north-point", "north-point-ferry",
+                        "quarry-bay")),
 )
 BLURBS = {
     "the-peak": (
@@ -2466,6 +2506,277 @@ def supported_civic_roofs(kept, supporters, profile, extra_deny="", require_supp
     return chosen
 
 
+# Utility structures are not the slope. A service reservoir is not a water point.
+SLOPE_DENY = re.compile(
+    r"reservoir|配水庫|pump|substation|refuse|垃圾|toilet|ventilation|\btank\b|sewage",
+    re.I)
+# OSM suburb node. 半 U+534A, 山 U+5C71 in both scripts. 區 is not this label.
+MID_LEVELS_LABEL = ("Mid-Levels", "\u534a\u5c71", "\u534a\u5c71")
+# The garden only where the mapped polygon meets the strip. 動 U+52D5 / 动 U+52A8.
+SLOPE_GARDEN = (
+    "Hong Kong Zoological & Botanical Garden",
+    "\u9999\u6e2f\u52d5\u690d\u7269\u516c\u5712",
+    "\u9999\u6e2f\u52a8\u690d\u7269\u516c\u56ed",
+)
+SLOPE_PATHS = PATH_WAYS | {"elevator"}
+
+
+def slope_clip(area):
+    """Local strip along the centreline, then the published lazy-window clamp."""
+    line = LineString(area["centerline"])
+    if line.length < 80:
+        raise RuntimeError(area["id"] + " centreline is too short")
+    strip = line.buffer(area["half_width"], cap_style=2)
+    clamp = area["window_clamp"]
+    minx, miny, maxx, maxy = strip.bounds
+    if "min_x" in clamp:
+        minx = max(minx, clamp["min_x"])
+    if "min_z" in clamp:
+        miny = max(miny, clamp["min_z"])
+    if "max_x" in clamp:
+        maxx = min(maxx, clamp["max_x"])
+    if "max_z" in clamp:
+        maxy = min(maxy, clamp["max_z"])
+    # Publish an integer lazy box that only shrinks the strip.
+    minx, miny = math.ceil(minx), math.ceil(miny)
+    maxx, maxy = math.floor(maxx), math.floor(maxy)
+    window = box(minx, miny, maxx, maxy)
+    clip = strip.intersection(window)
+    if not clip.is_valid:
+        clip = clip.buffer(0)
+    if clip.is_empty or clip.area < 8000:
+        raise RuntimeError(area["id"] + " slope corridor collapsed under window_clamp")
+    return clip, (minx, miny, maxx, maxy)
+
+
+def _local_polygon_from_outer(outer):
+    coords = [(node.lon, node.lat) for node in outer if node.location.valid()]
+    if len(coords) < 4:
+        return None
+    if coords[0] != coords[-1]:
+        coords.append(coords[0])
+    poly = Polygon([metres(point) for point in coords])
+    if not poly.is_valid:
+        poly = poly.buffer(0)
+    if poly.is_empty or poly.geom_type != "Polygon":
+        return None
+    return poly
+
+
+def prepare_slope(pbf, area):
+    """Paths, parks and named-building footprints for the Mid-Levels strip.
+
+    The place name is the OSM suburb. Roofs later have to sit on one of these
+    named footprints. Paths already drawn in the harbour and Peak packets are
+    not copied.
+    """
+    import osmium
+    clip, window = slope_clip(area)
+    minx, miny, maxx, maxy = window
+    pad = 0.002
+    # unmetres returns [lon, lat]. maxy is the south edge because z is south-positive.
+    southwest = unmetres(minx, maxy)
+    northeast = unmetres(maxx, miny)
+    frame = (min(southwest[0], northeast[0]) - pad, min(southwest[1], northeast[1]) - pad,
+             max(southwest[0], northeast[0]) + pad, max(southwest[1], northeast[1]) + pad)
+    path_mask = packet_path_mask(area.get("clip_paths") or ())
+    raw_paths, parks, supporters = [], [], []
+    place = None
+    for obj in osmium.FileProcessor(str(pbf)).with_areas().with_locations():
+        tags = tag_dict(obj.tags)
+        if obj.is_node():
+            if tags.get("place") == "suburb" and (tags.get("name:en") or "").strip() == MID_LEVELS_LABEL[0]:
+                location = obj.location
+                if location.valid():
+                    place = (tags, metres((location.lon, location.lat)))
+            continue
+        if obj.is_way():
+            highway = tags.get("highway") or ""
+            if highway not in SLOPE_PATHS:
+                continue
+            if tags.get("tunnel") == "yes" or tags.get("indoor") == "yes" or tags.get("access") in ("no", "private"):
+                continue
+            coords = [(node.lon, node.lat) for node in obj.nodes if node.location.valid()]
+            if len(coords) < 2:
+                continue
+            if max(point[0] for point in coords) < frame[0] or min(point[0] for point in coords) > frame[2]:
+                continue
+            if max(point[1] for point in coords) < frame[1] or min(point[1] for point in coords) > frame[3]:
+                continue
+            local = LineString([metres(point) for point in coords])
+            if local.length < 18 or not clip.intersects(local):
+                continue
+            cut = local.intersection(clip)
+            if path_mask is not None and not cut.is_empty:
+                try:
+                    cut = cut.difference(path_mask)
+                except Exception:
+                    cut = cut.buffer(0).difference(path_mask.buffer(0))
+            for part in explode(cut):
+                if part.geom_type == "LineString" and part.length >= 18:
+                    raw_paths.append((part.length, part.simplify(1.2), tags))
+            continue
+        if not obj.is_area():
+            continue
+        outers = list(obj.outer_rings())
+        if not outers:
+            continue
+        sample = [(node.lon, node.lat) for node in outers[0] if node.location.valid()]
+        if len(sample) < 4:
+            continue
+        if max(point[0] for point in sample) < frame[0] or min(point[0] for point in sample) > frame[2]:
+            continue
+        if max(point[1] for point in sample) < frame[1] or min(point[1] for point in sample) > frame[3]:
+            continue
+        local = _local_polygon_from_outer(outers[0])
+        if local is None or not clip.intersects(local):
+            continue
+        building = tags.get("building") or ""
+        named = (tags.get("name:en") or tags.get("name") or tags.get("name:zh") or "").strip()
+        if building and building not in ("no", "roof") and named:
+            blob = " ".join((
+                tags.get("name:en") or "",
+                tags.get("name") or "",
+                tags.get("name:zh") or "",
+                tags.get("name:zh-Hant") or "",
+            ))
+            if not SLOPE_DENY.search(blob):
+                shared = clip.intersection(local)
+                if not shared.is_empty and (
+                        clip.covers(local.centroid) or shared.area >= local.area * 0.35):
+                    supporters.append((local, blob))
+        leisure = tags.get("leisure") or ""
+        if leisure not in ("park", "garden"):
+            continue
+        shared = clip.intersection(local)
+        for part in explode(shared):
+            if part.geom_type != "Polygon" or part.is_empty:
+                continue
+            if not 200 <= part.area <= 250_000:
+                continue
+            parks.append((part, tags))
+    if place is None:
+        raise RuntimeError("OpenStreetMap has no Mid-Levels suburb node")
+    tags, node = place
+    english = (tags.get("name:en") or "").strip()
+    traditional = chinese_name(tags)
+    simplified = simplified_name(tags, traditional)
+    if (english, traditional, simplified) != MID_LEVELS_LABEL:
+        raise RuntimeError(
+            "Mid-Levels labels %r / %r / %r != %r" % (english, traditional, simplified, MID_LEVELS_LABEL))
+    for text in (traditional, simplified):
+        if "\u5634" in text or "\u5f4e" in text or "\u5f2f" in text or "\u5340" in text:
+            raise RuntimeError("Mid-Levels label used 嘴, 彎, 弯, or 區: " + text)
+    if traditional != "\u534a\u5c71" or simplified != "\u534a\u5c71":
+        raise RuntimeError("Mid-Levels must be 半山 in both scripts")
+    raw_paths.sort(key=lambda item: item[0], reverse=True)
+    if len(raw_paths) > 320:
+        raw_paths = raw_paths[:320]
+    if not raw_paths:
+        raise RuntimeError("Mid-Levels strip kept no paths")
+    node_point = Point(node)
+    anchor = nearest_points(clip, node_point)[0]
+    path_lines = [geom for _length, geom, _tags in raw_paths]
+    nearest = min(path_lines, key=lambda geom: geom.distance(anchor))
+    snapped = nearest.interpolate(nearest.project(anchor))
+    if clip.buffer(2).covers(snapped):
+        anchor = snapped
+    label = [round(anchor.x), round(anchor.y)]
+    corners = [(minx, miny), (maxx, miny), (minx, maxy), (maxx, maxy)]
+    print(area["id"], "strip", [round(value) for value in window],
+          "paths", len(raw_paths), "parks", len(parks), "named footprints", len(supporters),
+          "label", label, "suburb", node, flush=True)
+    return dict(clip=clip, window=window, paths=raw_paths, parks=parks, supporters=supporters,
+                tags=tags, label=label, corners=corners, node=node)
+
+
+def roofs_on_named(kept, supporters):
+    """Lands roofs that sit on a named OSM building. Utilities stay out."""
+    chosen = []
+    for feature, poly in kept:
+        props = feature["properties"]
+        blob = " ".join((props.get("BuildingNameEN") or "", props.get("BuildingNameTC") or ""))
+        if SLOPE_DENY.search(blob):
+            continue
+        for supporter, name in supporters:
+            if not poly.intersects(supporter):
+                continue
+            shared = poly.intersection(supporter).area
+            if shared >= min(poly.area, max(supporter.area, 1)) * 0.35:
+                chosen.append((feature, poly))
+                break
+    print("slope roofs on named buildings",
+          [(round(poly.area, 1), (feature["properties"].get("BuildingNameEN") or "").strip())
+           for feature, poly in chosen], flush=True)
+    return chosen
+
+
+def _wgs_line(geom):
+    return [unmetres(x, z) for x, z in geom.coords]
+
+
+def _wgs_polygon(geom):
+    return {
+        "type": "Polygon",
+        "coordinates": [
+            _wgs_line(geom.exterior),
+            *[_wgs_line(ring) for ring in geom.interiors],
+        ],
+    }
+
+
+def slope_spaces(pack):
+    prepared = []
+    garden = None
+    for geom, tags in pack["parks"]:
+        english = (tags.get("name:en") or "").strip()
+        traditional = chinese_name(tags)
+        simplified = simplified_name(tags, traditional) if traditional else ""
+        if english == SLOPE_GARDEN[0]:
+            if (traditional, simplified) != SLOPE_GARDEN[1:]:
+                raise RuntimeError(
+                    "Botanical garden labels %r / %r != %r" % (traditional, simplified, SLOPE_GARDEN[1:]))
+            if "\u52d5" not in traditional or "\u5712" not in traditional:
+                raise RuntimeError("Botanical garden must keep 動 U+52D5 and 園 U+5712: " + traditional)
+            if "\u52a8" not in simplified or "\u56ed" not in simplified:
+                raise RuntimeError("Botanical garden zh-CN must keep 动 and 园: " + simplified)
+            garden = (english, traditional, simplified)
+        prepared.append({"type": "Feature", "properties": {"kind": "park"}, "geometry": _wgs_polygon(geom)})
+    for _length, geom, _tags in pack["paths"]:
+        prepared.append({"type": "Feature", "properties": {"kind": "path"},
+                         "geometry": {"type": "LineString", "coordinates": _wgs_line(geom)}})
+    order = {"park": 0, "path": 1}
+    prepared.sort(key=lambda feature: order[feature["properties"]["kind"]])
+    return public_spaces(prepared), garden
+
+
+def slope_detail(place_hk, place_cn, garden, paths, roofs):
+    """Finder copy. Paths and open space are mapped. Roofs are named survey footprints."""
+    if paths < 1:
+        raise RuntimeError("Mid-Levels detail needs a mapped path")
+    if garden:
+        english = ("Mapped paths cross the Mid-Levels slope above the harbour. "
+                   "The Hong Kong Zoological and Botanical Garden meets this slope.")
+        hk = "地圖上的小徑穿過海港以上的半山坡。香港動植物公園連接這段山坡。"
+        cn = "地图上的小路穿过海港以上的半山坡。香港动植物公园连接这段山坡。"
+        if place_hk not in hk or place_cn not in cn or garden[1] not in hk or garden[2] not in cn:
+            raise RuntimeError("Mid-Levels detail dropped the sourced place or garden name")
+    else:
+        english = "Mapped paths cross the Mid-Levels slope above the harbour."
+        hk = "地圖上的小徑穿過海港以上的半山坡。"
+        cn = "地图上的小路穿过海港以上的半山坡。"
+    if roofs:
+        english = "Surveyed roofs stand on named buildings along this slope. " + english
+        hk = "測量所得的屋頂位於這段山坡上有名稱的建築物。" + hk
+        cn = "测绘屋顶位于这段山坡上有名称的建筑物。" + cn
+    for text in (hk, cn):
+        if "\u5634" in text or "\u5f4e" in text or "\u5f2f" in text:
+            raise RuntimeError("Mid-Levels detail used 嘴, 彎, or 弯")
+    if "\u534a\u5c71" not in hk or "\u534a\u5c71" not in cn:
+        raise RuntimeError("Mid-Levels detail must say 半山 in both scripts")
+    return english, hk, cn
+
+
 def build(cache, only=None, pbf=None):
     cache.mkdir(parents=True, exist_ok=True)
     selected = [area for area in AREAS if not only or area["id"] in only]
@@ -2550,6 +2861,16 @@ def build(cache, only=None, pbf=None):
             before = len(kept)
             kept = [(feature, poly) for feature, poly in kept if roof_mask.covers(poly.centroid)]
             print(area["id"], "outside admin", before - len(kept), flush=True)
+        slope_pack = None
+        if area.get("slope_corridor"):
+            if pbf is None:
+                raise RuntimeError(area["id"] + " needs the Geofabrik Hong Kong extract (--pbf)")
+            slope_pack = prepare_slope(pbf, area)
+            before = len(kept)
+            kept = roofs_on_named(kept, slope_pack["supporters"])
+            window_box = box(*slope_pack["window"])
+            kept = [(feature, poly) for feature, poly in kept if window_box.covers(poly)]
+            print(area["id"], "roofs not on a named building or outside the strip", before - len(kept), flush=True)
         if len(kept) < area.get("min_roofs", 8):
             raise RuntimeError(f"{area['id']} kept {len(kept)} of {len(features)} (shore {shore_drops}, overlap {overlap_drops})")
         if area["id"] == "sai-sha":
@@ -2599,6 +2920,10 @@ def build(cache, only=None, pbf=None):
                 kind = feature["properties"]["kind"]
                 scenery_counts[kind] = scenery_counts.get(kind, 0) + 1
             print(area["id"], "scenery", scenery_counts, mapped["seen"], flush=True)
+        elif area.get("slope_corridor"):
+            spaces, slope_garden = slope_spaces(slope_pack)
+            slope_pack["garden"] = slope_garden
+            mapped = {"corners": slope_pack["corners"]}
         else:
             if elements is None:
                 elements = osm_for(cache, area)
@@ -2636,7 +2961,16 @@ def build(cache, only=None, pbf=None):
         if area["id"] == "tung-ping-chau":
             extra_points.append([23525, -12158])
         places = []
-        if area.get("way_place") or area.get("relation_place"):
+        if area.get("slope_corridor"):
+            english, traditional, simplified = MID_LEVELS_LABEL
+            names.append([english, traditional, simplified])
+            detail = slope_detail(traditional, simplified, slope_pack.get("garden"), counts["paths"], count)
+            point = slope_pack["label"]
+            places.append(dict(name=english, group=area["group"], point=point, bearing=area["bearing"], tilt=48,
+                               detailZoom=area["detail_zoom"], detail=detail[0], hk=detail[1], cn=detail[2]))
+            extra_points.append(point)
+            extra_points.extend(slope_pack["corners"])
+        elif area.get("way_place") or area.get("relation_place"):
             tags = mapped["way_tags"]
             english = (tags.get("name:en") or "").strip()
             traditional = chinese_name(tags)
