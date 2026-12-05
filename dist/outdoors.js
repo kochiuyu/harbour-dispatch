@@ -128,10 +128,11 @@ const HarbourOutdoors = (() => {
   const territory=typeof HarbourTerritoryDetail==='undefined'?{surveys:[],places:[]}:HarbourTerritoryDetail;
   const territoryPlaces=territory.places||[];
   const extra=group=>territoryPlaces.filter(place=>place.group===group);
+  const kowloonTowns=[...kowloon,...extra('Kowloon')];
   const islandTowns=[...island,...extra('Hong Kong Island')];
   const ntTowns=[...westernTowns,...shoreTowns,...extra('New Territories')];
   const outlyingTowns=extra('Outlying islands');
-  const detailedPlaces=[...districts,...airport,...kowloon,...islandTowns,...ntTowns,...outlyingTowns];
+  const detailedPlaces=[...districts,...airport,...kowloonTowns,...islandTowns,...ntTowns,...outlyingTowns];
   const districtNames=new Set(detailedPlaces.map(p=>p.name));
   const surveys=[
     {name:'cbd',bounds:[-6200,11600,2800,18300]},
@@ -238,7 +239,7 @@ const HarbourOutdoors = (() => {
   group('Airport',airport,6,3.5,f=>f.detail);
   for(const [region,features] of Object.entries(HarbourNorth.regions)){
     const regional=features.filter(p=>!districtNames.has(p.name));
-    if(region==='Kowloon')regional.push(...kowloon.map(p=>({zoom:6,detailZoom:3.5,...p})));
+    if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));
     if(region==='Hong Kong Island')regional.push(...islandTowns.map(p=>({zoom:6,...p})));
     if(region==='New Territories')regional.push(...ntTowns.map(p=>({zoom:6,...p})));
     if(region==='Outlying islands')regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
