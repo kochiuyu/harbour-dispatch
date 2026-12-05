@@ -108,7 +108,7 @@ const HarbourOutdoors = (() => {
   const surveys=[
     {name:'cbd',bounds:[-6200,11600,2800,18300]},
     {name:'airport',bounds:[-30000,11700,-26600,14400]},
-    {name:'kowloon',bounds:[-5700,10800,100,15100]},
+    {name:'kowloon',bounds:[-5700,10800,1177,15100]},
     {name:'island',bounds:[-8800,15400,750,21900]},
     {name:'yuen-long',bounds:[-22200,-4100,-13700,300]},
     {name:'tuen-mun',bounds:[-25800,2400,-22400,7500]},

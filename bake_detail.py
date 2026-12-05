@@ -113,10 +113,21 @@ AREAS = (
          osm_places=("Chai Wan", "Siu Sai Wan"), bearings=(175, 165),
          group="Hong Kong Island", detail_zoom=4.8),
     # OpenStreetMap outlines only, north of the mapped boundary. Lands Department does not cover Shenzhen.
-    # Futian is its own lazy window, west of Lo Wu. It does not widen the Lo Wu packet.
+    # Each stretch is its own lazy window. Clipping keeps Futian and Lo Wu roofs from being copied.
     dict(id="shenzhen-lo-wu", bboxes=("114.108,22.530,114.128,22.545",), min_area=36,
          osm_buildings=True, north_of_boundary=True),
     dict(id="shenzhen-futian", bboxes=("114.045,22.530,114.065,22.548",), min_area=36,
+         osm_buildings=True, north_of_boundary=True, frame="futian"),
+    # Between the Futian and Lo Wu windows, at the same north depth. Edges meet those packets.
+    dict(id="shenzhen-luohu", bboxes=("114.065,22.530,114.108,22.548",), min_area=36,
+         osm_buildings=True, north_of_boundary=True, frame="futian"),
+    # West of Futian along the bay. The south edge stays north of the mapped boundary.
+    # The north edge stops at 22.545 so inland fabric beyond this band is not pulled in.
+    dict(id="shenzhen-nanshan", bboxes=("113.930,22.510,114.045,22.545",), min_area=36,
+         osm_buildings=True, north_of_boundary=True, frame="futian"),
+    # West of the Nanshan window. 113.88 sits near local x=-33400, and roof vertices are
+    # int16 metres, so the west edge is 113.887 (about x=-32670) to stay inside that mesh.
+    dict(id="shenzhen-qianhai", bboxes=("113.887,22.510,113.930,22.550",), min_area=36,
          osm_buildings=True, north_of_boundary=True, frame="futian"),
 )
 BLURBS = {
@@ -840,13 +851,15 @@ out geom;
         geometry = to_local_feature(poly)
         if geometry is None:
             continue
-        height, _tagged = parse_height(tags)
+        height, tagged = parse_height(tags)
         props = {
             "TopHeight": height,
             "BaseHeight": 0,
             "BuildingBlockType": "Tower" if height >= 40 else "Low",
             "BuildingNameEN": (tags.get("name:en") or "").strip(),
             "OBJECTID": f"{element['type']}/{element['id']}",
+            # Not written into the packet. Counts roofs that use the 12 m illustrative extrusion.
+            "IllustrativeExtrusion": not tagged,
         }
         candidates.append((poly.area, {"properties": props, "geometry": geometry}, poly))
     candidates.sort(key=lambda item: item[0], reverse=True)
@@ -1067,9 +1080,11 @@ def build(cache, only=None):
             anchors.append(dict(survey=area["id"], point=anchor_point, radius=anchor_radius))
         if area.get("sight") and counts["paths"] >= 3 and count >= 15:
             blurbs.append(area["sight"])
+        fallback = sum(1 for feature, _poly in kept if feature["properties"].get("IllustrativeExtrusion"))
         ready.append(dict(area=area, tiles=tiles, count=count, spaces=spaces, counts=counts, bounds=survey_bounds,
-                          places=places, kept=kept, mapped=mapped))
-        print(area["id"], count, "roofs", counts, "places", [place["name"] for place in places], flush=True)
+                          places=places, kept=kept, mapped=mapped, fallback=fallback))
+        print(area["id"], count, "roofs", "fallback", fallback, "kept", len(kept), counts,
+              "places", [place["name"] for place in places], "bounds", survey_bounds, flush=True)
 
     append_rows = []
     for item in ready:
@@ -1145,6 +1160,8 @@ def build(cache, only=None):
     marker.write_text("const HarbourTerritoryDetail=" + json.dumps(payload, ensure_ascii=False, separators=(",", ":"))
                       + ";\nif(typeof module!=='undefined')module.exports=HarbourTerritoryDetail;\n", encoding="utf-8")
     print(json.dumps({"roofs": {item["area"]["id"]: item["count"] for item in ready},
+                      "fallback": {item["area"]["id"]: item["fallback"] for item in ready},
+                      "bounds": {item["area"]["id"]: item["bounds"] for item in ready},
                       "places": [place["name"] for place in payload["places"]],
                       "blurbs": blurbs, "loWuNames": payload["loWuNames"]}, ensure_ascii=False, indent=2))
 
