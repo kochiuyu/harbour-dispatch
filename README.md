@@ -24,6 +24,8 @@ The **MTR network** button beside **Find a place** opens all ten passenger lines
 
 Station close-ups show surveyed roofs, towers and podiums within 500 metres of each station, with additional coverage around mapped exits. Use **Nearby buildings** in a station guide to centre either view on a building by name. The [Lands Department Building survey](https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1637211194312_35158) supplies the outlines, levels and names.
 
+The [Highways guide](https://kochiuyu.github.io/harbour-dispatch/dist/?place=highway-network#scene) covers Routes 1–10 and unnumbered roads such as Heung Yuen Wai Highway and Hiram’s Highway. Beside **Find a place**, choose **Highways**, select a route, then pick a road, crossing or mapped exit. Both views show the carriageways, slip roads and nearby surveyed buildings. The chart marks tunnels with dashes. In 3D, the Tsing Ma Bridge has suspended cables and the Stonecutters Bridge has fan-shaped stays. Deck elevations and cables are illustrative.
+
 ## Development
 
 The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.

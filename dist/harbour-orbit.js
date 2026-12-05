@@ -1,6 +1,6 @@
 /* Perspective renderer for the georeferenced Tolo Harbour terrain grid. */
 'use strict';
-window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr) {
+window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr,highways) {
   const el=id=>document.getElementById(id), scene=el('scene');
   const scaleX=1.914,scaleZ=1.276;
   const TAU=2*Math.PI,rad=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -267,6 +267,54 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     face([ramp(a,.26,i*.014),ramp(a,.12,i*.014),ramp(b,.12,(i+1)*.014),ramp(b,.26,(i+1)*.014)],'#e0c4a4');
   }
   disk(tower,0,0,.72,.36,'#ac6553');
+  // Surveyed tower positions anchor the two different cable profiles on Route 8.
+  for(const [name,pylons] of Object.entries(HarbourHighwayData.towers)){
+    if(pylons.length!==2)continue;
+    const [a,b]=pylons,dx=b[0]-a[0],dz=b[1]-a[1],span=Math.hypot(dx,dz);
+    const sx=-dz/span,sz=dx/span,suspension=name==='Tsing Ma Bridge';
+    const point=(t,offset,level)=>{
+      const x=a[0]+dx*t+sx*offset,z=a[1]+dz*t+sz*offset;
+      return [x*.022,level,z*.022];
+    };
+    const floor=t=>terrainHeight((a[0]+dx*t)*.022,(a[1]+dz*t)*.022);
+    const deck=t=>floor(t)+.082+.022*HarbourHighways.deckRise(name,a[0]+dx*t,a[1]+dz*t);
+    const top=[a,b].map((p,i)=>floor(i)+p[2]*.022);
+    function member(p,q,r,colour){
+      // Two crossed faces keep a narrow cable visible at any camera bearing.
+      for(const n of [[sx,0,sz],[dx/span,1,dz/span]]){
+        const edge=(v,k)=>v.map((c,i)=>c+k*n[i]*r*.022);
+        face([edge(p,-1),edge(q,-1),edge(q,1),edge(p,1)],colour);
+      }
+    }
+    for(const t of [0,1]){
+      for(const side of (suspension?[-16,16]:[0]))
+        member(point(t,side,floor(t)),point(t,side,top[t]),suspension?4:6,'#aeb5af');
+      if(suspension)member(point(t,-16,top[t]),point(t,16,top[t]),4,'#bdc2bb');
+    }
+    for(const side of [-16,16]){
+      if(suspension){
+        const sag=(top[0]+top[1])/2-deck(.5)-.22;
+        let last=point(0,side,top[0]);
+        for(let i=1;i<=32;i++){
+          const t=i/32,y=top[0]+(top[1]-top[0])*t-4*sag*t*(1-t),p=point(t,side,y);
+          member(last,p,1.8,'#edf0db');
+          if(i<32)member(point(t,side,deck(t)),p,.9,'#b8c6ba');
+          last=p;
+        }
+        for(const t of [0,1]){
+          const anchor=t===0?-.25:1.25;
+          member(point(t,side,top[t]),point(anchor,side,deck(anchor)),1.8,'#e5e8d5');
+        }
+      }else{
+        for(const t of [0,1])for(const sign of [-1,1])for(let i=1;i<=12;i++){
+          const inside=(t===0&&sign===1)||(t===1&&sign===-1);
+          const foot=t+sign*(inside?.47:.25)*i/12;
+          const head=top[t]-(12-i)*.065;
+          member(point(t,0,head),point(foot,side,deck(foot)),1.1,'#d4dfd3');
+        }
+      }
+    }
+  }
   const fixed=Float32Array.from(vertices);
   // Build each vehicle mesh once. Only position and orientation change per frame.
   const vehicleMeshes=new Map();
@@ -286,7 +334,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const pixelsPerUnit=view.f*cssWidth/W;
     for(const v of HarbourTraffic.fleet){
       const p=HarbourTraffic.position(v,watch),x=p.x*.022,z=p.z*.022;
-      const y=terrainHeight(x,z)+roadLift+.025, [sx,sy,depth]=project([x,y,z]);
+      const y=terrainHeight(x,z)+roadLift+.045+HarbourHighways.trafficLift(p.x,p.z), [sx,sy,depth]=project([x,y,z]);
       if(depth<1||sx< -15||sy< -15||sx>W+15||sy>H+15||p.size<=.02)continue;
       const c=Math.cos(p.angle),s=Math.sin(p.angle);
       const displaySize=p.size*HarbourTraffic.symbolScale(pixelsPerUnit*.022/depth,map.zoom);
@@ -490,7 +538,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       void main(){vec3 color=col;
         if(wet<-.5){gl_FragColor=vec4(skyColour(normalize(loc)),1.);return;}
-        if(wet>20.5){
+        if(wet>21.5){
+          float lanes=floor(wet-22.+.01),pixels=col.z*.022*pixelFocal/dist;
+          float edge=smoothstep(.88,.98,abs(col.x));
+          float across=(col.x*.5+.5)*lanes;
+          float separator=1.-smoothstep(.016,.064,abs(fract(across+.5)-.5));
+          float dash=smoothstep(.36,.45,fract(col.y/12.));
+          float visible=smoothstep(2.,7.,pixels);
+          color=mix(vec3(.31,.34,.345),vec3(.91,.89,.78),
+            visible*max(edge,lanes>1.&&abs(col.x)<.85?separator*dash:0.));
+        }else if(wet>20.5){
           // The stadium's triangular cladding shifts between blue and violet.
           float panel=.5+.5*cos((loc.x+loc.z)*1.7+loc.y*3.);
           color=mix(col*vec3(.78,.93,1.10),col*vec3(1.04,.83,1.08),panel);
@@ -677,6 +734,27 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.drawArrays(gl.TRIANGLES,0,count/7);
     }
     const neighbourhoodBuffers=new Map();
+    const highwayTiles=HarbourHighways.terrainTiles();
+    function drawHighways(){
+      for(const tile of highwayTiles){
+        const close=(map.onboard||map.zoom>=.75)&&Math.hypot(tile.x*.022-view.target[0],tile.z*.022-view.target[2])<115;
+        if(!close){
+          if(tile.mesh){gl.deleteBuffer(tile.mesh.buffer);tile.mesh=null}
+          continue;
+        }
+        if(!tile.mesh){
+          const vertices=[];
+          for(const {s,points} of tile.runs){
+            HarbourRoadMesh.appendDeck(vertices,data,terrainHeight,points,HarbourHighways.width(s),.082,
+              22+s.lanes,undefined,s.kind==='bridge');
+          }
+          tile.mesh={buffer:gl.createBuffer(),count:vertices.length};
+          gl.bindBuffer(gl.ARRAY_BUFFER,tile.mesh.buffer);
+          gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(vertices),gl.STATIC_DRAW);
+        }
+        if(tile.mesh.count)drawBuffer(tile.mesh.buffer,tile.mesh.count);
+      }
+    }
     function drawBuildings(tile,layer){
       if(!tile[layer])return;
       let layers=neighbourhoodBuffers.get(tile);
@@ -792,6 +870,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform1f(uniforms.pixelFocal,view.f*cssWidth/W);
       drawBuffer(staticBuffer,fixed.length);
       drawRegion();
+      drawHighways();
       drawNeighbourhoods();
       gl.bindBuffer(gl.ARRAY_BUFFER,mobileBuffer);gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.DYNAMIC_DRAW);
       drawBuffer(mobileBuffer,vertices.length);
@@ -869,12 +948,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       dirty=false;return;
     }
     labelPeaks();
-    if(selected?.rail){
+    if(selected?.rail||selected?.highway){
       const cssHeight=scene.clientHeight;
       const signature=['terrain',...view.target,view.c,view.s,view.sp,view.distance,view.centreY,W,H,cssWidth,cssHeight,document.documentElement.lang].join();
-      mtr.draw(signature,cssWidth,cssHeight,([east,south])=>{
+      const guide=selected.rail?mtr:highways;
+      guide.draw(signature,cssWidth,cssHeight,([east,south,lift=0])=>{
         const x=east*.022,z=south*.022;
-        const [sx,sy,depth]=project([x,terrainHeight(x,z)+.15,z]);
+        const [sx,sy,depth]=project([x,terrainHeight(x,z)+.15+lift*.022,z]);
         return depth>1?[sx*cssWidth/W,sy*cssHeight/H]:null;
       });
     }

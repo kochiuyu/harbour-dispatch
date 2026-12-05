@@ -25,15 +25,15 @@ const HarbourRoadMesh = (() => {
         const diagonal=p=>x+z+cell-p[0]-p[1];
         for(const sign of [-1,1]){
           const poly=clipRoad(box,p=>sign*diagonal(p));
-          for(let k=1;k<poly.length-1;k++)for(const [wx,wz,side,along] of [poly[0],poly[k],poly[k+1]]){
-            vertices.push(wx,terrainHeight(wx,wz)+lift,wz,
+          for(let k=1;k<poly.length-1;k++)for(const [wx,wz,side,along,rise=0] of [poly[0],poly[k],poly[k+1]]){
+            vertices.push(wx,terrainHeight(wx,wz)+lift+rise,wz,
               color?color[0]:side,color?color[1]:along,color?color[2]:width,material);
           }
         }
       }
     }
   }
-  function appendDeck(vertices,data,terrainHeight,points,width,lift,material=3,color){
+  function appendDeck(vertices,data,terrainHeight,points,width,lift,material=3,color,profile=false){
     const normals=[];
     for(let i=1;i<points.length;i++){
       const dx=points[i][0]-points[i-1][0],dz=points[i][1]-points[i-1][1],length=Math.hypot(dx,dz);
@@ -47,6 +47,7 @@ const HarbourRoadMesh = (() => {
       const dx=(before[0]+after[0])/divisor*width/2,dz=(before[1]+after[1])/divisor*width/2;
       if(i)along+=before[2];
       const section=[-1,1].map(side=>[(points[i][0]+side*dx)*.022,(points[i][1]+side*dz)*.022,side,along]);
+      if(profile)for(const vertex of section)vertex.push((points[i][2]||0)*.022);
       if(previous)roadPatch(vertices,data,terrainHeight,[previous[0],section[0],section[1],previous[1]],width,lift,material,color);
       previous=section;
     }

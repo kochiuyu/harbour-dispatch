@@ -320,11 +320,13 @@ const HarbourOutdoors = (() => {
     }
     const north=document.getElementById('northern-map');
     const [left,top,right,bottom]=HarbourNorth.frame;
-    for(const node of [north,document.getElementById('northern-art')]){
+    const highwayChart=document.getElementById('highway-chart');
+    for(const node of [north,highwayChart,document.getElementById('northern-art')]){
       Object.assign(node.style,{left:(50+left/87)+'%',top:(50+top/58)+'%',
         width:(right-left)/87+'%',height:(bottom-top)/58+'%'});
     }
     north.setAttribute('viewBox',[left,top,right-left,bottom-top].join(' '));
+    highwayChart.setAttribute('viewBox',north.getAttribute('viewBox'));
     const runways=element('g',{class:'airport-runways'},north);
     for(const line of airportRunways){
       element('path',{d:pathD(line)},runways);

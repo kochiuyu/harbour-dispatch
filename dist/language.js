@@ -9,6 +9,8 @@ const HarbourLanguage = (() => {
   const messages=typeof module!=='undefined'&&module.exports?require('./zh.js'):HarbourMessages;
   const network=typeof module!=='undefined'&&module.exports?require('./mtr-data.js'):HarbourMtrData;
   const areas=typeof module!=='undefined'&&module.exports?require('./station-areas.js'):HarbourStationAreas;
+  const highways=typeof module!=='undefined'&&module.exports?require('./highway-data.js'):HarbourHighwayData;
+  for(const [en,hk,cn] of highways.names)exact.set(en.toLowerCase(),{'zh-HK':hk,'zh-CN':cn});
   for(const buildings of Object.values(areas.landmarks))for(const {en,hk,cn} of buildings){
     exact.set(en.toLowerCase(),{'zh-HK':hk,'zh-CN':cn});
   }
@@ -134,6 +136,8 @@ const HarbourLanguage = (() => {
       observer.disconnect();
       locale=next;memo.clear();
       document.documentElement.lang=locale;select.value=locale;
+      const diagram=document.querySelector('a[data-td-route]');
+      if(diagram)diagram.href=HarbourHighways.diagramUrl(diagram.dataset.tdRoute,locale);
       paint(document.querySelector('title'));paint(document.body);watch();
     }
     const query=new URL(location.href).searchParams.get('lang');

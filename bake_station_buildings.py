@@ -1,4 +1,4 @@
-"""Bake MTR neighbourhoods from the Lands Department Building GeoPackage.
+"""Bake MTR neighbourhoods and highway corridors from the Lands Department Building GeoPackage.
 
 Uses the same geometry dependencies as bake_cbd, plus opencc-python-reimplemented
 for Simplified Chinese display names. Run after the district and rail bakes.
@@ -17,7 +17,7 @@ from zipfile import ZipFile
 from opencc import OpenCC
 from pyproj import Transformer
 from shapely import STRtree, from_wkb, transform
-from shapely.geometry import Point, Polygon, box, mapping
+from shapely.geometry import LineString, Point, Polygon, box, mapping
 from shapely.ops import unary_union
 
 from bake_outdoors import DIST, centre, line, metres, shatin_paths
@@ -172,12 +172,41 @@ def read_survey(path, stations):
     return features, landmarks
 
 
+def add_roadside(path, features, segments):
+    """Intersect the survey with 150-metre highway corridors in Hong Kong Grid."""
+    to_grid = Transformer.from_crs(4326,2326,always_xy=True)
+    to_geo = Transformer.from_crs(2326,4326,always_xy=True)
+    ox,oy = to_grid.transform(114.2045,22.4352)
+    lines = [LineString([(ox+p[0],oy-p[1]) for p in part])
+             for segment in segments for part in segment["paths"]]
+    roads = STRtree(lines)
+    sql = """SELECT BuildingCSUID, OBJECTID, BuildingNameEN, BuildingBlockType, TopHeight, BaseHeight, geom
+             FROM Building WHERE Shape_Area>=40 AND TopHeight>BaseHeight"""
+    with sqlite3.connect(path.resolve().as_uri()+"?mode=ro",uri=True) as db:
+        db.row_factory = sqlite3.Row
+        for row in db.execute(sql):
+            key = row["BuildingCSUID"]
+            if key in features:
+                continue
+            blob = row["geom"]
+            header = 8+(0,32,48,48,64)[(blob[3]>>1)&7]
+            poly = from_wkb(blob[header:])
+            if not len(roads.query(poly,predicate="dwithin",distance=150)):
+                continue
+            props = {k:row[k] for k in row.keys() if k!="geom"}
+            features[key] = {"properties":props,"geometry":mapping(transform(poly,to_geo.transform,interleaved=False))}
+
+
 def build(path):
     rail = (DIST/"mtr-data.js").read_text(encoding="utf-8").split("const HarbourMtrData=", 1)[1]
     stations = json.JSONDecoder().raw_decode(rail)[0]["stations"]
     terrain = json.loads((DIST/"terrain-data.json").read_bytes())
     features, landmarks = read_survey(path, stations)
     print(f"{len(features)} unique surveyed blocks around {len(stations)} stations", flush=True)
+    roads = (DIST/"highway-data.js").read_text(encoding="utf-8").split("const HarbourHighwayData=",1)[1]
+    station_count = len(features)
+    add_roadside(path,features,json.JSONDecoder().raw_decode(roads)[0]["segments"])
+    print(f"{len(features)-station_count} additional surveyed roadside blocks before district deduplication",flush=True)
     ordered = sorted(features.values(), key=lambda f: f["properties"]["OBJECTID"])
     tiles, count = bake(ordered, terrain, min_south=None, minimum_area=35)
     index, info = existing_index(terrain)
@@ -185,9 +214,13 @@ def build(path):
     new_count = chart_count = 0
     for tile in tiles:
         mesh, chart = ({k:v for k,v in tile.items() if k not in ("detail","skyline")} for _ in range(2))
+        seen = set()
         for layer in ("skyline", "detail"):
             geometry, ink = bytearray(), bytearray()
             for poly, height, raw in blocks(tile[layer]):
+                if raw in seen:
+                    continue
+                seen.add(raw)
                 in_terrain, in_chart = existing_views(index, info, poly, height)
                 if not in_terrain:
                     geometry.extend(raw)

@@ -27,7 +27,9 @@
   const campuses=createCampusGuide(scene);
   HarbourOutdoors.init($('outdoor-map'),$('place-select'));
   const mtr=HarbourMtr.init($('place-select'),focusPlace);
+  const highways=HarbourHighways.init($('place-select'),focusPlace);
   const places={
+    ...HarbourHighways.places,
     ...HarbourMtr.places,
     ...HarbourOutdoors.places,
     ...HarbourCampuses.places,
@@ -133,7 +135,7 @@
       const northern=$('northern-art');
       await northern.decode();
       if(id!==requestId)return;
-      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr);
+      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr,highways);
       display3D(true,null,value==='first');
     }catch{
       if(id!==requestId)return;
@@ -176,10 +178,13 @@
       return;
     }
     frameView=FlightView.mapCamera(mapPose,mapFollow,map,mapAspect);
-    if(selectedPlace?.rail){
-      const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale}=frameView;
-      mtr.draw(['chart',x,y,scale,w,h,document.documentElement.lang].join(),w,h,([east,south])=>
-        [(.5+(50+east/87-x)*scale/100)*w,(.5+(50+south/58-y)*scale/100)*h]);
+    if(selectedPlace?.rail||selectedPlace?.highway){
+      const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale,c,s}=frameView;
+      const guide=selectedPlace.rail?mtr:highways;
+      guide.draw(['chart',x,y,scale,map.angle,w,h,document.documentElement.lang].join(),w,h,([east,south])=>{
+        const dx=(50+east/87-x)*scale*w/100,dy=(50+south/58-y)*scale*h/100;
+        return [w/2+c*dx-s*dy,h/2+s*dx+c*dy];
+      });
     }
     world.style.transform='translate(50%, 50%) rotate('+map.angle+'deg) scale('+frameView.scale+') translate('+(-frameView.x)+'%, '+(-frameView.y)+'%)';
     scenery.setChartZoom(frameView.scale);
@@ -193,6 +198,7 @@
       loadLocalBuildings(frameView.x,frameView.y,4350/frameView.scale);
       HarbourOutdoors.drawBuildings($('building-map'));
       HarbourOutdoors.drawDistrictChart();
+      HarbourHighways.drawChart();
     }
     const rulerMetres=metresPerPixel<2.8?200:metresPerPixel<6?500:metresPerPixel<40?1000:metresPerPixel<150?5000:10000;
     scene.style.setProperty('--ruler-metres',String(rulerMetres));
@@ -258,6 +264,7 @@
   }
   function clearPlace(){
     mtr.show(null);
+    highways.show(null);
     delete scene.dataset.northPlace;
     selectedPlace=null;$('place-select').value='';campuses.select(null);scenery.selectStation(null);scene.dataset.station='false';scene.dataset.stationEdge='false';
     $('place-marker').hidden=true;$('place-note').hidden=true;
@@ -272,6 +279,7 @@
     if(map.onboard)chooseDisplay('3d');
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
+    if(selectedPlace.highway)$('place-select').value=HarbourHighways.routeId(selectedPlace.route);
     if(buildingName&&selectedPlace.railStop){
       const building=HarbourStationAreas.landmarks[selectedPlace.railStop].find(b=>b.en===buildingName);
       if(building){
@@ -288,6 +296,7 @@
       }
     }
     mtr.show(selectedPlace);
+    highways.show(selectedPlace);
     scene.dataset.northPlace=key;
     campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null);
     scene.dataset.station=String(!!selectedPlace.station);scene.dataset.stationEdge=String(!!selectedPlace.station&&selectedPlace.x>86);
