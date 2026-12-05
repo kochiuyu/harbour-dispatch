@@ -909,5 +909,7 @@ const HarbourMessages = [
   ["Siu Sai Wan", "小西灣", "小西湾"],
   ["Surveyed roofs fill Yat Tung Estate. Mapped paths cross the same ground.", "測量所得的屋頂覆蓋逸東邨。地圖上的小徑穿過同一帶地面。", "测绘屋顶覆盖逸东邨。地图上的小路穿过同一带地面。"],
   ["Yat Tung Estate", "逸東邨", "逸东邨"],
+  ["Surveyed roofs fill Repulse Bay. Mapped paths cross the same ground. A mapped pier meets the shore.", "測量所得的屋頂覆蓋淺水灣。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "测绘屋顶覆盖浅水湾。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["Repulse Bay", "淺水灣", "浅水湾"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;

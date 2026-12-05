@@ -1,7 +1,7 @@
 """Add the remaining surveyed map detail from Lands Department and OpenStreetMap.
 
 Landmark hillsides, western roadside gaps, Lo Wu, Sai Kung, Tseung Kwan O, Stanley,
-and the outlying shores already in this harbour model gain roofs, paths and piers.
+Repulse Bay, and the outlying shores already in this harbour model gain roofs, paths and piers.
 Packets load only when the camera is near them.
 
 Victoria Harbour and the airport are left as they are: they are already dense, and
@@ -137,6 +137,13 @@ AREAS = (
          named=True, hk_extract=True, tight=True,
          place="Yat Tung Estate", group="Outlying islands", bearing=150, detail_zoom=5.2,
          estate_char="\u90a8"),
+    # South shore gap between ocean-park (east edge 114.180) and stanley (west edge 114.205).
+    # Lazy window, not an always-loaded island extension. Stock scenery omits natural=beach,
+    # so this packet alone draws the swimming beach. The box stays east of Deep Water Bay golf.
+    dict(id="repulse-bay", bboxes=("114.190,22.233,114.201,22.242",), min_area=55,
+         place="Repulse Bay", group="Hong Kong Island", bearing=175,
+         hk_extract=True, include_grounds=False, tight=True, beaches=True,
+         place_node=2364363587),
 )
 BLURBS = {
     "the-peak": (
@@ -184,6 +191,8 @@ GUANGDONG_PBF = "https://download.geofabrik.de/asia/china/guangdong/guangdong-26
 # Same pinned Hong Kong extract as bake_north. Yat Tung grounds come from this file, not Overpass.
 HK_PBF = "https://download.geofabrik.de/asia/china/hong-kong/hong-kong-261203.osm.pbf"
 YAT_TUNG_WAY = 26321564
+# The Hong Kong Golf Club at Deep Water Bay. The Repulse Bay window must not take it.
+GOLF_CLUB_WAY = 23298678
 SKIPPED_HARBOUR = ("Victoria Harbour tower footprints and the airport are already comparatively dense. "
                    "This building pass does not add footprints or airport stands. Colours, fins and window bands on the "
                    "existing surveyed towers and podiums are illustrative.")
@@ -445,9 +454,12 @@ def osm_for(cache, area):
     west, south = min(box_[0] for box_ in boxes), min(box_[1] for box_ in boxes)
     east, north = max(box_[2] for box_ in boxes), max(box_[3] for box_ in boxes)
     if area.get("hk_extract"):
-        # Parks, footways, and school or hospital grounds from the Hong Kong extract.
+        # Parks and footways from the pinned Hong Kong extract. School grounds stay on
+        # unless the window sets include_grounds. Beaches are a window-local extension.
         return read_guangdong_elements(
-            hong_kong_pbf(cache), (west, south, east, north), "scenery", include_grounds=True)
+            hong_kong_pbf(cache), (west, south, east, north), "scenery",
+            include_grounds=area.get("include_grounds", True),
+            include_beaches=bool(area.get("beaches")))
     # Place nodes can sit just outside the roof window. Scenery is clipped back to the roofs.
     west, south, east, north = west - 0.012, south - 0.012, east + 0.012, north + 0.012
     query = f"""
@@ -482,7 +494,7 @@ def explode(geom):
         yield geom
 
 
-def map_features(elements, clip):
+def map_features(elements, clip, include_beaches=False):
     parks, pitches, piers, paths = [], [], [], []
     places, roads, light_rail = [], [], False
     for element in elements:
@@ -502,6 +514,10 @@ def map_features(elements, clip):
             roads.append((tags["name:en"].strip(), chinese_name(tags), simplified_name(tags, chinese_name(tags))))
         if tags.get("tunnel") == "yes" or tags.get("indoor") == "yes" or tags.get("access") in ("no", "private"):
             continue
+        if include_beaches and (tags.get("leisure") in ("golf_course", "beach_resort") or tags.get("boundary") in ("national_park", "protected_area") or element.get("id") == GOLF_CLUB_WAY):
+            # This bay window draws natural=beach only. The resort outline duplicates it,
+            # and the Deep Water Bay golf club and country parks stay out.
+            continue
         if tags.get("man_made") == "pier":
             kind = "pier"
         elif tags.get("leisure") in ("pitch", "playground", "track"):
@@ -511,6 +527,9 @@ def map_features(elements, clip):
                 kind = SPORTS.get((tags.get("sport") or "").split(";")[0], "pitch")
         elif tags.get("leisure") in ("park", "garden") or tags.get("landuse") == "recreation_ground":
             kind = "park"
+        elif include_beaches and tags.get("natural") == "beach":
+            # Stock scenery has no beach fill. One window opts in so the sand is drawn.
+            kind = "beach"
         elif tags.get("amenity") in ("school", "kindergarten", "college", "hospital") or tags.get("healthcare") == "hospital":
             # School and hospital grounds use the same park fill as other mapped grounds.
             kind = "park"
@@ -532,7 +551,14 @@ def map_features(elements, clip):
                         continue
                 else:
                     continue
-            (paths if kind == "path" else piers if kind == "pier" else pitches if kind != "park" else parks).append((kind, part))
+            if kind == "path":
+                paths.append((kind, part))
+            elif kind == "pier":
+                piers.append((kind, part))
+            elif kind in ("park", "beach"):
+                parks.append((kind, part))
+            else:
+                pitches.append((kind, part))
     return dict(parks=parks, pitches=pitches, piers=piers, paths=paths, places=places, roads=roads, light_rail=light_rail)
 
 
@@ -543,9 +569,9 @@ def spaces_from(mapped):
         poly = local_polygon(feature)
         if poly is None:
             continue
-        if kind == "park" and not 200 <= poly.area <= 250000:
+        if kind in ("park", "beach") and not 200 <= poly.area <= 250000:
             continue
-        if kind != "park" and kind != "pier" and not 120 <= poly.area <= 80000:
+        if kind not in ("park", "beach", "pier") and not 120 <= poly.area <= 80000:
             continue
         if kind == "pier" and poly.area < 12:
             continue
@@ -560,7 +586,7 @@ def spaces_from(mapped):
     for _length, geom in path_rows[:320]:
         prepared.append({"type": "Feature", "properties": {"kind": "path"},
                          "geometry": {"type": "LineString", "coordinates": [list(point) for point in geom.coords]}})
-    order = {"park": 0, "pitch": 1, "hardcourt": 2, "tennis": 3, "running-track": 4, "pier": 5, "path": 6}
+    order = {"beach": 0, "park": 1, "pitch": 2, "hardcourt": 3, "tennis": 4, "running-track": 5, "pier": 6, "path": 7}
     prepared.sort(key=lambda feature: order[feature["properties"]["kind"]])
     spaces = public_spaces(prepared)
     return spaces, prepared
@@ -777,7 +803,7 @@ def overpass_elements(query, cache_file, fallback):
         return fallback()
 
 
-def read_guangdong_elements(path, box_, wanted, include_grounds=False):
+def read_guangdong_elements(path, box_, wanted, include_grounds=False, include_beaches=False):
     """OSM elements inside one WGS84 box from a Guangdong extract.
 
     wanted is "buildings" or "scenery". Outlines are clipped later by the same
@@ -838,9 +864,16 @@ def read_guangdong_elements(path, box_, wanted, include_grounds=False):
             grounds = include_grounds and (
                 amenity in ("school", "kindergarten", "college", "hospital")
                 or tags.get("healthcare") == "hospital")
+            # natural=beach is opt-in. leisure=beach_resort is the same sand and is not loaded.
+            beach = include_beaches and tags.get("natural") == "beach"
+            if include_beaches and (
+                    leisure in ("golf_course", "beach_resort")
+                    or tags.get("boundary") in ("national_park", "protected_area")
+                    or (obj.from_way() and int(obj.orig_id()) == GOLF_CLUB_WAY)):
+                continue
             if leisure not in ("park", "pitch", "playground", "garden", "track") \
                     and tags.get("landuse") != "recreation_ground" and tags.get("man_made") != "pier" \
-                    and not grounds:
+                    and not grounds and not beach:
                 continue
         members, useful = [], False
         for outer in obj.outer_rings():
@@ -992,6 +1025,23 @@ def clip_mapped(mapped, clip):
     return clipped
 
 
+def suburb_from_extract(elements, node_id, english_name):
+    """Finder label from one place node in the Hong Kong extract. No invented names."""
+    found = [element for element in elements
+             if element.get("type") == "node" and not element.get("labelSource") and int(element.get("id") or -1) == int(node_id)]
+    if len(found) != 1:
+        raise ValueError(f"Hong Kong extract is missing place node {node_id} ({len(found)})")
+    tags = found[0].get("tags") or {}
+    if tags.get("place") != "suburb":
+        raise ValueError(f"Place node {node_id} is {tags.get('place')!r}, not suburb")
+    english = (tags.get("name:en") or "").strip()
+    traditional = chinese_name(tags)
+    simplified = simplified_name(tags, traditional) if traditional else ""
+    if english != english_name or not traditional or not simplified:
+        raise ValueError(f"Unexpected place label {english!r} {traditional!r} {simplified!r}")
+    return english, traditional, simplified, found[0]["lon"], found[0]["lat"]
+
+
 def estate_from_extract(elements, estate_char):
     """English name from OSM way 26321564. Both Chinese scripts keep 邨 (U+90A8).
 
@@ -1053,6 +1103,7 @@ def build(cache, only=None):
         else:
             features = fetch_area(cache, area)
         active = STRtree(shapes + fresh) if shapes or fresh else None
+        envelope = sum(1 for feature in features if (poly := local_polygon(feature)) is not None and poly.area >= area["min_area"])
         kept, shore_drops, overlap_drops = choose(features, area, active, signed, windows if area.get("exclude") else [])
         if mask is not None:
             # choose() does not know the boundary. Drop anything still on the Hong Kong side.
@@ -1069,7 +1120,7 @@ def build(cache, only=None):
         else:
             clip = unary_union([box(*parse_box(text)).buffer(0.0004) for text in area["bboxes"]])
         osm_elements = osm_for(cache, area)
-        mapped = map_features(osm_elements, clip)
+        mapped = map_features(osm_elements, clip, include_beaches=bool(area.get("beaches")))
         if area.get("tight"):
             mapped = clip_mapped(mapped, clip)
         spaces, _prepared = spaces_from(mapped)
@@ -1095,6 +1146,12 @@ def build(cache, only=None):
                 english, hk, cn, lon, lat = estate_from_extract(osm_elements, area["estate_char"])
                 if english != area["place"]:
                     raise ValueError(english + " does not match the packet place name")
+                node_point = metres((lon, lat))
+                if closest(node_point, centroids) > 850:
+                    raise ValueError(english + " is too far from the surveyed roofs")
+                names.append([english, hk, cn])
+            elif area.get("place_node"):
+                english, hk, cn, lon, lat = suburb_from_extract(osm_elements, area["place_node"], area["place"])
                 node_point = metres((lon, lat))
                 if closest(node_point, centroids) > 850:
                     raise ValueError(english + " is too far from the surveyed roofs")
@@ -1189,7 +1246,9 @@ def build(cache, only=None):
         fallback = sum(1 for feature, _poly in kept if feature["properties"].get("IllustrativeExtrusion"))
         ready.append(dict(area=area, tiles=tiles, count=count, spaces=spaces, counts=counts, bounds=survey_bounds,
                           places=places, kept=kept, mapped=mapped, fallback=fallback))
-        print(area["id"], count, "roofs", "fallback", fallback, "kept", len(kept), counts,
+        beach_count = sum(1 for kind, _rings in spaces["areas"] if kind == "beach")
+        print(area["id"], count, "roofs", "envelope", envelope, "shore", shore_drops, "overlap", overlap_drops,
+              "fallback", fallback, "kept", len(kept), counts, "beaches", beach_count,
               "places", [place["name"] for place in places], "bounds", survey_bounds, flush=True)
 
     append_rows = []

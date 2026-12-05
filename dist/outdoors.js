@@ -149,6 +149,7 @@ const HarbourOutdoors = (() => {
     }));
   }
   const spaceStyles={
+    beach:{ink:'#e6d2a2',lift:.05},
     park:{ink:'#96b694',lift:.045}, racecourse:{ink:'#9caa78',lift:.060},
     tennis:{ink:'#6497a6',lift:.072}, pitch:{ink:'#72a680',lift:.071},
     hardcourt:{ink:'#be8d76',lift:.072}, pier:{ink:'#bda987',lift:.17},
