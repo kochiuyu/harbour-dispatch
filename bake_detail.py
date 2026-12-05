@@ -91,6 +91,29 @@ CAMERA_PROBES = (
     ("sham-tseng", -14905, 7475, 5000 / 4.6),
     ("tsing-yi", -10212, 8764, 5000 / 4.2),
     ("kam-tin", -14710, -617, 5000 / 5.3),
+    # Eastern New Territories town cameras. Margins are 5000/detailZoom.
+    # Ma On Shan Country Park stays off the Sha Tin and Ma On Shan shore
+    # cameras, and south of Sai Sha. Sai Kung West stays north of Sai Kung
+    # town and east of Sai Sha. The ridge cameras are not in this list.
+    ("sha-tin-racecourse", 182, 4030, 5000 / 3.75),
+    ("ma-on-shan-town", 2795, 1150, 5000 / 4.4),
+    ("ma-on-shan-park", (80.89 - 50) * 87, (65.84 - 50) * 58, 5000 / 5.6),
+    ("ma-on-shan-promenade", (72.01 - 50) * 87, (83.31 - 50) * 58, 5000 / 6.2),
+    ("ma-on-shan-sports", 2465, 1604, 5000 / 8),
+    ("wu-kai-sha", 4052, 668, 5000 / 5),
+    ("heng-on", 2188, 1959, 5000 / 5),
+    ("tai-shui-hang", 1886, 2944, 5000 / 5),
+    ("university-station", 577, 2395, 5000 / 5),
+    ("ma-liu-shui", 1062, 1996, 5000 / 7),
+    ("lingnan-stadium", 494, 2210, 5000 / 8),
+    ("sai-sha", 6349, 974, 5000 / 4.6),
+    ("nai-chung", 5359, 479, 5000 / 4.6),
+    ("cheung-muk-tau", 4725, 600, 5000 / 4.6),
+    ("go-park-sai-sha", 6390, 954, 5000 / 4.6),
+    ("sai-kung", 7038, 5861, 5000 / 4.6),
+    ("tseung-kwan-o", 5683, 13997, 5000 / 4.6),
+    ("hebe-haven", 5912, 7836, 5000 / 8),
+    ("hkust", 6304, 10793, 5000 / 6),
 )
 SPORTS = {"soccer": "pitch", "basketball": "hardcourt", "tennis": "tennis", "athletics": "running-track"}
 CIVIC = re.compile(r"\b(mall|plaza|shopping|market|library|theatre|theater|museum|town hall|sports cent|"
@@ -321,6 +344,66 @@ AREAS = (
          window_clamp={"min_x": -13766},
          avoid_cameras=("kam-tin",),
          afcd_ha=1520),
+    # Eastern New Territories hiking belt. AFCD hectares as at 1 March 2024:
+    # Ma On Shan 2,880, Sai Kung East 4,494, Sai Kung West 3,000, and
+    # Sai Kung West (Wan Tsai Extension) 123. The extension is its own
+    # country park on that list. AFCD writes 部分; the OSM relation still
+    # says 部份, and country_labels() corrects it. The mesh is the OSM
+    # boundary=national_park relation, with inner rings subtracted.
+    # light_reserve adds no water, fire breaks, forest, or stock parks.
+    # The stored outline is the full relation. window_clamp only shrinks
+    # the lazy-load box. Wan Tsai is baked first so a shared boundary
+    # path is kept once. Ma On Shan stays east of Sha Tin and the Ma On
+    # Shan shore cameras, and south of Sai Sha; the ridge stays inside.
+    # Sai Kung West stays north of Sai Kung town and east of Sai Sha.
+    # The existing Sai Kung, Hebe Haven, Tseung Kwan O, and Sai Sha
+    # packets are not rewritten.
+    dict(id="sai-kung-west-wan-tsai", bboxes=("114.3305,22.4605,114.3473,22.4809",), min_area=40, min_roofs=0,
+         named=True, relation_place=7930807, outline_relation=7930807,
+         group="New Territories", bearing=200, detail_zoom=5.0,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("sai-kung", "sai-sha"),
+         avoid_cameras=("sai-kung", "sai-sha", "go-park-sai-sha", "nai-chung", "cheung-muk-tau",
+                        "tseung-kwan-o", "hebe-haven"),
+         afcd_ha=123),
+    dict(id="ma-on-shan", bboxes=("114.1977,22.3338,114.2822,22.4301",), min_area=40, min_roofs=0,
+         named=True, relation_place=7929853, outline_relation=7929853,
+         group="New Territories", bearing=30, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("lion-rock", "sai-sha", "sai-kung", "hebe-haven", "tseung-kwan-o"),
+         window_clamp={"min_x": 3932, "min_z": 2061, "max_z": 4773},
+         avoid_cameras=("sha-tin", "sha-tin-park", "sha-tin-racecourse", "ma-on-shan-town",
+                        "ma-on-shan-park", "ma-on-shan-promenade", "ma-on-shan-sports",
+                        "wu-kai-sha", "heng-on", "tai-shui-hang", "university-station",
+                        "ma-liu-shui", "lingnan-stadium", "sai-sha", "nai-chung",
+                        "cheung-muk-tau", "go-park-sai-sha", "sai-kung", "hebe-haven",
+                        "hkust", "tseung-kwan-o"),
+         afcd_ha=2880),
+    dict(id="sai-kung-east", bboxes=("114.3172,22.3353,114.4057,22.4591",), min_area=40, min_roofs=0,
+         named=True, relation_place=7935659, outline_relation=7935659,
+         group="New Territories", bearing=140, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("sai-kung", "tseung-kwan-o", "hebe-haven"),
+         # The full relation box overlaps Sai Kung West's finder point, which
+         # sits on roofs beside the shared boundary. The lazy window starts
+         # east of that point. The stored outline is still the full relation.
+         window_clamp={"min_x": 11946},
+         avoid_cameras=("sai-kung", "tseung-kwan-o", "hebe-haven", "hkust", "sai-sha",
+                        "go-park-sai-sha", "ma-on-shan-town"),
+         afcd_ha=4494),
+    dict(id="sai-kung-west", bboxes=("114.2750,22.3840,114.3417,22.4807",), min_area=40, min_roofs=0,
+         named=True, relation_place=8365245, outline_relation=8365245,
+         group="New Territories", bearing=15, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("sai-kung", "sai-sha", "hebe-haven"),
+         window_clamp={"min_x": 7477, "max_z": 4773},
+         avoid_cameras=("sai-kung", "sai-sha", "go-park-sai-sha", "nai-chung", "cheung-muk-tau",
+                        "hebe-haven", "tseung-kwan-o", "ma-on-shan-town"),
+         afcd_ha=3000),
 )
 BLURBS = {
     "the-peak": (
@@ -1699,6 +1782,18 @@ EXPECTED_LABELS = {
     "tai-lam": ("Tai Lam Country Park", "大欖郊野公園", "大榄郊野公园"),
     # 村 is the AFCD character. Do not rewrite it.
     "lam-tsuen": ("Lam Tsuen Country Park", "林村郊野公園", "林村郊野公园"),
+    # AFCD 1 March 2024. 馬 U+99AC / 马 U+9A6C. Do not swap the scripts.
+    "ma-on-shan": ("Ma On Shan Country Park", "馬鞍山郊野公園", "马鞍山郊野公园"),
+    # 貢 U+8CA2 / 贡 U+8D21. 東 U+6771 / 东 U+4E1C. 柬 is not this name.
+    "sai-kung-east": ("Sai Kung East Country Park", "西貢東郊野公園", "西贡东郊野公园"),
+    "sai-kung-west": ("Sai Kung West Country Park", "西貢西郊野公園", "西贡西郊野公园"),
+    # AFCD writes 部分. OSM still says 部份. 灣 U+7063 / 湾 U+6E7E. 擴 U+64F4 / 扩 U+6269.
+    # 彎 and 弯 are not this extension.
+    "sai-kung-west-wan-tsai": (
+        "Sai Kung West Country Park (Wan Tsai Extension)",
+        "西貢西郊野公園（灣仔擴建部分）",
+        "西贡西郊野公园（湾仔扩建部分）",
+    ),
 }
 
 
@@ -1715,6 +1810,20 @@ def country_labels(area_id, english, traditional, simplified):
             raise RuntimeError("Quarry Bay extension Chinese name is not the AFCD place: " + traditional)
         traditional = traditional.replace("部份", "部分")
         simplified = CHINESE.convert(traditional).replace("\u9c02", "\u9c97").replace("\u9c7f", "\u9c97")
+    if area_id == "sai-kung-west-wan-tsai":
+        if english != "Sai Kung West Country Park (Wan Tsai Extension)":
+            raise RuntimeError("Wan Tsai extension English name changed: " + english)
+        if "灣仔" not in traditional or "擴建" not in traditional:
+            raise RuntimeError("Wan Tsai extension Chinese name is not the AFCD place: " + traditional)
+        # 彎 U+5F4E / 弯 U+5F2F are the wrong bay. 灣 U+7063 / 湾 U+6E7E are the place.
+        traditional = traditional.replace("\u5f4e", "\u7063").replace("部份", "部分")
+        simplified = CHINESE.convert(traditional).replace("\u5f2f", "\u6e7e")
+        if "\u7063" not in traditional or "\u64f4" not in traditional or "部分" not in traditional:
+            raise RuntimeError("Wan Tsai must be 西貢西郊野公園（灣仔擴建部分）: " + traditional)
+        if "\u6e7e" not in simplified or "\u6269" not in simplified or "部分" not in simplified:
+            raise RuntimeError("Wan Tsai zh-CN must be 西贡西郊野公园（湾仔扩建部分）: " + simplified)
+        if any(token in traditional + simplified for token in ("\u5f4e", "\u5f2f", "部份")):
+            raise RuntimeError("Wan Tsai label used 彎, 弯, or 部份: " + traditional + " / " + simplified)
     if "\u9c02" in simplified or "\u9c7f" in simplified or "部份" in simplified:
         raise RuntimeError(f"{area_id} zh-CN label still has 鰂, 鱿, or 部份: {simplified}")
     if area_id == "tai-tam-quarry-bay" and "\u9c97" not in simplified:
@@ -1731,6 +1840,25 @@ def country_labels(area_id, english, traditional, simplified):
             raise RuntimeError("Tai Lam label used 欗, 檔, or 档: " + traditional + " / " + simplified)
     if area_id == "lam-tsuen" and ("林村郊野公園" not in traditional or "林村郊野公园" not in simplified):
         raise RuntimeError("Lam Tsuen must keep 林村: " + traditional + " / " + simplified)
+    if area_id == "ma-on-shan":
+        if "鞍山" not in traditional:
+            raise RuntimeError("Ma On Shan Chinese name is not the AFCD place: " + traditional)
+        if "\u99ac" not in traditional or "\u9a6c" not in simplified:
+            raise RuntimeError(
+                "Ma On Shan must be 馬鞍山郊野公園 / 马鞍山郊野公园 (U+99AC / U+9A6C): "
+                + traditional + " / " + simplified)
+    if area_id == "sai-kung-east":
+        if "\u8ca2" not in traditional or "\u6771" not in traditional:
+            raise RuntimeError("Sai Kung East must keep 貢 U+8CA2 and 東 U+6771: " + traditional)
+        if "\u8d21" not in simplified or "\u4e1c" not in simplified:
+            raise RuntimeError("Sai Kung East zh-CN must keep 贡 U+8D21 and 东 U+4E1C: " + simplified)
+        if "\u67ec" in traditional + simplified:
+            raise RuntimeError("Sai Kung East used 柬 instead of 東: " + traditional + " / " + simplified)
+    if area_id == "sai-kung-west":
+        if "\u8ca2" not in traditional or "西貢西郊野公園" not in traditional:
+            raise RuntimeError("Sai Kung West must be 西貢西郊野公園: " + traditional)
+        if "\u8d21" not in simplified or "西贡西郊野公园" not in simplified:
+            raise RuntimeError("Sai Kung West zh-CN must be 西贡西郊野公园: " + simplified)
     return english, traditional, simplified
 
 
