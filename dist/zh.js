@@ -907,6 +907,8 @@ const HarbourMessages = [
   ["Aldrich Bay", "愛秩序灣", "爱秩序湾"],
   ["Chai Wan", "柴灣", "柴湾"],
   ["Siu Sai Wan", "小西灣", "小西湾"],
+  ["Surveyed roofs fill Yat Tung Estate. Mapped paths cross the same ground.", "測量所得的屋頂覆蓋逸東邨。地圖上的小徑穿過同一帶地面。", "测绘屋顶覆盖逸东邨。地图上的小路穿过同一带地面。"],
+  ["Yat Tung Estate", "逸東邨", "逸东邨"],
   ["Surveyed roofs fill Sai Sha. Mapped paths cross the same ground. A mapped pier meets the shore.", "測量所得的屋頂覆蓋西沙。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "测绘屋顶覆盖西沙。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
   ["Surveyed roofs fill Nai Chung. Mapped paths cross the same ground. A mapped pier meets the shore.", "測量所得的屋頂覆蓋泥涌。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "测绘屋顶覆盖泥涌。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
   ["Surveyed roofs fill Cheung Muk Tau. Mapped paths cross the same ground. A mapped pier meets the shore.", "測量所得的屋頂覆蓋樟木頭。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "测绘屋顶覆盖樟木头。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],

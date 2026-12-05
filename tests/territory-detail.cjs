@@ -44,7 +44,7 @@ const near=(points,x,z,r)=>points.some(([a,b])=>(a-x)**2+(b-z)**2<=r*r);
 const latin=/[A-Za-z]{4}/;
 
 test('surveyed territory packets stay inside their frames and match the bake manifest',()=>{
-  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','sai-sha'];
+  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha'];
   assert.deepEqual(detail.surveys.map(survey=>survey.name),expected);
   const ctx=vm.createContext({});
   for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
@@ -147,6 +147,34 @@ test('Sai Sha is a lazy Lands window east of Ma On Shan town',()=>{
   assert.match(index,/sai-sha-buildings\.json\?v=[0-9a-f]{12}/);
   assert.match(index,/Traffic, aircraft and timings in these views are simulated/);
   assert.match(detail.skipped.bus,/not baked/);
+});
+
+test('Yat Tung Estate is a lazy Lands window on Lantau, outside the Tung Chung station circle',()=>{
+  const survey=detail.surveys.find(row=>row.name==='yat-tung');
+  assert.ok(survey);
+  const place=detail.places.find(row=>row.name==='Yat Tung Estate');
+  assert.equal(place.group,'Outlying islands');
+  assert.equal(phrase('Yat Tung Estate','zh-HK'),'逸東邨');
+  assert.equal(phrase('Yat Tung Estate','zh-CN'),'逸东邨');
+  assert.equal('逸東邨'.codePointAt(2), 0x90A8);
+  assert.equal('逸东邨'.codePointAt(2), 0x90A8);
+  assert.match(place.hk,/逸東邨/);
+  assert.match(place.cn,/逸东邨/);
+  assert.doesNotMatch(place.hk,/[\u90ad\u90b8]/);
+  assert.doesNotMatch(place.cn,/[\u90ad\u90b8村]/);
+  assert.match(place.detail,/Surveyed roofs fill Yat Tung Estate/);
+  const packet=require('../dist/yat-tung-buildings.json');
+  assert.match(packet.source,/Lands Department/);
+  assert.match(packet.spaces.source,/OpenStreetMap/);
+  const [x,z]=stations.TUC.point;
+  const [left,top,right,bottom]=survey.bounds;
+  for(const [a,b] of [[left,top],[right,top],[left,bottom],[right,bottom]]){
+    assert.ok(Math.hypot(a-x,b-z)>500,'window stays outside the Tung Chung station circle');
+  }
+  const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+  assert.match(index,/id="offline-yat-tung"/);
+  assert.match(index,/yat-tung-buildings\.json\?v=[0-9a-f]{12}/);
+  assert.equal(Object.keys(stations).length,98);
 });
 
 test('Lo Wu gains surveyed roofs without new border claims or ferry routes',()=>{
