@@ -63,7 +63,7 @@ const HarbourTraffic = (() => {
     const target=3.4+Math.min(zoom,8)*.18;
     return Math.max(.24,Math.min(1,target/(models.car.length*pixelsPerMetre)));
   }
-  function attach(scene, svg, button, reducedMotion, railView) {
+  function attach(scene, svg, button, reducedMotion, railView, airportView) {
     const ns = 'http://www.w3.org/2000/svg';
     const element = (tag, props, parent) => {
       const node = document.createElementNS(ns, tag);
@@ -111,7 +111,7 @@ const HarbourTraffic = (() => {
       const key=[zoom.toFixed(3),Math.round(x),Math.round(z),road,showTraffic].join();
       if(key!==windowKey){
         windowKey=key;chart=showTraffic?{x,z,radius,road}:null;
-        if(!orbit){regionalDraw(time());railView.draw(time())}
+        if(!orbit){regionalDraw(time());railView.draw(time());airportView.draw(time())}
       }
       if(size===lastSize)return;
       lastSize=size;
@@ -132,7 +132,7 @@ const HarbourTraffic = (() => {
           (p.angle*180/Math.PI).toFixed(1)+')'+(p.size<1?' scale('+p.size.toFixed(2)+')':''));
       }
       regionalDraw(seconds);
-      railView.draw(seconds);railView.report(seconds,playing());
+      railView.draw(seconds);airportView.draw(seconds);railView.report(seconds,playing());
       if (playing()) timer=setTimeout(draw,80);
     }
     function sync() {
@@ -148,8 +148,9 @@ const HarbourTraffic = (() => {
     });
     reducedMotion.addEventListener?.('change',()=>{if(forced===true)forced=null;sync()});
     document.addEventListener('visibilitychange',sync);
-    if ('IntersectionObserver' in window) new IntersectionObserver(([entry])=>{
-      visible=entry.isIntersecting;sync();
+    if ('IntersectionObserver' in window) new IntersectionObserver(entries=>{
+      // Focus and scrolling can queue an exit and re-entry in the same callback.
+      visible=entries.at(-1).isIntersecting;sync();
     }).observe(scene);
     sync();
     return {time,playing,setChartZoom,selectStation(name,line){railView.select(name,time(),playing(),line)},

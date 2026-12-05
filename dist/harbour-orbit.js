@@ -1,6 +1,6 @@
 /* Perspective renderer for the georeferenced Tolo Harbour terrain grid. */
 'use strict';
-window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr,highways,transit) {
+window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr,highways,transit,airportView) {
   const el=id=>document.getElementById(id), scene=el('scene');
   const scaleX=1.914,scaleZ=1.276;
   const TAU=2*Math.PI,rad=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -382,6 +382,93 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const mesh=Float32Array.from(vertices);vertices=mobile;
     trainMeshes.set(key,mesh);return mesh;
   }
+  const jetMeshes=new Map();
+  function jetMesh(colour,gear){
+    const key=colour+gear;
+    if(jetMeshes.has(key))return jetMeshes.get(key);
+    const saved=vertices;vertices=[];
+    const P=(x,z,y)=>[x,y,z];
+    // Tapered passenger fuselage, swept wings, rear stabilizers and two nacelles.
+    const sections=[[-23,0.3,5.5],[-17,1.65,5],[-11,2.6,4.5],[10,2.6,4.5],[17,2.35,4.4],[22,1.35,4],[24,.2,3.7]];
+    let last=null;
+    for(const [x,r,h] of sections){
+      const ring=Array.from({length:10},(_,i)=>P(x,r*Math.cos(i*TAU/10),h+r*Math.sin(i*TAU/10)));
+      if(last)for(let i=0;i<10;i++){const j=(i+1)%10;face([last[i],last[j],ring[j],ring[i]],i>=5?'#b6c4c6':'#f1f3eb')}
+      last=ring;
+    }
+    for(const side of [-1,1]){
+      const wing=(x,z,h)=>P(x,side*z,h);
+      face([wing(4,2,3.6),wing(-8,21,4.6),wing(-11,21,4.6),wing(-5,2,3.5)],'#e6e6dc');
+      face([wing(-8,21,4.6),wing(-11,21,4.6),wing(-11,21.7,6.3)],colour);
+      face([wing(-14,1.5,5),wing(-19,8.5,6),wing(-22,8.5,6),wing(-19,1.5,5)],'#cfd8d8');
+      oval(P,-.6,side*8.3,2.5,2.6,1.1,1.1,colour,8);
+      face([wing(14.5,2.23,5.9),wing(17.5,1.95,5.8),wing(19.2,1.54,5),wing(15.1,2.37,5.1)],'#253f4b');
+      for(let x=-10;x<=11;x+=2.15)block(P,x,side*2.52,4.7,.9,.13,.65,'#435d68');
+      if(gear)block(P,-3,side*2,0,1.5,.85,2.1,'#35424a');
+    }
+    if(gear)block(P,14,0,0,1.1,.7,2.3,'#35424a');
+    face([P(-11,0,6.4),P(-18.5,0,14),P(-21.5,0,14),P(-20,0,6)],colour);
+    const mesh=Float32Array.from(vertices);vertices=saved;jetMeshes.set(key,mesh);return mesh;
+  }
+  function jetHeight(p){
+    return terrainHeight(p.x*.022,p.z*.022)+.075+p.altitude*.022;
+  }
+  function airliner(p,scale){
+    const x=p.x*.022,z=p.z*.022,y=jetHeight(p);
+    const c=Math.cos(p.heading),s=Math.sin(p.heading),cp=Math.cos(p.pitch),sp=Math.sin(p.pitch);
+    const mesh=jetMesh(p.colour,p.altitude<38),size=.022*scale;
+    for(let i=0;i<mesh.length;i+=7){
+      const u=(mesh[i]*cp-mesh[i+1]*sp)*size,w=mesh[i+2]*size;
+      vertices.push(x+u*c-w*s,y+(mesh[i]*sp+mesh[i+1]*cp)*size,z+u*s+w*c,mesh[i+3],mesh[i+4],mesh[i+5],0);
+    }
+  }
+  function airTraffic(){
+    const near=Math.hypot(view.target[0]+660,view.target[2]-295)<220+Math.min(210,view.distance);
+    if(!near&&!airportView.active)return;
+    const flights=airportView.states(watch);
+    airportView.terrain(flights,p=>{
+      const [x,y,depth]=project([p.x*.022,jetHeight(p)+.25,p.z*.022]);
+      return depth>1?[100*x/W,100*y/H]:[-100,-100];
+    });
+    if(!near)return;
+    for(const p of flights){
+      if(p.opacity<=0)continue;
+      const [sx,sy,depth]=project([p.x*.022,jetHeight(p),p.z*.022]);
+      if(depth<1||sx< -24||sx>W+24||sy< -24||sy>H+24)continue;
+      const tracked=selected?.airportEvent&&HarbourAirport.events[selected.airportEvent].route.index===p.index;
+      const scale=clamp((tracked?40:19)*depth/(view.f*cssWidth/W),1,6)*p.opacity;
+      if(p.altitude<250){
+        const x=(p.x+p.altitude*.30)*.022,z=(p.z+p.altitude*.42)*.022;
+        const L=local(x,z,p.heading),shadow=(u,v)=>{
+          const [px,,pz]=L(u*.022*scale,v*.022*scale,0);
+          return [px,terrainHeight(px,pz)+.079,pz];
+        };
+        face([[22,0],[14,2],[-18,2],[-21,0],[-18,-2],[14,-2]].map(([u,v])=>shadow(u,v)),'#626e6d');
+        for(const side of [-1,1])face([[4,1],[-9,20],[-11,20],[-6,1]].map(([u,v])=>shadow(u,side*v)),'#626e6d');
+      }
+      airliner(p,scale);
+    }
+  }
+  function buildAirfield(){
+    const airport=HarbourAirport.data;
+    HarbourOutdoors.airportGround(vertices,data,terrainHeight);
+    function pierBeam(a,b,width,base,height,wall,roof){
+      const x=(a[0]+b[0])*.011,z=(a[1]+b[1])*.011;
+      const span=Math.hypot(a[0]-b[0],a[1]-b[1]),heading=Math.atan2(b[1]-a[1],b[0]-a[0]);
+      const P=local(x,z,heading,terrainHeight(x,z));
+      block(P,0,0,base*.022,span*.022,width*.022,height*.022,wall,roof);
+      return P;
+    }
+    for(const path of airport.bridges)for(let i=1;i<path.length;i++)
+      pierBeam(path[i-1],path[i],3.5,4,2.8,'#79949b','#ccd7d7');
+    const [a,b]=airport.skyBridge,span=Math.hypot(a[0]-b[0],a[1]-b[1]);
+    const P=pierBeam(a,b,20,28,5,'#6894a3','#d2e2de');
+    for(const side of [-1,1]){
+      block(P,.022*side*(span/2-26),0,0,.3,.46,.63,'#a2b4b5');
+      for(let x=-span/2+10;x<span/2;x+=12)block(P,x*.022,side*.223,.615,.023,.019,.11,'#d4e1e1');
+    }
+    for(const p of HarbourAirport.parked)airliner(p,1);
+  }
   function railway(){
     const pixelRatio=view.f*cssWidth/W;
     for(const train of HarbourRail.trains){
@@ -475,9 +562,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     const a=yaw*rad,c=Math.cos(a),s=Math.sin(a),aim=ground(map.x,map.y),craft=ground(pose.x,pose.y);
     const follow=track*clamp(Math.max(0,map.zoom-1)*1.8+(pose.zoom-1)*1.9,0,.99);
+    const subject=selected?.airportEvent&&Math.abs(map.x-selected.x)<.001&&Math.abs(map.y-selected.y)<.001&&airportView.subject(watch);
+    if(subject){aim[0]=subject.x*.022;aim[2]=subject.z*.022}
     const target=aim.map((n,i)=>n+(craft[i]-n)*follow);
-    target[1]=terrainHeight(target[0],target[2])+2+pose.lift*.55*follow;
-    if(selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
+    target[1]=terrainHeight(target[0],target[2])+(subject?subject.altitude*.022+.15:2)+pose.lift*.55*follow;
+    if(!subject&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
     if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0){
       const b=FlightView.bounds;
       const across=(b.east-b.west)*scaleX,deep=(b.south-b.north)*scaleZ;
@@ -846,6 +935,17 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           drawBuildings(bounds.tile,'detail');
       }
     }
+    let airfieldMesh;
+    function drawAirfield(){
+      if(map.zoom<.42||!visibleTile({x:-660,y:1,z:295,radius:102}))return;
+      if(!airfieldMesh){
+        const mobile=vertices;vertices=[];buildAirfield();
+        airfieldMesh={buffer:gl.createBuffer(),count:vertices.length};
+        gl.bindBuffer(gl.ARRAY_BUFFER,airfieldMesh.buffer);
+        gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.STATIC_DRAW);vertices=mobile;
+      }
+      drawBuffer(airfieldMesh.buffer,airfieldMesh.count);
+    }
     function drawNeighbourhoods(){
       drawSurvey(surveyedTiles);
       for(const survey of activeStationPackets){
@@ -906,7 +1006,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawBuffer(staticBuffer,fixed.length);
       drawRegion();
       drawHighways();
-      drawNeighbourhoods();
+      drawAirfield();drawNeighbourhoods();
       gl.bindBuffer(gl.ARRAY_BUFFER,mobileBuffer);gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.DYNAMIC_DRAW);
       drawBuffer(mobileBuffer,vertices.length);
       drawBuffer(skyBuffer,21);
@@ -957,11 +1057,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     node.style.visibility=d>1&&d<=view.distance+115&&x>=0&&x<=W&&y>=0&&y<=H?'':'hidden';
   }
   function draw(){
-    view=camera();watch=scenery.time();
+    watch=scenery.time();view=camera();
     scene.style.setProperty('--compass-turn',(-yaw)+'deg');
     vertices=[];
     if(!map.onboard)routes(keys,scene.dataset.flying);
-    roadTraffic();railway();
+    roadTraffic();railway();airTraffic();
     const a=watch*.035;
     const vessels=[[14,4,13,7,1,0,.55],[2,-15,11,5,.7,2,.42]];
     for(const [cx,cz,rx,rz,speed,phase,size] of vessels){
@@ -1034,7 +1134,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
 
   scene.addEventListener('scenerychange',sync);
   document.addEventListener('visibilitychange',sync);
-  if('IntersectionObserver' in window)new IntersectionObserver(e=>{visible=e[0].isIntersecting;sync()}).observe(scene);
+  if('IntersectionObserver' in window)new IntersectionObserver(entries=>{visible=entries.at(-1).isIntersecting;sync()}).observe(scene);
   if('ResizeObserver' in window)new ResizeObserver(resize).observe(scene);else window.addEventListener('resize',resize);
   return {
     drawNow(){

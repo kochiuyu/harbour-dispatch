@@ -3,7 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const dist=path.join(__dirname,'../dist');
 const ctx=vm.createContext({});
-for(const name of ['flight-view','outdoor-data','north-data','outdoors']){
+for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','outdoors']){
   vm.runInContext(fs.readFileSync(path.join(dist,name+'.js'),'utf8'),ctx);
 }
 const data=vm.runInContext('HarbourOutdoorData',ctx);

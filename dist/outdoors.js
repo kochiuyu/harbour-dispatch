@@ -9,12 +9,6 @@ const HarbourOutdoors = (() => {
     swimming_pool:{fill:'#5eb8c3',lift:.030}
   };
   const trailInk=['#a44922','#554a9b'];
-  // Joined runway segments from hong-kong-boundary-and-transport.geojson in the map archive.
-  const airportRunways=[
-    [[-33361,12607],[-29603,11313]],
-    [[-32034,13890],[-28039,12514]],
-    [[-31586,15361],[-27993,14123]]
-  ];
   const key=name=>'outdoor-'+name.toLowerCase().replaceAll(' ','-');
   const places={};
   const groups=[];
@@ -35,9 +29,11 @@ const HarbourOutdoors = (() => {
     {name:'Kwun Tong',point:[2136,13603],bearing:35,detail:'The Millennium City buildings rise between Kwun Tong Road and the waterfront.'}
   ];
   const airport=[
-    {name:'Hong Kong International Airport',point:[-30000,13300],bearing:12,tilt:35,zoom:1.25,detailZoom:1.05,detail:'Three parallel runways span Chek Lap Kok. Choose a terminal to see the passenger halls and concourses up close.'},
+    {name:'Hong Kong International Airport',point:[-30000,13300],bearing:12,tilt:35,zoom:1.25,detailZoom:1.05,detail:'Watch aircraft arrive, taxi and take off on the three parallel runways at Chek Lap Kok.'},
     {name:'Terminal 1',point:[-28082,13336],bearing:335,tilt:47,detailZoom:3.2,detail:'Follow the branching passenger concourses west from the broad roof of Terminal 1.'},
     {name:'Terminal 2',point:[-27403,13118],bearing:200,detail:'Terminal 2 stands east of Airport Station, across the railway from Terminal 1.'},
+    {name:'Sky Bridge',point:[-28126,13195],bearing:335,tilt:59,zoom:8,detailZoom:9,detail:'The glazed Sky Bridge links Terminal 1 and the T1 Satellite Concourse above a taxiway.'},
+    {name:'T1 Satellite Concourse',point:[-28275,13023],bearing:335,tilt:50,detailZoom:5,detail:'Boarding bridges reach from the satellite concourse to aircraft stands on the apron.'},
     {name:'T1 Midfield Concourse',point:[-29546,13833],bearing:30,detail:'The long midfield passenger hall stands west of Terminal 1, between two runways.'},
     {name:'AsiaWorld-Expo',point:[-26911,12589],bearing:205,detail:'The exhibition halls sit beside the waterfront at the northeast end of the terminal area.'}
   ];
@@ -183,7 +179,7 @@ const HarbourOutdoors = (() => {
     for(const f of features){
       const id=key(f.name);
       places[id]={name:f.name,x:50+f.point[0]/87,y:50+f.point[1]/58,zoom:f.zoom??zoom,
-        detailZoom:f.detailZoom??detailZoom,bearing:f.bearing,tilt:f.tilt,detail:describe(f)};
+        detailZoom:f.detailZoom??detailZoom,airport:label==='Airport',bearing:f.bearing,tilt:f.tilt,detail:describe(f)};
       options.push([id,f.name]);
     }
     groups.push({label,options});
@@ -322,8 +318,8 @@ const HarbourOutdoors = (() => {
     const [left,top,right,bottom]=HarbourNorth.frame;
     const highwayChart=document.getElementById('highway-chart');
     const trafficChart=document.getElementById('regional-traffic');
-    const railChart=document.getElementById('rail-traffic');
-    for(const node of [north,highwayChart,trafficChart,railChart,document.getElementById('northern-art')]){
+    const railChart=document.getElementById('rail-traffic'),airChart=document.getElementById('airport-traffic');
+    for(const node of [north,highwayChart,trafficChart,railChart,airChart,document.getElementById('northern-art')]){
       Object.assign(node.style,{left:(50+left/87)+'%',top:(50+top/58)+'%',
         width:(right-left)/87+'%',height:(bottom-top)/58+'%'});
     }
@@ -331,14 +327,24 @@ const HarbourOutdoors = (() => {
     highwayChart.setAttribute('viewBox',north.getAttribute('viewBox'));
     trafficChart.setAttribute('viewBox',north.getAttribute('viewBox'));
     railChart.setAttribute('viewBox',north.getAttribute('viewBox'));
+    airChart.setAttribute('viewBox',north.getAttribute('viewBox'));
+    const airfield=HarbourAirport.data;
+    const airportPath=(cls,lines)=>element('path',{class:cls,d:lines.map(pathD).join('')},north);
+    airportPath('airport-apron',airfield.apron);
+    airportPath('airport-taxiway',airfield.taxiway);
+    airportPath('airport-guideline',airfield.taxiway);
+    airportPath('airport-stands',airfield.stands);
     const runways=element('g',{class:'airport-runways'},north);
-    for(const line of airportRunways){
+    for(const {ends:line} of HarbourAirport.routes){
       element('path',{d:pathD(line)},runways);
       element('path',{d:pathD(line),class:'runway-centre'},runways);
     }
     const blocks=element('g',{class:'northern-blocks'},north);
     for(const [style,d] of HarbourNorth.buildings)element('path',{class:style,d},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
+    airportPath('airport-boarding',airfield.bridges);
+    airportPath('airport-skybridge',[airfield.skyBridge]);
+    airportPath('airport-paint',HarbourAirport.markings);
     const boundary=pathD(HarbourNorth.boundary);
     element('path',{d:boundary,class:'boundary-casing'},north);
     element('path',{d:boundary,class:'boundary-ink'},north);
@@ -385,9 +391,20 @@ const HarbourOutdoors = (() => {
       }
     }
   }
+  function airportGround(vertices,data,height){
+    const airfield=HarbourAirport.data;
+    for(const ring of airfield.apron)strips([ring],quad=>HarbourRoadMesh.appendSurface(vertices,data,height,quad,[.67,.67,.61],.020));
+    function deck(lines,width,lift,rgb){
+      for(const line of lines)HarbourRoadMesh.appendDeck(vertices,data,height,line,width,lift,0,rgb);
+    }
+    deck(airfield.taxiway,21,.032,[.53,.55,.53]);
+    deck(airfield.taxiway,1.5,.041,[.91,.72,.35]);
+    deck(airfield.stands,1.5,.038,[.83,.61,.28]);
+    deck(HarbourAirport.markings,3.2,.072,[.92,.91,.80]);
+  }
   function terrain(vertices,data,height){
     const ribbon=(p,w,lift,mat)=>HarbourRoadMesh.appendDeck(vertices,data,height,p,w,lift,mat);
-    for(const line of airportRunways)ribbon(line,60,.055,18);
+    for(const {ends:line} of HarbourAirport.routes)ribbon(line,60,.055,18);
     ribbon(HarbourNorth.boundary,110,.065,10);
     ribbon(HarbourNorth.maritime,210,.065,11);
     for(const area of details){
@@ -437,7 +454,7 @@ const HarbourOutdoors = (() => {
       path.setAttribute('class',style);path.setAttribute('d',d);svg.appendChild(path);
     }
   }
-  return {init,places,labels,layoutLabels,terrain,buildPublicSpaces,drawBuildings,loadDistrictsNear,drawDistrictChart,
+  return {init,places,labels,layoutLabels,terrain,airportGround,buildPublicSpaces,drawBuildings,loadDistrictsNear,drawDistrictChart,
     surveys,
     get districtUnavailable(){return surveys.some(s=>s.near&&s.retryAfter>0&&!s.loading)},
     retryDistricts(){for(const survey of surveys)if(survey.near)survey.retryAfter=0}};

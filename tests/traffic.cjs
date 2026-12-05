@@ -22,3 +22,24 @@ test('vehicles follow bends at lane speed and wrap at the end of their carriagew
     assert.ok(end.size<1e-7);
   }
 });
+
+test('the shared scenery clock uses the last visibility change during a focus jump',()=>{
+  const vm=require('node:vm'),fs=require('node:fs'),path=require('node:path');
+  let now=0,observe;
+  const node=()=>({children:[],setAttribute(){},appendChild(el){this.children.push(el)},
+    addEventListener(type,fn){this[type]=fn},dispatchEvent(){}});
+  const ctx=vm.createContext({ToloCarriageways:require('../dist/highway-paths.js'),document:{hidden:false,createElementNS:node,getElementById:node,addEventListener(){}},
+    performance:{now:()=>now},Event:class{},localStorage:{getItem(){},removeItem(){}},
+    clearTimeout(){},setTimeout(){return 1},IntersectionObserver:class{constructor(fn){observe=fn}observe(){}}});
+  ctx.window=ctx;
+  vm.runInContext(fs.readFileSync(path.join(__dirname,'../dist/traffic.js'),'utf8'),ctx);
+  const traffic=vm.runInContext('HarbourTraffic',ctx);
+  const scene=node(),button=node(),view={draw(){},report(){}};
+  const clock=traffic.attach(scene,node(),button,{matches:true},view,view);
+  assert.equal(clock.playing(),false);
+  button.click();
+  observe([{isIntersecting:false},{isIntersecting:true}]);
+  now=1000;assert.equal(clock.time(),1);
+  observe([{isIntersecting:true},{isIntersecting:false}]);
+  now=3000;assert.equal(clock.time(),1);
+});

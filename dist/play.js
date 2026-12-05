@@ -23,13 +23,17 @@
   const gimbal={yaw:0,pitch:4,zoom:1};
   const scene=$('scene'),world=$('flight-world');
   const transit=HarbourTransitGuide.init($('place-select'),focusPlace);
+  const airportView=createAirportView(scene);
   const railView=createRailView($('rail-traffic'),$('rail-status'),transit.tick);
-  const scenery=HarbourTraffic.attach(scene,$('road-traffic'),$('scenery-motion'),reducedMotion,railView);
+  const scenery=HarbourTraffic.attach(scene,$('road-traffic'),$('scenery-motion'),reducedMotion,railView,airportView);
   const campuses=createCampusGuide(scene);
   HarbourOutdoors.init($('outdoor-map'),$('place-select'));
   const mtr=HarbourMtr.init($('place-select'),focusPlace);
   const highways=HarbourHighways.init($('place-select'),focusPlace);
   const places={
+    ...Object.fromEntries(Object.entries(HarbourAirport.events).map(([key,event])=>[
+      'airport-'+key,{airport:true,airportEvent:key,name:event.name,x:50+event.point[0]/87,y:50+event.point[1]/58,
+        zoom:3.1,detailZoom:8,bearing:347,tilt:60,detail:''}])),
     ...HarbourTransitGuide.places,
     ...HarbourHighways.places,
     ...HarbourMtr.places,
@@ -137,7 +141,7 @@
       const northern=$('northern-art');
       await northern.decode();
       if(id!==requestId)return;
-      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr,highways,transit);
+      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr,highways,transit,airportView);
       display3D(true,null,value==='first');
     }catch{
       if(id!==requestId)return;
@@ -180,6 +184,7 @@
       return;
     }
     frameView=FlightView.mapCamera(mapPose,mapFollow,map,mapAspect);
+    airportView.setChart(frameView);
     if(selectedPlace?.transit||selectedPlace?.rail||selectedPlace?.highway){
       const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale,c,s}=frameView;
       const guide=selectedPlace.transit?transit:selectedPlace.rail?mtr:highways;
@@ -268,6 +273,7 @@
     mapFollow=0;setCamera('wide');updateMap();
   }
   function clearPlace(){
+    airportView.select(null,scenery.time());
     HarbourRail.select(null);transit.show(null);
     mtr.show(null);
     highways.show(null);
@@ -285,6 +291,8 @@
     if(map.onboard)chooseDisplay('3d');
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
+    airportView.select(selectedPlace,scenery.time());
+    if(selectedPlace.airportEvent)$('place-select').value='outdoor-hong-kong-international-airport';
     if(selectedPlace.transit)$('place-select').value=HarbourTransitGuide.id(selectedPlace.mode);
     if(selectedPlace.highway)$('place-select').value=HarbourHighways.routeId(selectedPlace.route);
     if(buildingName&&selectedPlace.railStop){
@@ -313,7 +321,7 @@
     campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null,stationLine);
     scene.dataset.station=String(!!selectedPlace.station);scene.dataset.stationEdge=String(!!selectedPlace.station&&selectedPlace.x>86);
     const marker=$('place-marker');
-    marker.querySelector('span').textContent=selectedPlace.name;marker.hidden=!!(selectedPlace.campus||selectedPlace.overview);
+    marker.querySelector('span').textContent=selectedPlace.name;marker.hidden=!!(selectedPlace.campus||selectedPlace.overview||selectedPlace.airportEvent);
     $('place-note').textContent=selectedPlace.detail;$('place-note').hidden=!!selectedPlace.campus||!selectedPlace.detail;
     const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);
     Object.assign(map,{x:selectedPlace.x,y:selectedPlace.y,zoom});
@@ -325,6 +333,11 @@
     describeMap();
   }
   $('place-select').onchange=()=>focusPlace($('place-select').value);
+  for(const key of ['takeoff','landing'])$('watch-'+key).onclick=()=>{
+    focusPlace('airport-'+key);
+    if(!scenery.playing())$('scenery-motion').click();
+    scene.focus({preventScroll:true});scene.scrollIntoView({block:'nearest',behavior:'instant'});
+  };
   $('district-retry').onclick=()=>{HarbourOutdoors.retryDistricts();paintMap()};
   for(const key of Object.keys(HarbourCampuses.places))$('label-'+key).onclick=()=>focusPlace(key);
   function panMap(dx,dy,reveal=true){
