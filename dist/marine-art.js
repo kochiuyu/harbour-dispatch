@@ -111,6 +111,12 @@ const HarbourMarineArt=(()=>{
       for(const p of yard.cranes)add('path',{d:'M-8 8V-44M8 8V-44M-10 -31H10M-10 8H10',fill:'none',stroke:'#497d84','stroke-width':3,
         transform:'translate('+p.join(' ')+')'+rotate});
     }
+    // Promenade footways sit on the park fills. The observation wheel is this outline, not a mesh.
+    for(const [kind,points] of M.data.shores?.paths||[]){
+      if(!Array.isArray(points)||points.length<2||typeof points[0]?.[0]!=='number')continue;
+      add('path',{'data-shore':kind,d:path(points),fill:'none',stroke:'#e3d4b3','stroke-width':3.5,
+        'stroke-linecap':'round','stroke-linejoin':'round'});
+    }
   }
   function ship(p,scale,{face,block,local}){
     const c=Math.cos(p.heading),s=Math.sin(p.heading),unit=.022*scale,L=p.length,B=p.width;
