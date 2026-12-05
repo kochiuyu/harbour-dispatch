@@ -24,7 +24,7 @@ launch_html = re.sub(r"dist/\?v=[0-9a-f]{12}", f"dist/?v={release}", launch_sour
 if launch_html != launch_source:
     launcher.write_bytes(launch_html.encode())
 html = asset.sub(r"\1\2\3", source)
-for name in ("zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "outdoors.js", "road-mesh.js", "harbour-orbit.js", "play.js"):
+for name in ("mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "outdoors.js", "road-mesh.js", "harbour-orbit.js", "play.js"):
     code = (dist / name).read_text(encoding="utf-8")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{code}\n</script>")
 # The hosted chart loads terrain only when 3D is selected. Embed the same

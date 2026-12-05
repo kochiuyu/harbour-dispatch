@@ -26,7 +26,9 @@
   const scenery=HarbourTraffic.attach(scene,$('road-traffic'),$('scenery-motion'),reducedMotion,railView);
   const campuses=createCampusGuide(scene);
   HarbourOutdoors.init($('outdoor-map'),$('place-select'));
+  const mtr=HarbourMtr.init($('place-select'),focusPlace);
   const places={
+    ...HarbourMtr.places,
     ...HarbourOutdoors.places,
     ...HarbourCampuses.places,
     cityOne:{x:50-113/87,y:50+5385/58,zoom:8,detailZoom:5,name:'City One Shatin',detail:'Look for the rows of cross-shaped residential towers beside the Shing Mun River.'},
@@ -39,11 +41,11 @@
     lookout:{x:21.01,y:21.36,name:'Spiral Lookout',detail:'The 32.4-metre lookout stands in Tai Po Waterfront Park near the picnic handoff.'},
     island:{x:19.65,y:29.59,name:'Island House',detail:'This former district officer’s residence stood on the islet of Yuen Chau Tsai. Today it houses WWF’s conservation studies centre.'},
     park:{x:80.89,y:65.84,name:'Ma On Shan Park',detail:'Find the park on the eastern waterfront, north of the promenade delivery stop.'},
-    university:HarbourRail.place('east','University','Watch East Rail trains pull into the curve beside the university. Follow the blue tracks north along the harbour.'),
-    market:HarbourRail.place('east','Tai Po Market','Watch the nine-car East Rail trains brake for Tai Po Market.'),
-    mos:HarbourRail.place('tuen','Ma On Shan','Follow the viaduct along the eastern shore to watch trains approach Ma On Shan.'),
-    wks:HarbourRail.place('tuen','Wu Kai Sha','This is the end of the Tuen Ma Line. Watch a train stop, change ends and head back towards Tai Wai.'),
-    heng:HarbourRail.place('tuen','Heng On','Watch eight-car Tuen Ma trains stop at Heng On. Follow the tracks northeast towards Ma On Shan and Wu Kai Sha.')
+    university:{...HarbourMtr.places.university,...HarbourRail.place('east','University','Watch East Rail trains pull into the curve beside the university. Follow the blue tracks north along the harbour.')},
+    market:{...HarbourMtr.places.market,...HarbourRail.place('east','Tai Po Market','Watch the nine-car East Rail trains brake for Tai Po Market.')},
+    mos:{...HarbourMtr.places.mos,...HarbourRail.place('tuen','Ma On Shan','Follow the viaduct along the eastern shore to watch trains approach Ma On Shan.')},
+    wks:{...HarbourMtr.places.wks,...HarbourRail.place('tuen','Wu Kai Sha','This is the end of the Tuen Ma Line. Watch a train stop, change ends and head back towards Tai Wai.')},
+    heng:{...HarbourMtr.places.heng,...HarbourRail.place('tuen','Heng On','Watch eight-car Tuen Ma trains stop at Heng On. Follow the tracks northeast towards Ma On Shan and Wu Kai Sha.')}
   };
   let selectedPlace=null;
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
@@ -131,7 +133,7 @@
       const northern=$('northern-art');
       await northern.decode();
       if(id!==requestId)return;
-      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses);
+      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr);
       display3D(true,null,value==='first');
     }catch{
       if(id!==requestId)return;
@@ -173,6 +175,11 @@
       return;
     }
     frameView=FlightView.mapCamera(mapPose,mapFollow,map,mapAspect);
+    if(selectedPlace?.rail){
+      const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale}=frameView;
+      mtr.draw(['chart',x,y,scale,w,h,document.documentElement.lang].join(),w,h,([east,south])=>
+        [(.5+(50+east/87-x)*scale/100)*w,(.5+(50+south/58-y)*scale/100)*h]);
+    }
     world.style.transform='translate(50%, 50%) rotate('+map.angle+'deg) scale('+frameView.scale+') translate('+(-frameView.x)+'%, '+(-frameView.y)+'%)';
     scenery.setChartZoom(frameView.scale);
     const metresPerPixel=8700/(Math.max(1,scene.clientWidth)*frameView.scale);
@@ -249,6 +256,7 @@
     mapFollow=0;setCamera('wide');updateMap();
   }
   function clearPlace(){
+    mtr.show(null);
     delete scene.dataset.northPlace;
     selectedPlace=null;$('place-select').value='';campuses.select(null);scenery.selectStation(null);scene.dataset.station='false';scene.dataset.stationEdge='false';
     $('place-marker').hidden=true;$('place-note').hidden=true;
@@ -259,16 +267,25 @@
     marker.style.left=selectedPlace.x+'%';marker.style.top=selectedPlace.y+'%';
     marker.style.visibility='';
   }
-  function focusPlace(key){
+  function focusPlace(key,exitRef){
     if(map.onboard)chooseDisplay('3d');
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
+    if(exitRef&&selectedPlace.railStop){
+      const exits=HarbourMtr.stations[selectedPlace.railStop].exits.filter(e=>e[0]===exitRef);
+      if(exits.length){
+        const x=exits.reduce((sum,e)=>sum+e[1],0)/exits.length,z=exits.reduce((sum,e)=>sum+e[2],0)/exits.length;
+        selectedPlace={...selectedPlace,x:50+x/87,y:50+z/58,railExit:exitRef,zoom:8,detailZoom:10,
+          name:selectedPlace.name+' · Exit '+exitRef};
+      }
+    }
+    mtr.show(selectedPlace);
     scene.dataset.northPlace=key;
     campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null);
     scene.dataset.station=String(!!selectedPlace.station);scene.dataset.stationEdge=String(!!selectedPlace.station&&selectedPlace.x>86);
     const marker=$('place-marker');
     marker.querySelector('span').textContent=selectedPlace.name;marker.hidden=!!(selectedPlace.campus||selectedPlace.overview);
-    $('place-note').textContent=selectedPlace.detail;$('place-note').hidden=!!selectedPlace.campus;
+    $('place-note').textContent=selectedPlace.detail;$('place-note').hidden=!!selectedPlace.campus||!selectedPlace.detail;
     const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);
     Object.assign(map,{x:selectedPlace.x,y:selectedPlace.y,zoom});
     if(selectedPlace.overview){map.angle=0;map.tilt=0;terrainHeading=0}
@@ -357,7 +374,7 @@
       orbitDrag=in3D&&(dragTool==='orbit'||e.button===2||e.shiftKey);
     }
     pointers.set(e.pointerId,{x:e.clientX,y:e.clientY});
-    const target=e.target.closest('button')||scene;
+    const target=e.target.closest('button,[data-rail-jump]')||scene;
     target.setPointerCapture(e.pointerId);
     if(target===scene)scene.focus({preventScroll:true});
   });

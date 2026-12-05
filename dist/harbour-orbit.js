@@ -1,6 +1,6 @@
 /* Perspective renderer for the georeferenced Tolo Harbour terrain grid. */
 'use strict';
-window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses) {
+window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr) {
   const el=id=>document.getElementById(id), scene=el('scene');
   const scaleX=1.914,scaleZ=1.276;
   const TAU=2*Math.PI,rad=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -858,6 +858,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       dirty=false;return;
     }
     labelPeaks();
+    if(selected?.rail){
+      const cssHeight=scene.clientHeight;
+      const signature=['terrain',...view.target,view.c,view.s,view.sp,view.distance,view.centreY,W,H,cssWidth,cssHeight,document.documentElement.lang].join();
+      mtr.draw(signature,cssWidth,cssHeight,([east,south])=>{
+        const x=east*.022,z=south*.022;
+        const [sx,sy,depth]=project([x,terrainHeight(x,z)+.15,z]);
+        return depth>1?[sx*cssWidth/W,sy*cssHeight/H]:null;
+      });
+    }
     for(const [key,node] of Object.entries(pins))anchor(node,ports[key],8);
     campuses.layout((x,y)=>{
       const p=ground(x,y);p[1]=terrainHeight(p[0],p[2])+.5;

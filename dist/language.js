@@ -7,6 +7,10 @@ const HarbourLanguage = (() => {
     p:'[−-]?HK\\$\\d+',q:'[−-]?HK\\$\\d+',code:'[\\dA-F]{6}',verb:'is|are',dir:'N|NE|E|SE|S|SW|W|NW'};
   const escape=s=>s.replace(/[.*+?^\x24{}()|[\]\\]/g,'\\$&');
   const messages=typeof module!=='undefined'&&module.exports?require('./zh.js'):HarbourMessages;
+  const network=typeof module!=='undefined'&&module.exports?require('./mtr-data.js'):HarbourMtrData;
+  for(const {en,hk,cn} of Object.values(network.stations)){
+    exact.set(en.toLowerCase(),{'zh-HK':hk,'zh-CN':cn});
+  }
   for(const [source,hk,cn] of messages){
     const translations={'zh-HK':hk,'zh-CN':cn};
     if(!source.includes('{')){exact.set(source.toLowerCase(),translations);continue}

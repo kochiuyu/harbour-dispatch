@@ -20,6 +20,8 @@ Under **Find a place → Hong Kong Island**, choose **Victoria Park** for the co
 
 Under **Find a place → New Territories**, follow the Light Rail through **Yuen Long**, find the seven-storey Aviary Pagoda in **Yuen Long Park**, or trace the river from **Tuen Mun Park** towards the ferry terminal. **Tin Shui Wai**, **Kam Tin**, **Tsuen Wan** and **Tsing Yi** also have surveyed town views.
 
+The **MTR network** button beside **Find a place** opens all ten passenger lines, including the Airport Express. Choose a line to trace its route in 2D or 3D. Choose a station to explore adjacent stops, change lines, inspect mapped exits or open MTR’s bilingual station layout. The East Rail guide includes both border branches and the race-day route through Racecourse. Track and platform geometry and mapped entrances come from OpenStreetMap. Station names and regular stop sequences come from [MTR open data](https://data.gov.hk/en-data/dataset/mtr-data-routes-fares-barrier-free-facilities) and station plans from the [MTR system map](https://www.mtr.com.hk/en/customer/services/system_map.html).
+
 ## Development
 
 The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.
