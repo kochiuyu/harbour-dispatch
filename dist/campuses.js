@@ -2,28 +2,41 @@
 const HarbourCampuses=(()=>{
   const places={
     cuhk:{name:'The Chinese University of Hong Kong',short:'CUHK',local:'香港中文大學',detail:'University Mall runs east from the University Library on the hillside above University station.'},
-    science:{name:'Hong Kong Science Park',short:'Science Park',local:'香港科學園',detail:'The Golden Egg marks the Science Park waterfront at Pak Shek Kok. Your drone uses the nearby harbour pad.'}
+    science:{name:'Hong Kong Science Park',short:'Science Park',local:'香港科學園',detail:'The Golden Egg marks the Science Park waterfront at Pak Shek Kok. Your drone uses the nearby harbour pad.'},
+    cityu:{name:'City University of Hong Kong',short:'CityU',local:'香港城市大學',zoom:5,detailZoom:4.6,bearing:25,tilt:52,
+      detail:'The Kowloon Tong campus of City University of Hong Kong, with Cornwall Street Park beside it. Surveyed building names include Alice Cheng Hall, the Mong Man-wai Building and the Fong Yun-wah Building.'}
   };
-  const regions=[];
+  const regions=[],holes=[];
+  function ringBox(key,ring,list){
+    const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]);
+    list.push({key,ring,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)});
+  }
   for(const [key,place] of Object.entries(places)){
     const geo=CampusGeometry[key];
-    Object.assign(place,{x:50+geo.point[0]/87,y:50+geo.point[1]/58,zoom:3.5,campus:key});
-    for(const ring of geo.buildings){
-      const xs=ring.map(p=>p[0]),zs=ring.map(p=>p[1]);
-      regions.push({key,ring,minX:Math.min(...xs),maxX:Math.max(...xs),minZ:Math.min(...zs),maxZ:Math.max(...zs)});
+    Object.assign(place,{x:50+geo.point[0]/87,y:50+geo.point[1]/58,zoom:place.zoom||3.5,campus:key});
+    for(const ring of [...geo.buildings,...(geo.mask||[])])ringBox(key,ring,regions);
+    for(const ring of geo.holes||[])ringBox(key,ring,holes);
+  }
+  function insideRing(ring,x,z){
+    let inside=false;
+    for(let i=0,j=ring.length-1;i<ring.length;j=i++){
+      const [ax,az]=ring[i],[bx,bz]=ring[j];
+      if((az>z)!==(bz>z)&&x<(bx-ax)*(z-az)/(bz-az)+ax)inside=!inside;
     }
+    return inside;
   }
   function buildingCampus(x,z){
+    let found=null;
     for(const r of regions){
       if(x<r.minX||x>r.maxX||z<r.minZ||z>r.maxZ)continue;
-      let inside=false;
-      for(let i=0,j=r.ring.length-1;i<r.ring.length;j=i++){
-        const [ax,az]=r.ring[i],[bx,bz]=r.ring[j];
-        if((az>z)!==(bz>z)&&x<(bx-ax)*(z-az)/(bz-az)+ax)inside=!inside;
-      }
-      if(inside)return r.key;
+      if(insideRing(r.ring,x,z)){found=r.key;break}
     }
-    return null;
+    if(!found)return null;
+    for(const r of holes){
+      if(r.key!==found||x<r.minX||x>r.maxX||z<r.minZ||z>r.maxZ)continue;
+      if(insideRing(r.ring,x,z))return null;
+    }
+    return found;
   }
   return {places,buildingCampus};
 })();
@@ -40,9 +53,12 @@ function createCampusGuide(scene){
       shape.setAttribute('d',segments.map(r=>'M'+r.map(p=>p.join(' ')).join('L')+(closed?'Z':'')).join(' '));
       chart.appendChild(shape);
     }
-    path(data.buildings,true,'footprint-'+key);
-    if(data.paths.length)path(data.paths,false,'mall-paths');
-    if(data.egg)path([data.egg],true,'auditorium-roof');
+    // CityU sits outside the Tolo viewBox, so its colour is not painted on this overlay.
+    if(button){
+      path(data.buildings,true,'footprint-'+key);
+      if(data.paths.length)path(data.paths,false,'mall-paths');
+      if(data.egg)path([data.egg],true,'auditorium-roof');
+    }
     return {key,place,button,leader:el('leader-'+key),dot:el('dot-'+key)};
   });
   const photos={cuhk:el('aerial-cuhk'),science:el('aerial-science')};
@@ -59,7 +75,9 @@ function createCampusGuide(scene){
     const key=place?.campus;
     panel.hidden=!key;overlay.hidden=!!place&&!key;chart.hidden=!!place&&!key;
     scene.dataset.campusLabels=String(!overlay.hidden);
-    for(const label of labels)label.button.setAttribute('aria-pressed',String(label.key===key));
+    const figure=el('campus-aerials');
+    if(figure)figure.hidden=!photos[key];
+    for(const label of labels)if(label.button)label.button.setAttribute('aria-pressed',String(label.key===key));
     for(const [id,photo] of Object.entries(photos)){
       photo.hidden=id!==key;
       if(id===key){
@@ -85,6 +103,7 @@ function createCampusGuide(scene){
         Math.max(0,Math.min(y+height,box[1]+box[3])-Math.max(y,box[1]));
     }
     labels.forEach(({key,button,leader,dot},i)=>{
+      if(!button)return;
       const [ax,ay]=anchors[i],visible=ax>=0&&ay>=0&&ax<=w&&ay<=h;
       button.hidden=!visible;leader.style.display=dot.style.display=visible?'':'none';
       if(!visible)return;

@@ -44,7 +44,7 @@ const near=(points,x,z,r)=>points.some(([a,b])=>(a-x)**2+(b-z)**2<=r*r);
 const latin=/[A-Za-z]{4}/;
 
 test('surveyed territory packets stay inside their frames and match the bake manifest',()=>{
-  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','mai-po'];
+  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo','mai-po'];
   assert.deepEqual(detail.surveys.map(survey=>survey.name),expected);
   const ctx=vm.createContext({});
   for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
@@ -88,8 +88,12 @@ test('new places keep both Chinese scripts in step with the English detail',()=>
     assert.equal(phrase(place.detail,'zh-CN'),place.cn);
     assert.notEqual(place.hk,place.detail);
     assert.notEqual(place.cn,place.detail);
-    assert.doesNotMatch(place.hk,latin);
-    assert.doesNotMatch(place.cn,latin);
+    // A mapped brand such as GO PARK is part of the OSM name. Other English in the
+    // Chinese sentence is still an untranslated leak.
+    const brand=(place.name.match(/[A-Za-z]{4,}/g)||[]);
+    const withoutBrand=text=>brand.reduce((line,word)=>line.replaceAll(word,''),text);
+    assert.doesNotMatch(withoutBrand(place.hk),latin);
+    assert.doesNotMatch(withoutBrand(place.cn),latin);
     assert.notEqual(phrase(place.name,'zh-HK'),place.name);
     assert.notEqual(phrase(place.name,'zh-CN'),place.name);
     const survey=detail.surveys.find(item=>item.bounds[0]<=place.point[0]&&place.point[0]<=item.bounds[2]
@@ -104,6 +108,73 @@ test('new places keep both Chinese scripts in step with the English detail',()=>
     assert.match(text,/Surveyed (village )?roofs/);
     for(const lang of ['zh-HK','zh-CN'])assert.notEqual(phrase(text,lang),text);
   }
+});
+
+test('Sai Sha is a lazy Lands window east of Ma On Shan town',()=>{
+  const survey=detail.surveys.find(row=>row.name==='sai-sha');
+  assert.ok(survey);
+  assert.equal(survey.roofs,1223);
+  assert.equal(survey.paths,148);
+  assert.equal(survey.piers,4);
+  assert.equal(survey.parks,4);
+  const names=['Sai Sha','Nai Chung','Cheung Muk Tau','GO PARK Sai Sha'];
+  for(const name of names){
+    const place=detail.places.find(row=>row.name===name);
+    assert.ok(place,name);
+    assert.equal(place.group,'New Territories');
+    assert.match(place.detail,/Surveyed roofs fill/);
+    assert.equal(phrase(place.detail,'zh-HK'),place.hk);
+    assert.equal(phrase(place.detail,'zh-CN'),place.cn);
+  }
+  assert.equal(phrase('Sai Sha','zh-HK'),'西沙');
+  assert.equal(phrase('Sai Sha','zh-CN'),'西沙');
+  assert.equal(phrase('Nai Chung','zh-HK'),'泥涌');
+  assert.equal(phrase('Cheung Muk Tau','zh-HK'),'樟木頭');
+  assert.equal(phrase('Cheung Muk Tau','zh-CN'),'樟木头');
+  assert.equal(phrase('GO PARK Sai Sha','zh-HK'),'西沙GO PARK');
+  assert.equal(phrase('GO PARK Sai Sha','zh-CN'),'西沙GO PARK');
+  for(const name of ['Symphony Bay','Sai Sha Villa','Zessa Vista','Sai Sha Residences','Tseng Tau Village','Kei Ling Ha','Kei Ling Ha Lo Wai','Yung Shue O']){
+    assert.equal(detail.places.some(row=>row.name===name),false,name);
+  }
+  const packet=require('../dist/sai-sha-buildings.json');
+  assert.match(packet.source,/Lands Department/);
+  assert.match(packet.source,/landsd_rcd_1637211194312_35158/);
+  assert.match(packet.spaces.source,/OpenStreetMap/);
+  assert.ok(packet.spaces.areas.some(([kind])=>kind==='pier'));
+  assert.equal(terrain.toloShores.maOnShan,856);
+  const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+  assert.match(index,/id="offline-sai-sha"/);
+  assert.match(index,/sai-sha-buildings\.json\?v=[0-9a-f]{12}/);
+  assert.match(index,/Traffic, aircraft and timings in these views are simulated/);
+  assert.match(detail.skipped.bus,/not baked/);
+});
+
+test('Yat Tung Estate is a lazy Lands window on Lantau, outside the Tung Chung station circle',()=>{
+  const survey=detail.surveys.find(row=>row.name==='yat-tung');
+  assert.ok(survey);
+  const place=detail.places.find(row=>row.name==='Yat Tung Estate');
+  assert.equal(place.group,'Outlying islands');
+  assert.equal(phrase('Yat Tung Estate','zh-HK'),'逸東邨');
+  assert.equal(phrase('Yat Tung Estate','zh-CN'),'逸东邨');
+  assert.equal('逸東邨'.codePointAt(2), 0x90A8);
+  assert.equal('逸东邨'.codePointAt(2), 0x90A8);
+  assert.match(place.hk,/逸東邨/);
+  assert.match(place.cn,/逸东邨/);
+  assert.doesNotMatch(place.hk,/[\u90ad\u90b8]/);
+  assert.doesNotMatch(place.cn,/[\u90ad\u90b8村]/);
+  assert.match(place.detail,/Surveyed roofs fill Yat Tung Estate/);
+  const packet=require('../dist/yat-tung-buildings.json');
+  assert.match(packet.source,/Lands Department/);
+  assert.match(packet.spaces.source,/OpenStreetMap/);
+  const [x,z]=stations.TUC.point;
+  const [left,top,right,bottom]=survey.bounds;
+  for(const [a,b] of [[left,top],[right,top],[left,bottom],[right,bottom]]){
+    assert.ok(Math.hypot(a-x,b-z)>500,'window stays outside the Tung Chung station circle');
+  }
+  const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+  assert.match(index,/id="offline-yat-tung"/);
+  assert.match(index,/yat-tung-buildings\.json\?v=[0-9a-f]{12}/);
+  assert.equal(Object.keys(stations).length,98);
 });
 
 test('Lo Wu gains surveyed roofs without new border claims or ferry routes',()=>{
@@ -184,4 +255,97 @@ test('Mai Po keeps a tight reserve window with sourced names and no giant stock 
   const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
   assert.match(index,/id="offline-mai-po"/);
   assert.match(index,/mai-po-buildings\.json\?v=[0-9a-f]{12}/);
+});
+
+test('Discovery Bay and Mui Wo are separate windows with beaches, golf grounds and piers',()=>{
+  const names=detail.places.map(place=>place.name);
+  assert.deepEqual(names,[
+    'Sai Kung','Tseung Kwan O','Stanley','Lamma Island','Cheung Chau','Tung Ping Chau',
+    'Hung Shui Kiu','Sham Tseng','Shau Kei Wan','Sai Wan Ho','Aldrich Bay','Chai Wan','Siu Sai Wan',
+    'Yat Tung Estate','Sai Sha','Nai Chung','Cheung Muk Tau','GO PARK Sai Sha','Discovery Bay','Mui Wo',
+    'Mai Po Nature Reserve'
+  ]);
+  const discovery=detail.places.find(place=>place.name==='Discovery Bay');
+  const muiWo=detail.places.find(place=>place.name==='Mui Wo');
+  assert.equal(discovery.group,'Outlying islands');
+  assert.equal(muiWo.group,'Outlying islands');
+  assert.equal(phrase('Discovery Bay','zh-HK'),'愉景灣');
+  assert.equal(phrase('Discovery Bay','zh-CN'),'愉景湾');
+  assert.equal(phrase('Mui Wo','zh-HK'),'梅窩');
+  assert.equal(phrase('Mui Wo','zh-CN'),'梅窝');
+  assert.equal(discovery.hk.includes('愉景灣'),true);
+  assert.equal(discovery.cn.includes('愉景湾'),true);
+  assert.equal(discovery.hk.includes('愈'),false);
+  assert.equal(discovery.cn.includes('愈'),false);
+  assert.match(discovery.detail,/Surveyed roofs fill Discovery Bay/);
+  assert.match(muiWo.detail,/Surveyed roofs fill Mui Wo/);
+  for(const banned of ['Peng Chau','Siu Ho Wan','Luk Tei Tong','Tai Shui Hang','DB Plaza',"D'Deck",'Yat Tung','Tung Chung','Disneyland']){
+    assert.equal(names.includes(banned),false,banned);
+  }
+  const dbSurvey=detail.surveys.find(row=>row.name==='discovery-bay');
+  const mwSurvey=detail.surveys.find(row=>row.name==='mui-wo');
+  assert.ok(dbSurvey.roofs>=12&&mwSurvey.roofs>=12);
+  assert.ok(dbSurvey.paths<=320&&mwSurvey.paths<=320);
+  assert.ok(dbSurvey.paths>=8&&mwSurvey.paths>=8);
+  assert.ok(dbSurvey.grounds>=1&&dbSurvey.beaches>=1&&dbSurvey.piers>=1);
+  assert.equal(mwSurvey.grounds,0);
+  assert.ok(mwSurvey.beaches>=1&&mwSurvey.piers>=1&&mwSurvey.parks>=1);
+  const [dbLeft,dbTop,dbRight,dbBottom]=dbSurvey.bounds;
+  const [mwLeft,mwTop,mwRight,mwBottom]=mwSurvey.bounds;
+  const overlap=dbLeft<=mwRight&&mwLeft<=dbRight&&dbTop<=mwBottom&&mwTop<=dbBottom;
+  assert.equal(overlap,false);
+  const outside=(bounds,x,z)=>x<bounds[0]||x>bounds[2]||z<bounds[1]||z>bounds[3];
+  assert.equal(outside(dbSurvey.bounds,-16844,13526),true);
+  assert.equal(outside(mwSurvey.bounds,-16844,13526),true);
+  const probes=[[-29546,13833,1000],[-3708,12886,1000],[759,883,1800]];
+  for(const bounds of [dbSurvey.bounds,mwSurvey.bounds]){
+    for(const [x,z,margin] of probes){
+      const hit=x+margin>=bounds[0]&&x-margin<=bounds[2]&&z+margin>=bounds[1]&&z-margin<=bounds[3];
+      assert.equal(hit,false);
+    }
+  }
+  const db=require('../dist/discovery-bay-buildings.json');
+  const mw=require('../dist/mui-wo-buildings.json');
+  assert.match(db.source,/Lands Department/);
+  assert.match(mw.source,/Lands Department/);
+  const ringArea=ring=>Math.abs(ring.reduce((sum,p,i)=>{
+    const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-p[1]*q[0];
+  },0))/2;
+  const nearArea=(packet,kind,x,z,r)=>packet.spaces.areas.some(([k,rings])=>k===kind&&rings[0].some(([a,b])=>(a-x)**2+(b-z)**2<=r*r));
+  assert.ok(nearArea(db,'grounds',-20225,16503,400));
+  assert.ok(nearArea(db,'beach',-19511,15102,80));
+  assert.ok(nearArea(db,'beach',-19211,13793,80));
+  assert.ok(nearArea(db,'park',-19707,14407,80));
+  assert.ok(nearArea(db,'pier',-19235,15306,40));
+  assert.ok(nearArea(db,'pier',-19303,14258,40));
+  assert.ok(nearArea(db,'pier',-19065,15727,40));
+  assert.ok(nearArea(mw,'beach',-21204,18334,80));
+  assert.ok(nearArea(mw,'park',-21110,18673,80));
+  assert.ok(nearArea(mw,'park',-20898,19608,80));
+  assert.ok(nearArea(mw,'park',-21449,18686,80));
+  assert.ok(nearArea(mw,'park',-21943,17902,30));
+  assert.ok(nearArea(mw,'pier',-20837,18824,40));
+  assert.ok(nearArea(mw,'pier',-20860,18861,30));
+  assert.ok(nearArea(mw,'pier',-20864,18852,30));
+  assert.ok(nearArea(mw,'pier',-20889,18756,30));
+  const golf=db.spaces.areas.filter(([kind])=>kind==='grounds').reduce((sum,[,rings])=>sum+ringArea(rings[0]),0);
+  assert.ok(golf>250000&&golf<1200000);
+  const ctx=vm.createContext({});
+  for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
+    vm.runInContext(fs.readFileSync(path.join(dist,name+'.js'),'utf8'),ctx);
+  }
+  const lifts=new Map();
+  ctx.HarbourRoadMesh={
+    appendSurface(_v,_g,_h,_quad,_color,lift){lifts.set(lift,(lifts.get(lift)||0)+1)},
+    appendDeck(){}
+  };
+  vm.runInContext('HarbourOutdoors',ctx).buildPublicSpaces([],{},()=>0,db.spaces);
+  assert.ok(lifts.get(0.04)>0);
+  assert.ok(lifts.get(0.046)>0);
+  const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+  for(const id of ['discovery-bay','mui-wo']){
+    assert.match(index,new RegExp('id="offline-'+id+'"'));
+    assert.match(index,new RegExp(id+'-buildings\\.json\\?v=[0-9a-f]{12}'));
+  }
+  assert.deepEqual(Object.keys(marine.ferries).sort(),['central-star','north-point-ferry','tolo-kaito','wan-chai-star']);
 });
