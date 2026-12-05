@@ -220,6 +220,8 @@ const HarbourMessages = [
   ["Business districts", "商業區", "商务区"],
   ["Causeway Bay", "銅鑼灣", "铜锣湾"],
   ["Victoria Park", "維多利亞公園", "维多利亚公园"],
+  ["Hong Kong Park", "香港公園", "香港公园"],
+  ["Kowloon Park", "九龍公園", "九龙公园"],
   ["Cyberport", "數碼港", "数码港"],
   ["Cyberport Waterfront Park", "數碼港海濱公園", "数码港海滨公园"],
   ["North Point Ferry Piers", "北角渡輪碼頭", "北角渡轮码头"],
@@ -228,6 +230,8 @@ const HarbourMessages = [
   ["Aberdeen", "香港仔", "香港仔"],
   ["Hysan Place rises above the tram corridor. The twin towers of Times Square stand to its southwest.", "希慎廣場矗立在電車路旁，西南面可見時代廣場的兩座大樓。", "希慎广场矗立在电车线路旁，西南面可以看到时代广场的两座大楼。"],
   ["Find the tennis courts and football pitches between the shopping streets of Causeway Bay and the typhoon shelter.", "銅鑼灣的購物街與避風塘之間，是維園的網球場和足球場。", "铜锣湾的购物街与避风塘之间，是维多利亚公园的网球场和足球场。"],
+  ["Follow the paths across the lawns and playgrounds of Hong Kong Park.", "沿小徑穿過香港公園的草地和遊樂場。", "沿小路穿过香港公园的草地和游乐场。"],
+  ["Lawns, sports pitches and paths fill Kowloon Park.", "草地、球場和小徑遍佈九龍公園。", "草地、球场和小路遍布九龙公园。"],
   ["The connected wings of Cyberport 3 step along the hillside behind The Arcade.", "數碼港三座各翼沿山坡相連，前方是數碼港商場。", "数码港三座的各翼沿山坡相连，前方是数码港商场。"],
   ["Follow the paths through the waterfront park, with the Cyberport campus uphill and the sea to the west.", "沿海濱公園的小徑走，山坡上是數碼港園區，西面是海。", "沿海滨公园的小径前行，山坡上是数码港园区，西面是大海。"],
   ["Follow the tram tracks through the market on Chun Yeung Street, a few blocks inland from the ferry piers.", "從渡輪碼頭往內街走幾個街口，可見電車路軌穿過春秧街街市。", "从渡轮码头向内街走过几个街口，可以看到电车轨道穿过春秧街市场。"],
@@ -907,5 +911,7 @@ const HarbourMessages = [
   ["Aldrich Bay", "愛秩序灣", "爱秩序湾"],
   ["Chai Wan", "柴灣", "柴湾"],
   ["Siu Sai Wan", "小西灣", "小西湾"],
+  ["Surveyed roofs stand beside the ponds and wetland of Mai Po Nature Reserve. Mapped paths cross the same ground.", "測量所得的屋頂位於米埔自然護理區的池塘和濕地旁。地圖上的小徑穿過同一帶地面。", "测绘屋顶位于米埔自然护理区的池塘和湿地旁。地图上的小路穿过同一带地面。"],
+  ["Mai Po Nature Reserve", "米埔自然護理區", "米埔自然护理区"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;

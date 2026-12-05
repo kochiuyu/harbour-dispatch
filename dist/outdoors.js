@@ -40,6 +40,8 @@ const HarbourOutdoors = (() => {
   const kowloon=[
     {name:'Sham Shui Po',point:[-4606,11528],bearing:30,detail:'The broad roof of Dragon Centre breaks up the narrow blocks of Sham Shui Po.'},
     {name:'Mong Kok',point:[-3708,12886],bearing:25,detail:'The Langham Place office tower rises above its shopping centre and the surrounding street blocks.'},
+    {name:'Kowloon Park',point:[-3516,14922],bearing:40,tilt:46,detailZoom:5.1,
+      detail:'Lawns, sports pitches and paths fill Kowloon Park.'},
     {name:'Yau Ma Tei',point:[-3636,13598],bearing:125,detail:'Yau Ma Tei Theatre sits among the low blocks of the fruit market, west of Nathan Road.'},
     {name:'Hung Hom',point:[-2312,14815],bearing:30,tilt:55,detailZoom:5,detail:'The Hong Kong Coliseum widens towards its roof beside Hung Hom Station.'},
     {name:'Kowloon City',point:[-1616,11738],bearing:35,detail:'The compact street blocks of Kowloon City meet the open grounds of Kowloon Walled City Park to the north.'},
@@ -50,6 +52,8 @@ const HarbourOutdoors = (() => {
       detail:'Hysan Place rises above the tram corridor. The twin towers of Times Square stand to its southwest.'},
     {name:'Victoria Park',point:[-1622,16906],bearing:335,tilt:38,detailZoom:5,
       detail:'Find the tennis courts and football pitches between the shopping streets of Causeway Bay and the typhoon shelter.'},
+    {name:'Hong Kong Park',point:[-4433,17494],bearing:18,tilt:46,detailZoom:5.2,
+      detail:'Follow the paths across the lawns and playgrounds of Hong Kong Park.'},
     {name:'Cyberport',point:[-7619,19285],bearing:110,tilt:55,detailZoom:4.4,
       detail:'The connected wings of Cyberport 3 step along the hillside behind The Arcade.'},
     {name:'Cyberport Waterfront Park',point:[-7573,19675],bearing:22,tilt:42,detailZoom:5,
@@ -154,6 +158,8 @@ const HarbourOutdoors = (() => {
     hardcourt:{ink:'#be8d76',lift:.072}, pier:{ink:'#bda987',lift:.17},
     breakwater:{ink:'#9d9c88',lift:.09},
     water:{ink:'#6baeb6',lift:.062}, 'running-track':{ink:'#c9876c',lift:.066},
+    reserve:{ink:'#9aaf90',lift:.028}, wetland:{ink:'#7c9874',lift:.036},
+    mud:{ink:'#c2b48a',lift:.034}, hide:{ink:'#8d7358',lift:.074},
     path:{ink:'#e3d4b3',lift:.078,width:3.5}, tram:{ink:'#84624b',lift:.085,width:5},
     'light-rail':{ink:'#85644e',lift:.088,width:3},
     'court-line':{ink:'#eef1e1',lift:.081,width:.55}

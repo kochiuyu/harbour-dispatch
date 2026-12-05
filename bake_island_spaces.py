@@ -13,7 +13,7 @@ from shapely.ops import unary_union
 from bake_outdoors import DIST
 
 NAME = "hong-kong-island-public-spaces.geojson"
-PARKS = {"Victoria Park", "Cyberport Waterfront Park", "Happy Valley Racecourse",
+PARKS = {"Victoria Park", "Hong Kong Park", "Cyberport Waterfront Park", "Happy Valley Racecourse",
          "North Point Promenade (Phase I)", "North Point Ferry Concourse Promenade"}
 PIERS = {"North Point (West) Ferry Pier", "North Point (East) Ferry Pier", "Tong Shui Road Pier"}
 
@@ -27,7 +27,7 @@ def extract(pbf):
         name = tags.get("name:en") or ""
         if obj.is_area():
             leisure = tags.get("leisure")
-            if name not in PARKS | PIERS and leisure not in ("pitch", "track"):
+            if name not in PARKS | PIERS and leisure not in ("pitch", "track", "playground"):
                 continue
             node = next(iter(obj.outer_rings()))[0]
         else:
@@ -54,6 +54,8 @@ def extract(pbf):
             sport = (tags.get("sport") or "").split(";")[0]
             kind = {"tennis":"tennis", "soccer":"pitch", "rugby":"pitch", "field_hockey":"pitch",
                     "horse_racing":"racecourse", "basketball":"hardcourt"}.get(sport)
+            if not kind and leisure == "playground":
+                kind = "pitch"
             if kind:
                 fields.append((kind, name, geom))
     if {p[1] for p in parks} != PARKS or {p[1] for p in piers} != PIERS:
@@ -106,9 +108,46 @@ def write_archive(features, name=NAME, description="Public parks, recreation gro
     archive.write_bytes(output.getvalue())
 
 
+def refresh_island_packet(features):
+    """Replace island grounds only. The surveyed roofs stay as they are."""
+    from bake_cbd import public_spaces
+    path = DIST / "island-buildings.json"
+    packet = json.loads(path.read_text(encoding="utf-8"))
+    packet["spaces"] = public_spaces(features["features"])
+    path.write_text(json.dumps(packet, ensure_ascii=False, separators=(",", ":")), encoding="utf-8")
+    return packet["spaces"]
+
+
+def park_report(features, name):
+    from shapely.geometry import shape
+    grounds = [shape(feature["geometry"]) for feature in features
+               if feature["properties"].get("kind") == "park" and feature["properties"].get("name") == name]
+    if not grounds:
+        return {name: "missing"}
+    ground = unary_union(grounds)
+    counts = {}
+    for feature in features:
+        kind = feature["properties"].get("kind")
+        geom = shape(feature["geometry"])
+        if kind == "path":
+            hit = geom.intersects(ground)
+        elif feature["properties"].get("name") == name:
+            hit = True
+        else:
+            hit = ground.covers(geom.representative_point())
+        if hit:
+            counts[kind] = counts.get(kind, 0) + 1
+    return {name: counts}
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pbf", type=Path, help="Geofabrik Hong Kong .osm.pbf extract")
     packet = extract(parser.parse_args().pbf)
     write_archive(packet)
+    spaces = refresh_island_packet(packet)
     print(len(packet["features"]), "mapped areas and line segments")
+    print(json.dumps(park_report(packet["features"], "Hong Kong Park"), ensure_ascii=False))
+    print("island packet",
+          sum(1 for kind, _rings in spaces["areas"] if kind == "park"), "parks",
+          sum(1 for kind, _points in spaces["paths"] if kind == "path"), "paths")

@@ -212,6 +212,7 @@ test('Kai Tak runway roofs and West Kowloon park grounds stay on surveyed source
   function nearSpace(spaces,x,z,radius,kind){
     return spaces.areas.some(([got,rings])=>got===kind&&rings.some(ring=>ring.some(([a,b])=>(a-x)**2+(b-z)**2<=radius*radius)));
   }
+  assert.ok(nearSpace(cbd.spaces,-3516,14922,180,'park'),'Kowloon Park');
   assert.ok(nearSpace(cbd.spaces,-4912,14922,280,'park'),'Art Park');
   assert.ok(nearSpace(cbd.spaces,-4994,14670,280,'park'),'Nursery Park');
   assert.ok(nearSpace(kowloon.spaces,-534,12403,500,'park'),'Kai Tak Sports Park');
