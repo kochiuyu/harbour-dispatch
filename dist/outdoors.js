@@ -160,16 +160,7 @@ const HarbourOutdoors = (() => {
     const ground=document.createElementNS(ns,'g');
     ground.setAttribute('class','public-spaces');
     ground.setAttribute('data-district',name);
-    for(const [kind,geometry] of [...spaces.areas,...spaces.paths]){
-      const {ink,width}=spaceStyles[kind];
-      const path=document.createElementNS(ns,'path');
-      path.setAttribute('data-kind',kind);
-      path.setAttribute('d',width?pathD(geometry):geometry.map(r=>pathD(r)+'Z').join(''));
-      path.setAttribute('fill',width?'none':ink);
-      path.setAttribute('stroke',width?ink:'none');
-      if(width)path.setAttribute('stroke-width',width);
-      ground.appendChild(path);
-    }
+    paintSpaces(ground,[...spaces.areas,...spaces.paths]);
     districtLayer.before(ground);
   }
   function drawDistrictChart(){
@@ -239,6 +230,34 @@ const HarbourOutdoors = (() => {
   const areaStyles=Object.keys(groundStyles);
   const areas=sites.flatMap(s=>s.areas).sort((a,b)=>areaStyles.indexOf(a.kind)-areaStyles.indexOf(b.kind));
   const pathD=points=>'M'+points.map(p=>p.join(',')).join('L');
+  // Park intersection can leave a pitch as an open line beside the closed rings.
+  // Fill styles only draw rings, so that line is skipped instead of being read as one.
+  function spaceMark(kind,geometry){
+    const style=spaceStyles[kind];
+    if(!style||!Array.isArray(geometry)||!geometry.length||!Array.isArray(geometry[0]))return null;
+    if(typeof geometry[0][0]==='number'){
+      if(!style.width||geometry.length<2)return null;
+      return {d:pathD(geometry),ink:style.ink,width:style.width};
+    }
+    const rings=geometry.filter(ring=>Array.isArray(ring)&&ring.length>=(style.width?2:4)&&typeof ring[0]?.[0]==='number');
+    if(!rings.length)return null;
+    if(style.width)return {d:rings.map(pathD).join(''),ink:style.ink,width:style.width};
+    return {d:rings.map(ring=>pathD(ring)+'Z').join(''),ink:style.ink,width:0};
+  }
+  function paintSpaces(parent,entries){
+    const ns='http://www.w3.org/2000/svg';
+    for(const [kind,geometry] of entries){
+      const mark=spaceMark(kind,geometry);
+      if(!mark)continue;
+      const path=document.createElementNS(ns,'path');
+      path.setAttribute('data-kind',kind);
+      path.setAttribute('d',mark.d);
+      path.setAttribute('fill',mark.width?'none':mark.ink);
+      path.setAttribute('stroke',mark.width?mark.ink:'none');
+      if(mark.width)path.setAttribute('stroke-width',mark.width);
+      parent.appendChild(path);
+    }
+  }
   const length=(a,b)=>Math.hypot(a[0]-b[0],a[1]-b[1]);
   function markings(area){
     if(!['pitch','swimming_pool'].includes(area.kind))return [];
@@ -387,14 +406,7 @@ const HarbourOutdoors = (() => {
     }
     if(HarbourOutdoorData.shores){
       const shoreLayer=element('g',{'data-district':'tolo-shores'});
-      for(const [kind,geometry] of [...HarbourOutdoorData.shores.areas,...HarbourOutdoorData.shores.paths]){
-        const {ink,width}=spaceStyles[kind];
-        const path=element('path',{'data-kind':kind},shoreLayer);
-        path.setAttribute('d',width?pathD(geometry):geometry.map(ring=>pathD(ring)+'Z').join(''));
-        path.setAttribute('fill',width?'none':ink);
-        path.setAttribute('stroke',width?ink:'none');
-        if(width)path.setAttribute('stroke-width',width);
-      }
+      paintSpaces(shoreLayer,[...HarbourOutdoorData.shores.areas,...HarbourOutdoorData.shores.paths]);
     }
     trails.forEach((trail,i)=>{
       const d=trail.paths.map(pathD).join('');
@@ -456,14 +468,22 @@ const HarbourOutdoors = (() => {
   }
   function buildPublicSpaces(vertices,data,height,spaces){
     const rgb=ink=>[1,3,5].map(i=>parseInt(ink.slice(i,i+2),16)/255);
-    for(const [kind,rings] of spaces.areas){
-      const {ink,lift}=spaceStyles[kind],color=rgb(ink);
-      strips(rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,height,quad,color,lift));
+    function stroke(kind,points){
+      const style=spaceStyles[kind];
+      if(!style?.width||!Array.isArray(points)||points.length<2||typeof points[0]?.[0]!=='number')return;
+      HarbourRoadMesh.appendDeck(vertices,data,height,points,style.width,style.lift,0,rgb(style.ink));
     }
-    for(const [kind,points] of spaces.paths){
-      const {width,lift,ink}=spaceStyles[kind];
-      HarbourRoadMesh.appendDeck(vertices,data,height,points,width,lift,0,rgb(ink));
+    for(const [kind,geometry] of spaces.areas){
+      const style=spaceStyles[kind];
+      if(!style||!Array.isArray(geometry)||!geometry.length||!Array.isArray(geometry[0]))continue;
+      if(typeof geometry[0][0]==='number'){stroke(kind,geometry);continue}
+      if(style.width){for(const ring of geometry)stroke(kind,ring);continue}
+      const rings=geometry.filter(ring=>Array.isArray(ring)&&ring.length>=4&&typeof ring[0]?.[0]==='number');
+      if(!rings.length)continue;
+      const color=rgb(style.ink);
+      strips(rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,height,quad,color,style.lift));
     }
+    for(const [kind,points] of spaces.paths)stroke(kind,points);
   }
   function drawBuildings(svg){
     if(svg.childElementCount)return;
