@@ -1010,5 +1010,11 @@ const HarbourMessages = [
   ["Plover Cove Country Park (Extension)", "船灣郊野公園（擴建部分）", "船湾郊野公园（扩建部分）"],
   ["Plover Cove Country Park", "船灣郊野公園", "船湾郊野公园"],
   ["Robin's Nest Country Park", "紅花嶺郊野公園", "红花岭郊野公园"],
+  ["Mapped paths cross Lantau North Country Park (Extension).", "地圖上的小徑穿過北大嶼郊野公園（擴建部分）。", "地图上的小路穿过北大屿郊野公园（扩建部分）。"],
+  ["Mapped paths cross Lantau North Country Park.", "地圖上的小徑穿過北大嶼郊野公園。", "地图上的小路穿过北大屿郊野公园。"],
+  ["Mapped paths cross Lantau South Country Park.", "地圖上的小徑穿過南大嶼郊野公園。", "地图上的小路穿过南大屿郊野公园。"],
+  ["Lantau North Country Park (Extension)", "北大嶼郊野公園（擴建部分）", "北大屿郊野公园（扩建部分）"],
+  ["Lantau North Country Park", "北大嶼郊野公園", "北大屿郊野公园"],
+  ["Lantau South Country Park", "南大嶼郊野公園", "南大屿郊野公园"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;

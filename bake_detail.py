@@ -122,6 +122,19 @@ CAMERA_PROBES = (
     ("tai-mei-tuk", (85.607 - 50) * 87, (-24.311 - 50) * 58, 5000 / 5.4),
     ("sha-tau-kok", 1755, -12218, 5000 / 3.5),
     ("tung-ping-chau", 23238, -12003, 5000 / 5.6),
+    # Lantau town and neighbouring-island cameras. A regional overview
+    # (Tung Chung, Tai O, Peng Chau) uses zoom 1.25, so the load radius is
+    # 5000/1.25. Detailed towns use 5000/detailZoom. Ngong Ping is the sight
+    # at detailZoom 8. The country-park lazy windows stay outside these squares.
+    ("tung-chung", -27215, 16375, 5000 / 1.25),
+    ("yat-tung", -27592, 17021, 5000 / 5.2),
+    ("discovery-bay", -19569, 15031, 5000 / 4.4),
+    ("mui-wo", -20941, 18887, 5000 / 4.8),
+    ("ngong-ping", -30703, 19958, 5000 / 8),
+    ("tai-o", -35135, 20015, 5000 / 1.25),
+    ("disneyland", -16754, 13651, 5000 / 7),
+    ("peng-chau", -17034, 16597, 5000 / 1.25),
+    ("cheung-chau", -18034, 25061, 5000 / 4.6),
 )
 SPORTS = {"soccer": "pitch", "basketball": "hardcourt", "tennis": "tennis", "athletics": "running-track"}
 CIVIC = re.compile(r"\b(mall|plaza|shopping|market|library|theatre|theater|museum|town hall|sports cent|"
@@ -139,6 +152,11 @@ PIER_EN, PIER_HK, PIER_CN = (
     " A mapped pier meets the shore.",
     "地圖上的碼頭連接岸邊。",
     "地图上的码头连接岸边。",
+)
+# Town and neighbouring-island cameras the Lantau country parks must not load for.
+LANTAU_CAMERAS = (
+    "tung-chung", "yat-tung", "discovery-bay", "mui-wo", "ngong-ping", "tai-o",
+    "disneyland", "peng-chau", "cheung-chau",
 )
 AREAS = (
     dict(id="peak", bboxes=("114.143,22.264,114.158,22.276",), min_area=48, sight="the-peak"),
@@ -469,6 +487,49 @@ AREAS = (
          window_clamp={"max_x": 326},
          avoid_cameras=("sha-tau-kok", "tai-po"),
          afcd_ha=530),
+    # Lantau country parks. AFCD hectares as at 1 March 2024: Lantau South
+    # 5,646, Lantau North 2,200, Lantau North (Ext.) 2,360. The extension is
+    # its own country park on that list. AFCD writes 部分; the OSM relation
+    # still says 部份, and country_labels() corrects it. The list's
+    # parenthetical matches Plover Cove (Extension), so the finder name is
+    # Lantau North Country Park (Extension). The mesh is the OSM
+    # boundary=national_park relation, with inner rings subtracted. These
+    # relations already follow the Lantau land outline: the bays and the
+    # airport approach are not part of the fill. light_reserve adds no
+    # water, fire breaks, forest, or stock parks. The stored outline is
+    # the full relation. window_clamp only shrinks the lazy-load box so
+    # Tung Chung, Yat Tung, Discovery Bay, Mui Wo, Ngong Ping, Tai O,
+    # Disneyland, Peng Chau, and Cheung Chau do not load the packets.
+    # The extension is baked first so a shared boundary path is kept once.
+    # Existing yat-tung, discovery-bay, mui-wo, and ngong-ping packets are
+    # not rewritten.
+    dict(id="lantau-north-extension", bboxes=("113.887,22.257,114.035,22.328",), min_area=40, min_roofs=0,
+         named=True, relation_place=12587294, outline_relation=12587294,
+         group="Outlying islands", bearing=40, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("discovery-bay", "mui-wo", "yat-tung", "ngong-ping"),
+         window_clamp={"min_x": -23175, "max_x": -21074, "max_z": 17805},
+         avoid_cameras=LANTAU_CAMERAS,
+         afcd_ha=2360),
+    dict(id="lantau-north", bboxes=("113.849,22.229,113.992,22.283",), min_area=40, min_roofs=0,
+         named=True, relation_place=12585175, outline_relation=12585175,
+         group="Outlying islands", bearing=20, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("ngong-ping", "yat-tung", "mui-wo"),
+         window_clamp={"min_x": -23175, "max_x": -22127},
+         avoid_cameras=LANTAU_CAMERAS,
+         afcd_ha=2200),
+    dict(id="lantau-south", bboxes=("113.838,22.194,114.022,22.263",), min_area=40, min_roofs=0,
+         named=True, relation_place=12822245, outline_relation=12822245,
+         group="Outlying islands", bearing=160, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("ngong-ping", "mui-wo"),
+         window_clamp={"min_x": -31095, "min_z": 20640, "max_x": -19161},
+         avoid_cameras=LANTAU_CAMERAS,
+         afcd_ha=5646),
 )
 BLURBS = {
     "the-peak": (
@@ -1873,6 +1934,16 @@ EXPECTED_LABELS = {
     "kiu-tsui": ("Kiu Tsui Country Park", "橋咀郊野公園", "桥咀郊野公园"),
     # Apostrophe stays. 紅 U+7D05 / 红 U+7EA2. 嶺 U+5DBA / 岭 U+5CAD.
     "robins-nest": ("Robin's Nest Country Park", "紅花嶺郊野公園", "红花岭郊野公园"),
+    # AFCD 1 March 2024. 嶼 U+5DBC / 屿 U+5C7F. 島 and 岛 are not these parks.
+    "lantau-south": ("Lantau South Country Park", "南大嶼郊野公園", "南大屿郊野公园"),
+    "lantau-north": ("Lantau North Country Park", "北大嶼郊野公園", "北大屿郊野公园"),
+    # AFCD writes 部分, in the same parenthetical place as Plover Cove (Extension).
+    # OSM still says "Lantau North (Extension) Country Park" and 部份.
+    "lantau-north-extension": (
+        "Lantau North Country Park (Extension)",
+        "北大嶼郊野公園（擴建部分）",
+        "北大屿郊野公园（扩建部分）",
+    ),
 }
 
 
@@ -1917,6 +1988,37 @@ def country_labels(area_id, english, traditional, simplified):
             raise RuntimeError("Plover Cove extension zh-CN must be 船湾郊野公园（扩建部分）: " + simplified)
         if any(token in traditional + simplified for token in ("\u5f4e", "\u5f2f", "部份")):
             raise RuntimeError("Plover Cove extension used 彎, 弯, or 部份: " + traditional + " / " + simplified)
+    if area_id in ("lantau-south", "lantau-north", "lantau-north-extension"):
+        # 嶼 U+5DBC is the AFCD character. 島 U+5CF6 / 岛 U+5C9B are the wrong island.
+        # 屿 U+5C7F is simplified only. Do not swap the scripts.
+        if "\u5dbc" not in traditional:
+            raise RuntimeError(area_id + " must keep 嶼 U+5DBC: " + traditional)
+        if any(token in traditional for token in ("\u5c7f", "\u5cf6", "\u5c9b")):
+            raise RuntimeError(area_id + " traditional used 屿, 島, or 岛: " + traditional)
+        if area_id == "lantau-north-extension":
+            if "Lantau North" not in english or "Extension" not in english:
+                raise RuntimeError("Lantau North extension English name changed: " + english)
+            if "擴建" not in traditional:
+                raise RuntimeError("Lantau North extension Chinese name is not the AFCD place: " + traditional)
+            # AFCD list (1 March 2024) writes 部分. OSM still says 部份, with a
+            # space and halfwidth parentheses. The finder follows Plover Cove:
+            # Country Park, then （擴建部分）.
+            english = "Lantau North Country Park (Extension)"
+            traditional = "北大嶼郊野公園（擴建部分）"
+            simplified = "北大屿郊野公园（扩建部分）"
+        simplified = CHINESE.convert(traditional) if area_id != "lantau-north-extension" else simplified
+        if "\u5c7f" not in simplified or "\u5dbc" in simplified:
+            raise RuntimeError(area_id + " zh-CN must use 屿 U+5C7F, not 嶼: " + simplified)
+        if any(token in simplified for token in ("\u5cf6", "\u5c9b", "部份")):
+            raise RuntimeError(area_id + " zh-CN used 島, 岛, or 部份: " + simplified)
+        if area_id == "lantau-south" and (traditional != "南大嶼郊野公園" or simplified != "南大屿郊野公园"):
+            raise RuntimeError("Lantau South must be 南大嶼郊野公園 / 南大屿郊野公园: " + traditional + " / " + simplified)
+        if area_id == "lantau-north" and (traditional != "北大嶼郊野公園" or simplified != "北大屿郊野公园"):
+            raise RuntimeError("Lantau North must be 北大嶼郊野公園 / 北大屿郊野公园: " + traditional + " / " + simplified)
+        if area_id == "lantau-north-extension" and (
+                traditional != "北大嶼郊野公園（擴建部分）" or simplified != "北大屿郊野公园（扩建部分）" or "部分" not in traditional):
+            raise RuntimeError(
+                "Lantau North extension must be 北大嶼郊野公園（擴建部分）: " + traditional + " / " + simplified)
     if "\u9c02" in simplified or "\u9c7f" in simplified or "部份" in simplified:
         raise RuntimeError(f"{area_id} zh-CN label still has 鰂, 鱿, or 部份: {simplified}")
     if area_id == "tai-tam-quarry-bay" and "\u9c97" not in simplified:
