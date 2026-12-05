@@ -158,6 +158,12 @@ AREAS = (
     dict(id="mui-wo", bboxes=("113.988,22.256,114.007,22.2755",), min_area=40,
          park_min=50, hk_extract=True, shore_kinds=True,
          osm_place="Mui Wo", group="Outlying islands", bearing=100, detail_zoom=4.8),
+    # Reserve core only. The 3.7 km² outline is not a stock park, and Fairview Park
+    # houses inside the south of this box are not civic roofs.
+    dict(id="mai-po", bboxes=("114.024,22.477,114.052,22.501",), min_area=28, min_roofs=3,
+         way_place=121115691, group="New Territories", bearing=15, detail_zoom=5.2,
+         scenery="reserve", clip_south=True, sparse_civic=True,
+         corners=((114.024, 22.477), (114.052, 22.477), (114.024, 22.501), (114.052, 22.501))),
 )
 BLURBS = {
     "the-peak": (
@@ -1146,6 +1152,246 @@ def place_entries(area, mapped, centroids, counts):
     return places, points, name_rows
 
 
+def hong_kong_mask(bbox_text, line):
+    """The part of a window on the Hong Kong side of the mapped boundary (larger z)."""
+    window = local_box(bbox_text)
+    parts = split(window, line)
+    geoms = list(parts.geoms) if parts.geom_type == "GeometryCollection" else [parts]
+    kept = []
+    for part in geoms:
+        if part.is_empty:
+            continue
+        point = part.representative_point()
+        nearest = line.interpolate(line.project(point))
+        if point.y > nearest.y - 5:
+            kept.append(part)
+    if not kept:
+        raise RuntimeError("No Hong Kong ground in " + bbox_text)
+    return unary_union(kept)
+
+
+CIVIC_NAME = re.compile(r"education centre|world wide fund|nature reserve", re.I)
+CIVIC_DENY = re.compile(r"fairview|hong chi|morninglight|alliance church|town centre|fire station|^block\b", re.I)
+
+
+def civic_roofs(kept):
+    """Education and field-centre roofs, plus a small shed on the same footprint. Not Fairview."""
+    named, rest = [], []
+    for feature, poly in kept:
+        name = feature["properties"].get("BuildingNameEN") or ""
+        if CIVIC_DENY.search(name):
+            continue
+        if CIVIC_NAME.search(name):
+            named.append((feature, poly))
+        else:
+            rest.append((feature, poly))
+    seeds = [poly.centroid for _feature, poly in named]
+    extra = []
+    for feature, poly in rest:
+        if poly.area > 80:
+            continue
+        pin = poly.centroid
+        if any(pin.distance(seed) <= 40 for seed in seeds):
+            extra.append((feature, poly))
+    chosen = named + extra
+    print("civic roofs", [(round(poly.area, 1), feature["properties"].get("BuildingNameEN") or "")
+                          for feature, poly in chosen], flush=True)
+    return chosen
+
+
+def _xy(convert, coords):
+    import numpy as np
+    out = np.empty(coords.shape, dtype=float)
+    for index, point in enumerate(coords[:, :2]):
+        out[index, 0], out[index, 1] = convert(float(point[0]), float(point[1]))
+    if coords.shape[1] > 2:
+        out[:, 2:] = coords[:, 2:]
+    return out
+
+
+def to_local(geom):
+    from shapely import transform
+    return transform(geom, lambda coords: _xy(lambda lon, lat: metres((lon, lat)), coords))
+
+
+def to_wgs(geom):
+    from shapely import transform
+    return transform(geom, lambda coords: _xy(lambda x, z: unmetres(x, z), coords))
+
+
+def clip_wgs(geom, frame, mask):
+    if not geom.is_valid:
+        geom = geom.buffer(0)
+    geom = geom.intersection(frame)
+    if geom.is_empty or mask is None:
+        return geom
+    local = to_local(geom)
+    if not local.is_valid:
+        local = local.buffer(0)
+    region = mask if mask.is_valid else mask.buffer(0)
+    try:
+        local = local.intersection(region)
+    except Exception:
+        local = local.buffer(0).intersection(region.buffer(0))
+    if local.is_empty:
+        return local
+    return to_wgs(local)
+
+
+RESERVE_LIMITS = {
+    "reserve": (500, 8_000_000),
+    "wetland": (80, 2_000_000),
+    "mud": (80, 2_000_000),
+    "water": (80, 2_000_000),
+    "hide": (8, 5_000),
+}
+WATER_SKIP = {"wastewater", "river", "stream", "ditch", "canal", "drain"}
+
+
+def reserve_kind(tags, ident):
+    leisure = tags.get("leisure") or ""
+    natural = tags.get("natural") or ""
+    water = tags.get("water") or ""
+    if leisure == "nature_reserve":
+        return "reserve" if ident == 121115691 else None
+    if leisure == "bird_hide" or tags.get("man_made") in ("wildlife_hide", "bird_hide"):
+        return "hide"
+    if natural == "wetland":
+        return "wetland"
+    if natural == "mud":
+        return "mud"
+    if water == "pond" or (natural == "water" and water not in WATER_SKIP):
+        return "water"
+    if tags.get("highway") in ("footway", "path", "pedestrian", "steps"):
+        return "path"
+    return None
+
+
+def map_reserve(pbf, area, mask):
+    """Ponds, wetland, hides, paths and the reserve outline. Not a stock park, and not the SSSI."""
+    import osmium
+    window = unary_union([box(*parse_box(text)) for text in area["bboxes"]])
+    pad = window.buffer(0.003)
+    west, south, east, north = pad.bounds
+    seen = {"sssi": [], "mud": 0, "wildlife_hide": 0, "water_skipped": 0}
+    raw_areas, raw_paths = [], []
+    way_tags, label, reserve = None, None, None
+
+    def hits(coords):
+        return any(west <= lon <= east and south <= lat <= north for lon, lat in coords)
+
+    for obj in osmium.FileProcessor(str(pbf)).with_locations().with_areas().with_filter(
+            osmium.filter.EntityFilter(osmium.osm.AREA | osmium.osm.WAY)):
+        tags = {tag.k: tag.v for tag in obj.tags}
+        if obj.is_area():
+            ident = int(obj.orig_id())
+            kind = reserve_kind(tags, ident)
+            watched = kind not in (None, "path") or tags.get("leisure") == "nature_reserve" or tags.get("natural") == "mud" \
+                or tags.get("man_made") in ("wildlife_hide", "bird_hide") or (tags.get("water") or "") in WATER_SKIP
+            if not watched:
+                continue
+            pieces = []
+            useful = False
+            for outer in obj.outer_rings():
+                coords = [(node.lon, node.lat) for node in outer if node.location.valid()]
+                if len(coords) < 4:
+                    continue
+                if coords[0] != coords[-1]:
+                    coords.append(coords[0])
+                if hits(coords):
+                    useful = True
+                holes = []
+                for inner in obj.inner_rings(outer):
+                    hole = [(node.lon, node.lat) for node in inner if node.location.valid()]
+                    if len(hole) >= 4:
+                        if hole[0] != hole[-1]:
+                            hole.append(hole[0])
+                        holes.append(hole)
+                piece = Polygon(coords, holes)
+                if not piece.is_valid:
+                    piece = piece.buffer(0)
+                pieces.append(piece)
+            if not useful or not pieces:
+                continue
+            shape = unary_union(pieces)
+            if tags.get("leisure") == "nature_reserve" and ident != 121115691 and window.intersects(shape):
+                seen["sssi"].append(tags.get("name:en") or tags.get("name") or str(ident))
+            if tags.get("natural") == "mud" and window.intersects(shape):
+                seen["mud"] += 1
+            if tags.get("man_made") in ("wildlife_hide", "bird_hide") and window.intersects(shape):
+                seen["wildlife_hide"] += 1
+            if (tags.get("water") or "") in WATER_SKIP and window.intersects(shape):
+                seen["water_skipped"] += 1
+            if kind in (None, "path") or shape.is_empty:
+                continue
+            if ident == 121115691:
+                way_tags = tags
+                reserve = shape
+                label = (shape.centroid.x, shape.centroid.y)
+            raw_areas.append((kind, shape))
+            continue
+        if not obj.is_way():
+            continue
+        if reserve_kind(tags, int(obj.id)) != "path":
+            continue
+        if tags.get("tunnel") == "yes" or tags.get("indoor") == "yes" or tags.get("access") in ("no", "private"):
+            continue
+        coords = [(node.lon, node.lat) for node in obj.nodes if node.location.valid()]
+        if len(coords) >= 2 and hits(coords):
+            raw_paths.append(LineString(coords))
+    if way_tags is None or reserve is None or label is None:
+        raise RuntimeError("OSM way 121115691 was not in the Geofabrik extract")
+    # Fairview Park housing is inside the south of the roof window. Grounds stay on the
+    # reserve outline, plus the field-studies centre just east of that outline.
+    frame = reserve.intersection(window).union(box(114.0482, 22.4946, 114.0499, 22.4965))
+    # Cathy Hide and the two hides beside it sit in the window, just outside the reserve ring.
+    hides = [shape for kind, shape in raw_areas if kind == "hide" and window.intersects(shape)]
+    if hides:
+        frame = frame.union(unary_union(hides).buffer(0.0003))
+    frame = frame.intersection(window)
+    if not frame.is_valid:
+        frame = frame.buffer(0)
+    polygons, paths = [], []
+    for kind, shape in raw_areas:
+        clipped = clip_wgs(shape, frame, mask)
+        for part in explode(clipped):
+            if part.geom_type == "Polygon" and not part.is_empty:
+                polygons.append((kind, part))
+    for line in raw_paths:
+        clipped = clip_wgs(line, frame, mask)
+        for part in explode(clipped):
+            if part.geom_type == "LineString" and not part.is_empty:
+                paths.append(("path", part))
+    return dict(polygons=polygons, paths=paths, way_tags=way_tags, label=label, seen=seen)
+
+
+def reserve_spaces(mapped):
+    prepared = []
+    for kind, geom in mapped["polygons"]:
+        feature = {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [
+            list(geom.exterior.coords), *[list(ring.coords) for ring in geom.interiors]]}}
+        poly = local_polygon(feature)
+        if poly is None:
+            continue
+        low, high = RESERVE_LIMITS[kind]
+        if not low <= poly.area <= high:
+            continue
+        prepared.append({"type": "Feature", "properties": {"kind": kind}, "geometry": feature["geometry"]})
+    path_rows = []
+    for _kind, geom in mapped["paths"]:
+        local = LineString([metres(point) for point in geom.coords])
+        if local.length < 18:
+            continue
+        path_rows.append((local.length, geom.simplify(0.000012)))
+    path_rows.sort(key=lambda item: item[0], reverse=True)
+    for _length, geom in path_rows[:320]:
+        prepared.append({"type": "Feature", "properties": {"kind": "path"},
+                         "geometry": {"type": "LineString", "coordinates": [list(point) for point in geom.coords]}})
+    order = {"reserve": 0, "wetland": 1, "mud": 2, "water": 3, "hide": 4, "path": 5}
+    prepared.sort(key=lambda feature: order[feature["properties"]["kind"]])
+    return public_spaces(prepared), prepared
+
+
 def relation_label_nodes(path, relation_ids):
     """A place node at the centroid of each named relation the extract actually carries.
 
@@ -1236,7 +1482,7 @@ def estate_from_extract(elements, estate_char):
     return english, hk, cn, found[0]["lon"], found[0]["lat"]
 
 
-def build(cache, only=None):
+def build(cache, only=None, pbf=None):
     cache.mkdir(parents=True, exist_ok=True)
     selected = [area for area in AREAS if not only or area["id"] in only]
     if only and len(selected) != len(set(only)):
@@ -1268,7 +1514,12 @@ def build(cache, only=None):
     boundary = boundary_line()
     for area in selected:
         print("fetch", area["id"], flush=True)
-        mask = unary_union([north_mask(bbox, boundary) for bbox in area["bboxes"]]) if area.get("north_of_boundary") else None
+        if area.get("north_of_boundary"):
+            mask = unary_union([north_mask(bbox, boundary) for bbox in area["bboxes"]])
+        elif area.get("clip_south"):
+            mask = unary_union([hong_kong_mask(bbox, boundary) for bbox in area["bboxes"]])
+        else:
+            mask = None
         if area.get("osm_buildings"):
             features = osm_buildings(cache, area, mask)
         else:
@@ -1282,6 +1533,8 @@ def build(cache, only=None):
                 if mask.contains(poly.centroid) or (mask.intersects(poly) and mask.intersection(poly).area >= poly.area * 0.5):
                     filtered.append((feature, poly))
             kept = filtered
+        if area.get("sparse_civic"):
+            kept = civic_roofs(kept)
         admin = None
         elements = None
         if area.get("shore_kinds"):
@@ -1292,7 +1545,7 @@ def build(cache, only=None):
             before = len(kept)
             kept = [(feature, poly) for feature, poly in kept if roof_mask.covers(poly.centroid)]
             print(area["id"], "outside admin", before - len(kept), flush=True)
-        if len(kept) < 8:
+        if len(kept) < area.get("min_roofs", 8):
             raise RuntimeError(f"{area['id']} kept {len(kept)} of {len(features)} (shore {shore_drops}, overlap {overlap_drops})")
         if area["id"] == "sai-sha":
             below = sum(1 for feature in features if (local_polygon(feature) is None or local_polygon(feature).area < area["min_area"]))
@@ -1314,28 +1567,39 @@ def build(cache, only=None):
             clip = unary_union([box(*parse_box(text)) for text in area["bboxes"]])
         else:
             clip = unary_union([box(*parse_box(text)).buffer(0.0004) for text in area["bboxes"]])
-        if elements is None:
-            elements = osm_for(cache, area)
-        osm_elements = elements
-        if area["id"] == "sai-sha":
-            present = {element.get("id") for element in osm_elements}
-            watched = (
-                (21109028, "Sai Sha relation"),
-                (21109027, "GO PARK Sai Sha relation"),
-                (1288601416, "GO PARK Sports"),
-                (1375142912, "GO PARK AQUA"),
-                (207475606, "Nai Chung Pier"),
-                (1187194540, "Nai Chung Sitting-out Area"),
-                (1375449025, "Tseng Tau Village Sitting-out Area"),
-            )
-            for ident, label in watched:
-                print("extract", label, ident, "carried" if ident in present else "ABSENT", flush=True)
-        mapped = map_features(elements, clip, shore_kinds=bool(area.get("shore_kinds")), trim=bool(area.get("shore_kinds")))
-        if area.get("tight"):
-            mapped = clip_mapped(mapped, clip)
-        spaces, _prepared = spaces_from(mapped, park_min=area.get("park_min", 200),
-                                        grounds_max=GROUNDS_CAP if area.get("shore_kinds") else 250_000)
-        spaces = clip_spaces(spaces, mask)
+        if area.get("scenery") == "reserve":
+            if pbf is None:
+                raise RuntimeError("Mai Po scenery needs the Geofabrik Hong Kong extract (--pbf)")
+            mapped = map_reserve(pbf, area, mask)
+            spaces, prepared = reserve_spaces(mapped)
+            scenery_counts = {}
+            for feature in prepared:
+                kind = feature["properties"]["kind"]
+                scenery_counts[kind] = scenery_counts.get(kind, 0) + 1
+            print(area["id"], "scenery", scenery_counts, mapped["seen"], flush=True)
+        else:
+            if elements is None:
+                elements = osm_for(cache, area)
+            osm_elements = elements
+            if area["id"] == "sai-sha":
+                present = {element.get("id") for element in osm_elements}
+                watched = (
+                    (21109028, "Sai Sha relation"),
+                    (21109027, "GO PARK Sai Sha relation"),
+                    (1288601416, "GO PARK Sports"),
+                    (1375142912, "GO PARK AQUA"),
+                    (207475606, "Nai Chung Pier"),
+                    (1187194540, "Nai Chung Sitting-out Area"),
+                    (1375449025, "Tseng Tau Village Sitting-out Area"),
+                )
+                for ident, label in watched:
+                    print("extract", label, ident, "carried" if ident in present else "ABSENT", flush=True)
+            mapped = map_features(elements, clip, shore_kinds=bool(area.get("shore_kinds")), trim=bool(area.get("shore_kinds")))
+            if area.get("tight"):
+                mapped = clip_mapped(mapped, clip)
+            spaces, _prepared = spaces_from(mapped, park_min=area.get("park_min", 200),
+                                            grounds_max=GROUNDS_CAP if area.get("shore_kinds") else 250_000)
+            spaces = clip_spaces(spaces, mask)
         counts = count_spaces(spaces)
         centroids = roof_centroids(kept)
         fresh.extend(poly for _feature, poly in kept)
@@ -1347,7 +1611,27 @@ def build(cache, only=None):
         if area["id"] == "tung-ping-chau":
             extra_points.append([23525, -12158])
         places = []
-        if area.get("osm_places"):
+        if area.get("way_place"):
+            tags = mapped["way_tags"]
+            english = (tags.get("name:en") or "").strip()
+            traditional = chinese_name(tags)
+            if not english or not traditional:
+                raise ValueError("OpenStreetMap way %s is missing a sourced name" % area["way_place"])
+            simplified = simplified_name(tags, traditional)
+            names.append([english, traditional, simplified])
+            node_point = metres(mapped["label"])
+            if closest(node_point, centroids) > 850:
+                node_point = median_point(centroids)
+            base = (f"Surveyed roofs stand beside the ponds and wetland of {english}.",
+                    f"測量所得的屋頂位於{traditional}的池塘和濕地旁。",
+                    f"测绘屋顶位于{simplified}的池塘和湿地旁。")
+            detail = with_extras(base, counts["paths"], counts["piers"])
+            places.append(dict(name=english, group=area["group"], point=node_point, bearing=area.get("bearing", 20),
+                               tilt=48, detailZoom=area.get("detail_zoom", 5.2), detail=detail[0],
+                               hk=detail[1], cn=detail[2]))
+            extra_points.append(node_point)
+            extra_points.extend(metres(tuple(corner)) for corner in area.get("corners") or [])
+        elif area.get("osm_places"):
             places, place_points, place_names = place_entries(area, mapped, centroids, counts)
             extra_points.extend(place_points)
             names.extend(place_names)
@@ -1543,6 +1827,7 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--cache", type=Path, default=Path("/tmp/harbour-detail-cache"))
     parser.add_argument("--only", default="", help="Comma-separated area ids. Keeps packets that are already baked.")
+    parser.add_argument("--pbf", type=Path, default=None, help="Geofabrik Hong Kong extract for reserve scenery")
     args = parser.parse_args()
     only = [part.strip() for part in args.only.split(",") if part.strip()]
-    build(args.cache, only or None)
+    build(args.cache, only or None, args.pbf)

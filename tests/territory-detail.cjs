@@ -44,7 +44,7 @@ const near=(points,x,z,r)=>points.some(([a,b])=>(a-x)**2+(b-z)**2<=r*r);
 const latin=/[A-Za-z]{4}/;
 
 test('surveyed territory packets stay inside their frames and match the bake manifest',()=>{
-  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo'];
+  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo','mai-po'];
   assert.deepEqual(detail.surveys.map(survey=>survey.name),expected);
   const ctx=vm.createContext({});
   for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
@@ -54,7 +54,7 @@ test('surveyed territory packets stay inside their frames and match the bake man
   for(const survey of detail.surveys){
     const packet=require(path.join(dist,survey.name+'-buildings.json'));
     assert.equal(roofCount(packet),survey.roofs);
-    assert.ok(survey.roofs>=12,survey.name);
+    assert.ok(survey.roofs>=(survey.name==='mai-po'?3:12),survey.name);
     assert.equal(packet.spaces.paths.filter(([kind])=>kind==='path').length,survey.paths);
     assert.equal(packet.spaces.areas.filter(([kind])=>kind==='pier').length,survey.piers);
     assert.equal(packet.spaces.areas.filter(([kind])=>kind==='park').length,survey.parks);
@@ -230,12 +230,40 @@ test('the campus mesh, simulated labels and closed Explore control stay as they 
   assert.match(detail.skipped.unmodelledKaito,/not added/);
 });
 
+test('Mai Po keeps a tight reserve window with sourced names and no giant stock park',()=>{
+  const place=detail.places.find(row=>row.name==='Mai Po Nature Reserve');
+  assert.ok(place);
+  assert.equal(phrase('Mai Po Nature Reserve','zh-HK'),'米埔自然護理區');
+  assert.equal(phrase('Mai Po Nature Reserve','zh-CN'),'米埔自然护理区');
+  assert.equal(phrase(place.detail,'zh-HK'),place.hk);
+  assert.equal(phrase(place.detail,'zh-CN'),place.cn);
+  assert.match(place.detail,/ponds and wetland/);
+  const survey=detail.surveys.find(row=>row.name==='mai-po');
+  assert.ok(survey.roofs>=3&&survey.roofs<=12);
+  assert.equal(survey.parks,0);
+  const packet=require('../dist/mai-po-buildings.json');
+  assert.match(packet.source,/Lands Department/);
+  assert.match(packet.source,/landsd_rcd_1637211194312_35158/);
+  assert.match(packet.spaces.source,/OpenStreetMap/);
+  const kinds=packet.spaces.areas.map(([kind])=>kind);
+  assert.ok(kinds.includes('reserve'));
+  assert.ok(kinds.includes('water')||kinds.includes('wetland'));
+  assert.ok(kinds.includes('hide'));
+  assert.equal(kinds.filter(kind=>kind==='park').length,0);
+  assert.ok(near(roofPoints(packet),-16735,-5832,80),'education centre');
+  assert.ok(near(roofPoints(packet),-15985,-6657,120),'field studies centre');
+  const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+  assert.match(index,/id="offline-mai-po"/);
+  assert.match(index,/mai-po-buildings\.json\?v=[0-9a-f]{12}/);
+});
+
 test('Discovery Bay and Mui Wo are separate windows with beaches, golf grounds and piers',()=>{
   const names=detail.places.map(place=>place.name);
   assert.deepEqual(names,[
     'Sai Kung','Tseung Kwan O','Stanley','Lamma Island','Cheung Chau','Tung Ping Chau',
     'Hung Shui Kiu','Sham Tseng','Shau Kei Wan','Sai Wan Ho','Aldrich Bay','Chai Wan','Siu Sai Wan',
-    'Yat Tung Estate','Sai Sha','Nai Chung','Cheung Muk Tau','GO PARK Sai Sha','Discovery Bay','Mui Wo'
+    'Yat Tung Estate','Sai Sha','Nai Chung','Cheung Muk Tau','GO PARK Sai Sha','Discovery Bay','Mui Wo',
+    'Mai Po Nature Reserve'
   ]);
   const discovery=detail.places.find(place=>place.name==='Discovery Bay');
   const muiWo=detail.places.find(place=>place.name==='Mui Wo');

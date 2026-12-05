@@ -49,10 +49,13 @@ WHERE = "Shape_Area >= 40 AND TopHeight > BaseHeight AND BaseHeight IS NOT NULL"
 BASE_KOWLOON = 6083
 WK_BOX = box(114.153, 22.296, 114.167, 22.3045)
 KT_BOX = box(114.196, 22.305, 114.214, 22.326)
+# Kowloon Park sits just east of the West Kowloon box. It is merged on its own
+# and is no longer name-blocked, so the lawn is not dropped with the other denies.
+KP_BOX = box(114.1675, 22.2975, 114.1735, 22.3040)
 DENY = re.compile(
     r"kwun tong|ngau tau kok|hoi bun|lam wah|zero carbon|green@|kowloon bay|"
     r"sitting-out|wang tai|lam fook|lam hing|sheung yuet|wai yip|tai yip|"
-    r"king george|kowloon park|jordan valley",
+    r"king george|jordan valley",
     re.I,
 )
 ROAD_NAME = re.compile(r"\b(road|street|lane)\b", re.I)
@@ -200,6 +203,8 @@ def kind_for(tags):
 
 def keep_space(tags, centroid, region):
     name = tags.get("name:en") or tags.get("name") or ""
+    if region is KP_BOX:
+        return KP_BOX.covers(centroid)
     if DENY.search(name):
         return False
     if region is WK_BOX:
@@ -430,5 +435,125 @@ out geom;
     print(json.dumps(summary, indent=2, ensure_ascii=False))
 
 
+def tag_dict(tags):
+    return {tag.k: tag.v for tag in tags}
+
+
+def ring_points(ring):
+    points = [{"lon": node.lon, "lat": node.lat} for node in ring if node.location.valid()]
+    if len(points) >= 2 and points[0] != points[-1]:
+        points.append(dict(points[0]))
+    return points
+
+
+def kowloon_park_elements(pbf):
+    """Park, inner pitches and footways around OSM way 4977404. Not the West Kowloon query."""
+    import osmium
+    elements = []
+    west, south, east, north = 114.1675, 22.2975, 114.1735, 22.3040
+    frame = box(west - 0.001, south - 0.001, east + 0.001, north + 0.001)
+    for obj in osmium.FileProcessor(str(pbf)).with_locations().with_areas().with_filter(
+            osmium.filter.EntityFilter(osmium.osm.AREA | osmium.osm.WAY)):
+        tags = tag_dict(obj.tags)
+        if obj.is_area():
+            if (tags.get("leisure") or "") not in ("park", "garden", "pitch", "track", "playground"):
+                continue
+            members, hit = [], False
+            for outer in obj.outer_rings():
+                geom = ring_points(outer)
+                if len(geom) >= 4 and frame.intersects(Polygon([(point["lon"], point["lat"]) for point in geom])):
+                    hit = True
+                members.append({"type": "way", "role": "outer", "geometry": geom})
+                for inner in obj.inner_rings(outer):
+                    members.append({"type": "way", "role": "inner", "geometry": ring_points(inner)})
+            if hit:
+                elements.append({"type": "relation", "id": int(obj.orig_id()), "tags": tags, "members": members})
+            continue
+        if not obj.is_way() or tags.get("area") == "yes" or tags.get("tunnel") == "yes":
+            continue
+        if tags.get("highway") not in ("footway", "path", "pedestrian", "cycleway", "steps"):
+            continue
+        coords = [{"lon": node.lon, "lat": node.lat} for node in obj.nodes if node.location.valid()]
+        if len(coords) < 2:
+            continue
+        if frame.intersects(LineString([(point["lon"], point["lat"]) for point in coords])):
+            elements.append({"type": "way", "id": int(obj.id), "tags": tags, "geometry": coords})
+    return elements
+
+
+def inside_lawn(elements):
+    """Keep the Kowloon Park lawn, the pitches it covers, and the paths across it."""
+    lawn = None
+    for element in elements:
+        tags = element.get("tags") or {}
+        if (tags.get("name:en") or "") == "Kowloon Park" and tags.get("leisure") == "park":
+            lawn = element_geometry(element)
+            break
+    if lawn is None or lawn.is_empty:
+        raise SystemExit("Kowloon Park polygon was not in the extract")
+    if not lawn.is_valid:
+        lawn = lawn.buffer(0)
+    ground = lawn.buffer(0.00012)
+    kept = []
+    for element in elements:
+        geom = element_geometry(element)
+        if geom is None or geom.is_empty:
+            continue
+        tags = element.get("tags") or {}
+        if tags.get("highway"):
+            if geom.intersects(ground):
+                kept.append(element)
+            continue
+        try:
+            point = geom.representative_point()
+        except Exception:
+            continue
+        if (tags.get("name:en") or "") == "Kowloon Park" or ground.covers(point):
+            kept.append(element)
+    return kept
+
+
+def strip_window(spaces, bounds):
+    """Drop grounds already merged for this window. West Kowloon sits further west."""
+    left, top, right, bottom = bounds
+
+    def inside(points):
+        if not points:
+            return False
+        x, z = points[len(points) // 2]
+        return left <= x <= right and top <= z <= bottom
+
+    spaces["areas"] = [item for item in spaces["areas"] if not (item[1] and inside(item[1][0]))]
+    spaces["paths"] = [item for item in spaces["paths"] if not inside(item[1])]
+
+
+def merge_kowloon_park(pbf):
+    """Add Kowloon Park grounds to the CBD packet without rebaking Kai Tak or West Kowloon."""
+    from bake_outdoors import metres
+    elements = inside_lawn(kowloon_park_elements(pbf))
+    spaces, summary = collect_spaces(elements, KP_BOX)
+    names = [name for name, _area in summary["parks"]]
+    if not any(name.casefold() == "kowloon park" for name in names):
+        raise SystemExit(f"Kowloon Park lawn was not mapped: {summary}")
+    path = DIST / "cbd-buildings.json"
+    packet = json.loads(path.read_text(encoding="utf-8"))
+    # Local box of 114.1675,22.2975,114.1735,22.3040. z grows south.
+    strip_window(packet["spaces"], (-3810, 14529, -3192, 15249))
+    packet["spaces"]["areas"].extend(spaces["areas"])
+    packet["spaces"]["paths"].extend(spaces["paths"])
+    path.write_text(json.dumps(packet, ensure_ascii=True, separators=(",", ":")), encoding="utf-8")
+    summary["appendedAreas"] = len(spaces["areas"])
+    summary["appendedPaths"] = sum(1 for kind, _points in spaces["paths"] if kind == "path")
+    summary["pin"] = metres((114.1705, 22.3008))
+    print(json.dumps(summary, indent=2, ensure_ascii=False))
+
+
 if __name__ == "__main__":
-    main()
+    import argparse
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--kowloon-park", type=Path, help="Geofabrik Hong Kong extract. Merges Kowloon Park only.")
+    args = parser.parse_args()
+    if args.kowloon_park:
+        merge_kowloon_park(args.kowloon_park)
+    else:
+        main()

@@ -41,8 +41,8 @@ test('CBD detail is deferred at Science Park and a failed district request can b
 test('surveyed places are unique, translated and framed for their buildings',()=>{
   const {phrase}=require('../dist/language.js');
   const names=['Hong Kong International Airport','Terminal 1','Terminal 2','T1 Midfield Concourse','AsiaWorld-Expo',
-    'Sham Shui Po','Mong Kok','Yau Ma Tei','Hung Hom','Kowloon City','Kai Tak Sports Park',
-    'Causeway Bay','Victoria Park','Cyberport','Cyberport Waterfront Park','North Point','North Point Ferry Piers',
+    'Sham Shui Po','Mong Kok','Kowloon Park','Yau Ma Tei','Hung Hom','Kowloon City','Kai Tak Sports Park',
+    'Causeway Bay','Victoria Park','Hong Kong Park','Cyberport','Cyberport Waterfront Park','North Point','North Point Ferry Piers',
     'Happy Valley','Kennedy Town','Aberdeen','Yuen Long','Yuen Long Park','YOHO Mall','Tuen Mun','Tuen Mun Park',
     'Tuen Mun Ferry Terminal','Tin Shui Wai','Kam Tin','Tsuen Wan','Tsing Yi'];
   for(const name of names){
@@ -90,6 +90,8 @@ test('island terrain preserves park holes, courts, both ferry piers and the Chun
   const areaAt=(kind,x,z,r)=>areas.some(([k,[ring]])=>k===kind&&near(ring,x,z,r));
   assert.ok(areaAt('tennis',-1537,16874,180));
   assert.ok(areaAt('park',-7573,19675,200));
+  assert.ok(areaAt('park',-4433,17494,80),'Hong Kong Park');
+  assert.ok(paths.some(([k,line])=>k==='path'&&near(line,-4433,17494,160)),'Hong Kong Park paths');
   assert.ok(areaAt('pier',-477,15647,40)&&areaAt('pier',-371,15619,40));
   assert.ok(paths.some(([k,line])=>k==='tram'&&near(line,-765,15957,40)));
   assert.ok(paths.some(([k,line])=>k==='path'&&near(line,-7573,19675,140)));
