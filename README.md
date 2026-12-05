@@ -41,3 +41,6 @@ The editable simulator and map assets are in `dist/`. Run `python -m http.server
 Open **Harbour traffic** to choose a vessel and pier, terminal or marina. **Watch arrival** and **Watch departure** replay the selected vessel at that berth in either map view. The four ferry crossings use mapped routes. Cargo, cruise and yacht movements are illustrative. Scenery time is independent of the delivery game.
 
 [Ferries](https://kochiuyu.github.io/harbour-dispatch/dist/?place=marine-ferry#scene) · [Container ships](https://kochiuyu.github.io/harbour-dispatch/dist/?place=marine-cargo#scene) · [Cruise ships](https://kochiuyu.github.io/harbour-dispatch/dist/?place=marine-cruise#scene) · [Yachts](https://kochiuyu.github.io/harbour-dispatch/dist/?place=marine-yacht#scene)
+
+
+The 2D chart and 3D terrain use the same OpenStreetMap coastline around Hong Kong. Small islands, coves and reclaimed seawalls follow mapped positions between the 100-metre elevation samples. The map data download includes the source coastline. To rebuild the shoreline assets, run `python bake_coast.py path/to/hk.osm.pbf` after the terrain and chart bakes, then run `python build_offline.py`.

@@ -84,6 +84,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     face(points,'#ffffff',1,2);
   }
   face([[-1500,0,-1500],[-1500,0,1500],[1500,0,1500],[1500,0,-1500]],'#378e93',1,1);
+  const mappedCoast=HarbourCoast.terrain(data.coastMesh);
+  function waterline(a,b){
+    const dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);
+    if(length<.006)return;
+    // OSM coastline ways run with water to their left in these map coordinates.
+    const width=.085,ox=-dz*width/length,oz=dx*width/length;
+    const v=(p,n)=>[p[0]+ox*n,.015,p[2]+oz*n,1-n,0,0,.8];
+    const innerA=v(a,0),innerB=v(b,0),outerA=v(a,1),outerB=v(b,1);
+    vertices.push(...innerA,...innerB,...outerB,...innerA,...outerB,...outerA);
+  }
   function landPatch(left,top,right,bottom,stride=1){
     const row=z=>{
       const points=[];
@@ -94,6 +104,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     for(let z=top;z<bottom;z+=stride){
       const lower=row(Math.min(z+stride,bottom));
       for(let i=0;i<upper.length-1;i++){
+        if(stride===1&&mappedCoast.draw(left+i,z,face,terrainHeight,waterline))continue;
         const a=upper[i],b=upper[i+1],c=lower[i],d=lower[i+1];
         if(Math.max(a.distance,b.distance,c.distance,d.distance)<=0)continue;
         landFace([a,b,c]);landFace([b,d,c]);
@@ -114,7 +125,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       for(let row=j;row<=endZ;row++)for(let col=i;col<=endX;col++)
         height=Math.max(height,heights[row*data.cols+col]);
       const dx=(endX-i)*data.step/2,dz=(endZ-j)*data.step/2;
-      regionalTiles.push({i,j,endX,endZ,x:data.x0+i*data.step+dx,y:height/2,z:data.z0+j*data.step+dz,
+      regionalTiles.push({i,j,endX,endZ,coastal:mappedCoast.detailed(i,j,endX,endZ),x:data.x0+i*data.step+dx,y:height/2,z:data.z0+j*data.step+dz,
         radius:Math.hypot(dx,dz,height/2),meshes:{}});
     }
   }
@@ -742,7 +753,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           vec2 coastEdge=min(coastUV,1.-coastUV)*harbourFrame.zw;
           vec3 regional=texture2D(northernMap,(loc.xz-extent.xy)/extent.zw).rgb;
           color=mix(regional,texture2D(surfaceMap,coastUV).rgb,
-                    smoothstep(0.,32.,min(coastEdge.x,coastEdge.y)))*(.65+.35*col);
+                    smoothstep(0.,32.,min(coastEdge.x,coastEdge.y)));
+          if(wet>2.12){
+            // Old imagery can contain open water on a newly resolved spit or quay.
+            float blue=smoothstep(.04,.12,color.b-color.r)*(1.-smoothstep(.07,.14,color.g-color.b));
+            color=mix(color,vec3(.67,.69,.58),blue);
+          }
+          color*=.65+.35*col;
           vec2 uv=(loc.xz-streetExtent.xy)/streetExtent.zw;
           if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){
             vec3 ink=texture2D(streetMap,uv).rgb;
@@ -760,18 +777,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           float shimmer=smoothstep(.76,1.,r*rip)*(.4+.6*max(0.,sin(p.x*.23+p.y*.16+t*.31)));
           float nearWater=1.-smoothstep(95.,450.,dist);
           color=mix(vec3(.16,.44,.49),vec3(.30,.59,.59),.5+.5*nearWater*sin(.028*p.x+.052*p.y));
+          if(wet<.9)color+=col.r*nearWater*vec3(.065,.065,.035);
           color+=nearWater*(vec3(.07,.08,.055)*shimmer+.006*r);
-          // Keep small islands and over-water bridges visible between grid samples.
           vec2 uv=(loc.xz-extent.xy)/extent.zw;
-          if(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.)))){
-            if(skyline<.5)discard;
-          }else{
-            vec2 coreEdge=min(loc.xz-harbourFrame.xy,harbourFrame.xy+harbourFrame.zw-loc.xz);
-            float outsideCore=1.-smoothstep(-8.,0.,min(coreEdge.x,coreEdge.y));
-            vec3 chart=texture2D(northernMap,uv).rgb;
-            float dry=smoothstep(.055,.14,distance(chart,vec3(126.,188.,187.)/255.));
-            color=mix(color,chart,dry*outsideCore);
-          }
+          if(skyline<.5&&(any(lessThan(uv,vec2(0.)))||any(greaterThan(uv,vec2(1.)))))discard;
         }
         float haze=smoothstep(150.,420.,dist-hazeOffset)*.87;
         if(skyline>.5){
@@ -859,13 +868,14 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     const neighbourhoodBuffers=new Map();
     const highwayTiles=HarbourHighways.terrainTiles(800);
+    const seaBridges=new Set(HarbourCoast.bridgePaths().map(b=>b.path));
+    for(const tile of highwayTiles)tile.seaSpans=tile.runs.filter(run=>seaBridges.has(run.path));
     function drawHighways(){
       for(const tile of highwayTiles){
         const close=(map.onboard||map.zoom>=.75)&&Math.hypot(tile.x*.022-view.target[0],tile.z*.022-view.target[2])<115;
-        if(!close){
-          if(tile.mesh){gl.deleteBuffer(tile.mesh.buffer);tile.mesh=null}
-          continue;
-        }
+        if(tile.mesh&&tile.close!==close){gl.deleteBuffer(tile.mesh.buffer);tile.mesh=null}
+        tile.close=close;
+        if(!close&&!tile.seaSpans.length)continue;
         if(!tile.bounds){
           const x=tile.x*.022,z=tile.z*.022;
           let low=Infinity,high=-Infinity,radius=0;
@@ -878,7 +888,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         if(!visibleTile(tile.bounds))continue;
         if(!tile.mesh){
           const vertices=[];
-          for(const {s,points} of tile.runs){
+          for(const {s,points} of close?tile.runs:tile.seaSpans){
             HarbourRoadMesh.appendDeck(vertices,data,terrainHeight,points,HarbourHighways.width(s),.082,
               22+s.lanes,undefined,s.kind==='bridge');
           }
@@ -1006,7 +1016,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     function drawRegion(){
       for(const tile of regionalTiles){
         if(!visibleTile(tile))continue;
-        const stride=!map.onboard&&map.zoom<.35?2:1;
+        const stride=!tile.coastal&&!map.onboard&&map.zoom<.35?2:1;
         let mesh=tile.meshes[stride];
         if(!mesh){
           const mobile=vertices;vertices=[];

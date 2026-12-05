@@ -123,7 +123,7 @@
       $('map-view-note').textContent='Loading terrain…';
       if(!pendingTerrain){
         const embedded=$('offline-terrain').textContent.trim();
-        pendingTerrain=embedded?Promise.resolve(JSON.parse(embedded)):fetch('terrain-data.json').then(response=>{
+        pendingTerrain=embedded?Promise.resolve(JSON.parse(embedded)):fetch($('offline-terrain').dataset.src).then(response=>{
           if(!response.ok)throw Error('Terrain unavailable');
           return response.json();
         });

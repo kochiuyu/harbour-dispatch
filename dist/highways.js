@@ -233,7 +233,7 @@ const HarbourHighways=(()=>{
           const key=x+','+z;
           if(key!==lastKey){
             if(!tiles.has(key))tiles.set(key,{x:(x+.5)*size,z:(z+.5)*size,runs:[]});
-            run=[a];tiles.get(key).runs.push({s,points:run});lastKey=key;
+            run=[a];tiles.get(key).runs.push({s,path,points:run});lastKey=key;
           }
           run.push(b);
         }

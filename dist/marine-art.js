@@ -52,7 +52,6 @@ const HarbourMarineArt=(()=>{
       const el=document.createElementNS(ns,tag);
       for(const [k,v] of Object.entries(attributes))el.setAttribute(k,v);parent.append(el);return el;
     };
-    for(const rings of M.data.water)add('path',{d:rings.map(p=>path(p)+'Z').join(''),fill:'#7ebcbb','fill-rule':'evenodd'});
     for(const [id,features] of Object.entries(M.data.facilities)){
       for(const [kind,closed,points] of features)add('path',{'data-port':id,d:path(points)+(closed?'Z':''),
         fill:closed?css[kind]:'none',stroke:closed?'#718887':css[kind],'stroke-width':closed?1.5:kind==='breakwater'?8:3.5});

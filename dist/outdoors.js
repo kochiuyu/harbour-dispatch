@@ -330,6 +330,7 @@ const HarbourOutdoors = (() => {
     railChart.setAttribute('viewBox',north.getAttribute('viewBox'));
     airChart.setAttribute('viewBox',north.getAttribute('viewBox'));
     marineChart.setAttribute('viewBox',north.getAttribute('viewBox'));
+    HarbourCoast.chart(element('g',{id:'mapped-coast'},north));
     const airfield=HarbourAirport.data;
     const airportPath=(cls,lines)=>element('path',{class:cls,d:lines.map(pathD).join('')},north);
     airportPath('airport-apron',airfield.apron);

@@ -14,7 +14,9 @@ def versioned(match):
     content = (dist / name).read_text(encoding="utf-8").encode()
     return f"{prefix}{name}?v={sha256(content).hexdigest()[:12]}{suffix}"
 
-hosted = asset.sub(versioned, source)
+shore_image = re.compile(r'(data-(?:land|water)=")(coast-(?:land|water)\.webp)(?:\?v=[0-9a-f]+)?(")')
+hosted = shore_image.sub(lambda m: m[1]+m[2]+"?v="+sha256((dist/m[2]).read_bytes()).hexdigest()[:12]+m[3],
+                         asset.sub(versioned, source))
 if hosted != source:
     entry.write_bytes(hosted.encode())
 launcher = dist.parent / "index.html"
@@ -23,8 +25,8 @@ release = sha256(hosted.encode()).hexdigest()[:12]
 launch_html = re.sub(r"dist/\?v=[0-9a-f]{12}", f"dist/?v={release}", launch_source)
 if launch_html != launch_source:
     launcher.write_bytes(launch_html.encode())
-html = asset.sub(r"\1\2\3", source)
-for name in ("marine-data.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "outdoors.js", "road-mesh.js", "harbour-orbit.js", "play.js"):
+html = shore_image.sub(r"\1\2\3", asset.sub(r"\1\2\3", source))
+for name in ("coast-data.js", "coast.js", "marine-data.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "outdoors.js", "road-mesh.js", "harbour-orbit.js", "play.js"):
     code = (dist / name).read_text(encoding="utf-8")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{code}\n</script>")
 # The hosted chart loads terrain only when 3D is selected. Embed the same
@@ -53,6 +55,10 @@ for campus in ("cuhk", "science"):
 for filename in ("tolo-chart.webp", "northern-chart.webp"):
     image = b64encode((dist / filename).read_bytes()).decode("ascii")
     html = html.replace(f'src="{filename}"', f'src="data:image/webp;base64,{image}"')
+for kind in ("land", "water"):
+    name = f"coast-{kind}.webp"
+    image = b64encode((dist / name).read_bytes()).decode("ascii")
+    html = html.replace(f'data-{kind}="{name}"', f'data-{kind}="data:image/webp;base64,{image}"')
 map_data = b64encode((dist / "harbour-map-data.zip").read_bytes()).decode("ascii")
 html = html.replace('href="harbour-map-data.zip" download',
                     f'href="data:application/zip;base64,{map_data}" download="harbour-map-data.zip"')
