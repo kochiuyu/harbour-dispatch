@@ -436,7 +436,7 @@ test('Tai Tam and Shek O country parks are reserve fills off the urban cameras',
   assert.equal(detail.surveys.find(row=>row.name==='pok-fu-lam').roofs,0);
   assert.equal(detail.surveys.find(row=>row.name==='aberdeen-country-park').roofs,4);
   assert.equal(detail.surveys.find(row=>row.name==='wetland-park').roofs,3);
-  const counts={cbd:6639,island:4865,kowloon:6170};
+  const counts={cbd:6942,island:4865,kowloon:6173};
   const roofN=packet=>{
     let count=0;
     for(const tile of packet.tiles)for(const layer of ['skyline','detail']){

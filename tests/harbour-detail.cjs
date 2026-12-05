@@ -151,9 +151,10 @@ test('Shenzhen outlines sit north of the mapped boundary and stay labelled as il
 });
 
 test('harbour packets keep podium and skyline styles on surveyed footprints',()=>{
-  // Kowloon gained 87 Lands Department roofs on the former Kai Tak runway
-  // (6083 → 6170). Central and the island windows were not rebuilt.
-  const counts={cbd:6639,island:4865,kowloon:6170};
+  // Towers under the old 110 m² cutoff, and three Kai Tak blocks the runway
+  // overlap test had skipped, are in the mesh (6639 → 6942, 6170 → 6173).
+  // The island window was not rebuilt.
+  const counts={cbd:6942,island:4865,kowloon:6173};
   for(const [name,expected] of Object.entries(counts)){
     const packet=require(path.join(dist,name+'-buildings.json'));
     const roofs=pieces(packet);
@@ -174,6 +175,10 @@ test('harbour packets keep podium and skyline styles on surveyed footprints',()=
   assert.ok(near(cbd,-4634,17153,40,row=>row.height>160&&row.height<190&&row.style===15),'HSBC Main Building');
   assert.ok(near(cbd,-5079,14798,40,row=>row.height>40&&row.height<55&&row.style===16),'Hong Kong Palace Museum');
   assert.ok(near(cbd,-3238,16823,120,row=>row.height>60&&row.height<75&&row.style===17),'Hong Kong Convention and Exhibition Centre');
+  // Surveyed towers the 110 m² cutoff had left at podium height.
+  assert.ok(near(cbd,-5355,16658,30,row=>row.height>110&&row.style===2),'One96');
+  assert.ok(near(cbd,-5832,16444,30,row=>row.height>80&&row.height<95&&row.style===2),'Medal Court');
+  assert.ok(near(cbd,-5199,16920,30,row=>row.height>80&&row.height<95&&row.style===2),'The Mood Lyndhurst');
   const chart=require('../dist/cbd-buildings.json').chart.map(row=>row[0]);
   for(const name of ['hsbc-exoskeleton','palace-stacks','hkcec-atrium'])assert.ok(chart.includes(name),name);
   const css=fs.readFileSync(path.join(dist,'ui.css'),'utf8');
@@ -204,11 +209,13 @@ test('Kai Tak runway roofs and West Kowloon park grounds stay on surveyed source
   const kowloon=require('../dist/kowloon-buildings.json');
   const cbd=require('../dist/cbd-buildings.json');
   const roofs=pieces(kowloon);
-  assert.equal(roofs.length,6170);
+  assert.equal(roofs.length,6173);
   assert.equal(roofs.filter(row=>row.style===8).length,1,'Kai Tak Stadium');
   assert.equal(roofs.filter(row=>row.style===1).length,0,'no blank podiums');
   assert.ok(near(roofs,264,13521,250,row=>row.height>=40&&(row.style===0||row.style===2||row.style===3)),
     'runway towers use ordinary harbour styles');
+  assert.ok(near(roofs,-62,13328,40,row=>row.height>100&&row.style===2),'Victoria Voyage Tower 3A');
+  assert.ok(near(roofs,628,13374,40,row=>row.height>12&&row.height<22&&row.style===0),'Public Works Central Laboratory');
   function nearSpace(spaces,x,z,radius,kind){
     return spaces.areas.some(([got,rings])=>got===kind&&rings.some(ring=>ring.some(([a,b])=>(a-x)**2+(b-z)**2<=radius*radius)));
   }
@@ -219,7 +226,7 @@ test('Kai Tak runway roofs and West Kowloon park grounds stay on surveyed source
   assert.ok(cbd.spaces.paths.some(([kind,line])=>kind==='path'&&line.some(([a,b])=>Math.hypot(a+2934,b-15594)<30)),'Avenue of Stars');
   assert.equal(cbd.spaces.areas.length,19);
   assert.equal(cbd.spaces.paths.length,190);
-  assert.equal(pieces(cbd).length,6639);
+  assert.equal(pieces(cbd).length,6942);
   assert.equal(kowloon.spaces.areas.length,36);
   assert.equal(kowloon.spaces.paths.length,291);
   const island=require('../dist/island-buildings.json');

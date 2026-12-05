@@ -63,7 +63,7 @@ test('City University keeps a Kowloon Tong colour mask and the western Lands fil
   }
   assert.ok(mesh.every(row=>row.style>=0&&row.style<=2));
   const kowloon=require('../dist/kowloon-buildings.json');
-  assert.equal(roofs(kowloon).length,6170);
+  assert.equal(roofs(kowloon).length,6173);
   assert.equal(kowloon.spaces.areas.length,36);
   assert.equal(kowloon.spaces.paths.length,291);
   function near(kind,x,z,radius){

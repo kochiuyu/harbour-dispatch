@@ -144,7 +144,7 @@ test('Ma On Shan town is a Lands roof fill in the Sha Tin palette',()=>{
   const campus=roofs([{skyline:terrain.buildings,detail:''}]);
   assert.ok(near(campus,694,962,120),'Science Park campus mesh');
   assert.equal(terrain.sciencePier.length,4);
-  const counts={cbd:6639,island:4865,kowloon:6170};
+  const counts={cbd:6942,island:4865,kowloon:6173};
   for(const [name,expected] of Object.entries(counts)){
     const packet=require('../dist/'+name+'-buildings.json');
     assert.equal(roofPieces(packet.tiles).length,expected,name);
