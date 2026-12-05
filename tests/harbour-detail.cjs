@@ -150,8 +150,10 @@ test('Shenzhen outlines sit north of the mapped boundary and stay labelled as il
   for(const lang of ['zh-HK','zh-CN'])assert.notEqual(phrase(note,lang),note);
 });
 
-test('harbour packets keep the same footprints and gain podium and skyline styles',()=>{
-  const counts={cbd:6639,island:4865,kowloon:6083};
+test('harbour packets keep podium and skyline styles on surveyed footprints',()=>{
+  // Kowloon gained 87 Lands Department roofs on the former Kai Tak runway
+  // (6083 → 6170). Central and the island windows were not rebuilt.
+  const counts={cbd:6639,island:4865,kowloon:6170};
   for(const [name,expected] of Object.entries(counts)){
     const packet=require(path.join(dist,name+'-buildings.json'));
     const roofs=pieces(packet);
@@ -196,4 +198,29 @@ test('harbour packets keep the same footprints and gain podium and skyline style
   assert.ok(blank>0&&harbour===0,'Sha Tin podiums stay blank');
   const airport=pieces(require('../dist/airport-buildings.json'));
   assert.equal(airport.filter(row=>row.style===3).length,0);
+});
+
+test('Kai Tak runway roofs and West Kowloon park grounds stay on surveyed sources',()=>{
+  const kowloon=require('../dist/kowloon-buildings.json');
+  const cbd=require('../dist/cbd-buildings.json');
+  const roofs=pieces(kowloon);
+  assert.equal(roofs.length,6170);
+  assert.equal(roofs.filter(row=>row.style===8).length,1,'Kai Tak Stadium');
+  assert.equal(roofs.filter(row=>row.style===1).length,0,'no blank podiums');
+  assert.ok(near(roofs,264,13521,250,row=>row.height>=40&&(row.style===0||row.style===2||row.style===3)),
+    'runway towers use ordinary harbour styles');
+  function nearSpace(spaces,x,z,radius,kind){
+    return spaces.areas.some(([got,rings])=>got===kind&&rings.some(ring=>ring.some(([a,b])=>(a-x)**2+(b-z)**2<=radius*radius)));
+  }
+  assert.ok(nearSpace(cbd.spaces,-4912,14922,280,'park'),'Art Park');
+  assert.ok(nearSpace(cbd.spaces,-4994,14670,280,'park'),'Nursery Park');
+  assert.ok(nearSpace(kowloon.spaces,-534,12403,500,'park'),'Kai Tak Sports Park');
+  assert.ok(nearSpace(kowloon.spaces,255,13562,180,'park'),'Kai Tak Promenade');
+  assert.ok(nearSpace(kowloon.spaces,887,14282,200,'park'),'Kai Tak Cruise Terminal Park');
+  assert.ok(cbd.spaces.paths.some(([kind])=>kind==='path'));
+  assert.ok(kowloon.spaces.paths.some(([kind])=>kind==='path'));
+  assert.match(cbd.spaces.source,/OpenStreetMap/);
+  assert.match(kowloon.spaces.source,/OpenStreetMap/);
+  assert.match(kowloon.source,/Lands Department/);
+  assert.match(kowloon.source,/illustrative/);
 });
