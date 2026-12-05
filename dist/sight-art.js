@@ -3,6 +3,8 @@ const HarbourSightArt=(()=>{
   const S=typeof module==='undefined'?HarbourSights:require('./sights.js');
   const styles={garden:['#a9bd92',.025],plaza:['#ded3bc',.04],track:['#bd7964',.052],pitch:['#8faf82',.06],
     water:['#7eafb1',.067],walk:['#e7dbc5',.075,2.8],rail:['#70695b',.08,2.6]};
+  const silks=['#f4bf43','#e65f66','#70b9d4'];
+  Object.assign(styles,{turf:['#69a469',.106],'all-weather':['#c49b76',.105],paddock:['#7eb06d',.12],'field-line':['#edf0d5',.16,1.05],'running-path':['#bb836c',.09,3]});
   function model(stop,emit){
     if(!stop.model)return;
     const [length,width,angle]=stop.size,cs=Math.cos(angle),sn=Math.sin(angle);
@@ -41,6 +43,118 @@ const HarbourSightArt=(()=>{
       cone(x,z,r*1.24,r*1.24,h+.3,spire,col,10);cone(x,z,.24,.24,spire-.4,spire+1.8,'#d2a448',6);
     }
     switch(stop.model){
+    case 'grandstand':{
+      // Cross sections follow the mapped footprint, including the bend at Happy Valley.
+      // The last coordinate in each section is the side facing the home straight.
+      const height=stop.id==='stand'?32:38;
+      const strip=(a,t,y)=>[a[0],y,a[1]+(a[2]-a[1])*t];
+      for(let i=1;i<stop.sections.length;i++){
+        const a=stop.sections[i-1],b=stop.sections[i];
+        const quad=(u,y,v,h,ink)=>face([strip(a,u,y),strip(b,u,y),strip(b,v,h),strip(a,v,h)],ink);
+        quad(0,0,0,height*.85,'#aca99c');quad(0,height*.85,.39,height*.85,'#ccd0c4');
+        quad(.39,0,.39,height*.85,'#afbbba');
+        for(const level of [.37,.55,.72])quad(.393,height*level,.393,height*(level+.075),'#56818a');
+        for(let row=0;row<10;row++){
+          const front=1-.061*row,rear=front-.061,y=2+row*1.42;
+          quad(front,y-1.48,front,y,'#e6d7b5');
+          quad(front,y,rear,y,i%5===0?'#c7ba9f':row%3===0?'#7d9b8d':'#8ba9a1');
+        }
+        quad(.04,height*.92,.72,height,'#d4ddd4');quad(.72,height-1,.72,height,'#8a9c97');
+        if(i%2===0){
+          const [x,,z]=strip(a,.39,0);box(x,z,1.15,1.15,height*.82,height*.98,'#657c79');
+        }
+        if(i===1||i===stop.sections.length-1){
+          const e=i===1?a:b,point=(t,y)=>strip(e,t,y);
+          face([point(0,0),point(.39,0),point(.39,height*.85),point(0,height*.85)],'#b5afa1');
+          face([point(.39,0),point(1,0),point(1,2),point(.39,16.1)],'#c2baa8');
+        }
+      }break;
+    }
+    case 'paddock-roof':{
+      // Two open roof panels leave the parade ring visible between the galleries.
+      const l=length*.77,w=width*.76;
+      for(const side of [-1,1]){
+        for(let bay=0;bay<8;bay++){
+          const a=(-.5+bay/8)*l,b=a+l/8;
+          const near=side*w*.25,far=side*w*.5,crest=side*w*.39;
+          face([[a,15,near],[b,15,near],[b,18,crest],[a,18,crest]],bay%2?'#e2e6db':'#d8e0d7');
+          face([[a,18,crest],[b,18,crest],[b,13,far],[a,13,far]],'#b5c5c3');
+          box(a,far,1.1,1.1,0,13,'#6b8582');
+        }
+      }break;
+    }
+    case 'hku-main':{
+      const brick='#b66d54',granite='#e7d5b4',slate='#85918b';
+      const floor=14,roofPoints=[];
+      for(const [ringIndex,ring] of stop.rings.entries()){
+        const signed=ring.slice(1).reduce((sum,[x,z],i)=>sum+ring[i][0]*z-x*ring[i][1],0);
+        const outside=Math.sign(signed)*(ringIndex===0?1:-1);
+        for(let i=1;i<ring.length;i++){
+          const [x,z]=ring[i-1],[u,v]=ring[i];
+          face([[x,0,z],[u,0,v],[u,floor,v],[x,floor,z]],brick);
+          face([[x,floor-.75,z],[u,floor-.75,v],[u,floor,v],[x,floor,z]],granite);
+          const dx=u-x,dz=v-z,len=Math.hypot(dx,dz);
+          // Reveal the window bays at close range on both the street and courtyard elevations.
+          const bays=Math.floor(len/4.7);
+          const pane=(along,h,depth)=>[x+dx*along/len+outside*dz*depth/len,h,z+dz*along/len-outside*dx*depth/len];
+          for(let k=0;k<bays;k++){
+            const mid=len*(k+.5)/bays,half=Math.min(1.45,len/bays*.32);
+            for(const sill of [1.1,5.5,9.9]){
+              const top=sill+2.7;
+              face([pane(mid-half,sill,.09),pane(mid+half,sill,.09),pane(mid+half,top-.55,.09),
+                pane(mid+half*.60,top,.09),pane(mid-half*.60,top,.09),pane(mid-half,top-.55,.09)],'#465858');
+              face([pane(mid-half-.16,sill-.18,.12),pane(mid+half+.16,sill-.18,.12),
+                pane(mid+half+.16,sill+.06,.12),pane(mid-half-.16,sill+.06,.12)],granite);
+            }
+          }
+          roofPoints.push([x,floor,z]);
+        }
+      }
+      for(let i=0;i<stop.roof.length;i+=3)face(stop.roof.slice(i,i+3).map(k=>roofPoints[k]),slate);
+      // Pitched wings surround the four wells, with Loke Yew Hall on the centre line.
+      function pitched(x,z,w,d,rise){
+        const base=rect(x,z,w,d),ridge=w>=d?rect(x,z,w-d*.68,.3):rect(x,z,.3,d-w*.68);
+        for(let side=0;side<4;side++){
+          const j=(side+1)%4,at=(p,y)=>[p[0],y,p[1]];
+          face([at(base[side],floor),at(base[j],floor),at(ridge[j],floor+rise),at(ridge[side],floor+rise)],
+            ['#87958f','#788a85','#93a099','#7f8d89'][side]);
+        }
+      }
+      pitched(-31.5,0,18,68,4);pitched(33.6,.8,15.6,66,3.7);
+      pitched(1.9,.3,15.2,60,5.2);pitched(.1,1.3,80,9.7,3.1);
+      pitched(0,-26.2,80,12.8,3.6);pitched(0,28.4,81,12,3.4);
+      box(0,-32,15,11,13,15.5,granite);hip(0,-31,19,13,15.5,18,slate);
+      box(0,-34.5,8,7.2,17,23,granite);
+      const dial=Array.from({length:16},(_,i)=>[2.2*Math.cos(i*Math.PI/8),20+2.2*Math.sin(i*Math.PI/8),-38.19]);
+      face(dial,'#fff4ce');
+      face([[-.15,19.9,-38.22],[.22,19.9,-38.22],[.17,21.65,-38.22],[-.12,21.65,-38.22]],'#41534e');
+      face([[-.1,20,-38.24],[.05,19.78,-38.24],[-1.3,19.2,-38.24],[-1.4,19.5,-38.24]],'#41534e');
+      hip(0,-34.5,9.6,8.5,23,26.4,slate);
+      for(const x of [-35,-27,27,35]){
+        drum(x,-32,2.25,2.25,13.8,17.8,granite);sphere(x,-32,17.9,2.4,2.4,2.3,slate);
+      }
+      for(const x of [-23,-17,-11,-5,1,7,13,19,25]){
+        drum(x,-36.2,.62,.62,.1,10.5,granite,granite,8);
+      }
+      break;
+    }
+    case 'hku-dome':{
+      const brick='#bd7059',stone='#ecdbba',slate='#82918c';
+      for(const side of [-1,1]){
+        box(side*length*.30,0,length*.38,width*.57,0,7.8,brick,stone);
+        hip(side*length*.30,0,length*.41,width*.61,7.8,9.2,slate);
+        for(const bay of [-1,0,1]){
+          const x=side*length*.30+bay*length*.115;
+          for(const z of [-1,1])for(const y of [1.4,4.7])
+            box(x,z*width*.289,1.45,.2,y,y+2,'#526561',stone);
+        }
+      }
+      drum(0,0,6.5,6.5,0,8.8,brick,stone,20);
+      drum(0,0,6.8,6.8,8.2,9.2,stone,stone,20);
+      sphere(0,0,9,6.1,6.1,4.9,slate);
+      drum(0,0,1.2,1.2,13.5,15.1,stone);cone(0,0,1.55,1.55,15.1,16.1,slate);
+      break;
+    }
     case 'sundial':{
       drum(0,0,10,10,0,.36,'#a5c6c4','#759ba1',24);
       for(let i=0;i<3;i++)drum(0,0,5.8-i,5.8-i,.36+.28*i,.64+.28*i,'#e1d4bc',undefined,20);
@@ -137,8 +251,9 @@ const HarbourSightArt=(()=>{
     const site=S.sites[id];
     {
       const g=make('g',{'data-landmark-site':id},parent);
-      for(const kind of ['garden','plaza','track','pitch','water'])for(const [key,rings] of site.spaces)
-        if(key===kind)make('path',{d:rings.map(r=>path(r)+'Z').join(''),fill:styles[key][0],'fill-rule':'evenodd'},g);
+      for(const kind of ['garden','plaza','track','turf','all-weather','pitch','paddock','water'])for(const [key,rings] of site.spaces)
+        if(key===kind)make('path',{d:rings.map(r=>path(r)+'Z').join(''),fill:styles[key][0],'fill-rule':'evenodd',
+          ...(key==='turf'?{stroke:'#ececda','stroke-width':2.2}:key==='paddock'?{stroke:'#b48e76','stroke-width':4}:{})},g);
       for(const [key,pts] of site.routes)make('path',{d:path(pts),fill:'none',stroke:styles[key][0],'stroke-width':styles[key][2]||2},g);
       for(const [style,d] of site.chart)make('path',{d,class:style,'fill-rule':'evenodd'},g);
       for(const stop of site.stops)model(stop,(pts,colour)=>{
@@ -149,6 +264,6 @@ const HarbourSightArt=(()=>{
       return g;
     }
   }
-  return {model,chart,styles};
+  return {model,chart,styles,silks};
 })();
 if(typeof module!=='undefined')module.exports=HarbourSightArt;

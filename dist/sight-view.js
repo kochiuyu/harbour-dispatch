@@ -2,6 +2,9 @@
 function createSightGuide(scene,finder,jump){
   const el=id=>document.getElementById(id),guide=el('sight-guide'),siteMenu=el('sight-site'),stopMenu=el('sight-stop');
   const layer=el('sight-labels'),chart=el('sight-chart'),sources={
+    'sha-tin-racecourse':'https://entertainment.hkjc.com/en-us/visit-us/sha-tin-racecourse',
+    'happy-valley-racecourse':'https://entertainment.hkjc.com/en-us/visit-us/happy-valley-racecourse',
+    hku:'https://www.hku.hk/visit/downloads/en/Visit-HKU.pdf',
     hkust:'https://hkust.edu.hk/campus-highlights',
     disneyland:'https://www.hongkongdisneyland.com/en/attractions/',
     'ocean-park':'https://www.oceanpark.com.hk/en/a-day-at-the-park/attractions/cable-car-the-waterfront',
@@ -20,11 +23,24 @@ function createSightGuide(scene,finder,jump){
   const [left,top,right,bottom]=HarbourNorth.frame;
   chart.setAttribute('viewBox',[left,top,right-left,bottom-top].join(' '));
   Object.assign(chart.style,{left:(50+left/87)+'%',top:(50+top/58)+'%',width:(right-left)/87+'%',height:(bottom-top)/58+'%'});
-  const built=new Set(),groups=new Map(),cars=[];
+  const built=new Set(),groups=new Map(),cars=[],runners=new Map(),visibleCourses=new Set();
   let selected=null,labels=[],showCars=false,needsLayout=true;
   function renderSite(id){
     if(built.has(id))return;
     const g=HarbourSightArt.chart(chart,id);groups.set(id,g);built.add(id);
+    if(HarbourSights.courses[id]){
+      const markers=[];
+      HarbourSights.horses(id,0,n=>{
+        const marker=document.createElementNS('http://www.w3.org/2000/svg','g');
+        marker.setAttribute('class','course-horse');g.append(marker);markers.push(marker);
+        const path=document.createElementNS(marker.namespaceURI,'path');
+        path.setAttribute('d','M-6 0 -3 -2 1 -2 3 -3 5 -2 5 0 2 0 0 2 -3 2Z');
+        path.setAttribute('fill','#573b2b');marker.append(path);
+        const cap=document.createElementNS(marker.namespaceURI,'circle');
+        cap.setAttribute('r','1.8');cap.setAttribute('fill',HarbourSightArt.silks[n%3]);marker.append(cap);
+      });
+      runners.set(id,markers);
+    }
     if(id!=='ocean-park')return;
     for(let i=0;i<HarbourSights.cables.length*18;i++){
       const node=document.createElementNS('http://www.w3.org/2000/svg','circle');
@@ -64,20 +80,37 @@ function createSightGuide(scene,finder,jump){
       if(occupied.some(b=>x<b[2]&&x+width>b[0]&&y<b[3]&&y+height>b[1])){node.hidden=true;continue}
       occupied.push([x-3,y-2,x+width+3,y+height+2]);
       node.style.left=x+'px';node.style.top=y+'px';
+      if(stop.id===selected.sightStop&&stop.size&&stop.size[0]>0){
+        // Leave the selected building visible beneath its label, including on small screens.
+        const [l,d,a]=stop.size,[cx,cz]=stop.point,c=Math.cos(a),s=Math.sin(a),corners=[];
+        for(const u of [-l*.48,l*.48])for(const v of [-d*.48,d*.48])for(const level of [0,lift]){
+          const screen=project(cx+c*u-s*v,cz+s*u+c*v,level);
+          if(screen)corners.push(screen);
+        }
+        if(corners.length){
+          const xs=corners.map(p=>p[0]),ys=corners.map(p=>p[1]);
+          occupied.push([Math.min(...xs),Math.min(...ys),Math.max(...xs),Math.max(...ys)]);
+        }
+      }
     }
   }
   function setChart(frame){
-    needsLayout=true;showCars=false;
+    needsLayout=true;showCars=false;visibleCourses.clear();
     const x=(frame.x-50)*87,z=(frame.y-50)*58,dx=5000/frame.scale,dz=3900/frame.scale;
     for(const [id,b] of Object.entries(HarbourSights.bounds)){
       const show=frame.scale>=.65&&x+dx>b.left&&x-dx<b.right&&z+dz>b.top&&z-dz<b.bottom;
       if(show)renderSite(id);
       if(groups.has(id))groups.get(id).style.display=show?'':'none';
+      if(show&&HarbourSights.courses[id])visibleCourses.add(id);
       if(id==='ocean-park')showCars=show;
     }
   }
   function draw(seconds){
-    if(!showCars||scene.dataset.orbit==='true')return;
+    if(scene.dataset.orbit==='true')return;
+    for(const id of visibleCourses)HarbourSights.horses(id,seconds,(n,x,z,angle)=>{
+      runners.get(id)[n].setAttribute('transform','translate('+x.toFixed(1)+' '+z.toFixed(1)+') rotate('+(angle*180/Math.PI).toFixed(1)+')');
+    });
+    if(!showCars)return;
     HarbourSights.cabins(seconds,(line,n,i,t,x,z)=>{
       const node=cars[line*18+n];node.setAttribute('cx',x.toFixed(1));node.setAttribute('cy',z.toFixed(1));
     });

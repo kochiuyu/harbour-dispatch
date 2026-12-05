@@ -497,6 +497,40 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       block(p,0,0,-.079,.071,.061,.025,'#547a87',colours[n%4]);
     });
   }
+  function racingHorses(){
+    if(!map.onboard&&map.zoom<1.2)return;
+    for(const id of Object.keys(HarbourSights.courses)){
+      const centre=HarbourSights.places[id].point;
+      if(Math.hypot(view.target[0]-centre[0]*.022,view.target[2]-centre[1]*.022)>85)continue;
+      HarbourSights.horses(id,watch,(n,east,south,heading)=>{
+        const x=east*.022,z=south*.022,y=terrainHeight(x,z)+.115;
+        const [sx,sy,d]=project([x,y,z]);
+        if(d<.15||sx< -12||sx>W+12||sy< -12||sy>H+12)return;
+        const unit=.022*clamp(4.5*d/(view.f*cssWidth/W*.022*2.8),1,3.5);
+        const P=local(x,z,heading,y),q=(u,v,h)=>P(u*unit,v*unit,h*unit);
+        const coat=['#824a31','#684233','#a5613c'][n%3],silk=HarbourSightArt.silks[n%3];
+        const gait=Math.sin(watch*9+n*2),bob=(1+gait)*.07;
+        function profile(points,width,ink){
+          const sides=[-1,1].map(sign=>points.map(([u,h])=>q(u,sign*width,h+bob)));
+          face(sides[0],ink);face(sides[1],ink);
+          for(let i=0;i<points.length;i++){
+            const j=(i+1)%points.length;face([sides[0][i],sides[0][j],sides[1][j],sides[1][i]],ink);
+          }
+        }
+        profile([[-1.1,1.08],[-1.13,1.58],[-.7,1.83],[.5,1.78],[.78,1.5],[.54,1.04]],.28,coat);
+        profile([[.36,1.55],[.82,2.35],[1.12,2.37],[1.54,2.02],[1.41,1.87],[.94,2.01],[.69,1.43]],.17,coat);
+        for(const end of [-1,1])for(const side of [-1,1]){
+          const hip=end*.74,hoof=hip+end*.2+gait*side*.44;
+          const leg=[[hip-.11,1.22],[hip+.1,1.22],[hoof+.09,.09],[hoof-.08,.04]];
+          face(leg.map(([u,h])=>q(u,side*.2,h)),coat);
+        }
+        profile([[-1.04,1.65],[-1.7,1.46],[-1.77,1.13],[-1.1,1.41]],.075,'#41342e');
+        profile([[-.34,1.87],[.13,2.34],[.54,2.29],[.27,1.82]],.19,silk);
+        block(q,.49,0,2.28+bob,.32,.31,.31,'#d5ab85',silk);
+        block(q,.5,0,2.51+bob,.39,.35,.13,silk);
+      });
+    }
+  }
   function marineTraffic(){
     const focal=view.f*cssWidth/W;
     marineView.visit(watch,p=>{
@@ -1028,6 +1062,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           for(const [kind,rings] of site.spaces){
             const [colour,lift]=HarbourSightArt.styles[kind],rgb=pigment(colour);
             HarbourOutdoors.strips(rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,terrainHeight,quad,rgb,lift));
+            if(kind==='turf'||kind==='paddock'){
+              for(const ring of rings)HarbourRoadMesh.appendDeck(vertices,data,terrainHeight,ring,
+                kind==='turf'?1.45:3.2,lift+.018,0,pigment(kind==='turf'?'#ecebda':'#b48e76'));
+            }
           }
           for(const [kind,points] of site.routes){
             const [colour,lift,width]=HarbourSightArt.styles[kind];
@@ -1147,9 +1185,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const [x,y]=project(p);
       occupied.push([x/W*cssWidth,y/W*cssWidth-16,selected.name.length*3.5+12]);
     }
+    const groupName=selected?.sight?HarbourSights.sites[selected.sight].name:null;
     for(const {name,node,pos,town} of mapLabels){
       node.hidden=true;
-      if((!town&&map.zoom<1.25)||selected?.name===name)continue;
+      if((!town&&map.zoom<1.25)||selected?.name===name||groupName===name)continue;
       const [x,y,d]=project(pos),px=x/W*cssWidth,py=y/W*cssWidth-7;
       const half=name.length*3.4+7;
       if(d<1||d>(town?view.distance+115:108)||px<half+4||px>cssWidth-half-4||py<12||y/H>.96)continue;
@@ -1177,7 +1216,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     scene.style.setProperty('--compass-turn',(-yaw)+'deg');
     vertices=[];
     if(!map.onboard)routes(keys,scene.dataset.flying);
-    roadTraffic();railway();airTraffic();marineTraffic();cableCars();
+    roadTraffic();railway();airTraffic();marineTraffic();cableCars();racingHorses();
     const a=watch*.035;
     const vessels=[[14,4,13,7,1,0,.55],[2,-15,11,5,.7,2,.42]];
     for(const [cx,cz,rx,rz,speed,phase,size] of vessels){

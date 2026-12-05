@@ -6,6 +6,8 @@ import math
 import struct
 from pathlib import Path
 
+import mapbox_earcut
+import numpy as np
 import osmium
 from shapely import from_wkb, make_valid
 from shapely.geometry import LineString, Point, Polygon, mapping, shape
@@ -43,12 +45,34 @@ SITES = {
     'chi-lin': ('Chi Lin Nunnery and Nan Lian Garden',[114.2020,22.3373,114.2085,22.3430], ['w109743814','w86041251'], [
         ('pavilion','Pavilion of Absolute Perfection','w109743800','pavilion'),
         ('main-hall','Chi Lin Main Hall','w109743732','temple'),
-        ('deva-kings','Hall of Deva Kings','w109743694','temple')])
+        ('deva-kings','Hall of Deva Kings','w109743694','temple')]),
+    'sha-tin-racecourse': ('Sha Tin Racecourse',[114.195,22.390,114.215,22.414],['r3726256'],[
+        ('grandstand-one','Grandstand I','w775258668','grandstand'),
+        ('grandstand-two','Grandstand II','w775258661','grandstand'),
+        ('parade-ring','Sha Tin Parade Ring','w775258669','paddock-roof'),
+        ('penfold-park','Penfold Park','w163970357','')]),
+    'happy-valley-racecourse': ('Happy Valley Racecourse',[114.1778,22.264,114.1895,22.280],['r8049451'],[
+        ('stand','Happy Valley Stand','w494027781','grandstand'),
+        ('parade-ring','Happy Valley Parade Ring','w1056788255',''),
+        ('infield','Hong Kong Football Club Stadium','w184720664',''),
+        ('grandstand','Happy Valley Grandstand','w1356276114','grandstand')]),
+    'hku': ('The University of Hong Kong (HKU)',[114.1300,22.2786,114.1428,22.2873],['r4246029'],[
+        ('main-building','HKU Main Building','r2424275','hku-main'),
+        ('hung-hing-ying','Hung Hing Ying Building','w181773526','hku-dome'),
+        ('sun-yat-sen-place','Sun Yat-sen Place','w182023177',''),
+        ('lily-pond','Lily Pond','w544609592',''),
+        ('centennial-garden','Centennial Garden','w390554531',''),
+        ('fung-ping-shan','Fung Ping Shan Building','w182208644','')])
 }
 SURVEY={'hkust':'114.2597,22.3323,114.2699,22.3408','disneyland':'114.0373,22.3090,114.0455,22.3183',
  'ocean-park':'114.1650,22.2298,114.1783,22.2493','ngong-ping':'113.9021,22.2521,113.911,22.2574',
  'the-peak':'114.1483,22.2695,114.1519,22.2719','chi-lin':'114.2034,22.3378,114.2065,22.3423'}
-KEYS=('name','name:en','building','building:part','amenity','tourism','attraction','natural','landuse','water',
+SURVEY.update({'sha-tin-racecourse':'114.1972,22.3924,114.2114,22.4101',
+               'happy-valley-racecourse':'114.1795,22.2665,114.1866,22.2778',
+               'hku':'114.1318,22.2804,114.1410,22.2857'})
+# Each turf relation has an infield hole and, at Sha Tin, two starting chutes.
+TURF={'sha-tin-racecourse':'r3726255','happy-valley-racecourse':'r8049450'}
+KEYS=('surface','name','name:en','building','building:part','amenity','tourism','attraction','natural','landuse','water',
       'leisure','sport','aerialway','railway','highway','area','access','service','indoor','tunnel','bridge')
 
 def catalogue(pbf):
@@ -90,6 +114,12 @@ def packline(g):
     return pts
 
 def kind_of(id,t):
+    if t.get('sport')=='horse_racing' and t.get('leisure')=='track':
+        if id in TURF.values():return 'turf'
+        if id=='r3726056':return 'all-weather'
+        return
+    if id in ('w775262795','w1056788255'):return 'paddock'
+    if id in ('w163970357','w390554531'):return 'garden'
     if t.get('access') in ('no','private') or t.get('tunnel')=='yes' or t.get('indoor')=='yes':return
     if t.get('aerialway')=='gondola':return 'cable'
     if t.get('name:en','')=='Hong Kong Disneyland Railroad' and t.get('railway') in ('miniature','narrow_gauge','rail'):return 'rail'
@@ -100,6 +130,66 @@ def kind_of(id,t):
     if t.get('highway') in ('footway','path','steps','pedestrian'):
         return 'plaza' if t.get('area')=='yes' or id in ('w235913807','r21420077') else 'walk'
 
+def course_details(rows,id):
+    turf=max(polygons(local(rows[id][1])),key=lambda p:p.area)
+    infield=Polygon(max(turf.interiors,key=lambda r:Polygon(r).area))
+    loop=infield.buffer(7,quad_segs=4).exterior.simplify(.45)
+    if loop.difference(turf.buffer(.75)).length>1:
+        raise ValueError('Horse path leaves the mapped turf')
+    # Positive signed area is clockwise on the east/south game grid.
+    pts=packline(loop)
+    if sum(x*z2-x2*z for (x,z),(x2,z2) in zip(pts,pts[1:]))<0:pts.reverse()
+    return dict(loop=pts,extent=list(map(round,turf.bounds)))
+
+
+def field_markings(poly,sport):
+    # Use the mapped field's orientation. The lines inside are illustrative.
+    box=list(poly.minimum_rotated_rectangle.exterior.coords)
+    if poly.area < .92*Polygon(box).area:return []
+    a,b,c=box[:3]
+    if math.dist(a,b)<math.dist(b,c):a,b,c=box[1:4]
+    l,w=math.dist(a,b),math.dist(b,c)
+    if l<40 or w<22:return []
+    cx,cz=poly.minimum_rotated_rectangle.centroid.coords[0]
+    dx,dz=(b[0]-a[0])/l,(b[1]-a[1])/l
+    l=l/2-1.3;w=w/2-1.3
+    def path(pts):
+        return [[round(cx+dx*x-dz*z,1),round(cz+dz*x+dx*z,1)] for x,z in pts]
+    lines=[path([(-l,-w),(l,-w),(l,w),(-l,w),(-l,-w)]),path([(0,-w),(0,w)])]
+    if sport=='soccer':
+        r=min(9.15,w*.29)
+        lines.append(path([(r*math.cos(i*math.pi/14),r*math.sin(i*math.pi/14)) for i in range(29)]))
+        for side in [-1,1]:
+            x=side*l;y=min(w*.67,20.2);d=min(l*.33,16.5)*side
+            lines.append(path([(x,-y),(x-d,-y),(x-d,y),(x,y)]))
+    else:
+        for side in [-1,1]:
+            lines.append(path([(side*l*.55,-w),(side*l*.55,w)]))
+            if sport=='field_hockey':
+                r=min(14.6,w*.65)
+                lines.append(path([(side*(l-r*math.sin(i*math.pi/20)),r*math.cos(i*math.pi/20)) for i in range(21)]))
+    return [('field-line',line) for line in lines]
+
+
+def stand_sections(poly,centre,angle,track):
+    from shapely.affinity import rotate, translate
+    def rotate_local(g):
+        return rotate(translate(g,-centre.x,-centre.y),-angle,origin=(0,0),use_radians=True)
+    plan=rotate_local(poly)
+    if rotate_local(track).y<0:
+        angle+=math.pi
+        plan=rotate_local(poly)
+    lo,back,hi,front=plan.bounds
+    count=max(8,math.ceil((hi-lo)/12))
+    result=[]
+    for i in range(count+1):
+        x=lo+1+(hi-lo-2)*i/count
+        section=plan.intersection(LineString([(x,back-1),(x,front+1)]))
+        if not section.is_empty:
+            result.append([round(x,1),round(section.bounds[1],1),round(section.bounds[3],1)])
+    return round(angle,5),result
+
+
 def build(catalog,folder):
     grid=json.loads((DIST/'terrain-data.json').read_bytes());packet={};sources={}
     folder.mkdir(parents=True,exist_ok=True)
@@ -108,6 +198,8 @@ def build(catalog,folder):
         def emit(i,kind):
             if i not in sources:sources[i]=dict(type='Feature',properties=dict(osm=i,site=site,kind=kind),geometry=mapping(rows[i][1]))
         footprints=[footprint(rows[i][1]) for i in outline]
+        course=course_details(rows,TURF[site]) if site in TURF else None
+        if course:footprints=[Polygon(p.exterior) for g in footprints for p in polygons(g)]
         footprints += [rows[i][1].buffer(.0012 if site in ('the-peak','ngong-ping') else .00020) for _,_,i,_ in anchors]
         scope=unary_union([make_valid(g) for g in footprints]);refs=[];special=[];masks=[]
         for key,label,i,model in anchors:
@@ -121,16 +213,52 @@ def build(catalog,folder):
                 angle=round(math.atan2(v1[1]-v0[1],v1[0]-v0[0]),4)
             item=dict(id=key,name=label,point=[round(c.x),round(c.y)])
             if model:item.update(model=model,size=[width,depth,angle])
+            if model=='grandstand':
+                item['size'][2],item['sections']=stand_sections(shape2,c,angle,Polygon(course['loop']).centroid)
+            if model=='hku-main':
+                # The four real courtyards stay open through both roof and walls.
+                main=max(polygons(shape2),key=lambda p:p.area)
+                item['rings']=[[[round(x-c.x,1),round(z-c.y,1)] for x,z in r.coords]
+                               for r in [main.exterior,*main.interiors]]
+                rings=item['rings']
+                points=np.array([pt for ring in rings for pt in ring[:-1]],dtype=np.float64)
+                ends=np.cumsum([len(r)-1 for r in rings],dtype=np.uint32)
+                item['roof']=mapbox_earcut.triangulate_float64(points,ends).tolist()
+                item['size'][2]=0
             if model and model!='sundial':
                 mask=shape2.buffer(13 if model=='buddha' else 2)
                 special.append(mask);masks.append(packline(mask.convex_hull.simplify(.8).exterior))
             refs.append(item);emit(i,'viewpoint')
+        if course:
+            stand=Point(refs[0]['point'])
+            line=LineString(course['loop'])
+            home=line.interpolate(line.project(stand))
+            refs.append(dict(id='home-straight',name='Turf home straight',point=[round(home.x),round(home.y)]))
+            if site=='sha-tin-racecourse':
+                dirt=max(polygons(local(rows['r3726056'][1])),key=lambda p:p.area)
+                rail=Polygon(max(dirt.interiors,key=lambda r:r.length)).buffer(6).exterior
+                point=rail.interpolate(rail.project(stand))
+                refs.append(dict(id='all-weather',name='All-weather track',point=[round(point.x),round(point.y)]))
+            # Start the first group on the grandstand side of the lap.
+            lap=course['loop'][:-1]
+            start=min(range(len(lap)),key=lambda i:home.distance(Point(lap[i])))
+            course['loop']=lap[start:]+lap[:start+1]
         spaces=[];routes=[];cables=[]
         for i,(t,g) in rows.items():
             kind=kind_of(i,t)
             if not kind or g.geom_type=='Point':continue
             if kind!='cable' and not scope.intersects(g):continue
             geom=local(g)
+            if course and kind=='track' and t.get('area')=='no':
+                if geom.geom_type=='LineString':
+                    routes.append(['running-path',packline(geom.simplify(.8))]);emit(i,'running-path')
+                continue
+            if site=='happy-valley-racecourse' and kind=='pitch' and i!='w184720674':
+                sport=t.get('sport','').split(';')[0]
+                if sport=='multi' and 'hockey' in t.get('name:en','').lower():sport='field_hockey'
+                if sport in ('soccer','field_hockey','rugby'):
+                    for field in polygons(footprint(geom)):
+                        routes.extend(field_markings(field,sport))
             if kind=='cable':
                 coords=packline(geom);cables.append(coords);emit(i,kind);continue
             if kind in ('walk','rail') or (kind=='track' and geom.geom_type=='LineString' and not geom.is_ring):
@@ -159,13 +287,14 @@ def build(catalog,folder):
             for layer in ('skyline','detail'):
                 raw=base64.b64decode(tile.get(layer,''));pos=0
                 while pos<len(raw):
-                    _,_,nr,np,ni=struct.unpack_from('<5h',raw,pos);pos+=10+2*nr
-                    pts=list(struct.iter_unpack('<hh',raw[pos:pos+4*np]));pos+=4*np+2*ni
-                    centres.append([round(sum(p[0] for p in pts)/np),round(sum(p[1] for p in pts)/np)])
+                    _,_,nr,npoints,ni=struct.unpack_from('<5h',raw,pos);pos+=10+2*nr
+                    pts=list(struct.iter_unpack('<hh',raw[pos:pos+4*npoints]));pos+=4*npoints+2*ni
+                    centres.append([round(sum(p[0] for p in pts)/npoints),round(sum(p[1] for p in pts)/npoints)])
         chart=shatin_paths(tiles,max_south=None)
         packet[site]=dict(name=name,stops=refs,centres=centres,masks=masks,tiles=tiles,chart=chart,
                           spaces=spaces,routes=routes,cables=cables,
                           pylons=[metres(g.coords[0]) for t,g in rows.values() if t.get("aerialway")=="pylon" and g.geom_type=="Point" and any(LineString(line).distance(local(g))<2 for line in cables)])
+        if course:packet[site]['course']=course
         print(site,count,'building parts,',len(spaces),'grounds,',len(routes),'paths,',len(cables),'cables',flush=True)
     (DIST/'sights-data.js').write_bytes(('/* Buildings © HKSAR Government, Lands Department. Visitor map features © OpenStreetMap contributors. */\nconst HarbourSightData='+json.dumps(packet,ensure_ascii=False,separators=(',',':'))+';\nif(typeof module!=="undefined")module.exports=HarbourSightData;\n').encode())
     write_archive(dict(type='FeatureCollection',features=list(sources.values())),'hong-kong-visitor-landmarks.geojson','Visitor landmarks, public grounds and attraction routes.')
