@@ -5786,21 +5786,31 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     return terrainHeight(p.x*.022,p.z*.022)+.09+p.lift*.029;
   }
   // Shared ways are drawn once, even where several passenger routes overlap.
+  // A flat chord between vertices is only a few grey pixels wide and drops
+  // through the ground between samples, so the alignment breaks up when you
+  // look along it. Drape each way on the terrain grid instead. The deck is
+  // wider than the painted stroke so the shader can hold the line at about
+  // two pixels; it discards the surplus. A small lift bias keeps parallel
+  // ways from fighting where their decks overlap.
+  const railDeck={east:33,tuen:34,light:35,tram:36};
+  const railWidth={east:42,tuen:42,light:34,tram:28};
   for(const {mode,kind,points} of HarbourRail.paths){
-    if(kind===2)continue;
-    const ink={east:'#58758b',tuen:'#906f71',light:'#8c7262',tram:'#59635c'}[mode];
-    let last=null,pierAt=-100,distance=0;
+    if(kind===2||!railDeck[mode])continue;
+    const shaped=points.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);
+    const bias=(Math.abs(points[0][0]|0)%5)*.0012;
+    HarbourRoadMesh.appendDeck(vertices,data,terrainHeight,shaped,railWidth[mode],.10+bias,railDeck[mode],undefined,true);
+    if(kind!==1)continue;
+    let pierAt=-100,distance=0,last=null;
     for(const [px,pz,lift] of points){
-      const x=px*.022,z=pz*.022,y=railHeight({x:px,z:pz,lift}),top=[x,y,z];
+      const x=px*.022,z=pz*.022,y=railHeight({x:px,z:pz,lift});
       if(last){
-        const dx=x-last[0],dz=z-last[2];distance+=Math.hypot(dx,dz)/.022;
-        ribbon(last,top,mode==='tram'?.066:mode==='light'?.095:.14,ink);
-        if(kind===1&&lift>5&&distance-pierAt>60){
-          const floor=terrainHeight(x,z),P=local(x,z,Math.atan2(dz,dx),floor);
+        distance+=Math.hypot(x-last[0],z-last[2])/.022;
+        if(lift>5&&distance-pierAt>60){
+          const floor=terrainHeight(x,z),P=local(x,z,Math.atan2(z-last[2],x-last[0]),floor);
           block(P,0,0,0,.09,.12,Math.max(.01,y-floor-.02),'#a39e8c');pierAt=distance;
         }
       }
-      last=top;
+      last=[x,y,z];
     }
   }
   cityBlocks(data.buildings);
@@ -6326,6 +6336,27 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             float pane=smoothstep(.14,.30,row)*(1.-smoothstep(.62,.82,row));
             color=mix(vec3(.93,.95,.96),vec3(.62,.78,.84),pane*atrium*smoothstep(.6,2.2,pixels*8.));
             color=mix(color,vec3(.98,.99,1.),.22);
+          }
+        }else if(wet>32.5&&wet<40.5){
+          // Passenger track on the draped deck. Col.x runs across the deck,
+          // col.z is its width in metres. Keep a solid stroke of at least
+          // about two pixels, with a fixed antialiased rim so the edge does
+          // not sparkle as the camera moves. Rails appear only once the
+          // stroke is wide enough to separate them.
+          float pxPerM=.022*pixelFocal/max(dist,.15);
+          float halfDeck=max(col.z*.5*pxPerM,.001);
+          float xPx=abs(col.x)*halfDeck;
+          float body=min(max(1.2*pxPerM,1.05),max(halfDeck-.04,.2));
+          float aa=.72;
+          if(xPx>body+aa)discard;
+          float rim=smoothstep(body-aa,body+aa,xPx);
+          vec3 ink=wet>35.5?vec3(.149,.471,.345):wet>34.5?vec3(.725,.325,.196):wet>33.5?vec3(.671,.353,.282):vec3(.196,.545,.745);
+          color=mix(ink,ink*vec3(.42,.5,.56),rim);
+          if(body>3.2){
+            float gap=min((wet>35.5?.5:.75)*pxPerM,body*.42);
+            float rw=max(.55,.11*pxPerM);
+            float rails=max(1.-smoothstep(0.,aa,abs(xPx-gap)-rw),1.-smoothstep(0.,aa,abs(xPx+gap)-rw));
+            color=mix(color,vec3(.86,.88,.84),rails*.85);
           }
         }else if(wet>21.5){
           float lanes=floor(wet-22.+.01),pixels=col.z*.022*pixelFocal/dist;
