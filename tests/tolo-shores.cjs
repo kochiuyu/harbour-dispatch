@@ -58,6 +58,7 @@ test('park grounds and paths are mapped at the handoff shores and Sha Tin Park',
   assert.ok(near(piers,3098,-4306,500),'Tai Mei Tuk pier');
   assert.ok(near(parks,3098,-4306,1200),'Tai Mei Tuk recreation ground');
   assert.equal(marine.facilities['ma-liu-shui'].length,2);
+  assert.ok(near(piers,3101,695,80),'Wu Kwai Sha pier');
   assert.ok(marine.facilities['ma-liu-shui'].every(([,closed,ring])=>closed&&ring.length>=4));
 });
 
@@ -89,6 +90,15 @@ test('Find a place frames the surveyed shores in both Chinese scripts',()=>{
       assert.notEqual(phrase(place.detail,lang),place.detail);
     }
   }
+  const town=outdoors.places['outdoor-ma-on-shan-town'];
+  assert.equal(town.name,'Ma On Shan');
+  assert.ok(Number.isFinite(town.bearing)&&town.detailZoom>=4);
+  assert.match(town.detail,/Surveyed roofs fill the shore town between Heng On and Wu Kai Sha/);
+  assert.match(outdoors.places['outdoor-ma-on-shan'].detail,/mapped summit of Ma On Shan/);
+  for(const lang of ['zh-HK','zh-CN']){
+    assert.notEqual(phrase(town.name,lang),town.name);
+    assert.notEqual(phrase(town.detail,lang),town.detail);
+  }
   const play=fs.readFileSync(path.join(dist,'play.js'),'utf8');
   for(const key of ['village','lookout','island','park','picnic','promenade']){
     assert.match(play,new RegExp(key+':\\{[^}]*bearing:'));
@@ -97,8 +107,64 @@ test('Find a place frames the surveyed shores in both Chinese scripts',()=>{
     'Tai Mei Tuk sits on the northeastern shore of Tolo Harbour, with the village, recreation grounds and piers beside Plover Cove.',
     'The Lookout Tower stands in Tai Po Waterfront Park, beside the picnic handoff.',
     'The picnic handoff is on Tai Po Waterfront Park, beside the lookout tower.',
-    'The lunch handoff is on Ma On Shan Promenade, south of the park.'
+    'The lunch handoff is on Ma On Shan Promenade, south of the park.',
+    'Paths cross Ma On Shan Park above the promenade. Surveyed roofs fill the town between Heng On and Wu Kai Sha.',
+    'Surveyed roofs fill the shore town between Heng On and Wu Kai Sha. Mapped paths still cross Ma On Shan Park and the promenade.'
   ]){
     for(const lang of ['zh-HK','zh-CN'])assert.notEqual(phrase(detail,lang),detail);
+  }
+});
+
+function roofPieces(tiles){
+  const rows=[];
+  for(const tile of tiles)for(const layer of ['skyline','detail']){
+    if(!tile[layer])continue;
+    const data=Buffer.from(tile[layer],'base64');
+    for(let at=0;at<data.length;){
+      const height=data.readInt16LE(at)/10,style=data.readInt16LE(at+2);
+      const rings=data.readInt16LE(at+4),pointsN=data.readInt16LE(at+6),indices=data.readInt16LE(at+8);
+      at+=10+2*rings;
+      const x=data.readInt16LE(at),z=data.readInt16LE(at+2);
+      at+=4*pointsN+2*indices;
+      rows.push({x,z,style,height});
+    }
+  }
+  return rows;
+}
+
+test('Ma On Shan town is a Lands roof fill in the Sha Tin palette',()=>{
+  const pieces=roofPieces(terrain.maOnShan);
+  assert.equal(terrain.toloShores.maOnShan,856);
+  assert.equal(pieces.length,856);
+  assert.ok(pieces.every(row=>row.style===0||row.style===1||row.style===2));
+  assert.ok(pieces.some(row=>row.style===1),'podiums');
+  assert.ok(pieces.some(row=>row.style===2),'towers');
+  assert.ok(near(pieces.map(row=>[row.x,row.z]),2795,1150,160),'Ma On Shan station');
+  assert.ok(pieces.every(row=>row.x>1650),'east of the Science Park box');
+  const campus=roofs([{skyline:terrain.buildings,detail:''}]);
+  assert.ok(near(campus,694,962,120),'Science Park campus mesh');
+  assert.equal(terrain.sciencePier.length,4);
+  const counts={cbd:6639,island:4865,kowloon:6083};
+  for(const [name,expected] of Object.entries(counts)){
+    const packet=require('../dist/'+name+'-buildings.json');
+    assert.equal(roofPieces(packet.tiles).length,expected,name);
+  }
+  const orbit=fs.readFileSync(path.join(dist,'harbour-orbit.js'),'utf8');
+  assert.match(orbit,/data\.maOnShan\|\|\[\]/);
+  const play=fs.readFileSync(path.join(dist,'play.js'),'utf8');
+  assert.doesNotMatch(play,/town blocks stay as they are/);
+  const ctx=vm.createContext({});
+  vm.runInContext(fs.readFileSync(path.join(dist,'outdoor-data.js'),'utf8'),ctx);
+  const {buildings}=vm.runInContext('HarbourOutdoorData',ctx);
+  const starts=style=>{
+    const points=[];
+    for(const [kind,path] of buildings){
+      if(kind!==style)continue;
+      for(const match of path.matchAll(/M(-?\d+),(-?\d+)/g))points.push([Number(match[1]),Number(match[2])]);
+    }
+    return points;
+  };
+  for(const style of ['shatin-low','shatin-podium','shatin-tower']){
+    assert.ok(near(starts(style),2795,1150,250),style);
   }
 });

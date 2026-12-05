@@ -90,6 +90,8 @@ const HarbourOutdoors = (() => {
   const shoreTowns=[
     {name:'Tai Po',point:[-3435,-1573],bearing:128,tilt:50,detailZoom:4.4,
       detail:'Surveyed roofs fill the streets between Tai Wo and Tai Po Market. Tai Po Waterfront Park faces the harbour.'},
+    {id:'outdoor-ma-on-shan-town',name:'Ma On Shan',point:[2795,1150],bearing:200,tilt:48,detailZoom:4.4,
+      detail:'Surveyed roofs fill the shore town between Heng On and Wu Kai Sha. Mapped paths still cross Ma On Shan Park and the promenade.'},
     {name:'Sha Tin',point:[-1444,5941],bearing:42,tilt:48,detailZoom:4.2,
       detail:'Surveyed blocks cover the town centre around New Town Plaza and Sha Tin Park, beyond the racecourse and City One.'},
     {name:'Sha Tin Park',point:[-1551,6131],bearing:70,tilt:46,detailZoom:5.2,
@@ -183,7 +185,7 @@ const HarbourOutdoors = (() => {
   function group(label,features,zoom,detailZoom,describe){
     const options=[];
     for(const f of features){
-      const id=key(f.name);
+      const id=f.id||key(f.name);
       places[id]={name:f.name,x:50+f.point[0]/87,y:50+f.point[1]/58,zoom:f.zoom??zoom,
         detailZoom:f.detailZoom??detailZoom,airport:label==='Airport',bearing:f.bearing,tilt:f.tilt,detail:describe(f)};
       options.push([id,f.name]);
