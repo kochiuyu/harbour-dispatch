@@ -2,6 +2,7 @@
 import argparse
 import csv
 import json
+import math
 import re
 from collections import defaultdict
 from pathlib import Path
@@ -121,12 +122,25 @@ def build(csv_path, system_map, pbf):
     for item in stations.values():
         item["cn"] = item["cn"] or item["hk"].translate(SIMPLIFIED)
         item["exits"] = []
+    orphans = []
     entrances = osmium.FileProcessor(pbf, osmium.osm.NODE).with_filter(osmium.filter.TagFilter(("railway","subway_entrance")))
     for node in entrances:
         label = node.tags.get("ref") or node.tags.get("loc_ref")
-        if label and re.fullmatch(r"[A-Z][0-9]{0,2}", label):
-            for code in sorted(entrance_nodes.get(node.id, ())):
-                stations[code]["exits"].append([label, *metres((node.lon,node.lat))])
+        if not (label and re.fullmatch(r"[A-Z][0-9]{0,2}", label)):
+            continue
+        point = metres((node.lon, node.lat))
+        linked = sorted(entrance_nodes.get(node.id, ()))
+        if linked:
+            for code in linked:
+                stations[code]["exits"].append([label, *point])
+        else:
+            orphans.append((label, point))
+    # University and Sha Tin publish entrances that are not members of the stop-area relation.
+    for label, point in orphans:
+        distance, code = min((math.hypot(point[0] - item["point"][0], point[1] - item["point"][1]), key)
+                             for key, item in stations.items())
+        if distance <= 360 and not stations[code]["exits"]:
+            stations[code]["exits"].append([label, *point])
     for item in stations.values():
         item["exits"].sort()
     # Station codes are MTR's own. Platform paths can be shared at an interchange.
