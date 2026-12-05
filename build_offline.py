@@ -15,8 +15,15 @@ def versioned(match):
     return f"{prefix}{name}?v={sha256(content).hexdigest()[:12]}{suffix}"
 
 shore_image = re.compile(r'(data-(?:land|water)=")(coast-(?:land|water)\.webp)(?:\?v=[0-9a-f]+)?(")')
-hosted = shore_image.sub(lambda m: m[1]+m[2]+"?v="+sha256((dist/m[2]).read_bytes()).hexdigest()[:12]+m[3],
-                         asset.sub(versioned, source))
+packet_src = re.compile(r'(data-src=")([\w./-]+\.json)(?:\?v=[0-9a-f]+)?(")')
+def version_packet(match):
+    prefix, name, suffix = match.groups()
+    content = (dist / name).read_bytes()
+    return f"{prefix}{name}?v={sha256(content).hexdigest()[:12]}{suffix}"
+
+hosted = packet_src.sub(version_packet, shore_image.sub(
+    lambda m: m[1]+m[2]+"?v="+sha256((dist/m[2]).read_bytes()).hexdigest()[:12]+m[3],
+    asset.sub(versioned, source)))
 if hosted != source:
     entry.write_bytes(hosted.encode())
 launcher = dist.parent / "index.html"
@@ -39,7 +46,8 @@ for region in ("cbd", "airport", "kowloon", "island", "yuen-long", "tuen-mun", "
                "peak", "ocean-park", "ngong-ping", "hung-shui-kiu", "sham-tseng", "lo-wu",
                "sai-kung", "tseung-kwan-o", "stanley", "lamma", "cheung-chau", "tung-ping-chau",
                "hebe-haven", "gold-coast", "shau-kei-wan", "siu-sai-wan", "shenzhen-lo-wu",
-               "shenzhen-futian", "shenzhen-luohu", "shenzhen-nanshan", "shenzhen-qianhai"):
+               "shenzhen-futian", "shenzhen-luohu", "shenzhen-nanshan", "shenzhen-qianhai",
+               "discovery-bay", "mui-wo"):
     tag = f'id="offline-{region}">'
     html = html.replace(tag + "</script>", tag +
                         (dist / (region + "-buildings.json")).read_text(encoding="utf-8") + "</script>")

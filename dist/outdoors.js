@@ -149,7 +149,8 @@ const HarbourOutdoors = (() => {
     }));
   }
   const spaceStyles={
-    park:{ink:'#96b694',lift:.045}, racecourse:{ink:'#9caa78',lift:.060},
+    park:{ink:'#96b694',lift:.045}, grounds:{ink:'#7f9a55',lift:.040},
+    beach:{ink:'#e4d2a4',lift:.046}, racecourse:{ink:'#9caa78',lift:.060},
     tennis:{ink:'#6497a6',lift:.072}, pitch:{ink:'#72a680',lift:.071},
     hardcourt:{ink:'#be8d76',lift:.072}, pier:{ink:'#bda987',lift:.17},
     breakwater:{ink:'#9d9c88',lift:.09},
