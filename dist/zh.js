@@ -974,5 +974,11 @@ const HarbourMessages = [
   ["Lung Fu Shan Country Park", "龍虎山郊野公園", "龙虎山郊野公园"],
   ["Pok Fu Lam Country Park", "薄扶林郊野公園", "薄扶林郊野公园"],
   ["Aberdeen Country Park", "香港仔郊野公園", "香港仔郊野公园"],
+  ["Mapped paths cross Tai Tam Country Park (Quarry Bay Extension).", "地圖上的小徑穿過大潭郊野公園（鰂魚涌擴建部分）。", "地图上的小路穿过大潭郊野公园（鲗鱼涌扩建部分）。"],
+  ["Surveyed roofs stand inside Tai Tam Country Park. Mapped paths cross the same ground.", "測量所得的屋頂位於大潭郊野公園內。地圖上的小徑穿過同一帶地面。", "测绘屋顶位于大潭郊野公园内。地图上的小路穿过同一带地面。"],
+  ["Mapped paths cross Shek O Country Park.", "地圖上的小徑穿過石澳郊野公園。", "地图上的小路穿过石澳郊野公园。"],
+  ["Tai Tam Country Park (Quarry Bay Extension)", "大潭郊野公園（鰂魚涌擴建部分）", "大潭郊野公园（鲗鱼涌扩建部分）"],
+  ["Tai Tam Country Park", "大潭郊野公園", "大潭郊野公园"],
+  ["Shek O Country Park", "石澳郊野公園", "石澳郊野公园"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;

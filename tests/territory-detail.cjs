@@ -55,7 +55,7 @@ const near=(points,x,z,r)=>points.some(([a,b])=>(a-x)**2+(b-z)**2<=r*r);
 const latin=/[A-Za-z]{4}/;
 
 test('surveyed territory packets stay inside their frames and match the bake manifest',()=>{
-  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo','mai-po','wetland-park','lung-fu-shan','pok-fu-lam','aberdeen-country-park','eduhk'];
+  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo','mai-po','wetland-park','lung-fu-shan','pok-fu-lam','aberdeen-country-park','eduhk','tai-tam-quarry-bay','tai-tam','shek-o'];
   assert.deepEqual(detail.surveys.map(survey=>survey.name),expected);
   const ctx=vm.createContext({});
   for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
@@ -65,7 +65,7 @@ test('surveyed territory packets stay inside their frames and match the bake man
   for(const survey of detail.surveys){
     const packet=require(path.join(dist,survey.name+'-buildings.json'));
     assert.equal(roofCount(packet),survey.roofs);
-    const floor={ 'mai-po':3, 'wetland-park':1, 'lung-fu-shan':0, 'pok-fu-lam':0, 'aberdeen-country-park':1 };
+    const floor={ 'mai-po':3, 'wetland-park':1, 'lung-fu-shan':0, 'pok-fu-lam':0, 'aberdeen-country-park':1, 'tai-tam-quarry-bay':0, 'tai-tam':0, 'shek-o':0 };
     assert.ok(survey.roofs>=(survey.name in floor?floor[survey.name]:12),survey.name);
     assert.equal(packet.spaces.paths.filter(([kind])=>kind==='path').length,survey.paths);
     assert.equal(packet.spaces.areas.filter(([kind])=>kind==='pier').length,survey.piers);
@@ -329,6 +329,137 @@ test('Wetland Park and three country parks are reserve fills clipped off existin
   assert.equal(require('../dist/island-buildings.json').tiles.length>0,true);
 });
 
+test('Tai Tam and Shek O country parks are reserve fills off the urban cameras',()=>{
+  const labels=[
+    ['Tai Tam Country Park (Quarry Bay Extension)','大潭郊野公園（鰂魚涌擴建部分）','大潭郊野公园（鲗鱼涌扩建部分）'],
+    ['Tai Tam Country Park','大潭郊野公園','大潭郊野公园'],
+    ['Shek O Country Park','石澳郊野公園','石澳郊野公园']
+  ];
+  assert.equal('鲗'.codePointAt(0),0x9c97);
+  assert.equal('鰂'.codePointAt(0),0x9c02);
+  assert.equal('鱿'.codePointAt(0),0x9c7f);
+  for(const [en,hk,cn] of labels){
+    const place=detail.places.find(row=>row.name===en);
+    assert.ok(place,en);
+    assert.equal(place.group,'Hong Kong Island');
+    assert.equal(phrase(en,'zh-HK'),hk);
+    assert.equal(phrase(en,'zh-CN'),cn);
+    assert.equal(phrase(place.detail,'zh-HK'),place.hk);
+    assert.equal(phrase(place.detail,'zh-CN'),place.cn);
+    assert.equal(cn.includes('鰂'),false);
+    assert.equal(cn.includes('部份'),false);
+    assert.equal(hk.includes('部份'),false);
+    assert.equal(place.cn.includes('鰂'),false);
+    assert.equal(place.cn.includes('部份'),false);
+  }
+  const extension=labels[0][2];
+  assert.equal(extension.includes('\u9c97鱼涌'),true);
+  assert.equal(extension.includes('\u9c7f'),false);
+  assert.equal(extension.includes('\u9c02'),false);
+  assert.equal(extension.includes('鲗鱼涌'),true);
+  assert.equal(extension.includes('扩建部分'),true);
+  assert.equal(labels[0][1].includes('擴建部分'),true);
+  assert.equal(labels[2][1].includes('石澳'),true);
+  assert.equal(labels[2][2].includes('石澳'),true);
+  const zh=fs.readFileSync(path.join(dist,'zh.js'),'utf8');
+  assert.equal(zh.includes('阿伯丁'),false);
+  assert.equal(zh.includes('PolyU'),false);
+  assert.equal(zh.includes('Festival Walk'),false);
+  assert.equal(zh.includes('Hotel ICON'),false);
+  assert.equal(zh.includes('理大'),false);
+  assert.equal(phrase('Quarry Bay','zh-HK'),'鰂魚涌');
+  assert.equal(phrase('Quarry Bay','zh-CN'),'鲗鱼涌');
+  assert.equal(phrase('Aberdeen Country Park','zh-HK'),'香港仔郊野公園');
+  assert.equal(phrase('Aberdeen Country Park','zh-CN'),'香港仔郊野公园');
+  assert.equal(phrase('Lung Fu Shan Country Park','zh-CN'),'龙虎山郊野公园');
+  assert.equal(phrase('Pok Fu Lam Country Park','zh-HK'),'薄扶林郊野公園');
+  assert.equal(phrase('Hong Kong Wetland Park','zh-HK'),'香港濕地公園');
+  assert.equal(phrase('Hong Kong Wetland Park','zh-CN'),'香港湿地公园');
+  assert.equal(phrase('Hong Kong Baptist University','zh-HK'),'香港浸會大學');
+  assert.equal(phrase('Hong Kong Baptist University','zh-CN'),'香港浸会大学');
+  assert.equal(phrase('The Hong Kong Polytechnic University','zh-HK'),'香港理工大學');
+  assert.equal(phrase('The Hong Kong Polytechnic University','zh-CN'),'香港理工大学');
+  assert.equal(phrase('Lingnan University','zh-HK'),'嶺南大學');
+  assert.equal(phrase('Lingnan University','zh-CN'),'岭南大学');
+  assert.equal(phrase('The Education University of Hong Kong','zh-HK'),'香港教育大學');
+  assert.equal(phrase('The Education University of Hong Kong','zh-CN'),'香港教育大学');
+  for(const banned of ['Shek O','Shek O Beach','Shek O Village','Big Wave Bay','Big Wave Bay Beach','Tai Tam Reservoir','PolyU','Festival Walk','Hotel ICON']){
+    assert.equal(detail.places.some(row=>row.name===banned),false,banned);
+  }
+  const probes=[
+    [-2131,17209,5000/3.7],[-1622,16906,1000],[-765,15957,5000/4.6],[-425,15635,5000/5.4],
+    [-2330,18001,5000/3.5],[853,16349,5000/3.5],[1181,24451,5000/4.6],[2517,17259,5000/4.8],
+    [1755,16915,5000/4.8],[3452,18779,5000/4.8],[4714,18987,5000/4.8],
+    [-7619,19285,700],[-18386,-1030,800],[-29546,13833,1000],[-3708,12886,1000]
+  ];
+  const ids=['tai-tam-quarry-bay','tai-tam','shek-o'];
+  for(const id of ids){
+    const survey=detail.surveys.find(row=>row.name===id);
+    const packet=require(path.join(dist,id+'-buildings.json'));
+    assert.match(packet.source,/Lands Department/);
+    assert.match(packet.spaces.source,/OpenStreetMap/);
+    const kinds=packet.spaces.areas.map(([kind])=>kind);
+    assert.equal(kinds.filter(kind=>kind==='park').length,0,id);
+    assert.equal(kinds.filter(kind=>kind==='beach').length,0,id);
+    assert.equal(kinds.filter(kind=>kind==='water').length,0,id);
+    assert.equal(kinds.includes('wood')||kinds.includes('forest'),false,id);
+    assert.ok(kinds.includes('reserve'),id);
+    assert.ok(survey.paths>=1,id);
+    const [left,top,right,bottom]=survey.bounds;
+    for(const [x,z,margin] of probes){
+      const hit=x+margin>=left&&x-margin<=right&&z+margin>=top&&z-margin<=bottom;
+      assert.equal(hit,false,id+' '+x+','+z);
+    }
+    const place=detail.places.find(row=>row.point[0]>=left&&row.point[0]<=right&&row.point[1]>=top&&row.point[1]<=bottom&&ids.includes(survey.name)&&row.name.includes('Country Park'));
+    assert.ok(place,id);
+  }
+  const quarry=require('../dist/tai-tam-quarry-bay-buildings.json');
+  const taiTam=require('../dist/tai-tam-buildings.json');
+  const shekO=require('../dist/shek-o-buildings.json');
+  const outside=(packet,x,z)=>!packet.spaces.areas.some(([kind,rings])=>kind==='reserve'&&pointInRings(rings,x,z));
+  assert.equal(outside(quarry,775,16411),true,'urban Quarry Bay');
+  assert.equal(outside(quarry,1291,16522),true,'Taikoo');
+  assert.equal(outside(quarry,1806,17186),true,'Sai Wan Ho');
+  assert.equal(outside(taiTam,-2110,17187),true,'Causeway Bay');
+  assert.equal(outside(taiTam,674,23941),true,'Stanley town');
+  assert.equal(outside(shekO,4839,22633),true,'Shek O village');
+  assert.equal(detail.surveys.find(row=>row.name==='tai-tam-quarry-bay').roofs,0);
+  assert.equal(detail.surveys.find(row=>row.name==='tai-tam-quarry-bay').paths,148);
+  assert.equal(detail.surveys.find(row=>row.name==='tai-tam-quarry-bay').reserves,1);
+  assert.equal(detail.surveys.find(row=>row.name==='tai-tam').roofs,3);
+  assert.equal(detail.surveys.find(row=>row.name==='tai-tam').paths,320);
+  assert.equal(detail.surveys.find(row=>row.name==='tai-tam').reserves,1);
+  assert.equal(detail.surveys.find(row=>row.name==='shek-o').roofs,0);
+  assert.equal(detail.surveys.find(row=>row.name==='shek-o').paths,146);
+  assert.equal(detail.surveys.find(row=>row.name==='shek-o').reserves,4);
+  assert.equal(detail.surveys.find(row=>row.name==='lung-fu-shan').roofs,0);
+  assert.equal(detail.surveys.find(row=>row.name==='pok-fu-lam').roofs,0);
+  assert.equal(detail.surveys.find(row=>row.name==='aberdeen-country-park').roofs,4);
+  assert.equal(detail.surveys.find(row=>row.name==='wetland-park').roofs,3);
+  const counts={cbd:6639,island:4865,kowloon:6170};
+  const roofN=packet=>{
+    let count=0;
+    for(const tile of packet.tiles)for(const layer of ['skyline','detail']){
+      if(!tile[layer])continue;
+      const data=Buffer.from(tile[layer],'base64');
+      for(let at=0;at<data.length;){
+        const rings=data.readInt16LE(at+4),points=data.readInt16LE(at+6),indices=data.readInt16LE(at+8);
+        at+=10+2*rings+4*points+2*indices;
+        count++;
+      }
+    }
+    return count;
+  };
+  assert.equal(roofN(require('../dist/cbd-buildings.json')),counts.cbd);
+  assert.equal(roofN(require('../dist/island-buildings.json')),counts.island);
+  assert.equal(roofN(require('../dist/kowloon-buildings.json')),counts.kowloon);
+  const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+  for(const id of ids){
+    assert.match(index,new RegExp('id="offline-'+id+'"'));
+    assert.match(index,new RegExp(id+'-buildings\\.json\\?v=[0-9a-f]{12}'));
+  }
+});
+
 test('Discovery Bay and Mui Wo are separate windows with beaches, golf grounds and piers',()=>{
   const names=detail.places.map(place=>place.name);
   assert.deepEqual(names,[
@@ -336,7 +467,7 @@ test('Discovery Bay and Mui Wo are separate windows with beaches, golf grounds a
     'Hung Shui Kiu','Sham Tseng','Shau Kei Wan','Sai Wan Ho','Aldrich Bay','Chai Wan','Siu Sai Wan',
     'Yat Tung Estate','Sai Sha','Nai Chung','Cheung Muk Tau','GO PARK Sai Sha','Discovery Bay','Mui Wo',
     'Mai Po Nature Reserve','Hong Kong Wetland Park','Lung Fu Shan Country Park','Pok Fu Lam Country Park',
-    'Aberdeen Country Park'
+    'Aberdeen Country Park','Tai Tam Country Park (Quarry Bay Extension)','Tai Tam Country Park','Shek O Country Park'
   ]);
   const discovery=detail.places.find(place=>place.name==='Discovery Bay');
   const muiWo=detail.places.find(place=>place.name==='Mui Wo');

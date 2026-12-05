@@ -62,6 +62,22 @@ PROBES = (
     ("tuen-mun", -23781, 4837, 800),
     ("tsing-yi", -10212, 8764, 800),
 )
+# 3D place cameras. The load radius is 5000/detailZoom, which is what
+# loadDistrictsNear uses when that place is selected. A country-park window
+# must stay outside the cameras named on that packet.
+CAMERA_PROBES = (
+    ("causeway-bay", -2131, 17209, 5000 / 3.7),
+    ("victoria-park", -1622, 16906, 5000 / 5),
+    ("north-point", -765, 15957, 5000 / 4.6),
+    ("north-point-ferry", -425, 15635, 5000 / 5.4),
+    ("happy-valley", -2330, 18001, 5000 / 3.5),
+    ("quarry-bay", 853, 16349, 5000 / 3.5),
+    ("stanley", 1181, 24451, 5000 / 4.6),
+    ("shau-kei-wan", 2517, 17259, 5000 / 4.8),
+    ("sai-wan-ho", 1755, 16915, 5000 / 4.8),
+    ("chai-wan", 3452, 18779, 5000 / 4.8),
+    ("siu-sai-wan", 4714, 18987, 5000 / 4.8),
+)
 SPORTS = {"soccer": "pitch", "basketball": "hardcourt", "tennis": "tennis", "athletics": "running-track"}
 CIVIC = re.compile(r"\b(mall|plaza|shopping|market|library|theatre|theater|museum|town hall|sports cent|"
                    r"cultural cent|community (hall|cent)|stadium|hotel|concourse|pavilion|university)", re.I)
@@ -189,6 +205,40 @@ AREAS = (
          group="Hong Kong Island", bearing=150, detail_zoom=4.3,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          clip_paths=("peak",), avoid_label=("peak",), exclude_ground=("ocean-park",), afcd_ha=423),
+    # Remaining Hong Kong Island country parks. AFCD hectares (1 March 2024) are
+    # labels only: Tai Tam 1,315, Quarry Bay Extension 270, Shek O 701. The mesh
+    # is the OSM boundary=national_park relation. light_reserve adds no water,
+    # so the Tai Tam reservoirs are not a new mesh. The stored outline is the
+    # full relation. window_clamp only shrinks the lazy-load box, the same way
+    # Pok Fu Lam stops short of the Cyberport camera.
+    # Quarry Bay extension is baked first so a shared boundary path is kept once.
+    dict(id="tai-tam-quarry-bay", bboxes=("114.2020,22.2630,114.2315,22.2870",), min_area=40, min_roofs=0,
+         named=True, relation_place=7932731, outline_relation=7932731,
+         group="Hong Kong Island", bearing=10, detail_zoom=4.8,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         clip_paths=("shau-kei-wan", "siu-sai-wan", "cbd", "island"),
+         window_clamp={"min_z": 18302, "max_x": 2409},
+         avoid_cameras=("north-point", "north-point-ferry", "quarry-bay", "sai-wan-ho",
+                        "shau-kei-wan", "chai-wan", "causeway-bay"),
+         afcd_ha=270),
+    dict(id="tai-tam", bboxes=("114.1910,22.2230,114.2290,22.2740",), min_area=40, min_roofs=0,
+         named=True, relation_place=7935391, outline_relation=7935391,
+         group="Hong Kong Island", bearing=160, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         clip_paths=("stanley", "cbd", "island"),
+         window_clamp={"min_z": 19431, "max_z": 23363, "max_x": 2409},
+         avoid_cameras=("causeway-bay", "victoria-park", "happy-valley", "quarry-bay",
+                        "north-point", "sai-wan-ho", "shau-kei-wan", "chai-wan", "stanley"),
+         afcd_ha=1315),
+    dict(id="shek-o", bboxes=("114.2200,22.2090,114.2560,22.2630",), min_area=40, min_roofs=0,
+         named=True, relation_place=7932568, outline_relation=7932568,
+         group="Hong Kong Island", bearing=140, detail_zoom=4.4,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         clip_paths=("siu-sai-wan", "stanley"),
+         window_clamp={"min_x": 2269, "min_z": 20030},
+         avoid_cameras=("stanley", "chai-wan", "siu-sai-wan", "shau-kei-wan"),
+         civic_deny=r"beach|big wave|village|country club|泳灘|大浪灣",
+         afcd_ha=701),
 )
 BLURBS = {
     "the-peak": (
@@ -455,6 +505,34 @@ def hits_probe(bounds):
         if x + margin >= left and x - margin <= right and z + margin >= top and z - margin <= bottom:
             found.append(name)
     return found
+
+
+def hits_cameras(bounds, names):
+    """True when a published lazy window meets one of the named place cameras."""
+    left, top, right, bottom = bounds
+    probes = {name: (x, z, margin) for name, x, z, margin in CAMERA_PROBES}
+    found = []
+    for name in names:
+        x, z, margin = probes[name]
+        if x + margin >= left and x - margin <= right and z + margin >= top and z - margin <= bottom:
+            found.append(name)
+    return found
+
+
+def clamp_window(bounds, clamp):
+    """Push a published load box off urban cameras. The stored outline is unchanged."""
+    minx, miny, maxx, maxy = bounds
+    if "min_x" in clamp:
+        minx = max(minx, clamp["min_x"])
+    if "min_z" in clamp:
+        miny = max(miny, clamp["min_z"])
+    if "max_x" in clamp:
+        maxx = min(maxx, clamp["max_x"])
+    if "max_z" in clamp:
+        maxy = min(maxy, clamp["max_z"])
+    if minx >= maxx or miny >= maxy:
+        raise RuntimeError("lazy window collapsed under window_clamp")
+    return minx, miny, maxx, maxy
 
 
 def fetch_area(cache, area):
@@ -1268,7 +1346,8 @@ def clip_wgs(geom, frame, mask):
 
 
 RESERVE_LIMITS = {
-    "reserve": (500, 8_000_000),
+    # Tai Tam's OSM outline is about 1,256 ha. Aberdeen and Pok Fu Lam sat under 800 ha.
+    "reserve": (500, 16_000_000),
     "wetland": (80, 2_000_000),
     "mud": (80, 2_000_000),
     "water": (80, 2_000_000),
@@ -1517,7 +1596,39 @@ EXPECTED_LABELS = {
     "lung-fu-shan": ("Lung Fu Shan Country Park", "龍虎山郊野公園", "龙虎山郊野公园"),
     "pok-fu-lam": ("Pok Fu Lam Country Park", "薄扶林郊野公園", "薄扶林郊野公园"),
     "aberdeen-country-park": ("Aberdeen Country Park", "香港仔郊野公園", "香港仔郊野公园"),
+    "tai-tam": ("Tai Tam Country Park", "大潭郊野公園", "大潭郊野公园"),
+    # AFCD writes 部分. The OSM relation still says 部份; country_labels() corrects it.
+    # zh-CN uses 鲗 (U+9C97), the same character as the live Quarry Bay finder.
+    # U+9C7F is 鱿 and must not be substituted. 鰂 must not remain.
+    "tai-tam-quarry-bay": (
+        "Tai Tam Country Park (Quarry Bay Extension)",
+        "大潭郊野公園（鰂魚涌擴建部分）",
+        "大潭郊野公园（鲗鱼涌扩建部分）",
+    ),
+    "shek-o": ("Shek O Country Park", "石澳郊野公園", "石澳郊野公园"),
 }
+
+
+def country_labels(area_id, english, traditional, simplified):
+    """Publish AFCD spellings. The Quarry Bay extension is still relation 7932731.
+
+    OSM writes 擴建部份. AFCD's list uses 部分. OpenCC turns 鰂 (U+9C02) into 鲗
+    (U+9C97), matching the live Quarry Bay finder. U+9C7F is 鱿 and is not used.
+    """
+    if area_id == "tai-tam-quarry-bay":
+        if english != "Tai Tam Country Park (Quarry Bay Extension)":
+            raise RuntimeError("Quarry Bay extension English name changed: " + english)
+        if "鰂魚涌" not in traditional or "擴建" not in traditional:
+            raise RuntimeError("Quarry Bay extension Chinese name is not the AFCD place: " + traditional)
+        traditional = traditional.replace("部份", "部分")
+        simplified = CHINESE.convert(traditional).replace("\u9c02", "\u9c97").replace("\u9c7f", "\u9c97")
+    if "\u9c02" in simplified or "\u9c7f" in simplified or "部份" in simplified:
+        raise RuntimeError(f"{area_id} zh-CN label still has 鰂, 鱿, or 部份: {simplified}")
+    if area_id == "tai-tam-quarry-bay" and "\u9c97" not in simplified:
+        raise RuntimeError("Quarry Bay extension zh-CN is missing 鲗 U+9C97: " + simplified)
+    return english, traditional, simplified
+
+
 # Existing packet boxes the new windows must not rewrite. Peak paths are clipped
 # out of Pok Fu Lam. Ocean Park's box is subtracted from Aberdeen as a safety cut.
 PACKET_BOXES = {
@@ -1665,6 +1776,11 @@ def prepare_window(pbf, area):
     english = (tags.get("name:en") or "").strip()
     traditional = chinese_name(tags)
     simplified = simplified_name(tags, traditional)
+    english, traditional, simplified = country_labels(area["id"], english, traditional, simplified)
+    tags = dict(tags)
+    tags["name:en"] = english
+    tags["name:zh"] = traditional
+    tags.pop("name:zh-Hans", None)
     expected = EXPECTED_LABELS[area["id"]]
     if (english, traditional, simplified) != expected:
         raise RuntimeError(f"{area['id']} labels {english!r} / {traditional!r} / {simplified!r} != {expected}")
@@ -1748,14 +1864,25 @@ def prepare_window(pbf, area):
     if label_geom.is_empty:
         label_geom = local
     label_point = label_geom.representative_point()
-    label = tuple(unmetres(label_point.x, label_point.y))
     minx, miny, maxx, maxy = local.bounds
     if area.get("avoid_probe") == "cyberport":
         minx = max(minx, CYBER_SAFE_X)
+    safe = None
+    if area.get("window_clamp"):
+        minx, miny, maxx, maxy = clamp_window(local.bounds, area["window_clamp"])
+        safe = box(minx, miny, maxx, maxy)
+        label_geom = local.intersection(safe)
+        if not label_geom.is_valid:
+            label_geom = label_geom.buffer(0)
+        if label_geom.is_empty:
+            raise RuntimeError(area["id"] + " label fell outside the lazy window")
+        label_point = label_geom.representative_point()
+    label = tuple(unmetres(label_point.x, label_point.y))
     corners = [[minx, miny], [maxx, miny], [minx, maxy], [maxx, maxy]]
     print(area["id"], "outline ha", round(local.area / 10000, 2),
-          "afcd label", area.get("afcd_ha"), "supporters", len(supporters), seen, flush=True)
-    return dict(wgs=outline, local=local, tags=tags, label=label, corners=corners,
+          "afcd label", area.get("afcd_ha"), "supporters", len(supporters), seen,
+          "window", [round(minx), round(miny), round(maxx), round(maxy)], flush=True)
+    return dict(wgs=outline, local=local, tags=tags, label=label, corners=corners, safe=safe,
                 supporters=supporters, raw_areas=raw_areas, raw_paths=raw_paths, seen=seen)
 
 
@@ -1802,10 +1929,12 @@ def roofs_inside_outline(kept, outline):
     return chosen
 
 
-def supported_civic_roofs(kept, supporters, profile):
+def supported_civic_roofs(kept, supporters, profile, extra_deny=""):
     """Lands roofs whose own name, or a matching OSM name, is a visitor building."""
     pattern = WETLAND_CIVIC if profile == "wetland" else COUNTRY_CIVIC
     deny = WETLAND_DENY if profile == "wetland" else COUNTRY_DENY
+    if extra_deny:
+        deny = re.compile(deny.pattern + "|" + extra_deny, re.I)
     chosen = []
     for feature, poly in kept:
         props = feature["properties"]
@@ -1895,7 +2024,12 @@ def build(cache, only=None, pbf=None):
             window_pack = prepare_window(pbf, area)
             before = len(kept)
             kept = roofs_inside_outline(kept, window_pack["local"])
-            kept = supported_civic_roofs(kept, window_pack["supporters"], area["civic_profile"])
+            kept = supported_civic_roofs(kept, window_pack["supporters"], area["civic_profile"], area.get("civic_deny") or "")
+            safe = window_pack.get("safe")
+            if safe is not None and kept:
+                inside = [(feature, poly) for feature, poly in kept if safe.covers(poly)]
+                print(area["id"], "roofs outside lazy window", len(kept) - len(inside), flush=True)
+                kept = inside
             print(area["id"], "roofs outside outline or unnamed", before - len(kept), flush=True)
         elif area.get("sparse_civic"):
             kept = civic_roofs(kept)
@@ -2003,6 +2137,7 @@ def build(cache, only=None, pbf=None):
             if not english or not traditional:
                 raise ValueError("OpenStreetMap feature %s is missing a sourced name" % source_id)
             simplified = simplified_name(tags, traditional)
+            english, traditional, simplified = country_labels(area["id"], english, traditional, simplified)
             expected = EXPECTED_LABELS.get(area["id"])
             if expected and (english, traditional, simplified) != expected:
                 raise RuntimeError(f"{area['id']} labels changed after the outline check")
@@ -2122,6 +2257,9 @@ def build(cache, only=None, pbf=None):
         blocked = hits_probe(survey_bounds)
         if blocked:
             raise RuntimeError(f"{area['id']} bounds collide with existing district probes: {blocked}")
+        urban = hits_cameras(survey_bounds, area.get("avoid_cameras") or ())
+        if urban:
+            raise RuntimeError(f"{area['id']} lazy window meets urban cameras: {urban}")
         anchor_point = None
         anchor_radius = 800
         if area.get("sight") == "the-peak":
