@@ -44,7 +44,7 @@ const near=(points,x,z,r)=>points.some(([a,b])=>(a-x)**2+(b-z)**2<=r*r);
 const latin=/[A-Za-z]{4}/;
 
 test('surveyed territory packets stay inside their frames and match the bake manifest',()=>{
-  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha'];
+  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo'];
   assert.deepEqual(detail.surveys.map(survey=>survey.name),expected);
   const ctx=vm.createContext({});
   for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
@@ -228,4 +228,96 @@ test('the campus mesh, simulated labels and closed Explore control stay as they 
   assert.match(detail.skipped.bus,/not baked/);
   assert.match(detail.skipped.victoriaHarbour,/already/);
   assert.match(detail.skipped.unmodelledKaito,/not added/);
+});
+
+test('Discovery Bay and Mui Wo are separate windows with beaches, golf grounds and piers',()=>{
+  const names=detail.places.map(place=>place.name);
+  assert.deepEqual(names,[
+    'Sai Kung','Tseung Kwan O','Stanley','Lamma Island','Cheung Chau','Tung Ping Chau',
+    'Hung Shui Kiu','Sham Tseng','Shau Kei Wan','Sai Wan Ho','Aldrich Bay','Chai Wan','Siu Sai Wan',
+    'Yat Tung Estate','Sai Sha','Nai Chung','Cheung Muk Tau','GO PARK Sai Sha','Discovery Bay','Mui Wo'
+  ]);
+  const discovery=detail.places.find(place=>place.name==='Discovery Bay');
+  const muiWo=detail.places.find(place=>place.name==='Mui Wo');
+  assert.equal(discovery.group,'Outlying islands');
+  assert.equal(muiWo.group,'Outlying islands');
+  assert.equal(phrase('Discovery Bay','zh-HK'),'愉景灣');
+  assert.equal(phrase('Discovery Bay','zh-CN'),'愉景湾');
+  assert.equal(phrase('Mui Wo','zh-HK'),'梅窩');
+  assert.equal(phrase('Mui Wo','zh-CN'),'梅窝');
+  assert.equal(discovery.hk.includes('愉景灣'),true);
+  assert.equal(discovery.cn.includes('愉景湾'),true);
+  assert.equal(discovery.hk.includes('愈'),false);
+  assert.equal(discovery.cn.includes('愈'),false);
+  assert.match(discovery.detail,/Surveyed roofs fill Discovery Bay/);
+  assert.match(muiWo.detail,/Surveyed roofs fill Mui Wo/);
+  for(const banned of ['Peng Chau','Siu Ho Wan','Luk Tei Tong','Tai Shui Hang','DB Plaza',"D'Deck",'Yat Tung','Tung Chung','Disneyland']){
+    assert.equal(names.includes(banned),false,banned);
+  }
+  const dbSurvey=detail.surveys.find(row=>row.name==='discovery-bay');
+  const mwSurvey=detail.surveys.find(row=>row.name==='mui-wo');
+  assert.ok(dbSurvey.roofs>=12&&mwSurvey.roofs>=12);
+  assert.ok(dbSurvey.paths<=320&&mwSurvey.paths<=320);
+  assert.ok(dbSurvey.paths>=8&&mwSurvey.paths>=8);
+  assert.ok(dbSurvey.grounds>=1&&dbSurvey.beaches>=1&&dbSurvey.piers>=1);
+  assert.equal(mwSurvey.grounds,0);
+  assert.ok(mwSurvey.beaches>=1&&mwSurvey.piers>=1&&mwSurvey.parks>=1);
+  const [dbLeft,dbTop,dbRight,dbBottom]=dbSurvey.bounds;
+  const [mwLeft,mwTop,mwRight,mwBottom]=mwSurvey.bounds;
+  const overlap=dbLeft<=mwRight&&mwLeft<=dbRight&&dbTop<=mwBottom&&mwTop<=dbBottom;
+  assert.equal(overlap,false);
+  const outside=(bounds,x,z)=>x<bounds[0]||x>bounds[2]||z<bounds[1]||z>bounds[3];
+  assert.equal(outside(dbSurvey.bounds,-16844,13526),true);
+  assert.equal(outside(mwSurvey.bounds,-16844,13526),true);
+  const probes=[[-29546,13833,1000],[-3708,12886,1000],[759,883,1800]];
+  for(const bounds of [dbSurvey.bounds,mwSurvey.bounds]){
+    for(const [x,z,margin] of probes){
+      const hit=x+margin>=bounds[0]&&x-margin<=bounds[2]&&z+margin>=bounds[1]&&z-margin<=bounds[3];
+      assert.equal(hit,false);
+    }
+  }
+  const db=require('../dist/discovery-bay-buildings.json');
+  const mw=require('../dist/mui-wo-buildings.json');
+  assert.match(db.source,/Lands Department/);
+  assert.match(mw.source,/Lands Department/);
+  const ringArea=ring=>Math.abs(ring.reduce((sum,p,i)=>{
+    const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-p[1]*q[0];
+  },0))/2;
+  const nearArea=(packet,kind,x,z,r)=>packet.spaces.areas.some(([k,rings])=>k===kind&&rings[0].some(([a,b])=>(a-x)**2+(b-z)**2<=r*r));
+  assert.ok(nearArea(db,'grounds',-20225,16503,400));
+  assert.ok(nearArea(db,'beach',-19511,15102,80));
+  assert.ok(nearArea(db,'beach',-19211,13793,80));
+  assert.ok(nearArea(db,'park',-19707,14407,80));
+  assert.ok(nearArea(db,'pier',-19235,15306,40));
+  assert.ok(nearArea(db,'pier',-19303,14258,40));
+  assert.ok(nearArea(db,'pier',-19065,15727,40));
+  assert.ok(nearArea(mw,'beach',-21204,18334,80));
+  assert.ok(nearArea(mw,'park',-21110,18673,80));
+  assert.ok(nearArea(mw,'park',-20898,19608,80));
+  assert.ok(nearArea(mw,'park',-21449,18686,80));
+  assert.ok(nearArea(mw,'park',-21943,17902,30));
+  assert.ok(nearArea(mw,'pier',-20837,18824,40));
+  assert.ok(nearArea(mw,'pier',-20860,18861,30));
+  assert.ok(nearArea(mw,'pier',-20864,18852,30));
+  assert.ok(nearArea(mw,'pier',-20889,18756,30));
+  const golf=db.spaces.areas.filter(([kind])=>kind==='grounds').reduce((sum,[,rings])=>sum+ringArea(rings[0]),0);
+  assert.ok(golf>250000&&golf<1200000);
+  const ctx=vm.createContext({});
+  for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
+    vm.runInContext(fs.readFileSync(path.join(dist,name+'.js'),'utf8'),ctx);
+  }
+  const lifts=new Map();
+  ctx.HarbourRoadMesh={
+    appendSurface(_v,_g,_h,_quad,_color,lift){lifts.set(lift,(lifts.get(lift)||0)+1)},
+    appendDeck(){}
+  };
+  vm.runInContext('HarbourOutdoors',ctx).buildPublicSpaces([],{},()=>0,db.spaces);
+  assert.ok(lifts.get(0.04)>0);
+  assert.ok(lifts.get(0.046)>0);
+  const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+  for(const id of ['discovery-bay','mui-wo']){
+    assert.match(index,new RegExp('id="offline-'+id+'"'));
+    assert.match(index,new RegExp(id+'-buildings\\.json\\?v=[0-9a-f]{12}'));
+  }
+  assert.deepEqual(Object.keys(marine.ferries).sort(),['central-star','north-point-ferry','tolo-kaito','wan-chai-star']);
 });

@@ -919,5 +919,9 @@ const HarbourMessages = [
   ["Nai Chung", "泥涌", "泥涌"],
   ["Cheung Muk Tau", "樟木頭", "樟木头"],
   ["GO PARK Sai Sha", "西沙GO PARK", "西沙GO PARK"],
+  ["Surveyed roofs fill Discovery Bay. Mapped paths cross the same ground. A mapped pier meets the shore.", "測量所得的屋頂覆蓋愉景灣。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "测绘屋顶覆盖愉景湾。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["Surveyed roofs fill Mui Wo. Mapped paths cross the same ground. A mapped pier meets the shore.", "測量所得的屋頂覆蓋梅窩。地圖上的小徑穿過同一帶地面。地圖上的碼頭連接岸邊。", "测绘屋顶覆盖梅窝。地图上的小路穿过同一带地面。地图上的码头连接岸边。"],
+  ["Discovery Bay", "愉景灣", "愉景湾"],
+  ["Mui Wo", "梅窩", "梅窝"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;

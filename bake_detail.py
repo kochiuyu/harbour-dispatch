@@ -25,7 +25,8 @@ import re
 from pathlib import Path
 
 from opencc import OpenCC
-from shapely.geometry import LineString, Point, Polygon, box
+from shapely import transform as map_coords
+from shapely.geometry import LineString, Point, Polygon, box, mapping, shape
 from shapely.ops import split, unary_union
 from shapely.strtree import STRtree
 
@@ -147,6 +148,16 @@ AREAS = (
          osm_places=("Sai Sha", "Nai Chung", "Cheung Muk Tau", "GO PARK Sai Sha"),
          bearings=(70, 30, 250, 110), group="New Territories", detail_zoom=4.6,
          label_relations=(21109028, 21109027)),
+    # Two separate lazy windows. Discovery Bay follows admin relation 19805924,
+    # not a shared Lantau box. Mui Wo is the tight town box, south of that edge.
+    # min_area 40 matches the Lamma village cutoff (Cheung Chau uses 75). Mui Wo's
+    # village houses mostly sit between 40 and 75 square metres.
+    dict(id="discovery-bay", bboxes=("113.99157,22.27863,114.02783,22.31447",), min_area=40,
+         park_min=50, hk_extract=True, shore_kinds=True, admin_relation=19805924,
+         osm_place="Discovery Bay", group="Outlying islands", bearing=140, detail_zoom=4.4),
+    dict(id="mui-wo", bboxes=("113.988,22.256,114.007,22.2755",), min_area=40,
+         park_min=50, hk_extract=True, shore_kinds=True,
+         osm_place="Mui Wo", group="Outlying islands", bearing=100, detail_zoom=4.8),
 )
 BLURBS = {
     "the-peak": (
@@ -191,9 +202,15 @@ FUTIAN_FRAME = ("OpenStreetMap building outlines (ODbL) in the existing illustra
 FRAMES = {"futian": FUTIAN_FRAME}
 # ODbL extract used only when Overpass does not answer. Not a Shenzhen government product.
 GUANGDONG_PBF = "https://download.geofabrik.de/asia/china/guangdong/guangdong-261204.osm.pbf"
-# Same pinned Hong Kong extract as bake_north. Yat Tung and Sai Sha grounds come from this file, not live Overpass.
+# Pinned Geofabrik Hong Kong extract (2026-12-03). Yat Tung, Sai Sha, and the two
+# Lantau town windows read this file rather than live Overpass.
 HK_PBF = "https://download.geofabrik.de/asia/china/hong-kong/hong-kong-261203.osm.pbf"
 YAT_TUNG_WAY = 26321564
+# Discovery Bay Golf Club (way 39805814) is about 989,000 m² in that extract.
+GROUNDS_CAP = 1_200_000
+BEACH_CAP = 80_000
+PLACE_RANKS = {"town", "village", "suburb", "quarter", "neighbourhood"}
+PATH_WAYS = {"footway", "path", "pedestrian", "steps"}
 SKIPPED_HARBOUR = ("Victoria Harbour tower footprints and the airport are already comparatively dense. "
                    "This building pass does not add footprints or airport stands. Colours, fins and window bands on the "
                    "existing surveyed towers and podiums are illustrative.")
@@ -496,7 +513,63 @@ def explode(geom):
         yield geom
 
 
-def map_features(elements, clip):
+def scenery_kind(tags, shore_kinds):
+    """Kind for one OSM element. Shore kinds are only enabled for the two new windows."""
+    if tags.get("man_made") == "pier" or (shore_kinds and tags.get("amenity") == "ferry_terminal"):
+        return "pier"
+    if shore_kinds and tags.get("natural") == "beach":
+        return "beach"
+    if shore_kinds and tags.get("leisure") == "golf_course":
+        return "grounds"
+    if tags.get("leisure") in ("pitch", "playground", "track"):
+        if tags.get("leisure") == "track":
+            return "running-track"
+        return SPORTS.get((tags.get("sport") or "").split(";")[0], "pitch")
+    if tags.get("leisure") == "sports_centre":
+        # Mapped sports halls use the same park fill as other grounds.
+        return "park"
+    if tags.get("leisure") in ("park", "garden") or tags.get("landuse") == "recreation_ground":
+        return "park"
+    if tags.get("amenity") in ("school", "kindergarten", "college", "hospital") or tags.get("healthcare") == "hospital":
+        # School and hospital grounds use the same park fill as other mapped grounds.
+        return "park"
+    if tags.get("highway") in PATH_WAYS:
+        return "path"
+    return None
+
+
+def clip_parts(part, kind, clip, trim):
+    if kind == "path" and part.geom_type == "Polygon":
+        part = LineString(part.exterior.coords)
+    if kind == "path" and part.geom_type != "LineString":
+        return
+    if kind != "path" and part.geom_type != "Polygon":
+        if kind == "pier" and part.geom_type == "LineString" and part.length > 0.00002:
+            local = LineString([metres(point) for point in part.coords]).buffer(3.2, cap_style=2)
+            if local.geom_type == "Polygon" and not local.is_empty:
+                part = Polygon([unmetres(x, z) for x, z in local.exterior.coords])
+            else:
+                return
+        else:
+            return
+    # Pier slabs are mapped in the water, just outside an admin shoreline.
+    # Keep the whole slab when it meets the window. About 45 m at this latitude.
+    if kind == "pier" and trim:
+        if part.distance(clip) <= 45 / 102000:
+            yield part
+        return
+    pieces = list(explode(part.intersection(clip))) if trim else [part]
+    for piece in pieces:
+        if piece is None or piece.is_empty:
+            continue
+        if kind == "path" and piece.geom_type != "LineString":
+            continue
+        if kind != "path" and piece.geom_type != "Polygon":
+            continue
+        yield piece
+
+
+def map_features(elements, clip, shore_kinds=False, trim=False):
     parks, pitches, piers, paths = [], [], [], []
     places, roads, light_rail = [], [], False
     for element in elements:
@@ -516,53 +589,36 @@ def map_features(elements, clip):
             roads.append((tags["name:en"].strip(), chinese_name(tags), simplified_name(tags, chinese_name(tags))))
         if tags.get("tunnel") == "yes" or tags.get("indoor") == "yes" or tags.get("access") in ("no", "private"):
             continue
-        if tags.get("man_made") == "pier":
-            kind = "pier"
-        elif tags.get("leisure") in ("pitch", "playground", "track"):
-            if tags.get("leisure") == "track":
-                kind = "running-track"
-            else:
-                kind = SPORTS.get((tags.get("sport") or "").split(";")[0], "pitch")
-        elif tags.get("leisure") == "sports_centre":
-            # Mapped sports halls use the same park fill as other grounds.
-            kind = "park"
-        elif tags.get("leisure") in ("park", "garden") or tags.get("landuse") == "recreation_ground":
-            kind = "park"
-        elif tags.get("amenity") in ("school", "kindergarten", "college", "hospital") or tags.get("healthcare") == "hospital":
-            # School and hospital grounds use the same park fill as other mapped grounds.
-            kind = "park"
-        elif tags.get("highway") in ("footway", "path", "pedestrian", "steps"):
-            kind = "path"
-        else:
+        kind = scenery_kind(tags, shore_kinds)
+        if kind is None:
             continue
         for part in explode(geom):
-            if kind == "path" and part.geom_type == "Polygon":
-                part = LineString(part.exterior.coords)
-            if kind == "path" and part.geom_type != "LineString":
-                continue
-            if kind != "path" and part.geom_type != "Polygon":
-                if kind == "pier" and part.geom_type == "LineString" and part.length > 0.00002:
-                    local = LineString([metres(point) for point in part.coords]).buffer(3.2, cap_style=2)
-                    if local.geom_type == "Polygon" and not local.is_empty:
-                        part = Polygon([unmetres(x, z) for x, z in local.exterior.coords])
-                    else:
-                        continue
+            for piece in clip_parts(part, kind, clip, trim):
+                if kind == "path":
+                    paths.append((kind, piece))
+                elif kind == "pier":
+                    piers.append((kind, piece))
+                elif kind in ("pitch", "hardcourt", "tennis", "running-track"):
+                    pitches.append((kind, piece))
                 else:
-                    continue
-            (paths if kind == "path" else piers if kind == "pier" else pitches if kind != "park" else parks).append((kind, part))
+                    parks.append((kind, piece))
     return dict(parks=parks, pitches=pitches, piers=piers, paths=paths, places=places, roads=roads, light_rail=light_rail)
 
 
-def spaces_from(mapped):
+def spaces_from(mapped, park_min=200, grounds_max=250_000):
     prepared = []
     for kind, geom in mapped["parks"] + mapped["pitches"] + mapped["piers"]:
         feature = {"type": "Feature", "properties": {}, "geometry": {"type": "Polygon", "coordinates": [list(geom.exterior.coords), *[list(ring.coords) for ring in geom.interiors]]}}
         poly = local_polygon(feature)
         if poly is None:
             continue
-        if kind == "park" and not 200 <= poly.area <= 250000:
+        if kind == "park" and not park_min <= poly.area <= 250000:
             continue
-        if kind != "park" and kind != "pier" and not 120 <= poly.area <= 80000:
+        if kind == "grounds" and not park_min <= poly.area <= grounds_max:
+            continue
+        if kind == "beach" and not 200 <= poly.area <= BEACH_CAP:
+            continue
+        if kind not in ("park", "pier", "grounds", "beach") and not 120 <= poly.area <= 80000:
             continue
         if kind == "pier" and poly.area < 12:
             continue
@@ -577,7 +633,7 @@ def spaces_from(mapped):
     for _length, geom in path_rows[:320]:
         prepared.append({"type": "Feature", "properties": {"kind": "path"},
                          "geometry": {"type": "LineString", "coordinates": [list(point) for point in geom.coords]}})
-    order = {"park": 0, "pitch": 1, "hardcourt": 2, "tennis": 3, "running-track": 4, "pier": 5, "path": 6}
+    order = {"grounds": 0, "beach": 1, "park": 2, "pitch": 3, "hardcourt": 4, "tennis": 5, "running-track": 6, "pier": 7, "path": 8}
     prepared.sort(key=lambda feature: order[feature["properties"]["kind"]])
     spaces = public_spaces(prepared)
     return spaces, prepared
@@ -588,6 +644,8 @@ def count_spaces(spaces):
         "paths": sum(1 for kind, _ in spaces["paths"] if kind == "path"),
         "piers": sum(1 for kind, _rings in spaces["areas"] if kind == "pier"),
         "parks": sum(1 for kind, _rings in spaces["areas"] if kind == "park"),
+        "grounds": sum(1 for kind, _rings in spaces["areas"] if kind == "grounds"),
+        "beaches": sum(1 for kind, _rings in spaces["areas"] if kind == "beach"),
     }
 
 
@@ -880,6 +938,106 @@ def guangdong_elements(cache, box_, wanted):
     return read_guangdong_elements(guangdong_pbf(cache), box_, wanted)
 
 
+def lonlat_to_local(geom):
+    def project(coords):
+        projected = coords.copy()
+        for index, point in enumerate(coords):
+            east, north = metres((float(point[0]), float(point[1])))
+            projected[index, 0] = east
+            projected[index, 1] = north
+        return projected
+
+    local = map_coords(geom, project)
+    if not local.is_valid:
+        local = local.buffer(0)
+    return local
+
+
+def area_members(obj):
+    members, useful = [], False
+    for outer in obj.outer_rings():
+        geom = ring_geometry(outer)
+        if len(geom) >= 4:
+            useful = True
+        members.append({"type": "way", "role": "outer", "geometry": geom})
+        for inner in obj.inner_rings(outer):
+            members.append({"type": "way", "role": "inner", "geometry": ring_geometry(inner)})
+    return members if useful else []
+
+
+def read_hong_kong(cache, area):
+    """Scenery and, for Discovery Bay, the admin polygon, from the pinned extract.
+
+    Place nodes keep the same ranks as the Overpass query. Hamlet labels are not read.
+    """
+    import osmium
+    cache_file = cache / f"osm-hk-{area['id']}.json"
+    admin_file = cache / f"osm-hk-{area['id']}-admin.json"
+    want_admin = area.get("admin_relation")
+    if cache_file.exists() and (not want_admin or admin_file.exists()):
+        elements = json.loads(cache_file.read_text(encoding="utf-8"))
+        admin = shape(json.loads(admin_file.read_text(encoding="utf-8"))) if want_admin else None
+        return elements, admin
+    boxes = [parse_box(text) for text in area["bboxes"]]
+    west, south = min(box_[0] for box_ in boxes), min(box_[1] for box_ in boxes)
+    east, north = max(box_[2] for box_ in boxes), max(box_[3] for box_ in boxes)
+    frame = (west - 0.004, south - 0.004, east + 0.004, north + 0.004)
+    place_frame = (west - 0.012, south - 0.012, east + 0.012, north + 0.012)
+    shore = bool(area.get("shore_kinds"))
+    elements = []
+    admin = None
+    for obj in osmium.FileProcessor(str(hong_kong_pbf(cache))).with_areas().with_locations():
+        if obj.is_node():
+            tags = tag_dict(obj.tags)
+            if tags.get("place") not in PLACE_RANKS:
+                continue
+            location = obj.location
+            if not location.valid():
+                continue
+            if not (place_frame[0] <= location.lon <= place_frame[2] and place_frame[1] <= location.lat <= place_frame[3]):
+                continue
+            elements.append({"type": "node", "id": int(obj.id), "lon": location.lon, "lat": location.lat, "tags": tags})
+            continue
+        if obj.is_way():
+            tags = tag_dict(obj.tags)
+            highway = tags.get("highway") or ""
+            pier_line = tags.get("man_made") == "pier" or (shore and tags.get("amenity") == "ferry_terminal")
+            if highway not in PATH_WAYS and not pier_line:
+                continue
+            coords = [{"lon": node.lon, "lat": node.lat} for node in obj.nodes if node.location.valid()]
+            if len(coords) < 2 or not ring_hits(coords, frame):
+                continue
+            closed = coords[0] == coords[-1] and len(coords) >= 4
+            # Closed piers and ferry terminals are emitted as areas, not twice.
+            if pier_line and (closed or highway in PATH_WAYS):
+                if highway not in PATH_WAYS:
+                    continue
+            elements.append({"type": "way", "id": int(obj.id), "tags": tags, "geometry": coords})
+            continue
+        if not obj.is_area():
+            continue
+        tags = tag_dict(obj.tags)
+        if want_admin and not obj.from_way() and obj.orig_id() == want_admin:
+            members = area_members(obj)
+            if members:
+                geom = element_geometry({"type": "relation", "members": members, "tags": tags})
+                if geom is not None and not geom.is_empty:
+                    admin = geom
+        if scenery_kind(tags, shore) is None or scenery_kind(tags, shore) == "path":
+            continue
+        members = area_members(obj)
+        if not members or not any(ring_hits(member["geometry"], frame) for member in members if member["role"] == "outer"):
+            continue
+        elements.append({"type": "relation", "id": int(obj.orig_id()), "tags": tags, "members": members,
+                         "sourceType": "way" if obj.from_way() else "relation"})
+    if want_admin and (admin is None or admin.is_empty):
+        raise RuntimeError(f"OpenStreetMap extract has no admin relation {want_admin}")
+    cache_file.write_text(json.dumps(elements), encoding="utf-8")
+    if want_admin:
+        admin_file.write_text(json.dumps(mapping(admin)), encoding="utf-8")
+    return elements, admin
+
+
 def osm_buildings(cache, area, mask):
     boxes = [parse_box(text) for text in area["bboxes"]]
     west, south = min(box_[0] for box_ in boxes), min(box_[1] for box_ in boxes)
@@ -1124,6 +1282,16 @@ def build(cache, only=None):
                 if mask.contains(poly.centroid) or (mask.intersects(poly) and mask.intersection(poly).area >= poly.area * 0.5):
                     filtered.append((feature, poly))
             kept = filtered
+        admin = None
+        elements = None
+        if area.get("shore_kinds"):
+            elements, admin = read_hong_kong(cache, area)
+        if admin is not None:
+            # The admin polygon sits inside its bbox. Corners such as Siu Ho Wan are not Discovery Bay.
+            roof_mask = lonlat_to_local(admin).buffer(3)
+            before = len(kept)
+            kept = [(feature, poly) for feature, poly in kept if roof_mask.covers(poly.centroid)]
+            print(area["id"], "outside admin", before - len(kept), flush=True)
         if len(kept) < 8:
             raise RuntimeError(f"{area['id']} kept {len(kept)} of {len(features)} (shore {shore_drops}, overlap {overlap_drops})")
         if area["id"] == "sai-sha":
@@ -1140,11 +1308,15 @@ def build(cache, only=None):
                   "kept", len(kept), "meshed_later", "east_of_114.255", east,
                   "min_area", area["min_area"], "optional_estate_names", estate_names, flush=True)
         tiles, count = bake([feature for feature, _poly in kept], terrain, min_south=None, minimum_area=area["min_area"] - 1)
-        if area.get("tight"):
+        if admin is not None:
+            clip = admin
+        elif area.get("tight") or area.get("shore_kinds"):
             clip = unary_union([box(*parse_box(text)) for text in area["bboxes"]])
         else:
             clip = unary_union([box(*parse_box(text)).buffer(0.0004) for text in area["bboxes"]])
-        osm_elements = osm_for(cache, area)
+        if elements is None:
+            elements = osm_for(cache, area)
+        osm_elements = elements
         if area["id"] == "sai-sha":
             present = {element.get("id") for element in osm_elements}
             watched = (
@@ -1158,10 +1330,11 @@ def build(cache, only=None):
             )
             for ident, label in watched:
                 print("extract", label, ident, "carried" if ident in present else "ABSENT", flush=True)
-        mapped = map_features(osm_elements, clip)
+        mapped = map_features(elements, clip, shore_kinds=bool(area.get("shore_kinds")), trim=bool(area.get("shore_kinds")))
         if area.get("tight"):
             mapped = clip_mapped(mapped, clip)
-        spaces, _prepared = spaces_from(mapped)
+        spaces, _prepared = spaces_from(mapped, park_min=area.get("park_min", 200),
+                                        grounds_max=GROUNDS_CAP if area.get("shore_kinds") else 250_000)
         spaces = clip_spaces(spaces, mask)
         counts = count_spaces(spaces)
         centroids = roof_centroids(kept)
@@ -1196,6 +1369,10 @@ def build(cache, only=None):
                 # The named place can sit at the edge of a long roadside window. Judge it from the nearest roof.
                 if closest(node_point, centroids) > 900:
                     raise ValueError(area["osm_place"] + " is too far from the surveyed roofs")
+                if area["id"] == "discovery-bay" and (hk != "愉景灣" or cn != "愉景湾"):
+                    raise RuntimeError(f"Discovery Bay names must be 愉景灣 / 愉景湾, got {hk} / {cn}")
+                if area["id"] == "mui-wo" and (hk != "梅窩" or cn != "梅窝"):
+                    raise RuntimeError(f"Mui Wo names must be 梅窩 / 梅窝, got {hk} / {cn}")
                 names.append([english, hk, cn])
             else:
                 english = area["place"]
