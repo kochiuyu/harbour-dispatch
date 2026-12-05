@@ -1763,7 +1763,8 @@ const HarbourAirportData={"taxiway":[[[-28588,12705],[-28572,12703],[-28553,1270
 if(typeof module!=='undefined')module.exports=HarbourAirportData;
 
 </script><script>
-/* A repeating illustrative flight circuit for each runway. Coordinates are map metres. */
+/* A repeating illustrative flight circuit for each runway. Coordinates are map metres.
+   Departures follow the runway axis to the drawn chart edge; arrivals enter from beyond it. */
 const HarbourAirport=(()=>{
   'use strict';
   const data=typeof module==='undefined'?HarbourAirportData:require('./airport-data.js');
@@ -1772,6 +1773,25 @@ const HarbourAirport=(()=>{
   const colours=['#187c79','#b54d40','#475d9a'];
   const names=['North runway','Centre runway','South runway'];
   const taxiSpeed=31,airSpeed=142;
+  // Drawn chart viewBox and terrain grid, in map metres. Camera pan limits sit slightly inside this.
+  const chart={west:-44540.81,north:-18480.265,east:35859.19,south:35819.735};
+  const fade=2,glide=22,climbCap=25,pastEdge=24;
+  const climbCeiling=14*(climbCap-1+Math.exp(-climbCap));
+  function edgeDistance(x,z,dx,dz){
+    let best=Infinity;
+    if(dx>1e-12)best=Math.min(best,(chart.east-x)/dx);
+    else if(dx<-1e-12)best=Math.min(best,(chart.west-x)/dx);
+    if(dz>1e-12)best=Math.min(best,(chart.south-z)/dz);
+    else if(dz<-1e-12)best=Math.min(best,(chart.north-z)/dz);
+    return best;
+  }
+  function onChart(x,z){
+    return x>=chart.west&&x<=chart.east&&z>=chart.north&&z<=chart.south;
+  }
+  // Moving jets are drawn wherever they project, including the territory overview.
+  // Parked stands keep the apron zoom gate.
+  function showJet(p,onScreen){return p.opacity>0&&!!onScreen}
+  function showParked(nearAirport,scale){return !!nearAirport&&scale>=1}
   function along(route,d){
     const [x,z]=route.ends[0];return [x+route.dx*d,z+route.dz*d];
   }
@@ -1784,10 +1804,14 @@ const HarbourAirport=(()=>{
     for(let i=1;i<r.taxi.length;i++)distances.push(distances[i-1]+Math.hypot(
       r.taxi[i][0]-r.taxi[i-1][0],r.taxi[i][1]-r.taxi[i-1][1]));
     const taxiLength=distances.at(-1),touch=length*.16,rotate=length*.61;
-    const approach=22,rollout=approach+2*(exit-touch)/(airSpeed+taxiSpeed);
+    const inbound=edgeDistance(x+dx*touch,z+dz*touch,-dx,-dz);
+    const outbound=edgeDistance(x+dx*rotate,z+dz*rotate,dx,dz);
+    const approach=inbound/airSpeed+fade,rollout=approach+2*(exit-touch)/(airSpeed+taxiSpeed);
     const linedUp=rollout+taxiLength/taxiSpeed+3,depart=linedUp+4;
-    const lift=depart+2*(rotate-entry)/airSpeed,end=lift+25;
+    const lift=depart+2*(rotate-entry)/airSpeed,climbOut=(outbound+pastEdge)/airSpeed;
+    const end=lift+climbOut+fade;
     return {...r,dx,dz,length,distances,taxiLength,exit,entry,touch,rotate,approach,rollout,linedUp,depart,lift,end,
+      inbound,outbound,climbOut,glide,fade,climbCap,climbCeiling,pastEdge,
       period:end+8,offset:[approach-5,rollout+10,lift-6][index],index,name:names[index],colour:colours[index]};
   }
   const routes=data.runways.map(build);
@@ -1805,8 +1829,11 @@ const HarbourAirport=(()=>{
     if(t<approach){
       const remaining=approach-t;
       d=route.touch-airSpeed*remaining;
-      altitude=9*(remaining-1+Math.exp(-remaining));
-      pitch=.04+.055*Math.exp(-remaining/2);phase='Final approach';opacity=clamp(t/2);
+      // Level at the start of the existing descent, then follow that curve onto the runway.
+      const descent=Math.min(remaining,route.glide);
+      altitude=9*(descent-1+Math.exp(-descent));
+      pitch=.04+.055*Math.exp(-descent/2);phase='Final approach';
+      opacity=clamp((t-route.fade)/route.fade);
     }else if(t<rollout){
       const u=(t-approach)/(rollout-approach);
       d=route.touch+(rollout-approach)*(airSpeed*u+(taxiSpeed-airSpeed)*u*u/2);
@@ -1828,10 +1855,13 @@ const HarbourAirport=(()=>{
       d=mix(route.entry,route.rotate,u*u);
       pitch=.105*smooth(clamp(1-(lift-t)/3));phase='Takeoff roll';
     }else{
-      const elapsed=Math.min(t-lift,25);
-      d=route.rotate+airSpeed*elapsed;altitude=14*(elapsed-1+Math.exp(-elapsed));
-      pitch=.105+.025*smooth(clamp(elapsed/4));phase=t>=route.end?'Off the map':elapsed<3?'Liftoff':'Climbing away';
-      opacity=clamp((route.end-t)/2);
+      const elapsed=t-lift,climbed=Math.min(elapsed,route.climbCap);
+      const flown=Math.min(elapsed,route.climbOut+route.fade);
+      d=route.rotate+airSpeed*flown;
+      altitude=climbed<route.climbCap?14*(climbed-1+Math.exp(-climbed)):route.climbCeiling;
+      pitch=.105+.025*smooth(clamp(climbed/4));
+      phase=elapsed<3?'Liftoff':elapsed<route.climbOut?'Climbing away':'Off the map';
+      opacity=clamp((route.end-t)/route.fade);
     }
     const [x,z]=point||along(route,d);
     return {x,z,altitude,pitch,heading,phase,opacity,colour:route.colour,index:route.index};
@@ -1866,7 +1896,7 @@ const HarbourAirport=(()=>{
     parked.push({x,z,altitude:0,pitch:0,heading,colour:colours[parked.length%3],opacity:1});
     if(parked.length===18)break;
   }
-  return {data,routes,position,events,parked,markings};
+  return {data,routes,position,events,parked,markings,chart,onChart,showJet,showParked,airSpeed,climbCeiling};
 })();
 if(typeof module!=='undefined')module.exports=HarbourAirport;
 
@@ -1940,22 +1970,25 @@ function createAirportView(scene){
     if(!chart)return;
     const {x,y,scale,c,s}=chart,cx=(x-50)*87,cz=(y-50)*58;
     const near=scale>=.32&&Math.abs(cx+30000)<7000+4350/scale&&Math.abs(cz-13400)<3800+2900/scale;
-    svg.style.visibility=near?'visible':'hidden';
-    if(!near&&!active)return;
     const flights=states(seconds);updateBoard(flights);
-    if(!near){tag.hidden=true;return}
+    // The chart layer is the whole territory, so an airborne jet stays visible in overview
+    // and wherever the camera has panned. Parked stands stay on the apron zoom gate.
+    const show=near||active||flights.some(p=>A.showJet(p,true));
+    svg.style.visibility=show?'visible':'hidden';
+    if(!show){tag.hidden=true;return}
     const w=scene.clientWidth,h=scene.clientHeight;
     const metresPerPixel=8700/(Math.max(1,w)*scale);
-    standing.style.display=scale>=1?'':'none';
+    standing.style.display=A.showParked(near,scale)?'':'none';
     flights.forEach((p,i)=>{
       const watched=watching&&i===A.events[watching].route.index;
       const factor=Math.max(1,Math.min(9,(watched?30:17)*metresPerPixel/48));
       const {shadow,plane}=sprites[i],turn=' rotate('+(p.heading*180/Math.PI).toFixed(1)+') scale('+factor.toFixed(2)+')';
       const sx=Math.min(p.altitude*.30,150),sz=Math.min(p.altitude*.42,190);
+      const visible=A.showJet(p,true);
       shadow.setAttribute('transform','translate('+(p.x+sx).toFixed(1)+' '+(p.z+sz).toFixed(1)+')'+turn);
-      shadow.setAttribute('opacity',(p.opacity*(.37-.19*Math.min(1,p.altitude/200))).toFixed(2));
+      shadow.setAttribute('opacity',visible?(p.opacity*(.37-.19*Math.min(1,p.altitude/200))).toFixed(2):'0');
       plane.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.z.toFixed(1)+')'+turn);
-      plane.setAttribute('opacity',p.opacity.toFixed(2));
+      plane.setAttribute('opacity',visible?p.opacity.toFixed(2):'0');
       if(watching&&i===A.events[watching].route.index){
         const dx=(p.x-cx)*w*scale/8700,dy=(p.z-cz)*h*scale/5800;
         marker(p,50+100*(c*dx-s*dy)/w,50+100*(s*dx+c*dy)/h);
@@ -5916,21 +5949,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
   }
   function airTraffic(){
-    const near=Math.hypot(view.target[0]+660,view.target[2]-295)<220+Math.min(210,view.distance);
-    if(!near&&!airportView.active)return;
     const flights=airportView.states(watch);
     airportView.terrain(flights,p=>{
       const [x,y,depth]=project([p.x*.022,jetHeight(p)+.25,p.z*.022]);
       return depth>1?[100*x/W,100*y/H]:[-100,-100];
     });
-    if(!near)return;
     for(const p of flights){
-      if(p.opacity<=0)continue;
       const [sx,sy,depth]=project([p.x*.022,jetHeight(p),p.z*.022]);
-      if(depth<1||sx< -24||sx>W+24||sy< -24||sy>H+24)continue;
+      const onScreen=depth>=1&&sx>=-24&&sx<=W+24&&sy>=-24&&sy<=H+24;
+      if(!HarbourAirport.showJet(p,onScreen))continue;
       const tracked=selected?.airportEvent&&HarbourAirport.events[selected.airportEvent].route.index===p.index;
       const scale=clamp((tracked?40:19)*depth/(view.f*cssWidth/W),1,6)*p.opacity;
-      if(p.altitude<250){
+      // Ground shadows stay near the airfield. The long level legs are frustum-culled only.
+      if(p.altitude<250&&Math.hypot(p.x*.022+660,p.z*.022-295)<160){
         const x=(p.x+p.altitude*.30)*.022,z=(p.z+p.altitude*.42)*.022;
         const L=local(x,z,p.heading),shadow=(u,v)=>{
           const [px,,pz]=L(u*.022*scale,v*.022*scale,0);

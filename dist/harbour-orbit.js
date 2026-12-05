@@ -469,21 +469,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
   }
   function airTraffic(){
-    const near=Math.hypot(view.target[0]+660,view.target[2]-295)<220+Math.min(210,view.distance);
-    if(!near&&!airportView.active)return;
     const flights=airportView.states(watch);
     airportView.terrain(flights,p=>{
       const [x,y,depth]=project([p.x*.022,jetHeight(p)+.25,p.z*.022]);
       return depth>1?[100*x/W,100*y/H]:[-100,-100];
     });
-    if(!near)return;
     for(const p of flights){
-      if(p.opacity<=0)continue;
       const [sx,sy,depth]=project([p.x*.022,jetHeight(p),p.z*.022]);
-      if(depth<1||sx< -24||sx>W+24||sy< -24||sy>H+24)continue;
+      const onScreen=depth>=1&&sx>=-24&&sx<=W+24&&sy>=-24&&sy<=H+24;
+      if(!HarbourAirport.showJet(p,onScreen))continue;
       const tracked=selected?.airportEvent&&HarbourAirport.events[selected.airportEvent].route.index===p.index;
       const scale=clamp((tracked?40:19)*depth/(view.f*cssWidth/W),1,6)*p.opacity;
-      if(p.altitude<250){
+      // Ground shadows stay near the airfield. The long level legs are frustum-culled only.
+      if(p.altitude<250&&Math.hypot(p.x*.022+660,p.z*.022-295)<160){
         const x=(p.x+p.altitude*.30)*.022,z=(p.z+p.altitude*.42)*.022;
         const L=local(x,z,p.heading),shadow=(u,v)=>{
           const [px,,pz]=L(u*.022*scale,v*.022*scale,0);
