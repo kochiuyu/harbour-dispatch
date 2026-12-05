@@ -1000,5 +1000,15 @@ const HarbourMessages = [
   ["Ma On Shan Country Park", "馬鞍山郊野公園", "马鞍山郊野公园"],
   ["Sai Kung East Country Park", "西貢東郊野公園", "西贡东郊野公园"],
   ["Sai Kung West Country Park", "西貢西郊野公園", "西贡西郊野公园"],
+  ["Surveyed roofs stand inside Clear Water Bay Country Park. Mapped paths cross the same ground.", "測量所得的屋頂位於清水灣郊野公園內。地圖上的小徑穿過同一帶地面。", "测绘屋顶位于清水湾郊野公园内。地图上的小路穿过同一带地面。"],
+  ["Mapped paths cross Kiu Tsui Country Park.", "地圖上的小徑穿過橋咀郊野公園。", "地图上的小路穿过桥咀郊野公园。"],
+  ["Mapped paths cross Plover Cove Country Park (Extension).", "地圖上的小徑穿過船灣郊野公園（擴建部分）。", "地图上的小路穿过船湾郊野公园（扩建部分）。"],
+  ["Mapped paths cross Plover Cove Country Park.", "地圖上的小徑穿過船灣郊野公園。", "地图上的小路穿过船湾郊野公园。"],
+  ["Mapped paths cross Robin's Nest Country Park.", "地圖上的小徑穿過紅花嶺郊野公園。", "地图上的小路穿过红花岭郊野公园。"],
+  ["Clear Water Bay Country Park", "清水灣郊野公園", "清水湾郊野公园"],
+  ["Kiu Tsui Country Park", "橋咀郊野公園", "桥咀郊野公园"],
+  ["Plover Cove Country Park (Extension)", "船灣郊野公園（擴建部分）", "船湾郊野公园（扩建部分）"],
+  ["Plover Cove Country Park", "船灣郊野公園", "船湾郊野公园"],
+  ["Robin's Nest Country Park", "紅花嶺郊野公園", "红花岭郊野公园"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;
