@@ -213,6 +213,19 @@ test('Kai Tak runway roofs and West Kowloon park grounds stay on surveyed source
     return spaces.areas.some(([got,rings])=>got===kind&&rings.some(ring=>ring.some(([a,b])=>(a-x)**2+(b-z)**2<=radius*radius)));
   }
   assert.ok(nearSpace(cbd.spaces,-3516,14922,180,'park'),'Kowloon Park');
+  assert.ok(nearSpace(cbd.spaces,-3254,15622,40,'park'),'Salisbury Garden Phase II');
+  assert.ok(nearSpace(cbd.spaces,-2947,15369,40,'park'),'Tsim Sha Tsui East Waterfront Podium Garden');
+  assert.ok(nearSpace(cbd.spaces,-3642,15646,30,'park'),'unnamed waterfront garden');
+  assert.ok(cbd.spaces.paths.some(([kind,line])=>kind==='path'&&line.some(([a,b])=>Math.hypot(a+2934,b-15594)<30)),'Avenue of Stars');
+  assert.equal(cbd.spaces.areas.length,19);
+  assert.equal(cbd.spaces.paths.length,190);
+  assert.equal(pieces(cbd).length,6639);
+  assert.equal(kowloon.spaces.areas.length,36);
+  assert.equal(kowloon.spaces.paths.length,291);
+  const island=require('../dist/island-buildings.json');
+  assert.equal(pieces(island).length,4865);
+  assert.equal(island.spaces.areas.length,53);
+  assert.equal(island.spaces.paths.length,410);
   assert.ok(nearSpace(cbd.spaces,-4912,14922,280,'park'),'Art Park');
   assert.ok(nearSpace(cbd.spaces,-4994,14670,280,'park'),'Nursery Park');
   assert.ok(nearSpace(kowloon.spaces,-534,12403,500,'park'),'Kai Tak Sports Park');
