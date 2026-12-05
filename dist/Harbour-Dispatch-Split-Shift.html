@@ -107,6 +107,8 @@ html:lang(zh) #campus-local { display:none }
 #camera-dialog .scene{width:100%;height:100%;min-height:0;aspect-ratio:auto}
 #camera-dialog .map-controls{gap:6px 12px}
 #camera-dialog .tilt-control{flex:0 1 200px}
+#camera-dialog .explore-hong-kong{min-height:0;max-height:min(46vh,340px);overflow:auto}
+#camera-dialog .explore-hong-kong summary{position:sticky;top:0;z-index:1;background:#20473f}
 @media(max-width:600px){
   .monitor .scene{aspect-ratio:1.22}
   #camera-controls-toggle{display:inline-flex;align-items:center;gap:8px;color:#e2ecdf;font-size:.86rem}
@@ -319,6 +321,14 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 .chart-ruler span{white-space:nowrap}
 .scene[data-orbit=true] .chart-north,.scene[data-orbit=true] .chart-ruler{display:none}
 .map-license{white-space:pre-line;font-size:.8rem}
+.explore-hong-kong{background:#20473f;color:#f3f1dc}
+.explore-hong-kong:not([open]) > :not(summary){display:none !important}
+.explore-hong-kong summary{display:flex;flex-wrap:wrap;align-items:center;gap:2px 8px;min-height:44px;padding:8px 12px 9px;list-style:none}
+.explore-hong-kong summary::-webkit-details-marker{display:none}
+.explore-hong-kong summary::before{content:"";width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg);flex:none}
+.explore-hong-kong[open] summary::before{transform:rotate(45deg)}
+.explore-hong-kong summary small{flex-basis:100%;padding-left:16px;color:#d5e6dc;font-size:.8rem;font-weight:600;line-height:1.35}
+.explore-note{margin:0;padding:2px 12px 10px 28px;color:#d5e6dc;font-size:.84rem;line-height:1.4}
 .place-finder{display:flex;align-items:center;gap:12px;padding:8px 12px;background:#20473f;color:#f3f1dc}
 .place-finder label{font-size:.88rem;font-weight:650;white-space:nowrap}
 .place-finder select{margin-left:auto;min-width:0;max-width:75%;padding:7px 24px 7px 9px;font:inherit;font-size:.88rem;color:#173d35;background:#f1f1de;border:1px solid #95ad92;border-radius:4px}
@@ -615,7 +625,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
   <small id="map-pan-hint">Drag to explore. Scroll or pinch to zoom.</small>
 </div>
 <p class="sr" id="map-keys">Use the arrow keys to pan, plus and minus to zoom, or Home to return to Science Park. In 3D, Shift and the arrow keys rotate or tilt. N faces north and T looks straight down. Select Follow drone to resume following.</p>
-<div class="place-finder"><label for="place-select">Find a place</label><select id="place-select"><option value="">Science Park · home pad</option><optgroup label="Regional landmarks"><option value="summit">Tai Mo Shan</option><option value="village">Tai Mei Tuk</option></optgroup><optgroup label="Campus landmarks"><option value="cuhk">CUHK · University Mall</option><option value="science">Hong Kong Science Park · Waterfront</option></optgroup><optgroup label="Sha Tin buildings"><option value="cityOne">City One Shatin</option><option value="royalAscot">Royal Ascot</option></optgroup><optgroup label="Waterfront landmarks"><option value="egg">Golden Egg · Science Park</option><option value="lookout">Spiral Lookout · Tai Po</option><option value="island">Island House · Tai Po</option><option value="park">Ma On Shan Park</option></optgroup><optgroup label="Road traffic"><option value="highway">Tolo Highway · moving traffic</option></optgroup><optgroup label="Rail stations"><option value="university">University · East Rail</option><option value="market">Tai Po Market · East Rail</option><option value="heng">Heng On · Tuen Ma</option><option value="mos">Ma On Shan · Tuen Ma</option><option value="wks">Wu Kai Sha · Tuen Ma terminus</option></optgroup></select><button type="button" id="sights-open" aria-controls="sight-guide">Landmarks</button><button type="button" id="highways-open" aria-controls="highway-guide">Roads &amp; traffic</button><button type="button" id="mtr-open" aria-controls="mtr-guide transit-guide">Rail &amp; trams</button><button type="button" id="marine-open" aria-controls="marine-guide">Harbour traffic</button></div>
+<details class="explore-hong-kong" id="explore-hong-kong"><summary>Explore Hong Kong<small>Find a place, rail, roads, harbour, airport, landmarks</small></summary><p class="explore-note">The lunch shift stays on the dispatch board. Traffic, aircraft and timings in these views are simulated.</p><div class="place-finder"><label for="place-select">Find a place</label><select id="place-select"><option value="">Science Park · home pad</option><optgroup label="Regional landmarks"><option value="summit">Tai Mo Shan</option><option value="village">Tai Mei Tuk</option></optgroup><optgroup label="Campus landmarks"><option value="cuhk">CUHK · University Mall</option><option value="science">Hong Kong Science Park · Waterfront</option></optgroup><optgroup label="Sha Tin buildings"><option value="cityOne">City One Shatin</option><option value="royalAscot">Royal Ascot</option></optgroup><optgroup label="Waterfront landmarks"><option value="egg">Golden Egg · Science Park</option><option value="lookout">Spiral Lookout · Tai Po</option><option value="island">Island House · Tai Po</option><option value="park">Ma On Shan Park</option></optgroup><optgroup label="Road traffic"><option value="highway">Tolo Highway · moving traffic</option></optgroup><optgroup label="Rail stations"><option value="university">University · East Rail</option><option value="market">Tai Po Market · East Rail</option><option value="heng">Heng On · Tuen Ma</option><option value="mos">Ma On Shan · Tuen Ma</option><option value="wks">Wu Kai Sha · Tuen Ma terminus</option></optgroup></select><button type="button" id="sights-open" aria-controls="sight-guide">Landmarks</button><button type="button" id="highways-open" aria-controls="highway-guide">Roads &amp; traffic</button><button type="button" id="mtr-open" aria-controls="mtr-guide transit-guide">Rail &amp; trams</button><button type="button" id="marine-open" aria-controls="marine-guide">Harbour traffic</button></div>
 <section id="highway-guide" aria-label="Highway guide" hidden></section>
 <section id="sight-guide" aria-label="Hong Kong landmarks" hidden>
 <div class="sight-pickers"><label>Landmark <select id="sight-site"></select></label><label>Look closer <select id="sight-stop"></select></label></div>
@@ -630,6 +640,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 </section>
 <section id="transit-guide" aria-label="Moving rail services" hidden></section>
 <section id="mtr-guide" aria-label="MTR station guide" hidden></section>
+</details>
 </div>
 <dialog id="camera-dialog" aria-label="Expanded harbour map"></dialog>
 <section id="campus-guide" aria-labelledby="campus-name" hidden>
@@ -3000,6 +3011,9 @@ const HarbourMessages = [
   ["Horizon", "平視", "平视"],
   ["Drag to explore. Scroll or pinch to zoom.", "拖曳探索地圖，捲動或用兩指開合縮放。", "拖动探索地图，滚动或用双指开合缩放。"],
   ["Use the arrow keys to pan, plus and minus to zoom, or Home to return to Science Park. In 3D, Shift and the arrow keys rotate or tilt. N faces north and T looks straight down. Select Follow drone to resume following.", "方向鍵可平移，＋和－鍵可縮放，Home 鍵可返回科學園。在 3D 視角中，按住 Shift 再按方向鍵可旋轉或調整傾斜角。按 N 朝北，按 T 俯視。選取「跟隨無人機」即可繼續追蹤。", "方向键可平移，＋和－键可缩放，Home 键可返回科学园。在 3D 视角中，按住 Shift 再按方向键可旋转或调整倾斜角。按 N 朝北，按 T 俯视。选取“跟随无人机”即可继续追踪。"],
+  ["Explore Hong Kong", "探索香港", "探索香港"],
+  ["Find a place, rail, roads, harbour, airport, landmarks", "尋找地點、鐵路、道路、海港、機場、地標", "查找地点、铁路、道路、港口、机场、地标"],
+  ["The lunch shift stays on the dispatch board. Traffic, aircraft and timings in these views are simulated.", "午飯本更留在調度台。這裡的交通、飛機和時間均為模擬。", "午饭本班留在调度台。这里的交通、飞机和时间均为模拟。"],
   ["Find a place", "尋找地點", "查找地点"],
   ["Science Park · home pad", "科學園 · 基地起降點", "科学园 · 基地起降点"],
   ["Regional landmarks", "區內地標", "区内地标"],
@@ -7815,7 +7829,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   const lowMemory=typeof navigator!=='undefined'&&navigator.deviceMemory>0&&navigator.deviceMemory<=4;
   const targetPlace=new URLSearchParams(window.location?.search).get('place');
   const openPlace=targetPlace&&Object.hasOwn(places,targetPlace);
-  if(openPlace)focusPlace(targetPlace);
+  if(openPlace){$('explore-hong-kong').open=true;focusPlace(targetPlace)}
   // First person is entered explicitly each visit. Direct place links open in an external view.
   chooseDisplay(preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
   HarbourLanguage.init();

@@ -1156,7 +1156,7 @@
   const lowMemory=typeof navigator!=='undefined'&&navigator.deviceMemory>0&&navigator.deviceMemory<=4;
   const targetPlace=new URLSearchParams(window.location?.search).get('place');
   const openPlace=targetPlace&&Object.hasOwn(places,targetPlace);
-  if(openPlace)focusPlace(targetPlace);
+  if(openPlace){$('explore-hong-kong').open=true;focusPlace(targetPlace)}
   // First person is entered explicitly each visit. Direct place links open in an external view.
   chooseDisplay(preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
   HarbourLanguage.init();
