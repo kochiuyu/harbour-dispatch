@@ -2,21 +2,60 @@
 const HarbourMarineArt=(()=>{
   const M=typeof module==='undefined'?HarbourMarine:require('./marine.js');
   const containerPaint=['#ae6747','#567787','#ca9e51','#5a8073','#a84f45'];
+  function ringContains(x,z,pts){
+    let inside=false;
+    for(let i=1;i<pts.length;i++){
+      const x0=pts[i-1][0],z0=pts[i-1][1],x1=pts[i][0],z1=pts[i][1];
+      if((z0>z)!==(z1>z)&&x<(x1-x0)*(z-z0)/(z1-z0)+x0)inside=!inside;
+    }
+    return inside;
+  }
+  function onYard(rings,x,z){return rings.some(pts=>ringContains(x,z,pts))}
   const yards={};
   for(const key of ['kwai-tsing','river-trade']){
     const r=M.services[key],a=r.outbound.points[0],b=r.outbound.points[1];
     const angle=Math.atan2(b[1]-a[1],b[0]-a[0]),c=Math.cos(angle),s=Math.sin(angle);
-    const pos=(u,v)=>[a[0]+u*c-v*s,a[1]+u*s+v*c],large=key==='kwai-tsing';
+    const rings=M.data.facilities[key].filter(([kind,closed,pts])=>kind==='yard'&&closed&&pts.length>=4).map(feature=>feature[2]);
     const boxes=[],cranes=[];
-    const edge=large?62:39,span=large?180:100;
-    for(let i=0;i<(large?5:3);i++)cranes.push(pos(-span+i*(large?90:97),edge));
-    for(let row=0;row<(large?5:3);row++)for(let col=0;col<(large?16:9);col++){
-      if((row*7+col)%11===8)continue;
-      boxes.push({point:pos(-span+col*22,edge+44+row*13),colour:containerPaint[(row+col*3)%5],height:5+(col+row)%3*2.6});
+    let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity;
+    for(const pts of rings)for(const [x,z] of pts){
+      x0=Math.min(x0,x);z0=Math.min(z0,z);x1=Math.max(x1,x);z1=Math.max(z1,z);
+    }
+    const step=key==='kwai-tsing'?140:180;
+    let row=0;
+    for(let z=z0+step/2;z<z1;z+=step,row++){
+      let col=0;
+      for(let x=x0+step/2;x<x1;x+=step,col++){
+        if(!onYard(rings,x,z))continue;
+        const band=(row*5+col)%7;
+        const point=[Math.round(x),Math.round(z)];
+        if(band===0)cranes.push(point);
+        else if(band!==3)boxes.push({point,colour:containerPaint[(row+col*3)%5],height:5+(col+row)%3*2.6});
+      }
+    }
+    // A short row beside the berth, still on the mapped yard rather than in the fairway.
+    let sign=1,found=false;
+    for(const candidate of [1,-1]){
+      for(let v=24;v<=360;v+=8){
+        if(onYard(rings,a[0]-candidate*v*s,a[1]+candidate*v*c)){sign=candidate;found=true;break}
+      }
+      if(found)break;
+    }
+    if(found){
+      const pos=(u,v)=>[a[0]+u*c-sign*v*s,a[1]+u*s+sign*v*c];
+      for(let i=0;i<3;i++){
+        const p=pos(-70+i*70,48);
+        if(onYard(rings,p[0],p[1]))cranes.push([Math.round(p[0]),Math.round(p[1])]);
+      }
+      for(let line=0;line<2;line++)for(let col=0;col<6;col++){
+        const p=pos(-80+col*32,90+line*16);
+        if(!onYard(rings,p[0],p[1]))continue;
+        boxes.push({point:[Math.round(p[0]),Math.round(p[1])],colour:containerPaint[(line+col)%5],height:5+(col+line)%3*2.6});
+      }
     }
     yards[key]={angle,cranes,boxes};
   }
-  const css={pier:'#bbafa1',hall:'#a7c5bd',cruiseHall:'#d4dece',club:'#ddd0b4',quay:'#aba89b',yard:'#c5c1ad',pontoon:'#d5b383',breakwater:'#9d9c88'};
+  const css={pier:'#bbafa1',hall:'#a7c5bd',cruiseHall:'#d4dece',club:'#ddd0b4',quay:'#aba89b',yard:'#c5c1ad',building:'#8d887c',pontoon:'#d5b383',breakwater:'#9d9c88'};
   // Place illustrative berthed yachts alongside the mapped pontoons, clear of the active fairway.
   function mooredYachts(id){
     const r=M.services[id],boats=[];
@@ -58,8 +97,12 @@ const HarbourMarineArt=(()=>{
       add('path',{'data-shore':kind,d,fill:shoreCss[kind]||'#bda987','fill-rule':'evenodd',stroke:'#718887','stroke-width':1.2});
     }
     for(const [id,features] of Object.entries(M.data.facilities)){
-      for(const [kind,closed,points] of features)add('path',{'data-port':id,d:path(points)+(closed?'Z':''),
-        fill:closed?css[kind]:'none',stroke:closed?'#718887':css[kind],'stroke-width':closed?1.5:kind==='breakwater'?8:3.5});
+      for(const [kind,closed,points,holes] of features){
+        const rings=closed?[points,...(holes||[])]:[points];
+        add('path',{'data-port':id,d:rings.map(ring=>path(ring)+(closed?'Z':'')).join(''),
+          fill:closed?css[kind]:'none',stroke:closed?'#718887':css[kind],'stroke-width':closed?1.5:kind==='breakwater'?8:3.5,
+          'fill-rule':'evenodd'});
+      }
       for(const p of moorings[id]||[])add('path',{d:'M7 0Q5 2.3 1 2.3H-6V-2.3H1Q5 -2.3 7 0Z',fill:'#f5efd6',stroke:'#73908f','stroke-width':.8,
         transform:'translate('+p.x+' '+p.z+') rotate('+p.heading*180/Math.PI+')'});
       const yard=yards[id];if(!yard)continue;
@@ -116,9 +159,10 @@ const HarbourMarineArt=(()=>{
     }
   }
   function terminal(id,{face,block,local,terrainHeight,strips}){
-    for(const [kind,closed,points] of M.data.facilities[id]){
+    for(const feature of M.data.facilities[id]){
+      const [kind,closed,points]=feature;
       const pier=kind==='pier'||kind==='pontoon'||kind==='breakwater';
-      const height={pier:2.2,pontoon:1.1,breakwater:2.1,quay:3.1,yard:2.7,hall:8,cruiseHall:id==='kai-tak'?19:16,club:8}[kind];
+      const height={pier:2.2,pontoon:1.1,breakwater:2.1,quay:3.1,yard:2.7,building:8,hall:8,cruiseHall:id==='kai-tak'?19:16,club:8}[kind];
       const colour=css[kind],wall=kind==='cruiseHall'?'#76939a':kind==='hall'?'#547778':'#8e8a7c';
       if(!closed){
         for(let i=1;i<points.length;i++){
@@ -130,11 +174,12 @@ const HarbourMarineArt=(()=>{
       }
       const bottom=pier?.01:Math.max(.035,Math.min(.38,terrainHeight(points[0][0]*.022,points[0][1]*.022)));
       const y=bottom+height*.022;
-      for(let i=1;i<points.length;i++){
-        const a=points[i-1],b=points[i];
+      const rings=[points,...(feature[3]||[])];
+      for(const ring of rings)for(let i=1;i<ring.length;i++){
+        const a=ring[i-1],b=ring[i];
         face([[a[0]*.022,0,a[1]*.022],[b[0]*.022,0,b[1]*.022],[b[0]*.022,y,b[1]*.022],[a[0]*.022,y,a[1]*.022]],wall);
       }
-      strips([points],quad=>face(quad.map(([x,z])=>[x*.022,y,z*.022]),colour));
+      strips(rings,quad=>face(quad.map(([x,z])=>[x*.022,y,z*.022]),colour));
     }
     for(const p of moorings[id]||[])ship(p,1,{face,block,local});
     const yard=yards[id];if(!yard)return;
