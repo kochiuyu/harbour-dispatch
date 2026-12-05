@@ -206,6 +206,8 @@ test('harbour packets keep podium and skyline styles on surveyed footprints',()=
 });
 
 test('Kai Tak runway roofs and West Kowloon park grounds stay on surveyed sources',()=>{
+  // West lawn, station square, riverside park, Shing Kai Road Garden,
+  // Bridge Road Park and Green Plaza are mapped grounds. Roof counts stay 6173 and 6942.
   const kowloon=require('../dist/kowloon-buildings.json');
   const cbd=require('../dist/cbd-buildings.json');
   const roofs=pieces(kowloon);
@@ -224,10 +226,10 @@ test('Kai Tak runway roofs and West Kowloon park grounds stay on surveyed source
   assert.ok(nearSpace(cbd.spaces,-2947,15369,40,'park'),'Tsim Sha Tsui East Waterfront Podium Garden');
   assert.ok(nearSpace(cbd.spaces,-3642,15646,30,'park'),'unnamed waterfront garden');
   assert.ok(cbd.spaces.paths.some(([kind,line])=>kind==='path'&&line.some(([a,b])=>Math.hypot(a+2934,b-15594)<30)),'Avenue of Stars');
-  assert.equal(cbd.spaces.areas.length,19);
+  assert.equal(cbd.spaces.areas.length,20);
   assert.equal(cbd.spaces.paths.length,190);
   assert.equal(pieces(cbd).length,6942);
-  assert.equal(kowloon.spaces.areas.length,36);
+  assert.equal(kowloon.spaces.areas.length,43);
   assert.equal(kowloon.spaces.paths.length,291);
   const island=require('../dist/island-buildings.json');
   assert.equal(pieces(island).length,4865);
@@ -236,6 +238,12 @@ test('Kai Tak runway roofs and West Kowloon park grounds stay on surveyed source
   assert.ok(nearSpace(cbd.spaces,-4912,14922,280,'park'),'Art Park');
   assert.ok(nearSpace(cbd.spaces,-4994,14670,280,'park'),'Nursery Park');
   assert.ok(nearSpace(kowloon.spaces,-534,12403,500,'park'),'Kai Tak Sports Park');
+  assert.ok(nearSpace(kowloon.spaces,-903,12554,25,'park'),'Kai Tak Sports Park west lawn');
+  assert.ok(nearSpace(kowloon.spaces,-297,11493,25,'park'),'Kai Tak Station Square');
+  assert.ok(nearSpace(kowloon.spaces,-545,11751,25,'park'),'Kai Tak Riverside Park');
+  assert.ok(nearSpace(kowloon.spaces,-982,12481,25,'park'),'Shing Kai Road Garden');
+  assert.ok(nearSpace(kowloon.spaces,293,13122,25,'grounds'),'Kai Tak Bridge Road Park');
+  assert.ok(nearSpace(cbd.spaces,-4059,14544,25,'grounds'),'Green Plaza');
   assert.ok(nearSpace(kowloon.spaces,255,13562,180,'park'),'Kai Tak Promenade');
   assert.ok(nearSpace(kowloon.spaces,887,14282,200,'park'),'Kai Tak Cruise Terminal Park');
   assert.ok(cbd.spaces.paths.some(([kind])=>kind==='path'));
