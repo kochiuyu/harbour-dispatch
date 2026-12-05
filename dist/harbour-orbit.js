@@ -244,8 +244,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       // Styles 12–17 are illustrative harbour exteriors. They are not measured copies.
       const varied={12:['#9aafbc','#c5d0d6'],13:['#c4b5a4','#ddd2c4'],14:['#9aa39c','#cfd4cf'],
         15:['#8d98a1','#d5dde2'],16:['#c4a27a','#d8c3a2'],17:['#e7eef2','#f7f8f6']};
-      const wall=varied[style]?varied[style][0]:campus==='cuhk'?'#bba9a8':campus==='science'?'#aac5bc':walls[style];
-      const roof=varied[style]?varied[style][1]:campus==='cuhk'?'#cdc0d0':campus==='science'?'#b0cfc9':roofs[style];
+      const wall=varied[style]?varied[style][0]:campus==='cuhk'?'#bba9a8':campus==='science'?'#aac5bc':campus==='cityu'?'#c2a79c':walls[style];
+      const roof=varied[style]?varied[style][1]:campus==='cuhk'?'#cdc0d0':campus==='science'?'#b0cfc9':campus==='cityu'?'#d8c4b8':roofs[style];
       // The integer selects the wall's horizontal axis. Its fraction aligns the
       // repeated 3.6-metre floor bands with this roof, including on hillsides.
       const floorPhase=.45*((y/(.022*3.6))%1);

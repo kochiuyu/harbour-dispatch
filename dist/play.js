@@ -366,7 +366,10 @@
     scene.focus({preventScroll:true});scene.scrollIntoView({block:'nearest',behavior:'instant'});
   };
   $('district-retry').onclick=()=>{HarbourOutdoors.retryDistricts();paintMap()};
-  for(const key of Object.keys(HarbourCampuses.places))$('label-'+key).onclick=()=>focusPlace(key);
+  for(const key of Object.keys(HarbourCampuses.places)){
+    const button=$('label-'+key);
+    if(button)button.onclick=()=>focusPlace(key);
+  }
   function panMap(dx,dy,reveal=true){
     if(!dx&&!dy)return;
     exploreHere();
