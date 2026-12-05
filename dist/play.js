@@ -24,8 +24,10 @@
   const scene=$('scene'),world=$('flight-world');
   const transit=HarbourTransitGuide.init($('place-select'),focusPlace);
   const airportView=createAirportView(scene);
+  const marineView=createMarineView(scene,$('place-select'),focusPlace);
+  const mapObjects={draw(seconds){airportView.draw(seconds);marineView.draw(seconds)}};
   const railView=createRailView($('rail-traffic'),$('rail-status'),transit.tick);
-  const scenery=HarbourTraffic.attach(scene,$('road-traffic'),$('scenery-motion'),reducedMotion,railView,airportView);
+  const scenery=HarbourTraffic.attach(scene,$('road-traffic'),$('scenery-motion'),reducedMotion,railView,mapObjects);
   const campuses=createCampusGuide(scene);
   HarbourOutdoors.init($('outdoor-map'),$('place-select'));
   const mtr=HarbourMtr.init($('place-select'),focusPlace);
@@ -34,6 +36,7 @@
     ...Object.fromEntries(Object.entries(HarbourAirport.events).map(([key,event])=>[
       'airport-'+key,{airport:true,airportEvent:key,name:event.name,x:50+event.point[0]/87,y:50+event.point[1]/58,
         zoom:3.1,detailZoom:8,bearing:347,tilt:60,detail:''}])),
+    ...HarbourMarine.places,
     ...HarbourTransitGuide.places,
     ...HarbourHighways.places,
     ...HarbourMtr.places,
@@ -141,7 +144,7 @@
       const northern=$('northern-art');
       await northern.decode();
       if(id!==requestId)return;
-      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr,highways,transit,airportView);
+      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr,highways,transit,airportView,marineView);
       display3D(true,null,value==='first');
     }catch{
       if(id!==requestId)return;
@@ -184,7 +187,8 @@
       return;
     }
     frameView=FlightView.mapCamera(mapPose,mapFollow,map,mapAspect);
-    airportView.setChart(frameView);
+    airportView.setChart(frameView);marineView.setChart(frameView);
+    if(!scenery.playing())marineView.draw(scenery.time());
     if(selectedPlace?.transit||selectedPlace?.rail||selectedPlace?.highway){
       const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale,c,s}=frameView;
       const guide=selectedPlace.transit?transit:selectedPlace.rail?mtr:highways;
@@ -273,7 +277,7 @@
     mapFollow=0;setCamera('wide');updateMap();
   }
   function clearPlace(){
-    airportView.select(null,scenery.time());
+    airportView.select(null,scenery.time());marineView.select(null,scenery.time());
     HarbourRail.select(null);transit.show(null);
     mtr.show(null);
     highways.show(null);
@@ -291,7 +295,8 @@
     if(map.onboard)chooseDisplay('3d');
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
-    airportView.select(selectedPlace,scenery.time());
+    airportView.select(selectedPlace,scenery.time());marineView.select(selectedPlace,scenery.time());
+    if(selectedPlace.marine)$('place-select').value='marine-'+selectedPlace.port;
     if(selectedPlace.airportEvent)$('place-select').value='outdoor-hong-kong-international-airport';
     if(selectedPlace.transit)$('place-select').value=HarbourTransitGuide.id(selectedPlace.mode);
     if(selectedPlace.highway)$('place-select').value=HarbourHighways.routeId(selectedPlace.route);
@@ -321,7 +326,7 @@
     campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null,stationLine);
     scene.dataset.station=String(!!selectedPlace.station);scene.dataset.stationEdge=String(!!selectedPlace.station&&selectedPlace.x>86);
     const marker=$('place-marker');
-    marker.querySelector('span').textContent=selectedPlace.name;marker.hidden=!!(selectedPlace.campus||selectedPlace.overview||selectedPlace.airportEvent);
+    marker.querySelector('span').textContent=selectedPlace.name;marker.hidden=!!(selectedPlace.campus||selectedPlace.overview||selectedPlace.marine||selectedPlace.airportEvent);
     $('place-note').textContent=selectedPlace.detail;$('place-note').hidden=!!selectedPlace.campus||!selectedPlace.detail;
     const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);
     Object.assign(map,{x:selectedPlace.x,y:selectedPlace.y,zoom});
@@ -333,6 +338,13 @@
     describeMap();
   }
   $('place-select').onchange=()=>focusPlace($('place-select').value);
+  $('marine-open').onclick=()=>focusPlace('marine-ferry');
+  for(const action of ['arrival','departure'])$('marine-'+action).onclick=()=>{
+    const p=marineView.active;if(!p)return;
+    focusPlace('marine-'+p.port+'-'+p.service);marineView.cue(action,scenery.time());
+    if(!scenery.playing())$('scenery-motion').click();
+    updateMap();scene.focus({preventScroll:true});scene.scrollIntoView({block:'nearest',behavior:'instant'});
+  };
   for(const key of ['takeoff','landing'])$('watch-'+key).onclick=()=>{
     focusPlace('airport-'+key);
     if(!scenery.playing())$('scenery-motion').click();

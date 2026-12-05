@@ -319,7 +319,8 @@ const HarbourOutdoors = (() => {
     const highwayChart=document.getElementById('highway-chart');
     const trafficChart=document.getElementById('regional-traffic');
     const railChart=document.getElementById('rail-traffic'),airChart=document.getElementById('airport-traffic');
-    for(const node of [north,highwayChart,trafficChart,railChart,airChart,document.getElementById('northern-art')]){
+    const marineChart=document.getElementById('marine-traffic');
+    for(const node of [north,highwayChart,trafficChart,railChart,airChart,marineChart,document.getElementById('northern-art')]){
       Object.assign(node.style,{left:(50+left/87)+'%',top:(50+top/58)+'%',
         width:(right-left)/87+'%',height:(bottom-top)/58+'%'});
     }
@@ -328,6 +329,7 @@ const HarbourOutdoors = (() => {
     trafficChart.setAttribute('viewBox',north.getAttribute('viewBox'));
     railChart.setAttribute('viewBox',north.getAttribute('viewBox'));
     airChart.setAttribute('viewBox',north.getAttribute('viewBox'));
+    marineChart.setAttribute('viewBox',north.getAttribute('viewBox'));
     const airfield=HarbourAirport.data;
     const airportPath=(cls,lines)=>element('path',{class:cls,d:lines.map(pathD).join('')},north);
     airportPath('airport-apron',airfield.apron);
@@ -339,6 +341,7 @@ const HarbourOutdoors = (() => {
       element('path',{d:pathD(line)},runways);
       element('path',{d:pathD(line),class:'runway-centre'},runways);
     }
+    HarbourMarineArt.chart(element('g',{id:'marine-shore'},north));
     const blocks=element('g',{class:'northern-blocks'},north);
     for(const [style,d] of HarbourNorth.buildings)element('path',{class:style,d},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
@@ -454,7 +457,7 @@ const HarbourOutdoors = (() => {
       path.setAttribute('class',style);path.setAttribute('d',d);svg.appendChild(path);
     }
   }
-  return {init,places,labels,layoutLabels,terrain,airportGround,buildPublicSpaces,drawBuildings,loadDistrictsNear,drawDistrictChart,
+  return {init,places,labels,layoutLabels,terrain,strips,airportGround,buildPublicSpaces,drawBuildings,loadDistrictsNear,drawDistrictChart,
     surveys,
     get districtUnavailable(){return surveys.some(s=>s.near&&s.retryAfter>0&&!s.loading)},
     retryDistricts(){for(const survey of surveys)if(survey.near)survey.retryAfter=0}};

@@ -1,6 +1,6 @@
 /* Perspective renderer for the georeferenced Tolo Harbour terrain grid. */
 'use strict';
-window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr,highways,transit,airportView) {
+window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr,highways,transit,airportView,marineView) {
   const el=id=>document.getElementById(id), scene=el('scene');
   const scaleX=1.914,scaleZ=1.276;
   const TAU=2*Math.PI,rad=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -448,6 +448,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       airliner(p,scale);
     }
+  }
+  function marineTraffic(){
+    const focal=view.f*cssWidth/W;
+    marineView.visit(watch,p=>{
+      const [x,y,depth]=project([p.x*.022,.18,p.z*.022]);
+      if(depth<1||x< -60||x>W+60||y< -60||y>H+60)return;
+      const pixels=marineView.active?.service===p.key?26:14;
+      const scale=clamp(pixels*depth/(focal*p.length*.022),1,p.type==='yacht'?3:2)*p.opacity;
+      HarbourMarineArt.ship(p,scale,{face,block,local});
+    });
   }
   function buildAirfield(){
     const airport=HarbourAirport.data;
@@ -935,6 +945,27 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           drawBuildings(bounds.tile,'detail');
       }
     }
+    const marineMeshes=new Map();
+    const marineBounds=Object.keys(HarbourMarine.ports).map(id=>{
+      const [x,z]=HarbourMarine.berth(HarbourMarine.byPort(id)[0],id);
+      return {id,x:x*.022,y:.5,z:z*.022,radius:28};
+    });
+    function drawPorts(){
+      if(map.zoom<.4)return;
+      for(const port of marineBounds){
+        if(!visibleTile(port))continue;
+        let mesh=marineMeshes.get(port.id);
+        if(!mesh){
+          const mobile=vertices;vertices=[];
+          HarbourMarineArt.terminal(port.id,{face,block,local,terrainHeight,strips:HarbourOutdoors.strips});
+          mesh={buffer:gl.createBuffer(),count:vertices.length};
+          gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
+          gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.STATIC_DRAW);
+          vertices=mobile;marineMeshes.set(port.id,mesh);
+        }
+        drawBuffer(mesh.buffer,mesh.count);
+      }
+    }
     let airfieldMesh;
     function drawAirfield(){
       if(map.zoom<.42||!visibleTile({x:-660,y:1,z:295,radius:102}))return;
@@ -1006,7 +1037,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawBuffer(staticBuffer,fixed.length);
       drawRegion();
       drawHighways();
-      drawAirfield();drawNeighbourhoods();
+      drawAirfield();drawPorts();drawNeighbourhoods();
       gl.bindBuffer(gl.ARRAY_BUFFER,mobileBuffer);gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.DYNAMIC_DRAW);
       drawBuffer(mobileBuffer,vertices.length);
       drawBuffer(skyBuffer,21);
@@ -1061,7 +1092,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     scene.style.setProperty('--compass-turn',(-yaw)+'deg');
     vertices=[];
     if(!map.onboard)routes(keys,scene.dataset.flying);
-    roadTraffic();railway();airTraffic();
+    roadTraffic();railway();airTraffic();marineTraffic();
     const a=watch*.035;
     const vessels=[[14,4,13,7,1,0,.55],[2,-15,11,5,.7,2,.42]];
     for(const [cx,cz,rx,rz,speed,phase,size] of vessels){

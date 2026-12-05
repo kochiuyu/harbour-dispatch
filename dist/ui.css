@@ -443,3 +443,16 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 .runway-activity{display:flex;flex-wrap:wrap;gap:6px 18px;margin:8px 0}.runway-activity div{border-inline-start:3px solid var(--jet-colour);padding-inline-start:7px}
 .runway-activity span,.runway-activity strong{display:block}#airport-guide small{color:#446052}
 #airliner-marker{position:absolute;z-index:4;transform:translate(-50%,calc(-100% - 12px));overflow-wrap:normal;white-space:nowrap;background:#fcf9ec;color:#203d39;padding:2px 6px;border-radius:4px;border-bottom:2px solid var(--jet-colour);font:650 .75rem/1.4 system-ui;pointer-events:none}
+
+.flight-world #marine-traffic{position:absolute;inset:auto;pointer-events:none}
+.scene[data-orbit=true] #marine-traffic{display:none}
+.place-finder{flex-wrap:wrap}
+#marine-guide{background:#eef2e8;color:#213e34;padding:10px 12px;font-size:.87rem;border-top:1px solid #becec2}
+.marine-toolbar,.marine-pickers{display:flex;align-items:center;gap:6px 12px;flex-wrap:wrap}
+.marine-toolbar strong{margin-right:auto}
+.marine-pickers{margin-top:8px}
+.marine-pickers label{display:inline-flex;align-items:center;gap:5px;max-width:100%}
+.marine-pickers label[hidden]{display:none}
+.marine-pickers select{min-width:0;max-width:100%}
+#marine-status{margin:8px 0 2px;font-weight:650}#marine-guide small{color:#446052}
+@media(max-width:530px){.marine-toolbar strong{flex:0 0 100%}.marine-pickers label{flex-wrap:wrap}.place-finder select{max-width:100%}}

@@ -63,7 +63,7 @@ const HarbourTraffic = (() => {
     const target=3.4+Math.min(zoom,8)*.18;
     return Math.max(.24,Math.min(1,target/(models.car.length*pixelsPerMetre)));
   }
-  function attach(scene, svg, button, reducedMotion, railView, airportView) {
+  function attach(scene, svg, button, reducedMotion, railView, mapObjects) {
     const ns = 'http://www.w3.org/2000/svg';
     const element = (tag, props, parent) => {
       const node = document.createElementNS(ns, tag);
@@ -111,7 +111,7 @@ const HarbourTraffic = (() => {
       const key=[zoom.toFixed(3),Math.round(x),Math.round(z),road,showTraffic].join();
       if(key!==windowKey){
         windowKey=key;chart=showTraffic?{x,z,radius,road}:null;
-        if(!orbit){regionalDraw(time());railView.draw(time());airportView.draw(time())}
+        if(!orbit){regionalDraw(time());railView.draw(time());mapObjects.draw(time())}
       }
       if(size===lastSize)return;
       lastSize=size;
@@ -132,7 +132,7 @@ const HarbourTraffic = (() => {
           (p.angle*180/Math.PI).toFixed(1)+')'+(p.size<1?' scale('+p.size.toFixed(2)+')':''));
       }
       regionalDraw(seconds);
-      railView.draw(seconds);airportView.draw(seconds);railView.report(seconds,playing());
+      railView.draw(seconds);mapObjects.draw(seconds);railView.report(seconds,playing());
       if (playing()) timer=setTimeout(draw,80);
     }
     function sync() {

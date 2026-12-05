@@ -35,3 +35,9 @@ The [Highways guide](https://kochiuyu.github.io/harbour-dispatch/dist/?place=hig
 ## Development
 
 The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.
+
+### Harbour traffic
+
+Open **Harbour traffic** to choose a vessel and pier, terminal or marina. **Watch arrival** and **Watch departure** replay the selected vessel at that berth in either map view. The four ferry crossings use mapped routes. Cargo, cruise and yacht movements are illustrative. Scenery time is independent of the delivery game.
+
+[Ferries](https://kochiuyu.github.io/harbour-dispatch/dist/?place=marine-ferry#scene) · [Container ships](https://kochiuyu.github.io/harbour-dispatch/dist/?place=marine-cargo#scene) · [Cruise ships](https://kochiuyu.github.io/harbour-dispatch/dist/?place=marine-cruise#scene) · [Yachts](https://kochiuyu.github.io/harbour-dispatch/dist/?place=marine-yacht#scene)
