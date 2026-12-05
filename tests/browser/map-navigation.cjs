@@ -7,6 +7,8 @@ const url = pathToFileURL(path.resolve(__dirname, '../../dist/Harbour-Dispatch-S
 
 async function testCamera(page, touch) {
   const el = id => page.locator('#'+id);
+  if (!await page.locator('#explore-hong-kong').evaluate(el => el.open))
+    await page.locator('#explore-hong-kong > summary').click();
   const scene = el('scene'), slider = el('map-tilt');
   const waitForDraw = () => page.evaluate(() => new Promise(done => requestAnimationFrame(() =>
     requestAnimationFrame(() => requestAnimationFrame(done)))));
@@ -19,6 +21,9 @@ async function testCamera(page, touch) {
   await select.selectOption('outdoor-tai-po-sports-ground');
   await scene.scrollIntoViewIfNeeded();await waitForDraw();
   const zoom=await el('map-zoom').innerText(),centre=await uniform('focus');
+  const cameraToggle=el('camera-controls-toggle');
+  if(await cameraToggle.isVisible()&&await cameraToggle.getAttribute('aria-expanded')!=='true')
+    await cameraToggle.click();
   await el('map-right').click();await el('map-right').click();await el('map-left').click();
   assert.equal(await el('map-angle').innerText(),'15°');
   await slider.focus();await slider.press('End');await slider.press('ArrowLeft');
@@ -88,7 +93,10 @@ async function testNavigation(browser, terrain, touch) {
   const x = box.x + box.width * .40, y = box.y + box.height * .29;
   const initial = await zoom();
   assert.equal(initial,300);
-  assert.equal(await page.locator('#place-select option:checked').innerText(),'Science Park · home pad');
+  assert.equal(await page.locator('#explore-hong-kong').evaluate(el => el.open), false);
+  assert.ok(await page.locator('#sights-open').isHidden());
+  assert.equal(await page.locator('#story-mode').getAttribute('aria-pressed'), 'true');
+  assert.equal(await page.locator('#place-select option:checked').textContent(), 'Science Park · home pad');
 
   if (touch) {
     const session = await page.context().newCDPSession(page);
