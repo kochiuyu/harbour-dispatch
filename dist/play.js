@@ -54,7 +54,7 @@
     egg:{x:57.97,y:66.59,name:'Golden Egg',detail:'The gold-coloured Charles K. Kao Auditorium marks the Science Park campus beside your home pad.'},
     lookout:{x:21.06,y:21.31,zoom:8,detailZoom:8,bearing:150,tilt:55,name:'Spiral Lookout',detail:'The Lookout Tower stands in Tai Po Waterfront Park, beside the picnic handoff.'},
     island:{x:19.63,y:29.57,zoom:8,detailZoom:7.2,bearing:210,tilt:52,name:'Island House',detail:'Island House Conservation Studies Centre stands in Yuen Chau Tsai Park, on the former islet beside the picnic shore.'},
-    park:{x:80.89,y:65.84,zoom:6,detailZoom:5.6,bearing:200,tilt:48,name:'Ma On Shan Park',detail:'Paths cross Ma On Shan Park above the promenade. The surrounding town blocks stay as they are.'},
+    park:{x:80.89,y:65.84,zoom:6,detailZoom:5.6,bearing:200,tilt:48,name:'Ma On Shan Park',detail:'Paths cross Ma On Shan Park above the promenade. Surveyed roofs fill the town between Heng On and Wu Kai Sha.'},
     picnic:{x:21.81,y:21.65,zoom:7,detailZoom:6.4,bearing:140,tilt:50,name:'Tai Po picnic handoff',detail:'The picnic handoff is on Tai Po Waterfront Park, beside the lookout tower.'},
     promenade:{x:72.01,y:83.31,zoom:7,detailZoom:6.2,bearing:250,tilt:48,name:'Ma On Shan Promenade',detail:'The lunch handoff is on Ma On Shan Promenade, south of the park.'},
     university:{...HarbourMtr.places.university,...HarbourRail.place('east','University','Watch East Rail trains pull into the curve beside the university. Follow the blue tracks north along the harbour.')},

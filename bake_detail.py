@@ -334,7 +334,7 @@ def tile_hits(tile, targets):
 
 def existing_shapes(terrain, targets):
     shapes = []
-    for name in ("shaTin", "northernBuildings", "taiPo", "taiMeiTuk", "pakShekKok"):
+    for name in ("shaTin", "northernBuildings", "taiPo", "taiMeiTuk", "pakShekKok", "maOnShan"):
         for tile in terrain.get(name) or []:
             if not tile_hits(tile, targets):
                 continue
