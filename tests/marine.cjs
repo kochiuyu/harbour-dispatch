@@ -157,6 +157,7 @@ test('cargo ports keep their ships and add mapped land on both Kwai Tsing shores
   assert.deepEqual(M.berth(M.services['river-trade'],'river-trade'),[-27748,8272]);
   assert.equal(M.services['sheung-wan'].type,'ferry');
   assert.equal(M.data.shores.areas.length,82);
+  assert.equal(M.data.shores.paths.length,0);
   assert.equal(M.data.water.length,11);
   const kwai=M.data.facilities['kwai-tsing'];
   const yards=kwai.filter(([kind])=>kind==='yard');
