@@ -67,22 +67,25 @@ function createAirportView(scene){
     if(!chart)return;
     const {x,y,scale,c,s}=chart,cx=(x-50)*87,cz=(y-50)*58;
     const near=scale>=.32&&Math.abs(cx+30000)<7000+4350/scale&&Math.abs(cz-13400)<3800+2900/scale;
-    svg.style.visibility=near?'visible':'hidden';
-    if(!near&&!active)return;
     const flights=states(seconds);updateBoard(flights);
-    if(!near){tag.hidden=true;return}
+    // The chart layer is the whole territory, so an airborne jet stays visible in overview
+    // and wherever the camera has panned. Parked stands stay on the apron zoom gate.
+    const show=near||active||flights.some(p=>A.showJet(p,true));
+    svg.style.visibility=show?'visible':'hidden';
+    if(!show){tag.hidden=true;return}
     const w=scene.clientWidth,h=scene.clientHeight;
     const metresPerPixel=8700/(Math.max(1,w)*scale);
-    standing.style.display=scale>=1?'':'none';
+    standing.style.display=A.showParked(near,scale)?'':'none';
     flights.forEach((p,i)=>{
       const watched=watching&&i===A.events[watching].route.index;
       const factor=Math.max(1,Math.min(9,(watched?30:17)*metresPerPixel/48));
       const {shadow,plane}=sprites[i],turn=' rotate('+(p.heading*180/Math.PI).toFixed(1)+') scale('+factor.toFixed(2)+')';
       const sx=Math.min(p.altitude*.30,150),sz=Math.min(p.altitude*.42,190);
+      const visible=A.showJet(p,true);
       shadow.setAttribute('transform','translate('+(p.x+sx).toFixed(1)+' '+(p.z+sz).toFixed(1)+')'+turn);
-      shadow.setAttribute('opacity',(p.opacity*(.37-.19*Math.min(1,p.altitude/200))).toFixed(2));
+      shadow.setAttribute('opacity',visible?(p.opacity*(.37-.19*Math.min(1,p.altitude/200))).toFixed(2):'0');
       plane.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.z.toFixed(1)+')'+turn);
-      plane.setAttribute('opacity',p.opacity.toFixed(2));
+      plane.setAttribute('opacity',visible?p.opacity.toFixed(2):'0');
       if(watching&&i===A.events[watching].route.index){
         const dx=(p.x-cx)*w*scale/8700,dy=(p.z-cz)*h*scale/5800;
         marker(p,50+100*(c*dx-s*dy)/w,50+100*(s*dx+c*dy)/h);
