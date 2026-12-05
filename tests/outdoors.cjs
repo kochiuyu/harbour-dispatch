@@ -41,7 +41,9 @@ test('CBD detail is deferred at Science Park and a failed district request can b
 test('surveyed places are unique, translated and framed for their buildings',()=>{
   const {phrase}=require('../dist/language.js');
   const names=['Hong Kong International Airport','Terminal 1','Terminal 2','T1 Midfield Concourse','AsiaWorld-Expo',
-    'Sham Shui Po','Mong Kok','Kowloon Park','Yau Ma Tei','Hung Hom','Kowloon City','Kai Tak Sports Park',
+    'Sham Shui Po','Mong Kok','Kowloon Park','Yau Ma Tei','Avenue of Stars','Tsim Sha Tsui Clock Tower',
+    'Hong Kong Cultural Centre','Hong Kong Museum of Art','Salisbury Garden Phase II',
+    'Tsim Sha Tsui East Waterfront Podium Garden','Hung Hom','Kowloon City','Kai Tak Sports Park',
     'Causeway Bay','Victoria Park','Hong Kong Park','Cyberport','Cyberport Waterfront Park','North Point','North Point Ferry Piers',
     'Happy Valley','Kennedy Town','Aberdeen','Yuen Long','Yuen Long Park','YOHO Mall','Tuen Mun','Tuen Mun Park',
     'Tuen Mun Ferry Terminal','Tin Shui Wai','Kam Tin','Tsuen Wan','Tsing Yi'];
@@ -54,6 +56,19 @@ test('surveyed places are unique, translated and framed for their buildings',()=
       assert.notEqual(phrase(name,lang),name);assert.notEqual(phrase(place.detail,lang),place.detail);
     }
   }
+  const waterfront={
+    'Avenue of Stars':['星光大道','星光大道'],
+    'Tsim Sha Tsui Clock Tower':['尖沙咀鐘樓','尖沙咀钟楼'],
+    'Hong Kong Cultural Centre':['香港文化中心','香港文化中心'],
+    'Hong Kong Museum of Art':['香港藝術館','香港艺术馆'],
+    'Salisbury Garden Phase II':['梳士巴利花園二期','梳士巴利花园二期'],
+    'Tsim Sha Tsui East Waterfront Podium Garden':['尖沙咀東海濱平台花園','尖沙咀东海滨平台花园']
+  };
+  for(const [name,[hk,cn]] of Object.entries(waterfront)){
+    assert.equal(phrase(name,'zh-HK'),hk,name);
+    assert.equal(phrase(name,'zh-CN'),cn,name);
+  }
+  assert.equal(phrase('Tsim Sha Tsui','zh-HK'),'尖沙咀');
   for(const survey of outdoors.surveys){
     const [left,top,right,bottom]=survey.bounds;
     const {tiles}=require('../dist/'+survey.name+'-buildings.json');
