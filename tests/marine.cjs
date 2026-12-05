@@ -129,11 +129,77 @@ test('Victoria Harbour shores and the Sheung Wan Macau ferry stay on mapped wate
   }
 });
 
+function ringArea(pts){
+  let area=0;
+  for(let i=1;i<pts.length;i++)area+=pts[i-1][0]*pts[i][1]-pts[i][0]*pts[i-1][1];
+  if(pts[0][0]!==pts.at(-1)[0]||pts[0][1]!==pts.at(-1)[1])area+=pts.at(-1)[0]*pts[0][1]-pts[0][0]*pts.at(-1)[1];
+  return Math.abs(area)/2;
+}
+function ringContains(x,z,pts){
+  let inside=false;
+  for(let i=1;i<pts.length;i++){
+    const [x0,z0]=pts[i-1],[x1,z1]=pts[i];
+    if((z0>z)!==(z1>z)&&x<(x1-x0)*(z-z0)/(z1-z0)+x0)inside=!inside;
+  }
+  return inside;
+}
+
+test('cargo ports keep their ships and add mapped land on both Kwai Tsing shores', () => {
+  assert.equal(Object.keys(M.ports).length,14);
+  assert.equal(Object.keys(M.services).length,11);
+  assert.equal(M.services['kwai-tsing'].type,'cargo');
+  assert.equal(M.services['kwai-tsing'].length,194);
+  assert.equal(M.services['kwai-tsing'].width,31);
+  assert.deepEqual(M.berth(M.services['kwai-tsing'],'kwai-tsing'),[-8621,10021]);
+  assert.equal(M.services['river-trade'].type,'cargo');
+  assert.equal(M.services['river-trade'].length,81);
+  assert.equal(M.services['river-trade'].width,15);
+  assert.deepEqual(M.berth(M.services['river-trade'],'river-trade'),[-27748,8272]);
+  assert.equal(M.services['sheung-wan'].type,'ferry');
+  assert.equal(M.data.shores.areas.length,82);
+  assert.equal(M.data.water.length,11);
+  const kwai=M.data.facilities['kwai-tsing'];
+  const yards=kwai.filter(([kind])=>kind==='yard');
+  const quays=kwai.filter(([kind])=>kind==='quay');
+  const buildings=kwai.filter(([kind])=>kind==='building');
+  assert.equal(yards.length,2);
+  assert.equal(quays.length,12);
+  assert.equal(buildings.length,40);
+  assert.ok(buildings.some(feature=>feature[3]?.length===1),'one mapped courtyard stays open');
+  const yardArea=yards.reduce((sum,[, ,pts])=>sum+ringArea(pts),0);
+  assert.ok(yardArea>3300000&&yardArea<3400000,yardArea);
+  assert.ok(yards.some(([, ,pts])=>ringContains(-9373,10984,pts)),'Tsing Yi yard');
+  assert.ok(yards.some(([, ,pts])=>ringContains(-7879,10541,pts)),'Kwai Chung yard');
+  assert.ok(yards.some(([, ,pts])=>ringContains(-7674,12092,pts)),'southern Kwai Chung apron');
+  assert.equal(yards.some(([, ,pts])=>ringContains(-9321,8769,pts)),false);
+  assert.ok(quays.some(([, ,pts])=>pts[0][0]===-8495&&pts[0][1]===10153&&pts.length===6));
+  for(const feature of kwai.concat(M.data.facilities['river-trade'])){
+    const rings=[feature[2],...(feature[3]||[])];
+    for(const ring of rings)for(const [x,z] of ring)assert.equal(x>=-8910&&z>=12756,false);
+  }
+  const river=M.data.facilities['river-trade'];
+  assert.equal(river.length,2);
+  assert.equal(river[0][0],'yard');
+  assert.equal(river[0][1],true);
+  assert.ok(Math.abs(ringArea(river[0][2])-1095868)<1);
+  assert.deepEqual(river[1].slice(0,2),['quay',false]);
+  assert.ok(river[1][2].length>=4);
+  for(const key of ['kwai-tsing','river-trade']){
+    const rings=M.data.facilities[key].filter(([kind,closed])=>kind==='yard'&&closed).map(feature=>feature[2]);
+    const gear=art.yards[key];
+    assert.ok(gear.cranes.length>=3&&gear.boxes.length>10);
+    for(const point of gear.cranes.concat(gear.boxes.map(box=>box.point)))
+      assert.equal(rings.some(pts=>ringContains(point[0],point[1],pts)),true,key);
+  }
+  assert.ok(art.yards['kwai-tsing'].cranes.some(([x])=>x<-9000),'a crane sits on the Tsing Yi yard');
+});
+
 test('both Chinese editions translate destinations, services and berth updates', () => {
   for(const lang of ['zh-HK','zh-CN'])for(const label of [
     ...Object.values(M.ports),...Object.values(M.types),...Object.values(M.services).map(r=>r.title),
     'Harbour traffic','Watch arrival','Watch departure','Terminal or marina','Ferry route','Vessel',
     'Alongside','Under way','Offshore','Arriving','Departing','Vessel movements are simulated.',
+    'Quays, yards and building outlines follow OpenStreetMap.','Building heights, cranes and container stacks are illustrative.',
     'This high-speed ferry follows the mapped Sheung Wan–Macau route until it leaves the chart.','Timings are simulated.'
   ])assert.notEqual(phrase(label,lang),label,lang+' '+label);
 });

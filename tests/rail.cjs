@@ -1,5 +1,7 @@
 const test=require('node:test');
 const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const path=require('node:path');
 const R=require('../dist/rail.js');
 test('trains brake to a stationary dwell and the platform board reports the same arrival',()=>{
   for(const [key,station,cars] of [['east','University',9],['tuen','Heng On',8]]){
@@ -32,4 +34,16 @@ test('bodies clip at mapped tunnel portals and are hidden underground',()=>{
     assert.equal(coach(portal+12),null);
     assert.ok(Math.abs(coach(portal-15).length-21.6)<.01);
   }
+});
+test('3D passenger tracks are draped decks with a screen-space stroke',()=>{
+  const orbit=fs.readFileSync(path.join(__dirname,'../dist/harbour-orbit.js'),'utf8');
+  assert.match(orbit,/const railDeck=\{east:33,tuen:34,light:35,tram:36\}/);
+  assert.match(orbit,/if\(kind===2\|\|!railDeck\[mode\]\)continue/);
+  assert.match(orbit,/HarbourRoadMesh\.appendDeck\([\s\S]*railDeck\[mode\]/);
+  const stroke=orbit.indexOf('wet>32.5&&wet<40.5');
+  const highways=orbit.indexOf('else if(wet>21.5)');
+  const towers=orbit.indexOf('if(wet>40.5)');
+  assert.ok(towers>0&&stroke>towers&&stroke<highways,'track stroke stays between tower styles and carriageways');
+  assert.match(orbit.slice(stroke,highways),/discard/);
+  assert.match(orbit.slice(stroke,highways),/vec3\(\.196,\.545,\.745\)/);
 });
