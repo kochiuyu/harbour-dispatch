@@ -22,13 +22,15 @@
   const map={...homeView,angle:0,tilt:overviewTilt,onboard:null};
   const gimbal={yaw:0,pitch:4,zoom:1};
   const scene=$('scene'),world=$('flight-world');
-  const railView=createRailView($('rail-traffic'),$('rail-status'));
+  const transit=HarbourTransitGuide.init($('place-select'),focusPlace);
+  const railView=createRailView($('rail-traffic'),$('rail-status'),transit.tick);
   const scenery=HarbourTraffic.attach(scene,$('road-traffic'),$('scenery-motion'),reducedMotion,railView);
   const campuses=createCampusGuide(scene);
   HarbourOutdoors.init($('outdoor-map'),$('place-select'));
   const mtr=HarbourMtr.init($('place-select'),focusPlace);
   const highways=HarbourHighways.init($('place-select'),focusPlace);
   const places={
+    ...HarbourTransitGuide.places,
     ...HarbourHighways.places,
     ...HarbourMtr.places,
     ...HarbourOutdoors.places,
@@ -135,7 +137,7 @@
       const northern=$('northern-art');
       await northern.decode();
       if(id!==requestId)return;
-      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr,highways);
+      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr,highways,transit);
       display3D(true,null,value==='first');
     }catch{
       if(id!==requestId)return;
@@ -178,13 +180,14 @@
       return;
     }
     frameView=FlightView.mapCamera(mapPose,mapFollow,map,mapAspect);
-    if(selectedPlace?.rail||selectedPlace?.highway){
+    if(selectedPlace?.transit||selectedPlace?.rail||selectedPlace?.highway){
       const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale,c,s}=frameView;
-      const guide=selectedPlace.rail?mtr:highways;
+      const guide=selectedPlace.transit?transit:selectedPlace.rail?mtr:highways;
       guide.draw(['chart',x,y,scale,map.angle,w,h,document.documentElement.lang].join(),w,h,([east,south])=>{
         const dx=(50+east/87-x)*scale*w/100,dy=(50+south/58-y)*scale*h/100;
         return [w/2+c*dx-s*dy,h/2+s*dx+c*dy];
       });
+      if(selectedPlace.transit)transit.tick(scenery.time());
     }
     world.style.transform='translate(50%, 50%) rotate('+map.angle+'deg) scale('+frameView.scale+') translate('+(-frameView.x)+'%, '+(-frameView.y)+'%)';
     const metresPerPixel=8700/(Math.max(1,scene.clientWidth)*frameView.scale);
@@ -265,6 +268,7 @@
     mapFollow=0;setCamera('wide');updateMap();
   }
   function clearPlace(){
+    HarbourRail.select(null);transit.show(null);
     mtr.show(null);
     highways.show(null);
     delete scene.dataset.northPlace;
@@ -281,6 +285,7 @@
     if(map.onboard)chooseDisplay('3d');
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
+    if(selectedPlace.transit)$('place-select').value=HarbourTransitGuide.id(selectedPlace.mode);
     if(selectedPlace.highway)$('place-select').value=HarbourHighways.routeId(selectedPlace.route);
     if(buildingName&&selectedPlace.railStop){
       const building=HarbourStationAreas.landmarks[selectedPlace.railStop].find(b=>b.en===buildingName);
@@ -297,10 +302,15 @@
           name:selectedPlace.name+' · Exit '+exitRef};
       }
     }
+    const stationLine=selectedPlace.mode||({EAL:'east',TML:'tuen'})[selectedPlace.railLine];
+    const code=selectedPlace.transitStop||selectedPlace.railStop;
+    if(!buildingName&&!exitRef&&code&&(stationLine==='east'||stationLine==='tuen'))
+      selectedPlace={...selectedPlace,station:HarbourRail.stops[code][0]};
+    HarbourRail.select(selectedPlace);transit.show(selectedPlace);
     mtr.show(selectedPlace);
     highways.show(selectedPlace);
     scene.dataset.northPlace=key;
-    campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null);
+    campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null,stationLine);
     scene.dataset.station=String(!!selectedPlace.station);scene.dataset.stationEdge=String(!!selectedPlace.station&&selectedPlace.x>86);
     const marker=$('place-marker');
     marker.querySelector('span').textContent=selectedPlace.name;marker.hidden=!!(selectedPlace.campus||selectedPlace.overview);

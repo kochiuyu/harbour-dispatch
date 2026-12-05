@@ -1,5 +1,5 @@
 /* Vector train symbols stay sharp as the north-up chart zooms. */
-function createRailView(svg,status){
+function createRailView(svg,status,onTick){
   const R=HarbourRail;
   function add(tag,attrs,parent=svg){
     const el=document.createElementNS('http://www.w3.org/2000/svg',tag);
@@ -21,10 +21,16 @@ function createRailView(svg,status){
       }
     }
   }
-  const units=R.trains.map(t=>{
-    const n=R.lines[t.plan.key].cars;
-    return Array.from({length:n},(_,i)=>add('use',{href:'#rail-'+t.plan.key+'-'+(i===0?'front':i===n-1?'rear':'middle')}));
-  });
+  const inks=new Map(),units=[];
+  for(const {mode,kind,points} of R.paths){
+    const key=mode+'/'+kind;if(!inks.has(key))inks.set(key,[]);
+    inks.get(key).push('M'+points.map(([x,z])=>x+','+z).join('L'));
+  }
+  for(const [key,parts] of inks){
+    const [mode,kind]=key.split('/');
+    add('path',{d:parts.join(''),fill:'none',stroke:R.lines[mode].stripe,'stroke-width':mode==='tram'?3:5,
+      'stroke-dasharray':kind==='2'?'14 16':'none',opacity:kind==='2'?'.3':'.73'});
+  }
   const panel=document.getElementById('platform-panel'),platform=document.getElementById('platform-view');
   const stock=add('defs',{},platform);
   for(const [key,line] of Object.entries(R.lines)){
@@ -41,7 +47,9 @@ function createRailView(svg,status){
       if(end==='cab')add('path',{d:'M8.4 -6.7h1.4l.7 2.9H8.4z',fill:'#244657'},shape);
     }
   }
-  const consists=R.trains.map(t=>{
+  const consists=new Map();
+  function consist(t){
+    if(consists.has(t))return consists.get(t);
     const group=add('g',{display:'none'},document.getElementById('platform-near'));
     const count=R.lines[t.plan.key].cars;
     for(let i=0;i<count;i++){
@@ -49,16 +57,21 @@ function createRailView(svg,status){
       add('use',{href:'#side-'+t.plan.key+'-'+(cab?'cab':'coach'),
         transform:'translate('+offset+' 0)'+(i===count-1?' scale(-1 1)':'')},group);
     }
-    return group;
-  });
-  let width=13,station=null,lastUpdate=-1,lastPlatform=-1,lastMessage='';
+    consists.set(t,group);return group;
+  }
+  let width=13,station=null,lastUpdate=-1,lastPlatform=-1,lastMessage='',view=null,stationLine=null;
   function drawPlatform(seconds){
     R.trains.forEach((train,i)=>{
-      const run=R.state(train,seconds),phase=run.phase,node=consists[i];
+      const key=train.plan.key;
+      if((key!=='east'&&key!=='tuen')||stationLine&&stationLine!==key||!R.operating(train)){
+        consists.get(train)?.setAttribute('display','none');return;
+      }
+      const run=R.state(train,seconds),phase=run.phase;
       const stop=phase.track.stops[station],sign=phase.direction?-1:1;
       const offset=(run.d-stop)*sign;
-      if(stop===undefined||Math.abs(offset)>305){node.setAttribute('display','none');return}
-      const far=phase.direction===1&&station!=='Wu Kai Sha';
+      if(stop===undefined||Math.abs(offset)>305){consists.get(train)?.setAttribute('display','none');return}
+      const node=consist(train);
+      const far=phase.direction===1&&station!=='Wu Kai Sha'&&station!=='Tuen Mun';
       const row=document.getElementById(far?'platform-far':'platform-near');
       if(node.parentNode!==row)row.appendChild(node);
       node.removeAttribute('display');
@@ -67,37 +80,44 @@ function createRailView(svg,status){
       node.classList.toggle('boarding',!!phase.dwell&&phase.station===station&&run.t-phase.at>1&&run.remain>2);
     });
   }
-  function zoom(scale,pixels){
+  function zoom(scale,pixels,x,z){
+    view={x,z,scale,radius:Math.hypot(4350,2900)/scale+130};
     width=Math.min(32,Math.max(8,(1.7+scale*.44)*8700/(Math.max(1,pixels)*scale)));
   }
   function draw(seconds){
-    R.trains.forEach((train,i)=>{
-      const run=R.state(train,seconds);
-      units[i].forEach((node,j)=>{
-        const p=R.car(train,run,j);
-        if(!p||Math.abs(p.x)>4365||Math.abs(p.z)>2915){
-          if(!node.hasAttribute('display'))node.setAttribute('display','none');
-          return;
-        }
+    let used=0;
+    if(view&&view.scale>=.7)for(const train of R.trains){
+      if(!R.operating(train))continue;
+      const run=R.state(train,seconds),centre=R.point(run.phase.track,run.d);
+      if(Math.hypot(centre.x-view.x,centre.z-view.z)>view.radius)continue;
+      const key=train.plan.key,n=R.lines[key].cars;
+      for(let j=0;j<n;j++){
+        const p=R.car(train,run,j);if(!p)continue;
+        const node=units[used]||(units[used]=add('use',{}));used++;
         node.removeAttribute('display');
+        node.setAttribute('href','#rail-'+key+'-'+(j===0?'front':j===n-1?'rear':'middle'));
         node.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.z.toFixed(1)+') rotate('+
-          (p.angle*180/Math.PI).toFixed(1)+') scale('+p.length.toFixed(2)+' '+width.toFixed(1)+')');
-      });
-    });
+          (p.angle*180/Math.PI).toFixed(1)+') scale('+p.length.toFixed(2)+' '+(key==='tram'?width*.7:width).toFixed(1)+')');
+      }
+    }
+    for(let i=used;i<units.length;i++)units[i].setAttribute('display','none');
   }
   function report(seconds,playing,force=false){
+    onTick(seconds);
     if(!station)return;
     if(force||seconds-lastPlatform>=.075){drawPlatform(seconds);lastPlatform=seconds}
     if(!force&&seconds-lastUpdate<.33)return;
     lastUpdate=seconds;
-    const next=R.nextAt(station,seconds);
-    const line=R.lines[next.line],towards=line.destinations[next.direction];
+    const next=R.nextAt(station,seconds,stationLine);if(!next)return;
+    const direction=next.circular?'Circular service':next.terminates?'Terminates here':'towards '+next.dest;
+    const terminus=station==='Wu Kai Sha'||station==='Tuen Mun';
     const message=(playing?'':'Scenery paused · ')+(next.at?
-      (station==='Wu Kai Sha'?'At the terminus':'At the platform')+' · '+(station==='Wu Kai Sha'?'turns back':('towards '+towards)):
-      'Next train in '+next.seconds+' s · towards '+towards);
+      (terminus?'At the terminus':'At the platform')+' · '+(terminus?'turns back':direction):
+      'Next train in '+next.seconds+' s · '+direction);
     if(message!==lastMessage){status.textContent=message;lastMessage=message}
   }
-  function select(name,seconds,playing){
+  function select(name,seconds,playing,line){
+    stationLine=line;
     station=name;panel.hidden=status.hidden=!name;lastMessage='';lastUpdate=lastPlatform=-1;
     if(name)platform.setAttribute('aria-label','Side view of trains at '+name+' station');
     if(name)report(seconds,playing,true);

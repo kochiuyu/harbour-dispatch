@@ -103,7 +103,7 @@ const HarbourTraffic = (() => {
       for(let i=vehicles.length;i<pool.length;i++)pool[i].setAttribute('display','none');
     }
     function setChartZoom(zoom,x,z,road,showTraffic) {
-      railView.zoom(zoom,scene.clientWidth);
+      railView.zoom(zoom,scene.clientWidth,x,z);
       const pixelsPerMetre=scene.clientWidth*zoom/8700;
       const size=symbolScale(pixelsPerMetre,zoom).toFixed(2);
       iconScale=regionalScale(pixelsPerMetre,zoom)/Number(size);
@@ -111,7 +111,7 @@ const HarbourTraffic = (() => {
       const key=[zoom.toFixed(3),Math.round(x),Math.round(z),road,showTraffic].join();
       if(key!==windowKey){
         windowKey=key;chart=showTraffic?{x,z,radius,road}:null;
-        if(!orbit)regionalDraw(time());
+        if(!orbit){regionalDraw(time());railView.draw(time())}
       }
       if(size===lastSize)return;
       lastSize=size;
@@ -152,7 +152,7 @@ const HarbourTraffic = (() => {
       visible=entry.isIntersecting;sync();
     }).observe(scene);
     sync();
-    return {time,playing,setChartZoom,selectStation(name){railView.select(name,time(),playing())},
+    return {time,playing,setChartZoom,selectStation(name,line){railView.select(name,time(),playing(),line)},
       updateStation(){railView.report(time(),playing())},setOrbit(value){orbit=value;sync()}};
   }
   return {lanes,models,fleet,position,symbolScale,regionalScale,nearby,attach};

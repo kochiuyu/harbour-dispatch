@@ -1,6 +1,6 @@
 /* Perspective renderer for the georeferenced Tolo Harbour terrain grid. */
 'use strict';
-window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr,highways) {
+window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr,highways,transit) {
   const el=id=>document.getElementById(id), scene=el('scene');
   const scaleX=1.914,scaleZ=1.276;
   const TAU=2*Math.PI,rad=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -233,24 +233,22 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   function railHeight(p){
     return terrainHeight(p.x*.022,p.z*.022)+.09+p.lift*.029;
   }
-  for(const [name,track] of Object.entries(HarbourRail.tracks)){
-    let lastPier=-100;
-    for(let i=1;i<track.points.length;i++){
-      const start=track.distance[i-1],end=track.distance[i];
-      if(track.points[i-1][2]===2)continue;
-      const n=Math.ceil((end-start)/22);
-      let previous=null;
-      for(let j=0;j<=n;j++){
-        const d=start+(end-start)*j/n,p=HarbourRail.point(track,d);
-        const x=p.x*.022,z=p.z*.022,y=railHeight(p),top=[x,y,z];
-        if(previous)ribbon(previous,top,.19,name.startsWith('east')?'#58758b':'#906f71');
-        if(name.endsWith('0')&&p.lift>5&&d-lastPier>47){
-          const floor=terrainHeight(x,z),P=local(x,z,p.angle,floor);
-          block(P,0,0,0,.105,.17,Math.max(.01,y-floor-.02),'#a39e8c');
-          lastPier=d;
+  // Shared ways are drawn once, even where several passenger routes overlap.
+  for(const {mode,kind,points} of HarbourRail.paths){
+    if(kind===2)continue;
+    const ink={east:'#58758b',tuen:'#906f71',light:'#8c7262',tram:'#59635c'}[mode];
+    let last=null,pierAt=-100,distance=0;
+    for(const [px,pz,lift] of points){
+      const x=px*.022,z=pz*.022,y=railHeight({x:px,z:pz,lift}),top=[x,y,z];
+      if(last){
+        const dx=x-last[0],dz=z-last[2];distance+=Math.hypot(dx,dz)/.022;
+        ribbon(last,top,mode==='tram'?.066:mode==='light'?.095:.14,ink);
+        if(kind===1&&lift>5&&distance-pierAt>60){
+          const floor=terrainHeight(x,z),P=local(x,z,Math.atan2(dz,dx),floor);
+          block(P,0,0,0,.09,.12,Math.max(.01,y-floor-.02),'#a39e8c');pierAt=distance;
         }
-        previous=top;
       }
+      last=top;
     }
   }
   cityBlocks(data.buildings);
@@ -373,6 +371,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     block(P,0,0,.28,.98,1,.20,line.stripe);
     block(P,0,0,.48,.94,.92,.32,'#314b57','#f0f0de');
     block(P,-.07,0,.80,.38,.54,.09,'#9dacab','#c9d0c5');
+    if(line===HarbourRail.lines.tram){
+      block(P,0,0,.78,.97,.96,.17,line.stripe);
+      block(P,0,0,.95,.94,.93,.38,'#3b565a','#e9dfbe');
+      for(const u of [-.32,-.12,.08,.28])block(P,u,0,.94,.025,.96,.39,'#d4ccac');
+      block(P,-.12,0,1.33,.4,.08,.09,'#545b50');
+    }
+    if(line===HarbourRail.lines.light)block(P,0,0,.72,.91,.94,.08,'#e3ba59');
     if(cab)block(P,cab*.42,0,.80,.10,.69,.018,'#324e58');
     const mesh=Float32Array.from(vertices);vertices=mobile;
     trainMeshes.set(key,mesh);return mesh;
@@ -380,14 +385,18 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   function railway(){
     const pixelRatio=view.f*cssWidth/W;
     for(const train of HarbourRail.trains){
+      if(!HarbourRail.operating(train))continue;
       const run=HarbourRail.state(train,watch),line=HarbourRail.lines[train.plan.key];
+      const centre=HarbourRail.point(run.phase.track,run.d);
+      if(Math.hypot(centre.x*.022-view.target[0],centre.z*.022-view.target[2])>Math.max(95,view.distance*1.8))continue;
       for(let i=0;i<line.cars;i++){
         const p=HarbourRail.car(train,run,i);if(!p)continue;
         const x=p.x*.022,z=p.z*.022,y=railHeight(p)+.022;
         const [sx,sy,depth]=project([x,y,z]);
         if(depth<1||sx< -12||sx>W+12||sy< -12||sy>H+12)continue;
         const c=Math.cos(p.angle),s=Math.sin(p.angle),length=p.length*.022;
-        const width=clamp((1.5+map.zoom*.35)*depth/pixelRatio,.15,.58);
+        const width=train.plan.key==='tram'?clamp(2*depth/pixelRatio,.055,.19):
+          clamp((1.5+map.zoom*.35)*depth/pixelRatio,.1,.48);
         const slope=(terrainHeight(x+.23*c,z+.23*s)-terrainHeight(x-.23*c,z-.23*s))/.46;
         const mesh=coachMesh(line,i===0?1:i===line.cars-1?-1:0);
         for(let j=0;j<mesh.length;j+=7){
@@ -974,15 +983,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       dirty=false;return;
     }
     labelPeaks();
-    if(selected?.rail||selected?.highway){
+    if(selected?.transit||selected?.rail||selected?.highway){
       const cssHeight=scene.clientHeight;
       const signature=['terrain',...view.target,view.c,view.s,view.sp,view.distance,view.centreY,W,H,cssWidth,cssHeight,document.documentElement.lang].join();
-      const guide=selected.rail?mtr:highways;
+      const guide=selected.transit?transit:selected.rail?mtr:highways;
       guide.draw(signature,cssWidth,cssHeight,([east,south,lift=0])=>{
         const x=east*.022,z=south*.022;
         const [sx,sy,depth]=project([x,terrainHeight(x,z)+.15+lift*.022,z]);
         return depth>1?[sx*cssWidth/W,sy*cssHeight/H]:null;
       });
+      if(selected.transit)transit.tick(watch);
     }
     for(const [key,node] of Object.entries(pins))anchor(node,ports[key],8);
     campuses.layout((x,y)=>{

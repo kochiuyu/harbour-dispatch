@@ -416,3 +416,17 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 .aerial-tag b{position:absolute;left:50%;bottom:11px;transform:translateX(-50%);padding:3px 6px;border:1px solid #f4e2b0;border-radius:3px;color:#fff8e1;background:#17312cf2;font:650 clamp(10px,1.4vw,13px)/1.2 system-ui;white-space:nowrap}
 .aerial-tag[data-below=true] b{bottom:auto;top:11px}
 #campus-guide figcaption{margin-top:4px;color:#4f6057;font-size:.75rem;line-height:1.3}
+
+#transit-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.scene[data-onboard=true] #transit-overlay{display:none}
+.service-track{fill:none;stroke-width:2;stroke-linejoin:round;opacity:.72}
+.service-track.tunnel{stroke-dasharray:4 4;opacity:.52}
+.service-stop{fill:#fffbea;stroke-width:1.2;pointer-events:all;cursor:pointer}
+.service-vehicle{stroke-width:2;paint-order:stroke;pointer-events:none}
+#transit-guide{padding:10px 12px;background:#eef2e8;color:#213e34;border-top:1px solid #becec2;font-size:.87rem}
+#transit-guide strong,#transit-guide small,#transit-guide span{display:block;margin-bottom:5px}
+#transit-guide label{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:3px 12px 6px 0;font-weight:650;max-width:100%}
+#transit-guide select{min-width:0;max-width:100%;border:1px solid #a7bbad;border-radius:4px;background:#fffefa;color:#213e34;padding:5px;font:inherit}
+
+.service-label{font:650 11px system-ui;fill:#213e34;stroke:#fffbea;stroke-width:3;paint-order:stroke;pointer-events:none}
+.scene[data-transit=true] .terrain-peak,.scene[data-transit=true] .north-symbol:not(.area-name){display:none}

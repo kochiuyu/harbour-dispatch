@@ -10,6 +10,11 @@ const HarbourLanguage = (() => {
   const network=typeof module!=='undefined'&&module.exports?require('./mtr-data.js'):HarbourMtrData;
   const areas=typeof module!=='undefined'&&module.exports?require('./station-areas.js'):HarbourStationAreas;
   const highways=typeof module!=='undefined'&&module.exports?require('./highway-data.js'):HarbourHighwayData;
+  const transit=typeof module!=='undefined'&&module.exports?require('./rail-paths.js'):HarbourTrackData;
+  for(const [en,hk,cn] of Object.values(transit.stops)){
+    exact.set(en.toLowerCase(),{'zh-HK':hk,'zh-CN':cn});
+    if(en.endsWith(' Terminus'))exact.set(en.slice(0,-9).toLowerCase(),{'zh-HK':hk.replace(/總站$/,''),'zh-CN':cn.replace(/总站$/,'')});
+  }
   for(const [en,hk,cn] of highways.names)exact.set(en.toLowerCase(),{'zh-HK':hk,'zh-CN':cn});
   for(const buildings of Object.values(areas.landmarks))for(const {en,hk,cn} of buildings){
     exact.set(en.toLowerCase(),{'zh-HK':hk,'zh-CN':cn});
@@ -55,7 +60,7 @@ const HarbourLanguage = (() => {
     if(value==='.')return '。';
     if(value.endsWith('.'))return phrase(value.slice(0,-1),lang)+'。';
     if(value.includes('·'))return value.split('·').map(s=>phrase(s.trim(),lang)).join(' · ');
-    for(const [separator,joiner] of [[' — ',' — '],[' + ',' ＋ '],[' − ',' − ']]){
+    for(const [separator,joiner] of [[' ↔ ',' ↔ '],[' — ',' — '],[' + ',' ＋ '],[' − ',' − ']]){
       if(value.includes(separator))return value.split(separator).map(s=>phrase(s,lang)).join(joiner);
     }
     if(/^[☆★] /.test(value))return value.slice(0,2)+phrase(value.slice(2),lang);

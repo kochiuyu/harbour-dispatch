@@ -82,6 +82,12 @@ const HarbourMtr=(()=>{
         root.append(group);
       };
       const routeButton=k=>[routes[k][0],id(k),routes[k][1]];
+      const moving={EAL:'east',TML:'tuen'};
+      if(!line||moving[line]){
+        const modes=line?[moving[line]]:['east','tuen','light','tram'];
+        row('Watch vehicles',modes.map(mode=>[HarbourRail.lines[mode].name,
+          HarbourTransitGuide.id(mode,null,code),HarbourRail.lines[mode].stripe]));
+      }
       if(station){
         const track=document.createElement('span');track.className='mtr-track-note';
         const setting={tunnel:'Underground track',viaduct:'Elevated track',surface:'Surface track'}[lines[line].setting[code]];
