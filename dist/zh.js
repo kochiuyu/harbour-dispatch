@@ -87,6 +87,8 @@ const HarbourMessages = [
   ["Terminal or marina", "碼頭或遊艇會", "码头或游艇港"],
   ["Ferry route", "渡輪航線", "渡轮航线"],
   ["Vessel movements are simulated.", "船隻動態為模擬演示。", "船舶动态为模拟演示。"],
+  ["Quays, yards and building outlines follow OpenStreetMap.", "碼頭、堆場和建築物輪廓取自 OpenStreetMap。", "码头、堆场和建筑轮廓取自 OpenStreetMap。"],
+  ["Building heights, cranes and container stacks are illustrative.", "建築物高度、起重機和貨櫃堆為示意。", "建筑高度、起重机和集装箱堆为示意。"],
   ["Ferry", "渡輪", "渡轮"],
   ["Container ship", "貨櫃船", "集装箱船"],
   ["Cruise ship", "郵輪", "邮轮"],
