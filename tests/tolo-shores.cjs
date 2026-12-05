@@ -76,7 +76,7 @@ test('desk-corridor stations name more buildings and University and Sha Tin list
 
 test('Find a place frames the surveyed shores in both Chinese scripts',()=>{
   const real=vm.createContext({});
-  for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','outdoors']){
+  for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
     vm.runInContext(fs.readFileSync(path.join(dist,name+'.js'),'utf8'),real);
   }
   const outdoors=vm.runInContext('HarbourOutdoors',real);
