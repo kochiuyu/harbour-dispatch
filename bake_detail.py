@@ -82,6 +82,15 @@ CAMERA_PROBES = (
     ("sha-tin", -1444, 5941, 5000 / 4.2),
     ("sha-tin-park", -1551, 6131, 5000 / 5.2),
     ("tsuen-wan", -9460, 7360, 5000 / 4),
+    # Western New Territories cameras. Margins are 5000/detailZoom.
+    # Tai Lam must stay off Tuen Mun, Hung Shui Kiu, Sham Tseng and Tsing Yi.
+    # Lam Tsuen must stay off Kam Tin.
+    ("tuen-mun-town", -23447, 4715, 5000 / 4.2),
+    ("tuen-mun-park", -23781, 4837, 5000 / 4.9),
+    ("hung-shui-kiu", -21399, 203, 5000 / 4.6),
+    ("sham-tseng", -14905, 7475, 5000 / 4.6),
+    ("tsing-yi", -10212, 8764, 5000 / 4.2),
+    ("kam-tin", -14710, -617, 5000 / 5.3),
 )
 SPORTS = {"soccer": "pitch", "basketball": "hardcourt", "tennis": "tennis", "athletics": "running-track"}
 CIVIC = re.compile(r"\b(mall|plaza|shopping|market|library|theatre|theater|museum|town hall|sports cent|"
@@ -280,6 +289,38 @@ AREAS = (
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True, clip_paths=("tsuen-wan",),
          afcd_ha=1440),
+    # Country parks west and north of that belt. AFCD hectares as at
+    # 1 March 2024: Tai Lam 5,412, Lam Tsuen 1,520. The mesh is the OSM
+    # boundary=national_park relation, with inner rings subtracted.
+    # light_reserve adds no water, fire breaks, or stock parks.
+    # window_clamp only shrinks the lazy-load box. The stored outline is
+    # the full relation. Tai Lam stays east of the Tuen Mun cameras, south
+    # of Hung Shui Kiu, and north of Tsuen Wan, Sham Tseng and Tsing Yi.
+    # Lam Tsuen stays east of the Kam Tin camera.
+    dict(id="tai-lam", bboxes=("113.9812,22.3570,114.1187,22.4279",), min_area=40, min_roofs=0,
+         named=True, relation_place=7935329, outline_relation=7935329,
+         group="New Territories", bearing=25, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("tuen-mun", "hung-shui-kiu", "sham-tseng", "gold-coast", "tsuen-wan",
+                     "yuen-long", "tai-mo-shan", "shing-mun"),
+         window_clamp={"min_x": -22256, "min_z": 1290, "max_z": 6109},
+         avoid_cameras=("tuen-mun-town", "tuen-mun-park", "hung-shui-kiu", "sham-tseng",
+                        "tsing-yi", "tsuen-wan"),
+         # Roofs sit at both ends of this long park. The coordinate median
+         # lands on the Tai Mo Shan boundary, so the finder uses the roof
+         # nearest the outline label instead.
+         label_nearest_roof=True,
+         afcd_ha=5412),
+    dict(id="lam-tsuen", bboxes=("114.0556,22.4334,114.1369,22.4766",), min_area=40, min_roofs=0,
+         named=True, relation_place=7929883, outline_relation=7929883,
+         group="New Territories", bearing=15, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("yuen-long", "tai-mo-shan", "hung-shui-kiu"),
+         window_clamp={"min_x": -13766},
+         avoid_cameras=("kam-tin",),
+         afcd_ha=1520),
 )
 BLURBS = {
     "the-peak": (
@@ -1388,7 +1429,8 @@ def clip_wgs(geom, frame, mask):
 
 RESERVE_LIMITS = {
     # Tai Tam's OSM outline is about 1,256 ha. Aberdeen and Pok Fu Lam sat under 800 ha.
-    "reserve": (500, 16_000_000),
+    # Tai Lam's outline is about 5,435 ha after inner rings, so the cap sits above that.
+    "reserve": (500, 80_000_000),
     "wetland": (80, 2_000_000),
     "mud": (80, 2_000_000),
     "water": (80, 2_000_000),
@@ -1653,6 +1695,10 @@ EXPECTED_LABELS = {
     "kam-shan": ("Kam Shan Country Park", "金山郊野公園", "金山郊野公园"),
     "shing-mun": ("Shing Mun Country Park", "城門郊野公園", "城门郊野公园"),
     "tai-mo-shan": ("Tai Mo Shan Country Park", "大帽山郊野公園", "大帽山郊野公园"),
+    # AFCD: 大欖 U+6B16 / 榄 U+6984. 欗 U+6B17 and 檔 are not this park.
+    "tai-lam": ("Tai Lam Country Park", "大欖郊野公園", "大榄郊野公园"),
+    # 村 is the AFCD character. Do not rewrite it.
+    "lam-tsuen": ("Lam Tsuen Country Park", "林村郊野公園", "林村郊野公园"),
 }
 
 
@@ -1673,6 +1719,18 @@ def country_labels(area_id, english, traditional, simplified):
         raise RuntimeError(f"{area_id} zh-CN label still has 鰂, 鱿, or 部份: {simplified}")
     if area_id == "tai-tam-quarry-bay" and "\u9c97" not in simplified:
         raise RuntimeError("Quarry Bay extension zh-CN is missing 鲗 U+9C97: " + simplified)
+    if area_id == "tai-lam":
+        # OSM is already 欖. Rewrite the look-alikes if a later extract drifts.
+        traditional = traditional.replace("\u6b17", "\u6b16").replace("\u6a94", "\u6b16")
+        simplified = CHINESE.convert(traditional)
+        if "\u6b16" not in traditional or "\u6984" not in simplified:
+            raise RuntimeError(
+                "Tai Lam must be 大欖郊野公園 / 大榄郊野公园 (U+6B16 / U+6984): "
+                + traditional + " / " + simplified)
+        if any(token in traditional + simplified for token in ("\u6b17", "\u6a94", "\u6863")):
+            raise RuntimeError("Tai Lam label used 欗, 檔, or 档: " + traditional + " / " + simplified)
+    if area_id == "lam-tsuen" and ("林村郊野公園" not in traditional or "林村郊野公园" not in simplified):
+        raise RuntimeError("Lam Tsuen must keep 林村: " + traditional + " / " + simplified)
     return english, traditional, simplified
 
 
@@ -2225,7 +2283,11 @@ def build(cache, only=None, pbf=None):
             names.append([english, traditional, simplified])
             node_point = metres(mapped["label"])
             if centroids and closest(node_point, centroids) > 850:
-                node_point = median_point(centroids)
+                if area.get("label_nearest_roof"):
+                    centre = min(centroids, key=lambda item: math.hypot(node_point[0] - item.x, node_point[1] - item.y))
+                    node_point = [round(centre.x), round(centre.y)]
+                else:
+                    node_point = median_point(centroids)
             if area["id"] == "wetland-park":
                 # Two labels only: OSM outline about 52.7 ha, AFCD special-area label 61 ha.
                 base = (f"Surveyed roofs stand beside the wetland and ponds of {english}. The mapped outline is about 52.7 ha. The AFCD special-area label is 61 ha.",
