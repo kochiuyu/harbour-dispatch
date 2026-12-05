@@ -26,14 +26,17 @@ launch_html = re.sub(r"dist/\?v=[0-9a-f]{12}", f"dist/?v={release}", launch_sour
 if launch_html != launch_source:
     launcher.write_bytes(launch_html.encode())
 html = shore_image.sub(r"\1\2\3", asset.sub(r"\1\2\3", source))
-for name in ("sights-data.js", "sights.js", "sight-art.js", "sight-view.js", "coast-data.js", "coast.js", "marine-data.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "outdoors.js", "road-mesh.js", "harbour-orbit.js", "play.js"):
+for name in ("sights-data.js", "sights.js", "sight-art.js", "sight-view.js", "coast-data.js", "coast.js", "marine-data.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "territory-detail.js", "outdoors.js", "road-mesh.js", "harbour-orbit.js", "play.js"):
     code = (dist / name).read_text(encoding="utf-8")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{code}\n</script>")
 # The hosted chart loads terrain only when 3D is selected. Embed the same
 # packet in the offline edition so both views work without a connection.
 html = html.replace('id="offline-terrain"></script>', 'id="offline-terrain">' +
                     (dist / "terrain-data.json").read_text(encoding="utf-8") + "</script>")
-for region in ("cbd", "airport", "kowloon", "island", "yuen-long", "tuen-mun", "tsuen-wan"):
+for region in ("cbd", "airport", "kowloon", "island", "yuen-long", "tuen-mun", "tsuen-wan",
+               "peak", "ocean-park", "ngong-ping", "hung-shui-kiu", "sham-tseng", "lo-wu",
+               "sai-kung", "tseung-kwan-o", "stanley", "lamma", "cheung-chau", "tung-ping-chau",
+               "hebe-haven", "gold-coast"):
     tag = f'id="offline-{region}">'
     html = html.replace(tag + "</script>", tag +
                         (dist / (region + "-buildings.json")).read_text(encoding="utf-8") + "</script>")

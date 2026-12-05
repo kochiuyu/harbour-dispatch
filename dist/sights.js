@@ -7,9 +7,9 @@ const HarbourSights=(()=>{
     hku:[8,9,195,'Explore the Main Building and its clock tower, then follow the campus paths to Sun Yat-sen Place, the Lily Pond and Centennial Garden.'],
     hkust:[6,6,110,'The Red Bird stands at the entrance piazza. Follow the academic buildings downhill towards the athletics track on Port Shelter.'],
     disneyland:[7,7,96,'Follow Main Street to the castle, then find the white ribs of Hyperspace Mountain and the towers of Mystic Manor.'],
-    'ocean-park':[3,3.25,275,'Trace the cable cars from the Grand Aquarium at the Waterfront to the Ocean Theatre at the Summit.'],
-    'ngong-ping':[8,8,20,'The seated Tian Tan Buddha looks across the stairway and piazza towards Po Lin Monastery.'],
-    'the-peak':[8,10,170,'The curved roof of the Peak Tower marks the upper tram terminus. Peak Galleria and the Lions Viewpoint stand nearby.'],
+    'ocean-park':[3,3.25,275,'Trace the cable cars from the Grand Aquarium at the Waterfront to the Ocean Theatre at the Summit. Surveyed roofs and mapped paths fill the hillside between the two stations.'],
+    'ngong-ping':[8,8,20,'The seated Tian Tan Buddha looks across the stairway and piazza towards Po Lin Monastery. Surveyed village roofs and mapped paths surround the piazza.'],
+    'the-peak':[8,10,170,'The curved roof of the Peak Tower marks the upper tram terminus. Peak Galleria and the Lions Viewpoint stand nearby. Surveyed roofs and mapped paths cover the hillside around the terminus.'],
     'chi-lin':[8,10,15,'Look for the golden pavilion in Nan Lian Garden, then cross towards the timber halls and courtyards of Chi Lin Nunnery.']
   };
   const stopNotes={
