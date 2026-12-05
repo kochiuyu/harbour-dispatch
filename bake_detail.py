@@ -136,7 +136,7 @@ AREAS = (
     dict(id="yat-tung", bboxes=("113.9342,22.2793,113.9394,22.2841",), min_area=40,
          named=True, hk_extract=True, tight=True,
          place="Yat Tung Estate", group="Outlying islands", bearing=150, detail_zoom=5.2,
-         estate_char="\u90ad"),
+         estate_char="\u90a8"),
 )
 BLURBS = {
     "the-peak": (
@@ -993,9 +993,10 @@ def clip_mapped(mapped, clip):
 
 
 def estate_from_extract(elements, estate_char):
-    """English name from OSM way 26321564. Find-a-place uses the estate character 邭.
+    """English name from OSM way 26321564. Both Chinese scripts keep 邨 (U+90A8).
 
-    The Hong Kong extract writes 逸東邨 and simplified 逸东村. 邸 is not the estate name.
+    The extract's name:zh-Hans is 逸东村. The finder shows 逸东邨 instead, with the
+    same estate character as name:zh-Hant. U+90AD and U+90B8 are not used.
     """
     found = [element for element in elements if element.get("labelSource")]
     if len(found) != 1:
@@ -1005,10 +1006,13 @@ def estate_from_extract(elements, estate_char):
     traditional = chinese_name(tags)
     if english != "Yat Tung Estate" or not traditional.startswith("逸東"):
         raise ValueError(f"Unexpected Yat Tung label {english!r} {traditional!r}")
-    if "邨" not in traditional and estate_char not in traditional:
-        raise ValueError("Extract estate name has no estate character: " + traditional)
+    if "\u90a8" not in traditional:
+        raise ValueError("Extract estate name has no 邨: " + traditional)
     hk = "逸東" + estate_char
-    return english, hk, CHINESE.convert(hk), found[0]["lon"], found[0]["lat"]
+    cn = "逸东" + estate_char
+    if hk != "逸東邨" or cn != "逸东邨" or "\u90ad" in hk + cn or "村" in cn:
+        raise ValueError(f"Yat Tung label must be 逸東邨 / 逸东邨, got {hk!r} {cn!r}")
+    return english, hk, cn, found[0]["lon"], found[0]["lat"]
 
 
 def build(cache, only=None):
