@@ -55,7 +55,7 @@ const near=(points,x,z,r)=>points.some(([a,b])=>(a-x)**2+(b-z)**2<=r*r);
 const latin=/[A-Za-z]{4}/;
 
 test('surveyed territory packets stay inside their frames and match the bake manifest',()=>{
-  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo','mai-po','wetland-park','lung-fu-shan','pok-fu-lam','aberdeen-country-park','eduhk','tai-tam-quarry-bay','tai-tam','shek-o','lion-rock','kam-shan','shing-mun','tai-mo-shan','tai-lam','lam-tsuen','sai-kung-west-wan-tsai','ma-on-shan','sai-kung-east','sai-kung-west'];
+  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo','mai-po','wetland-park','lung-fu-shan','pok-fu-lam','aberdeen-country-park','eduhk','tai-tam-quarry-bay','tai-tam','shek-o','lion-rock','kam-shan','shing-mun','tai-mo-shan','tai-lam','lam-tsuen','sai-kung-west-wan-tsai','ma-on-shan','sai-kung-east','sai-kung-west','clear-water-bay','kiu-tsui','plover-cove-extension','plover-cove','robins-nest'];
   assert.deepEqual(detail.surveys.map(survey=>survey.name),expected);
   const ctx=vm.createContext({});
   for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
@@ -65,7 +65,7 @@ test('surveyed territory packets stay inside their frames and match the bake man
   for(const survey of detail.surveys){
     const packet=require(path.join(dist,survey.name+'-buildings.json'));
     assert.equal(roofCount(packet),survey.roofs);
-    const floor={ 'mai-po':3, 'wetland-park':1, 'lung-fu-shan':0, 'pok-fu-lam':0, 'aberdeen-country-park':1, 'tai-tam-quarry-bay':0, 'tai-tam':0, 'shek-o':0, 'lion-rock':0, 'kam-shan':0, 'shing-mun':0, 'tai-mo-shan':0, 'tai-lam':0, 'lam-tsuen':0, 'sai-kung-west-wan-tsai':0, 'ma-on-shan':0, 'sai-kung-east':0, 'sai-kung-west':0 };
+    const floor={ 'mai-po':3, 'wetland-park':1, 'lung-fu-shan':0, 'pok-fu-lam':0, 'aberdeen-country-park':1, 'tai-tam-quarry-bay':0, 'tai-tam':0, 'shek-o':0, 'lion-rock':0, 'kam-shan':0, 'shing-mun':0, 'tai-mo-shan':0, 'tai-lam':0, 'lam-tsuen':0, 'sai-kung-west-wan-tsai':0, 'ma-on-shan':0, 'sai-kung-east':0, 'sai-kung-west':0, 'clear-water-bay':0, 'kiu-tsui':0, 'plover-cove-extension':0, 'plover-cove':0, 'robins-nest':0 };
     assert.ok(survey.roofs>=(survey.name in floor?floor[survey.name]:12),survey.name);
     assert.equal(packet.spaces.paths.filter(([kind])=>kind==='path').length,survey.paths);
     assert.equal(packet.spaces.areas.filter(([kind])=>kind==='pier').length,survey.piers);
@@ -859,6 +859,217 @@ test('Ma On Shan and Sai Kung country parks are reserve fills with locked names'
   assert.equal(phrase(outdoors.places['outdoor-sai-kung-west-country-park-(wan-tsai-extension)'].detail,'zh-HK').includes('西貢西郊野公園（灣仔擴建部分）'),true);
 });
 
+test('Clear Water Bay, Plover Cove, Kiu Tsui and Robin\'s Nest are reserve fills with locked names',()=>{
+  const labels=[
+    ['Clear Water Bay Country Park','清水灣郊野公園','清水湾郊野公园'],
+    ['Plover Cove Country Park','船灣郊野公園','船湾郊野公园'],
+    ['Plover Cove Country Park (Extension)','船灣郊野公園（擴建部分）','船湾郊野公园（扩建部分）'],
+    ['Kiu Tsui Country Park','橋咀郊野公園','桥咀郊野公园'],
+    ['Robin\'s Nest Country Park','紅花嶺郊野公園','红花岭郊野公园']
+  ];
+  assert.equal('灣'.codePointAt(0),0x7063);
+  assert.equal('湾'.codePointAt(0),0x6e7e);
+  assert.equal('彎'.codePointAt(0),0x5f4e);
+  assert.equal('弯'.codePointAt(0),0x5f2f);
+  assert.equal('橋'.codePointAt(0),0x6a4b);
+  assert.equal('桥'.codePointAt(0),0x6865);
+  assert.equal('咀'.codePointAt(0),0x5480);
+  assert.equal('嘴'.codePointAt(0),0x5634);
+  assert.equal('紅'.codePointAt(0),0x7d05);
+  assert.equal('红'.codePointAt(0),0x7ea2);
+  assert.equal('嶺'.codePointAt(0),0x5dba);
+  assert.equal('岭'.codePointAt(0),0x5cad);
+  const lookalike=new Set([0x5f4e,0x5f2f,0x5634]);
+  for(const [en,hk,cn] of labels){
+    const place=detail.places.find(row=>row.name===en);
+    assert.ok(place,en);
+    assert.equal(place.group,'New Territories');
+    assert.equal(phrase(en,'zh-HK'),hk);
+    assert.equal(phrase(en,'zh-CN'),cn);
+    assert.equal(phrase(place.detail,'zh-HK'),place.hk);
+    assert.equal(phrase(place.detail,'zh-CN'),place.cn);
+    assert.equal(hk.includes('郊野公園'),true);
+    assert.equal(cn.includes('郊野公园'),true);
+    assert.equal(hk.includes('部份'),false);
+    assert.equal(cn.includes('部份'),false);
+    assert.equal(place.hk.includes('部份'),false);
+    assert.equal(place.cn.includes('部份'),false);
+    for(const text of [hk,cn,place.hk,place.cn,place.detail]){
+      for(const ch of text)assert.equal(lookalike.has(ch.codePointAt(0)),false,en+' '+ch);
+    }
+  }
+  const bayHK=labels[0][1],bayCN=labels[0][2];
+  assert.equal(bayHK.codePointAt(bayHK.indexOf('灣')),0x7063);
+  assert.equal(bayCN.codePointAt(bayCN.indexOf('湾')),0x6e7e);
+  assert.equal(bayHK.includes('\u5f4e'),false);
+  assert.equal(bayCN.includes('\u5f2f'),false);
+  const coveHK=labels[1][1],coveCN=labels[1][2];
+  assert.equal(coveHK.codePointAt(coveHK.indexOf('灣')),0x7063);
+  assert.equal(coveCN.codePointAt(coveCN.indexOf('湾')),0x6e7e);
+  const extHK=labels[2][1],extCN=labels[2][2];
+  assert.equal(extHK.includes('擴建部分'),true);
+  assert.equal(extCN.includes('扩建部分'),true);
+  assert.equal(extHK.includes('部份'),false);
+  assert.equal(extCN.includes('部份'),false);
+  assert.equal(extHK.codePointAt(extHK.indexOf('灣')),0x7063);
+  assert.equal(extCN.codePointAt(extCN.indexOf('湾')),0x6e7e);
+  const kiuHK=labels[3][1],kiuCN=labels[3][2];
+  assert.equal(kiuHK.codePointAt(0),0x6a4b);
+  assert.equal(kiuHK.codePointAt(1),0x5480);
+  assert.equal(kiuCN.codePointAt(0),0x6865);
+  assert.equal(kiuCN.codePointAt(1),0x5480);
+  assert.equal(kiuHK.includes('\u5634'),false);
+  assert.equal(kiuCN.includes('\u5634'),false);
+  assert.equal(kiuHK.includes('\u6865'),false);
+  assert.equal(kiuCN.includes('\u6a4b'),false);
+  const robinHK=labels[4][1],robinCN=labels[4][2];
+  assert.equal(labels[4][0].includes("'"),true);
+  assert.equal(labels[4][0].includes('\u2019'),false);
+  assert.equal(robinHK.codePointAt(0),0x7d05);
+  assert.equal(robinHK.codePointAt(2),0x5dba);
+  assert.equal(robinCN.codePointAt(0),0x7ea2);
+  assert.equal(robinCN.codePointAt(2),0x5cad);
+  assert.equal(robinHK.includes('\u7ea2'),false);
+  assert.equal(robinCN.includes('\u7d05'),false);
+  assert.equal(phrase('Tai Mo Shan','zh-HK'),'大帽山');
+  assert.equal(phrase('Tai Lam Country Park','zh-HK'),'大欖郊野公園');
+  assert.equal(phrase('Lam Tsuen Country Park','zh-HK'),'林村郊野公園');
+  assert.equal(phrase('Ma On Shan Country Park','zh-HK'),'馬鞍山郊野公園');
+  assert.equal(phrase('Sai Kung East Country Park','zh-HK'),'西貢東郊野公園');
+  assert.equal(phrase('Sai Kung West Country Park','zh-HK'),'西貢西郊野公園');
+  assert.equal(phrase('Sai Kung West Country Park (Wan Tsai Extension)','zh-HK'),'西貢西郊野公園（灣仔擴建部分）');
+  assert.equal(phrase('Look for the rows of cross-shaped residential towers beside the Shing Mun River.','zh-HK'),'沿城門河望去，可見一排排呈十字形的住宅大廈。');
+  assert.equal(phrase('Sai Kung','zh-HK'),'西貢');
+  assert.equal(phrase('Tai Po','zh-HK'),'大埔');
+  assert.equal(phrase('Sha Tau Kok','zh-HK'),'沙頭角');
+  const probes=[
+    [-2131,17209,5000/3.7],[-1622,16906,1000],[-765,15957,5000/4.6],[-425,15635,5000/5.4],
+    [-2330,18001,5000/3.5],[853,16349,5000/3.5],[1181,24451,5000/4.6],[2517,17259,5000/4.8],
+    [1755,16915,5000/4.8],[3452,18779,5000/4.8],[4714,18987,5000/4.8],
+    [-7619,19285,700],[-18386,-1030,800],[-29546,13833,1000],[-3708,12886,1000],
+    [759,883,1800],[2100,13600,300],[-23781,4837,800],[-10212,8764,800],
+    [-1444,5941,5000/4.2],[-1551,6131,5000/5.2],[-9460,7360,5000/4],
+    [182,4030,5000/3.75],[2795,1150,5000/4.4],[(80.89-50)*87,(65.84-50)*58,5000/5.6],
+    [(72.01-50)*87,(83.31-50)*58,5000/6.2],[2465,1604,5000/8],
+    [4052,668,1000],[2188,1959,1000],[1886,2944,1000],[577,2395,1000],
+    [1062,1996,5000/7],[494,2210,5000/8],
+    [6349,974,5000/4.6],[5359,479,5000/4.6],[4725,600,5000/4.6],[6390,954,5000/4.6],
+    [7038,5861,5000/4.6],[5683,13997,5000/4.6],[5912,7836,5000/8],[6304,10793,5000/6],
+    [-3435,-1573,5000/4.4],[(85.607-50)*87,(-24.311-50)*58,5000/5.4],
+    [1755,-12218,5000/3.5],[23238,-12003,5000/5.6]
+  ];
+  const ids=['clear-water-bay','kiu-tsui','plover-cove-extension','plover-cove','robins-nest'];
+  function reserveHa(packet){
+    const signed=ring=>ring.reduce((sum,p,i)=>{
+      const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-p[1]*q[0];
+    },0)/2;
+    let total=0;
+    for(const [kind,rings] of packet.spaces.areas){
+      if(kind==='reserve')total+=rings.reduce((sum,ring)=>sum+signed(ring),0);
+    }
+    return Math.abs(total)/10000;
+  }
+  for(const id of ids){
+    const survey=detail.surveys.find(row=>row.name===id);
+    const packet=require(path.join(dist,id+'-buildings.json'));
+    assert.match(packet.source,/Lands Department/);
+    assert.match(packet.spaces.source,/OpenStreetMap/);
+    const kinds=packet.spaces.areas.map(([kind])=>kind);
+    assert.equal(kinds.filter(kind=>kind==='park').length,0,id);
+    assert.equal(kinds.filter(kind=>kind==='beach').length,0,id);
+    assert.equal(kinds.filter(kind=>kind==='water').length,0,id);
+    assert.equal(kinds.includes('wood')||kinds.includes('forest'),false,id);
+    assert.ok(kinds.includes('reserve'),id);
+    assert.ok(survey.paths>=1&&survey.paths<=320,id);
+    const [left,top,right,bottom]=survey.bounds;
+    for(const [x,z,margin] of probes){
+      const hit=x+margin>=left&&x-margin<=right&&z+margin>=top&&z-margin<=bottom;
+      assert.equal(hit,false,id+' '+x+','+z);
+    }
+  }
+  assert.equal(detail.surveys.find(row=>row.name==='clear-water-bay').roofs,4);
+  assert.equal(detail.surveys.find(row=>row.name==='clear-water-bay').paths,120);
+  assert.equal(detail.surveys.find(row=>row.name==='clear-water-bay').reserves,5);
+  assert.equal(detail.surveys.find(row=>row.name==='kiu-tsui').roofs,0);
+  assert.equal(detail.surveys.find(row=>row.name==='kiu-tsui').paths,12);
+  assert.equal(detail.surveys.find(row=>row.name==='kiu-tsui').reserves,9);
+  assert.equal(detail.surveys.find(row=>row.name==='plover-cove-extension').roofs,0);
+  assert.equal(detail.surveys.find(row=>row.name==='plover-cove-extension').paths,40);
+  assert.equal(detail.surveys.find(row=>row.name==='plover-cove-extension').reserves,12);
+  assert.equal(detail.surveys.find(row=>row.name==='plover-cove').roofs,0);
+  assert.equal(detail.surveys.find(row=>row.name==='plover-cove').paths,273);
+  assert.equal(detail.surveys.find(row=>row.name==='plover-cove').reserves,3);
+  assert.equal(detail.surveys.find(row=>row.name==='robins-nest').roofs,0);
+  assert.equal(detail.surveys.find(row=>row.name==='robins-nest').paths,84);
+  assert.equal(detail.surveys.find(row=>row.name==='robins-nest').reserves,1);
+  const bay=require('../dist/clear-water-bay-buildings.json');
+  const kiu=require('../dist/kiu-tsui-buildings.json');
+  const ext=require('../dist/plover-cove-extension-buildings.json');
+  const cove=require('../dist/plover-cove-buildings.json');
+  const robin=require('../dist/robins-nest-buildings.json');
+  assert.equal(Math.round(reserveHa(bay)*100)/100,616.09);
+  assert.equal(Math.round(reserveHa(kiu)*100)/100,98.91);
+  assert.equal(Math.round(reserveHa(ext)*100)/100,654.86);
+  assert.equal(Math.round(reserveHa(cove)*100)/100,4713.75);
+  assert.equal(Math.round(reserveHa(robin)*100)/100,503.17);
+  const inside=(packet,x,z)=>packet.spaces.areas.some(([kind,rings])=>kind==='reserve'&&pointInRings(rings,x,z));
+  assert.equal(inside(bay,9944,15992),true,'Clear Water Bay label');
+  assert.equal(inside(kiu,9134,7626),true,'Kiu Tsui label');
+  assert.equal(inside(ext,9206,-11384),true,'Plover Cove extension label');
+  assert.equal(inside(cove,6998,-7134),true,'Plover Cove label');
+  assert.equal(inside(robin,-740,-12094),true,'Robin\'s Nest label');
+  const town=detail.surveys.find(row=>row.name==='sai-kung');
+  assert.equal(town.roofs,384);
+  assert.equal(town.paths,320);
+  assert.equal(town.parks,8);
+  assert.deepEqual(town.bounds,[5797,4761,7499,6686]);
+  const tko=detail.surveys.find(row=>row.name==='tseung-kwan-o');
+  assert.equal(tko.roofs,268);
+  assert.equal(tko.paths,320);
+  assert.equal(tko.parks,57);
+  assert.deepEqual(tko.bounds,[4444,11840,7127,14979]);
+  const hebe=detail.surveys.find(row=>row.name==='hebe-haven');
+  assert.equal(hebe.roofs,266);
+  assert.equal(hebe.paths,94);
+  assert.equal(hebe.piers,136);
+  assert.deepEqual(hebe.bounds,[5498,6538,7229,7763]);
+  const sha=detail.surveys.find(row=>row.name==='sai-sha');
+  assert.equal(sha.roofs,1223);
+  assert.equal(sha.paths,148);
+  assert.deepEqual(sha.bounds,[4725,369,6833,2226]);
+  const ping=detail.surveys.find(row=>row.name==='tung-ping-chau');
+  assert.equal(ping.roofs,59);
+  assert.equal(ping.paths,32);
+  assert.deepEqual(ping.bounds,[22936,-12509,23898,-11628]);
+  const counts={cbd:6942,island:4865,kowloon:6173};
+  assert.equal(roofCount(require('../dist/cbd-buildings.json')),counts.cbd);
+  assert.equal(roofCount(require('../dist/island-buildings.json')),counts.island);
+  assert.equal(roofCount(require('../dist/kowloon-buildings.json')),counts.kowloon);
+  const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+  assert.match(index,/terrain-data\.json\?v=5614bade31fa/);
+  for(const id of ids){
+    assert.match(index,new RegExp('id="offline-'+id+'"'));
+    assert.match(index,new RegExp(id+'-buildings\\.json\\?v=[0-9a-f]{12}'));
+  }
+  const ctx=vm.createContext({});
+  for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
+    vm.runInContext(fs.readFileSync(path.join(dist,name+'.js'),'utf8'),ctx);
+  }
+  const outdoors=vm.runInContext('HarbourOutdoors',ctx);
+  assert.equal(outdoors.places['outdoor-clear-water-bay-country-park'].name,'Clear Water Bay Country Park');
+  assert.equal(outdoors.places['outdoor-kiu-tsui-country-park'].name,'Kiu Tsui Country Park');
+  assert.equal(outdoors.places['outdoor-plover-cove-country-park'].name,'Plover Cove Country Park');
+  assert.equal(outdoors.places['outdoor-plover-cove-country-park-(extension)'].name,'Plover Cove Country Park (Extension)');
+  assert.equal(outdoors.places['outdoor-robin\'s-nest-country-park'].name,'Robin\'s Nest Country Park');
+  assert.equal(phrase(outdoors.places['outdoor-clear-water-bay-country-park'].detail,'zh-HK').includes('清水灣郊野公園'),true);
+  assert.equal(phrase(outdoors.places['outdoor-kiu-tsui-country-park'].detail,'zh-HK').includes('橋咀郊野公園'),true);
+  assert.equal(phrase(outdoors.places['outdoor-plover-cove-country-park'].detail,'zh-HK').includes('船灣郊野公園'),true);
+  assert.equal(phrase(outdoors.places['outdoor-plover-cove-country-park-(extension)'].detail,'zh-HK').includes('船灣郊野公園（擴建部分）'),true);
+  assert.equal(phrase(outdoors.places['outdoor-robin\'s-nest-country-park'].detail,'zh-HK').includes('紅花嶺郊野公園'),true);
+  assert.equal(outdoors.places['outdoor-ma-on-shan-country-park'].name,'Ma On Shan Country Park');
+  assert.equal(outdoors.places['outdoor-tai-mo-shan-country-park'].name,'Tai Mo Shan Country Park');
+});
+
 test('Discovery Bay and Mui Wo are separate windows with beaches, golf grounds and piers',()=>{
   const names=detail.places.map(place=>place.name);
   assert.deepEqual(names,[
@@ -870,7 +1081,10 @@ test('Discovery Bay and Mui Wo are separate windows with beaches, golf grounds a
     'Lion Rock Country Park','Kam Shan Country Park','Shing Mun Country Park','Tai Mo Shan Country Park',
     'Tai Lam Country Park','Lam Tsuen Country Park',
     'Sai Kung West Country Park (Wan Tsai Extension)','Ma On Shan Country Park',
-    'Sai Kung East Country Park','Sai Kung West Country Park'
+    'Sai Kung East Country Park','Sai Kung West Country Park',
+    'Clear Water Bay Country Park','Kiu Tsui Country Park',
+    'Plover Cove Country Park (Extension)','Plover Cove Country Park',
+    'Robin\'s Nest Country Park'
   ]);
   const discovery=detail.places.find(place=>place.name==='Discovery Bay');
   const muiWo=detail.places.find(place=>place.name==='Mui Wo');

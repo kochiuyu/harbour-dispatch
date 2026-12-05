@@ -114,6 +114,14 @@ CAMERA_PROBES = (
     ("tseung-kwan-o", 5683, 13997, 5000 / 4.6),
     ("hebe-haven", 5912, 7836, 5000 / 8),
     ("hkust", 6304, 10793, 5000 / 6),
+    # Tai Po town, the Tai Mei Tuk shore, Sha Tau Kok, and Tung Ping Chau.
+    # Margins are 5000/detailZoom. Plover Cove stays east of Tai Mei Tuk,
+    # which also clears Sha Tau Kok. Robin's Nest stays west of Sha Tau Kok.
+    # The Plover Cove extension stays west of the Tung Ping Chau camera.
+    ("tai-po", -3435, -1573, 5000 / 4.4),
+    ("tai-mei-tuk", (85.607 - 50) * 87, (-24.311 - 50) * 58, 5000 / 5.4),
+    ("sha-tau-kok", 1755, -12218, 5000 / 3.5),
+    ("tung-ping-chau", 23238, -12003, 5000 / 5.6),
 )
 SPORTS = {"soccer": "pitch", "basketball": "hardcourt", "tennis": "tennis", "athletics": "running-track"}
 CIVIC = re.compile(r"\b(mall|plaza|shopping|market|library|theatre|theater|museum|town hall|sports cent|"
@@ -404,6 +412,63 @@ AREAS = (
          avoid_cameras=("sai-kung", "sai-sha", "go-park-sai-sha", "nai-chung", "cheung-muk-tau",
                         "hebe-haven", "tseung-kwan-o", "ma-on-shan-town"),
          afcd_ha=3000),
+    # Remaining non-Lantau country parks. AFCD hectares as at 1 March 2024:
+    # Clear Water Bay 615, Kiu Tsui 100, Plover Cove (Extension) 630,
+    # Plover Cove 4,600, Robin's Nest 530. The extension is its own country
+    # park on that list. AFCD writes 部分; the OSM relation still says 部份,
+    # and country_labels() corrects it. The mesh is the OSM
+    # boundary=national_park relation, with inner rings subtracted.
+    # These relations already follow the land outline: the bays (清水灣,
+    # 船灣海) are separate OSM polygons and are not filled. light_reserve
+    # adds no water, fire breaks, forest, or stock parks. The stored
+    # outline is the full relation. window_clamp only shrinks the lazy-load
+    # box. The extension is baked first so a shared boundary path is kept
+    # once. Plover Cove stays east of Tai Mei Tuk. The extension stays west
+    # of Tung Ping Chau. Robin's Nest stays west of Sha Tau Kok. Existing
+    # Sai Kung, Tseung Kwan O, Hebe Haven, Sai Sha, Tai Po, and Tung Ping
+    # Chau packets are not rewritten.
+    dict(id="clear-water-bay", bboxes=("114.2740,22.2615,114.3165,22.3145",), min_area=40, min_roofs=0,
+         named=True, relation_place=9527962, outline_relation=9527962,
+         group="New Territories", bearing=150, detail_zoom=4.4,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("tseung-kwan-o",),
+         avoid_cameras=("tseung-kwan-o", "hkust", "sai-kung"),
+         afcd_ha=615),
+    dict(id="kiu-tsui", bboxes=("114.2835,22.3525,114.2990,22.3815",), min_area=40, min_roofs=0,
+         named=True, relation_place=7748837, outline_relation=7748837,
+         group="New Territories", bearing=210, detail_zoom=5.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("sai-kung", "hebe-haven"),
+         avoid_cameras=("sai-kung", "hebe-haven", "tseung-kwan-o"),
+         afcd_ha=100),
+    dict(id="plover-cove-extension", bboxes=("114.2840,22.4945,114.4430,22.5545",), min_area=40, min_roofs=0,
+         named=True, relation_place=7935215, outline_relation=7935215,
+         group="New Territories", bearing=40, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("tung-ping-chau", "sai-kung-east", "sai-kung-west"),
+         window_clamp={"max_x": 22345},
+         avoid_cameras=("tung-ping-chau", "sai-kung", "sai-sha", "hebe-haven"),
+         afcd_ha=630),
+    dict(id="plover-cove", bboxes=("114.2180,22.4485,114.3380,22.5515",), min_area=40, min_roofs=0,
+         named=True, relation_place=7929974, outline_relation=7929974,
+         group="New Territories", bearing=15, detail_zoom=4.2,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         clip_paths=("sai-kung-west", "sai-kung-east", "sai-sha"),
+         window_clamp={"min_x": 4024},
+         avoid_cameras=("tai-mei-tuk", "sha-tau-kok", "tai-po", "sai-kung", "sai-sha", "hebe-haven"),
+         afcd_ha=4600),
+    dict(id="robins-nest", bboxes=("114.1835,22.5295,114.2170,22.5580",), min_area=40, min_roofs=0,
+         named=True, relation_place=17303732, outline_relation=17303732,
+         group="New Territories", bearing=20, detail_zoom=4.6,
+         scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
+         cut_inners=True, require_supporter=True,
+         window_clamp={"max_x": 326},
+         avoid_cameras=("sha-tau-kok", "tai-po"),
+         afcd_ha=530),
 )
 BLURBS = {
     "the-peak": (
@@ -1794,6 +1859,20 @@ EXPECTED_LABELS = {
         "西貢西郊野公園（灣仔擴建部分）",
         "西贡西郊野公园（湾仔扩建部分）",
     ),
+    # AFCD 1 March 2024. 灣 U+7063 / 湾 U+6E7E. 彎 and 弯 are not this bay.
+    "clear-water-bay": ("Clear Water Bay Country Park", "清水灣郊野公園", "清水湾郊野公园"),
+    # 船灣. Same 灣 / 湾 lock.
+    "plover-cove": ("Plover Cove Country Park", "船灣郊野公園", "船湾郊野公园"),
+    # AFCD writes 部分. OSM still says 部份. Fullwidth parentheses, as Wan Tsai.
+    "plover-cove-extension": (
+        "Plover Cove Country Park (Extension)",
+        "船灣郊野公園（擴建部分）",
+        "船湾郊野公园（扩建部分）",
+    ),
+    # 橋 U+6A4B / 桥 U+6865. 咀 U+5480 in both scripts. 嘴 is not this park.
+    "kiu-tsui": ("Kiu Tsui Country Park", "橋咀郊野公園", "桥咀郊野公园"),
+    # Apostrophe stays. 紅 U+7D05 / 红 U+7EA2. 嶺 U+5DBA / 岭 U+5CAD.
+    "robins-nest": ("Robin's Nest Country Park", "紅花嶺郊野公園", "红花岭郊野公园"),
 }
 
 
@@ -1824,6 +1903,20 @@ def country_labels(area_id, english, traditional, simplified):
             raise RuntimeError("Wan Tsai zh-CN must be 西贡西郊野公园（湾仔扩建部分）: " + simplified)
         if any(token in traditional + simplified for token in ("\u5f4e", "\u5f2f", "部份")):
             raise RuntimeError("Wan Tsai label used 彎, 弯, or 部份: " + traditional + " / " + simplified)
+    if area_id == "plover-cove-extension":
+        if english != "Plover Cove Country Park (Extension)":
+            raise RuntimeError("Plover Cove extension English name changed: " + english)
+        if "船灣" not in traditional or "擴建" not in traditional:
+            raise RuntimeError("Plover Cove extension Chinese name is not the AFCD place: " + traditional)
+        # 彎 U+5F4E / 弯 U+5F2F are the wrong bay. 灣 U+7063 / 湾 U+6E7E are the place.
+        traditional = traditional.replace("\u5f4e", "\u7063").replace("部份", "部分")
+        simplified = CHINESE.convert(traditional).replace("\u5f2f", "\u6e7e")
+        if traditional != "船灣郊野公園（擴建部分）" or "\u7063" not in traditional or "部分" not in traditional:
+            raise RuntimeError("Plover Cove extension must be 船灣郊野公園（擴建部分）: " + traditional)
+        if simplified != "船湾郊野公园（扩建部分）" or "\u6e7e" not in simplified or "\u6269" not in simplified:
+            raise RuntimeError("Plover Cove extension zh-CN must be 船湾郊野公园（扩建部分）: " + simplified)
+        if any(token in traditional + simplified for token in ("\u5f4e", "\u5f2f", "部份")):
+            raise RuntimeError("Plover Cove extension used 彎, 弯, or 部份: " + traditional + " / " + simplified)
     if "\u9c02" in simplified or "\u9c7f" in simplified or "部份" in simplified:
         raise RuntimeError(f"{area_id} zh-CN label still has 鰂, 鱿, or 部份: {simplified}")
     if area_id == "tai-tam-quarry-bay" and "\u9c97" not in simplified:
@@ -1859,6 +1952,51 @@ def country_labels(area_id, english, traditional, simplified):
             raise RuntimeError("Sai Kung West must be 西貢西郊野公園: " + traditional)
         if "\u8d21" not in simplified or "西贡西郊野公园" not in simplified:
             raise RuntimeError("Sai Kung West zh-CN must be 西贡西郊野公园: " + simplified)
+    if area_id == "clear-water-bay":
+        traditional = traditional.replace("\u5f4e", "\u7063")
+        simplified = CHINESE.convert(traditional).replace("\u5f2f", "\u6e7e")
+        if traditional != "清水灣郊野公園" or simplified != "清水湾郊野公园":
+            raise RuntimeError(
+                "Clear Water Bay must be 清水灣郊野公園 / 清水湾郊野公园 (灣 U+7063 / 湾 U+6E7E): "
+                + traditional + " / " + simplified)
+        if any(token in traditional + simplified for token in ("\u5f4e", "\u5f2f")):
+            raise RuntimeError("Clear Water Bay used 彎 or 弯: " + traditional + " / " + simplified)
+    if area_id == "plover-cove":
+        traditional = traditional.replace("\u5f4e", "\u7063")
+        simplified = CHINESE.convert(traditional).replace("\u5f2f", "\u6e7e")
+        if traditional != "船灣郊野公園" or simplified != "船湾郊野公园":
+            raise RuntimeError(
+                "Plover Cove must be 船灣郊野公園 / 船湾郊野公园 (灣 U+7063 / 湾 U+6E7E): "
+                + traditional + " / " + simplified)
+        if any(token in traditional + simplified for token in ("\u5f4e", "\u5f2f")):
+            raise RuntimeError("Plover Cove used 彎 or 弯: " + traditional + " / " + simplified)
+    if area_id == "kiu-tsui":
+        # 嘴 U+5634 is the look-alike. 咀 U+5480 stays in both scripts.
+        traditional = traditional.replace("\u5634", "\u5480")
+        simplified = CHINESE.convert(traditional).replace("\u5634", "\u5480")
+        if traditional != "橋咀郊野公園" or simplified != "桥咀郊野公园":
+            raise RuntimeError(
+                "Kiu Tsui must be 橋咀郊野公園 / 桥咀郊野公园 (橋 U+6A4B / 桥 U+6865, 咀 U+5480): "
+                + traditional + " / " + simplified)
+        if "\u6a4b" not in traditional or "\u5480" not in traditional:
+            raise RuntimeError("Kiu Tsui must keep 橋 U+6A4B and 咀 U+5480: " + traditional)
+        if "\u6865" not in simplified or "\u5480" not in simplified:
+            raise RuntimeError("Kiu Tsui zh-CN must keep 桥 U+6865 and 咀 U+5480: " + simplified)
+        if "\u5634" in traditional + simplified:
+            raise RuntimeError("Kiu Tsui used 嘴: " + traditional + " / " + simplified)
+    if area_id == "robins-nest":
+        english = english.replace("\u2019", "'").replace("\u2018", "'")
+        if english != "Robin's Nest Country Park" or "'" not in english:
+            raise RuntimeError("Robin's Nest must keep the apostrophe: " + english)
+        if "\u7d05" not in traditional or "\u5dba" not in traditional:
+            raise RuntimeError("Robin's Nest must keep 紅 U+7D05 and 嶺 U+5DBA: " + traditional)
+        simplified = CHINESE.convert(traditional)
+        if traditional != "紅花嶺郊野公園" or simplified != "红花岭郊野公园":
+            raise RuntimeError(
+                "Robin's Nest must be 紅花嶺郊野公園 / 红花岭郊野公园: "
+                + traditional + " / " + simplified)
+        if "\u7ea2" not in simplified or "\u5cad" not in simplified:
+            raise RuntimeError("Robin's Nest zh-CN must keep 红 U+7EA2 and 岭 U+5CAD: " + simplified)
     return english, traditional, simplified
 
 
