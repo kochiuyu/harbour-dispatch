@@ -1336,6 +1336,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     scene.style.setProperty('--compass-turn',(-yaw)+'deg');
     vertices=[];
     if(!map.onboard)routes(keys,scene.dataset.flying);
+    if(typeof HarbourWhatIf!=='undefined')HarbourWhatIf.drawRelief(ribbon,terrainHeight,disk);
     roadTraffic();railway();airTraffic();marineTraffic();cableCars();racingHorses();
     const a=watch*.035;
     const vessels=[[14,4,13,7,1,0,.55],[2,-15,11,5,.7,2,.42]];
@@ -1352,6 +1353,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const [x,,z]=ports[scene.dataset.flying];block(local(x,z,0),2,0,.84,1,.85,.9,'#b78b52','#f1c583');
     }
     paint();
+    if(typeof HarbourWhatIf!=='undefined')HarbourWhatIf.layoutLabels((east,south)=>{
+      const x=east*.022,z=south*.022;
+      const [sx,sy,depth]=project([x,terrainHeight(x,z)+.9,z]);
+      return {x:sx/W*cssWidth,y:sy/H*scene.clientHeight,depth,limit:map.onboard?70:view.distance+90,width:cssWidth,height:scene.clientHeight};
+    });
     if(map.onboard){
       const heading=(Math.round(Math.atan2(view.s,view.c)/rad)+360)%360;
       el('pilot-bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+' '+String(heading).padStart(3,'0')+'°';

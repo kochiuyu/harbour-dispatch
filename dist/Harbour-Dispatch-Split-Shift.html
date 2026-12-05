@@ -503,6 +503,14 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 .sight-pickers select{max-width:100%;width:100%;min-width:0;font:inherit;color:inherit}
 #sight-note{margin:7px 0 3px;font-size:.85rem;line-height:1.45}
 #sight-source{font-size:.78rem;color:#285f55;text-decoration:underline}
+.what-if-note{margin:0;padding:7px 12px;background:#3c2a4a;color:#f8ecd4;font-size:.86rem}
+#what-if-toggle[aria-pressed=true]{background:#6d4e92;border-color:#ead8f6;color:#fff}
+.what-if-label{position:absolute;z-index:2;transform:translate(-50%,-125%);color:#4a2038;background:#f8e7c8f2;border:1px solid #9a3d55;border-radius:2px;padding:1px 5px;pointer-events:none;white-space:nowrap;font:600 11px/1.25 system-ui}
+.scene[data-orbit=false] .what-if-label{display:none}
+#what-if-layer{display:none}
+.scene[data-what-if=true] #what-if-layer{display:block}
+.north-symbol.what-if-symbol,.north-symbol.what-if-symbol text{fill:#5c2342}
+.chart-key .what-if-key{border-top-color:#c4526a}
 
 </style></head>
 <body>
@@ -572,10 +580,10 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 </section>
 <section class="monitor" aria-label="Harbour view"><div class="panel-title"><h2>Harbour view</h2><div class="camera-switch" role="group" aria-label="Flight camera"><button type="button" id="camera-follow" aria-pressed="true">Follow drone</button><button type="button" id="camera-wide" aria-pressed="false">Explore map</button></div></div>
 <div id="map-stage">
-<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button></div><span id="map-view-note" role="status">North-up · low graphics</span>
+<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button><button type="button" id="what-if-toggle" aria-pressed="false" aria-controls="what-if-note">What-if overlays</button></div><span id="map-view-note" role="status">North-up · low graphics</span>
   <div id="flight-controls" hidden><button type="button" id="pause-flight">Pause flight</button><button type="button" id="skip">Skip flight</button></div>
 </div>
-<div class="scene" id="scene" role="group" tabindex="0" aria-label="Tolo Harbour routes" aria-describedby="map-keys">
+<div class="scene" id="scene" role="group" tabindex="0" data-what-if="false" aria-label="Tolo Harbour routes" aria-describedby="map-keys">
 <span id="pilot-bearing" aria-label="Camera heading" title="Camera heading" hidden></span>
 <div id="sight-labels"></div>
 <canvas id="harbour-orbit" aria-hidden="true" hidden></canvas>
@@ -638,6 +646,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
   </div>
   <small id="map-pan-hint">Drag to explore. Scroll or pinch to zoom.</small>
 </div>
+<p id="what-if-note" class="what-if-note" hidden>These overlays are what-if illustrations. They are not official, approved or planned sites. Choose a what-if frame under Find a place.</p>
 <p class="sr" id="map-keys">Use the arrow keys to pan, plus and minus to zoom, or Home to return to Science Park. In 3D, Shift and the arrow keys rotate or tilt. N faces north and T looks straight down. Select Follow drone to resume following.</p>
 <details class="explore-hong-kong" id="explore-hong-kong"><summary>Explore Hong Kong<small>Find a place, rail, roads, harbour, airport, landmarks</small></summary><p class="explore-note">The lunch shift stays on the dispatch board. Traffic, aircraft and timings in these views are simulated.</p><div class="place-finder"><label for="place-select">Find a place</label><select id="place-select"><option value="">Science Park · home pad</option><optgroup label="Regional landmarks"><option value="summit">Tai Mo Shan</option><option value="village">Tai Mei Tuk</option></optgroup><optgroup label="Campus landmarks"><option value="cuhk">CUHK · University Mall</option><option value="science">Hong Kong Science Park · Waterfront</option><option value="cityu">City University of Hong Kong</option><option value="hkbu">Hong Kong Baptist University</option><option value="polyu">The Hong Kong Polytechnic University</option><option value="lingnan">Lingnan University</option><option value="eduhk">The Education University of Hong Kong</option></optgroup><optgroup label="Sha Tin buildings"><option value="cityOne">City One Shatin</option><option value="royalAscot">Royal Ascot</option></optgroup><optgroup label="Waterfront landmarks"><option value="egg">Golden Egg · Science Park</option><option value="lookout">Spiral Lookout · Tai Po</option><option value="picnic">Tai Po picnic handoff</option><option value="island">Island House · Tai Po</option><option value="park">Ma On Shan Park</option><option value="promenade">Ma On Shan Promenade</option></optgroup><optgroup label="Road traffic"><option value="highway">Tolo Highway · moving traffic</option></optgroup><optgroup label="Rail stations"><option value="university">University · East Rail</option><option value="market">Tai Po Market · East Rail</option><option value="heng">Heng On · Tuen Ma</option><option value="mos">Ma On Shan · Tuen Ma</option><option value="wks">Wu Kai Sha · Tuen Ma terminus</option></optgroup></select><button type="button" id="sights-open" aria-controls="sight-guide">Landmarks</button><button type="button" id="highways-open" aria-controls="highway-guide">Roads &amp; traffic</button><button type="button" id="mtr-open" aria-controls="mtr-guide transit-guide">Rail &amp; trams</button><button type="button" id="marine-open" aria-controls="marine-guide">Harbour traffic</button></div>
 <section id="highway-guide" aria-label="Highway guide" hidden></section>
@@ -686,7 +695,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 <g id="platform-near"></g>
 </svg></div>
 <p class="rail-status" id="rail-status" aria-live="off" hidden></p>
-<div class="chart-key"><span><i class="boundary-key"></i>Shenzhen boundary</span><span><i class="maritime-key"></i>Maritime boundary</span><span><i class="maclehose-key"></i>MacLehose Trail</span><span><i class="wilson-key"></i>Wilson Trail</span><span><i class="east-key"></i>East Rail</span><span><i class="tuen-key"></i>Tuen Ma</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+<div class="chart-key"><span id="what-if-key" hidden><i class="what-if-key"></i>What-if overlays</span><span><i class="boundary-key"></i>Shenzhen boundary</span><span><i class="maritime-key"></i>Maritime boundary</span><span><i class="maclehose-key"></i>MacLehose Trail</span><span><i class="wilson-key"></i>Wilson Trail</span><span><i class="east-key"></i>East Rail</span><span><i class="tuen-key"></i>Tuen Ma</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
 <span class="sr" aria-live="polite" id="map-feedback"></span>
 <div class="radio"><div><small>Flight radio</small><p id="radio"></p></div></div>
 </section>
@@ -3773,6 +3782,33 @@ const HarbourMessages = [
   ["Lantau South Country Park", "南大嶼郊野公園", "南大屿郊野公园"],
   ["Mapped paths cross the Mid-Levels slope above the harbour. The Hong Kong Zoological and Botanical Garden meets this slope.", "地圖上的小徑穿過海港以上的半山坡。香港動植物公園連接這段山坡。", "地图上的小路穿过海港以上的半山坡。香港动植物公园连接这段山坡。"],
   ["Mid-Levels", "半山", "半山"],
+  ["What-if overlays", "假設疊加", "假设叠加"],
+  ["These overlays are what-if illustrations. They are not official, approved or planned sites. Choose a what-if frame under Find a place.", "這些疊加是假設示意。它們並非官方、已核准或已規劃的地點。可在尋找地點選擇一個假設示意框。", "这些叠加是假设示意。它们并非官方、已核准或已规划的地点。可在查找地点选择一个假设示意框。"],
+  ["What-if box", "假設框", "假设框"],
+  ["What-if corridor", "假設走廊", "假设走廊"],
+  ["What-if pad", "假設起降點", "假设起降点"],
+  ["Water", "水上", "水上"],
+  ["South coast", "南岸", "南岸"],
+  ["Mid-Levels shore", "半山近海", "半山近海"],
+  ["Mid-Levels inland", "半山內陸", "半山内陆"],
+  ["What-if box · Water", "假設框 · 水上", "假设框 · 水上"],
+  ["What-if box · Mid-Levels", "假設框 · 半山", "假设框 · 半山"],
+  ["What-if box · South coast", "假設框 · 南岸", "假设框 · 南岸"],
+  ["What-if corridor · Water", "假設走廊 · 水上", "假设走廊 · 水上"],
+  ["What-if corridor · Mid-Levels", "假設走廊 · 半山", "假设走廊 · 半山"],
+  ["What-if pad · Mid-Levels shore", "假設起降點 · 半山近海", "假设起降点 · 半山近海"],
+  ["What-if pad · Mid-Levels inland", "假設起降點 · 半山內陸", "假设起降点 · 半山内陆"],
+  ["What-if pad · Ocean Park", "假設起降點 · 海洋公園", "假设起降点 · 海洋公园"],
+  ["What-if pad · Stanley", "假設起降點 · 赤柱", "假设起降点 · 赤柱"],
+  ["This what-if box frames the illustrative crossing from Science Park towards Ma On Shan Promenade. It is not an approved corridor.", "這個假設示意框標出由科學園前往馬鞍山海濱長廊的示意航線。這不是已核准的走廊。", "这个假设示意框标出由科学园前往马鞍山海滨长廊的示意航线。这不是已核准的走廊。"],
+  ["This what-if box frames the mapped Mid-Levels paths above the harbour. It is not a planned corridor.", "這個假設示意框標出地圖上的半山小徑，位於海港以上。這不是已規劃的走廊。", "这个假设示意框标出地图上的半山小路，位于海港以上。这不是已规划的走廊。"],
+  ["This what-if box is a flight-lab frame on the south coast, where the terrain mesh is already drawn. It is not an approved site.", "這個假設示意框是南岸的飛行練習範圍，該處地形網格已經繪出。這不是已核准的地點。", "这个假设示意框是南岸的飞行练习范围，该处地形网格已经绘出。这不是已核准的地点。"],
+  ["This what-if corridor follows the illustrative crossing from Science Park towards Ma On Shan Promenade. It is not an approved route.", "這條假設走廊沿科學園前往馬鞍山海濱長廊的示意航線。這不是已核准的航線。", "这条假设走廊沿科学园前往马鞍山海滨长廊的示意航线。这不是已核准的航线。"],
+  ["This what-if corridor follows the mapped Mid-Levels paths. It is not a planned route.", "這條假設走廊沿地圖上的半山小徑。這不是已規劃的航線。", "这条假设走廊沿地图上的半山小路。这不是已规划的航线。"],
+  ["This what-if pad marks the harbour side of the mapped Mid-Levels paths. It is not a landing site.", "這個假設起降點標在地圖上半山小徑近海的一端。這不是降落點。", "这个假设起降点标在地图上半山小路近海的一端。这不是降落点。"],
+  ["This what-if pad marks the inland side of the mapped Mid-Levels paths. It is not a landing site.", "這個假設起降點標在地圖上半山小徑內陸的一端。這不是降落點。", "这个假设起降点标在地图上半山小路内陆的一端。这不是降落点。"],
+  ["This what-if pad marks the mapped Waterfront Cable Car Station. It is not a landing site.", "這個假設起降點標在地圖上的海濱樂園纜車站。這不是降落點。", "这个假设起降点标在地图上的海滨乐园缆车站。这不是降落点。"],
+  ["This what-if pad marks a mapped pier at Stanley. It is not a landing site.", "這個假設起降點標在赤柱地圖上的一座碼頭。這不是降落點。", "这个假设起降点标在赤柱地图上的一座码头。这不是降落点。"],
 ];
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourMessages;
 
@@ -5779,6 +5815,300 @@ const HarbourRoadMesh = (() => {
 if(typeof module!=='undefined')module.exports=HarbourRoadMesh;
 
 </script><script>
+/* Lecturer overlays on the live map. Boxes, corridors and pads are what-if
+   illustrations. They are not official, approved or planned sites.
+   Over water uses the existing illustrative Science Park–Ma On Shan crossing.
+   The inland slope uses the published Mid-Levels centreline and window.
+   The south-coast flight lab sits on mapped points already in this desk:
+   the Ocean Park waterfront station, and the Stanley pier nearest that town. */
+const HarbourWhatIf = (() => {
+  'use strict';
+  const routes = typeof module !== 'undefined' && module.exports ? require('./model.js') : Harbour;
+  const flight = typeof module !== 'undefined' && module.exports ? require('./flight-view.js') : FlightView;
+  const storageKey = 'harbour.whatif.overlays';
+  // Published Mid-Levels strip. Centreline from the slope bake; the window is
+  // the lazy box already on the map. z is south-positive, metres from
+  // (114.2045, 22.4352).
+  const slopeWindow = [-5546, 17150, -5030, 17610];
+  const slopeCenterline = [[-5060, 16974], [-5254, 17258], [-5447, 17543]];
+  const waterMargin = 100;
+  const southMargin = 220;
+  // Mapped Waterfront Cable Car Station, and the Stanley pier centroid nearest
+  // the Stanley place already on the chart.
+  const oceanPoint = [-2897, 20891];
+  const stanleyPoint = [1017, 24718];
+
+  function chartOf(east, south) {
+    return [50 + east / 87, 50 + south / 58];
+  }
+  function metresOf(point) {
+    return [(point[0] - 50) * 87, (point[1] - 50) * 58];
+  }
+  function clipSegment(a, b, box) {
+    const [minX, minZ, maxX, maxZ] = box;
+    let t0 = 0, t1 = 1;
+    const dx = b[0] - a[0], dz = b[1] - a[1];
+    function hit(p, q) {
+      if (Math.abs(p) < 1e-12) return q >= 0;
+      const t = q / p;
+      if (p < 0) {
+        if (t > t1) return false;
+        if (t > t0) t0 = t;
+      } else {
+        if (t < t0) return false;
+        if (t < t1) t1 = t;
+      }
+      return true;
+    }
+    if (!hit(-dx, a[0] - minX) || !hit(dx, maxX - a[0]) || !hit(-dz, a[1] - minZ) || !hit(dz, maxZ - a[1])) return null;
+    return [[a[0] + t0 * dx, a[1] + t0 * dz], [a[0] + t1 * dx, a[1] + t1 * dz]];
+  }
+  function clipPolyline(line, box) {
+    const out = [];
+    function push(p) {
+      const q = [Math.round(p[0]), Math.round(p[1])];
+      const last = out[out.length - 1];
+      if (!last || last[0] !== q[0] || last[1] !== q[1]) out.push(q);
+    }
+    for (let i = 0; i < line.length - 1; i++) {
+      const span = clipSegment(line[i], line[i + 1], box);
+      if (!span) continue;
+      push(span[0]);
+      push(span[1]);
+    }
+    return out;
+  }
+  function roundPoint(point) {
+    return [Math.round(point[0]), Math.round(point[1])];
+  }
+  function boundsOf(line, margin) {
+    let minX = Infinity, minZ = Infinity, maxX = -Infinity, maxZ = -Infinity;
+    for (const [x, z] of line) {
+      minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+      minZ = Math.min(minZ, z); maxZ = Math.max(maxZ, z);
+    }
+    return [minX - margin, minZ - margin, maxX + margin, maxZ + margin].map(value => Math.round(value));
+  }
+  function ringOf(box) {
+    const [x0, z0, x1, z1] = box;
+    return [[x0, z0], [x1, z0], [x1, z1], [x0, z1]];
+  }
+  function centreOf(box) {
+    return [(box[0] + box[2]) / 2, (box[1] + box[3]) / 2];
+  }
+  const waterLine = [];
+  for (let i = 2; i <= 22; i++) waterLine.push(roundPoint(metresOf(flight.groundPoint('ma', routes.routes.ma.point, i / 24))));
+  const waterBox = boundsOf(waterLine, waterMargin);
+  const slopeLine = clipPolyline(slopeCenterline, slopeWindow);
+  const southBox = boundsOf([oceanPoint, stanleyPoint], southMargin);
+
+  const boxes = [
+    {
+      id: 'over-water', kind: 'box', place: 'what-if-over-water',
+      bounds: waterBox, ring: ringOf(waterBox), labelAt: centreOf(waterBox),
+      label: 'What-if box · Water',
+      detail: 'This what-if box frames the illustrative crossing from Science Park towards Ma On Shan Promenade. It is not an approved corridor.',
+      view: {zoom: 2.6, detailZoom: 3.6, bearing: 150, tilt: 52}
+    },
+    {
+      id: 'inland-slope', kind: 'box', place: 'what-if-inland-slope',
+      bounds: slopeWindow.slice(), ring: ringOf(slopeWindow), labelAt: [-4900, 17380],
+      label: 'What-if box · Mid-Levels',
+      detail: 'This what-if box frames the mapped Mid-Levels paths above the harbour. It is not a planned corridor.',
+      view: {zoom: 8, detailZoom: 8, bearing: 185, tilt: 48}
+    },
+    {
+      id: 'south-coast', kind: 'box', place: 'what-if-south-coast',
+      bounds: southBox, ring: ringOf(southBox), labelAt: centreOf(southBox),
+      label: 'What-if box · South coast',
+      detail: 'This what-if box is a flight-lab frame on the south coast, where the terrain mesh is already drawn. It is not an approved site.',
+      view: {zoom: 1.5, detailZoom: 2.2, bearing: 175, tilt: 48}
+    }
+  ];
+  const corridors = [
+    {
+      id: 'over-water', kind: 'corridor', line: waterLine, labelAt: waterLine[Math.floor(waterLine.length / 2)],
+      label: 'What-if corridor · Water',
+      detail: 'This what-if corridor follows the illustrative crossing from Science Park towards Ma On Shan Promenade. It is not an approved route.'
+    },
+    {
+      id: 'inland-slope', kind: 'corridor', line: slopeLine, labelAt: [-5680, 17380],
+      label: 'What-if corridor · Mid-Levels',
+      detail: 'This what-if corridor follows the mapped Mid-Levels paths. It is not a planned route.'
+    }
+  ];
+  const pads = [
+    {
+      id: 'slope-harbour', kind: 'pad', point: slopeLine[0].slice(), labelAt: [slopeLine[0][0], slopeLine[0][1] - 80],
+      label: 'What-if pad · Mid-Levels shore',
+      detail: 'This what-if pad marks the harbour side of the mapped Mid-Levels paths. It is not a landing site.'
+    },
+    {
+      id: 'slope-inland', kind: 'pad', point: slopeLine[slopeLine.length - 1].slice(), labelAt: [slopeLine[slopeLine.length - 1][0], slopeLine[slopeLine.length - 1][1] + 90],
+      label: 'What-if pad · Mid-Levels inland',
+      detail: 'This what-if pad marks the inland side of the mapped Mid-Levels paths. It is not a landing site.'
+    },
+    {
+      id: 'ocean-park', kind: 'pad', point: oceanPoint.slice(), labelAt: oceanPoint,
+      label: 'What-if pad · Ocean Park',
+      detail: 'This what-if pad marks the mapped Waterfront Cable Car Station. It is not a landing site.'
+    },
+    {
+      id: 'stanley', kind: 'pad', point: stanleyPoint.slice(), labelAt: stanleyPoint,
+      label: 'What-if pad · Stanley',
+      detail: 'This what-if pad marks a mapped pier at Stanley. It is not a landing site.'
+    }
+  ];
+  const items = [...boxes, ...corridors, ...pads];
+  let on = false;
+  let notify = () => {};
+
+  function inside(box, point) {
+    return point[0] >= box[0] && point[0] <= box[2] && point[1] >= box[1] && point[1] <= box[3];
+  }
+  function setEnabled(value, redraw) {
+    on = !!value;
+    const scene = document.getElementById('scene');
+    const button = document.getElementById('what-if-toggle');
+    const note = document.getElementById('what-if-note');
+    const key = document.getElementById('what-if-key');
+    if (scene) scene.dataset.whatIf = String(on);
+    if (button) button.setAttribute('aria-pressed', String(on));
+    if (note) note.hidden = !on;
+    if (key) key.hidden = !on;
+    try { localStorage.setItem(storageKey, on ? '1' : '0'); } catch {}
+    if (!on) for (const item of items) if (item.node) item.node.hidden = true;
+    if (redraw) notify();
+  }
+  function drawChart(parent) {
+    const ns = 'http://www.w3.org/2000/svg';
+    function element(name, attributes, host) {
+      const node = document.createElementNS(ns, name);
+      for (const [key, value] of Object.entries(attributes)) node.setAttribute(key, value);
+      (host || parent).appendChild(node);
+      return node;
+    }
+    const layer = element('g', {id: 'what-if-layer'});
+    for (const box of boxes) {
+      element('path', {
+        class: 'what-if-box',
+        d: 'M' + box.ring.map(point => point.join(',')).join('L') + 'Z',
+        fill: '#6d4e92', 'fill-opacity': '0.16', stroke: '#5b3c86',
+        'stroke-width': '22', 'stroke-dasharray': '40 24', 'stroke-linejoin': 'round'
+      }, layer);
+    }
+    for (const corridor of corridors) {
+      element('path', {
+        class: 'what-if-corridor',
+        d: 'M' + corridor.line.map(point => point.join(',')).join('L'),
+        fill: 'none', stroke: '#c4526a', 'stroke-width': '48',
+        'stroke-linecap': 'round', 'stroke-linejoin': 'round'
+      }, layer);
+    }
+    for (const pad of pads) {
+      const mark = element('g', {transform: 'translate(' + pad.point[0] + ' ' + pad.point[1] + ')'}, layer);
+      element('circle', {r: '4', fill: '#9a3d55', stroke: '#f4e4bc', 'stroke-width': '1.5', class: 'north-symbol what-if-symbol'}, mark);
+    }
+    for (const item of items) {
+      const pin = element('g', {transform: 'translate(' + item.labelAt[0] + ' ' + item.labelAt[1] + ')'}, layer);
+      const symbol = element('g', {class: 'north-symbol what-if-symbol'}, pin);
+      const text = element('text', {x: '8', y: '-6'}, symbol);
+      text.textContent = item.label;
+    }
+  }
+  function ensureLabels(scene) {
+    for (const item of items) {
+      if (item.node) continue;
+      const node = document.createElement('span');
+      node.className = 'what-if-label';
+      node.hidden = true;
+      node.textContent = item.label;
+      scene.appendChild(node);
+      item.node = node;
+    }
+  }
+  function drawRelief(ribbon, terrainHeight, disk) {
+    if (!on) return;
+    const lift = .5;
+    function at(point) {
+      const x = point[0] * .022, z = point[1] * .022;
+      return [x, terrainHeight(x, z) + lift, z];
+    }
+    function drape(line, width, color, close) {
+      const path = close ? [...line, line[0]] : line;
+      for (let i = 0; i < path.length - 1; i++) {
+        const a = path[i], b = path[i + 1];
+        const steps = Math.max(1, Math.round(Math.hypot(b[0] - a[0], b[1] - a[1]) / 90));
+        let prev = at(a);
+        for (let step = 1; step <= steps; step++) {
+          const t = step / steps;
+          const next = at([a[0] + (b[0] - a[0]) * t, a[1] + (b[1] - a[1]) * t]);
+          ribbon(prev, next, width, color);
+          prev = next;
+        }
+      }
+    }
+    for (const box of boxes) drape(box.ring, .5, '#6d4e92', true);
+    for (const corridor of corridors) drape(corridor.line, 1.05, '#c4526a', false);
+    for (const pad of pads) {
+      const [x, y, z] = at(pad.point);
+      const place = (u, v, h) => [x + u, y + h, z + v];
+      disk(place, 0, 0, 0, .42, '#f4e4bc');
+      disk(place, 0, 0, .04, .18, '#9a3d55');
+    }
+  }
+  function layoutLabels(project) {
+    if (!on || !project) {
+      for (const item of items) if (item.node) item.node.hidden = true;
+      return;
+    }
+    const occupied = [];
+    for (const item of [...pads, ...corridors, ...boxes]) {
+      const node = item.node;
+      if (!node) continue;
+      node.hidden = true;
+      const hit = project(item.labelAt[0], item.labelAt[1]);
+      if (!hit) continue;
+      const {x, y, depth, limit, width, height} = hit;
+      if (!(depth > .8 && depth < limit) || x < 12 || y < 18 || x > width - 12 || y > height - 10) continue;
+      const half = item.label.length * 3.1 + 10;
+      if (occupied.some(spot => Math.abs(spot.x - x) < spot.half + half && Math.abs(spot.y - y) < 16)) continue;
+      node.style.left = (100 * x / width) + '%';
+      node.style.top = (100 * y / height) + '%';
+      node.hidden = false;
+      occupied.push({x, y, half});
+    }
+  }
+  function init(options) {
+    const {scene, select, places, onChange} = options;
+    notify = onChange || notify;
+    drawChart(document.getElementById('northern-map'));
+    ensureLabels(scene);
+    const group = document.createElement('optgroup');
+    group.label = 'What-if overlays';
+    for (const box of boxes) {
+      const [east, south] = box.labelAt;
+      const [x, y] = chartOf(east, south);
+      places[box.place] = {
+        name: box.label, x, y, zoom: box.view.zoom, detailZoom: box.view.detailZoom,
+        bearing: box.view.bearing, tilt: box.view.tilt, detail: box.detail, whatIf: true
+      };
+      group.appendChild(new Option(box.label, box.place));
+    }
+    select.appendChild(group);
+    document.getElementById('what-if-toggle').onclick = () => setEnabled(!on, true);
+    let saved = false;
+    try { saved = localStorage.getItem(storageKey) === '1'; } catch {}
+    setEnabled(saved, false);
+  }
+  return {
+    boxes, corridors, pads, items, slopeWindow, oceanPoint, stanleyPoint,
+    inside, chartOf, enabled: () => on, setEnabled, init, drawRelief, layoutLabels
+  };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = HarbourWhatIf;
+
+</script><script>
 /* Perspective renderer for the georeferenced Tolo Harbour terrain grid. */
 'use strict';
 window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr,highways,transit,airportView,marineView,sightGuide) {
@@ -7117,6 +7447,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     scene.style.setProperty('--compass-turn',(-yaw)+'deg');
     vertices=[];
     if(!map.onboard)routes(keys,scene.dataset.flying);
+    if(typeof HarbourWhatIf!=='undefined')HarbourWhatIf.drawRelief(ribbon,terrainHeight,disk);
     roadTraffic();railway();airTraffic();marineTraffic();cableCars();racingHorses();
     const a=watch*.035;
     const vessels=[[14,4,13,7,1,0,.55],[2,-15,11,5,.7,2,.42]];
@@ -7133,6 +7464,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const [x,,z]=ports[scene.dataset.flying];block(local(x,z,0),2,0,.84,1,.85,.9,'#b78b52','#f1c583');
     }
     paint();
+    if(typeof HarbourWhatIf!=='undefined')HarbourWhatIf.layoutLabels((east,south)=>{
+      const x=east*.022,z=south*.022;
+      const [sx,sy,depth]=project([x,terrainHeight(x,z)+.9,z]);
+      return {x:sx/W*cssWidth,y:sy/H*scene.clientHeight,depth,limit:map.onboard?70:view.distance+90,width:cssWidth,height:scene.clientHeight};
+    });
     if(map.onboard){
       const heading=(Math.round(Math.atan2(view.s,view.c)/rad)+360)%360;
       el('pilot-bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+' '+String(heading).padStart(3,'0')+'°';
@@ -7300,6 +7636,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     wks:{...HarbourMtr.places.wks,...HarbourRail.place('tuen','Wu Kai Sha','This is the end of the Tuen Ma Line. Watch a train stop, change ends and head back towards Tai Wai.')},
     heng:{...HarbourMtr.places.heng,...HarbourRail.place('tuen','Heng On','Watch eight-car Tuen Ma trains stop at Heng On. Follow the tracks northeast towards Ma On Shan and Wu Kai Sha.')}
   };
+  HarbourWhatIf.init({scene, select:$('place-select'), places, onChange:()=>paintMap()});
   let selectedPlace=null;
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
   let mapAspect=1.5,frameView;
@@ -7545,6 +7882,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(map.onboard)chooseDisplay('3d');
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
+    if(selectedPlace.whatIf)HarbourWhatIf.setEnabled(true,false);
     sightGuide.select(selectedPlace);
     if(selectedPlace.sight)$('place-select').value=selectedPlace.sight;
     airportView.select(selectedPlace,scenery.time());marineView.select(selectedPlace,scenery.time());
@@ -7578,7 +7916,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null,stationLine);
     scene.dataset.station=String(!!selectedPlace.station);scene.dataset.stationEdge=String(!!selectedPlace.station&&selectedPlace.x>86);
     const marker=$('place-marker');
-    marker.querySelector('span').textContent=selectedPlace.name;marker.hidden=!!(selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.airportEvent);
+    marker.querySelector('span').textContent=selectedPlace.name;marker.hidden=!!(selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.airportEvent||selectedPlace.whatIf);
     $('place-note').textContent=selectedPlace.detail;$('place-note').hidden=!!(selectedPlace.campus||selectedPlace.sight)||!selectedPlace.detail;
     const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);
     Object.assign(map,{x:selectedPlace.x,y:selectedPlace.y,zoom});
