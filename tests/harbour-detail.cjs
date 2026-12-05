@@ -220,8 +220,8 @@ test('Kai Tak runway roofs and West Kowloon park grounds stay on surveyed source
   assert.equal(cbd.spaces.areas.length,19);
   assert.equal(cbd.spaces.paths.length,190);
   assert.equal(pieces(cbd).length,6639);
-  assert.equal(kowloon.spaces.areas.length,27);
-  assert.equal(kowloon.spaces.paths.length,235);
+  assert.equal(kowloon.spaces.areas.length,36);
+  assert.equal(kowloon.spaces.paths.length,291);
   const island=require('../dist/island-buildings.json');
   assert.equal(pieces(island).length,4865);
   assert.equal(island.spaces.areas.length,53);

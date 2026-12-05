@@ -156,8 +156,7 @@ test('cargo ports keep their ships and add mapped land on both Kwai Tsing shores
   assert.equal(M.services['river-trade'].width,15);
   assert.deepEqual(M.berth(M.services['river-trade'],'river-trade'),[-27748,8272]);
   assert.equal(M.services['sheung-wan'].type,'ferry');
-  assert.equal(M.data.shores.areas.length,82);
-  assert.equal(M.data.shores.paths.length,0);
+  assert.equal(M.data.shores.areas.length,85);
   assert.equal(M.data.water.length,11);
   const kwai=M.data.facilities['kwai-tsing'];
   const yards=kwai.filter(([kind])=>kind==='yard');
@@ -193,6 +192,56 @@ test('cargo ports keep their ships and add mapped land on both Kwai Tsing shores
       assert.equal(rings.some(pts=>ringContains(point[0],point[1],pts)),true,key);
   }
   assert.ok(art.yards['kwai-tsing'].cranes.some(([x])=>x<-9000),'a crane sits on the Tsing Yi yard');
+});
+
+test('Central and Western promenade paths, Tamar Park and the wheel outline stay on the island shore', () => {
+  const paths=M.data.shores.paths;
+  assert.ok(paths.length>=80&&paths.length<=180, paths.length);
+  assert.ok(paths.every(([kind,line])=>kind==='path'&&line.length>=2));
+  const parks=M.data.shores.areas.filter(([kind])=>kind==='park').map(([,rings])=>rings[0]);
+  const edgeDistance=(x,z,pts)=>{
+    if(ringContains(x,z,pts))return 0;
+    let best=Infinity;
+    for(let i=1;i<pts.length;i++){
+      const [x0,z0]=pts[i-1],[x1,z1]=pts[i],dx=x1-x0,dz=z1-z0,den=dx*dx+dz*dz||1;
+      const u=Math.max(0,Math.min(1,((x-x0)*dx+(z-z0)*dz)/den));
+      best=Math.min(best,Math.hypot(x-x0-u*dx,z-z0-u*dz));
+    }
+    return best;
+  };
+  for(const [name,x,z] of [
+    ['Cadogan Street Promenade',-8260,16844],
+    ['Belcher Bay Promenade',-7760,16606],
+    ['Western Wholesale Food Market Section',-7000,16116],
+    ['Sai Ying Pun Harbourfront Park',-6450,16030],
+    ['Sheung Wan Section',-5638,16176],
+    ['Central Pier Waterfront',-4682,16384],
+    ['Central Harbourfront Event Space',-4296,16763],
+    ['Central Section',-4002,16849],
+    ['Tamar Park',-4040,17060],
+    ['Observation Wheel site',-4404,16586]
+  ]){
+    const park=parks.find(ring=>ringContains(x,z,ring));
+    assert.ok(park,name);
+    const gap=Math.min(...paths.map(([,line])=>Math.min(...line.map(([a,b])=>edgeDistance(a,b,park)))));
+    assert.ok(gap<=20,name+' path '+gap);
+  }
+  const footprint=parks.find(ring=>ringContains(-4406,16597,ring)&&ringArea(ring)<500);
+  assert.ok(footprint&&footprint.length<=8,'wheel footprint is an outline, not a meshed wheel');
+  for(const [,line] of paths)for(const [x,z] of line){
+    assert.ok(x>=-8600&&x<=-3600&&z>=15800&&z<=17450,x+','+z);
+  }
+  assert.match(M.data.shores.source,/Tamar Park/);
+  assert.match(M.data.shores.source,/not a 3D model/);
+  assert.equal(M.services['sheung-wan'].title,'Sheung Wan ↔ Macau');
+  assert.equal(M.data.facilities['sheung-wan'].length,1);
+  const {phrase}=require('../dist/language.js');
+  assert.equal(phrase('Central and Western District Promenade','zh-HK'),'中西區海濱長廊');
+  assert.equal(phrase('Central and Western District Promenade','zh-CN'),'中西区海滨长廊');
+  assert.equal(phrase('Sai Ying Pun Harbourfront Park','zh-HK'),'西營盤海濱公園');
+  assert.equal(phrase('Sai Ying Pun Harbourfront Park','zh-CN'),'西营盘海滨公园');
+  assert.equal(phrase('Hong Kong Observation Wheel','zh-HK'),'香港摩天輪');
+  assert.equal(phrase('Hong Kong Observation Wheel','zh-CN'),'香港摩天轮');
 });
 
 test('both Chinese editions translate destinations, services and berth updates', () => {

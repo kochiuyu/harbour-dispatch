@@ -78,6 +78,18 @@ const HarbourOutdoors = (() => {
       detail:'The racecourse wraps around the playing fields, with the grandstands along its western edge.'},
     {name:'Kennedy Town',point:[-7520,16511],bearing:220,tilt:52,detailZoom:4,
       detail:'Kennedy Town Swimming Pool fronts the harbour at the western end of the island’s tram district.'},
+    {name:'Central and Western District Promenade',point:[-5638,16176],bearing:168,tilt:42,zoom:1.75,detailZoom:2.5,
+      detail:'Mapped paths cross the separate waterfront parks of the Central and Western District Promenade.'},
+    {name:'Sai Ying Pun Harbourfront Park',point:[-6487,16032],bearing:168,tilt:46,detailZoom:5.2,
+      detail:'Follow the mapped paths across Sai Ying Pun Harbourfront Park.'},
+    {name:'Western Wholesale Food Market Section',point:[-7008,16108],bearing:168,tilt:46,detailZoom:5.2,
+      detail:'Mapped paths cross the Western Wholesale Food Market section of the promenade.'},
+    {name:'Sheung Wan Section',point:[-5638,16176],bearing:80,tilt:48,detailZoom:5.2,
+      detail:'Mapped paths cross the Sheung Wan section of the promenade, west of the Central piers.'},
+    {name:'Central Section',point:[-4002,16849],bearing:168,tilt:46,detailZoom:5,
+      detail:'The Central section faces the harbour beside Lung Wo Road. Tamar Park lies just inland.'},
+    {name:'Hong Kong Observation Wheel',point:[-4404,16586],bearing:160,tilt:52,zoom:8,detailZoom:8,
+      detail:'The Hong Kong Observation Wheel site is a mapped lawn and ground outline on the Central waterfront. The wheel is not a 3D model.'},
     {name:'Aberdeen',point:[-5460,20700],bearing:15,tilt:53,detailZoom:4,
       detail:'The low roofs of the wholesale fish market line the harbour below the taller blocks of Aberdeen.'}
   ];
@@ -124,7 +136,7 @@ const HarbourOutdoors = (() => {
   const surveys=[
     {name:'cbd',bounds:[-6200,11600,2800,18300]},
     {name:'airport',bounds:[-30000,11700,-26600,14400]},
-    {name:'kowloon',bounds:[-5700,10444,1177,15100]},
+    {name:'kowloon',bounds:[-5700,10330,1177,15100]},
     {name:'island',bounds:[-8800,15400,750,21900]},
     {name:'yuen-long',bounds:[-22200,-4100,-13700,300]},
     {name:'tuen-mun',bounds:[-25800,2400,-22400,7500]},
@@ -405,13 +417,18 @@ const HarbourOutdoors = (() => {
     const blocks=element('g',{class:'northern-blocks'},north);
     for(const [style,d] of HarbourNorth.buildings)element('path',{class:style,d},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
-    if(typeof CampusGeometry!=='undefined'&&CampusGeometry.cityu&&CampusGeometry.cityu.buildings.length){
+    if(typeof CampusGeometry!=='undefined'){
+      // These campuses sit outside the Tolo #campus-ground viewBox, so their colour is painted here.
       const tint=element('g',{id:'campus-tint'},blocks);
-      element('path',{
-        class:'footprint-cityu',
-        'fill-rule':'evenodd',
-        d:CampusGeometry.cityu.buildings.map(ring=>'M'+ring.map(point=>point.join(',')).join('L')+'Z').join('')
-      },tint);
+      for(const key of ['cityu','hkbu','polyu','lingnan','eduhk']){
+        const campus=CampusGeometry[key];
+        if(!campus||!campus.buildings.length)continue;
+        element('path',{
+          class:'footprint-'+key,
+          'fill-rule':'evenodd',
+          d:campus.buildings.map(ring=>'M'+ring.map(point=>point.join(',')).join('L')+'Z').join('')
+        },tint);
+      }
     }
     airportPath('airport-boarding',airfield.bridges);
     airportPath('airport-skybridge',[airfield.skyBridge]);

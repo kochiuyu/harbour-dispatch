@@ -204,3 +204,38 @@ test('terrain fills preserve the mapped areas and the open centre of each runnin
   assert.equal(trailCounts[7],data.trails[0].paths.length);
   assert.equal(trailCounts[8],data.trails[1].paths.length);
 });
+
+test('Central and Western promenade finders keep confirmed characters in both scripts',()=>{
+  const {phrase}=require('../dist/language.js');
+  const labels=[
+    ['Central and Western District Promenade','中西區海濱長廊','中西区海滨长廊',
+      '地圖上的小徑穿過中西區海濱長廊一段段分開的海濱公園。','地图上的小路穿过中西区海滨长廊一段段分开的海滨公园。'],
+    ['Sai Ying Pun Harbourfront Park','西營盤海濱公園','西营盘海滨公园',
+      '沿地圖上的小徑走過西營盤海濱公園。','沿地图上的小路走过西营盘海滨公园。'],
+    ['Western Wholesale Food Market Section','西區副食品批發市場段','西区副食品批发市场段',
+      '地圖上的小徑穿過海濱長廊西區副食品批發市場段。','地图上的小路穿过海滨长廊西区副食品批发市场段。'],
+    ['Sheung Wan Section','上環段','上环段',
+      '地圖上的小徑穿過海濱長廊上環段，位於中環碼頭以西。','地图上的小路穿过海滨长廊上环段，位于中环码头以西。'],
+    ['Central Section','中環段','中环段',
+      '中環段面向海港，旁邊是龍和道。添馬公園就在內陸一側。','中环段面向海港，旁边是龙和道。添马公园就在内陆一侧。'],
+    ['Hong Kong Observation Wheel','香港摩天輪','香港摩天轮',
+      '香港摩天輪的場地是中環海濱地圖上的草地和地面輪廓。摩天輪本身不是立體模型。','香港摩天轮的场地是中环海滨地图上的草地和地面轮廓。摩天轮本身不是立体模型。']
+  ];
+  for(const [en,hk,cn,detailHk,detailCn] of labels){
+    const place=outdoors.places['outdoor-'+en.toLowerCase().replaceAll(' ','-')];
+    assert.equal(place.name,en);
+    assert.equal(phrase(en,'zh-HK'),hk);
+    assert.equal(phrase(en,'zh-CN'),cn);
+    assert.equal(phrase(place.detail,'zh-HK'),detailHk);
+    assert.equal(phrase(place.detail,'zh-CN'),detailCn);
+    assert.equal(/[区滨营盘轮环发马]/.test(hk+detailHk),false,en);
+    assert.equal(/[區濱營盤輪環發馬]/.test(cn+detailCn),false,en);
+  }
+  assert.equal(outdoors.places['outdoor-central'].bearing,178);
+  assert.equal(outdoors.places['outdoor-admiralty'].bearing,175);
+  assert.equal(outdoors.places['outdoor-kennedy-town'].bearing,220);
+  assert.equal(outdoors.places['outdoor-central'].name,'Central');
+  assert.equal(outdoors.labels.filter(p=>p.name==='Central').length,1);
+  assert.equal(outdoors.labels.filter(p=>p.name==='Admiralty').length,1);
+  assert.equal(outdoors.labels.filter(p=>p.name==='Kennedy Town').length,1);
+});
