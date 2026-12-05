@@ -44,7 +44,7 @@ The editable simulator and map assets are in `dist/`. Run `python -m http.server
 
 ### Harbour traffic
 
-Open **Harbour traffic** to choose a vessel and pier, terminal or marina. **Watch arrival** and **Watch departure** replay the selected vessel at that berth in either map view. The four ferry crossings use mapped routes. Cargo, cruise and yacht movements are illustrative. Scenery time is independent of the delivery game.
+Open **Harbour traffic** to choose a vessel and pier, terminal or marina. **Watch arrival** and **Watch departure** replay the selected vessel at that berth in either map view. The four in-harbour ferry crossings use mapped routes that stay on the chart. **Hong Kong-Macau Ferry Terminal** is the Sheung Wan berth for a high-speed passenger ferry. It follows the mapped Sheung Wan–Macau route until the vessel leaves the chart. Macau is not drawn. Timings are simulated. Cruise ships use Kai Tak Cruise Terminal and Ocean Terminal. Cargo, cruise and yacht movements are illustrative. Piers, promenades and typhoon-shelter breakwaters along both Victoria Harbour shores come from OpenStreetMap. Scenery time is independent of the delivery game.
 
 [Ferries](https://kochiuyu.github.io/harbour-dispatch/dist/?place=marine-ferry#scene) · [Container ships](https://kochiuyu.github.io/harbour-dispatch/dist/?place=marine-cargo#scene) · [Cruise ships](https://kochiuyu.github.io/harbour-dispatch/dist/?place=marine-cruise#scene) · [Yachts](https://kochiuyu.github.io/harbour-dispatch/dist/?place=marine-yacht#scene)
 

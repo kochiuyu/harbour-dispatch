@@ -9,13 +9,15 @@ const HarbourMarine=(()=>{
     'ma-liu-shui':'Ma Liu Shui Ferry Pier','tung-ping-chau':'Tung Ping Chau Public Pier',
     'kwai-tsing':'Kwai Tsing Container Terminals','river-trade':'River Trade Terminal',
     'kai-tak':'Kai Tak Cruise Terminal',ocean:'Ocean Terminal',
-    'gold-coast':'Gold Coast Yacht and Country Club','hebe-haven':'Hebe Haven Yacht Club'
+    'gold-coast':'Gold Coast Yacht and Country Club','hebe-haven':'Hebe Haven Yacht Club',
+    'sheung-wan':'Hong Kong-Macau Ferry Terminal'
   };
   const defaults={ferry:'central',cargo:'kwai-tsing',cruise:'kai-tak',yacht:'gold-coast'};
   const ferryPorts={'central-star':['central','tst'],'wan-chai-star':['wan-chai','tst'],
     'north-point-ferry':['north-point','hung-hom'],'tolo-kaito':['ma-liu-shui','tung-ping-chau']};
   const titles={'central-star':'Central ↔ Tsim Sha Tsui','wan-chai-star':'Wan Chai ↔ Tsim Sha Tsui',
-    'north-point-ferry':'North Point ↔ Hung Hom','tolo-kaito':'Ma Liu Shui ↔ Tung Ping Chau'};
+    'north-point-ferry':'North Point ↔ Hung Hom','tolo-kaito':'Ma Liu Shui ↔ Tung Ping Chau',
+    'sheung-wan':'Sheung Wan ↔ Macau'};
   const specs={ferry:[30,9,22,8],cargo:[194,31,31,15],cruise:[216,30,35,18],yacht:[16,4.8,14,9]};
   const dist=(a,b)=>Math.hypot(b[0]-a[0],b[1]-a[1]);
   const mix=(a,b,t)=>[a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
@@ -59,8 +61,8 @@ const HarbourMarine=(()=>{
     services[k]=build(k,'ferry',ferryPorts[k],[outward,inward]);
   }
   for(const [k,[arrival,departure]] of Object.entries(data.calls)){
-    const type=['kwai-tsing','river-trade'].includes(k)?'cargo':['kai-tak','ocean'].includes(k)?'cruise':'yacht';
-    const radius=type==='yacht'?8:65;
+    const type=k==='sheung-wan'?'ferry':['kwai-tsing','river-trade'].includes(k)?'cargo':['kai-tak','ocean'].includes(k)?'cruise':'yacht';
+    const radius=k==='sheung-wan'?12:type==='yacht'?8:65;
     services[k]=build(k,type,[k],[track(departure,radius),track(arrival,radius)]);
   }
   Object.values(services).forEach((r,i)=>{r.offset=i%3===0?r.dwell-2:i%3===1?r.period-7:r.dwell+4});
@@ -82,7 +84,8 @@ const HarbourMarine=(()=>{
     if(local<0){status=from?'Alongside':'Offshore';port=from}
     else if(from&&local<Math.min(span*.25,12)){status='Departing';port=from}
     else if(to&&span-local<Math.min(span*.25,14)){status='Arriving';port=to}
-    const opacity=r.type==='ferry'?1:second?Math.min(1,Math.max(0,local/3)):Math.min(1,(span-local)/3);
+    const offshore=r.stops.length<2;
+    const opacity=!offshore?1:second?Math.min(1,Math.max(0,local/3)):Math.min(1,(span-local)/3);
     return {x,z,motion,heading:motion+(second&&r.type==='ferry'?Math.PI:0),status,port,opacity,
       speed:6*u*(1-u)*leg.length/span,type:r.type,length:r.length,width:r.width,key:r.key};
   }
@@ -91,7 +94,7 @@ const HarbourMarine=(()=>{
     for(const r of byPort(port)){
       const [x,z]=berth(r,port),zoom={ferry:7,cargo:4,cruise:4,yacht:8}[r.type];
       const p={marine:true,port,service:r.key,name:ports[port],detail:'',x:50+x/87,y:50+z/58,
-        bearing:port==='kai-tak'?325:port==='ocean'?200:port==='kwai-tsing'?65:12,tilt:50,zoom,detailZoom:zoom};
+        bearing:port==='kai-tak'?325:port==='ocean'?200:port==='kwai-tsing'?65:port==='sheung-wan'?190:12,tilt:50,zoom,detailZoom:zoom};
       places['marine-'+port]??=p;places['marine-'+port+'-'+r.key]=p;
     }
   }

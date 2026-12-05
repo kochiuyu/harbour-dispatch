@@ -1113,6 +1113,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const [x,z]=HarbourMarine.berth(HarbourMarine.byPort(id)[0],id);
       return {id,x:x*.022,y:.5,z:z*.022,radius:28};
     });
+    function drawHarbourShore(){
+      const shores=HarbourMarine.data.shores;
+      if(!shores||map.zoom<.28)return;
+      // Victoria Harbour, both shores, in the same world units as the terrain mesh.
+      if(!visibleTile({x:-2500*.022,y:.35,z:15200*.022,radius:9500*.022}))return;
+      drawPublicSpaces(shores);
+    }
     function drawPorts(){
       if(map.zoom<.4)return;
       for(const port of marineBounds){
@@ -1241,7 +1248,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawBuffer(staticBuffer,fixed.length);
       drawRegion();
       drawHighways();
-      drawAirfield();drawPorts();drawNeighbourhoods();drawSights();
+      drawAirfield();drawHarbourShore();drawPorts();drawNeighbourhoods();drawSights();
       gl.bindBuffer(gl.ARRAY_BUFFER,mobileBuffer);gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.DYNAMIC_DRAW);
       drawBuffer(mobileBuffer,vertices.length);
       drawBuffer(skyBuffer,21);
