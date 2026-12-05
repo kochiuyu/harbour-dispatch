@@ -136,7 +136,8 @@ def build(cache, island_gpkg=None):
     terrain = json.loads((DIST / "terrain-data.json").read_bytes())
     # Illustrative facade treatments. Styles 5 and 6 stay unique to the two named towers.
     # Other tall named towers are varied in bake_facades.style_for so the waterfront
-    # is not one repeated fin pattern. These are not measured facade drawings.
+    # is not one repeated fin pattern. HSBC Main Building, the Palace Museum and the
+    # Convention and Exhibition Centre are pinned there too. These are not measured facade drawings.
     tower_styles = {
         "One International Finance Centre": 4,
         "Two International Finance Centre": 4,

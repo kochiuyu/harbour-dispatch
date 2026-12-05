@@ -83,7 +83,8 @@ def shatin_paths(tiles, max_south=5800):
     styles = {0:"shatin-low",1:"shatin-podium",2:"shatin-tower",3:"harbour-podium",
               4:"cbd-landmark",5:"cbd-diagonal",6:"cbd-gold",
               7:"terminal-hall",8:"kai-tak-stadium",9:"coliseum",10:"cyberport-office",11:"aviary-pagoda",
-              12:"cbd-wide-fins",13:"cbd-bands",14:"cbd-mullions"}
+              12:"cbd-wide-fins",13:"cbd-bands",14:"cbd-mullions",
+              15:"hsbc-exoskeleton",16:"palace-stacks",17:"hkcec-atrium"}
     return [[styles.get(style,"cbd-landmark"),"".join(parts)] for (_,style,_),parts in sorted(paths.items())]
 
 
