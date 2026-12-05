@@ -130,6 +130,14 @@ AREAS = (
     # int16 metres, so the west edge is 113.887 (about x=-32670) to stay inside that mesh.
     dict(id="shenzhen-qianhai", bboxes=("113.887,22.510,113.930,22.550",), min_area=36,
          osm_buildings=True, north_of_boundary=True, frame="futian"),
+    # West of Tung Chung station, outside its 500 m circle. Not an airport window
+    # and not a new station. The east edge stops at 113.9394 so North Lantau
+    # Hospital's tower stays with the podium already inside the estate, without
+    # the Fu Tung gap. South of 22.2792 (Mun Tung, Sheung Ling Pei) stays out.
+    dict(id="yat-tung", bboxes=("113.9342,22.2793,113.9394,22.2841",), min_area=40,
+         named=True, hk_extract=True, tight=True,
+         place="Yat Tung Estate", group="Outlying islands", bearing=150, detail_zoom=5.2,
+         estate_char="\u90a8"),
     # Two separate lazy windows. Discovery Bay follows admin relation 19805924,
     # not a shared Lantau box. Mui Wo is the tight town box, south of that edge.
     # min_area 40 matches the Lamma village cutoff (Cheung Chau uses 75). Mui Wo's
@@ -184,9 +192,10 @@ FUTIAN_FRAME = ("OpenStreetMap building outlines (ODbL) in the existing illustra
 FRAMES = {"futian": FUTIAN_FRAME}
 # ODbL extract used only when Overpass does not answer. Not a Shenzhen government product.
 GUANGDONG_PBF = "https://download.geofabrik.de/asia/china/guangdong/guangdong-261204.osm.pbf"
-# Pinned Geofabrik Hong Kong extract (2026-12-03). These two windows read scenery
-# from this file rather than Overpass, so a later extract cannot rename them.
+# Pinned Geofabrik Hong Kong extract (2026-12-03). Yat Tung and the two Lantau
+# town windows read this file rather than Overpass.
 HK_PBF = "https://download.geofabrik.de/asia/china/hong-kong/hong-kong-261203.osm.pbf"
+YAT_TUNG_WAY = 26321564
 # Discovery Bay Golf Club (way 39805814) is about 989,000 m² in that extract.
 GROUNDS_CAP = 1_200_000
 BEACH_CAP = 80_000
@@ -450,9 +459,14 @@ def choose(features, area, tree, signed, windows):
 
 def osm_for(cache, area):
     boxes = [parse_box(text) for text in area["bboxes"]]
+    west, south = min(box_[0] for box_ in boxes), min(box_[1] for box_ in boxes)
+    east, north = max(box_[2] for box_ in boxes), max(box_[3] for box_ in boxes)
+    if area.get("hk_extract"):
+        # Parks, footways, and school or hospital grounds from the Hong Kong extract.
+        return read_guangdong_elements(
+            hong_kong_pbf(cache), (west, south, east, north), "scenery", include_grounds=True)
     # Place nodes can sit just outside the roof window. Scenery is clipped back to the roofs.
-    west, south = min(box_[0] for box_ in boxes) - 0.012, min(box_[1] for box_ in boxes) - 0.012
-    east, north = max(box_[2] for box_ in boxes) + 0.012, max(box_[3] for box_ in boxes) + 0.012
+    west, south, east, north = west - 0.012, south - 0.012, east + 0.012, north + 0.012
     query = f"""
 [out:json][timeout:120];
 (
@@ -498,6 +512,9 @@ def scenery_kind(tags, shore_kinds):
             return "running-track"
         return SPORTS.get((tags.get("sport") or "").split(";")[0], "pitch")
     if tags.get("leisure") in ("park", "garden") or tags.get("landuse") == "recreation_ground":
+        return "park"
+    if tags.get("amenity") in ("school", "kindergarten", "college", "hospital") or tags.get("healthcare") == "hospital":
+        # School and hospital grounds use the same park fill as other mapped grounds.
         return "park"
     if tags.get("highway") in PATH_WAYS:
         return "path"
@@ -759,15 +776,14 @@ def packet_source(area):
     return LANDS
 
 
-def guangdong_pbf(cache):
-    """Download the pinned Guangdong Geofabrik extract once. ODbL, same as Overpass."""
-    path = cache / "guangdong-261204.osm.pbf"
+def download_pbf(cache, name, url):
+    path = cache / name
     if path.exists() and path.stat().st_size > 1_000_000:
         return path
     from urllib.request import Request, urlopen
     path.parent.mkdir(parents=True, exist_ok=True)
     tmp = path.with_name(path.name + ".part")
-    request = Request(GUANGDONG_PBF, headers={"User-Agent": "harbour-dispatch-bake"})
+    request = Request(url, headers={"User-Agent": "harbour-dispatch-bake"})
     with urlopen(request, timeout=180) as response, tmp.open("wb") as handle:
         while True:
             chunk = response.read(1 << 20)
@@ -776,9 +792,19 @@ def guangdong_pbf(cache):
             handle.write(chunk)
     if tmp.stat().st_size < 1_000_000:
         tmp.unlink(missing_ok=True)
-        raise RuntimeError("Guangdong extract download was incomplete")
+        raise RuntimeError(name + " download was incomplete")
     tmp.replace(path)
     return path
+
+
+def guangdong_pbf(cache):
+    """Download the pinned Guangdong Geofabrik extract once. ODbL, same as Overpass."""
+    return download_pbf(cache, "guangdong-261204.osm.pbf", GUANGDONG_PBF)
+
+
+def hong_kong_pbf(cache):
+    """Pinned Geofabrik Hong Kong extract. Same file bake_north downloads."""
+    return download_pbf(cache, "hong-kong-261203.osm.pbf", HK_PBF)
 
 
 def tag_dict(tags):
@@ -809,7 +835,7 @@ def overpass_elements(query, cache_file, fallback):
         return fallback()
 
 
-def read_guangdong_elements(path, box_, wanted):
+def read_guangdong_elements(path, box_, wanted, include_grounds=False):
     """OSM elements inside one WGS84 box from a Guangdong extract.
 
     wanted is "buildings" or "scenery". Outlines are clipped later by the same
@@ -845,6 +871,20 @@ def read_guangdong_elements(path, box_, wanted):
         if not obj.is_area():
             continue
         tags = tag_dict(obj.tags)
+        if include_grounds and obj.from_way() and int(obj.orig_id()) == YAT_TUNG_WAY:
+            outers = list(obj.outer_rings())
+            if outers:
+                ring = ring_geometry(outers[0])
+                body = ring[:-1] if len(ring) > 1 and ring[0] == ring[-1] else ring
+                if body:
+                    elements.append({
+                        "type": "node",
+                        "id": YAT_TUNG_WAY,
+                        "lon": sum(point["lon"] for point in body) / len(body),
+                        "lat": sum(point["lat"] for point in body) / len(body),
+                        "tags": tags,
+                        "labelSource": True,
+                    })
         if wanted == "buildings":
             if not tags.get("building") or tags.get("building") in ("no", "roof"):
                 continue
@@ -852,8 +892,13 @@ def read_guangdong_elements(path, box_, wanted):
                 continue
         else:
             leisure = tags.get("leisure") or ""
+            amenity = tags.get("amenity") or ""
+            grounds = include_grounds and (
+                amenity in ("school", "kindergarten", "college", "hospital")
+                or tags.get("healthcare") == "hospital")
             if leisure not in ("park", "pitch", "playground", "garden", "track") \
-                    and tags.get("landuse") != "recreation_ground" and tags.get("man_made") != "pier":
+                    and tags.get("landuse") != "recreation_ground" and tags.get("man_made") != "pier" \
+                    and not grounds:
                 continue
         members, useful = [], False
         for outer in obj.outer_rings():
@@ -873,28 +918,6 @@ def read_guangdong_elements(path, box_, wanted):
 
 def guangdong_elements(cache, box_, wanted):
     return read_guangdong_elements(guangdong_pbf(cache), box_, wanted)
-
-
-def hong_kong_pbf(cache):
-    """Download the pinned 2026-12-03 Hong Kong Geofabrik extract once."""
-    path = cache / "hong-kong-261203.osm.pbf"
-    if path.exists() and path.stat().st_size > 1_000_000:
-        return path
-    from urllib.request import Request, urlopen
-    path.parent.mkdir(parents=True, exist_ok=True)
-    tmp = path.with_name(path.name + ".part")
-    request = Request(HK_PBF, headers={"User-Agent": "harbour-dispatch-bake"})
-    with urlopen(request, timeout=180) as response, tmp.open("wb") as handle:
-        while True:
-            chunk = response.read(1 << 20)
-            if not chunk:
-                break
-            handle.write(chunk)
-    if tmp.stat().st_size < 1_000_000:
-        tmp.unlink(missing_ok=True)
-        raise RuntimeError("Hong Kong extract download was incomplete")
-    tmp.replace(path)
-    return path
 
 
 def lonlat_to_local(geom):
@@ -1105,6 +1128,51 @@ def place_entries(area, mapped, centroids, counts):
     return places, points, name_rows
 
 
+def clip_mapped(mapped, clip):
+    """Keep only the part of each ground or path that sits inside the packet box."""
+    def pieces(geom):
+        cut = geom.intersection(clip)
+        if cut.is_empty:
+            return
+        yield from explode(cut)
+
+    clipped = dict(parks=[], pitches=[], piers=[], paths=[], places=mapped["places"],
+                   roads=mapped["roads"], light_rail=mapped["light_rail"])
+    for key in ("parks", "pitches", "piers"):
+        for kind, geom in mapped[key]:
+            for part in pieces(geom):
+                if part.geom_type == "Polygon" and not part.is_empty:
+                    clipped[key].append((kind, part))
+    for kind, geom in mapped["paths"]:
+        for part in pieces(geom):
+            if part.geom_type == "LineString" and part.length > 0:
+                clipped["paths"].append((kind, part))
+    return clipped
+
+
+def estate_from_extract(elements, estate_char):
+    """English name from OSM way 26321564. Both Chinese scripts keep 邨 (U+90A8).
+
+    The extract's name:zh-Hans is 逸东村. The finder shows 逸东邨 instead, with the
+    same estate character as name:zh-Hant. U+90AD and U+90B8 are not used.
+    """
+    found = [element for element in elements if element.get("labelSource")]
+    if len(found) != 1:
+        raise ValueError(f"Hong Kong extract is missing Yat Tung Estate way {YAT_TUNG_WAY} ({len(found)})")
+    tags = found[0].get("tags") or {}
+    english = (tags.get("name:en") or "").strip()
+    traditional = chinese_name(tags)
+    if english != "Yat Tung Estate" or not traditional.startswith("逸東"):
+        raise ValueError(f"Unexpected Yat Tung label {english!r} {traditional!r}")
+    if "\u90a8" not in traditional:
+        raise ValueError("Extract estate name has no 邨: " + traditional)
+    hk = "逸東" + estate_char
+    cn = "逸东" + estate_char
+    if hk != "逸東邨" or cn != "逸东邨" or "\u90ad" in hk + cn or "村" in cn:
+        raise ValueError(f"Yat Tung label must be 逸東邨 / 逸东邨, got {hk!r} {cn!r}")
+    return english, hk, cn, found[0]["lon"], found[0]["lat"]
+
+
 def build(cache, only=None):
     cache.mkdir(parents=True, exist_ok=True)
     selected = [area for area in AREAS if not only or area["id"] in only]
@@ -1152,10 +1220,9 @@ def build(cache, only=None):
                     filtered.append((feature, poly))
             kept = filtered
         admin = None
-        if area.get("hk_extract"):
+        elements = None
+        if area.get("shore_kinds"):
             elements, admin = read_hong_kong(cache, area)
-        else:
-            elements = None
         if admin is not None:
             # The admin polygon sits inside its bbox. Corners such as Siu Ho Wan are not Discovery Bay.
             roof_mask = lonlat_to_local(admin).buffer(3)
@@ -1167,13 +1234,16 @@ def build(cache, only=None):
         tiles, count = bake([feature for feature, _poly in kept], terrain, min_south=None, minimum_area=area["min_area"] - 1)
         if admin is not None:
             clip = admin
-        else:
+        elif area.get("tight") or area.get("shore_kinds"):
             clip = unary_union([box(*parse_box(text)) for text in area["bboxes"]])
-            if not area.get("shore_kinds"):
-                clip = clip.buffer(0.0004)
+        else:
+            clip = unary_union([box(*parse_box(text)).buffer(0.0004) for text in area["bboxes"]])
         if elements is None:
             elements = osm_for(cache, area)
+        osm_elements = elements
         mapped = map_features(elements, clip, shore_kinds=bool(area.get("shore_kinds")), trim=bool(area.get("shore_kinds")))
+        if area.get("tight"):
+            mapped = clip_mapped(mapped, clip)
         spaces, _prepared = spaces_from(mapped, park_min=area.get("park_min", 200),
                                         grounds_max=GROUNDS_CAP if area.get("shore_kinds") else 250_000)
         spaces = clip_spaces(spaces, mask)
@@ -1194,7 +1264,15 @@ def build(cache, only=None):
             names.extend(place_names)
         elif area.get("place") or area.get("osm_place"):
             node_point = None
-            if area.get("osm_place"):
+            if area.get("estate_char"):
+                english, hk, cn, lon, lat = estate_from_extract(osm_elements, area["estate_char"])
+                if english != area["place"]:
+                    raise ValueError(english + " does not match the packet place name")
+                node_point = metres((lon, lat))
+                if closest(node_point, centroids) > 850:
+                    raise ValueError(english + " is too far from the surveyed roofs")
+                names.append([english, hk, cn])
+            elif area.get("osm_place"):
                 choices = find_named(mapped, area["osm_place"])
                 centre = Point(*median_point(centroids))
                 english, hk, cn, lon, lat = min(choices, key=lambda row: centre.distance(Point(metres((row[3], row[4])))))
