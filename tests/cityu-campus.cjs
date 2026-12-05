@@ -56,7 +56,7 @@ test('City University keeps a Kowloon Tong colour mask and the western Lands fil
     [-3415.2,10506.5],[-3406.3,10560.4],[-3394.7,10528.1],[-3390.5,10577.7],[-3297.0,10676.3]];
   const packet=require('../dist/station-areas/station-9-12.json');
   const mesh=roofs(packet);
-  assert.equal(mesh.length,5773);
+  assert.equal(mesh.length,5782);
   for(const [x,z] of added){
     assert.equal(campus(x,z),'cityu',x+','+z);
     assert.ok(mesh.some(row=>Math.hypot(row.x-x,row.z-z)<8),x+','+z);
@@ -64,8 +64,8 @@ test('City University keeps a Kowloon Tong colour mask and the western Lands fil
   assert.ok(mesh.every(row=>row.style>=0&&row.style<=2));
   const kowloon=require('../dist/kowloon-buildings.json');
   assert.equal(roofs(kowloon).length,6170);
-  assert.equal(kowloon.spaces.areas.length,27);
-  assert.equal(kowloon.spaces.paths.length,235);
+  assert.equal(kowloon.spaces.areas.length,36);
+  assert.equal(kowloon.spaces.paths.length,291);
   function near(kind,x,z,radius){
     return kowloon.spaces.areas.some(([got,rings])=>got===kind&&rings.some(ring=>ring.some(([a,b])=>Math.hypot(a-x,b-z)<=radius)));
   }
@@ -76,8 +76,9 @@ test('City University keeps a Kowloon Tong colour mask and the western Lands fil
   assert.match(kowloon.spaces.source,/OpenStreetMap/);
   assert.match(kowloon.source,/Lands Department/);
   const outdoors=fs.readFileSync(path.join(dist,'outdoors.js'),'utf8');
-  assert.match(outdoors,/name:'kowloon',bounds:\[-5700,10444,1177,15100\]/);
-  assert.match(outdoors,/footprint-cityu/);
+  assert.match(outdoors,/name:'kowloon',bounds:\[-5700,10330,1177,15100\]/);
+  assert.match(outdoors,/for\(const key of \['cityu','hkbu','polyu','lingnan','eduhk'\]\)/);
+  assert.match(outdoors,/class:'footprint-'\+key/);
   const orbit=fs.readFileSync(path.join(dist,'harbour-orbit.js'),'utf8');
   assert.match(orbit,/campus==='cityu'\?'#c2a79c'/);
   assert.match(orbit,/campus==='cityu'\?'#d8c4b8'/);
