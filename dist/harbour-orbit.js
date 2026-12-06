@@ -60,7 +60,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   }
   function gridPoint(col,row){
     const k=row*data.cols+col;
-    return {x:data.x0+col*data.step,z:data.z0+row*data.step,y:heights[k],distance:coast[k]};
+    return {x:data.x0+col*data.step,z:data.z0+row*data.step,y:heights[k],distance:coast[k],k};
   }
   function gridAt(x,z){
     const col=clamp(Math.round((x-data.x0)/data.step),0,data.cols-1);
@@ -68,7 +68,26 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     return gridPoint(col,row);
   }
   const xyz=p=>[p.x,p.y,p.z];
+  // Adjacent terrain triangles share lighting at each inland elevation sample.
+  const landLight=new Float32Array(heights.length);
+  function hillLight(k){
+    if(landLight[k])return landLight[k];
+    const col=k%data.cols,row=Math.floor(k/data.cols);
+    const left=Math.max(0,col-1),right=Math.min(data.cols-1,col+1);
+    const top=Math.max(0,row-1),bottom=Math.min(data.rows-1,row+1);
+    const dx=(heights[k-col+right]-heights[k-col+left])/((right-left)*data.step);
+    const dz=(heights[bottom*data.cols+col]-heights[top*data.cols+col])/((bottom-top)*data.step);
+    const light=(.42*dx+.8-.36*dz)/Math.hypot(dx,1,dz);
+    return landLight[k]=Math.min(1,.8+.24*light);
+  }
   function landFace(tri){
+    if(tri.every(p=>p.distance>=32)){
+      for(const p of tri){
+        const light=hillLight(p.k);
+        vertices.push(p.x,p.y,p.z,light,light,light,2);
+      }
+      return;
+    }
     const inside=tri.filter(p=>p.distance>0);
     if(!inside.length)return;
     let points=[];

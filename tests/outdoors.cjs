@@ -113,6 +113,29 @@ const polygonArea=ring=>Math.abs(ring.reduce((sum,p,i)=>{
   const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-p[1]*q[0];
 },0))/2;
 
+test('country-park terrain draws reserve boundaries and paths without covering hillsides',()=>{
+  const previous=ctx.HarbourRoadMesh;
+  try{
+    for(const district of ['lion-rock','tai-mo-shan']){
+      const {spaces}=require('../dist/'+district+'-buildings.json');
+      const outlines=spaces.areas.filter(([kind])=>kind==='reserve').flatMap(([,rings])=>rings);
+      const decks=[];
+      ctx.HarbourRoadMesh={
+        appendSurface(){assert.fail('a reserve obscured the terrain')},
+        appendDeck(v,g,h,line,width){decks.push({line,width})}
+      };
+      outdoors.buildPublicSpaces([],{},()=>0,spaces);
+      assert.equal(decks.length,outlines.length+spaces.paths.length);
+      for(const [i,ring] of outlines.entries()){
+        assert.deepEqual(decks[i].line[0],ring[0]);
+        assert.deepEqual(decks[i].line.at(-1),ring.at(-1));
+        assert.ok(decks[i].width<3.5);
+      }
+      assert.deepEqual(decks.slice(outlines.length).map(d=>d.line),spaces.paths.map(([,line])=>line));
+    }
+  }finally{ctx.HarbourRoadMesh=previous}
+});
+
 test('island terrain preserves park holes, courts, both ferry piers and the Chun Yeung Street tram',()=>{
   const {spaces}=require('../dist/island-buildings.json');
   const areas=spaces.areas, paths=spaces.paths;

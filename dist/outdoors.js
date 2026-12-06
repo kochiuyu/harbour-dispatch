@@ -289,6 +289,14 @@ const HarbourOutdoors = (() => {
       path.setAttribute('d',mark.d);
       path.setAttribute('fill',mark.width?'none':mark.ink);
       path.setAttribute('stroke',mark.width?mark.ink:'none');
+      if(kind==='reserve'){
+        path.setAttribute('fill-opacity','.13');
+        path.setAttribute('fill-rule','evenodd');
+        path.setAttribute('stroke','#526e58');
+        path.setAttribute('stroke-opacity','.65');
+        path.setAttribute('stroke-width','.85');
+        path.setAttribute('vector-effect','non-scaling-stroke');
+      }
       if(mark.width)path.setAttribute('stroke-width',mark.width);
       parent.appendChild(path);
     }
@@ -528,6 +536,14 @@ const HarbourOutdoors = (() => {
       if(style.width){for(const ring of geometry)stroke(kind,ring);continue}
       const rings=geometry.filter(ring=>Array.isArray(ring)&&ring.length>=4&&typeof ring[0]?.[0]==='number');
       if(!rings.length)continue;
+      // The reserve is a mapped boundary. Its interior uses the normal terrain material.
+      if(kind==='reserve'){
+        for(const ring of rings){
+          const outline=ring.filter(([x,z],i)=>!i||x!==ring[i-1][0]||z!==ring[i-1][1]);
+          if(outline.length>=3)HarbourRoadMesh.appendDeck(vertices,data,height,outline,2,style.lift,0,rgb('#657f69'));
+        }
+        continue;
+      }
       const color=rgb(style.ink);
       strips(rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,height,quad,color,style.lift));
     }
