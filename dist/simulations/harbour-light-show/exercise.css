@@ -50,3 +50,51 @@
   .timeline-row { grid-template-columns:minmax(100px,38%) 1fr; gap:8px }
   .time-axis { margin-left:calc(max(100px,38%) + 8px) }
 }
+
+/* The background is a still from the map's night renderer at the Avenue of Stars. */
+#performance { --ink:#183b48; --rule:#ccd8d7; margin-bottom:30px }
+.performance-heading,.net-line { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:baseline; gap:8px 20px }
+.performance-heading { margin-bottom:12px }
+.performance-heading h2 { font-size:clamp(1.35rem,3vw,1.85rem) }
+.performance-heading label { color:#35544f; font-size:.9rem }
+.performance-heading select,.slot-forecast select { color:#163d4b; background:#fff; border:1px solid #98aaac; min-height:36px }
+.performance-grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(275px,1fr); gap:clamp(14px,2vw,24px); align-items:start }
+.performance-stage { position:relative; width:100%; aspect-ratio:960/516; border-radius:8px; overflow:hidden; background:#0c1527 url("avenue-night.webp") center/100% 100% no-repeat; color:white }
+.performance-stage canvas { display:block; width:100%; height:100% }
+.stage-hud,.stage-phase { position:absolute; font:600 clamp(.75rem,1.3vw,.9rem)/1.35 system-ui,sans-serif; color:#eef8ff; pointer-events:none }
+.stage-hud { inset:12px 12px auto; display:flex; justify-content:space-between; gap:8px; font-variant-numeric:tabular-nums; text-shadow:0 1px 4px #06101c }
+.stage-phase { bottom:10px; left:12px; border-radius:4px; padding:3px 8px; background:#0a192bda }
+.stage-credit { display:block; font-size:.7rem; color:#45625e; margin:4px 0 }
+.weather-desk { border-top:2px solid #265a63; min-width:0 }
+.slot-forecast { border-collapse:collapse; width:100%; font-variant-numeric:tabular-nums }
+.slot-forecast td,.slot-forecast th { padding:6px 3px; text-align:right; border-bottom:1px solid var(--rule) }
+.slot-forecast thead th { color:#48615c; font-size:.82rem; font-weight:600 }
+.slot-forecast tbody th { text-align:left; font-size:.87rem }
+.slot-forecast td { font-weight:650; color:var(--ink); white-space:nowrap }
+.slot-forecast td small { font-size:.75rem; font-weight:500 }
+.slot-forecast select { max-width:100%; font-size:.85rem; padding:3px }
+.weather-rule,.weather-rules p,.weather-desk>p { margin:10px 0; font-size:.9rem; line-height:1.4; color:#304f50 }
+.weather-actions,.playback,.settlement { display:flex; flex-wrap:wrap; gap:6px; align-items:center }
+#performance button { cursor:pointer; color:#194853; background:#fff; border:1px solid #688c91; min-height:40px; font-weight:600; font-size:.88rem }
+#performance [data-decision="run"] { color:white; background:#1d535f }
+#performance button:enabled:hover { color:white; background:#276773 }
+#performance button:disabled { opacity:.6; cursor:default }
+.weather-rules { margin-top:9px; font-size:.84rem }
+.weather-rules summary,.traffic-study>summary { cursor:pointer; text-decoration:underline; text-underline-offset:.18em; color:#31574e }
+.playback { margin-top:6px; flex-wrap:nowrap }
+.playback input { flex:1; min-width:35px; accent-color:#245d68 }
+.performance-result { background:#edf3ef; border-left:4px solid #397c75; margin-top:15px; padding:14px clamp(12px,2vw,20px) }
+.net-line h3,.performance-result p { margin:0 0 6px }
+.net-line strong { font-variant-numeric:tabular-nums }
+.settlement { gap:6px 22px; margin:10px 0; font-size:.9rem }
+.settlement dt { color:#465c59 }
+.settlement dd { margin:0; font-weight:600 }
+.retry-hint { font-size:.87rem; color:#3d5d57 }
+.traffic-study { border-top:1px solid #adbfba; padding-block:12px }
+.traffic-study>summary { font-weight:600 }
+.traffic-study[open]>summary { margin-bottom:16px }
+@media(max-width:760px) {
+  .performance-grid { grid-template-columns:1fr }
+  .performance-heading { align-items:start }
+  .weather-actions button { flex:1 }
+}

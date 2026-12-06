@@ -1,0 +1,309 @@
+/* Venue view captured from the shared harbour terrain at the Avenue of Stars.
+   The thresholds, forecasts and choreography are fictional classroom inputs. */
+const HarbourPerformance = (() => {
+  'use strict';
+  const { ledger, terms } = typeof module === 'undefined' ? HarbourShowEconomics : require('./economics.js');
+  const rules = { windHold: 30, minimumVisibility: 2 };
+  const nights = [
+    { run: { wind: 12, visibility: 8 }, delay: { wind: 18, visibility: 5 } },
+    { run: { wind: 12, visibility: 0.8 }, delay: { wind: 12, visibility: 6 } },
+    { run: { wind: 38, visibility: 7 }, delay: { wind: 34, visibility: 8 } }
+  ];
+  const duration = 20;
+  const actions = ['run', 'delay', 'cancel'];
+  function decide(action, forecast) {
+    if (!actions.includes(action)) throw new RangeError('Unknown show decision');
+    const slot = action === 'cancel' ? null : { ...forecast[action] };
+    let status = 'cancelled';
+    if (slot) {
+      if (slot.wind >= rules.windHold) status = 'grounded';
+      else if (slot.visibility < rules.minimumVisibility) status = 'recalled';
+      else status = 'completed';
+    }
+    const end = status === 'completed' ? duration : status === 'recalled' ? 9 : 0;
+    return { action, slot, status, end, ...ledger(action, status === 'completed' ? terms.fee : 0) };
+  }
+  const clamp = (n, low, high) => Math.max(low, Math.min(high, n));
+  function smooth(t) {
+    t = clamp(t, 0, 1);
+    return t * t * (3 - 2 * t);
+  }
+  function phase(result, seconds) {
+    if (!result) return 'ready';
+    if (!result.end || seconds >= result.end) return result.status;
+    if (result.status === 'recalled' && seconds >= 5) return 'returnFog';
+    if (seconds < 3.5) return 'lifting';
+    if (seconds < 7) return 'wave';
+    if (seconds < 12.5) return 'flower';
+    if (seconds < 17) return 'star';
+    return 'landing';
+  }
+
+  // Each lamp keeps its identity through the same sequence of target shapes.
+  // Positions are in stage-height units so the formations retain their proportions.
+  const count = 80;
+  const tau = 2 * Math.PI;
+  const targets = Array.from({ length: count }, (_, i) => {
+    const a = i * tau / count - Math.PI / 2;
+    const petal = .13 + .067 * Math.cos(5 * (a + Math.PI / 2));
+    const corner = Math.floor(i / 8);
+    function vertex(k) {
+      const r = k % 2 ? .089 : .208;
+      const angle = k * tau / 10 - Math.PI / 2;
+      return [r * Math.cos(angle), -.44 + r * Math.sin(angle)];
+    }
+    const [x0, y0] = vertex(corner), [x1, y1] = vertex(corner + 1);
+    const f = i % 8 / 8;
+    const u = (i % 40) / 39;
+    return {
+      pad: [((i % 20) / 19 - .5) * .36, Math.floor(i / 20) * .006],
+      wave: [(u - .5) * .68, -.41 + .071 * Math.sin(tau * u) + (i < 40 ? -.025 : .025)],
+      flower: [petal * Math.cos(a), -.44 + petal * Math.sin(a)],
+      star: [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f]
+    };
+  });
+  const fullCues = [[0,'pad'], [3.5,'wave'], [6,'wave'], [8.8,'flower'], [11.5,'flower'],
+    [14,'star'], [17,'star'], [duration,'pad']];
+  const recallCues = [[0,'pad'], [3.5,'wave'], [5,'wave'], [9,'pad']];
+  function pose(index, seconds, result) {
+    const target = targets[index];
+    const cues = result?.status === 'recalled' ? recallCues : fullCues;
+    let key = 1;
+    while (key < cues.length - 1 && seconds > cues[key][0]) key++;
+    const [fromTime, from] = cues[key - 1], [toTime, to] = cues[key];
+    const mix = smooth((seconds - fromTime) / (toTime - fromTime));
+    const [ax, ay] = target[from], [bx, by] = target[to];
+    const y = (1 - mix) * ay + mix * by;
+    const wind = result?.slot?.wind || 0;
+    const drift = wind / rules.windHold * .012 * Math.sin(seconds * 1.7 + index * .035) * clamp(-y * 4, 0, 1);
+    return [(1 - mix) * ax + mix * bx + drift, y];
+  }
+
+  const copy = {
+    en: {
+      titles:['Clear opening','Fog lifting','Persistent wind','Your own forecast'],
+      scenario:'Choose a forecast', live:'Avenue of Stars', hkt:'HKT', wind:'Wind', vis:'Visibility',
+      now:'Booked · 20:00', later:'Backup · 20:15', run:'Run now', delay:'Delay 15 minutes', cancel:'Cancel',
+      prompt:'Which slot would you choose?', terms:'Classroom rules and costs',
+      rule:(wind,vis)=>`In this exercise, wind of ${wind} km/h or more keeps the fleet grounded. Below ${vis} km visibility, it returns after the first formation.`,
+      prices:'Committing a slot costs HK$7,000, even on a wind hold. Waiting adds HK$1,200. A complete show earns HK$12,000. Cancelling before dispatch costs HK$2,000.',
+      ready:'Fleet on standby', lifting:'Lift-off', wave:'Harbour wave', flower:'Five-petal flower', star:'Five-point star', landing:'Landing',
+      returnFog:'Visibility lost · returning', completed:'Show complete', recalled:'Show cut short', grounded:'Wind hold · no launch', cancelled:'Cancelled · no launch',
+      why:{ completed:'The lights stayed visible through all three formations and the client paid the full fee.',
+        recalled:'The audience lost sight of the wave in the fog. The fleet returned early and the client paid no fee.',
+        grounded:'The wind reached the classroom hold threshold. The crew was already booked, and the drones stayed on the ground.',
+        cancelled:'You stood the crew down before dispatch. Only the cancellation charge applies.' },
+      net:'Net earnings', fee:'Client fee', cost:'Crew', wait:'Wait', cancelCost:'Cancellation',
+      skip:'Skip to result', pause:'Pause show', resume:'Resume show', watch:'Watch again', seek:'Show time',
+      history:'Compare decisions on this forecast', choice:'Decision', result:'Outcome',
+      note:'Map view © OpenStreetMap contributors and Hong Kong Lands Department.', amount:'Illustrative HK dollars',
+      changing:'Try another decision with the same forecast.', customHint:'Change one reading to see which decision it affects.'
+    },
+    'zh-HK': {
+      titles:['天朗氣清','薄霧消散','強風持續','自訂天氣預報'], scenario:'選擇預報', live:'星光大道', hkt:'香港時間', wind:'風速',vis:'能見度',
+      now:'原定 · 20:00',later:'後備 · 20:15',run:'立即演出',delay:'延遲 15 分鐘',cancel:'取消',
+      prompt:'你會選擇哪個時段？',terms:'課堂規則與成本',rule:(wind,vis)=>`本練習設定風速達每小時 ${wind} 公里便要停飛。能見度低於 ${vis} 公里，機隊會在第一個圖案後折返。`,
+      prices:'一經調動，機組費用為 HK$7,000，即使因風停飛亦須支付。延遲另付 HK$1,200。完成演出可收 HK$12,000；調動前取消則須付 HK$2,000。',
+      ready:'機隊候命',lifting:'起飛',wave:'維港波浪',flower:'五瓣花',star:'五角星',landing:'降落',returnFog:'霧中難以看清 · 返航',
+      completed:'演出完成',recalled:'演出提早結束',grounded:'風速過高 · 停飛',cancelled:'已取消 · 未有起飛',
+      why:{completed:'觀眾能清楚看見全部三個圖案，客戶支付全額演出費。',recalled:'觀眾在霧中看不清波浪圖案。機隊提早返航，客戶毋須支付演出費。',grounded:'風速已達課堂設定的停飛門檻。機組已獲調動，無人機留在地面。',cancelled:'你在調動機組前取消演出，只須支付取消費。'},
+      net:'淨收益',fee:'演出收入',cost:'機組費',wait:'等候費',cancelCost:'取消費',skip:'直接查看結果',pause:'暫停演出',resume:'繼續演出',watch:'重看演出',seek:'演出時間',
+      history:'比較同一預報下的決定',choice:'決定',result:'結果',note:'地圖影像 © OpenStreetMap 貢獻者及香港地政總署。',amount:'假設金額，以港元計',
+      changing:'可用同一天氣預報嘗試其他決定。',customHint:'改動一項讀數，看看哪個決定會受影響。'
+    },
+    'zh-CN': {
+      titles:['天气晴朗','薄雾消散','强风持续','自定义天气预报'],scenario:'选择预报',live:'星光大道',hkt:'香港时间',wind:'风速',vis:'能见度',
+      now:'原定 · 20:00',later:'备用 · 20:15',run:'立即演出',delay:'延迟 15 分钟',cancel:'取消',
+      prompt:'你会选择哪个时段？',terms:'课堂规则与成本',rule:(wind,vis)=>`本练习设定风速达到每小时 ${wind} 公里就要停飞。能见度低于 ${vis} 公里，机队会在第一个图案后返航。`,
+      prices:'一经调动，机组费用为 HK$7,000，即使因风停飞也须支付。延迟另付 HK$1,200。完成演出可收 HK$12,000；调动前取消须付 HK$2,000。',
+      ready:'机队待命',lifting:'起飞',wave:'维港波浪',flower:'五瓣花',star:'五角星',landing:'降落',returnFog:'雾中难以看清 · 返航',
+      completed:'演出完成',recalled:'演出提前结束',grounded:'风速过高 · 停飞',cancelled:'已取消 · 没有起飞',
+      why:{completed:'观众能清楚看见全部三个图案，客户支付全额演出费。',recalled:'观众在雾中看不清波浪图案。机队提前返航，客户无需支付演出费。',grounded:'风速已达到课堂设定的停飞门槛。机组已调动，无人机留在地面。',cancelled:'你在调动机组前取消演出，只须支付取消费。'},
+      net:'净收益',fee:'演出收入',cost:'机组费',wait:'等候费',cancelCost:'取消费',skip:'直接查看结果',pause:'暂停演出',resume:'继续演出',watch:'重看演出',seek:'演出时间',
+      history:'比较同一预报下的决定',choice:'决定',result:'结果',note:'地图影像 © OpenStreetMap 贡献者及香港地政总署。',amount:'假设金额，以港元计',
+      changing:'可以用同一天气预报尝试其他决定。',customHint:'改动一项读数，看看哪个决定会受影响。'
+    }
+  };
+  const money = n => (n < 0 ? '−' : '') + 'HK$' + Math.abs(n).toLocaleString('en-HK');
+
+  function draw(canvas, result, seconds, forecast) {
+    const ctx = canvas.getContext('2d');
+    if (!ctx) return;
+    const w = canvas.width, h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+    const weather = result?.slot || forecast.run;
+    const lost = result?.status === 'recalled' ? smooth((seconds - 3.5) / 2) : 0;
+    const fog = clamp((7 - weather.visibility) / 8, 0, .8);
+    ctx.fillStyle = `rgba(114,137,159,${fog * .55 + lost * .16})`;
+    ctx.fillRect(0, 0, w, h);
+    if (result?.status === 'cancelled') return;
+    const airborne = result && seconds > 0 && seconds < result.end;
+    const alpha = airborne ? 1 - fog * .4 - lost * .45 : .52;
+    const colours = ['#58e4fa','#f8a6d0','#ffe697'];
+    const tone = seconds < 7 || result?.status === 'recalled' ? 0 : seconds < 12.5 ? 1 : 2;
+    const r = airborne ? h * .0045 : h * .0029;
+    for (let i = 0; i < count; i++) {
+      const point = airborne ? pose(i, seconds, result) : targets[i].pad;
+      const x = w * .53 + point[0] * h, y = h * (.842 + point[1]);
+      ctx.fillStyle = airborne ? colours[tone] : '#fbd8a0';
+      ctx.globalAlpha = alpha * .18;
+      ctx.beginPath(); ctx.arc(x, y, r * 2.7, 0, tau); ctx.fill();
+      ctx.globalAlpha = alpha;
+      ctx.beginPath(); ctx.arc(x, y, r, 0, tau); ctx.fill();
+    }
+    ctx.globalAlpha = 1;
+  }
+
+  function mount(host, language) {
+    let night = 0;
+    const custom = { run: { wind: 12, visibility: 0.8 }, delay: { wind: 12, visibility: 6 } };
+    const sessions = new Map();
+    let session;
+    let playing = false, frame = 0, lastTick = null;
+    const $ = selector => host.querySelector(selector);
+    const words = () => copy[language.value] || copy.en;
+    const forecast = () => nights[night] || custom;
+    function selectNight() {
+      const key = night + '/' + JSON.stringify(forecast());
+      if (!sessions.has(key)) sessions.set(key, { result:null, seconds:0, revealed:false, attempts:[] });
+      session = sessions.get(key);
+    }
+    function stop() {
+      cancelAnimationFrame(frame);
+      frame = 0;
+      playing = false;
+      lastTick = null;
+    }
+    function reveal() {
+      const focusResult = host.contains(document.activeElement);
+      stop();
+      session.seconds = session.result.end;
+      if (!session.revealed) {
+        session.attempts.push(session.result);
+        session.revealed = true;
+      }
+      render(focusResult ? '.performance-result h3' : null);
+    }
+    function tick(now) {
+      if (!playing) return;
+      if (lastTick !== null) session.seconds += (now - lastTick) / 1000;
+      lastTick = now;
+      if (session.seconds >= session.result.end) { reveal(); return; }
+      paint();
+      frame = requestAnimationFrame(tick);
+    }
+    function start() {
+      stop();
+      playing = true;
+      render('[data-control="toggle"]');
+      frame = requestAnimationFrame(tick);
+    }
+    function paint() {
+      const w = words(), { result, seconds } = session;
+      const label = w[phase(result, seconds)];
+      if ($('.stage-phase').textContent !== label) $('.stage-phase').textContent = label;
+      $('.stage-clock').textContent = (result?.action === 'delay' ? '20:15:' : '20:00:') +
+        String(Math.floor(seconds)).padStart(2,'0') + ' ' + w.hkt;
+      const seek = $('[data-scrub]');
+      if (seek) seek.value = seconds;
+      draw($('canvas'), result, seconds, forecast());
+    }
+    function weatherCell(slot, reading) {
+      const value = forecast()[slot][reading];
+      const unit = reading === 'wind' ? 'km/h' : 'km';
+      if (night < nights.length) return `${value} <small>${unit}</small>`;
+      const options = reading === 'wind' ? [0,12,18,29,30,34,38] : [0.5,0.8,1.9,2,5,6,8];
+      const label = (slot === 'run' ? words().now : words().later) + ' · ' + (reading === 'wind' ? words().wind : words().vis);
+      return `<select aria-label="${label} (${unit})" data-slot="${slot}" data-reading="${reading}">${options.map(n=>
+        `<option value="${n}"${value === n ? ' selected' : ''}>${n} ${unit}</option>`).join('')}</select>`;
+    }
+    function resultPanel(w) {
+      if (!session.revealed) return '';
+      const r = session.result;
+      const rows = [[w.fee,r.fee],[w.cost,-r.operating],[w.wait,-r.waiting],[w.cancelCost,-r.cancellation]];
+      const history = session.attempts.length > 1 ? `<table class="show-history"><caption>${w.history}</caption>
+        <thead><tr><th>${w.choice}</th><th>${w.result}</th><th>${w.net}</th></tr></thead>
+        <tbody>${session.attempts.map(a=>`<tr><th scope="row">${w[a.action]}</th><td>${w[a.status]}</td><td>${money(a.net)}</td></tr>`).join('')}</tbody></table>` : '';
+      return `<section class="performance-result"><div class="net-line"><h3 tabindex="-1">${w[r.status]}</h3><strong>${w.net} · ${money(r.net)}</strong></div>
+        <p>${w.why[r.status]}</p><dl class="settlement">${rows.filter(([,n],i)=>n || i===0).map(([label,n])=>
+        `<div><dt>${label}</dt><dd>${money(n)}</dd></div>`).join('')}</dl>${history}<p class="retry-hint">${w.changing}</p></section>`;
+    }
+    function render(focus) {
+      const w = words(), r = session.result;
+      const active = r && !session.revealed;
+      const rulesOpen = $('.weather-rules')?.open || false;
+      host.innerHTML = `<div class="performance-heading"><h2 id="performance-title">${w.prompt}</h2>
+        <label>${w.scenario} <select data-night>${w.titles.map((title,i)=>`<option value="${i}"${i === night ? ' selected' : ''}>${title}</option>`).join('')}</select></label></div>
+        <div class="performance-grid"><div><div class="performance-stage">
+        <canvas width="960" height="516" aria-hidden="true"></canvas><div class="stage-hud"><span>${w.live}</span><time class="stage-clock"></time></div>
+        <span class="stage-phase" role="status"></span></div>
+        ${r?.end ? `<div class="playback"><button type="button" data-control="toggle">${playing ? w.pause : session.seconds >= r.end ? w.watch : w.resume}</button>
+        <input type="range" aria-label="${w.seek}" min="0" max="${r.end}" step=".1" data-scrub>
+        ${active ? `<button type="button" data-control="skip">${w.skip}</button>` : ''}</div>` : ''}
+        <small class="stage-credit">${w.note}</small></div>
+        <div class="weather-desk"><table class="slot-forecast"><thead><tr><th></th><th>${w.wind}</th><th>${w.vis}</th></tr></thead><tbody>
+        ${['run','delay'].map(slot=>`<tr><th scope="row">${slot==='run' ? w.now : w.later}</th><td>${weatherCell(slot,'wind')}</td><td>${weatherCell(slot,'visibility')}</td></tr>`).join('')}</tbody></table>
+        <p class="weather-rule">${w.rule(rules.windHold,rules.minimumVisibility)}</p>
+        ${night===nights.length ? `<p>${w.customHint}</p>` : ''}
+        <div class="weather-actions">${actions.map(a=>`<button type="button" data-decision="${a}"${active ? ' disabled' : ''}>${w[a]}</button>`).join('')}</div>
+        <details class="weather-rules"${rulesOpen ? ' open' : ''}><summary>${w.terms}</summary><p>${w.prices}</p></details></div></div>
+        ${resultPanel(w)}`;
+      paint();
+      if (focus) $(focus)?.focus({preventScroll:true});
+    }
+    host.addEventListener('click', event => {
+      const button = event.target.closest('button');
+      if (!button || button.disabled) return;
+      const action = button.dataset.decision;
+      if (actions.includes(action)) {
+        stop();
+        session.result = decide(action, forecast());
+        session.revealed = false;
+        session.seconds = 0;
+        if (!session.result.end || window.matchMedia('(prefers-reduced-motion: reduce)').matches) reveal();
+        else start();
+      } else if (button.dataset.control === 'skip') {
+        reveal();
+        $('[data-control="toggle"]')?.focus({preventScroll:true});
+      } else if (button.dataset.control === 'toggle') {
+        if (playing) { stop(); render('[data-control="toggle"]'); }
+        else {
+          if (session.seconds >= session.result.end) session.seconds = 0;
+          start();
+        }
+      }
+    });
+    host.addEventListener('input', event => {
+      if (!event.target.hasAttribute('data-scrub')) return;
+      stop();
+      session.seconds = Number(event.target.value);
+      if (session.seconds >= session.result.end && !session.revealed) {
+        reveal();
+        $('[data-scrub]').focus({preventScroll:true});
+      } else {
+        paint();
+        $('[data-control="toggle"]').textContent = session.seconds >= session.result.end ? words().watch : words().resume;
+      }
+    });
+    host.addEventListener('change', event => {
+      const field = event.target;
+      if (field.hasAttribute('data-night')) {
+        stop(); night = Number(field.value); selectNight(); render('[data-night]');
+      } else if (field.dataset.reading) {
+        stop();
+        custom[field.dataset.slot][field.dataset.reading] = Number(field.value);
+        selectNight();
+        render(`[data-slot="${field.dataset.slot}"][data-reading="${field.dataset.reading}"]`);
+      }
+    });
+    document.addEventListener('visibilitychange', () => {
+      if (document.hidden && playing) { stop(); render(); }
+    });
+    language.addEventListener('change', () => render());
+    selectNight();
+    render();
+  }
+  return { decide, nights, rules, duration, count, phase, pose, mount };
+})();
+if (typeof module !== 'undefined' && module.exports) module.exports = HarbourPerformance;
+else HarbourPerformance.mount(document.getElementById('performance'), document.getElementById('language'));
