@@ -61,6 +61,23 @@ test('the directory has nine distinct destinations and each lesson links to its 
   assert.equal(headings.size, lessons.length);
 });
 
+test('the landing page gives each playable simulation one illustrated, translated launch card', () => {
+  const menu = read('index.html');
+  const cards = [...menu.matchAll(/<li><a [^>]*href="([^"]+)" class="launch-card"[^>]*>([\s\S]*?)<\/a><\/li>/g)];
+  assert.deepEqual(cards.map(card => card[1]), ['../index.html', 'harbour-air-taxi/index.html', 'harbour-light-show/index.html']);
+  for (const [, , markup] of cards) {
+    const image = markup.match(/<img [^>]*src="([^"]+)"/)[1];
+    assert.ok(fs.statSync(path.join(directory, image)).size > 0, image);
+    for (const lang of labels) {
+      // Each student can read the lesson name, decision and launch action.
+      assert.equal(markup.split('data-copy="' + lang + '"').length - 1, 3);
+    }
+  }
+  assert.equal((menu.match(/class="explorer-link"/g) || []).length, 1);
+  const previews = menu.match(/<details class="preview-list">([\s\S]*?)<\/details>/)[1];
+  assert.equal((previews.match(/<li>/g) || []).length, 6);
+});
+
 test('the menu groups the playable lessons and loads each exercise with its own dependencies', () => {
   const directoryHtml = read('index.html');
   const [playable, previews] = directoryHtml.split('>Map previews</span>');
