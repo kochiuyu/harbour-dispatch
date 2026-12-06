@@ -113,6 +113,51 @@ const polygonArea=ring=>Math.abs(ring.reduce((sum,p,i)=>{
   const q=ring[(i+1)%ring.length];return sum+p[0]*q[1]-p[1]*q[0];
 },0))/2;
 
+test('country-park cameras face the slopes and show the sampled ground height at each marker',()=>{
+  const terrain=require('../dist/terrain-data.json');
+  const cells=Buffer.from(terrain.cells,'base64');
+  const ground=(x,z)=>cells.readUInt16LE(4*(z*terrain.cols+x));
+  const parks=Object.values(outdoors.places).filter(p=>p.name.includes('Country Park'));
+  assert.equal(parks.length,24);
+  for(const p of parks){
+    const col=((p.x-50)*1.914-terrain.x0)/terrain.step,row=((p.y-50)*1.276-terrain.z0)/terrain.step;
+    const i=Math.floor(col),j=Math.floor(row),u=col-i,v=row-j;
+    const a=ground(i,j),b=ground(i+1,j),c=ground(i,j+1),d=ground(i+1,j+1);
+    const metres=u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
+    assert.ok(Math.abs(p.groundMetres-metres)<=5,p.name);
+    assert.ok(p.tilt>=65&&p.tilt<=80,p.name);
+  }
+  assert.equal(outdoors.places['outdoor-lion-rock-country-park'].groundMetres,320);
+  assert.equal(outdoors.places['outdoor-tai-mo-shan-country-park'].groundMetres,490);
+  assert.equal(outdoors.places['outdoor-hong-kong-wetland-park'].groundMetres,undefined);
+  const {phrase}=require('../dist/language.js');
+  assert.equal(phrase('≈ 320 m','zh-HK'),'約 320 米');
+  assert.equal(phrase('The ground at the marker is about 490 m above sea level.','zh-CN'),'标记所在位置的地面海拔约为 490 米。');
+});
+
+test('country-park terrain draws reserve boundaries and paths without covering hillsides',()=>{
+  const previous=ctx.HarbourRoadMesh;
+  try{
+    for(const district of ['lion-rock','tai-mo-shan']){
+      const {spaces}=require('../dist/'+district+'-buildings.json');
+      const outlines=spaces.areas.filter(([kind])=>kind==='reserve').flatMap(([,rings])=>rings);
+      const decks=[];
+      ctx.HarbourRoadMesh={
+        appendSurface(){assert.fail('a reserve obscured the terrain')},
+        appendDeck(v,g,h,line,width){decks.push({line,width})}
+      };
+      outdoors.buildPublicSpaces([],{},()=>0,spaces);
+      assert.equal(decks.length,outlines.length+spaces.paths.length);
+      for(const [i,ring] of outlines.entries()){
+        assert.deepEqual(decks[i].line[0],ring[0]);
+        assert.deepEqual(decks[i].line.at(-1),ring.at(-1));
+        assert.ok(decks[i].width<3.5);
+      }
+      assert.deepEqual(decks.slice(outlines.length).map(d=>d.line),spaces.paths.map(([,line])=>line));
+    }
+  }finally{ctx.HarbourRoadMesh=previous}
+});
+
 test('island terrain preserves park holes, courts, both ferry piers and the Chun Yeung Street tram',()=>{
   const {spaces}=require('../dist/island-buildings.json');
   const areas=spaces.areas, paths=spaces.paths;

@@ -401,6 +401,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 .chart-key a{margin-left:auto;color:inherit}
 #place-marker{position:absolute;z-index:2;width:0;height:0;pointer-events:none;transform:scale(var(--pin-scale,1))}
 .scene[data-orbit=true] #place-marker{transform:none}
+#place-marker small{display:block;text-align:center;font:600 .74rem/1.3 system-ui}
 #place-marker i{position:absolute;width:15px;height:15px;left:-7.5px;top:-7.5px;border:2px solid #ffdd78;border-radius:50%;box-shadow:0 0 0 1.5px #533c26,inset 0 0 0 1px #533c26}
 #place-marker span{position:absolute;left:0;bottom:11px;transform:translateX(-50%);border-radius:4px;padding:2px 6px;background:#ffdf83;color:#382e23;font:700 .8rem/1.35 system-ui;box-shadow:0 1px 4px #26382b70;white-space:nowrap}
 .scene[data-mtr=true] #place-marker span{width:max-content;max-width:min(230px,65vw);white-space:normal;text-align:center}

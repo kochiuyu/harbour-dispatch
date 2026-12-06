@@ -19,6 +19,7 @@ Rebuild from the repository root:
 The script refuses to run twice. Delete dist/territory-detail.js before a rebuild;
 text patches are written so a repeated run does not duplicate them.
 """
+import base64
 import json
 import math
 import re
@@ -274,16 +275,16 @@ AREAS = (
     # Aberdeen 423 ha. Drawn from the OSM relations, never as stock parks.
     dict(id="lung-fu-shan", bboxes=("114.1309,22.2721,114.1392,22.2825",), min_area=40, min_roofs=0,
          named=True, relation_place=7742351, outline_relation=7742351,
-         group="Hong Kong Island", bearing=40, detail_zoom=5.0,
+         group="Hong Kong Island", bearing=135, detail_zoom=5.0,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True, afcd_ha=47),
     dict(id="pok-fu-lam", bboxes=("114.1326,22.2522,114.1541,22.2812",), min_area=40, min_roofs=0,
          named=True, relation_place=7932862, outline_relation=7932862,
-         group="Hong Kong Island", bearing=25, detail_zoom=4.4,
+         group="Hong Kong Island", bearing=60, detail_zoom=4.4,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          clip_paths=("peak",), avoid_label=("peak",), avoid_probe="cyberport", afcd_ha=270),
     dict(id="aberdeen-country-park", bboxes=("114.1500,22.2504,114.1888,22.2695",), min_area=40, min_roofs=0,
          named=True, relation_place=7932947, outline_relation=7932947,
-         group="Hong Kong Island", bearing=150, detail_zoom=4.3,
+         group="Hong Kong Island", bearing=345, detail_zoom=4.3,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          clip_paths=("peak",), avoid_label=("peak",), exclude_ground=("ocean-park",), afcd_ha=423),
     # Remaining Hong Kong Island country parks. AFCD hectares (1 March 2024) are
@@ -295,7 +296,7 @@ AREAS = (
     # Quarry Bay extension is baked first so a shared boundary path is kept once.
     dict(id="tai-tam-quarry-bay", bboxes=("114.2020,22.2630,114.2315,22.2870",), min_area=40, min_roofs=0,
          named=True, relation_place=7932731, outline_relation=7932731,
-         group="Hong Kong Island", bearing=10, detail_zoom=4.8,
+         group="Hong Kong Island", bearing=270, detail_zoom=4.8,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          clip_paths=("shau-kei-wan", "siu-sai-wan", "cbd", "island"),
          window_clamp={"min_z": 18302, "max_x": 2409},
@@ -304,7 +305,7 @@ AREAS = (
          afcd_ha=270),
     dict(id="tai-tam", bboxes=("114.1910,22.2230,114.2290,22.2740",), min_area=40, min_roofs=0,
          named=True, relation_place=7935391, outline_relation=7935391,
-         group="Hong Kong Island", bearing=160, detail_zoom=4.2,
+         group="Hong Kong Island", bearing=315, detail_zoom=4.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          clip_paths=("stanley", "cbd", "island"),
          window_clamp={"min_z": 19431, "max_z": 23363, "max_x": 2409},
@@ -313,7 +314,7 @@ AREAS = (
          afcd_ha=1315),
     dict(id="shek-o", bboxes=("114.2200,22.2090,114.2560,22.2630",), min_area=40, min_roofs=0,
          named=True, relation_place=7932568, outline_relation=7932568,
-         group="Hong Kong Island", bearing=140, detail_zoom=4.4,
+         group="Hong Kong Island", bearing=195, detail_zoom=4.4,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          clip_paths=("siu-sai-wan", "stanley"),
          window_clamp={"min_x": 2269, "min_z": 20030},
@@ -330,7 +331,7 @@ AREAS = (
     # that park: it is the peak, not a town.
     dict(id="lion-rock", bboxes=("114.1512,22.3453,114.2002,22.3738",), min_area=40, min_roofs=0,
          named=True, relation_place=7732741, outline_relation=7732741,
-         group="Kowloon", bearing=15, detail_zoom=4.4,
+         group="Kowloon", bearing=105, detail_zoom=4.4,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True, clip_paths=("kowloon",),
          window_clamp={"min_z": 7132},
@@ -338,13 +339,13 @@ AREAS = (
          afcd_ha=557),
     dict(id="kam-shan", bboxes=("114.1412,22.3472,114.1600,22.3765",), min_area=40, min_roofs=0,
          named=True, relation_place=7751765, outline_relation=7751765,
-         group="Kowloon", bearing=25, detail_zoom=4.6,
+         group="Kowloon", bearing=120, detail_zoom=4.6,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True, clip_paths=("kowloon",),
          afcd_ha=339),
     dict(id="shing-mun", bboxes=("114.1245,22.3756,114.1685,22.4173",), min_area=40, min_roofs=0,
          named=True, relation_place=7927905, outline_relation=7927905,
-         group="New Territories", bearing=140, detail_zoom=4.2,
+         group="New Territories", bearing=330, detail_zoom=4.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True, clip_paths=("tsuen-wan",),
          window_clamp={"min_x": -8209},
@@ -352,7 +353,7 @@ AREAS = (
          afcd_ha=1400),
     dict(id="tai-mo-shan", bboxes=("114.1036,22.3805,114.1715,22.4415",), min_area=40, min_roofs=0,
          named=True, relation_place=7929049, outline_relation=7929049,
-         group="New Territories", bearing=20, detail_zoom=4.2,
+         group="New Territories", bearing=60, detail_zoom=4.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True, clip_paths=("tsuen-wan",),
          afcd_ha=1440),
@@ -366,7 +367,7 @@ AREAS = (
     # Lam Tsuen stays east of the Kam Tin camera.
     dict(id="tai-lam", bboxes=("113.9812,22.3570,114.1187,22.4279",), min_area=40, min_roofs=0,
          named=True, relation_place=7935329, outline_relation=7935329,
-         group="New Territories", bearing=25, detail_zoom=4.2,
+         group="New Territories", bearing=180, detail_zoom=4.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("tuen-mun", "hung-shui-kiu", "sham-tseng", "gold-coast", "tsuen-wan",
@@ -381,7 +382,7 @@ AREAS = (
          afcd_ha=5412),
     dict(id="lam-tsuen", bboxes=("114.0556,22.4334,114.1369,22.4766",), min_area=40, min_roofs=0,
          named=True, relation_place=7929883, outline_relation=7929883,
-         group="New Territories", bearing=15, detail_zoom=4.2,
+         group="New Territories", bearing=270, detail_zoom=4.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("yuen-long", "tai-mo-shan", "hung-shui-kiu"),
@@ -404,7 +405,7 @@ AREAS = (
     # packets are not rewritten.
     dict(id="sai-kung-west-wan-tsai", bboxes=("114.3305,22.4605,114.3473,22.4809",), min_area=40, min_roofs=0,
          named=True, relation_place=7930807, outline_relation=7930807,
-         group="New Territories", bearing=200, detail_zoom=5.0,
+         group="New Territories", bearing=210, detail_zoom=5.0,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("sai-kung", "sai-sha"),
@@ -427,7 +428,7 @@ AREAS = (
          afcd_ha=2880),
     dict(id="sai-kung-east", bboxes=("114.3172,22.3353,114.4057,22.4591",), min_area=40, min_roofs=0,
          named=True, relation_place=7935659, outline_relation=7935659,
-         group="New Territories", bearing=140, detail_zoom=4.2,
+         group="New Territories", bearing=150, detail_zoom=4.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("sai-kung", "tseung-kwan-o", "hebe-haven"),
@@ -440,7 +441,7 @@ AREAS = (
          afcd_ha=4494),
     dict(id="sai-kung-west", bboxes=("114.2750,22.3840,114.3417,22.4807",), min_area=40, min_roofs=0,
          named=True, relation_place=8365245, outline_relation=8365245,
-         group="New Territories", bearing=15, detail_zoom=4.2,
+         group="New Territories", bearing=60, detail_zoom=4.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("sai-kung", "sai-sha", "hebe-haven"),
@@ -465,7 +466,7 @@ AREAS = (
     # Chau packets are not rewritten.
     dict(id="clear-water-bay", bboxes=("114.2740,22.2615,114.3165,22.3145",), min_area=40, min_roofs=0,
          named=True, relation_place=9527962, outline_relation=9527962,
-         group="New Territories", bearing=150, detail_zoom=4.4,
+         group="New Territories", bearing=15, detail_zoom=4.4,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("tseung-kwan-o",),
@@ -473,7 +474,7 @@ AREAS = (
          afcd_ha=615),
     dict(id="kiu-tsui", bboxes=("114.2835,22.3525,114.2990,22.3815",), min_area=40, min_roofs=0,
          named=True, relation_place=7748837, outline_relation=7748837,
-         group="New Territories", bearing=210, detail_zoom=5.2,
+         group="New Territories", bearing=165, detail_zoom=5.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("sai-kung", "hebe-haven"),
@@ -481,7 +482,7 @@ AREAS = (
          afcd_ha=100),
     dict(id="plover-cove-extension", bboxes=("114.2840,22.4945,114.4430,22.5545",), min_area=40, min_roofs=0,
          named=True, relation_place=7935215, outline_relation=7935215,
-         group="New Territories", bearing=40, detail_zoom=4.2,
+         group="New Territories", bearing=105, detail_zoom=4.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("tung-ping-chau", "sai-kung-east", "sai-kung-west"),
@@ -490,7 +491,7 @@ AREAS = (
          afcd_ha=630),
     dict(id="plover-cove", bboxes=("114.2180,22.4485,114.3380,22.5515",), min_area=40, min_roofs=0,
          named=True, relation_place=7929974, outline_relation=7929974,
-         group="New Territories", bearing=15, detail_zoom=4.2,
+         group="New Territories", bearing=225, detail_zoom=4.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("sai-kung-west", "sai-kung-east", "sai-sha"),
@@ -499,7 +500,7 @@ AREAS = (
          afcd_ha=4600),
     dict(id="robins-nest", bboxes=("114.1835,22.5295,114.2170,22.5580",), min_area=40, min_roofs=0,
          named=True, relation_place=17303732, outline_relation=17303732,
-         group="New Territories", bearing=20, detail_zoom=4.6,
+         group="New Territories", bearing=315, detail_zoom=4.6,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          window_clamp={"max_x": 326},
@@ -523,7 +524,7 @@ AREAS = (
     # not rewritten.
     dict(id="lantau-north-extension", bboxes=("113.887,22.257,114.035,22.328",), min_area=40, min_roofs=0,
          named=True, relation_place=12587294, outline_relation=12587294,
-         group="Outlying islands", bearing=40, detail_zoom=4.2,
+         group="Outlying islands", bearing=60, detail_zoom=4.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("discovery-bay", "mui-wo", "yat-tung", "ngong-ping"),
@@ -532,7 +533,7 @@ AREAS = (
          afcd_ha=2360),
     dict(id="lantau-north", bboxes=("113.849,22.229,113.992,22.283",), min_area=40, min_roofs=0,
          named=True, relation_place=12585175, outline_relation=12585175,
-         group="Outlying islands", bearing=20, detail_zoom=4.2,
+         group="Outlying islands", bearing=255, detail_zoom=4.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("ngong-ping", "yat-tung", "mui-wo"),
@@ -541,7 +542,7 @@ AREAS = (
          afcd_ha=2200),
     dict(id="lantau-south", bboxes=("113.838,22.194,114.022,22.263",), min_area=40, min_roofs=0,
          named=True, relation_place=12822245, outline_relation=12822245,
-         group="Outlying islands", bearing=160, detail_zoom=4.2,
+         group="Outlying islands", bearing=345, detail_zoom=4.2,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("ngong-ping", "mui-wo"),
@@ -760,9 +761,7 @@ def sight_points():
     return {site: {stop["id"]: stop["point"] for stop in packet["stops"]} for site, packet in data.items()}
 
 
-def land_sign(terrain):
-    import base64
-    cells = base64.b64decode(terrain["cells"])
+def land_sign(terrain, cells):
     cols, step, x0, z0 = terrain["cols"], terrain["step"], terrain["x0"], terrain["z0"]
 
     def signed(x, z):
@@ -774,6 +773,27 @@ def land_sign(terrain):
         return cells[4 * (j * cols + i) + 2] - 128
 
     return signed
+
+
+def park_marker_metres(terrain, cells, point):
+    """Interpolate the unscaled elevation on the same triangle as the 3D marker."""
+    col = (point[0] * .022 - terrain["x0"]) / terrain["step"]
+    row = (point[1] * .022 - terrain["z0"]) / terrain["step"]
+    i, j = math.floor(col), math.floor(row)
+    if not (0 <= i < terrain["cols"] - 1 and 0 <= j < terrain["rows"] - 1):
+        raise ValueError(f"Park marker outside the elevation grid: {point}")
+    u, v = col - i, row - j
+
+    def height(x, z):
+        offset = 4 * (z * terrain["cols"] + x)
+        return int.from_bytes(cells[offset:offset + 2], "little")
+
+    b, c = height(i + 1, j), height(i, j + 1)
+    if u + v <= 1:
+        metres = (1 - u - v) * height(i, j) + u * b + v * c
+    else:
+        metres = (u + v - 1) * height(i + 1, j + 1) + (1 - u) * c + (1 - v) * b
+    return round(metres / 10) * 10
 
 
 def encoded_shapes(encoded, targets):
@@ -2800,7 +2820,8 @@ def build(cache, only=None, pbf=None):
     shapes = existing_shapes(terrain, targets)
     tree = STRtree(shapes) if shapes else None
     fresh = []
-    signed = land_sign(terrain)
+    elevation_cells = base64.b64decode(terrain["cells"])
+    signed = land_sign(terrain, elevation_cells)
     windows = [local_box(text) for text in WEST]
     published = published_points()
     stops = sight_points()
@@ -3011,6 +3032,8 @@ def build(cache, only=None, pbf=None):
             places.append(dict(name=english, group=area["group"], point=node_point, bearing=area.get("bearing", 20),
                                tilt=48, detailZoom=area.get("detail_zoom", 5.2), detail=detail[0],
                                hk=detail[1], cn=detail[2]))
+            if area.get("civic_profile") == "country":
+                places[-1].update(tilt=73, groundMetres=park_marker_metres(terrain, elevation_cells, node_point))
             extra_points.append(node_point)
             if mapped.get("corners"):
                 extra_points.extend(mapped["corners"])
