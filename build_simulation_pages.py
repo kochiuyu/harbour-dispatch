@@ -21,7 +21,7 @@ LESSON_MAP_SCRIPTS = {
 }
 LESSON_SCRIPTS = {
     "harbour-air-taxi": ("shift.js", "exercise.js"),
-    "harbour-light-show": ("economics.js", "exercise.js", "performance.js"),
+    "harbour-light-show": ("economics.js", "exercise.js", "festival.js", "performance.js"),
 }
 VIEWS = {
     "show": ("Spectator views and ferries", "觀眾視角與渡輪", "观众视角与渡轮"),
@@ -37,9 +37,9 @@ LESSONS = [
       "在兩種票價下，哪些乘客會訂位？先估計哪個票價能帶來較高利潤，再用相同的乘客測試兩種票價。",
       "在两种票价下，哪些乘客会订座？先估计哪个票价能带来较高利润，再用相同的乘客测试两种票价。"), [("flight",0),("parcel",2)]),
     ("harbour-light-show", ("Victoria Harbour drone light show", "維港無人機燈光表演", "维港无人机灯光表演"),
-     ("You’re producing tonight’s show. Compare wind and visibility, make the call, and watch the drones from either shore of Victoria Harbour.",
-      "今晚由你籌辦演出。比較風速與能見度，決定是否起飛，再從維港兩岸觀看無人機演出。",
-      "今晚由你筹办演出。比较风速与能见度，决定是否起飞，再从维港两岸观看无人机演出。"), [("show",1)]),
+     ("Book one to three festival nights on Victoria Harbour. Each evening, weigh the weather odds and commit to running, waiting or cancelling before the conditions are revealed.",
+      "籌辦一至三晚的維港節慶演出。每晚衡量天氣機率，在揭曉實際情況前決定如期演出、延遲或取消。",
+      "筹办一至三晚的维港节庆演出。每晚权衡天气概率，在揭晓实际情况前决定如期演出、延迟或取消。"), [("show",1)]),
     ("shared-corridors", ("Shared low-altitude corridors", "共享低空走廊", "共享低空走廊"),
      ("Two operators want the same stretch of harbour airspace. Compare alternative routes, then inspect when a ferry crosses the proposed show area. Which use would you move?",
       "兩個營運者想使用維港同一段空域。比較備選航線，再查看渡輪何時駛經假設的表演範圍。你會調整哪項安排？",
@@ -195,7 +195,7 @@ def weather_preview(path):
     map_data = json.dumps(game, ensure_ascii=False).replace("<", "\\u003c")
     css = (PAGES / "pages.css").read_text(encoding="utf-8") + "\n" + (folder / "exercise.css").read_text(encoding="utf-8")
     scripts = "\n".join(f"<script>{p.read_text(encoding='utf-8')}</script>"
-                        for p in (PAGES / "pages.js", folder / "economics.js", folder / "performance.js"))
+                        for p in (PAGES / "pages.js", folder / "economics.js", folder / "festival.js", folder / "performance.js"))
     html = f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title[0])}</title><style>{css}</style></head><body>

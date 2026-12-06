@@ -1,0 +1,71 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const festival=require('../dist/simulations/harbour-light-show/festival.js');
+const {decide,pose,count}=require('../dist/simulations/harbour-light-show/performance.js');
+const codes=['christmasday','newyear','lunar_new_year_1st'];
+
+function booking(code,year,orderSeed=.99){
+  const draws=[orderSeed,orderSeed,(year-1991+.5)/30];
+  return festival.create(code,3,()=>draws.shift());
+}
+
+test('HKO paired rain dates update the next outlook, including rare groups',()=>{
+  for(const [i,code] of codes.entries()){
+    const s=booking(code,1992), outlook=festival.outlook(s);
+    assert.equal(outlook.sample,30);
+    assert.equal(outlook.rainy,[3,1,12][i]);
+    const record=festival.book(s,outlook,'cancel','sample evidence',decide,()=>0);
+    assert.equal(record.result.net,-2000);
+    assert.throws(()=>festival.book(s,outlook,'run','',decide),/settled/);
+    const next=festival.outlook(s);
+    assert.equal(next.sample,record.wet?outlook.rainy:30-outlook.rainy);
+    if(code==='newyear')assert.deepEqual([next.rainy,next.sample],[1,1]);
+  }
+});
+
+test('published odds agree with exact model draws across the entire historical sample',()=>{
+  for(const code of codes){
+    const reference=festival.outlook(booking(code,1991));
+    const counts={run:[0,0,0],delay:[0,0,0]};
+    for(let year=1991;year<=2020;year++){
+      for(let n=0;n<100;n++){
+        const s=booking(code,year);
+        const record=festival.book(s,reference,'run','',decide,()=>(n+.5)/100);
+        for(const slot of ['run','delay']){
+          const outcome=decide(slot,record.weather).status;
+          counts[slot][['completed','recalled','grounded'].indexOf(outcome)]++;
+        }
+      }
+    }
+    for(const slot of ['run','delay']){
+      const p=reference.slots[slot];
+      ['clear','mist','wind'].forEach((key,i)=>assert.ok(Math.abs(p[key]-counts[slot][i]/30)<1e-8));
+      assert.equal(festival.percentages(p).reduce((x,y)=>x+y),100);
+    }
+  }
+});
+
+test('one to three decisions settle once and festival finales retain all lamp identities',()=>{
+  const poses=[];
+  for(const [i,code] of codes.entries()){
+    const length=i+1,s=festival.create(code,length,()=>.99);
+    for(let day=0;day<length;day++){
+      const f=festival.outlook(s);
+      const r=festival.book(s,f,'run','<look>',decide,()=>0);
+      assert.equal(r.result.status,'completed');
+      assert.equal(r.result.festival,code);
+      assert.equal(r.result.net,5000);
+      const expected=Math.round(f.slots.run.clear*120-7000);
+      assert.equal(r.expected.run,expected);
+      assert.equal(r.expected.cancel,-2000);
+      assert.equal(s.records.length,day+1);
+    }
+    assert.throws(()=>festival.outlook(s),/complete/);
+    const result=s.records[0].result;
+    const finale=Array.from({length:count},(_,j)=>pose(j,15,result));
+    assert.equal(new Set(finale.map(p=>p.join(','))).size,80);
+    assert.ok(finale.every(([x,y])=>Number.isFinite(x)&&y<0));
+    poses.push(JSON.stringify(finale));
+  }
+  assert.equal(new Set(poses).size,3);
+});
