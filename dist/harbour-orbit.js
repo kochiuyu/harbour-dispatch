@@ -894,6 +894,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       return {target,distance:0,c:Math.cos(bearing),s:Math.sin(bearing),
         sp:Math.sin(pitch),cp:Math.cos(pitch),f:W*.78*map.onboard.zoom,centreY:.5};
     }
+    const show=HarbourStudies.performanceFrame;
+    if(show){
+      const target=ground(map.x,map.y),a=map.angle*rad,c=Math.cos(a),s=Math.sin(a);
+      const distance=153/map.zoom,pitch=(80-map.tilt)*Math.PI/160;
+      const reach=distance*Math.cos(pitch);
+      const eyeGround=terrainHeight(target[0]-s*reach,target[2]+c*reach);
+      target[1]=Math.max(terrainHeight(target[0],target[2]),eyeGround-distance*Math.sin(pitch))+.4;
+      return {...FlightView.horizonFrame(target,distance,c,s,survey,terrainHeight,pitch),f:W*1.85,centreY:.76};
+    }
     const eye=!forPan&&HarbourStudies.spectator(map,selected,W);
     if(eye)return {...eye,target:[eye.x,terrainHeight(eye.x,eye.z)+HarbourOutdoors.pathLift+.022*2,eye.z]};
     const a=yaw*rad,c=Math.cos(a),s=Math.sin(a),aim=ground(map.x,map.y),craft=ground(pose.x,pose.y);
@@ -1579,7 +1588,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform1f(uniforms.skyline,map.onboard||map.tilt>0?1:0);
       gl.uniform1i(uniforms.nightShow,HarbourStudies.isNightShow()?1:0);
       gl.uniform1f(uniforms.performanceFog,HarbourStudies.performanceFrame?.fog||0);
-      const near=map.onboard||view.spectator ? .025 : Math.max(.8,view.distance*.001);
+      const near=map.onboard||view.spectator||HarbourStudies.performanceFrame ? .025 : Math.max(.8,view.distance*.001);
       const far=Math.max(1400,view.distance+Math.hypot(data.width,data.depth));
       gl.uniform2f(uniforms.clipDepth,(far+near)/(far-near),2*far*near/(far-near));
       gl.uniform2f(uniforms.eyeXZ,view.target[0]-view.distance*view.cp*view.s,view.target[2]+view.distance*view.cp*view.c);
@@ -1784,7 +1793,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     pan(dx,dy){
       // Input may arrive several times before WebGL paints the next frame.
       const current=camera(true);
-      const k=current.distance/current.f,across=-dx*W/100*k,near=-dy*H/100*k/current.sp;
+      // In a level spectator view, vertical dragging moves across the water.
+      const slope=HarbourStudies.performanceFrame?Math.max(.28,current.sp):current.sp;
+      const k=current.distance/current.f,across=-dx*W/100*k,near=-dy*H/100*k/slope;
       const dz=across*current.s+near*current.c,wx=across*current.c-near*current.s;
       const y=dz/scaleZ;
       const margin=14/map.zoom;

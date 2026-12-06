@@ -59,10 +59,14 @@
 .performance-heading select,.slot-forecast select { color:#163d4b; background:#fff; border:1px solid #98aaac; min-height:36px }
 .performance-grid { display:grid; grid-template-columns:minmax(0,1.6fr) minmax(275px,1fr); gap:clamp(14px,2vw,24px); align-items:start }
 .performance-stage { position:relative; width:100%; aspect-ratio:960/516; border-radius:8px; overflow:hidden; background:#0c1527; color:white }
-.performance-map { position:absolute; inset:0; width:100%; height:100%; border:0; margin:0; border-radius:0; background:#0c1527; visibility:hidden; pointer-events:none }
+.performance-map { position:absolute; inset:0; width:100%; height:100%; border:0; margin:0; border-radius:0; background:#0c1527; visibility:hidden; touch-action:none }
 .performance-stage canvas { display:block; width:100%; height:100% }
 .performance-stage canvas[hidden],.playback:empty,.view-controls:empty { display:none }
 .view-controls { margin:6px 0; color:#35544f; font-size:.85rem }
+.view-controls,.camera-tools { display:flex; flex-wrap:wrap; align-items:center; gap:5px 8px }
+.view-controls p { flex-basis:100%; margin:0; line-height:1.35 }
+#performance .camera-tools button { padding:4px 8px; min-width:36px; min-height:36px }
+#performance .camera-tools [aria-pressed="true"] { background:#1d535f; color:white }
 .view-controls select { min-height:36px; background:white; color:#163d4b; border:1px solid #98aaac }
 .stage-hud,.stage-phase { position:absolute; font:600 clamp(.75rem,1.3vw,.9rem)/1.35 system-ui,sans-serif; color:#eef8ff; pointer-events:none }
 .stage-hud { inset:12px 12px auto; display:flex; justify-content:space-between; gap:8px; font-variant-numeric:tabular-nums; text-shadow:0 1px 4px #06101c }

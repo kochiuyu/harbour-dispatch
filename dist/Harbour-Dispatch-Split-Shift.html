@@ -65,6 +65,8 @@ h1, h2, h3, p { margin: 0 }
 .show-stage-map,.show-stage-map body { width:100%; height:100%; overflow:hidden; background:#081123 }
 .show-stage-map #map-stage .scene { position:fixed; inset:0; z-index:100; width:100vw; height:100vh; aspect-ratio:auto; min-height:0; max-height:none; border:0; border-radius:0 }
 .show-stage-map #scene>:not(#harbour-orbit),.show-stage-map #scene::before,.show-stage-map #scene::after { display:none!important }
+.show-stage-map .monitor>:not(#map-stage),.show-stage-map #map-stage>:not(#scene) { display:none!important }
+.show-stage-map #scene:focus-visible { outline:3px solid #f1c86a; outline-offset:-3px }
 #air-taxi-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:hidden}
 .language-picker { display:flex;align-items:center;gap:7px;font-size:.8rem }
 .language-picker select { max-width:100%;min-height:36px;padding:3px 5px;border:1px solid #739387;border-radius:4px;background:var(--deep);color:#fff }
@@ -6370,6 +6372,13 @@ const HarbourStudies=(()=>{
   }
   let performanceFrame=null;
   const lampColours={pad:'#ffe2a6',wave:'#58e4fa',flower:'#f8a6d0',star:'#ffe697'};
+  // Aim the map's orbit at the show. Its eye starts at the chosen shore.
+  function showCameraPreset(i){
+    const [east,south]=i===1?central:avenue;
+    const dx=centre[0]-east,dz=south-centre[1];
+    return {x:50+centre[0]/87,y:50+centre[1]/58,angle:Math.atan2(dx,dz)*180/Math.PI,
+      tilt:80,zoom:153/(.022*Math.hypot(dx,dz))};
+  }
   // Fixed world axes orient the formation towards the two spectator shores.
   const shoreDistance=Math.hypot(avenue[0]-central[0],avenue[1]-central[1]);
   const normal=[(avenue[0]-central[0])/shoreDistance,(avenue[1]-central[1])/shoreDistance];
@@ -6640,8 +6649,7 @@ const HarbourStudies=(()=>{
       map.angle!==place.bearing||map.tilt!==place.tilt||map.zoom!==place.detailZoom)return null;
     const [x,z]=variant===1?central:avenue;
     const angle=place.bearing*Math.PI/180;
-    return {spectator:true,x:x*.022,z:z*.022,c:Math.cos(angle),s:Math.sin(angle),sp:0,cp:1,distance:0,
-      f:W*(performanceFrame ? 1.85 : .78),centreY:performanceFrame ? .76 : .53};
+    return {spectator:true,x:x*.022,z:z*.022,c:Math.cos(angle),s:Math.sin(angle),sp:0,cp:1,distance:0,f:W*.78,centreY:.53};
   }
   function ferryTime(key){
     return enabled&&active==='show'&&['central-star','wan-chai-star'].includes(key)?seconds:null;
@@ -6751,7 +6759,7 @@ const HarbourStudies=(()=>{
     setEnabled(HarbourWhatIf.enabled());
   }
   return {modes,init,select,setEnabled,setTrailSurface,drawRelief,spectator,isNightShow,showTime,ferryTime,aircraftProfile,sightProfile,constraintIndex,corners,chartPlace,
-    createAirTaxiMap,setPerformanceFrame,lampPosition,get performanceFrame(){return performanceFrame}};
+    createAirTaxiMap,setPerformanceFrame,lampPosition,showCameraPreset,get performanceFrame(){return performanceFrame}};
 })();
 if(typeof module!=='undefined')module.exports=HarbourStudies;
 
@@ -7949,6 +7957,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       return {target,distance:0,c:Math.cos(bearing),s:Math.sin(bearing),
         sp:Math.sin(pitch),cp:Math.cos(pitch),f:W*.78*map.onboard.zoom,centreY:.5};
     }
+    const show=HarbourStudies.performanceFrame;
+    if(show){
+      const target=ground(map.x,map.y),a=map.angle*rad,c=Math.cos(a),s=Math.sin(a);
+      const distance=153/map.zoom,pitch=(80-map.tilt)*Math.PI/160;
+      const reach=distance*Math.cos(pitch);
+      const eyeGround=terrainHeight(target[0]-s*reach,target[2]+c*reach);
+      target[1]=Math.max(terrainHeight(target[0],target[2]),eyeGround-distance*Math.sin(pitch))+.4;
+      return {...FlightView.horizonFrame(target,distance,c,s,survey,terrainHeight,pitch),f:W*1.85,centreY:.76};
+    }
     const eye=!forPan&&HarbourStudies.spectator(map,selected,W);
     if(eye)return {...eye,target:[eye.x,terrainHeight(eye.x,eye.z)+HarbourOutdoors.pathLift+.022*2,eye.z]};
     const a=yaw*rad,c=Math.cos(a),s=Math.sin(a),aim=ground(map.x,map.y),craft=ground(pose.x,pose.y);
@@ -8634,7 +8651,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform1f(uniforms.skyline,map.onboard||map.tilt>0?1:0);
       gl.uniform1i(uniforms.nightShow,HarbourStudies.isNightShow()?1:0);
       gl.uniform1f(uniforms.performanceFog,HarbourStudies.performanceFrame?.fog||0);
-      const near=map.onboard||view.spectator ? .025 : Math.max(.8,view.distance*.001);
+      const near=map.onboard||view.spectator||HarbourStudies.performanceFrame ? .025 : Math.max(.8,view.distance*.001);
       const far=Math.max(1400,view.distance+Math.hypot(data.width,data.depth));
       gl.uniform2f(uniforms.clipDepth,(far+near)/(far-near),2*far*near/(far-near));
       gl.uniform2f(uniforms.eyeXZ,view.target[0]-view.distance*view.cp*view.s,view.target[2]+view.distance*view.cp*view.c);
@@ -8839,7 +8856,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     pan(dx,dy){
       // Input may arrive several times before WebGL paints the next frame.
       const current=camera(true);
-      const k=current.distance/current.f,across=-dx*W/100*k,near=-dy*H/100*k/current.sp;
+      // In a level spectator view, vertical dragging moves across the water.
+      const slope=HarbourStudies.performanceFrame?Math.max(.28,current.sp):current.sp;
+      const k=current.distance/current.f,across=-dx*W/100*k,near=-dy*H/100*k/slope;
       const dz=across*current.s+near*current.c,wx=across*current.c-near*current.s;
       const y=dz/scaleZ;
       const margin=14/map.zoom;
@@ -8938,7 +8957,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
   let frameView;
   let in3D=false,orbit=null,requestId=0,pendingTerrain=null;
-  let dragTool='pan',terrainHeading=0;
+  let dragTool=showStage?'orbit':'pan',terrainHeading=0;
+  let shorePreset=null,freeView=false;
   const stage=$('map-stage'),cameraDialog=$('camera-dialog');
   const mapKeys=$('map-keys').textContent;
   const preferenceKey='harbour.map.display';
@@ -9072,6 +9092,14 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     $('district-error').hidden=true;
     scene.dataset.territoryScale=String(!map.onboard&&map.zoom<=.2);
     if(in3D){
+      if(showStage&&shorePreset){
+        const free=Math.abs((map.angle-shorePreset.angle)%360)>.001 ||
+          ['x','y','tilt','zoom'].some(key=>Math.abs(map[key]-shorePreset[key])>.00001);
+        if(free!==freeView){
+          freeView=free;
+          window.parent.postMessage({type:'harbour-show-navigation',free},stageOrigin);
+        }
+      }
       if(map.onboard)loadLocalBuildings(explorer?map.x:mapPose.x,explorer?map.y:mapPose.y,1600);
       else if(map.zoom>=.5)
         loadLocalBuildings(map.x,map.y,5000/map.zoom);
@@ -9132,16 +9160,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     $('map-zoom').textContent=Math.round(zoom*100)+'%';
     $('map-angle').textContent=heading+'°';
     $('map-out').disabled=map.onboard?zoom<=1:zoom<=FlightView.overviewZoom;
-    $('map-in').disabled=map.onboard?zoom>=3:zoom===FlightView.nextZoom(zoom,1,in3D,!!selectedPlace?.sight);
+    $('map-in').disabled=map.onboard?zoom>=3:zoom===FlightView.nextZoom(zoom,1,in3D,showStage||!!selectedPlace?.sight);
     $('map-feedback').textContent='Zoom '+Math.round(zoom*100)+' percent.'+(map.onboard?' First person.':in3D?' Heading '+heading+' degrees. Tilt '+tilt+' degrees.':'');
   }
   function adjustMap(zoomStep){
     if(map.onboard){zoomLens(gimbal.zoom+.25*zoomStep);return}
-    map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,!!selectedPlace?.sight);
+    map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,showStage||!!selectedPlace?.sight);
     updateMap();
   }
   function limitZoom(value){
-    return Math.max(FlightView.overviewZoom,Math.min(in3D?(selectedPlace?.sight?FlightView.maxLandmarkZoom:FlightView.maxTerrainZoom):FlightView.maxChartZoom,value));
+    return Math.max(FlightView.overviewZoom,Math.min(in3D?(showStage||selectedPlace?.sight?FlightView.maxLandmarkZoom:FlightView.maxTerrainZoom):FlightView.maxChartZoom,value));
   }
   function exploreHere(){
     if(map.onboard)chooseDisplay('3d');
@@ -9258,6 +9286,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(selectedPlace.overview){map.angle=0;map.tilt=0;terrainHeading=0}
     if(selectedPlace.bearing!==undefined){
       terrainHeading=selectedPlace.bearing;map.angle=in3D?terrainHeading:0;map.tilt=selectedPlace.tilt??66;
+    }
+    if(showStage){
+      shorePreset=HarbourStudies.showCameraPreset(selectedPlace.variant);
+      Object.assign(map,shorePreset);
+      terrainHeading=shorePreset.angle;
     }
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
     describeMap();
@@ -10092,8 +10125,17 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       window.addEventListener('message',event=>{
         if(event.source!==window.parent||(stageOrigin!=='*'&&event.origin!==stageOrigin))return;
         const frame=event.data;
+        if(frame?.type==='harbour-show-camera'){
+          switch(frame.command){
+            case 'preset': if([1,2].includes(frame.shore))focusPlace('study-show-'+frame.shore);break;
+            case 'reset': resetMap();break;
+            case 'pan': case 'orbit': dragTool=frame.command;showDragTool();break;
+            case 'zoomIn': adjustMap(1);break;
+            case 'zoomOut': adjustMap(-1);break;
+          }
+          return;
+        }
         if(frame?.type!=='harbour-show-frame'||!HarbourStudies.setPerformanceFrame(frame))return;
-        if(selectedPlace?.variant!==frame.shore)focusPlace('study-show-'+frame.shore);
         orbit?.invalidate();
       });
       chooseDisplay('3d',false,false);

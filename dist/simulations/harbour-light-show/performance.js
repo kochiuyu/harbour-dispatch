@@ -80,6 +80,8 @@ const HarbourPerformance = (() => {
 
   const copy = {
     en: {
+      free:'Free view', orbit:'Orbit', pan:'Pan', reset:'Recenter show', zoomIn:'Zoom in', zoomOut:'Zoom out',
+      moveHint:'Drag the map to orbit or pan. Scroll or pinch to zoom. Arrow keys pan, Shift + arrows orbit, and Home returns to the show.',
       titles:['Clear opening','Fog lifting','Persistent wind','Your own forecast'],
       scenario:'Choose a forecast', live:'Avenue of Stars', central:'Central promenade', camera:'Viewpoint', loading:'Loading 3D harbour…', fallback:'3D unavailable · formation diagram', hkt:'HKT', wind:'Wind', vis:'Visibility',
       now:'Booked · 20:00', later:'Backup · 20:15', run:'Run now', delay:'Delay 15 minutes', cancel:'Cancel',
@@ -99,6 +101,8 @@ const HarbourPerformance = (() => {
       changing:'Try another decision with the same forecast.', customHint:'Change one reading to see which decision it affects.'
     },
     'zh-HK': {
+      free:'自由視角', orbit:'環繞', pan:'平移', reset:'返回演出視角', zoomIn:'放大', zoomOut:'縮小',
+      moveHint:'拖曳地圖以環繞或平移，滾動或雙指開合可縮放。方向鍵可平移，Shift 加方向鍵可環繞，Home 鍵可返回演出視角。',
       titles:['天朗氣清','薄霧消散','強風持續','自訂天氣預報'], scenario:'選擇預報', live:'星光大道',central:'中環海濱',camera:'觀賞位置',loading:'正在載入維港立體地圖…',fallback:'無法顯示立體地圖 · 編隊示意圖', hkt:'香港時間', wind:'風速',vis:'能見度',
       now:'原定 · 20:00',later:'後備 · 20:15',run:'立即演出',delay:'延遲 15 分鐘',cancel:'取消',
       prompt:'你會選擇哪個時段？',terms:'課堂規則與成本',rule:(wind,vis)=>`本練習設定風速達每小時 ${wind} 公里便要停飛。能見度低於 ${vis} 公里，機隊會在第一個圖案後折返。`,
@@ -111,6 +115,8 @@ const HarbourPerformance = (() => {
       changing:'可用同一天氣預報嘗試其他決定。',customHint:'改動一項讀數，看看哪個決定會受影響。'
     },
     'zh-CN': {
+      free:'自由视角', orbit:'环绕', pan:'平移', reset:'返回演出视角', zoomIn:'放大', zoomOut:'缩小',
+      moveHint:'拖动地图以环绕或平移，滚动或双指开合可缩放。方向键可平移，Shift 加方向键可环绕，Home 键可返回演出视角。',
       titles:['天气晴朗','薄雾消散','强风持续','自定义天气预报'],scenario:'选择预报',live:'星光大道',central:'中环海滨',camera:'观看位置',loading:'正在加载维港立体地图…',fallback:'无法显示立体地图 · 编队示意图',hkt:'香港时间',wind:'风速',vis:'能见度',
       now:'原定 · 20:00',later:'备用 · 20:15',run:'立即演出',delay:'延迟 15 分钟',cancel:'取消',
       prompt:'你会选择哪个时段？',terms:'课堂规则与成本',rule:(wind,vis)=>`本练习设定风速达到每小时 ${wind} 公里就要停飞。能见度低于 ${vis} 公里，机队会在第一个图案后返航。`,
@@ -165,10 +171,10 @@ const HarbourPerformance = (() => {
     const $ = selector => host.querySelector(selector);
     const words = () => copy[language.value] || copy.en;
     const forecast = () => nights[night] || custom;
-    let shore = 2, display = 'loading', lastSent = -Infinity;
+    let shore = 2, display = 'loading', lastSent = -Infinity, dragMode = 'orbit', freeView = false;
     // Keep the map attached while the decision panel and translations update.
     host.innerHTML = `<div class="performance-heading"></div><div class="performance-grid"><div>
-      <div class="performance-stage"><iframe class="performance-map" tabindex="-1" inert aria-hidden="true"></iframe>
+      <div class="performance-stage"><iframe class="performance-map" aria-describedby="show-navigation-hint"></iframe>
       <canvas width="960" height="516" aria-hidden="true" hidden></canvas>
       <div class="stage-hud"><span class="stage-view"></span><time class="stage-clock"></time></div>
       <span class="stage-phase" role="status"></span></div><div class="view-controls"></div>
@@ -176,6 +182,15 @@ const HarbourPerformance = (() => {
       <div class="weather-desk"></div></div><div class="result-slot"></div>`;
     const map = $('.performance-map');
     const origin = location.origin === 'null' ? '*' : location.origin;
+    function cameraCommand(command) {
+      map.contentWindow.postMessage({type:'harbour-show-camera',command,shore},origin);
+    }
+    function describeView() {
+      const w = words();
+      const name = freeView ? w.free : shore === 2 ? w.live : w.central;
+      $('.stage-view').textContent = display === '3d' ? name : display === 'loading' ? w.loading : w.fallback;
+      map.title = w.camera + ' · ' + name;
+    }
     function setDisplay(mode) {
       display = mode;
       map.style.visibility = mode === '3d' ? 'visible' : 'hidden';
@@ -185,9 +200,18 @@ const HarbourPerformance = (() => {
     const timeout = setTimeout(() => { if (display === 'loading') setDisplay('diagram'); }, 25000);
     window.addEventListener('message', event => {
       if (event.source !== map.contentWindow || (origin !== '*' && event.origin !== origin)) return;
+      if (event.data?.type === 'harbour-show-navigation' && typeof event.data.free === 'boolean') {
+        freeView = event.data.free;
+        describeView();
+        return;
+      }
       if (event.data?.type !== 'harbour-show-display' || typeof event.data.available !== 'boolean') return;
       clearTimeout(timeout);
       setDisplay(event.data.available ? '3d' : 'diagram');
+      if (event.data.available) {
+        cameraCommand('preset');
+        cameraCommand(dragMode);
+      }
     });
     function selectNight() {
       const key = night + '/' + JSON.stringify(forecast());
@@ -201,7 +225,7 @@ const HarbourPerformance = (() => {
       lastTick = null;
     }
     function reveal() {
-      const focusResult = host.contains(document.activeElement);
+      const focusResult = host.contains(document.activeElement) && document.activeElement !== map;
       stop();
       session.seconds = session.result.end;
       if (!session.revealed) {
@@ -266,12 +290,15 @@ const HarbourPerformance = (() => {
       const rulesOpen = $('.weather-rules')?.open || false;
       $('.performance-heading').innerHTML = `<h2 id="performance-title">${w.prompt}</h2>
         <label>${w.scenario} <select data-night>${w.titles.map((title,i)=>`<option value="${i}"${i === night ? ' selected' : ''}>${title}</option>`).join('')}</select></label>`;
-      const viewpoint = shore === 2 ? w.live : w.central;
-      $('.stage-view').textContent = display === '3d' ? viewpoint : display === 'loading' ? w.loading : w.fallback;
-      map.title = w.camera + ' · ' + viewpoint;
+      describeView();
       $('.stage-credit').textContent = w.note;
       $('.view-controls').innerHTML = display === '3d' ? `<label>${w.camera}
-        <select data-shore><option value="2"${shore===2?' selected':''}>${w.live}</option><option value="1"${shore===1?' selected':''}>${w.central}</option></select></label>` : '';
+        <select data-shore><option value="2"${shore===2?' selected':''}>${w.live}</option><option value="1"${shore===1?' selected':''}>${w.central}</option></select></label>
+        <div class="camera-tools">
+        ${['orbit','pan'].map(mode=>`<button type="button" data-camera="${mode}" aria-pressed="${mode===dragMode}">${w[mode]}</button>`).join('')}
+        <button type="button" data-camera="zoomOut" aria-label="${w.zoomOut}">−</button><button type="button" data-camera="zoomIn" aria-label="${w.zoomIn}">+</button>
+        <button type="button" data-camera="reset">${w.reset}</button></div>
+        <p id="show-navigation-hint">${w.moveHint}</p>` : '';
       $('.playback').innerHTML = r?.end ? `<button type="button" data-control="toggle">${playing ? w.pause : session.seconds >= r.end ? w.watch : w.resume}</button>
         <input type="range" aria-label="${w.seek}" min="0" max="${r.end}" step=".1" data-scrub>
         ${active ? `<button type="button" data-control="skip">${w.skip}</button>` : ''}` : '';
@@ -288,6 +315,15 @@ const HarbourPerformance = (() => {
     host.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button || button.disabled) return;
+      const command = button.dataset.camera;
+      if (command) {
+        if (command === 'pan' || command === 'orbit') {
+          dragMode = command;
+          host.querySelectorAll('[data-camera][aria-pressed]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.camera===command)));
+        }
+        cameraCommand(command);
+        return;
+      }
       const action = button.dataset.decision;
       if (actions.includes(action)) {
         stop();
@@ -323,6 +359,8 @@ const HarbourPerformance = (() => {
       const field = event.target;
       if (field.hasAttribute('data-shore')) {
         shore = Number(field.value);
+        freeView = false;
+        cameraCommand('preset');
         render('[data-shore]');
       } else if (field.hasAttribute('data-night')) {
         stop(); night = Number(field.value); selectNight(); render('[data-night]');

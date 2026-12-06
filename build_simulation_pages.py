@@ -1,6 +1,7 @@
 """Build independently linkable classroom pages around the shared Harbour Dispatch map."""
 import json
 from hashlib import sha256
+from shutil import copyfile
 from html import escape
 from pathlib import Path
 import argparse
@@ -79,6 +80,10 @@ def asset(name, root=PAGES):
     return f"{name}?v={digest}"
 
 
+SUITE = DIST / "Harbour-Dispatch-Classroom.zip"
+DOWNLOAD = f'<p><a href="../{SUITE.name}" download>{localized(("Download all simulations and the map for offline use (ZIP)", "下載所有模擬及地圖供離線使用（ZIP）", "下载所有模拟及地图供离线使用（ZIP）"))}</a></p>'
+
+
 def page(title, content, lesson=False, extra_head=""):
     prefix = "../" if lesson else ""
     directory = f'<a data-nav href="../index.html">← {localized(DIRECTORY)}</a>' if lesson else ""
@@ -146,7 +151,7 @@ def build():
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(page(title, content, lesson=True, extra_head=extra_head).encode())
     directory.extend(["</ul>", f'<h2 class="section-title">{localized(("Map previews","地圖預覽","地图预览"))}</h2>',
-                      '<ul class="catalog">', *previews, "</ul>"])
+                      '<ul class="catalog">', *previews, "</ul>", DOWNLOAD])
     (PAGES / "index.html").write_bytes(page(DIRECTORY, "\n".join(directory)).encode())
 
 
@@ -174,23 +179,28 @@ def weather_preview(path):
 def archive(path):
     # All lessons share one offline map and the light show uses the same ferry forecast.
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as bundle:
+        def write(name, content):
+            # A rebuild of the same site should produce the same public download.
+            bundle.writestr(zipfile.ZipInfo(name), content, compress_type=zipfile.ZIP_DEFLATED)
+
         game = (DIST / "Harbour-Dispatch-Split-Shift.html").read_text(encoding="utf-8")
-        bundle.writestr("Harbour-Dispatch-Split-Shift.html", game.replace('href="https://kochiuyu.github.io/harbour-dispatch/dist/simulations/index.html"', 'href="simulations/index.html"'))
-        bundle.write(DIST / "science-landmark.webp","science-landmark.webp")
+        write("Harbour-Dispatch-Split-Shift.html", game.replace('href="https://kochiuyu.github.io/harbour-dispatch/dist/simulations/index.html"', 'href="simulations/index.html"'))
+        write("science-landmark.webp", (DIST / "science-landmark.webp").read_bytes())
         for name in sorted({name for scripts in LESSON_MAP_SCRIPTS.values() for name in scripts}):
-            bundle.write(DIST / name, name)
-        bundle.writestr("index.html", '<!doctype html><html lang="en"><meta charset="utf-8"><title>Harbour Dispatch</title><meta http-equiv="refresh" content="0;url=simulations/index.html"><a href="simulations/index.html">Teaching simulations</a></html>')
+            write(name, (DIST / name).read_text(encoding="utf-8"))
+        write("index.html", '<!doctype html><html lang="en"><meta charset="utf-8"><title>Harbour Dispatch</title><meta http-equiv="refresh" content="0;url=simulations/index.html"><a href="simulations/index.html">Teaching simulations</a></html>')
         for file in sorted(PAGES.rglob("*")):
             if file.is_file():
                 name = file.relative_to(DIST).as_posix()
                 if file.suffix == ".html":
                     html = file.read_text(encoding="utf-8")
+                    html = html.replace(DOWNLOAD, "")
                     html = html.replace('href="../explore.html"', 'href="../Harbour-Dispatch-Split-Shift.html?explore=1"')
                     html = html.replace('data-game href="../index.html', 'data-game href="../Harbour-Dispatch-Split-Shift.html')
                     html = html.replace('id="full-map" href="../../index.html?', 'id="full-map" href="../../Harbour-Dispatch-Split-Shift.html?')
-                    bundle.writestr(name, html)
+                    write(name, html)
                 else:
-                    bundle.write(file, name)
+                    write(name, file.read_text(encoding="utf-8") if file.suffix in (".js", ".css") else file.read_bytes())
 
 
 if __name__ == "__main__":
@@ -199,7 +209,8 @@ if __name__ == "__main__":
     parser.add_argument("--weather-preview", type=Path, help="also write the self-contained playable light show")
     args = parser.parse_args()
     build()
-    if args.archive:
-        archive(args.archive)
+    archive(SUITE)
+    if args.archive and args.archive.resolve() != SUITE.resolve():
+        copyfile(SUITE, args.archive)
     if args.weather_preview:
         weather_preview(args.weather_preview)
