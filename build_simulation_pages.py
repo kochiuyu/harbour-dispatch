@@ -33,9 +33,9 @@ VIEWS = {
 # Each entry owns its page, learning question and initial map view.
 LESSONS = [
     ("harbour-air-taxi", ("Airport air taxi market", "機場空中的士市場", "机场空中出租车市场"),
-     ("A higher fare earns more per passenger. Will enough people still fly? Pick the fare you think will earn more profit, then test the other fare on the same flight.",
-      "加價後，每位乘客帶來的收入會增加。還有多少人願意乘搭？先選你認為利潤較高的票價，再用另一個票價重試同一班航班。",
-      "涨价后，每位乘客带来的收入会增加。还有多少人愿意乘坐？先选你认为利润较高的票价，再用另一个票价重试同一趟航班。"), [("flight",0),("parcel",2)]),
+     ("Who will fly at each fare? Predict which price will earn more profit, then test both with the same passengers.",
+      "在兩種票價下，哪些乘客會訂位？先估計哪個票價能帶來較高利潤，再用相同的乘客測試兩種票價。",
+      "在两种票价下，哪些乘客会订座？先估计哪个票价能带来较高利润，再用相同的乘客测试两种票价。"), [("flight",0),("parcel",2)]),
     ("harbour-light-show", ("Victoria Harbour drone light show", "維港無人機燈光表演", "维港无人机灯光表演"),
      ("You’re producing tonight’s show. Compare wind and visibility, make the call, and watch the drones from either shore of Victoria Harbour.",
       "今晚由你籌辦演出。比較風速與能見度，決定是否起飛，再從維港兩岸觀看無人機演出。",
@@ -146,6 +146,7 @@ def build():
         footer = f"""
 <footer class="full"><a data-game id="full-map" href="../../index.html?place={place}#scene">{localized(MAP_LINK)} ↗</a>
 <small>{localized(("Map data © OpenStreetMap contributors and Hong Kong Lands Department.","地圖資料 © OpenStreetMap 貢獻者及香港地政總署。","地图数据 © OpenStreetMap 贡献者及香港地政总署。"))}</small></footer>"""
+        case_picker = ""
         if taxi:
             tutorial = (f'<a data-nav href="index.html">← {localized(title)}</a>'
                         f'<h1>{localized(tutorial_title)}</h1>{workspace}{footer}')
@@ -162,10 +163,18 @@ def build():
             planner_head = extra_head + f'<script defer src="{asset("market-desk.js", PAGES / slug)}"></script>'
             (PAGES / slug / "planner.html").write_bytes(page(planner_title, planner, lesson=True, extra_head=planner_head).encode())
             extra_head += f'<script defer src="{asset("pricing.js", PAGES / slug)}"></script>'
+            case_picker = (
+                f'<fieldset class="pricing-cases"><legend>{localized(("Choose a case", "選擇個案", "选择案例"))}</legend>'
+                '<div class="pricing-case-buttons">'
+                '<button type="button" data-case-route="SZX" aria-controls="airport-market" aria-pressed="true">'
+                f'{localized(("Hong Kong → Shenzhen", "香港 → 深圳", "香港 → 深圳"))}</button>'
+                '<button type="button" data-case-route="MFM" aria-controls="airport-market" aria-pressed="false">'
+                f'{localized(("Hong Kong → Macau", "香港 → 澳門", "香港 → 澳门"))}</button></div></fieldset>'
+            )
             workspace = (f'{market}<p class="pricing-links"><a data-nav href="planner.html">{localized(planner_title)}</a>'
                          f' {tutorial_link}</p>')
             footer = ""
-        content = f"""<span class="status">{localized(PLAYABLE if playable else PREVIEW)}</span><h1>{localized(title)}</h1>
+        content = f"""<span class="status">{localized(PLAYABLE if playable else PREVIEW)}</span><h1>{localized(title)}</h1>{case_picker}
 <p class="lead">{localized(prompt)}</p>{workspace}{footer}"""
         dest = PAGES / slug / "index.html"
         if show:

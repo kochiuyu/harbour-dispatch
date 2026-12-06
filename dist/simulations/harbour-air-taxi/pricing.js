@@ -28,7 +28,7 @@
           <details id="pricing-explanation"><summary id="pricing-why"></summary><p id="pricing-reason"></p></details>
         </div>
         <p id="pricing-transfer" hidden></p>
-        <div class="fare-navigation"><button id="pricing-route" type="button"></button><button id="pricing-reset" type="button" hidden></button></div>
+        <button id="pricing-reset" type="button" hidden></button>
       </section>
       <section class="market-map-card"><div class="market-map-title"><h2 id="pricing-map-title"></h2></div>
         <div id="airport-map"></div><div class="market-playback"><button id="pricing-play" type="button"></button></div>
@@ -36,6 +36,7 @@
     </div><p id="pricing-note"></p>`;
 
   const get = id => document.getElementById(id);
+  const caseButtons = document.querySelectorAll('[data-case-route]');
   const money = n => (n < 0 ? '−' : '') + 'HK$' + Math.abs(n).toLocaleString('en-HK');
   function text(key, fields = {}) {
     const lang = document.documentElement.lang;
@@ -115,6 +116,10 @@
     const round = rounds[route];
     const chosen = round.last !== null;
     const result = outcomes[route][round.last ?? low];
+    root.dataset.route = route;
+    for (const button of caseButtons) {
+      button.setAttribute('aria-pressed', String(button.dataset.caseRoute === route));
+    }
     get('pricing-flight').textContent = text('fixedFlight', {route:text(route)});
     get('pricing-cost').textContent = text('fixedCost', {cost:money(result.cost)});
     get('pricing-clues').textContent = text('passengerClues');
@@ -137,7 +142,6 @@
     comparison();
     get('pricing-transfer').hidden = !(rounds.SZX.both && rounds.MFM.both);
     get('pricing-transfer').textContent = text('transferQuestion');
-    get('pricing-route').textContent = text('secondRoute', {route:text(route === 'SZX' ? 'MFM' : 'SZX')});
     get('pricing-reset').hidden = !chosen;
     get('pricing-reset').textContent = text('startOver');
     get('pricing-map-title').textContent = text('routeMap');
@@ -156,14 +160,18 @@
   }
   get('pricing-low').addEventListener('click', () => choose(low));
   get('pricing-high').addEventListener('click', () => choose(high));
-  get('pricing-route').addEventListener('click', () => {
+  function selectCase(nextRoute) {
+    if (nextRoute === route) return;
     pause();
-    route = route === 'SZX' ? 'MFM' : 'SZX';
+    route = nextRoute;
     minute = rounds[route].last ? AirportMarket.slots[0] : 0;
     get('pricing-explanation').open = false;
     save();
     render();
-  });
+  }
+  for (const button of caseButtons) {
+    button.addEventListener('click', () => selectCase(button.dataset.caseRoute));
+  }
   get('pricing-reset').addEventListener('click', () => {
     pause();
     rounds[route] = {first:null, last:null, both:false};

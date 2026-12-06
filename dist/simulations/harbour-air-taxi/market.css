@@ -28,10 +28,17 @@ main:has(#airport-market) { padding-top:clamp(18px,3vw,38px); }
 #pricing-passengers li { border-inline-start:3px solid #bb9356; padding:2px 9px; margin:8px 0; }
 #pricing-passengers li span { display:block; }
 #pricing-passengers li span + span { font-size:.91rem; color:#486058; }
-.fare-options,.fare-navigation { display:flex; flex-wrap:wrap; gap:8px; }
+.pricing-cases { margin:16px 0 0; padding:0; border:0; min-width:0; }
+.pricing-cases legend { padding:0; margin-bottom:5px; font-weight:650; }
+.pricing-case-buttons { display:inline-grid; grid-template-columns:repeat(2,minmax(0,1fr)); max-width:100%; gap:3px; padding:3px; border:1px solid #aebdac; border-radius:7px; background:#fffef8; }
+.pricing-case-buttons button { min-height:44px; padding:6px 14px; border:1px solid transparent; border-radius:4px; background:transparent; color:#19483d; font-weight:650; cursor:pointer; }
+.pricing-case-buttons button[aria-pressed=true] { background:#174a43; color:#fff; }
+.pricing-case-buttons button:hover { border-color:#55785f; }
+.pricing-case-buttons button:focus-visible { outline:3px solid #ac650e; outline-offset:1px; }
+#airport-market[data-route=SZX] [data-airport=SZX] .amm-port, #airport-market[data-route=MFM] [data-airport=MFM] .amm-port { fill:#e6a739; stroke:#173d42; stroke-width:3px; r:7px; }
+.fare-options { display:flex; flex-wrap:wrap; gap:8px; }
 .fare-options button { flex:1 1 145px; min-height:44px; background:#eef4ed; color:#19483d; border:1px solid #81998d; font-weight:700; }
 .fare-options button[aria-pressed=true] { background:#174a43; color:white; }
-.fare-navigation { margin-top:18px; align-items:center; }
 .pricing-offer button:focus-visible { outline:3px solid #ac650e; outline-offset:2px; }
 .pricing-offer [hidden] { display:none; }
 .pricing-score { border-block:1px solid var(--market-edge); padding:16px 0; margin-top:18px; }
@@ -49,7 +56,7 @@ main:has(#airport-market) { padding-top:clamp(18px,3vw,38px); }
 #pricing-explanation summary { cursor:pointer; font-weight:650; }
 #pricing-explanation p { margin:.4em 0; }
 #pricing-transfer { border-inline-start:3px solid #bb9356; padding-inline-start:9px; }
-.fare-navigation button { border:1px solid #879d8e; color:#19483d; background:#f3f6ef; }
+#pricing-reset { margin-top:18px; border:1px solid #879d8e; color:#19483d; background:#f3f6ef; }
 .pricing-links { display:flex; gap:12px 24px; flex-wrap:wrap; }
 #pricing-note { font-size:.9rem; color:#415f54; }
 #airport-market button:disabled { cursor:default; opacity:.55; }
