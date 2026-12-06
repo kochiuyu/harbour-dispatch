@@ -7,6 +7,29 @@ function offer(schedule, fare=800, network=false) {
 }
 const early=['SZX','','',''];
 
+test('the ten possible mornings reproduce the displayed booking chances at both prices', () => {
+  for (const route of ['SZX','MFM']) {
+    const counts = {800:0, 1000:0};
+    for (let draw = 0; draw < 10; draw++) {
+      const lower = market.priceFlight(route,800,draw);
+      const higher = market.priceFlight(route,1000,draw);
+      assert.deepEqual(lower.people.map(p => p.limit),higher.people.map(p => p.limit));
+      assert.ok(higher.sold <= lower.sold);
+      for (const result of [lower,higher]) {
+        const fare = result.plan.fares[route];
+        assert.ok(result.sold === 1 || result.sold === 2);
+        counts[fare] += result.sold - 1;
+        assert.equal(result.profit, fare * result.sold - result.cost);
+        assert.deepEqual(result.legs.map(leg => leg.load), [result.sold,0]);
+      }
+    }
+    assert.deepEqual(counts,market.bookingForecast[route]);
+    assert.deepEqual(counts,{800:9,1000:route === 'SZX' ? 2 : 8});
+    assert.deepEqual(market.priceFlight(route,800,9),market.priceFlight(route,800,9));
+    assert.throws(() => market.priceFlight(route,800,10),RangeError);
+  }
+});
+
 test('the same high and low fares illustrate opposite profit decisions with the same passengers', () => {
   for (const [route, lowProfit, highProfit, switches] of [
     ['SZX', 100, -500, [['S2','coach']]],
