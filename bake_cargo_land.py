@@ -22,6 +22,7 @@ from shapely.geometry import LineString, Polygon, box
 
 from bake_island_spaces import write_archive
 from bake_marine import pack
+from bake_cargo_scenery import cargo_scenery
 from bake_outdoors import DIST
 
 # Inner Victoria Harbour shore bake. Cargo land must stay outside it.
@@ -275,6 +276,7 @@ def bake(pbf):
 
     data["facilities"]["kwai-tsing"] = kwai
     data["facilities"]["river-trade"] = river_facilities
+    data["cargoScenery"] = cargo_scenery(data)
     fresh = json.loads(frozen)
     for key in ("ferries", "calls", "water", "shores"):
         if data[key] != fresh[key]:

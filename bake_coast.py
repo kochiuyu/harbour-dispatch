@@ -51,6 +51,11 @@ def source(pbf, frame):
             lines.append(line)
             features.append(dict(type='Feature', properties=dict(osm_way=way.id),
                                  geometry=dict(type='LineString', coordinates=coords)))
+    real, land = land_from_lines(lines, frame[1])
+    return real, land, features
+
+
+def land_from_lines(lines, north):
     merged = linemerge(lines, directed=True)
     # The long open chain is the mainland coast. Its two ends are at the border.
     # Close it to the north for containment only. Never draw or refine that closure.
@@ -66,10 +71,10 @@ def source(pbf, frame):
             continue
         real.append(line)
         if idx == 0:
-            top = frame[1]-2000
+            top = north-2000
             pts.extend([(pts[-1][0], top), (pts[0][0], top)])
         land.extend(parts(make_valid(Polygon(pts)), 'Polygon'))
-    return real, unary_union(land), features
+    return real, unary_union(land)
 
 
 def polygon_triangles(poly):

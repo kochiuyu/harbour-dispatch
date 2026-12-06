@@ -2,58 +2,20 @@
 const HarbourMarineArt=(()=>{
   const M=typeof module==='undefined'?HarbourMarine:require('./marine.js');
   const containerPaint=['#ae6747','#567787','#ca9e51','#5a8073','#a84f45'];
-  function ringContains(x,z,pts){
-    let inside=false;
-    for(let i=1;i<pts.length;i++){
-      const x0=pts[i-1][0],z0=pts[i-1][1],x1=pts[i][0],z1=pts[i][1];
-      if((z0>z)!==(z1>z)&&x<(x1-x0)*(z-z0)/(z1-z0)+x0)inside=!inside;
-    }
-    return inside;
+  const cargo=M.data.cargoScenery||{};
+  const radians=Math.PI/180,stackLength=24.4,stackWidth=7.32;
+  const yards={},cargoShips={};
+  for(const [id,port] of Object.entries(cargo)){
+    yards[id]={angle:port.axis*radians,cranes:port.cranes,
+      boxes:port.stacks.map(([x,z,paint,tiers])=>({point:[x,z],colour:containerPaint[paint],height:tiers*2.59}))};
+    cargoShips[id]=port.ships.map(([x,z,degrees,length,width])=>({
+      type:'cargo',x,z,heading:degrees*radians,motion:degrees*radians,speed:0,length,width
+    }));
   }
-  function onYard(rings,x,z){return rings.some(pts=>ringContains(x,z,pts))}
-  const yards={};
-  for(const key of ['kwai-tsing','river-trade']){
-    const r=M.services[key],a=r.outbound.points[0],b=r.outbound.points[1];
-    const angle=Math.atan2(b[1]-a[1],b[0]-a[0]),c=Math.cos(angle),s=Math.sin(angle);
-    const rings=M.data.facilities[key].filter(([kind,closed,pts])=>kind==='yard'&&closed&&pts.length>=4).map(feature=>feature[2]);
-    const boxes=[],cranes=[];
-    let x0=Infinity,z0=Infinity,x1=-Infinity,z1=-Infinity;
-    for(const pts of rings)for(const [x,z] of pts){
-      x0=Math.min(x0,x);z0=Math.min(z0,z);x1=Math.max(x1,x);z1=Math.max(z1,z);
-    }
-    const step=key==='kwai-tsing'?140:180;
-    let row=0;
-    for(let z=z0+step/2;z<z1;z+=step,row++){
-      let col=0;
-      for(let x=x0+step/2;x<x1;x+=step,col++){
-        if(!onYard(rings,x,z))continue;
-        const band=(row*5+col)%7;
-        const point=[Math.round(x),Math.round(z)];
-        if(band===0)cranes.push(point);
-        else if(band!==3)boxes.push({point,colour:containerPaint[(row+col*3)%5],height:5+(col+row)%3*2.6});
-      }
-    }
-    // A short row beside the berth, still on the mapped yard rather than in the fairway.
-    let sign=1,found=false;
-    for(const candidate of [1,-1]){
-      for(let v=24;v<=360;v+=8){
-        if(onYard(rings,a[0]-candidate*v*s,a[1]+candidate*v*c)){sign=candidate;found=true;break}
-      }
-      if(found)break;
-    }
-    if(found){
-      const pos=(u,v)=>[a[0]+u*c-sign*v*s,a[1]+u*s+sign*v*c];
-      for(let i=0;i<3;i++){
-        const p=pos(-70+i*70,48);
-        if(onYard(rings,p[0],p[1]))cranes.push([Math.round(p[0]),Math.round(p[1])]);
-      }
-      for(let line=0;line<2;line++)for(let col=0;col<6;col++){
-        const p=pos(-80+col*32,90+line*16);
-        if(!onYard(rings,p[0],p[1]))continue;
-        boxes.push({point:[Math.round(p[0]),Math.round(p[1])],colour:containerPaint[(line+col)%5],height:5+(col+line)%3*2.6});
-      }
-    }
-    yards[key]={angle,cranes,boxes};
+  function features(id){
+    if(!cargo[id])return M.data.facilities[id];
+    // A port boundary can enclose a wet dock. Paint only its mapped dry ground.
+    return cargo[id].ground.concat(M.data.facilities[id].filter(([kind])=>kind!=='yard'));
   }
   const css={pier:'#bbafa1',hall:'#a7c5bd',cruiseHall:'#d4dece',club:'#ddd0b4',quay:'#aba89b',yard:'#c5c1ad',building:'#8d887c',pontoon:'#d5b383',breakwater:'#9d9c88'};
   // Place illustrative berthed yachts alongside the mapped pontoons, clear of the active fairway.
@@ -96,8 +58,8 @@ const HarbourMarineArt=(()=>{
       const d=rings.map(ring=>path(ring)+'Z').join('');
       add('path',{'data-shore':kind,d,fill:shoreCss[kind]||'#bda987','fill-rule':'evenodd',stroke:'#718887','stroke-width':1.2});
     }
-    for(const [id,features] of Object.entries(M.data.facilities)){
-      for(const [kind,closed,points,holes] of features){
+    for(const id of Object.keys(M.data.facilities)){
+      for(const [kind,closed,points,holes] of features(id)){
         const rings=closed?[points,...(holes||[])]:[points];
         add('path',{'data-port':id,d:rings.map(ring=>path(ring)+(closed?'Z':'')).join(''),
           fill:closed?css[kind]:'none',stroke:closed?'#718887':css[kind],'stroke-width':closed?1.5:kind==='breakwater'?8:3.5,
@@ -106,10 +68,23 @@ const HarbourMarineArt=(()=>{
       for(const p of moorings[id]||[])add('path',{d:'M7 0Q5 2.3 1 2.3H-6V-2.3H1Q5 -2.3 7 0Z',fill:'#f5efd6',stroke:'#73908f','stroke-width':.8,
         transform:'translate('+p.x+' '+p.z+') rotate('+p.heading*180/Math.PI+')'});
       const yard=yards[id];if(!yard)continue;
-      const rotate=' rotate('+yard.angle*180/Math.PI+')';
-      for(const b of yard.boxes)add('rect',{x:-9,y:-3,width:18,height:6,fill:b.colour,transform:'translate('+b.point.join(' ')+')'+rotate});
-      for(const p of yard.cranes)add('path',{d:'M-8 8V-44M8 8V-44M-10 -31H10M-10 8H10',fill:'none',stroke:'#497d84','stroke-width':3,
-        transform:'translate('+p.join(' ')+')'+rotate});
+      for(const boat of cargoShips[id]){
+        add('use',{href:'#vessel-cargo','data-moored-cargo':id,
+          transform:'translate('+boat.x+' '+boat.z+') rotate('+boat.heading/radians+') scale('+boat.length+' '+boat.width+')'});
+      }
+      // Batch the roofs by paint so a whole terminal costs only a few SVG nodes.
+      const c=Math.cos(yard.angle),s=Math.sin(yard.angle),roofs=new Map(),seams=[];
+      for(const {point:[x,z],colour} of yard.boxes){
+        const at=(u,v)=>(x+u*c-v*s).toFixed(1)+' '+(z+u*s+v*c).toFixed(1);
+        const l=stackLength/2,w=stackWidth/2;
+        if(!roofs.has(colour))roofs.set(colour,[]);
+        roofs.get(colour).push('M'+at(-l,-w)+'L'+at(l,-w)+'L'+at(l,w)+'L'+at(-l,w)+'Z');
+        seams.push('M'+at(0,-w)+'L'+at(0,w));
+      }
+      for(const [fill,parts] of roofs)add('path',{'data-stacks':id,fill,d:parts.join('')});
+      add('path',{d:seams.join(''),fill:'none',stroke:'#574c42','stroke-width':.6});
+      for(const [x,z,degrees] of yard.cranes)add('path',{d:'M-8 8V-44M8 8V-44M-10 -31H10M-10 8H10',fill:'none',stroke:'#417782','stroke-width':3,
+        transform:'translate('+x+' '+z+') rotate('+degrees+')'});
     }
     // Promenade footways sit on the park fills. The observation wheel is this outline, not a mesh.
     for(const [kind,points] of M.data.shores?.paths||[]){
@@ -165,7 +140,7 @@ const HarbourMarineArt=(()=>{
     }
   }
   function terminal(id,{face,block,local,terrainHeight,strips}){
-    for(const feature of M.data.facilities[id]){
+    for(const feature of features(id)){
       const [kind,closed,points]=feature;
       const pier=kind==='pier'||kind==='pontoon'||kind==='breakwater';
       const height={pier:2.2,pontoon:1.1,breakwater:2.1,quay:3.1,yard:2.7,building:8,hall:8,cruiseHall:id==='kai-tak'?19:16,club:8}[kind];
@@ -189,16 +164,21 @@ const HarbourMarineArt=(()=>{
     }
     for(const p of moorings[id]||[])ship(p,1,{face,block,local});
     const yard=yards[id];if(!yard)return;
-    const base=([x,z])=>local(x*.022,z*.022,yard.angle,Math.max(terrainHeight(x*.022,z*.022),.24));
-    for(const b of yard.boxes)block(base(b.point),0,0,0,.39,.13,b.height*.022,b.colour);
-    for(const pt of yard.cranes){
-      const P=base(pt);
+    for(const boat of cargoShips[id])ship(boat,1,{face,block,local});
+    const base=(x,z,angle)=>local(x*.022,z*.022,angle,Math.max(terrainHeight(x*.022,z*.022),.45));
+    for(const {point:[x,z],colour,height} of yard.boxes){
+      const P=base(x,z,yard.angle),h=height*.022,l=stackLength*.011,w=stackWidth*.011;
+      block(P,0,0,0,2*l,2*w,h,colour);
+      face([P(-.006,-w,h+.002),P(.006,-w,h+.002),P(.006,w,h+.002),P(-.006,w,h+.002)],'#60554b');
+    }
+    for(const [x,z,degrees] of yard.cranes){
+      const P=base(x,z,degrees*radians);
       for(const x of [-.15,.15])for(const z of [-.15,.15])block(P,x,z,0,.046,.046,.80,'#51838a');
       block(P,0,0,.78,.36,.40,.10,'#407780');
       for(const x of [-.12,.12])block(P,x,-.41,.86,.045,1.24,.065,'#67979a');
       block(P,0,-.86,.83,.28,.12,.07,'#55898b');
     }
   }
-  return {chart,ship,terminal,yards,moorings};
+  return {chart,ship,terminal,yards,moorings,cargoShips};
 })();
 if(typeof module!=='undefined')module.exports=HarbourMarineArt;
