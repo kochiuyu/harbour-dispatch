@@ -10,7 +10,7 @@ const labels = ['en', 'zh-HK', 'zh-CN'];
 const read = file => fs.readFileSync(path.join(directory, file), 'utf8');
 const lessons = [...read('index.html').matchAll(/<li><a data-nav href="([^"]+)"/g)].map(match => match[1]);
 
-test('the directory has nine distinct destinations, with one playable desk and eight classroom previews', () => {
+test('the directory has nine distinct destinations and each lesson links to its own map studies', () => {
   assert.equal(new Set(lessons).size, 8);
   assert.match(read('index.html'), /data-game href="\.\.\/index\.html"/);
   const headings = new Set();
@@ -28,6 +28,51 @@ test('the directory has nine distinct destinations, with one playable desk and e
     assert.match(html, /id="full-map" href="\.\.\/\.\.\/index.html\?place=study-/);
   }
   assert.equal(headings.size, lessons.length);
+});
+
+test('the menu groups the playable lessons and loads each exercise with its own dependencies', () => {
+  const directoryHtml = read('index.html');
+  const [playable, previews] = directoryHtml.split('>Map previews</span>');
+  assert.ok(previews);
+  const dependencies = ['marine-data.js', 'marine.js', 'study-data.js', 'teaching-studies.js'];
+  for (const file of lessons) {
+    const lesson = read(file);
+    const show = file.startsWith('harbour-light-show/');
+    const isPlayable = show || file.startsWith('harbour-air-taxi/');
+    assert.equal(playable.includes('href="' + file + '"'), isPlayable);
+    assert.equal(previews.includes('href="' + file + '"'), !isPlayable);
+    assert.ok(lesson.includes(isPlayable ? '>Playable simulation<' : '>Map preview<'));
+    if (!isPlayable) {
+      assert.doesNotMatch(lesson, /exercise\.js/);
+      continue;
+    }
+    assert.ok(lesson.includes(show ? 'id="show-exercise"' : 'id="lesson-exercise"'));
+    const assets = [...lesson.matchAll(/(?:src|href)="([^"]+)\?v=[a-f0-9]+"/g)].map(m => m[1]);
+    for (const asset of assets) assert.ok(read(path.join(path.dirname(file), asset)).length);
+    const scripts = assets.filter(asset => asset.endsWith('.js')).map(asset => path.basename(asset));
+    assert.deepEqual(scripts, ['pages.js', ...(show ? dependencies : []), 'exercise.js']);
+    assert.ok(assets.includes('exercise.css'));
+  }
+});
+
+test('the homepage opens the menu while old place, embedded map and shift links keep their destinations', () => {
+  const html = fs.readFileSync(path.join(directory, '../../index.html'), 'utf8');
+  const script = html.match(/<script>([\s\S]*?)<\/script>/)[1];
+  for (const [suffix, route] of [
+    ['', 'dist/simulations/'], ['?lang=zh-HK', 'dist/simulations/'],
+    ['?place=outdoor-lion-rock-country-park&lang=zh-CN#scene', 'dist/'],
+    ['?lessonMap=1&place=study-show-1', 'dist/'], ['#challenge-mode', 'dist/']
+  ]) {
+    const base = 'https://example.com/harbour-dispatch/';
+    const before = new URL(base + suffix);
+    let after;
+    const location = {href:before.href, search:before.search, hash:before.hash, replace:url => { after = new URL(url); }};
+    vm.runInNewContext(script, {location, URL, URLSearchParams});
+    assert.equal(after.pathname, new URL(route, base).pathname);
+    assert.equal(after.hash, before.hash);
+    after.searchParams.delete('v');
+    assert.equal(after.search, before.search);
+  }
 });
 
 function openLesson(address, gameHref) {
