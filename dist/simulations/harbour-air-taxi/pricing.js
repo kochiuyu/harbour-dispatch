@@ -13,32 +13,39 @@
   root.innerHTML = `
     <div class="pricing-shift-bar">
       <label><span id="pricing-mode-label"></span> <select id="pricing-mode"><option value="shift"></option><option value="practice"></option></select></label>
-      <div id="shift-standing"><span id="shift-day"></span><span id="shift-total-label"></span> <strong id="shift-total"></strong></div>
+      <div id="shift-standing">
+        <div class="shift-progress"><span id="shift-day"></span><span class="morning-track" aria-hidden="true"><i></i><i></i><i></i></span></div>
+        <div class="shift-balance"><span id="shift-total-label"></span> <strong id="shift-total"></strong></div>
+      </div>
     </div><p id="shift-goal"></p>
     <div class="market-work pricing-desk">
-      <section class="market-offer pricing-offer" aria-labelledby="pricing-flight">
+      <section class="market-offer pricing-offer pricing-decision" aria-labelledby="pricing-flight">
         <h2 id="pricing-flight"></h2><p id="pricing-cost"></p>
         <div class="pricing-forecast"><h3 id="pricing-clues"></h3><p id="pricing-demand"></p>
-          <details id="shift-brief"><summary id="shift-brief-label"></summary><ul></ul></details>
         </div>
         <fieldset><legend id="pricing-question"></legend>
-          <div class="fare-options">
-            <button id="pricing-low" type="button"><strong></strong><small></small></button>
-            <button id="pricing-high" type="button"><strong></strong><small></small></button>
+          <p id="odds-label"></p><div class="fare-options">
+            <button id="pricing-low" type="button"><span class="fare-label"></span><strong></strong><span class="fare-meter" aria-hidden="true"></span><small></small></button>
+            <button id="pricing-high" type="button"><span class="fare-label"></span><strong></strong><span class="fare-meter" aria-hidden="true"></span><small></small></button>
           </div>
         </fieldset>
         <div id="shift-call-panel"><button id="shift-call" type="button"></button><p id="shift-answer" role="status"></p></div>
+        <details id="shift-brief"><summary id="shift-brief-label"></summary><ul></ul></details>
       </section>
       <section class="market-map-card" aria-labelledby="pricing-map-title">
-        <div class="market-map-title"><h2 id="pricing-map-title"></h2></div>
+        <div class="market-map-title"><h2 id="pricing-map-title"></h2><span id="map-route" dir="ltr"></span></div>
+        <div id="airport-map"></div>
         <div class="market-playback" id="pricing-controls" hidden><div>
           <button id="pricing-play" type="button"></button><button id="pricing-skip" type="button"></button>
         </div></div>
-        <p id="pricing-radio" role="status"></p><div id="airport-map"></div>
+        <p id="pricing-radio" role="status"></p>
       </section>
       <section class="market-offer pricing-offer pricing-report" aria-labelledby="pricing-result-label" id="pricing-score" hidden>
-        <h3 id="pricing-result-label"></h3><strong id="pricing-profit"></strong>
-        <p id="pricing-math"></p><p id="pricing-passengers"></p><button id="pricing-next" type="button" hidden></button>
+        <h2 id="pricing-result-label"></h2>
+        <dl class="flight-figures"><div><dt id="flight-profit-label"></dt><dd id="pricing-profit"></dd></div>
+          <div><dt id="flight-seats-label"></dt><dd id="flight-seats"></dd></div></dl>
+        <div id="result-actions"><button id="pricing-next" type="button" hidden></button><button id="pricing-reset" type="button"></button></div>
+        <p id="pricing-math"></p><p id="pricing-passengers"></p>
         <div id="pricing-comparison" hidden>
           <h3 id="pricing-compare-title"></h3><p id="pricing-first"></p>
           <table><thead><tr><th scope="col" id="pricing-price-head"></th><th scope="col" id="pricing-seats-head"></th><th scope="col" id="pricing-profit-head"></th></tr></thead><tbody></tbody></table>
@@ -47,9 +54,8 @@
         </div>
         <div id="shift-settlement" hidden>
           <h3 id="shift-verdict"></h3><table><caption id="shift-record-title"></caption><thead><tr></tr></thead><tbody></tbody></table>
-          <p id="shift-policy"></p><button type="button" id="shift-replay"></button>
+          <h3 id="policy-caption"></h3><dl id="shift-policy"></dl><button type="button" id="shift-replay"></button>
         </div>
-        <button id="pricing-reset" type="button"></button>
       </section>
     </div><p id="pricing-note"></p>`;
 
@@ -62,6 +68,13 @@
     return MarketWords[key][index].replace(/\{(\w+)\}/g, (_, name) => fields[name]);
   }
   const map = AirportMarketMap.mount(get('airport-map'));
+  // Keep the route caption and its view controls on the same line.
+  const mapToolbar = get('airport-map').querySelector('.amm-tools');
+  mapToolbar.prepend(root.querySelector('.market-map-title'));
+  const meters = root.querySelectorAll('.fare-meter');
+  for (const meter of meters) {
+    for (let i = 0; i < 10; i++) meter.append(document.createElement('i'));
+  }
   // Announce the flight milestones instead of reading every animation tick aloud.
   get('airport-map').querySelector('.amm-status').setAttribute('aria-live','off');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
@@ -124,7 +137,7 @@
   function renderPlayback() {
     const round = currentRound();
     const result = outcomes[round.last];
-    map.update({minute, lang:document.documentElement.lang, legs:result?.legs ?? []});
+    map.update({minute, lang:document.documentElement.lang, legs:result?.legs ?? [], previewRoute:route});
     get('pricing-controls').hidden = !result;
     let message = '';
     if (result) {
@@ -194,7 +207,7 @@
     }
     const call = get('shift-call');
     call.disabled = shift.called !== null || shift.fares.length > shift.index;
-    call.textContent = shift.called !== null ? text('callUsed',{n:shift.called + 1}) : text('callDesk');
+    call.textContent = shift.called !== null ? text('callUsed',{n:shift.called + 1}) : text('bookingCall');
     const answer = get('shift-answer');
     answer.textContent = shift.called !== shift.index ? '' :
       text(outcomes[high].sold === 2 ? 'deskHigh' : outcomes[low].sold === 2 ? 'deskLow' : 'deskNeither');
@@ -216,7 +229,18 @@
       const row = body.insertRow();
       for (const value of [i+1, money(result.fare), result.sold + ' / 2', money(result.profit)]) row.insertCell().textContent = value;
     });
-    get('shift-policy').textContent = text('policyTotals', {low:money(accounts.alwaysLow),high:money(accounts.alwaysHigh),total:money(accounts.total)});
+    get('policy-caption').textContent = text('policyCaption');
+    const policies = get('shift-policy');
+    policies.replaceChildren();
+    for (const [label,total] of [[text('yourFares'),accounts.total],
+      [text('alwaysFare',{fare:money(low)}),accounts.alwaysLow],[text('alwaysFare',{fare:money(high)}),accounts.alwaysHigh]]) {
+      const item = document.createElement('div');
+      const term = document.createElement('dt'), value = document.createElement('dd');
+      term.textContent = label;
+      value.textContent = money(total);
+      item.append(term,value);
+      policies.append(item);
+    }
     get('shift-replay').textContent = text('sameShift');
   }
   function renderReport() {
@@ -225,14 +249,20 @@
     if (result && minute >= result.flights[0].arrival) settled = true;
     const active = mode === 'shift';
     const shift = shifts[route];
+    root.dataset.landed = String(settled);
     let accounts;
     if (active) {
       accounts = AirportFareShift.accounts(route,shift,shift.index + Number(settled));
       get('shift-total').textContent = money(accounts.total);
+      const steps = get('shift-standing').querySelectorAll('.morning-track i');
+      steps.forEach((step,i) => { step.dataset.state = i < accounts.rows.length ? 'done' : i === shift.index ? 'current' : 'future'; });
     }
     get('pricing-score').hidden = !settled;
     if (!settled) return;
-    get('pricing-result-label').textContent = text('profitAt', {fare:money(round.last)});
+    get('pricing-result-label').textContent = text('fareResult', {fare:money(round.last)});
+    get('flight-profit-label').textContent = text('flightProfit');
+    get('flight-seats-label').textContent = text('seatsTaken');
+    get('flight-seats').textContent = result.sold + ' / ' + result.offered;
     get('pricing-profit').textContent = money(result.profit);
     get('pricing-profit').dataset.loss = String(result.profit < 0);
     get('pricing-math').textContent = text('fareMath', {fare:money(round.last), sold:result.sold,
@@ -245,6 +275,10 @@
     const complete = active && accounts.rows.length === AirportFareShift.days;
     get('shift-settlement').hidden = !complete;
     if (complete) settlement(accounts);
+    const actions = get('result-actions');
+    const before = (complete || (!active && round.both)) ? null : get('pricing-math');
+    if (actions.nextElementSibling !== before) get('pricing-score').insertBefore(actions,before);
+    actions.dataset.final = String(complete);
     get('pricing-comparison').hidden = true;
     if (!active) comparison();
     get('pricing-reset').textContent = active
@@ -254,24 +288,31 @@
   function render() {
     const round = currentRound();
     root.dataset.route = route;
+    root.dataset.mode = mode;
     for (const button of caseButtons) {
       button.setAttribute('aria-pressed', String(button.dataset.caseRoute === route));
     }
     const result = outcomes[low];
     const second = result.people.filter(p => p.route === route && p.ceiling !== null)[1];
-    get('pricing-flight').textContent = text('fixedFlight', {route:text(route), day:round.day});
-    get('pricing-cost').textContent = text('fixedCost', {cost:money(result.cost)});
+    get('pricing-flight').textContent = mode === 'shift' ? text('sector', {route:text(route)}) : text('fixedFlight',{route:text(route),day:round.day});
+    get('pricing-cost').textContent = text('costLine', {cost:money(result.cost)});
     get('pricing-clues').textContent = mode === 'shift' ? text(AirportFareShift.brief(route,shifts[route].index).key) : text('forecast');
     get('pricing-demand').textContent = text('demandClue', {mode:text(second.ground.mode), fare:money(second.ground.fare)});
     get('pricing-question').textContent = text('predictFare');
+    get('odds-label').textContent = text('seatChance');
     for (const [name, fare] of [['low',low],['high',high]]) {
       const button = get('pricing-' + name);
-      button.querySelector('strong').textContent = text(name + 'Fare', {fare:money(fare)});
-      button.querySelector('small').textContent = text('secondSeat', {n:forecast()[fare]});
+      const chance = forecast()[fare];
+      button.querySelector('.fare-label').textContent = text(name + 'Label');
+      button.querySelector('strong').textContent = money(fare);
+      button.querySelector('small').textContent = text('outOfTen', {n:chance});
+      button.querySelectorAll('.fare-meter i').forEach((segment,i) => {segment.classList.toggle('filled',i < chance);});
+      button.setAttribute('aria-label', text(name + 'Fare',{fare:money(fare)}) + '. ' + text('secondSeat',{n:chance}));
       button.disabled = mode === 'shift' && round.last !== null;
       button.setAttribute('aria-pressed', String(round.last === fare));
     }
-    get('pricing-map-title').textContent = text('routeMap');
+    get('pricing-map-title').textContent = text('mapTitle');
+    get('map-route').textContent = 'HKG → ' + route;
     get('pricing-note').textContent = text('pricingAssumptions');
     get('pricing-skip').textContent = text('skipFlight');
     renderShift();
@@ -313,9 +354,8 @@
     render();
     if (motion.matches) finish();
     else play();
-    const panel = root.querySelector('.market-map-card');
-    const bounds = panel.getBoundingClientRect();
-    if (window.matchMedia('(max-width:820px)').matches && (bounds.top > window.innerHeight * 0.65 || bounds.bottom < 120)) {
+    const panel = motion.matches ? get('pricing-score') : root.querySelector('.market-map-card');
+    if (window.matchMedia('(max-width:820px)').matches) {
       panel.scrollIntoView({block:'start', behavior:'instant'});
     }
   }

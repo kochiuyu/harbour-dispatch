@@ -13,6 +13,7 @@
     left:['Rotate left','向左旋轉','向左旋转'], right:['Rotate right','向右旋轉','向右旋转'],
     water:['Pearl River Estuary','珠江口','珠江口'],
     route:['Illustrative flights','模擬航線','模拟航线'], occupied:['Passengers aboard','載客','载客'],
+    planned:['Planned flight','預定航線','预定航线'],
     empty:['Empty flight','空載航班','空载航班'], exaggeration:['Terrain height ×4','地形高度 ×4','地形高度 ×4'],
     parked:['Aircraft 1 at {at}','1 號機停在 {at}','1 号机停在 {at}'],
     flying:['Aircraft 1 · {from} → {to}','1 號機 · {from} → {to}','1 号机 · {from} → {to}'],
@@ -169,7 +170,7 @@
     const description=el('p','amm-sr',root);
     const legend=el('div','amm-legend',root),details=el('details','amm-credits',root);
     const summary=el('summary','',details),references=el('div','',details);
-    let lang='en',minute=0,legs=[],grid=null,failed=false,disposed=false,lastState='',mapKey='';
+    let lang='en',minute=0,legs=[],previewRoute=null,grid=null,failed=false,disposed=false,lastState='',mapKey='';
     const t=(key,vars={})=>words[key][index()].replace(/\{(\w+)\}/g,(_,k)=>vars[k]);
     const index=()=>lang==='zh-HK'?1:lang==='zh-CN'?2:0;
     function changeView(mode) { if (view.mode!==mode) {view.mode=mode;render()} }
@@ -223,6 +224,7 @@
       svg('text',{x:estuary[0],y:estuary[1],'class':'amm-water','text-anchor':'middle'},layer,t('water'));
       // All selected legs are visible, even before departure; repeated tracks share one stroke.
       const routes=new Map();
+      if (previewRoute) routes.set('preview',{from:'HKG',to:previewRoute});
       for (const leg of legs) {
         const key=[leg.from,leg.to,leg.load===0].join('/');
         if (!routes.has(key)) routes.set(key,leg);
@@ -230,10 +232,12 @@
       for (const leg of routes.values()) {
         const pts=Array.from({length:33},(_,i)=>{const p=pointOnLeg(leg,i/32,grid);return cam.project(p.x,p.z,p.h)});
         const d=pts.map(([x,y],i)=>(i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join(' ');
-        const g=svg('g',{'data-from':leg.from,'data-to':leg.to,'data-empty':leg.load===0},layer);
-        svg('path',{d,'class':'amm-casing'},g);svg('path',{d,'class':'amm-track'+(leg.load?'':' amm-empty')},g);
+        const style=previewRoute?' amm-planned':leg.load===0?' amm-empty':'';
+        const g=svg('g',{'data-from':leg.from,'data-to':leg.to},layer);
+        if (!previewRoute) g.setAttribute('data-empty',String(leg.load===0));
+        svg('path',{d,'class':'amm-casing'},g);svg('path',{d,'class':'amm-track'+style},g);
         const [x,y]=pts[19],next=pts[20],angle=Math.atan2(next[1]-y,next[0]-x)/rad;
-        svg('path',{d:'M-4 -3 2 0 -4 3',transform:'translate('+x+' '+y+') rotate('+angle+')','class':'amm-arrow'+(leg.load?'':' amm-empty')},g);
+        svg('path',{d:'M-4 -3 2 0 -4 3',transform:'translate('+x+' '+y+') rotate('+angle+')','class':'amm-arrow'+style},g);
       }
       for (const [code,a] of Object.entries(airports)) {
         const [x,y]=cam.project(a.x,a.z,elevation(grid,a.x,a.z));
@@ -269,6 +273,7 @@
       const message=clock(minute)+' HKT · '+(state.leg?t('flying',state.leg)+' · '+occupancy:t('parked',{at:airports[state.at].name[locale]}));
       if (status.textContent!==message) status.textContent=message;
       legend.replaceChildren();
+      if (previewRoute) el('span','amm-key amm-planned',legend).textContent=t('planned')+' · HKG → '+previewRoute;
       if (legs.length) {
         el('span','',legend).textContent=t('route');
         for (const [key,visible] of [['occupied',legs.some(l=>l.load>0)],['empty',legs.some(l=>l.load===0)]]) {
@@ -281,10 +286,11 @@
     function update(input={}) {
       const language=['en','zh-HK','zh-CN'].includes(input.lang)?input.lang:'en';
       const time=minutes(input.minute),next=schedule(input.legs);
-      const signature=JSON.stringify([language,time,next]);
+      const proposed=!next.length && ['SZX','MFM'].includes(input.previewRoute) ? input.previewRoute : null;
+      const signature=JSON.stringify([language,time,next,proposed]);
       if (lastState===signature) return;
       const translate=!lastState||lang!==language;
-      lang=language;minute=time;legs=next;lastState=signature;
+      lang=language;minute=time;legs=next;previewRoute=proposed;lastState=signature;
       if (translate) text();
       const names=Object.entries(airports).map(([code,a])=>code+' · '+a.name[index()]);
       const selected=legs.map(l=>l.from+' → '+l.to+' · '+clock(l.departure)+'–'+clock(l.arrival)+' · '+
