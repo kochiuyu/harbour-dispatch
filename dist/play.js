@@ -1166,6 +1166,16 @@
     document.title='Hong Kong Map Explorer · Harbour Dispatch';
     book.camera='wide';
     map.explorer=true;
+    $('explorer-lighting').hidden=false;
+    function setLighting(night){
+      map.night=night;
+      scene.classList.toggle('explorer-night',night);
+      $('map-day').setAttribute('aria-pressed',String(!night));
+      $('map-night').setAttribute('aria-pressed',String(night));
+      if(in3D)paintMap();
+    }
+    $('map-day').onclick=()=>setLighting(false);
+    $('map-night').onclick=()=>setLighting(true);
     const finder=$('explore-hong-kong');
     finder.open=true;
     stage.prepend(finder.querySelector('.place-finder'));

@@ -22,10 +22,20 @@ test('the directory has nine distinct destinations and each lesson links to its 
     for (const lang of labels) {
       for (const copy of [heading, prompt]) assert.ok(copy.includes('data-copy="'+lang+'"'), file);
     }
-    const ids = [...html.matchAll(/data-(?:initial|place)="study-([a-z]+)-(\d+)"/g)];
+    const taxi = file.startsWith('harbour-air-taxi/');
+    const study = taxi ? read('harbour-air-taxi/tutorial.html') : html;
+    if (taxi) {
+      assert.match(html, /data-nav href="tutorial.html"/);
+      assert.match(study, /data-nav href="index.html"/);
+      assert.match(study, /id="shift-console"/);
+      assert.match(study, /data-initial="dispatch"/);
+      assert.match(study, /src="shift\.js\?v=/);
+      assert.match(study, /src="exercise\.js\?v=/);
+    }
+    const ids = [...study.matchAll(/data-(?:initial|place)="study-([a-z]+)-(\d+)"/g)];
     assert.ok(ids.length > 0);
     for (const [, kind, index] of ids) assert.ok(modes.find(mode => mode.key === kind)?.options[Number(index)], file);
-    assert.match(html, /id="full-map" href="\.\.\/\.\.\/index.html\?place=study-/);
+    assert.match(study, /id="full-map" href="\.\.\/\.\.\/index.html\?place=study-/);
   }
   assert.equal(headings.size, lessons.length);
 });
@@ -46,13 +56,13 @@ test('the menu groups the playable lessons and loads each exercise with its own 
       assert.doesNotMatch(lesson, /exercise\.js/);
       continue;
     }
-    assert.ok(lesson.includes(show ? 'id="show-exercise"' : 'id="lesson-exercise"'));
+    assert.ok(lesson.includes(show ? 'id="show-exercise"' : 'id="airport-market"'));
     const assets = [...lesson.matchAll(/(?:src|href)="([^"]+)\?v=[a-f0-9]+"/g)].map(m => m[1]);
     for (const asset of assets) assert.ok(read(path.join(path.dirname(file), asset)).length);
     const scripts = assets.filter(asset => asset.endsWith('.js')).map(asset => path.basename(asset));
     assert.deepEqual(scripts, show ? ['pages.js', ...dependencies, 'economics.js', 'exercise.js', 'performance.js']
-                                  : ['pages.js', 'shift.js', 'exercise.js']);
-    assert.ok(assets.includes('exercise.css'));
+                                  : ['pages.js', 'market.js', 'market-copy.js', 'airport-region.js', 'airport-map.js', 'market-desk.js']);
+    assert.ok(assets.includes(show ? 'exercise.css' : 'market.css'));
   }
 });
 

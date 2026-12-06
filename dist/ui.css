@@ -98,10 +98,13 @@ html:lang(zh) #campus-local { display:none }
 .panel-title small,.live,.win-heading span { font-size: .875rem; color: var(--muted); font-weight: 600 }
 .monitor { background: var(--deep); border-color: var(--deep) }.monitor .panel-title { border: 0; color: #f8f7e5 }.monitor .live { color: #e0ecd8 }
 .scene{position:relative;aspect-ratio:1.5;overflow:hidden;background:#278b8a;isolation:isolate}
-.scene[data-orbit=false]:not(.show-night){background:#d7e2dc}
+.scene[data-orbit=false]:not(.show-night,.explorer-night){background:#d7e2dc}
 .scene[data-orbit=true]{background:linear-gradient(#aacddc 0%,#e0e8d8 20%,#a7cbc6 88%)}
-.scene.show-night{background:#101d32}
-.scene.show-night[data-orbit=false] :is(#northern-art,#harbour-art,#mapped-coast,.northern-blocks){filter:brightness(.48) saturate(.72)}
+.scene:is(.show-night,.explorer-night){background:#101d32}
+.scene:is(.show-night,.explorer-night)[data-orbit=false] :is(#northern-art,#harbour-art,#mapped-coast,.northern-blocks){filter:brightness(.48) saturate(.72)}
+.scene.explorer-night[data-orbit=false] :is(#building-map,#sight-chart,#campus-ground){filter:brightness(.64) saturate(.74)}
+.scene.explorer-night[data-orbit=false] #highway-chart .road-surface{stroke:#dfb378}
+.scene.explorer-night[data-orbit=false] #highway-chart .road-rim{stroke:#6e6558}
 .scene.show-night #study-chart{filter:brightness(1.4)}
 #harbour-orbit{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .scene[data-orbit=true] .flight-world{pointer-events:none}

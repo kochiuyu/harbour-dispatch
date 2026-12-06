@@ -1,0 +1,308 @@
+/* Regional airport exercise. The horizontal grid matches the harbour map's HK1980
+   east/south metres from 114.2045 E, 22.4352 N. Only the lesson loads its region. */
+(() => {
+  'use strict';
+  const airports = {
+    HKG: {lon:113.914862, lat:22.311840, x:-29840.390, z:13637.156, name:['Hong Kong International Airport','香港國際機場','香港国际机场'], city:['Hong Kong','香港','香港']},
+    SZX: {lon:113.803262, lat:22.639474, x:-41248.776, z:-22668.758, name:["Shenzhen Bao'an International Airport",'深圳寶安國際機場','深圳宝安国际机场'], city:['Shenzhen','深圳','深圳']},
+    MFM: {lon:113.592003, lat:22.149599, x:-63176.220, z:31510.008, name:['Macau International Airport','澳門國際機場','澳门国际机场'], city:['Macau','澳門','澳门']}
+  };
+  const words = {
+    name:['Pearl River Estuary airport map','珠江口機場地圖','珠江口机场地图'],
+    chart:['2D map','平面地圖','平面地图'], relief:['3D terrain','立體地形','立体地形'],
+    left:['Rotate left','向左旋轉','向左旋转'], right:['Rotate right','向右旋轉','向右旋转'],
+    water:['Pearl River Estuary','珠江口','珠江口'],
+    route:['Illustrative flights','模擬航線','模拟航线'], occupied:['Passengers aboard','載客','载客'],
+    empty:['Empty flight','空載航班','空载航班'], exaggeration:['Terrain height ×4','地形高度 ×4','地形高度 ×4'],
+    parked:['Aircraft 1 at {at}','1 號機停在 {at}','1 号机停在 {at}'],
+    flying:['Aircraft 1 · {from} → {to}','1 號機 · {from} → {to}','1 号机 · {from} → {to}'],
+    seats:['{n} aboard','機上 {n} 人','机上 {n} 人'], one:['1 aboard','機上 1 人','机上 1 人'],
+    credit:['Map sources','地圖資料來源','地图资料来源'], airports:['Airport coordinates','機場座標','机场坐标'],
+    terrain:['Terrain','地形','地形'], cover:['Land cover','地表覆蓋','地表覆盖'],
+    waiting:['Loading regional geography…','正在載入區域地圖…','正在加载区域地图…'],
+    failed:['Regional map data could not load.','無法載入區域地圖資料。','无法加载区域地图数据。']
+  };
+  const rad = Math.PI/180, ns = 'http://www.w3.org/2000/svg';
+  const defaultView = {mode:'2d', angle:0};
+  const known = code => Object.hasOwn(airports,code);
+  const minutes = n => Math.max(0,Number.isFinite(n)?n:0);
+  const clock = m => String(9+Math.floor(m/60)).padStart(2,'0')+':'+String(Math.floor(m)%60).padStart(2,'0');
+
+  function schedule(legs) {
+    if (!Array.isArray(legs)) return [];
+    return legs.filter(l => l && known(l.from) && known(l.to) && l.from!==l.to &&
+      Number.isFinite(l.departure) && Number.isFinite(l.arrival) && l.arrival>l.departure &&
+      Number.isInteger(l.load) && l.load>=0).map(({from,to,departure,arrival,load}) =>
+        ({from,to,departure,arrival,load})).sort((a,b)=>a.departure-b.departure);
+  }
+  function flightAt(time,legs) {
+    let at='HKG';
+    for (const leg of legs) {
+      if (time<leg.departure) break;
+      if (time<leg.arrival) return {leg, fraction:(time-leg.departure)/(leg.arrival-leg.departure)};
+      at=leg.to;
+    }
+    return {at};
+  }
+  function elevation(grid,x,z) {
+    if (!grid) return 0;
+    const edge=grid.n-1;
+    const u=Math.min(edge,Math.max(0,(x-grid.left)*edge/grid.width));
+    const v=Math.min(edge,Math.max(0,(z-grid.top)*edge/grid.width));
+    const i=Math.min(edge-1,Math.floor(u)),j=Math.min(edge-1,Math.floor(v));
+    const k=j*grid.n+i, a=u-i,b=v-j,h=grid.samples;
+    return grid.heightStep*(a+b<=1 ? h[k]*(1-a-b)+h[k+1]*a+h[k+grid.n]*b :
+      h[k+grid.n+1]*(a+b-1)+h[k+1]*(1-b)+h[k+grid.n]*(1-a));
+  }
+  function pointOnLeg(leg,t,grid) {
+    const a=airports[leg.from],b=airports[leg.to], dx=b.x-a.x,dz=b.z-a.z;
+    // Opposing tracks bow to opposite sides so the return remains legible.
+    const arc=4*t*(1-t), bend=arc*(leg.load===0 ? .09 : .055);
+    const x=a.x+dx*t-dz*bend, z=a.z+dz*t+dx*bend;
+    return {x,z,h:elevation(grid,x,z)+760*arc};
+  }
+  function camera(w,h,view) {
+    const oblique=view.mode==='3d', yaw=(oblique?view.angle:0)*rad, tilt=(oblique?49:0)*rad;
+    const c=Math.cos(yaw),s=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
+    const anchor={x:-46508,z:4421};
+    const local=(x,z)=>[c*(x-anchor.x)+s*(z-anchor.z),-s*(x-anchor.x)+c*(z-anchor.z)];
+    const points=Object.values(airports).map(a=>local(a.x,a.z));
+    const halfX=Math.max(...points.map(p=>Math.abs(p[0])))+8500;
+    const halfY=Math.max(...points.map(p=>Math.abs(p[1])*ct))+6500;
+    const scale=Math.min(w/(2*halfX),h/(2*halfY));
+    return {scale, project(x,z,alt=0) {
+      const [u,v]=local(x,z);
+      return [w/2+scale*u,h/2+scale*(v*ct-alt*4*st),v*st+alt*4*ct];
+    }};
+  }
+
+  // Rasterize the textured elevation triangles only when the camera or size changes.
+  // The lesson clock redraws the SVG aircraft and routes independently.
+  function drawTerrain(ctx,grid,cam,w,h,ratio) {
+    const texture=grid.pixels,side=grid.texture.width,n=grid.n,step=grid.width/(n-1);
+    const output=ctx.createImageData(w,h),pixels=new Uint32Array(output.data.buffer);
+    const depth=new Float32Array(w*h);depth.fill(-Infinity);
+    pixels.fill(grid.background);
+    const vertices=[];
+    for (let j=0;j<n;j++) for (let i=0;i<n;i++) {
+      const [x,y,d]=cam.project(grid.left+i*step,grid.top+j*step,grid.samples[j*n+i]*grid.heightStep);
+      vertices.push([x*ratio,y*ratio,d,i/(n-1)*(side-1),j/(n-1)*(side-1)]);
+    }
+    function triangle(a,b,c) {
+      const ux=b[0]-a[0],uy=b[1]-a[1],vx=c[0]-a[0],vy=c[1]-a[1];
+      const det=ux*vy-uy*vx;
+      if (Math.abs(det)<.001) return;
+      const left=Math.max(0,Math.ceil(Math.min(a[0],b[0],c[0])-.5));
+      const right=Math.min(w-1,Math.floor(Math.max(a[0],b[0],c[0])-.5));
+      const top=Math.max(0,Math.ceil(Math.min(a[1],b[1],c[1])-.5));
+      const bottom=Math.min(h-1,Math.floor(Math.max(a[1],b[1],c[1])-.5));
+      const ex=vy/det,fx=-uy/det;
+      for (let y=top;y<=bottom;y++) {
+        const row=y+.5-a[1],col=left+.5-a[0];
+        let e=col*ex-row*vx/det,f=col*fx+row*ux/det;
+        for (let x=left;x<=right;x++,e+=ex,f+=fx) {
+          if (e<-.000001||f<-.000001||e+f>1.000001) continue;
+          const k=y*w+x,d=a[2]+e*(b[2]-a[2])+f*(c[2]-a[2]);
+          if (d<depth[k]) continue;
+          depth[k]=d;
+          const tx=Math.round(a[3]+e*(b[3]-a[3])+f*(c[3]-a[3]));
+          const ty=Math.round(a[4]+e*(b[4]-a[4])+f*(c[4]-a[4]));
+          pixels[k]=texture[ty*side+tx];
+        }
+      }
+    }
+    for (let j=0;j<n-1;j++) for (let i=0;i<n-1;i++) {
+      const k=j*n+i;
+      triangle(vertices[k],vertices[k+1],vertices[k+n]);
+      triangle(vertices[k+n+1],vertices[k+n],vertices[k+1]);
+    }
+    ctx.putImageData(output,0,0);
+  }
+
+  const source=typeof document!=='undefined' ? document.currentScript?.src : null;
+  let loading;
+  function loadRegion() {
+    if (loading) return loading;
+    loading=(async()=>{
+      if (!window.AirportMarketRegion) {
+        await new Promise((resolve,reject)=>{
+          const s=document.createElement('script');s.src=new URL('airport-region.js',source||document.baseURI);
+          s.onload=resolve;s.onerror=reject;document.head.append(s);
+        });
+      }
+      const data=window.AirportMarketRegion,image=new Image();
+      await new Promise((resolve,reject)=>{image.onload=resolve;image.onerror=reject;image.src=data.image});
+      const texture=document.createElement('canvas');texture.width=image.width;texture.height=image.height;
+      const ctx=texture.getContext('2d',{willReadFrequently:true});ctx.drawImage(image,0,0);
+      const pixels=new Uint32Array(ctx.getImageData(0,0,image.width,image.height).data.buffer);
+      const samples=Uint8Array.from(atob(data.heights),c=>c.charCodeAt(0));
+      return {...data,texture,pixels,samples,background:new Uint32Array(new Uint8Array([228,236,230,255]).buffer)[0]};
+    })().catch(e=>{loading=null;throw e});
+    return loading;
+  }
+  function el(tag,cls,parent) {
+    const node=document.createElement(tag);if(cls)node.className=cls;parent.append(node);return node;
+  }
+  function svg(tag,attrs,parent,content) {
+    const node=document.createElementNS(ns,tag);
+    for (const [key,value] of Object.entries(attrs)) node.setAttribute(key,String(value));
+    if (content!==undefined) node.textContent=content;parent.append(node);return node;
+  }
+  const mounted=new WeakMap();
+  function mount(host) {
+    if (mounted.has(host)) return mounted.get(host);
+    const root=el('section','airport-market-map',host);
+    const bar=el('div','amm-tools',root),modes=el('div','amm-modes',bar);
+    const view={...defaultView};
+    const buttons={};
+    function button(key,parent,action) {
+      const b=el('button','',parent);b.type='button';b.onclick=action;buttons[key]=b;
+    }
+    button('chart',modes,()=>changeView('2d'));button('relief',modes,()=>changeView('3d'));
+    const orbit=el('div','amm-orbit',bar);
+    button('left',orbit,()=>rotate(-30));button('right',orbit,()=>rotate(30));
+    const stage=el('div','amm-stage',root),canvas=el('canvas','',stage);
+    canvas.setAttribute('aria-hidden','true');
+    const layer=svg('svg',{'class':'amm-layer','aria-hidden':'true'},stage);
+    const badge=el('span','amm-loading',stage);
+    const status=el('p','amm-status',root);status.setAttribute('role','status');
+    const description=el('p','amm-sr',root);
+    const legend=el('div','amm-legend',root),details=el('details','amm-credits',root);
+    const summary=el('summary','',details),references=el('div','',details);
+    let lang='en',minute=0,legs=[],grid=null,failed=false,disposed=false,lastState='',mapKey='';
+    const t=(key,vars={})=>words[key][index()].replace(/\{(\w+)\}/g,(_,k)=>vars[k]);
+    const index=()=>lang==='zh-HK'?1:lang==='zh-CN'?2:0;
+    function changeView(mode) { if (view.mode!==mode) {view.mode=mode;render()} }
+    function rotate(delta) { view.angle=(view.angle+delta+360)%360;render() }
+    function link(parent,text,url) {
+      const a=el('a','',parent);a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
+    }
+    function text() {
+      root.lang=lang;root.setAttribute('aria-label',t('name'));
+      for (const [key,b] of Object.entries(buttons)) {
+        b.textContent=key==='left'?'↶':key==='right'?'↷':t(key);
+        b.setAttribute('aria-label',t(key));b.title=t(key);
+      }
+      summary.textContent=t('credit')+' · ESA WorldCover / Mapzen / OurAirports';references.replaceChildren();
+      const positions=el('p','',references);positions.append(t('airports')+' · ');
+      for (const [i,[code,icao]] of [['HKG','VHHH'],['SZX','ZGSZ'],['MFM','VMMC']].entries()) {
+        if (i) positions.append(' · ');
+        link(positions,code+' · '+airports[code].name[index()],'https://ourairports.com/airports/'+icao+'/');
+      }
+      const relief=el('p','',references);relief.append(t('terrain')+' · ');
+      link(relief,'Mapzen / NASA SRTM','https://github.com/tilezen/joerd/blob/master/docs/attribution.md');
+      const cover=el('p','',references);
+      link(cover,'© ESA WorldCover project 2021','https://doi.org/10.5281/zenodo.7254221');
+      cover.append(' · Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium · ');
+      link(cover,'CC BY 4.0','https://creativecommons.org/licenses/by/4.0/');
+    }
+    function render() {
+      if (disposed) return;
+      const w=stage.clientWidth,h=stage.clientHeight;
+      if (!w||!h) return;
+      const cam=camera(w,h,view),is3d=view.mode==='3d';
+      buttons.chart.setAttribute('aria-pressed',String(!is3d));buttons.relief.setAttribute('aria-pressed',String(is3d));
+      orbit.hidden=!is3d;root.dataset.view=view.mode;
+      const ratio=Math.min(window.devicePixelRatio||1,1.5,1280/w);
+      const key=[w,h,ratio,view.mode,is3d?view.angle:0].join('/');
+      if (grid&&key!==mapKey) {
+        canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+        const ctx=canvas.getContext('2d');
+        if (is3d) drawTerrain(ctx,grid,cam,canvas.width,canvas.height,ratio);
+        else {
+          const [x,y]=cam.project(grid.left,grid.top),size=grid.width*cam.scale;
+          ctx.fillStyle='#e4ece6';ctx.fillRect(0,0,canvas.width,canvas.height);
+          ctx.drawImage(grid.texture,x*ratio,y*ratio,size*ratio,size*ratio);
+        }
+        mapKey=key;
+      }
+      badge.hidden=!!grid;badge.textContent=grid?'':t(failed?'failed':'waiting');
+      const state=flightAt(minute,legs),locale=index();
+      layer.setAttribute('viewBox','0 0 '+w+' '+h);layer.replaceChildren();
+      const estuary=cam.project(-50700,10000);
+      svg('text',{x:estuary[0],y:estuary[1],'class':'amm-water','text-anchor':'middle'},layer,t('water'));
+      // All selected legs are visible, even before departure; repeated tracks share one stroke.
+      const routes=new Map();
+      for (const leg of legs) {
+        const key=[leg.from,leg.to,leg.load===0].join('/');
+        if (!routes.has(key)) routes.set(key,leg);
+      }
+      for (const leg of routes.values()) {
+        const pts=Array.from({length:33},(_,i)=>{const p=pointOnLeg(leg,i/32,grid);return cam.project(p.x,p.z,p.h)});
+        const d=pts.map(([x,y],i)=>(i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join(' ');
+        const g=svg('g',{'data-from':leg.from,'data-to':leg.to,'data-empty':leg.load===0},layer);
+        svg('path',{d,'class':'amm-casing'},g);svg('path',{d,'class':'amm-track'+(leg.load?'':' amm-empty')},g);
+        const [x,y]=pts[19],next=pts[20],angle=Math.atan2(next[1]-y,next[0]-x)/rad;
+        svg('path',{d:'M-4 -3 2 0 -4 3',transform:'translate('+x+' '+y+') rotate('+angle+')','class':'amm-arrow'+(leg.load?'':' amm-empty')},g);
+      }
+      for (const [code,a] of Object.entries(airports)) {
+        const [x,y]=cam.project(a.x,a.z,elevation(grid,a.x,a.z));
+        const g=svg('g',{transform:'translate('+x+' '+y+')','data-airport':code},layer);
+        svg('circle',{r:5,'class':'amm-port'},g);
+        const label=code+' · '+a.city[locale],left=x+16+label.length*7.4>w-4;
+        svg('text',{x:left?-11:11,y:16,'text-anchor':left?'end':'start','class':'amm-airport-name'},g,label);
+      }
+      let pos,heading=-45;
+      if (state.leg) {
+        const p=pointOnLeg(state.leg,state.fraction,grid);
+        const next=pointOnLeg(state.leg,Math.min(1,state.fraction+.002),grid);
+        pos=cam.project(p.x,p.z,p.h);const ahead=cam.project(next.x,next.z,next.h);
+        heading=Math.atan2(ahead[1]-pos[1],ahead[0]-pos[0])/rad;
+      } else {
+        const a=airports[state.at];pos=cam.project(a.x,a.z,elevation(grid,a.x,a.z));
+      }
+      const craft=svg('g',{'data-plane':'1',transform:'translate('+pos[0]+' '+pos[1]+')'},layer);
+      svg('path',{d:'M14 0Q10 -3 4 -2.5L-2 -11 -5 -11 -4 -2.5 -9 -2 -12 -5 -14 -5 -12 0 -14 5 -12 5 -9 2 -4 2.5 -5 11 -2 11 4 2.5Q10 3 14 0Z',
+        transform:'rotate('+heading+')','class':'amm-plane'},craft);
+      svg('circle',{cx:-11,cy:-10,r:7.5,'class':'amm-id'},craft);
+      svg('text',{x:-11,y:-6.5,'class':'amm-id-text','text-anchor':'middle'},craft,'1');
+      const north=cam.project(-46508,3421),centre=cam.project(-46508,4421);
+      const bearing=Math.atan2(north[1]-centre[1],north[0]-centre[0])/rad+90;
+      const compass=svg('g',{transform:'translate('+(w-22)+' 27)'},layer);
+      svg('circle',{r:16,'class':'amm-compass'},compass);
+      svg('path',{d:'M0 -11 4 6 0 3 -4 6Z',transform:'rotate('+bearing+')','class':'amm-pointer'},compass);
+      svg('text',{x:0,y:28,'text-anchor':'middle','class':'amm-metric'},compass,locale?'北':'N');
+      const bar=svg('g',{transform:'translate(12 '+(h-9)+')'},layer);
+      svg('path',{d:'M0 -4V0H'+10000*cam.scale+'V-4','class':'amm-ruler'},bar);
+      svg('text',{x:5000*cam.scale,y:-6,'text-anchor':'middle','class':'amm-metric'},bar,locale?'10 公里':'10 km');
+      const n=state.leg?.load||0,occupancy=n===1?t('one'):n?t('seats',{n}):t('empty');
+      const message=clock(minute)+' HKT · '+(state.leg?t('flying',state.leg)+' · '+occupancy:t('parked',{at:airports[state.at].name[locale]}));
+      if (status.textContent!==message) status.textContent=message;
+      legend.replaceChildren();
+      if (legs.length) {
+        el('span','',legend).textContent=t('route');
+        for (const [key,visible] of [['occupied',legs.some(l=>l.load>0)],['empty',legs.some(l=>l.load===0)]]) {
+          if (visible) el('span','amm-key amm-'+key,legend).textContent=t(key);
+        }
+      }
+      if (is3d) el('span','',legend).textContent=t('exaggeration');
+      legend.hidden=!legend.children.length;
+    }
+    function update(input={}) {
+      const language=['en','zh-HK','zh-CN'].includes(input.lang)?input.lang:'en';
+      const time=minutes(input.minute),next=schedule(input.legs);
+      const signature=JSON.stringify([language,time,next]);
+      if (lastState===signature) return;
+      const translate=!lastState||lang!==language;
+      lang=language;minute=time;legs=next;lastState=signature;
+      if (translate) text();
+      const names=Object.entries(airports).map(([code,a])=>code+' · '+a.name[index()]);
+      const selected=legs.map(l=>l.from+' → '+l.to+' · '+clock(l.departure)+'–'+clock(l.arrival)+' · '+
+        (l.load===0?t('empty'):l.load===1?t('one'):t('seats',{n:l.load})));
+      const descriptionText=[...names,...selected].join('. ');
+      if (description.textContent!==descriptionText) description.textContent=descriptionText;
+      render();
+    }
+    const observer=typeof ResizeObserver==='function'?new ResizeObserver(render):null;
+    if (observer) observer.observe(stage);else window.addEventListener('resize',render);
+    function destroy() {
+      disposed=true;observer?.disconnect();window.removeEventListener('resize',render);
+      root.remove();mounted.delete(host);
+    }
+    const api={update,destroy};mounted.set(host,api);update({});
+    loadRegion().then(result=>{grid=result;render()},()=>{failed=true;render()});
+    return api;
+  }
+  if (typeof window!=='undefined') window.AirportMarketMap={mount};
+  if (typeof module!=='undefined'&&module.exports) module.exports={mount,airports,schedule,flightAt,pointOnLeg,camera,elevation,drawTerrain};
+})();

@@ -100,10 +100,13 @@ html:lang(zh) #campus-local { display:none }
 .panel-title small,.live,.win-heading span { font-size: .875rem; color: var(--muted); font-weight: 600 }
 .monitor { background: var(--deep); border-color: var(--deep) }.monitor .panel-title { border: 0; color: #f8f7e5 }.monitor .live { color: #e0ecd8 }
 .scene{position:relative;aspect-ratio:1.5;overflow:hidden;background:#278b8a;isolation:isolate}
-.scene[data-orbit=false]:not(.show-night){background:#d7e2dc}
+.scene[data-orbit=false]:not(.show-night,.explorer-night){background:#d7e2dc}
 .scene[data-orbit=true]{background:linear-gradient(#aacddc 0%,#e0e8d8 20%,#a7cbc6 88%)}
-.scene.show-night{background:#101d32}
-.scene.show-night[data-orbit=false] :is(#northern-art,#harbour-art,#mapped-coast,.northern-blocks){filter:brightness(.48) saturate(.72)}
+.scene:is(.show-night,.explorer-night){background:#101d32}
+.scene:is(.show-night,.explorer-night)[data-orbit=false] :is(#northern-art,#harbour-art,#mapped-coast,.northern-blocks){filter:brightness(.48) saturate(.72)}
+.scene.explorer-night[data-orbit=false] :is(#building-map,#sight-chart,#campus-ground){filter:brightness(.64) saturate(.74)}
+.scene.explorer-night[data-orbit=false] #highway-chart .road-surface{stroke:#dfb378}
+.scene.explorer-night[data-orbit=false] #highway-chart .road-rim{stroke:#6e6558}
 .scene.show-night #study-chart{filter:brightness(1.4)}
 #harbour-orbit{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .scene[data-orbit=true] .flight-world{pointer-events:none}
@@ -647,7 +650,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 <!-- /dispatch-only -->
 <section class="monitor" aria-label="Harbour view"><div class="panel-title"><h2>Harbour view</h2><div class="camera-switch" role="group" aria-label="Flight camera"><button type="button" id="camera-follow" aria-pressed="true">Follow drone</button><button type="button" id="camera-wide" aria-pressed="false">Explore map</button></div></div>
 <div id="map-stage">
-<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button><button type="button" id="what-if-toggle" aria-pressed="false" aria-controls="what-if-note">Teaching overlays</button></div><span id="map-view-note" role="status">North-up · low graphics</span>
+<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="camera-switch" id="explorer-lighting" role="group" aria-label="Map lighting" hidden><button type="button" id="map-day" aria-pressed="true">Day</button><button type="button" id="map-night" aria-pressed="false">Night</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button><button type="button" id="what-if-toggle" aria-pressed="false" aria-controls="what-if-note">Teaching overlays</button></div><span id="map-view-note" role="status">North-up · low graphics</span>
   <div id="flight-controls" hidden><button type="button" id="pause-flight">Pause flight</button><button type="button" id="skip">Skip flight</button></div>
 </div>
 <div class="scene" id="scene" role="group" tabindex="0" data-what-if="false" aria-label="Tolo Harbour routes" aria-describedby="map-keys">
@@ -3212,6 +3215,9 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Map lighting","地圖光照","地图光照"],
+  ["Day","日間","日间"],
+  ["Night","夜間","夜间"],
   ["Hong Kong Map Explorer", "香港地圖漫遊", "香港地图漫游"],
   ["Show all Hong Kong", "顯示全香港", "显示全香港"],
   ["Look around from the centre of the map", "從地圖中心環視四周", "从地图中心环视四周"],
@@ -8184,19 +8190,21 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   function useWebGL(){
     const vertex=`attribute vec3 point; attribute vec3 tint; attribute float sea;
       uniform vec3 focus; uniform vec4 axes; uniform vec3 lens; uniform float centreOffset; uniform vec2 clipDepth;
+      uniform bool mirrorCity; uniform float pointScale; uniform float pixelFocal;
       varying vec3 col; varying vec3 loc; varying float dist; varying float wet;
       void main(){
-        if(sea<-.5){
+        if(sea<-.5&&sea>-1.5){
           float across=point.x/lens.y,up=(point.y-centreOffset)/lens.z;
           float forward=axes.w+up*axes.z;
           loc=vec3(across*axes.x+forward*axes.y,up*axes.w-axes.z,across*axes.y-forward*axes.x);
           gl_Position=vec4(point.xy,.999999,1.);
           col=tint;dist=0.;wet=sea;return;
         }
-        vec3 p=point-focus;float across=p.x*axes.x+p.z*axes.y;
+        vec3 p=vec3(point.x,mirrorCity?-point.y:point.y,point.z)-focus;float across=p.x*axes.x+p.z*axes.y;
         float near=-p.x*axes.y+p.z*axes.x;
         dist=lens.x-near*axes.w-p.y*axes.z;
         gl_Position=vec4(across*lens.y,(p.y*axes.w-near*axes.z)*lens.z+centreOffset*dist,clipDepth.x*dist-clipDepth.y,dist);
+        if(sea<-1.5)gl_PointSize=pointScale*clamp(.022*3.8*pixelFocal/max(dist,.025),2.8,24.);
         col=tint;loc=point;wet=sea;}`;
     const fragment=`precision highp float; varying vec3 col; varying vec3 loc; varying float dist; varying float wet;uniform float clock;
       uniform sampler2D surfaceMap; uniform vec4 extent;
@@ -8208,6 +8216,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       uniform sampler2D cityShade; uniform vec4 shadeFrame;
       uniform sampler2D cloudDome; uniform float cloudPhase; uniform float cloudAmount;
       uniform vec2 eyeXZ; uniform float skyline; uniform bool nightShow; uniform float performanceFog;
+      uniform bool mirrorCity; uniform vec2 viewport;
       uniform vec3 northExtension;
       float mapInset(vec2 p){
         vec2 edge=min(p-extent.xy,extent.xy+extent.zw-p);
@@ -8218,7 +8227,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         return max(core,min(side,deep));
       }
       vec3 horizonColour(vec2 bearing){
-        if(nightShow)return vec3(.105,.155,.245);
+        if(nightShow)return vec3(.36,.34,.405);
         float sunward=max(0.,dot(bearing,vec2(-.76,.65))/max(.001,length(bearing)));
         return mix(vec3(.78,.855,.88),vec3(.98,.884,.744),sunward*sunward*.74);
       }
@@ -8226,7 +8235,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         float elevation=asin(clamp(ray.y,-1.,1.));
         vec3 horizon=horizonColour(ray.xz);
         if(elevation<=0.)return horizon;
-        if(nightShow)return mix(horizon,vec3(.014,.026,.075),1.-exp(-5.*elevation));
+        if(nightShow)return mix(horizon,vec3(.052,.086,.17),1.-exp(-5.8*elevation));
         vec3 blue=mix(horizon,vec3(.23,.52,.77),1.-exp(-4.1*elevation));
         float azimuth=atan(ray.x,-ray.z)/6.2831853+.5;
         float v=clamp(elevation/.7,.002,.998);
@@ -8268,29 +8277,46 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         return mix(base,measured.rgb,strength*weight);
       }
       vec3 atNight(vec3 surface){
-        vec3 ambient=surface*vec3(.22,.28,.40)+vec3(.005,.009,.022);
-        // Add light only to windows on existing facade materials. Fade out
-        // the pane pattern once a storey projects to less than a pixel.
+        vec3 ambient=surface*vec3(.32,.37,.46)+vec3(.016,.022,.041);
+        // Pools of light follow the edges and chainage of the mapped road deck.
+        if((wet>2.5&&wet<3.5)||(wet>21.5&&wet<32.5)){
+          float along=abs(fract(col.y/37.)-.5)*2.;
+          float edge=1.-abs(col.x);
+          float pool=exp(-4.*along*along-2.8*edge*edge);
+          return ambient+vec3(.50,.33,.16)*(.19+.81*pool);
+        }
         bool tower=wet>4.5&&wet<6.5;
-        bool glass=wet>=12.&&wet<18.;
+        bool glass=wet>11.5&&wet<17.5;
         if(!tower&&!glass&&(wet<40.5||wet>53.5))return ambient;
         float axis=floor(wet+.0001);
         float along=mod(axis,2.)<.5?loc.x:loc.z;
         if(tower)along=wet<4.995?(wet>4.74?loc.z:loc.x):(axis>5.5?loc.z:loc.x);
-        else if(wet>40.5)along=mod(axis-41.,2.)<.5?loc.x:loc.z;
+        // The wall material also encodes the surveyed building's floor phase.
+        float phase=fract(wet);
         vec2 grid=vec2(along/(.022*6.),loc.y/(.022*3.6)-fract(wet)/.45);
         vec2 cell=floor(grid),pos=fract(grid);
         float pane=smoothstep(.10,.26,pos.x)*(1.-smoothstep(.70,.86,pos.x))
                   *smoothstep(.16,.32,pos.y)*(1.-smoothstep(.65,.83,pos.y));
-        float lamp=fract(sin(dot(cell,vec2(12.9898,78.233)))*43758.5453);
-        float detail=smoothstep(.85,2.7,.022*3.6*pixelFocal/max(dist,.025));
-        return ambient+vec3(.84,.62,.32)*pane*step(.58,lamp)*detail;
+        float bank=fract(sin(dot(floor(cell/vec2(4.,2.)),vec2(37.1,17.7))+phase*91.)*15913.);
+        float lamp=fract(sin(dot(cell,vec2(12.99,78.23))+phase*48.)*19231.);
+        vec3 light=mix(vec3(1.,.74,.45),vec3(.68,.86,1.),smoothstep(.20,.78,fract(phase*19.+.32*bank)));
+        float floorPx=.022*3.6*pixelFocal/max(dist,.025);
+        float occupancy=step(.27+.24*bank,lamp);
+        // Below pane resolution, retain mean light without flickering single pixels.
+        float emission=mix(.13,pane*occupancy,smoothstep(.7,2.9,floorPx));
+        return ambient+light*(.045+emission*.96);
       }
       vec3 showAtmosphere(vec3 color,float depth){
         if(performanceFog<=0.)return color;
         return mix(color,vec3(.36,.42,.50),performanceFog*(1.-exp(-.10*max(0.,depth))));
       }
-      void main(){vec3 color=col;
+      void main(){vec3 color=col;float streetLight=0.;
+        if(wet<-1.5){
+          float r=length(gl_PointCoord*2.-1.);
+          float glow=exp(-4.8*r*r)*(1.-smoothstep(.76,1.,r));
+          float transmittance=mirrorCity?1.:1.-performanceFog*(1.-exp(-.10*max(0.,dist)));
+          gl_FragColor=vec4(col,glow*transmittance);return;
+        }
         if(wet<-.5){gl_FragColor=vec4(showAtmosphere(skyColour(normalize(loc)),100.),1.);return;}
         // Show lights and guides occupy the material band between sky and ordinary surfaces.
         if(wet<-.125){gl_FragColor=vec4(showAtmosphere(min(vec3(1.),1.3*col),dist),1.);return;}
@@ -8476,6 +8502,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           }
           if(wet<2.32)color*=col;
           float centre=min(ink.r,ink.g);
+          streetLight=ink.r;
           color=color*(1.-ink.r)+vec3(.40,.41,.38)*(ink.r-centre)+vec3(.90,.86,.73)*centre;
           color=campusDetail(streetShadow(color),.86);
         }else if(wet>.5){float t=clock;vec2 p=loc.xz;
@@ -8488,7 +8515,28 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           color+=nearWater*(vec3(.07,.08,.055)*shimmer+.006*r);
           if(skyline<.5&&mapInset(loc.xz)<0.)discard;
         }
-        if(nightShow)color=atNight(color);
+        if(nightShow){
+          color=atNight(color)+vec3(.32,.23,.14)*streetLight;
+          if(mirrorCity){gl_FragColor=vec4(color,1.);return;}
+          if(wet>.5&&wet<1.5){
+            // Reflected windows and promenade lamps stay under their own buildings as the camera moves.
+            vec2 metres=loc.xz/.022,uv=gl_FragCoord.xy/viewport;
+            float swell=sin(dot(metres,vec2(.072,.115))+1.6*sin(.043*metres.x-clock*.45)+clock*.86);
+            float ripple=sin(dot(metres,vec2(.36,-.61))+1.9*swell-clock*1.5);
+            float crossWave=sin(dot(metres,vec2(.51,.29))+.9*sin(.093*metres.y)+clock*1.14);
+            float detail=smoothstep(.1,1.4,.022*pixelFocal/max(dist,.025));
+            float roughness=.26*swell+detail*(.44*ripple+.30*crossWave);
+            uv+=vec2(.0045*(crossWave-ripple)*detail,.018*roughness);
+            // Nearby ripples spread a reflection across the water. Only bright windows
+            // and lamps leave conspicuous glints between the darker wave faces.
+            vec3 reflection=.5*texture2D(cloudDome,uv).rgb
+                +.25*texture2D(cloudDome,uv+vec2(.002,.007)).rgb
+                +.25*texture2D(cloudDome,uv-vec2(.002,.007)).rgb;
+            float glint=(.27+.50*smoothstep(-.45,.72,roughness))*mix(1.,.20,performanceFog);
+            color=vec3(.068,.14,.205)+vec3(.009,.013,.015)*roughness
+                +max(reflection-.075,0.)*glint;
+          }
+        }
         float haze=smoothstep(150.,420.,dist-hazeOffset)*.87;
         if(skyline>.5){
           haze=max(haze,1.-smoothstep(2.,37.,mapInset(loc.xz)));
@@ -8541,7 +8589,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     gl.uniform4fv(gl.getUniformLocation(program,'streetExtent'),data.roads.extent);
     function detailTexture(unit,name,image,wrap,format=gl.RGB){
       gl.activeTexture(gl.TEXTURE0+unit);
-      gl.bindTexture(gl.TEXTURE_2D,gl.createTexture());
+      const texture=gl.createTexture();
+      gl.bindTexture(gl.TEXTURE_2D,texture);
       if(image)gl.texImage2D(gl.TEXTURE_2D,0,format,format,gl.UNSIGNED_BYTE,image);
       else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,128]));
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);
@@ -8549,11 +8598,12 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
       gl.generateMipmap(gl.TEXTURE_2D);
       gl.uniform1i(gl.getUniformLocation(program,name),unit);
+      return texture;
     }
     detailTexture(2,'campusAtlas',photos,gl.CLAMP_TO_EDGE);
     detailTexture(3,'woodland',canopy,gl.REPEAT,gl.LUMINANCE);
     detailTexture(4,'cityShade',shade,gl.CLAMP_TO_EDGE,gl.LUMINANCE);
-    detailTexture(5,'cloudDome',sky,gl.REPEAT);
+    const daySky=detailTexture(5,'cloudDome',sky,gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     detailTexture(6,'northernMap',fitTexture(northern),gl.CLAMP_TO_EDGE);
     const updateGroundDetail=HarbourGroundDetail.create(gl,program,sync);
@@ -8563,7 +8613,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform4fv(gl.getUniformLocation(program,'scienceFrame'),data.campusPhotos.science);
       gl.uniform4fv(gl.getUniformLocation(program,'cuhkFrame'),data.campusPhotos.cuhk);
     }
-    const uniforms=Object.fromEntries(['focus','axes','lens','clock','pixelFocal','hazeOffset','photoAmount','skyline','nightShow','performanceFog','eyeXZ','cloudPhase','centreOffset','clipDepth'].map(k=>[k,gl.getUniformLocation(program,k)]));
+    const uniforms=Object.fromEntries(['focus','axes','lens','clock','pixelFocal','hazeOffset','photoAmount','skyline','nightShow','performanceFog','eyeXZ','cloudPhase','centreOffset','clipDepth','mirrorCity','pointScale','viewport'].map(k=>[k,gl.getUniformLocation(program,k)]));
     const attrs=['point','tint','sea'].map(k=>gl.getAttribLocation(program,k));
     attrs.forEach(a=>gl.enableVertexAttribArray(a));
     const staticBuffer=gl.createBuffer(),mobileBuffer=gl.createBuffer(),skyBuffer=gl.createBuffer();
@@ -8575,9 +8625,38 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
       attrs.forEach((a,i)=>gl.vertexAttribPointer(a,i===2?1:3,gl.FLOAT,false,28,i*12));
     }
-    function drawBuffer(buffer,count){
+    function drawBuffer(buffer,count,mode=gl.TRIANGLES){
       bindVertices(buffer);
-      gl.drawArrays(gl.TRIANGLES,0,count/7);
+      gl.drawArrays(mode,0,count/7);
+    }
+    let mirroring=false,shoreLamps;
+    function drawShoreLamps(){
+      if(!shoreLamps){
+        const points=[],occupied=new Set();
+        // Illustrative lamp spacing along the mapped Victoria Harbour footpaths.
+        for(const [kind,path] of HarbourMarine.data.shores?.paths||[]){
+          if(kind!=='path')continue;
+          let nextLamp=12;
+          for(let i=1;i<path.length;i++){
+            const [a,b]=path[i-1],dx=path[i][0]-a,dz=path[i][1]-b,length=Math.hypot(dx,dz);
+            for(;nextLamp<length;nextLamp+=30){
+              const east=a+dx*nextLamp/length,south=b+dz*nextLamp/length;
+              const cell=Math.floor(east/9)+','+Math.floor(south/9);
+              if(occupied.has(cell))continue;
+              occupied.add(cell);
+              const x=east*.022,z=south*.022;
+              points.push(x,terrainHeight(x,z)+4*.022,z,1.,.82,.54,-2);
+            }
+            nextLamp-=length;
+          }
+        }
+        shoreLamps={buffer:gl.createBuffer(),count:points.length};
+        gl.bindBuffer(gl.ARRAY_BUFFER,shoreLamps.buffer);
+        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(points),gl.STATIC_DRAW);
+      }
+      gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
+      gl.depthMask(false);drawBuffer(shoreLamps.buffer,shoreLamps.count,gl.POINTS);
+      gl.depthMask(true);gl.disable(gl.BLEND);
     }
     function upload(array,target=gl.ARRAY_BUFFER){
       const buffer=gl.createBuffer();
@@ -8702,7 +8781,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawBuffer(mesh.buffer,mesh.count);
     }
     function visibleTile({x,y,z,radius}){
-      const dx=x-view.target[0],dy=y-view.target[1],dz=z-view.target[2];
+      const dx=x-view.target[0],dy=(mirroring?-y:y)-view.target[1],dz=z-view.target[2];
       const across=dx*view.c+dz*view.s,near=-dx*view.s+dz*view.c;
       const depth=view.distance-near*view.cp-dy*view.sp;
       const down=near*view.sp-dy*view.cp;
@@ -8862,12 +8941,65 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         if(mesh.count)drawBuffer(mesh.buffer,mesh.count);
       }
     }
+    // One low-resolution mirror of the static waterfront. Only the ripple sampling
+    // moves during playback, so a stationary camera does not redraw the city twice.
+    // Unit 5 holds clouds by day and water reflections by night. Unit 7 stays with the survey tiles.
+    let black;
+    let mirror,mirrorKey='';
+    function updateReflection(){
+      const scale=Math.min(.6,512/Math.max(W,H));
+      const width=Math.max(1,Math.round(W*scale)),height=Math.max(1,Math.round(H*scale));
+      const key=[W,H,...view.target,view.distance,view.c,view.s,view.sp,view.cp,view.f,view.centreY,map.zoom,
+        ...HarbourOutdoors.surveys.map(s=>s.data?(s.near?2:1):0)].join(',');
+      gl.activeTexture(gl.TEXTURE5);
+      if(mirrorKey===key){
+        gl.bindTexture(gl.TEXTURE_2D,mirror.ready?mirror.texture:black);
+        return;
+      }
+      mirrorKey=key;
+      if(!mirror){
+        black=gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D,black);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,1,1,0,gl.RGBA,gl.UNSIGNED_BYTE,new Uint8Array(4));
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+        mirror={texture:gl.createTexture(),depth:gl.createRenderbuffer(),frame:gl.createFramebuffer()};
+        gl.bindTexture(gl.TEXTURE_2D,mirror.texture);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.LINEAR);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER,mirror.frame);
+      if(mirror.width!==width||mirror.height!==height){
+        gl.bindTexture(gl.TEXTURE_2D,mirror.texture);
+        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,width,height,0,gl.RGBA,gl.UNSIGNED_BYTE,null);
+        gl.bindRenderbuffer(gl.RENDERBUFFER,mirror.depth);
+        gl.renderbufferStorage(gl.RENDERBUFFER,gl.DEPTH_COMPONENT16,width,height);
+        gl.framebufferTexture2D(gl.FRAMEBUFFER,gl.COLOR_ATTACHMENT0,gl.TEXTURE_2D,mirror.texture,0);
+        gl.framebufferRenderbuffer(gl.FRAMEBUFFER,gl.DEPTH_ATTACHMENT,gl.RENDERBUFFER,mirror.depth);
+        mirror.width=width;mirror.height=height;
+        mirror.ready=gl.checkFramebufferStatus(gl.FRAMEBUFFER)===gl.FRAMEBUFFER_COMPLETE;
+      }
+      // The target cannot also be sampled by the current program.
+      gl.bindTexture(gl.TEXTURE_2D,black);
+      if(mirror.ready){
+        gl.viewport(0,0,width,height);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
+        mirroring=true;gl.uniform1i(uniforms.mirrorCity,1);
+        gl.uniform1f(uniforms.pointScale,width/cssWidth);
+        drawPorts();drawHighways();drawNeighbourhoods();drawShoreLamps();
+        mirroring=false;gl.uniform1i(uniforms.mirrorCity,0);
+      }
+      gl.bindFramebuffer(gl.FRAMEBUFFER,null);
+      gl.bindTexture(gl.TEXTURE_2D,mirror.ready?mirror.texture:black);
+      gl.viewport(0,0,W,H);
+    }
     paint=()=>{
       gl.viewport(0,0,W,H);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
       gl.uniform3fv(uniforms.focus,view.target);gl.uniform4f(uniforms.axes,view.c,view.s,view.sp,view.cp);
       gl.uniform1f(uniforms.centreOffset,1.-2*view.centreY);
       gl.uniform1f(uniforms.skyline,map.onboard||map.tilt>0?1:0);
-      gl.uniform1i(uniforms.nightShow,HarbourStudies.isNightShow()?1:0);
+      const night=map.explorer?!!map.night:HarbourStudies.isNightShow();
+      gl.uniform1i(uniforms.nightShow,night?1:0);
       gl.uniform1f(uniforms.performanceFog,HarbourStudies.performanceFrame?.fog||0);
       const near=map.onboard||view.spectator||HarbourStudies.performanceFrame ? .025 : Math.max(.8,view.distance*.001);
       const far=Math.max(1400,view.distance+Math.hypot(data.width,data.depth));
@@ -8879,6 +9011,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform3f(uniforms.lens,view.distance,2*view.f/W,2*view.f/H);gl.uniform1f(uniforms.clock,watch%4096);
       gl.uniform1f(uniforms.pixelFocal,view.f*cssWidth/W);
       updateGroundDetail(view.target,!!map.onboard||map.zoom>=1);
+      gl.uniform2f(uniforms.viewport,W,H);
+      if(night)updateReflection();
+      else if(mirror){
+        gl.activeTexture(gl.TEXTURE5);
+        gl.bindTexture(gl.TEXTURE_2D,daySky);
+      }
+      gl.uniform1f(uniforms.pointScale,W/cssWidth);
       drawBuffer(staticBuffer,fixed.length);
       drawRidge();
       drawRegion();
@@ -8887,6 +9026,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.bindBuffer(gl.ARRAY_BUFFER,mobileBuffer);gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.DYNAMIC_DRAW);
       drawBuffer(mobileBuffer,vertices.length);
       drawBuffer(skyBuffer,21);
+      if(night)drawShoreLamps();
     };
   }
   useWebGL();
@@ -10261,6 +10401,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     document.title='Hong Kong Map Explorer · Harbour Dispatch';
     book.camera='wide';
     map.explorer=true;
+    $('explorer-lighting').hidden=false;
+    function setLighting(night){
+      map.night=night;
+      scene.classList.toggle('explorer-night',night);
+      $('map-day').setAttribute('aria-pressed',String(!night));
+      $('map-night').setAttribute('aria-pressed',String(night));
+      if(in3D)paintMap();
+    }
+    $('map-day').onclick=()=>setLighting(false);
+    $('map-night').onclick=()=>setLighting(true);
     const finder=$('explore-hong-kong');
     finder.open=true;
     stage.prepend(finder.querySelector('.place-finder'));

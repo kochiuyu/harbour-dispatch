@@ -249,6 +249,18 @@ function bootDesk(storage, query=''){
   const read=id=>document.getElementById(id);
   if(root.dataset.page==='explorer'){
     const initial=read('scene').dataset.northPlace;
+    const day=read('map-day'),night=read('map-night');
+    assert.equal(read('explorer-lighting').hidden,false);
+    const chartView=read('flight-world').style.transform;
+    night.onclick();
+    assert.equal(night.getAttribute('aria-pressed'),'true');
+    assert.equal(day.getAttribute('aria-pressed'),'false');
+    assert.equal(read('scene').dataset.northPlace,initial);
+    assert.equal(read('flight-world').style.transform,chartView);
+    day.onclick();
+    assert.equal(night.getAttribute('aria-pressed'),'false');
+    assert.equal(day.getAttribute('aria-pressed'),'true');
+    assert.equal(read('scene').dataset.northPlace,initial);
     read('map-reset').onclick();
     return {initial,reset:read('scene').dataset.northPlace,shiftAccess,exploreOpen:read('explore-hong-kong').open};
   }

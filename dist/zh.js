@@ -1,6 +1,9 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Map lighting","地圖光照","地图光照"],
+  ["Day","日間","日间"],
+  ["Night","夜間","夜间"],
   ["Hong Kong Map Explorer", "香港地圖漫遊", "香港地图漫游"],
   ["Show all Hong Kong", "顯示全香港", "显示全香港"],
   ["Look around from the centre of the map", "從地圖中心環視四周", "从地图中心环视四周"],
