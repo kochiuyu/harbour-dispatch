@@ -773,6 +773,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const fragment=`precision highp float; varying vec3 col; varying vec3 loc; varying float dist; varying float wet;uniform float clock;
       uniform sampler2D surfaceMap; uniform vec4 extent;
       uniform sampler2D northernMap; uniform vec4 harbourFrame;
+      uniform sampler2D detailMap; uniform vec4 detailFrame;
       uniform sampler2D streetMap; uniform vec4 streetExtent; uniform float pixelFocal; uniform float hazeOffset;
       uniform sampler2D campusAtlas; uniform sampler2D woodland;
       uniform vec4 cuhkFrame; uniform vec4 scienceFrame; uniform float photoAmount;
@@ -818,9 +819,20 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         if(photoAmount<=0.)return base;
         return campusPhoto(campusPhoto(base,cuhkFrame,0.,strength),scienceFrame,1.,strength);
       }
+      vec3 groundSurface(vec3 base,float strength){
+        if(detailFrame.w==0.)return base;
+        vec2 uv=(loc.xz-detailFrame.xy)/detailFrame.z;
+        float edge=min(min(uv.x,uv.y),min(1.-uv.x,1.-uv.y));
+        if(edge<=0.)return base;
+        vec4 measured=texture2D(detailMap,uv);
+        float weight=measured.a*smoothstep(0.,.08,edge)*(1.-smoothstep(95.,210.,dist));
+        return mix(base,measured.rgb,strength*weight);
+      }
       void main(){vec3 color=col;
         if(wet<-.5){gl_FragColor=vec4(skyColour(normalize(loc)),1.);return;}
-        if(wet>40.5){
+        if(wet>53.5){
+          color=groundSurface(col,wet>54.5?.55:.84);
+        }else if(wet>40.5){
           // Illustrative harbour variations. Spacing and metal are not measured facade drawings.
           float kind=floor((wet-41.)/2.+.0001);
           float along=mod(floor(wet+.0001),2.)<.5?loc.x:loc.z;
@@ -981,6 +993,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           }
           // Carry the existing canopy texture across green land-cover tones.
           // Blend continuously across the chart and keep roads above the texture.
+          color=groundSurface(color,wet>2.12?.62:.86);
           float vegetation=smoothstep(.012,.095,color.g-color.r)*smoothstep(.012,.075,color.g-color.b);
           vec3 ink=vec3(0.);
           vec2 uv=(loc.xz-streetExtent.xy)/streetExtent.zw;
@@ -1074,6 +1087,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     detailTexture(5,'cloudDome',sky,gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     detailTexture(6,'northernMap',fitTexture(northern),gl.CLAMP_TO_EDGE);
+    const updateGroundDetail=HarbourGroundDetail.create(gl,program,sync);
     gl.uniform1f(gl.getUniformLocation(program,'cloudAmount'),sky?1:0);
     gl.uniform4fv(gl.getUniformLocation(program,'shadeFrame'),shade?data.cityShade.extent:[1e6,1e6,1,1]);
     if(photos){
@@ -1172,9 +1186,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       return depth+radius>0 && Math.abs(across)<=depth*side+radius*Math.hypot(1,side)
         && down<=depth*lower+radius*Math.hypot(1,lower) && -down<=depth*upper+radius*Math.hypot(1,upper);
     }
-    function drawSurvey(tiles){
+    function drawSurvey(tiles,skylineOnly=false){
       const reach=map.onboard?75:Math.min(80,view.distance*1.6)+12;
-      const close=!!map.onboard||map.zoom>=2;
+      const close=!skylineOnly&&(!!map.onboard||map.zoom>=2);
       for(const bounds of tiles){
         if(!visibleTile(bounds))continue;
         drawBuildings(bounds.tile,'skyline');
@@ -1263,6 +1277,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawBuffer(airfieldMesh.buffer,airfieldMesh.count);
     }
     function drawNeighbourhoods(){
+      if((map.onboard||map.zoom>=1)&&view.cp>.45)
+        HarbourOutdoors.loadSkylineAhead(view.target[0]/.022,view.target[2]/.022,
+          view.s,view.c,4000*view.cp,sync);
       drawSurvey(surveyedTiles);
       for(const survey of activeStationPackets){
         if(survey.near&&map.zoom>=.5)continue;
@@ -1278,7 +1295,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         if(survey.stationArea)activeStationPackets.add(survey);
         if(survey.near&&survey.data.spaces)drawPublicSpaces(survey.data.spaces);
         if(!districtBounds.has(survey.data))districtBounds.set(survey.data,survey.data.tiles.map(tileBounds));
-        drawSurvey(districtBounds.get(survey.data));
+        drawSurvey(districtBounds.get(survey.data),survey.skylineOnly);
       }
       if(!map.onboard&&map.zoom<2)return;
       const reach=map.onboard?75:Math.min(80,view.distance*1.6)+12;
@@ -1319,6 +1336,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform1f(uniforms.photoAmount,photos?(map.onboard?1:clamp((map.zoom-1)/3,0,1)):0);
       gl.uniform3f(uniforms.lens,view.distance,2*view.f/W,2*view.f/H);gl.uniform1f(uniforms.clock,watch%4096);
       gl.uniform1f(uniforms.pixelFocal,view.f*cssWidth/W);
+      updateGroundDetail(view.target,!!map.onboard||map.zoom>=1);
       drawBuffer(staticBuffer,fixed.length);
       drawRegion();
       drawHighways();

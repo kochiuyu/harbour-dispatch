@@ -1,6 +1,10 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Close 3D views show 2021 satellite colours and slope shading from a 5-metre terrain survey. The flight and elevation calculations use the 100-metre grid.", "近距離立體視圖顯示 2021 年衞星影像的色彩，並以 5 米網格地形測量資料描繪坡面明暗。飛行和高度計算採用 100 米網格。", "近距离三维视图显示 2021 年卫星影像的色彩，并用 5 米网格地形测量数据描绘坡面明暗。飞行和高度计算使用 100 米网格。"],
+  ["Local streets, lanes and paths follow OpenStreetMap.", "區內街道、小巷和小徑依照 OpenStreetMap 繪製。", "本地街道、小巷和小径依照 OpenStreetMap 绘制。"],
+  ["5-metre terrain survey", "5 米網格地形測量資料", "5 米网格地形测量数据"],
+  ["Sentinel-2 satellite composite", "哨兵二號衞星合成影像", "哨兵二号卫星合成影像"],
   ["Teaching simulations", "教學模擬", "教学模拟"],
   ["Return to the selected study view", "返回所選研習視角", "返回所选研习视角"],
   ["Use the arrows to pan, plus and minus to zoom, or Home to return to this study.", "使用方向鍵移動，加減鍵縮放，或按 Home 返回此研習。", "使用方向键移动，加减键缩放，或按 Home 返回此研习。"],
