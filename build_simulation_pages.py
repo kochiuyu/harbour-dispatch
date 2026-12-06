@@ -62,9 +62,23 @@ LESSONS = [
       "狮子山上一名徒步者不在视线范围内。比较侦察机的直线视距与地面队的步行路线。地面队沿山径要多走多远？"), [("trail",0)]),
 ]
 DISPATCH = ("Science Park drone dispatch", "科學園無人機配送", "科学园无人机配送")
-DISPATCH_PROMPT = ("Run a lunch shift in Tolo Harbour. Decide when to send each order and balance delivery times against profit.",
-                   "安排吐露港的午餐配送班次，決定何時出發，平衡送達時間與利潤。",
-                   "安排吐露港的午餐配送班次，决定何时出发，平衡送达时间与利润。")
+LANDING_TITLE = ("Choose a simulation", "選擇教學模擬", "选择教学模拟")
+EXPLORER = ("Hong Kong Map Explorer", "香港地圖漫遊", "香港地图漫游")
+# Menu copy describes the first decision students can actually make in each lesson.
+LAUNCH_CARDS = {
+    "dispatch": ("dispatch", ("Send the first lunch now or wait for a second order. Can you deliver both on time?",
+                              "先送第一份午餐，還是等下一份備妥才出發？試試能否兩份都準時送到。",
+                              "先送第一份午餐，还是等下一份备妥才出发？试试能否两份都准时送到。"),
+                 ("Start dispatching", "開始調度", "开始调度")),
+    "harbour-air-taxi": ("air-taxi", ("Choose a fare to Shenzhen or Macau. See how many seats you sell over three mornings.",
+                                      "為深圳或澳門航班定價，看看三個早上的班次能售出多少座位。",
+                                      "为深圳或澳门航班定价，看看三个早上的班次能售出多少座位。"),
+                         ("Set a fare", "選定票價", "选定票价")),
+    "harbour-light-show": ("light-show", ("Compare two evening forecasts. Run, delay or cancel the drone show over Victoria Harbour.",
+                                          "比較兩個晚間時段的天氣預報，決定維港無人機表演如期上演、延遲還是取消。",
+                                          "比较两个晚间时段的天气预报，决定维港无人机表演如期上演、推迟还是取消。"),
+                           ("Plan the show", "安排演出", "安排演出")),
+}
 
 
 def localized(words):
@@ -77,17 +91,17 @@ def asset(name, root=PAGES):
 
 
 SUITE = DIST / "Harbour-Dispatch-Classroom.zip"
-DOWNLOAD = f'<p><a href="../{SUITE.name}" download>{localized(("Download all simulations and the map for offline use (ZIP)", "下載所有模擬及地圖供離線使用（ZIP）", "下载所有模拟及地图供离线使用（ZIP）"))}</a></p>'
+DOWNLOAD = f'<a class="class-download" href="../{SUITE.name}" download><span aria-hidden="true">↓</span> {localized(("Download classroom ZIP", "下載離線教學套件（ZIP）", "下载离线教学包（ZIP）"))}</a>'
 
 
-def page(title, content, lesson=False, extra_head=""):
+def page(title, content, lesson=False, extra_head="", landing=False):
     prefix = "../" if lesson else ""
     directory = f'<a data-nav href="../index.html">← {localized(DIRECTORY)}</a>' if lesson else ""
     return f"""<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102e2c"><title>{escape(title[0])} · Harbour Dispatch</title>
 <link rel="stylesheet" href="{prefix}{asset('pages.css')}"><script defer src="{prefix}{asset('pages.js')}"></script>{extra_head}</head>
-<body><header><div class="bar"><a data-nav class="brand" href="{prefix}index.html">Harbour Dispatch</a>{directory}
+<body{' class="landing"' if landing else ''}><header><div class="bar"><a data-nav class="brand" href="{prefix}index.html">Harbour Dispatch</a>{directory}
 <label>{localized(LANGUAGE)} <select id="language"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></label></div></header>
 <main>{content}</main></body></html>
 """
@@ -100,19 +114,25 @@ def show_workspace():
             f'<template id="show-locator">{chart}</template>')
 
 
+def launch_card(slug, title, prompt, href):
+    cover, question, action = LAUNCH_CARDS.get(slug, ("explorer", prompt, ("Play", "開始", "开始")))
+    poster = f'<img class="cover cover-{cover}" src="covers/{cover}.webp" width="700" height="700" alt="">'
+    game = " data-game" if slug == "dispatch" else ""
+    return f"""<li><a data-nav{game} href="{href}" class="launch-card" aria-labelledby="{slug}-title {slug}-action" aria-describedby="{slug}-question">
+{poster}<div class="card-copy"><h2 id="{slug}-title">{localized(title)}</h2><p id="{slug}-question">{localized(question)}</p>
+<span class="card-action" id="{slug}-action">{localized(action)} <span class="go" aria-hidden="true">→</span></span></div></a></li>"""
+
+
 def build():
-    featured = f"""<a class="featured" data-nav data-game href="../index.html">
-<div><span class="status">{localized(PLAYABLE)}</span><h2>{localized(DISPATCH)}</h2><p>{localized(DISPATCH_PROMPT)}</p></div>
-<img src="../science-landmark.webp" alt="" width="840" height="400"><span aria-hidden="true" class="arrow">↗</span></a>"""
-    directory = [f'<h1>{localized(DIRECTORY)}</h1>',
-                 f'<p><a data-nav href="../explore.html">{localized(("Hong Kong Map Explorer", "香港地圖漫遊", "香港地图漫游"))} →</a></p>',
-                 f'<h2 class="section-title">{localized(("Playable simulations","可遊玩的模擬","可游玩的模拟"))}</h2>',
-                 featured, '<ul class="catalog">']
+    directory = [f'<div class="menu-heading"><h1>{localized(LANDING_TITLE)}</h1>{DOWNLOAD}</div>',
+                 '<ul class="launch-grid">', launch_card("dispatch", DISPATCH, None, "../index.html")]
     previews = []
     for slug, title, prompt, views in LESSONS:
         playable = slug in LESSON_SCRIPTS or (PAGES / slug / "exercise.js").is_file()
-        links = directory if playable else previews
-        links.append(f'<li><a data-nav href="{slug}/index.html">{localized(title)}<span aria-hidden="true">→</span></a></li>')
+        if playable:
+            directory.append(launch_card(slug, title, prompt, f"{slug}/index.html"))
+        else:
+            previews.append(f'<li><a data-nav href="{slug}/index.html">{localized(title)}<span aria-hidden="true">→</span></a></li>')
         kind, index = views[0]
         place = f"study-{kind}-{index}"
         taxi = playable and slug == "harbour-air-taxi"
@@ -181,9 +201,20 @@ def build():
         dest = PAGES / slug / "index.html"
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(page(title, content, lesson=True, extra_head=extra_head).encode())
-    directory.extend(["</ul>", f'<h2 class="section-title">{localized(("Map previews","地圖預覽","地图预览"))}</h2>',
-                      '<ul class="catalog">', *previews, "</ul>", DOWNLOAD])
-    (PAGES / "index.html").write_bytes(page(DIRECTORY, "\n".join(directory)).encode())
+    explore_copy = ("Follow a ferry across Victoria Harbour or look out from The Peak. Explore freely in 2D, 3D or first person.",
+                    "跟隨渡輪橫過維港，或從山頂眺望兩岸。以平面、立體或第一身視角自由探索。",
+                    "跟随渡轮横过维港，或从山顶眺望两岸。以平面、立体或第一人称视角自由探索。")
+    directory.extend(["</ul>", f"""<a data-nav href="../explore.html" class="explorer-link" aria-labelledby="explorer-title">
+<div class="explorer-copy"><h2 id="explorer-title">{localized(EXPLORER)}</h2><p>{localized(explore_copy)}</p>
+<span class="explorer-action">{localized(("Explore the map","探索地圖","探索地图"))} <span aria-hidden="true">→</span></span></div></a>""",
+                      '<small class="map-credit">© <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a> · '
+                      '<a href="https://esa-worldcover.org/en">ESA WorldCover 2021</a> '
+                      '(<a href="https://creativecommons.org/licenses/by/4.0/">CC BY 4.0</a>) · Mapzen/SRTM</small>',
+                      '<details class="preview-list"><summary>',
+                      f'<span>{localized(("Map previews","地圖預覽","地图预览"))}</span><span class="summary-icon" aria-hidden="true">+</span></summary>',
+                      '<ul class="catalog">', *previews, "</ul></details>"])
+    landing_style = f'<link rel="stylesheet" href="{asset("landing.css")}">'
+    (PAGES / "index.html").write_bytes(page(LANDING_TITLE, "\n".join(directory), landing=True, extra_head=landing_style).encode())
 
 
 def weather_preview(path):

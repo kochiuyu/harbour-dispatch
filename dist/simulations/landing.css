@@ -1,0 +1,90 @@
+.landing {
+  --ink: #173c39;
+  --muted: #49615a;
+  --rule: #d3d8cc;
+  background: #f7f6ef;
+  color: var(--ink);
+}
+.landing header { background: #143a38; border-bottom: 2px solid #d6ac64 }
+.landing .bar, .landing main { width: min(1248px, 100%); padding-inline: clamp(18px, 4.5vw, 64px) }
+.landing .bar { min-height: 62px }
+.landing .brand { display: inline-flex; align-items: center; gap: 11px; font-size: 1.4rem }
+.landing .brand::before {
+  content: "✦"; display: grid; place-items: center; width: 29px; height: 29px;
+  border: 1px solid #d8c99d; border-radius: 50%; font: 24px/1 Georgia, serif; color: #f3d593;
+}
+.landing .bar select { min-height: 36px; margin-left: 4px; border-color: #78928a }
+.landing main { padding-block: clamp(28px, 4vw, 54px) 42px }
+.menu-heading { display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 12px 18px; margin-bottom: 25px }
+.menu-heading h1 { font-size: clamp(2.2rem, 4.5vw, 3.65rem); font-weight: 500; line-height: 1.08; max-width: none }
+.class-download {
+  display: inline-flex; align-items: center; gap: 9px; min-height: 42px; padding: 7px 13px;
+  border: 1px solid #aab9ab; border-radius: 5px; font-weight: 650; font-size: .87rem; text-decoration: none;
+}
+.class-download > [aria-hidden] { font-size: 1.25em }
+.class-download:hover { background: #e8ede2; border-color: var(--ink) }
+.launch-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(12px, 1.8vw, 23px); padding: 0; margin: 0; list-style: none }
+.launch-grid li { display: flex; min-width: 0 }
+.launch-card {
+  width: 100%; display: flex; flex-direction: column; overflow: hidden; background: #fffef8;
+  color: var(--ink); border: 1px solid var(--rule); border-radius: 9px; text-decoration: none;
+  transition: border-color .15s, box-shadow .15s;
+}
+.launch-card:hover, .launch-card:focus-visible { border-color: #759087; box-shadow: 0 4px 16px #223b2d12 }
+.cover { width: 100%; height: auto; aspect-ratio: 1.65; display: block; object-fit: cover; object-position: center 41%; border-bottom: 1px solid #183d351a }
+.cover-light-show { object-position: center 21% }
+.card-copy { display: flex; flex-direction: column; flex: 1; padding: clamp(15px, 2vw, 25px) }
+.card-copy h2 { font-size: clamp(1.55rem, 2.5vw, 2.12rem); font-weight: 550; line-height: 1.1; letter-spacing: -.035em; text-wrap: balance }
+.card-copy p, .explorer-copy p { margin: 12px 0 20px; line-height: 1.48; color: var(--muted) }
+.card-action { margin-top: auto; padding-top: 12px; border-top: 1px solid var(--rule); display: flex; align-items: center; gap: 6px; font-weight: 700; font-size: .95rem }
+.go { margin-left: auto; font: 1.12rem/1 Georgia, serif }
+.launch-card:hover .card-action, .explorer-link:hover .explorer-action { text-decoration: underline; text-underline-offset: .2em }
+.explorer-link {
+  display: block; position: relative; isolation: isolate; overflow: hidden; margin-top: clamp(24px, 3vw, 38px);
+  border-radius: 8px; background: #193e39; color: #fffef1; text-decoration: none;
+}
+.explorer-link::before, .explorer-link::after { content: ""; position: absolute; inset: 0; z-index: -1; pointer-events: none }
+.explorer-link::before { left: 36%; background: url("covers/explorer.webp") center 56% / cover; opacity: .91 }
+.explorer-link::after { background: linear-gradient(90deg, #193e39 35%, #193e39ed 48%, #193e3933 73%, transparent) }
+.explorer-copy { max-width: 65%; padding: clamp(20px, 2.8vw, 35px) }
+.explorer-copy h2 { font-size: clamp(1.55rem, 2.8vw, 2.2rem); font-weight: 500; letter-spacing: -.025em }
+.explorer-copy p { max-width: 51ch; color: #f0f1de; margin: 8px 0 13px }
+.explorer-action { font-weight: 700; color: #fae0a4; font-size: .94rem }
+.map-credit { display: block; margin-top: 4px; text-align: right; color: #536a62; font-size: .72rem }
+.preview-list { margin-top: 24px; border-block: 1px solid var(--rule) }
+.preview-list summary { display: flex; align-items: center; justify-content: space-between; gap: 12px; padding: 14px 3px; font-size: 1.08rem; font-weight: 650; cursor: pointer; list-style: none }
+.preview-list summary::-webkit-details-marker { display: none }
+.summary-icon { font-size: 1.25rem; line-height: 1; font-weight: 450 }
+.preview-list[open] .summary-icon { transform: rotate(45deg) }
+.preview-list .catalog { margin-bottom: 14px }
+.preview-list .catalog a { min-height: 46px; font-size: .96rem; font-weight: 550 }
+.landing :focus-visible { outline: 3px solid #b86d14; outline-offset: 3px }
+.landing header :focus-visible { outline-color: #ffcf72 }
+@media (max-width: 760px) {
+  .launch-grid { grid-template-columns: 1fr }
+  .launch-card { display: grid; grid-template-columns: minmax(105px, 28%) 1fr }
+  .cover { height: 100%; min-height: 135px; aspect-ratio: auto; border-bottom: 0; object-position: center }
+  .card-copy { padding: 14px 17px }
+  .card-copy h2 { font-size: clamp(1.25rem, 4vw, 1.65rem); letter-spacing: -.02em; text-wrap: pretty }
+  .card-copy p { margin: 6px 0 10px; font-size: .94rem; line-height: 1.4 }
+  .card-action { border: 0; padding: 0; font-size: .86rem }
+  .menu-heading { margin-bottom: 16px }
+  .explorer-copy { max-width: 80% }
+  .explorer-link::after { background: linear-gradient(90deg, #193e39 20%, #193e39ee 50%, #193e3988 78%, #193e3920) }
+}
+@media (max-width: 460px) {
+  .landing .bar { min-height: 54px; gap: 6px; justify-content: space-between }
+  .landing .brand { gap: 7px; font-size: 1.12rem }
+  .landing .brand::before { width: 23px; height: 23px; font-size: 18px }
+  .landing .bar label { font-size: .78rem; margin-left: 0 }
+  .landing .bar select { max-width: 110px }
+  .landing main { padding-block-start: 23px }
+  .menu-heading h1 { font-size: clamp(1.9rem, 7.7vw, 2.2rem) }
+  .class-download { min-height: 36px; font-size: .81rem; padding: 4px 9px }
+  .launch-grid { gap: 11px }
+  .launch-card { grid-template-columns: minmax(75px, 26%) minmax(0, 1fr) }
+  .card-copy { padding: 12px }
+  .explorer-copy { max-width: 88% }
+  .explorer-copy p { font-size: .93rem }
+}
+@media (prefers-reduced-motion: reduce) { .launch-card { transition: none } }
