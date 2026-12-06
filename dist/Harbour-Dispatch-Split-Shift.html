@@ -7990,7 +7990,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     return palette.get(hex);
   }
   let vertices=[];
-  function face(points,hex,tint=1,water=0){
+  function face(points,hex,tint=1,water=0,facade=false){
     const [a,b,c]=points;
     const u=b.map((v,i)=>v-a[i]),v=c.map((n,i)=>n-a[i]);
     let nx=u[1]*v[2]-u[2]*v[1],ny=u[2]*v[0]-u[0]*v[2],nz=u[0]*v[1]-u[1]*v[0];
@@ -7998,8 +7998,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const len=Math.hypot(nx,ny,nz)||1;
     const light=tint*(.8+.24*(-nx*.42+ny*.8+nz*.36)/len);
     const rgb=pigment(hex).map(channel=>Math.min(1,channel*light));
+    // The high bit marks the two top corners of a building wall. Interpolation
+    // gives the night shader a roof-relative height without another vertex stream.
     for(let i=1;i<points.length-1;i++)
-      for(const p of [a,points[i],points[i+1]])vertices.push(...p,...rgb,water);
+      for(const j of [0,i,i+1])vertices.push(...points[j],...rgb,water+(facade&&j>=2?64:0));
   }
   function local(x,z,angle,y=0){
     const c=Math.cos(angle),s=Math.sin(angle);
@@ -8246,6 +8248,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       start+=length;
     }
   }
+  // Named blocks in the LandsD packet, in local survey metres. Match roof
+  // position and height so a sign stays off neighbouring or overlapping roofs.
+  const litFrontages=[
+    [-3285,15423,109.7], // 26 Nathan Road
+    [-3257,15501,41],    // Sheraton harbour-facing screen
+    [-3052,15593,43],    // K11 MUSEA terraces
+    [-3142,15698,32.4]   // Regent waterfront
+  ];
+  function frontageAt(east,south,height){
+    if(east<=-3330||east>=-2950||south<=15390||south>=15730)return 0;
+    return 1+litFrontages.findIndex(([x,z,h])=>
+      Math.abs(east-x)<4&&Math.abs(south-z)<4&&Math.abs(height-h)<.2);
+  }
   function cityBlocks(encoded,sight=false){
     // Static walls and triangulated roofs share the terrain's metre grid.
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
@@ -8292,6 +8307,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       // The integer selects the wall's horizontal axis. Its fraction aligns the
       // repeated 3.6-metre floor bands with this roof, including on hillsides.
       const floorPhase=.45*((y/(.022*3.6))%1);
+      const frontage=frontageAt(centre[0]/(pointCount*.022),centre[1]/(pointCount*.022),height/.022);
       let start=0;
       for(const length of lengths){
         for(let i=0;i<length;i++){
@@ -8304,7 +8320,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           if(style===3)material=4.55+(runsNorth?.22:0)+floorPhase*.35;
           if(style===1||style===9)material=0;
           if(style===8)material=21;
-          if(style!==16)face([base[j],base[k],top[k],top[j]],wall,1,material);
+          if(style!==16)face([base[j],base[k],top[k],top[j]],wall,1,material+128*frontage,true);
         }
         start+=length;
       }
@@ -8894,8 +8910,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const vertex=`attribute vec3 point; attribute vec3 tint; attribute float sea;
       uniform vec3 focus; uniform vec4 axes; uniform vec3 lens; uniform float centreOffset; uniform vec2 clipDepth;
       uniform bool mirrorCity; uniform float pointScale; uniform float pixelFocal;
-      varying vec3 col; varying vec3 loc; varying float dist; varying float wet;
+      varying vec3 col; varying vec3 loc; varying float dist; varying float wet; varying float wallLevel; varying float frontage;
       void main(){
+        frontage=floor(max(sea,0.)/128.);
+        float material=sea-128.*frontage;
+        wallLevel=step(64.,material);
         if(sea<-.5&&sea>-1.5){
           float across=point.x/lens.y,up=(point.y-centreOffset)/lens.z;
           float forward=axes.w+up*axes.z;
@@ -8908,7 +8927,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         dist=lens.x-near*axes.w-p.y*axes.z;
         gl_Position=vec4(across*lens.y,(p.y*axes.w-near*axes.z)*lens.z+centreOffset*dist,clipDepth.x*dist-clipDepth.y,dist);
         if(sea<-1.5)gl_PointSize=pointScale*clamp(.022*3.8*pixelFocal/max(dist,.025),2.8,24.);
-        col=tint;loc=point;wet=sea;}`;
+        col=tint;loc=point;wet=material-64.*wallLevel;}`;
     const fragment=`precision highp float; varying vec3 col; varying vec3 loc; varying float dist; varying float wet;uniform float clock;
       uniform sampler2D surfaceMap; uniform vec4 extent;
       uniform sampler2D northernMap; uniform vec4 harbourFrame;
@@ -8919,6 +8938,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       uniform sampler2D cityShade; uniform vec4 shadeFrame;
       uniform sampler2D cloudDome; uniform float cloudPhase; uniform float cloudAmount;
       uniform vec2 eyeXZ; uniform float skyline; uniform bool nightShow; uniform bool explorerNight; uniform float performanceFog;
+      varying float wallLevel; varying float frontage;
       uniform bool mirrorCity; uniform vec2 viewport;
       uniform vec3 northExtension; uniform vec4 estuaryFrame;
       float mapInset(vec2 p){
@@ -8982,6 +9002,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         float weight=measured.a*smoothstep(0.,.08,edge)*(1.-smoothstep(95.,210.,dist));
         return mix(base,measured.rgb,strength*weight);
       }
+      float windowHash(vec2 p){
+        vec3 q=fract(vec3(p.xyx)*vec3(.1031,.1030,.0973));
+        q+=dot(q,q.yzx+33.33);
+        return fract((q.x+q.y)*q.z);
+      }
+      // Area of the lit part of a repeating band under one pixel. Unresolved
+      // floors converge to their mean coverage instead of sparkling during pans.
+      float litBand(float position,float duty,float width){
+        width=max(width,.002);
+        vec2 ends=vec2(position-.5*width,position+.5*width);
+        vec2 area=floor(ends)*duty+min(fract(ends),vec2(duty));
+        return clamp((area.y-area.x)/width,0.,1.);
+      }
       vec3 atNight(vec3 surface){
         vec3 ambient=surface*vec3(.32,.37,.46)+vec3(.016,.022,.041);
         // Pools of light follow the edges and chainage of the mapped road deck.
@@ -8994,48 +9027,94 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         bool tower=wet>4.5&&wet<6.5;
         bool glass=wet>11.5&&wet<17.5;
         if(!tower&&!glass&&(wet<40.5||wet>53.5))return ambient;
-        float axis=floor(wet+.0001);
+        float axis=floor(wet+.0001),phase=fract(wet);
         float along=mod(axis,2.)<.5?loc.x:loc.z;
-        if(tower)along=wet<4.995?(wet>4.74?loc.z:loc.x):(axis>5.5?loc.z:loc.x);
-        // The wall material also encodes the surveyed building's floor phase.
-        float phase=fract(wet);
-        vec2 grid=vec2(along/(.022*6.),loc.y/(.022*3.6)-fract(wet)/.45);
-        vec2 cell=floor(grid),pos=fract(grid);
-        float pane=smoothstep(.10,.26,pos.x)*(1.-smoothstep(.70,.86,pos.x))
-                  *smoothstep(.16,.32,pos.y)*(1.-smoothstep(.65,.83,pos.y));
-        float bank=fract(sin(dot(floor(cell/vec2(4.,2.)),vec2(37.1,17.7))+phase*91.)*15913.);
-        float lamp=fract(sin(dot(cell,vec2(12.99,78.23))+phase*48.)*19231.);
-        vec3 light=mix(vec3(1.,.74,.45),vec3(.68,.86,1.),smoothstep(.20,.78,fract(phase*19.+.32*bank)));
-        float floorPx=.022*3.6*pixelFocal/max(dist,.025);
-        float occupancy=step(.27+.24*bank,lamp);
-        // Below pane resolution, retain mean light without flickering single pixels.
-        float emission=mix(.13,pane*occupancy,smoothstep(.7,2.9,floorPx));
-        if(explorerNight){
-          // Blend individual windows into larger lit suites as the far shore recedes.
-          vec2 suite=floor(grid/vec2(3.,2.));
-          float lit=fract(sin(dot(suite,vec2(12.71,63.19))+phase*91.)*7983.);
-          float grouped=mix(.085,.27,smoothstep(.22,.82,lit));
-          emission=mix(mix(.15,grouped,smoothstep(.12,.85,floorPx)),pane*occupancy,smoothstep(.8,2.9,floorPx));
-          vec3 lamps=mix(vec3(1.,.66,.37),vec3(.55,.81,1.),smoothstep(.22,.78,fract(phase*19.)));
-          vec3 city=ambient*.64+lamps*(.025+emission*1.18);
-          // Illustrative facade lighting on the measured harbour towers, also sampled by the water mirror.
-          vec2 metres=loc.xz/.022;
-          float height=loc.y/.022;
-          if(axis==14.||axis==15.){
-            vec2 bay=vec2(along,loc.y)/(.022*55.);
-            float diagonal=min(abs(fract(bay.x+bay.y)-.5),abs(fract(bay.x-bay.y)-.5));
-            float width=clamp(.8/max(1.,floorPx*55./3.6),.012,.08);
-            city+=vec3(.72,.85,1.)*(1.-smoothstep(.012,.012+width,diagonal))*smoothstep(.18,.75,floorPx);
-          }else if(glass&&distance(metres,vec2(-4661.,16595.))<60.){
-            float fins=1.-smoothstep(.045,.16,abs(fract(along/(.022*9.))-.5));
-            city+=vec3(.54,.82,.96)*fins*smoothstep(290.,395.,height);
-          }else if(distance(metres,vec2(-4560.,14598.))<70.){
-            float band=1.-smoothstep(.12,.28,abs(fract(height/9.)-.5));
-            city+=vec3(.44,.66,.94)*band*smoothstep(415.,466.,height);
+        bool podium=tower&&wet<4.995;
+        if(tower)along=podium?(wet>4.74?loc.z:loc.x):(axis>5.5?loc.z:loc.x);
+        vec2 metres=loc.xz/.022;
+        float floorHeight=podium?4.8:3.6;
+        float height=loc.y/.022, floorPx=floorHeight*.022*pixelFocal/max(dist,.025);
+        bool dockside=axis>=45.&&axis<=46.&&distance(metres,vec2(-2964.,15535.))<60.;
+        bool office=glass||(!tower&&axis<=48.)||podium;
+        float windowWidth=office?3.0:3.8;
+        vec2 grid=vec2(along/(.022*windowWidth),height/floorHeight-phase/.45);
+        vec2 cell=floor(grid);
+        float seed=floor(phase*503.);
+        // Adjacent offices share a switch. Apartment windows have shorter runs
+        // and vary more in colour. Both patterns stay attached to the building.
+        float suiteWidth=office?6.:2.;
+        float storey=windowHash(vec2(cell.y,seed));
+        float suite=windowHash(vec2(floor((cell.x+floor(storey*4.))/suiteWidth),cell.y+seed));
+        float bay=windowHash(cell+vec2(seed,11.));
+        float floorOn=smoothstep(.14,.38,storey);
+        float lit=office?floorOn*smoothstep(.19,.47,suite):smoothstep(.48,.87,.59*suite+.41*bay);
+        float fineFade=smoothstep(.55,2.4,floorPx);
+        float group=windowHash(floor(grid/vec2(12.,4.))+vec2(seed,17.));
+        lit=mix(.12+.31*group,lit,fineFade);
+        float mullions=litBand(grid.x,office?.82:.64,floorHeight/(windowWidth*max(floorPx,.01)));
+        float floorStrip=litBand(grid.y,office?.57:.56,1./max(floorPx,.01));
+        float tenancy=windowHash(vec2(seed,37.));
+        float warmth=office?.06+.62*tenancy+.19*bay:.25+.54*tenancy+.23*storey;
+        if(dockside)warmth=.64+.18*storey;
+        warmth=mix(dockside?.76:.20+.64*tenancy,warmth,fineFade);
+        vec3 lamp=mix(vec3(.70,.87,1.),vec3(1.,.68,.39),smoothstep(.22,.86,warmth));
+        float spill=office?.055:.023;
+        vec3 city=ambient*(office?.31:.39)+lamp*lit*(spill+floorStrip*mullions*(office?1.22:1.48));
+
+        // Harbour signatures use the same facade and mirror pass in both night views.
+        if(frontage>.5){
+          // The two sign sites are listed by the HK Tourism Commission. The
+          // light patterns are static interpretations, without adverts or logos.
+          if(frontage<1.5){
+            float edge=litBand(along/(.022*14.),.12,3.6/(14.*max(floorPx,.01)));
+            city+=vec3(.10,.60,.94)*edge*smoothstep(.12,.27,wallLevel);
+            city+=vec3(.18,.83,.96)*smoothstep(.93,.965,wallLevel);
+          }else if(frontage<2.5){
+            float panel=smoothstep(-3286.,-3284.,metres.x)*(1.-smoothstep(-3242.,-3240.,metres.x))
+                       *smoothstep(15515.,15519.,metres.y)*smoothstep(.80,.84,wallLevel);
+            city=mix(city,vec3(.19,.52,.90)+vec3(.38,.40,.28)*litBand(metres.x/11.,.33,.32),panel);
+          }else if(frontage<3.5){
+            float terraces=litBand(height/10.5,.20,3.6/(10.5*max(floorPx,.01)));
+            city+=vec3(.97,.62,.28)*(.13+.72*terraces);
+          }else{
+            float lobby=smoothstep(.15,.21,wallLevel)*(1.-smoothstep(.44,.50,wallLevel));
+            city+=vec3(.96,.77,.51)*(.21+.69*mullions)*lobby;
           }
-          return city;
+        }else if(axis==14.||axis==15.){
+          vec2 frame=vec2(along/.022,height)/61.;
+          float pixel=3.6/(61.*max(floorPx,.01));
+          float crossBrace=max(litBand(frame.x+frame.y,.036,pixel),litBand(frame.x-frame.y,.036,pixel));
+          city+=vec3(.86,.92,1.)*crossBrace;
+        }else if(glass&&distance(metres,vec2(-4661.,16595.))<62.){
+          float fins=litBand(along/(.022*8.2),.29,3.6/(8.2*max(floorPx,.01)));
+          city+=vec3(.88,.92,1.)*(.15+.84*fins)*smoothstep(.86,.985,wallLevel);
+        }else if(axis==16.||axis==17.){
+          float fins=litBand(along/(.022*22.),.13,3.6/(22.*max(floorPx,.01)));
+          city+=vec3(1.,.68,.25)*(.10+.90*fins)*smoothstep(.64,.88,wallLevel);
+          city+=vec3(1.,.82,.48)*smoothstep(.972,.989,wallLevel);
+        }else if(axis==47.||axis==48.){
+          float truss=litBand(height/28.,.075,3.6/(28.*max(floorPx,.01)));
+          city+=vec3(.87,.80,.71)*truss*.76;
+        }else if(axis==49.||axis==50.){
+          // Palace Museum has stacked bronze walls rather than apartment windows.
+          city=ambient*.64+vec3(.47,.28,.13)*litBand(height/14.,.13,3.6/(14.*max(floorPx,.01)));
+        }else if(dockside){
+          float rib=litBand(along/(.022*9.),.13,3.6/(9.*max(floorPx,.01)));
+          city+=vec3(.81,.58,.36)*rib*(.15+.55*smoothstep(.72,.98,wallLevel));
+        }else if(axis==51.||axis==52.){
+          float atrium=litBand(along/(.022*23.),.58,4.8/(23.*max(floorPx,.01)));
+          city+=vec3(.91,.69,.41)*atrium*(1.-smoothstep(.37,.65,wallLevel))*.64;
+        }else if(axis>=41.&&axis<=46.){
+          // A few commercial rooflines carry colour. Colours are illustrative.
+          float building=windowHash(vec2(seed,27.));
+          if(building>.73&&distance(metres,vec2(-3750.,16050.))<2050.){
+            vec3 cornice=mix(vec3(.95,.26,.40),vec3(.24,.78,.90),step(.87,building));
+            city+=cornice*smoothstep(.971,.986,wallLevel)*.85;
+          }
+          if(axis<=42.&&distance(metres,vec2(-4560.,14598.))<67.)
+            city+=vec3(.52,.70,.94)*(.20+.8*floorStrip)*smoothstep(.90,.98,wallLevel);
         }
-        return ambient+light*(.045+emission*.96);
+        return city;
       }
       vec3 showAtmosphere(vec3 color,float depth){
         if(performanceFog<=0.)return color;
