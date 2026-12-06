@@ -86,6 +86,10 @@
       detail:'Sky Terrace 428 · Look northeast across Central and Victoria Harbour to Kowloon.'};
     $('place-select').prepend(new Option(places[peakViewId].name,peakViewId));
   }
+  if(!lessonMap){
+    map.regionalLimits=HarbourEstuary.limits;
+    HarbourEstuary.addPlaces($('place-select'),places);
+  }
   if(!explorer){
     HarbourWhatIf.init({scene, select:$('place-select'), places, remember:!lessonMap, onChange:()=>paintMap()});
     HarbourStudies.init(places,focusPlace,()=>{paintMap();marineView.draw(scenery.time())},()=>chooseDisplay('3d'),livePier);
@@ -188,7 +192,7 @@
       const northern=$('northern-art');
       await northern.decode();
       if(id!==requestId)return;
-      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr,highways,transit,airportView,marineView,sightGuide,showPlaceHeight,airTaxi);
+      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern,estuary:!lessonMap&&HarbourEstuary},lostContext,scenery,campuses,mtr,highways,transit,airportView,marineView,sightGuide,showPlaceHeight,airTaxi);
       display3D(true,null,value==='first');
     }catch{
       if(id!==requestId)return;
@@ -227,6 +231,10 @@
   }
   function paintMap(){
     $('district-error').hidden=true;
+    const margin=(in3D?7500:9000)/map.zoom;
+    const showRegion=map.regionalLimits&&HarbourEstuary.nearEdge((map.x-50)*87,(map.y-50)*58,margin);
+    $('estuary-error').hidden=!(showRegion&&HarbourEstuary.unavailable);
+    if(showRegion)HarbourEstuary.ensure(world,paintMap);
     scene.dataset.territoryScale=String(!map.onboard&&map.zoom<=.2);
     if(in3D){
       if(showStage&&shorePreset){
@@ -451,6 +459,7 @@
     if(!scenery.playing())$('scenery-motion').click();
     scene.focus({preventScroll:true});scene.scrollIntoView({block:'nearest',behavior:'instant'});
   };
+  $('estuary-retry').onclick=()=>{HarbourEstuary.retry();paintMap()};
   $('district-retry').onclick=()=>{HarbourOutdoors.retryDistricts();paintMap()};
   for(const key of Object.keys(HarbourCampuses.places)){
     const button=$('label-'+key);

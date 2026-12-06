@@ -121,6 +121,9 @@ const FlightView = (() => {
     if(!frame||zoom<1||(x-halfX-50)*87<frame[0]||(x+halfX-50)*87>frame[2])return bounds;
     return {...bounds,north:50+frame[1]/58};
   }
+  function hongKongOverview(map){
+    return map.zoom===overviewZoom && map.angle===0 && map.x===(bounds.west+bounds.east)/2 && map.y===(bounds.north+bounds.south)/2;
+  }
   function mapCamera(pose, follow, map, width, height=1,extensionFrame) {
     const aspect=width/height;
     // The 100 × 100 dispatch coordinates span 8,700 × 5,800 ground metres.
@@ -138,8 +141,10 @@ const FlightView = (() => {
     const halfX=50*spanX*width/(worldWidth*scale),halfY=50*spanY*height/(worldHeight*scale);
     const centre=(p,lo,hi,half)=>2*half>=hi-lo?(lo+hi)/2:clamp(p,lo+half,hi-half);
     const track = clamp(follow);
-    const x=centre(map.x+(pose.x-map.x)*track,bounds.west,bounds.east,halfX);
-    const limits=navigationBounds(x,map.zoom,extensionFrame,halfX);
+    const regional=map.regionalLimits&&!hongKongOverview(map)?map.regionalLimits:null;
+    const lateral=regional||bounds;
+    const x=centre(map.x+(pose.x-map.x)*track,lateral.west,lateral.east,halfX);
+    const limits=regional||navigationBounds(x,map.zoom,extensionFrame,halfX);
     const targetY=pose.y-pose.lift-(pose.zoom>1?4*height/(worldHeight*scale):0);
     const y=centre(map.y+(targetY-map.y)*track,limits.north,limits.south,halfY);
     const pixelsPerMetre=worldWidth*scale/8700;
@@ -220,6 +225,6 @@ const FlightView = (() => {
     const cp=1/Math.hypot(1,slope);
     return {c,s,target,distance:reach/cp,sp:slope*cp,cp};
   }
-  return {base, bends, bounds, overviewZoom, maxChartZoom:zoomStops.at(-1), maxTerrainZoom:terrainStops.at(-1), maxLandmarkZoom:landmarkStops.at(-1), nextZoom, timeline, onboardPlayback, sample, groundPoint, routeHeading, camera, navigationBounds, mapCamera, panBy, terrainFrame, horizonFrame};
+  return {base, bends, bounds, overviewZoom, maxChartZoom:zoomStops.at(-1), maxTerrainZoom:terrainStops.at(-1), maxLandmarkZoom:landmarkStops.at(-1), nextZoom, timeline, onboardPlayback, sample, groundPoint, routeHeading, camera, navigationBounds, hongKongOverview, mapCamera, panBy, terrainFrame, horizonFrame};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FlightView;
