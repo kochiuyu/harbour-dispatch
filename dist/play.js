@@ -11,9 +11,12 @@
   const livePier=lessonMap&&targetPlace==='study-flight-0'&&query.get('airTaxi')==='1'&&window.parent!==window;
   if(lessonMap)document.documentElement.classList.add('lesson-map');
   if(showStage)document.documentElement.classList.add('show-stage-map');
-  const stageOrigin=window.location?.origin==='null'?'*':window.location?.origin;
+  const parentOrigin=window.origin||window.location?.origin;
+  const stageOrigin=parentOrigin==='null'?'*':parentOrigin;
   function reportStage(available){
-    if(showStage)window.parent.postMessage({type:'harbour-show-display',available},stageOrigin);
+    if(showStage)window.parent.postMessage({
+      type:'harbour-show-display',available,viewpoints:Object.keys(HarbourStudies.showStations)
+    },stageOrigin);
   }
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let book={mode:H.progression[0],story:H.progression[0],challenge:null,actions:{},best:{},camera:'follow'};
@@ -99,7 +102,7 @@
   let frameView;
   let in3D=false,orbit=null,requestId=0,pendingTerrain=null;
   let dragTool=showStage?'orbit':'pan',terrainHeading=0;
-  let shorePreset=null,freeView=false;
+  let showPreset=null,showViewpoint=null,freeView=false;
   const stage=$('map-stage'),cameraDialog=$('camera-dialog');
   const mapKeys=$('map-keys').textContent;
   const preferenceKey='harbour.map.display';
@@ -237,9 +240,9 @@
     if(showRegion)HarbourEstuary.ensure(world,paintMap);
     scene.dataset.territoryScale=String(!map.onboard&&map.zoom<=.2);
     if(in3D){
-      if(showStage&&shorePreset){
-        const free=Math.abs((map.angle-shorePreset.angle)%360)>.001 ||
-          ['x','y','tilt','zoom'].some(key=>Math.abs(map[key]-shorePreset[key])>.00001);
+      if(showStage&&showPreset){
+        const free=Math.abs(((map.angle-showPreset.angle)%360+540)%360-180)>.001 ||
+          ['x','y','tilt','zoom'].some(key=>Math.abs(map[key]-showPreset[key])>.00001);
         if(free!==freeView){
           freeView=free;
           window.parent.postMessage({type:'harbour-show-navigation',free},stageOrigin);
@@ -434,9 +437,9 @@
       terrainHeading=selectedPlace.bearing;map.angle=in3D?terrainHeading:0;map.tilt=selectedPlace.tilt??66;
     }
     if(showStage){
-      shorePreset=HarbourStudies.showCameraPreset(selectedPlace.variant);
-      Object.assign(map,shorePreset);
-      terrainHeading=shorePreset.angle;
+      showPreset=HarbourStudies.showCameraPreset(selectedPlace.variant,showViewpoint);
+      Object.assign(map,showPreset,{showViewpoint});
+      terrainHeading=showPreset.angle;
     }
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
     if(explorer&&selectedPlace.terrace){
@@ -1294,11 +1297,18 @@
     if(showStage){
       HarbourStudies.setPerformanceFrame({shore:2,lights:[],tone:'pad',fog:0});
       window.addEventListener('message',event=>{
-        if(event.source!==window.parent||(stageOrigin!=='*'&&event.origin!==stageOrigin))return;
+        if(event.source!==window.parent||event.origin!==parentOrigin)return;
         const frame=event.data;
         if(frame?.type==='harbour-show-camera'){
           switch(frame.command){
-            case 'preset': if([1,2].includes(frame.shore))focusPlace('study-show-'+frame.shore);break;
+            case 'preset': {
+              const viewpoint=frame.viewpoint,validShore=[1,2].includes(frame.shore);
+              if(viewpoint===undefined&&!validShore)break;
+              if(viewpoint!==undefined&&(typeof viewpoint!=='string'||!Object.hasOwn(HarbourStudies.showStations,viewpoint)))break;
+              showViewpoint=viewpoint??null;
+              focusPlace('study-show-'+(validShore?frame.shore:selectedPlace?.variant||2));
+              break;
+            }
             case 'reset': resetMap();break;
             case 'pan': case 'orbit': dragTool=frame.command;showDragTool();break;
             case 'zoomIn': adjustMap(1);break;

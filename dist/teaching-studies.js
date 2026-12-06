@@ -27,12 +27,45 @@ const HarbourStudies=(()=>{
   }
   let performanceFrame=null;
   const lampColours={pad:'#ffe2a6',wave:'#58e4fa',flower:'#f8a6d0',star:'#ffe697'};
-  // Aim the map's orbit at the show. Its eye starts at the chosen shore.
-  function showCameraPreset(i){
+  // Camera stations in local survey metres. K11 Atelier / Rosewood Hong Kong
+  // is LandsD building 3615217330T20180806 (264.6 mPD). The CBD mesh encodes
+  // its roof 241.3 m above the rendered terrain. The seat is on the SW roof edge.
+  const showStations={
+    yacht:{east:-4375,south:16400,eye:5.2,aim:54,lens:1.13},
+    drone:{east:-4425,south:15875,eye:210,aim:78,lens:1.30},
+    rooftop:{east:-2981,south:15557,eye:243.7,aim:80,lens:2.15}
+  };
+  function showCameraPreset(i,viewpoint=null){
+    if(viewpoint!==null){
+      if(!Object.hasOwn(showStations,viewpoint))return null;
+      const seat=showStations[viewpoint],dx=centre[0]-seat.east,dz=seat.south-centre[1];
+      return {x:50+centre[0]/87,y:50+centre[1]/58,angle:Math.atan2(dx,dz)*180/Math.PI,
+        tilt:65,zoom:153/(.022*Math.hypot(dx,dz)),showViewpoint:viewpoint};
+    }
     const [east,south]=i===1?central:avenue;
     const dx=centre[0]-east,dz=south-centre[1];
     return {x:50+centre[0]/87,y:50+centre[1]/58,angle:Math.atan2(dx,dz)*180/Math.PI,
       tilt:80,zoom:153/(.022*Math.hypot(dx,dz))};
+  }
+  // The navigation pivot stays on the show. Zoom scales horizontal range and
+  // tilt rotates around the selected sightline, including a view up from deck.
+  function showCameraFrame(map,width,height,ground){
+    const seat=showStations[map.showViewpoint],unit=.022;
+    const cx=centre[0]*unit,cz=centre[1]*unit;
+    const target=[(map.x-50)*87*unit,0,(map.y-50)*58*unit];
+    const eyeHeight=seat.eye*unit+(map.showViewpoint==='rooftop'?ground(seat.east*unit,seat.south*unit):0);
+    const aimHeight=ground(cx,cz)+seat.aim*unit;
+    const range=unit*Math.hypot(centre[0]-seat.east,centre[1]-seat.south);
+    const pitch=Math.min(Math.PI*.49,Math.atan2(eyeHeight-aimHeight,range)+(65-map.tilt)*Math.PI/180);
+    const c=Math.cos(map.angle*Math.PI/180),s=Math.sin(map.angle*Math.PI/180);
+    const distance=153/map.zoom/Math.cos(Math.atan2(eyeHeight-aimHeight,range));
+    const cp=Math.cos(pitch),sp=Math.sin(pitch),reach=cp*distance;
+    // Open water is drawn at zero while the ground sampler has a .12 datum.
+    const eyeFloor=Math.max(0,ground(target[0]-s*reach,target[2]+c*reach)-.12)+.045;
+    target[1]=Math.max(ground(target[0],target[2])+seat.aim*unit,eyeFloor-distance*sp);
+    const deck=map.showViewpoint==='yacht';
+    return {target,distance,c,s,cp,sp,f:Math.min(width*seat.lens,height*(deck?1.90:2.45)),
+      centreY:deck?.41:.50};
   }
   // Fixed world axes orient the formation towards the two spectator shores.
   const shoreDistance=Math.hypot(avenue[0]-central[0],avenue[1]-central[1]);
@@ -414,6 +447,6 @@ const HarbourStudies=(()=>{
     setEnabled(HarbourWhatIf.enabled());
   }
   return {modes,init,select,setEnabled,setTrailSurface,drawRelief,spectator,isNightShow,showTime,ferryTime,aircraftProfile,sightProfile,constraintIndex,corners,chartPlace,
-    createAirTaxiMap,setPerformanceFrame,lampPosition,showCameraPreset,get performanceFrame(){return performanceFrame}};
+    createAirTaxiMap,setPerformanceFrame,lampPosition,showStations,showCameraFrame,showCameraPreset,get performanceFrame(){return performanceFrame}};
 })();
 if(typeof module!=='undefined')module.exports=HarbourStudies;

@@ -106,10 +106,11 @@ const HarbourPerformance = (() => {
 
   const copy = {
     en: {
+      yacht:'Yacht deck', drone:'Observer drone', rooftop:'Rooftop', roofLocation:'Victoria Dockside rooftop',
       free:'Free view', orbit:'Orbit', pan:'Pan', reset:'Recenter show', zoomIn:'Zoom in', zoomOut:'Zoom out',
       moveHint:'Drag the map to orbit or pan. Scroll or pinch to zoom. Arrow keys pan, Shift + arrows orbit, and Home returns to the show.',
       titles:['Clear opening','Fog lifting','Persistent wind','Your own forecast'],
-      scenario:'Choose a forecast', live:'Avenue of Stars', central:'Central promenade', camera:'Viewpoint', loading:'Loading 3D harbour…', fallback:'3D unavailable · formation diagram', hkt:'HKT', wind:'Wind', vis:'Visibility',
+      scenario:'Choose a forecast', avenue:'Avenue of Stars', central:'Central promenade', camera:'Viewpoint', loading:'Loading 3D harbour…', fallback:'3D unavailable · formation diagram', hkt:'HKT', wind:'Wind', vis:'Visibility',
       now:'Booked · 20:00', later:'Backup · 20:15', run:'Run now', delay:'Delay 15 minutes', cancel:'Cancel',
       prompt:'Which slot would you choose?', terms:'Classroom rules and costs',
       rule:(wind,vis)=>`In this exercise, wind of ${wind} km/h or more keeps the fleet grounded. Below ${vis} km visibility, it returns after the first formation.`,
@@ -127,9 +128,10 @@ const HarbourPerformance = (() => {
       changing:'Try another decision with the same forecast.', customHint:'Change one reading to see which decision it affects.'
     },
     'zh-HK': {
+      yacht:'遊艇甲板', drone:'空中無人機', rooftop:'大廈天台', roofLocation:'Victoria Dockside 天台',
       free:'自由視角', orbit:'環繞', pan:'平移', reset:'返回演出視角', zoomIn:'放大', zoomOut:'縮小',
       moveHint:'拖曳地圖以環繞或平移，滾動或雙指開合可縮放。方向鍵可平移，Shift 加方向鍵可環繞，Home 鍵可返回演出視角。',
-      titles:['天朗氣清','薄霧消散','強風持續','自訂天氣預報'], scenario:'選擇預報', live:'星光大道',central:'中環海濱',camera:'觀賞位置',loading:'正在載入維港立體地圖…',fallback:'無法顯示立體地圖 · 編隊示意圖', hkt:'香港時間', wind:'風速',vis:'能見度',
+      titles:['天朗氣清','薄霧消散','強風持續','自訂天氣預報'], scenario:'選擇預報', avenue:'星光大道',central:'中環海濱',camera:'觀賞位置',loading:'正在載入維港立體地圖…',fallback:'無法顯示立體地圖 · 編隊示意圖', hkt:'香港時間', wind:'風速',vis:'能見度',
       now:'原定 · 20:00',later:'後備 · 20:15',run:'立即演出',delay:'延遲 15 分鐘',cancel:'取消',
       prompt:'你會選擇哪個時段？',terms:'課堂規則與成本',rule:(wind,vis)=>`本練習設定風速達每小時 ${wind} 公里便要停飛。能見度低於 ${vis} 公里，機隊會在第一個圖案後折返。`,
       prices:'一經調動，機組費用為 HK$7,000，即使因風停飛亦須支付。延遲另付 HK$1,200。完成演出可收 HK$12,000；調動前取消則須付 HK$2,000。',
@@ -141,9 +143,10 @@ const HarbourPerformance = (() => {
       changing:'可用同一天氣預報嘗試其他決定。',customHint:'改動一項讀數，看看哪個決定會受影響。'
     },
     'zh-CN': {
+      yacht:'游艇甲板', drone:'空中无人机', rooftop:'楼顶', roofLocation:'Victoria Dockside 楼顶',
       free:'自由视角', orbit:'环绕', pan:'平移', reset:'返回演出视角', zoomIn:'放大', zoomOut:'缩小',
       moveHint:'拖动地图以环绕或平移，滚动或双指开合可缩放。方向键可平移，Shift 加方向键可环绕，Home 键可返回演出视角。',
-      titles:['天气晴朗','薄雾消散','强风持续','自定义天气预报'],scenario:'选择预报',live:'星光大道',central:'中环海滨',camera:'观看位置',loading:'正在加载维港立体地图…',fallback:'无法显示立体地图 · 编队示意图',hkt:'香港时间',wind:'风速',vis:'能见度',
+      titles:['天气晴朗','薄雾消散','强风持续','自定义天气预报'],scenario:'选择预报',avenue:'星光大道',central:'中环海滨',camera:'观看位置',loading:'正在加载维港立体地图…',fallback:'无法显示立体地图 · 编队示意图',hkt:'香港时间',wind:'风速',vis:'能见度',
       now:'原定 · 20:00',later:'备用 · 20:15',run:'立即演出',delay:'延迟 15 分钟',cancel:'取消',
       prompt:'你会选择哪个时段？',terms:'课堂规则与成本',rule:(wind,vis)=>`本练习设定风速达到每小时 ${wind} 公里就要停飞。能见度低于 ${vis} 公里，机队会在第一个图案后返航。`,
       prices:'一经调动，机组费用为 HK$7,000，即使因风停飞也须支付。延迟另付 HK$1,200。完成演出可收 HK$12,000；调动前取消须付 HK$2,000。',
@@ -190,6 +193,8 @@ const HarbourPerformance = (() => {
 
   function mount(host, language) {
     let night = -1;
+    let practiceNight = 0;
+    const festivalSessions = new Map();
     let booking=festival.create('christmasday',3);
     function freshRound(){
       return {result:null,seconds:0,revealed:false,attempts:[],outlook:festival.outlook(booking),reason:''};
@@ -203,11 +208,24 @@ const HarbourPerformance = (() => {
     const words = () => copy[language.value] || copy.en;
     const forecast = () => night===-1 ? round.record?.weather || nights[0] : nights[night] || custom;
     const festivalWords=()=>festival.labels[language.value]||festival.labels.en;
-    let shore = 2, display = 'loading', lastSent = -Infinity, dragMode = 'orbit', freeView = false;
+    let viewpoint = 'avenue', display = 'loading', lastSent = -Infinity, dragMode = 'orbit', freeView = false;
+    const extraViews = ['yacht','drone','rooftop'];
+    let supportedViews = [];
+    const shoreIndex = () => viewpoint === 'central' ? 1 : 2;
+    const casePicker = document.createElement('fieldset');
+    casePicker.className = 'show-cases';
+    casePicker.innerHTML = `<legend></legend><div class="show-case-buttons">${[...festival.codes,'practice'].map(code=>
+      `<button type="button" data-show-case="${code}" aria-controls="performance"></button>`).join('')}</div>`;
+    host.closest('main').querySelector('h1').after(casePicker);
+    const caseButtons = casePicker.querySelectorAll('[data-show-case]');
     // Keep the map attached while the decision panel and translations update.
     host.innerHTML = `<div class="performance-heading"><h2 id="performance-title" tabindex="-1"></h2>
-      <details class="booking-settings"><summary></summary><div class="festival-controls"></div></details></div>
+      <div class="festival-controls"></div></div>
       <div class="performance-grid"><div class="weather-desk"></div><div class="map-card">
+      <div class="viewpoint-switch" role="group" aria-labelledby="show-viewpoint-label" hidden>
+      <span id="show-viewpoint-label"></span><div class="viewpoint-buttons">
+      ${[...extraViews,'avenue','central'].map(key=>`<button type="button" data-show-view="${key}" aria-pressed="false"></button>`).join('')}
+      </div></div>
       <div class="performance-stage"><iframe class="performance-map" aria-describedby="show-navigation-hint"></iframe>
       <canvas width="960" height="516" aria-hidden="true"></canvas>
       <div class="stage-hud"><span class="stage-view"></span><time class="stage-clock"></time></div>
@@ -215,15 +233,22 @@ const HarbourPerformance = (() => {
       <div class="playback"></div><details class="view-settings" hidden><summary></summary><div class="view-controls"></div></details>
       <small class="stage-credit"></small></div></div><div class="result-slot"></div>`;
     const map = $('.performance-map');
+    const viewButtons = host.querySelectorAll('[data-show-view]');
     const origin = location.origin === 'null' ? '*' : location.origin;
     function cameraCommand(command) {
-      map.contentWindow.postMessage({type:'harbour-show-camera',command,shore},origin);
+      const message = {type:'harbour-show-camera',command,shore:shoreIndex()};
+      if (command === 'preset' && extraViews.includes(viewpoint)) message.viewpoint = viewpoint;
+      map.contentWindow.postMessage(message,origin);
     }
     function describeView() {
       const w = words();
-      const name = freeView ? w.free : shore === 2 ? w.live : w.central;
+      const fixedName = viewpoint === 'rooftop' ? w.roofLocation : w[viewpoint];
+      const name = freeView ? w.free : fixedName;
       $('.stage-view').textContent = display === '3d' ? name : display === 'loading' ? w.loading : w.fallback;
       map.title = w.camera + ' · ' + name;
+      viewButtons.forEach(button=>{
+        button.setAttribute('aria-pressed',String(!freeView && button.dataset.showView === viewpoint));
+      });
     }
     function setDisplay(mode) {
       display = mode;
@@ -242,6 +267,11 @@ const HarbourPerformance = (() => {
       }
       if (event.data?.type !== 'harbour-show-display' || typeof event.data.available !== 'boolean') return;
       clearTimeout(timeout);
+      supportedViews = extraViews.filter(key=>Array.isArray(event.data.viewpoints) && event.data.viewpoints.includes(key));
+      if (extraViews.includes(viewpoint) && !supportedViews.includes(viewpoint)) {
+        viewpoint = 'avenue';
+        freeView = false;
+      }
       setDisplay(event.data.available ? '3d' : 'diagram');
       if (event.data.available) {
         cameraCommand('preset');
@@ -296,7 +326,7 @@ const HarbourPerformance = (() => {
       const now = performance.now();
       if (!force && playing && now - lastSent < 1000/30) return;
       lastSent = now;
-      const state = mapFrame(result, seconds, forecast(), shore);
+      const state = mapFrame(result, seconds, forecast(), shoreIndex());
       if (display === '3d') map.contentWindow.postMessage(state,origin);
       else drawDiagram($('canvas'),state);
     }
@@ -323,12 +353,17 @@ const HarbourPerformance = (() => {
     }
     function renderView(w,t) {
       describeView();
+      $('.viewpoint-switch').hidden = display !== '3d';
+      $('#show-viewpoint-label').textContent = w.camera;
+      viewButtons.forEach(button=>{
+        const key = button.dataset.showView;
+        button.textContent = w[key];
+        button.hidden = extraViews.includes(key) && !supportedViews.includes(key);
+      });
       $('.stage-credit').textContent = w.note;
       $('.view-settings').hidden = display !== '3d';
       $('.view-settings summary').textContent = t.cameraTools;
-      $('.view-controls').innerHTML = display === '3d' ? `<label>${w.camera}
-        <select data-shore><option value="2"${shore===2?' selected':''}>${w.live}</option><option value="1"${shore===1?' selected':''}>${w.central}</option></select></label>
-        <div class="camera-tools">
+      $('.view-controls').innerHTML = display === '3d' ? `<div class="camera-tools">
         ${['orbit','pan'].map(mode=>`<button type="button" data-camera="${mode}" aria-pressed="${mode===dragMode}">${w[mode]}</button>`).join('')}
         <button type="button" data-camera="zoomOut" aria-label="${w.zoomOut}">−</button><button type="button" data-camera="zoomIn" aria-label="${w.zoomIn}">+</button>
         <button type="button" data-camera="reset">${w.reset}</button></div>
@@ -339,10 +374,15 @@ const HarbourPerformance = (() => {
       const active = r && !session.revealed, festive = night === -1;
       const opened = Array.from($('.weather-desk').querySelectorAll('details[open]'), d=>d.className);
       const rule = w.rule(rules.windHold,rules.minimumVisibility);
-      $('#performance-title').textContent = festive ? festival.heading(booking,round.outlook,t) : w.titles[night];
-      $('.booking-settings summary').textContent = t.settings;
-      $('.festival-controls').innerHTML = `<label>${t.exercise} <select data-night><option value="-1"${festive?' selected':''}>${t.mode}</option>${w.titles.map((title,i)=>`<option value="${i}"${i===night?' selected':''}>${title}</option>`).join('')}</select></label>
-        ${festive?festival.controls(booking,t):''}`;
+      const activeCase = festive ? booking.code : 'practice';
+      casePicker.querySelector('legend').textContent = t.chooseCase;
+      caseButtons.forEach((button,i)=>{
+        button.textContent = button.dataset.showCase === 'practice' ? t.practice : t.events[i];
+        button.setAttribute('aria-pressed', String(button.dataset.showCase === activeCase));
+      });
+      $('#performance-title').textContent = festive ? festival.heading(booking,round.outlook,t) : t.practice;
+      $('.festival-controls').innerHTML = festive ? festival.controls(booking,t) :
+        `<label>${w.scenario} <select data-night>${w.titles.map((title,i)=>`<option value="${i}"${i===night?' selected':''}>${title}</option>`).join('')}</select></label>`;
       renderView(w,t);
       $('.playback').innerHTML = r?.end ? `<button type="button" data-control="toggle">${playing ? w.pause : session.seconds >= r.end ? w.watch : w.resume}</button>
         <input type="range" aria-label="${w.seek}" min="0" max="${r.end}" step=".1" data-scrub>
@@ -365,9 +405,39 @@ const HarbourPerformance = (() => {
       paint(true);
       if (focus) $(focus)?.focus();
     }
+    casePicker.addEventListener('click', event => {
+      const button = event.target.closest('[data-show-case]');
+      if (!button || button.getAttribute('aria-pressed') === 'true') return;
+      stop();
+      if (night === -1) festivalSessions.set(booking.code, {booking,round});
+      else practiceNight = night;
+      const code = button.dataset.showCase;
+      if (code === 'practice') night = practiceNight;
+      else {
+        night = -1;
+        const saved = festivalSessions.get(code);
+        if (saved) {
+          booking = saved.booking;
+          round = saved.round;
+        } else {
+          booking = festival.create(code,3);
+          round = freshRound();
+        }
+      }
+      selectNight();
+      render();
+    });
     host.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button || button.disabled) return;
+      if (button.hasAttribute('data-show-view')) {
+        viewpoint = button.dataset.showView;
+        freeView = false;
+        cameraCommand('preset');
+        describeView();
+        paint(true);
+        return;
+      }
       const command = button.dataset.camera;
       if (command) {
         if (command === 'pan' || command === 'orbit') {
@@ -383,7 +453,6 @@ const HarbourPerformance = (() => {
         if(booking.records.length===booking.length)booking=festival.create(booking.code,booking.length);
         round=freshRound();selectNight();render('#performance-title');
       } else if (actions.includes(action)) {
-        $('.booking-settings').open = false;
         stop();
         if(night===-1){
           if(round.record)return;
@@ -419,17 +488,9 @@ const HarbourPerformance = (() => {
     });
     host.addEventListener('change', event => {
       const field = event.target;
-      if (field.hasAttribute('data-shore')) {
-        shore = Number(field.value);
-        freeView = false;
-        cameraCommand('preset');
-        render('[data-shore]');
-      } else if ((field.hasAttribute('data-festival')||field.hasAttribute('data-length'))&&night===-1&&!booking.records.length) {
-        if(field.hasAttribute('data-festival')){
-          booking=festival.create(field.value,booking.length);
-          round=freshRound(); selectNight();
-        }else booking.length=Number(field.value);
-        render(field.hasAttribute('data-festival')?'[data-festival]':'[data-length]');
+      if (field.hasAttribute('data-length') && night===-1 && !booking.records.length) {
+        booking.length=Number(field.value);
+        render('[data-length]');
       } else if (field.hasAttribute('data-night')) {
         stop(); night = Number(field.value); selectNight(); render('[data-night]');
       } else if (field.dataset.reading) {

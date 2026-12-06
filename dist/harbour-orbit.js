@@ -821,7 +821,30 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       });
     }
   }
+  function showYacht(){
+    // The yacht stays in world space. Its spectator stands forward of the
+    // cabin and looks across the bow towards the common formation.
+    const seat=HarbourStudies.showStations.yacht,[cx,cz]=HarbourStudyData.show.centre;
+    const heading=Math.atan2(cz-seat.south,cx-seat.east),c=Math.cos(heading),s=Math.sin(heading);
+    const x=seat.east-2.8*c,z=seat.south-2.8*s;
+    HarbourMarineArt.ship({type:'yacht',rig:'motor',colour:'#e6e0ce',x,z,heading,
+      length:20,width:4.2,speed:0},1,{face,block,local});
+    const P=(u,v,h)=>[(x+1.25*u*c-v*s)*.022,h*.022,(z+1.25*u*s+v*c)*.022];
+    const bow=[[3.8,-1.78],[5.0,-1.55],[6.5,-.98],[7.7,0],[6.5,.98],[5.0,1.55],[3.8,1.78]];
+    face(bow.map(([u,v])=>P(u,v,3.62)),'#bd9973');
+    for(const [u,width] of [[4,1.64],[4.6,1.55],[5.2,1.40],[5.8,1.20],[6.4,1.0],[7,.53]])
+      face([P(u,-width,3.63),P(u+.035,-width,3.63),P(u+.035,width,3.63),P(u,width,3.63)],'#786a5e');
+    for(let i=0;i<bow.length;i++){
+      const [u,v]=bow[i];
+      block(P,u,v,3.62,.062,.062,.84,'#c3cccb');
+      if(i)for(const h of [4.02,4.43]){
+        const [a,b]=bow[i-1];
+        face([P(a,b,h),P(u,v,h),P(u,v,h+.033),P(a,b,h+.033)],'#d1ccc0');
+      }
+    }
+  }
   function marineTraffic(){
+    if(HarbourStudies.performanceFrame)showYacht();
     const focal=view.f*cssWidth/W;
     marineView.visit(watch,p=>{
       const [x,y,depth]=project([p.x*.022,.18,p.z*.022]);
@@ -961,6 +984,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     const show=HarbourStudies.performanceFrame;
     if(show){
+      if(map.showViewpoint)return HarbourStudies.showCameraFrame(map,W,H,terrainHeight);
       const target=ground(map.x,map.y),a=map.angle*rad,c=Math.cos(a),s=Math.sin(a);
       const distance=153/map.zoom,pitch=(80-map.tilt)*Math.PI/160;
       const reach=distance*Math.cos(pitch);
