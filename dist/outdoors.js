@@ -281,6 +281,12 @@ const HarbourOutdoors = (() => {
         path.setAttribute('class',style);path.setAttribute('d',d);
         (style==='shatin-podium'||style==='harbour-podium'?podiums:layer).appendChild(path);
       }
+      if(survey.name==='cbd')for(const key of ['boc','hsbc']){
+        const lines=document.createElementNS(ns,'path');
+        lines.setAttribute('class','central-roof-outline');
+        lines.setAttribute('d',HarbourCentralTowers.chart(key));
+        layer.appendChild(lines);
+      }
       // A late-arriving podium can extend underneath a tower in another packet.
       districtLayer.prepend(podiums);districtLayer.appendChild(layer);
       survey.podiums=podiums;survey.layer=layer;

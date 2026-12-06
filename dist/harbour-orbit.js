@@ -449,6 +449,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       if(!sight&&HarbourSights.replacesBuilding(centre[0]/(.022*pointCount),centre[1]/(.022*pointCount))){
         pos+=indexCount*2;continue;
       }
+      if(style===5||style===15){
+        const key=style===5?'boc':'hsbc',site=HarbourCentralTowers.sites[key];
+        const cx=centre[0]/(.022*pointCount),cz=centre[1]/(.022*pointCount);
+        if(Math.hypot(cx-site.centre[0],cz-site.centre[1])<10){
+          const floor=terrainHeight(site.centre[0]*.022,site.centre[1]*.022);
+          HarbourCentralTowers.draw(key,(points,ink,material)=>
+            face(points.map(([x,h,z])=>[x*.022,floor+h*.022,z*.022]),ink,1,material));
+          pos+=indexCount*2;continue;
+        }
+      }
       if(style===17){
         const floor=y-height;
         HarbourExhibition.hallFaces((points,ink)=>face(points.map(([x,h,z])=>[x*.022,floor+h*.022,z*.022]),ink));
@@ -1186,6 +1196,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         return clamp((area.y-area.x)/width,0.,1.);
       }
       vec3 atNight(vec3 surface){
+        if(wet>56.5&&wet<58.5)
+          return wet<57.5?vec3(.89,.93,.98):surface*vec3(.73,.65,.52)+vec3(.10,.07,.04);
         vec3 ambient=surface*vec3(.32,.37,.46)+vec3(.016,.022,.041);
         // Pools of light follow the edges and chainage of the mapped road deck.
         if((wet>2.5&&wet<3.5)||(wet>21.5&&wet<32.5)){
@@ -1356,7 +1368,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         if(wet<-.5){gl_FragColor=vec4(showAtmosphere(skyColour(normalize(loc)),100.),1.);return;}
         // Show lights and guides occupy the material band between sky and ordinary surfaces.
         if(wet<-.125){gl_FragColor=vec4(showAtmosphere(min(vec3(1.),1.3*col),dist),1.);return;}
-        if(wet>53.5){
+        if(wet>56.5&&wet<58.5){color=col;}
+        else if(wet>53.5){
           color=groundSurface(col,wet>54.5?.55:.84);
         }else if(wet>40.5){
           // Illustrative harbour variations. Spacing and metal are not measured facade drawings.
