@@ -26,6 +26,7 @@ const HarbourStudies=(()=>{
     if(active==='trail'&&layer)render();
   }
   let performanceFrame=null;
+  const festivalLights=new Map([['christmasday',1],['newyear',2],['lunar_new_year_1st',3]]);
   const lampColours={pad:'#ffe2a6',wave:'#58e4fa',flower:'#f8a6d0',star:'#ffe697'};
   // Camera stations in local survey metres. K11 Atelier / Rosewood Hong Kong
   // is LandsD building 3615217330T20180806 (264.6 mPD). The CBD mesh encodes
@@ -447,6 +448,7 @@ const HarbourStudies=(()=>{
     setEnabled(HarbourWhatIf.enabled());
   }
   return {modes,init,select,setEnabled,setTrailSurface,drawRelief,spectator,isNightShow,showTime,ferryTime,aircraftProfile,sightProfile,constraintIndex,corners,chartPlace,
-    createAirTaxiMap,setPerformanceFrame,lampPosition,showStations,showCameraFrame,showCameraPreset,get performanceFrame(){return performanceFrame}};
+    createAirTaxiMap,setPerformanceFrame,lampPosition,showStations,showCameraFrame,showCameraPreset,get performanceFrame(){return performanceFrame},
+    get festivalLighting(){return festivalLights.get(performanceFrame?.festival)||0}};
 })();
 if(typeof module!=='undefined')module.exports=HarbourStudies;
