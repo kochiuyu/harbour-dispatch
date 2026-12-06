@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102a2a"><title>Harbour Dispatch · Route training</title><link rel="stylesheet" href="ui.css?v=d168864c2d30"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102a2a"><title>Harbour Dispatch · Route training</title><link rel="stylesheet" href="ui.css?v=224f48deacc0"></head>
 <body>
 <header class="mast"><div class="mast-in"><div class="brand"><span class="brand-icon" aria-hidden="true">◈</span> Harbour Dispatch</div><span class="area">TOLO HARBOUR <span>/</span> HONG KONG</span>
   <a id="simulation-directory" href="simulations/index.html">Teaching simulations</a>
@@ -14,8 +14,16 @@
 <main>
 <h1 class="explorer-heading">Hong Kong Map Explorer</h1>
 <!-- dispatch-only -->
-<div class="mode-picker" role="group" aria-label="Game mode"><button type="button" id="story-mode">Story mode</button><button type="button" id="challenge-mode">Profit challenge</button></div>
-<section class="heading"><div><p class="eyebrow" id="difficulty"></p><h1 id="mission" tabindex="-1"></h1><p id="brief"></p></div><div class="level-menu"><div class="level-steps" id="level" role="group" aria-label="Choose a difficulty level"></div><div id="book-tools" hidden><strong id="book-code"></strong><button type="button" id="new-book">Deal new orders</button></div><a id="mode-guide" href="#win-title">How to win &amp; walkthrough</a></div></section>
+<section class="dispatch-intro" aria-labelledby="dispatch-title">
+  <h1 id="dispatch-title">Science Park drone dispatch</h1>
+  <div class="shift-picker" role="group" aria-label="Choose a shift">
+    <div id="level" class="shift-levels"></div>
+    <button type="button" id="challenge-mode"><strong>Profit challenge</strong><span>Variable order book</span></button>
+  </div>
+  <div class="shift-brief"><div><h2 id="mission" tabindex="-1"></h2><p id="brief"></p></div>
+    <div class="shift-links"><div id="book-tools" hidden><strong id="book-code"></strong><button type="button" id="new-book">Deal new orders</button><button type="button" id="story-mode">Resume story mode</button></div><a id="mode-guide" href="#win-title">How to win &amp; walkthrough</a></div>
+  </div>
+</section>
 <section class="stats" aria-label="Shift results"><div><small><span>Dispatch </span>clock</small><strong id="clock"></strong><span id="shift-close"></span></div><div><small><span>Orders </span>served</small><strong id="served"></strong><span id="service-target"></span></div><div><small>On time</small><strong id="ontime"></strong><span id="time-target"></span></div><div><small><span>Operating </span>profit</small><strong id="profit"></strong><span id="profit-target"></span></div></section>
 <!-- /dispatch-only -->
 <div class="console" id="flight-console">
@@ -55,16 +63,16 @@
     <p id="flight-itinerary"></p>
   </div>
   <section class="summary" id="score" hidden tabindex="-1"></section>
-  <p id="next-to-pack" hidden></p>
+  <div id="packing-board" class="packing-board" hidden></div>
   <div id="routes"></div>
-  <div id="dispatch-tools" class="dispatch-tools">
+  <details id="dispatch-tools" class="dispatch-tools"><summary>Kitchen call &amp; custom wait</summary>
     <div id="rush-orders"></div>
     <details id="custom-hold"><summary>Choose my own wait time</summary>
       <div class="hold-controls"><label for="hold-time">Hold at base until</label><select id="hold-time" aria-describedby="hold-preview"></select><button type="button" id="hold-commit">Wait here</button></div>
       <p id="hold-preview" aria-live="polite"></p>
     </details>
     <p id="rush-note"></p>
-  </div>
+  </details>
   <details id="park-plans" class="pickup-board" hidden><summary>Compare Tai Po flight times and fares</summary><div id="park-forecast"></div></details>
   <details id="pickup-board" class="pickup-board" hidden><summary>Full Tai Po pickup timetable</summary><p>Leave Science Park eight minutes before a pickup to reach it exactly on time.</p><ol id="pickup-list"></ol></details>
   </div>
@@ -72,6 +80,9 @@
 </section>
 <!-- /dispatch-only -->
 <section class="monitor" aria-label="Harbour view"><div class="panel-title"><h2>Harbour view</h2><div class="camera-switch" role="group" aria-label="Flight camera"><button type="button" id="camera-follow" aria-pressed="true">Follow drone</button><button type="button" id="camera-wide" aria-pressed="false">Explore map</button></div></div>
+<!-- dispatch-only -->
+<div class="dispatch-route-strip"><span id="dispatch-route-strip"></span><button type="button" id="fit-routes" aria-controls="scene">Show full route</button></div>
+<!-- /dispatch-only -->
 <div id="map-stage">
 <div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="camera-switch" id="explorer-lighting" role="group" aria-label="Map lighting" hidden><button type="button" id="map-day" aria-pressed="true">Day</button><button type="button" id="map-night" aria-pressed="false">Night</button></div><div class="camera-switch" id="explorer-views" role="group" aria-label="Explorer views" hidden><button type="button" id="peak-panorama">View from The Peak</button><button type="button" id="map-labels" aria-pressed="false" aria-controls="scene">Labels</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button><button type="button" id="what-if-toggle" aria-pressed="false" aria-controls="what-if-note">Teaching overlays</button></div><span id="map-view-note" role="status">North-up · low graphics</span>
   <div id="flight-controls" hidden><button type="button" id="pause-flight">Pause flight</button><button type="button" id="skip">Skip flight</button></div>
@@ -324,5 +335,5 @@ SOFTWARE.</p></details></details>
 <script src="ground-detail.js?v=0a0bb2484fc2"></script>
 <script src="sights-data.js?v=6ad59cba7e10"></script><script src="sights.js?v=4d3e3bc50f35"></script><script src="sight-art.js?v=b5b63fa5393a"></script><script src="ngong-ping-cable.js?v=a2ad52cc2af1"></script><script src="estuary-map.js?v=498788a4d7e1"></script><script src="sight-view.js?v=65c2b1311a5d"></script><script src="coast-data.js?v=3cd836e18429"></script><script src="coast.js?v=305f4e96b345"></script><script src="marine-data.js?v=158b1d59e7cc"></script><script src="exhibition-centre.js?v=d3e702965d05"></script><script src="marine.js?v=36dc91ba0fe7"></script><script src="marine-art.js?v=8f009b3b595d"></script><script src="marine-view.js?v=3cf30b9e2ba0"></script><script src="airport-data.js?v=6d532573b745"></script><script src="airport.js?v=2a35fe0b5b37"></script><script src="airport-view.js?v=09cf19ed4b2e"></script><script src="regional-traffic.js?v=dd94a5e01a85"></script><script src="highway-data.js?v=aedf08098943"></script><script src="highways.js?v=5901135abe03"></script>
 <script src="station-areas.js?v=bfd3c5d7061e"></script><script src="mtr-data.js?v=49b4c8f96106"></script><script src="mtr-guide.js?v=b7cc57269f09"></script>
-<script src="rail-paths.js?v=5aa8a53dfbbc"></script><script src="zh.js?v=8363a62f5173"></script><script src="language.js?v=62742324c5a6"></script>
-<script src="model.js?v=9e613c5b75e1"></script><script src="flight-view.js?v=311522834f19"></script><script src="highway-paths.js?v=c75904f8d705"></script><script src="rail.js?v=b863f0a830d8"></script><script src="transit-guide.js?v=7b57d35b947a"></script><script src="rail-view.js?v=6ceca82cda96"></script><script src="traffic.js?v=3617aa87f13b"></script><script src="landmark-data.js?v=97b378a1caf4"></script><script src="campuses.js?v=98ff933c0f23"></script><script src="outdoor-data.js?v=87d6c3822bef"></script><script src="north-data.js?v=ca19c413f850"></script><script src="territory-detail.js?v=ae73680fbcb1"></script><script src="outdoors.js?v=02fa9fdec43a"></script><script src="road-mesh.js?v=a58e166353ff"></script><script src="study-data.js?v=4847ac6c6501"></script><script src="teaching-studies.js?v=3fb4d56f56e1"></script><script src="what-if.js?v=70d113d76486"></script><script src="harbour-orbit.js?v=158b7b6e0c93"></script><script src="play.js?v=f117175e4298"></script></body></html>
+<script src="rail-paths.js?v=5aa8a53dfbbc"></script><script src="zh.js?v=fa8b8f0013ee"></script><script src="language.js?v=62742324c5a6"></script>
+<script src="model.js?v=9e613c5b75e1"></script><script src="flight-view.js?v=311522834f19"></script><script src="highway-paths.js?v=c75904f8d705"></script><script src="rail.js?v=b863f0a830d8"></script><script src="transit-guide.js?v=7b57d35b947a"></script><script src="rail-view.js?v=6ceca82cda96"></script><script src="traffic.js?v=3617aa87f13b"></script><script src="landmark-data.js?v=97b378a1caf4"></script><script src="campuses.js?v=98ff933c0f23"></script><script src="outdoor-data.js?v=87d6c3822bef"></script><script src="north-data.js?v=ca19c413f850"></script><script src="territory-detail.js?v=ae73680fbcb1"></script><script src="outdoors.js?v=02fa9fdec43a"></script><script src="road-mesh.js?v=a58e166353ff"></script><script src="study-data.js?v=4847ac6c6501"></script><script src="teaching-studies.js?v=3fb4d56f56e1"></script><script src="what-if.js?v=70d113d76486"></script><script src="harbour-orbit.js?v=158b7b6e0c93"></script><script src="play.js?v=61f3771c03f8"></script></body></html>

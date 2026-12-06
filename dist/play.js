@@ -640,6 +640,7 @@
     if(flying||!Object.hasOwn(H.levels,key))return;
     clearGround();
     if(key!==mode){$('walkthrough').open=false;$('solution').open=false}
+    if(key!=='challenge'&&window.location?.hash==='#challenge-mode')history.replaceState(null,'','#story-mode');
     mode=key;lastMessage='';load();save();render();
     if(focusTitle)$('mission').focus();
     announce(key==='challenge'?'Profit challenge. Target '+cash(profitTarget)+'.':H.levels[key].difficulty+' · '+H.levels[key].name);
@@ -661,13 +662,15 @@
   function announce(s){$('announce').textContent=s}
   function showDeliverySlip(){
     const f=state.flights.at(-1);
-    const visible=!flying&&!state.finished&&f&&actions.at(-1)===f.key;
+    const visible=!flying&&f&&actions.at(-1)===f.key;
     $('delivery-slip').hidden=!visible;
     if(!visible)return;
     const onTime=f.receipts.filter(o=>!o.late).length;
     const credits=f.receipts.reduce((sum,o)=>sum+o.credit,0);
     const title=onTime===f.receipts.length?'Delivered on time':'Delivery with late credit';
-    $('delivery-slip').innerHTML='<div><strong>'+title+'</strong><b>'+cash(f.net)+' flight profit</b></div>'+
+    $('delivery-slip').innerHTML='<strong class="receipt-title">'+title+'</strong>'+
+      '<div class="receipt-figures">'+fact('Flight profit',cash(f.net))+fact('On time',onTime+' / '+f.receipts.length)+
+      fact('Back at base',H.time(f.back))+'</div>'+
       '<p>'+f.receipts.map(o=>o.name).join(' + ')+' · '+H.routes[f.key].name+' at '+H.time(f.handoff)+'.</p>'+
       '<p>'+cash(f.earned+credits)+' in fares − '+cash(f.cost)+' trip cost'+(credits?' − '+cash(credits)+' in credits':'')+'.</p>';
   }
@@ -721,21 +724,28 @@
     }
     return warning('late','be late')+warning('missed','miss the shift');
   }
-  function forecast(snapshot,f){
-    if(f.blocked)return '<span class="move-note">'+f.blocked+'</span>';
+  function fact(label,value){
+    return '<span class="dispatch-fact"><small>'+label+'</small><b>'+value+'</b></span>';
+  }
+  function flightFacts(f){
     const onTime=f.receipts.filter(o=>!o.late).length;
-    return '<span class="move-facts"><span>'+(f.key==='tai'?'Pickup ':'Delivery ')+'<b>'+H.time(f.handoff)+'</b></span>'+
-      '<span><b>'+cash(f.net)+'</b> profit</span>'+
-      '<span class="'+(onTime===f.receipts.length?'on-time':'at-risk')+'">'+onTime+'/'+f.receipts.length+' on time</span>'+riskWarnings(snapshot,f)+'</span>';
+    return '<span class="dispatch-figures">'+fact('Flight profit',cash(f.net))+
+      fact('On time',onTime+' / '+f.receipts.length)+
+      fact(f.key==='tai'?'Host collects':'Delivery time',H.time(f.handoff))+
+      fact('Back at base',H.time(f.back))+'</span>';
+  }
+  function cargoList(f){
+    return '<span class="load-list">'+f.receipts.map(o=>
+      '<span>'+o.name+' <small>(due '+H.time(o.due)+')</small></span>').join('')+'</span>';
   }
   function routeCard(key){
-    const f=H.project(state,key), r=H.routes[key], count=f.receipts.length;
-    if(f.blocked)return '<div class="unavailable"><b>'+r.name+'</b> · '+f.blocked+'</div>';
-    const title=H.levels[mode].routes.length>1?'Send to '+r.name:'Send '+parcelCount(count)+' now';
-    const orders=f.receipts.map(o=>o.name+' (due '+H.time(o.due)+')').join(' + ');
-    const detail=(key==='tai'?'Land '+H.time(f.arrival)+' · ':'')+'Back at '+H.time(f.back);
-    return '<button type="button" data-route="'+key+'" class="move flight-move '+key+'"><span class="move-head"><strong>'+title+'</strong><span class="move-tag">'+count+'/2 aboard</span></span>'+
-      forecast(state,f)+'<span class="move-orders">'+orders+' <span class="move-note">· '+detail+'</span></span></button>';
+    const f=H.project(state,key),route=H.routes[key];
+    if(f.blocked)return '<div class="move unavailable"><strong>'+route.name+'</strong><span>'+f.blocked+'</span></div>';
+    const title=H.levels[mode].routes.length>1?'Send to '+route.name:'Dispatch now';
+    return '<button type="button" data-route="'+key+'" class="move flight-move '+key+'">'+
+      '<span class="move-head"><strong>'+title+'</strong><span class="move-tag">'+f.receipts.length+'/2 aboard</span></span>'+
+      '<span class="decision-timing">Depart at '+H.time(f.start)+'</span>'+flightFacts(f)+cargoList(f)+
+      riskWarnings(state,f)+'</button>';
   }
   function kitchenWait(s){
     const next=H.nextPack(s);
@@ -745,34 +755,37 @@
     const label='Wait '+(next-s.now)+' min for the '+names;
     return {next,label,items};
   }
-  function packingForecast(wait){
-    return 'Next to pack at '+H.time(wait.next)+' · '+
-      wait.items.map(o=>o.name+' (due '+H.time(o.due)+')').join(' · ');
+  function showPackingBoard(wait){
+    const board=$('packing-board');
+    board.hidden=flying||state.finished;
+    if(board.hidden)return;
+    const ready=H.remaining(state).filter(o=>o.packed<=state.now);
+    const names=items=>items.map(o=>o.name).join(' + ');
+    board.innerHTML='<div><strong>Ready now</strong><span>'+(names(ready)||'No orders packed')+'</span></div>'+
+      (wait?'<div><strong>Next from the kitchen</strong><span><time>'+H.time(wait.next)+'</time> · '+names(wait.items)+'</span></div>':'');
   }
   function waitCard(wait){
     if(!wait)return '';
-    const after=H.step(state,'wait');
-    let consequence='',detail='';
-    if(after.finished)consequence='<span class="move-note at-risk">Waiting until '+H.time(wait.next)+' ends the shift.</span>';
-    else if(H.levels[mode].routes.length===1){
-      const key=H.levels[mode].routes[0],later=H.project(after,key);
-      const full=H.project(state,key).receipts.length===2;
-      const late=later.receipts.filter(o=>o.late).map(o=>o.name);
-      consequence=forecast(after,later);
-      detail=later.blocked?'Choose again at '+H.time(wait.next)+'.':'Forecast assumes you send '+parcelCount(later.receipts.length)+' at '+H.time(wait.next)+'.';
-      if(full)detail+=' Both spaces are full. The new order stays in the queue.';
-      if(late.length)detail+=' '+late.join(' and ')+' would arrive late.';
+    const after=H.step(state,'wait'),routes=H.levels[mode].routes;
+    let forecast, load='';
+    if(after.finished){
+      forecast='<span class="move-note at-risk">Waiting until '+H.time(wait.next)+' ends the shift.</span>';
     }else{
-      const options=H.levels[mode].routes.map(key=>{
+      forecast=routes.map(key=>{
         const f=H.project(after,key);
-        return H.routes[key].name+' · '+(f.blocked?f.blocked.toLowerCase():(key==='tai'?'pickup ':'delivery ')+H.time(f.handoff)+' · '+cash(f.net)+' profit '+riskWarnings(after,f));
-      });
-      consequence='<span class="move-options">'+options.map(option=>'<span>'+option+'</span>').join('')+'</span>';
-      detail='Forecasts assume you fly at '+H.time(wait.next)+'.';
+        const shore=routes.length>1?'<b class="wait-shore">'+H.routes[key].name+'</b>':'';
+        if(f.blocked)return '<span class="wait-plan">'+shore+'<span>'+f.blocked+'</span></span>';
+        if(routes.length===1)load='<span class="move-tag">'+f.receipts.length+'/2 if sent</span>';
+        const full=f.receipts.length===2&&wait.items.some(o=>o.route===key)&&
+          f.receipts.every(o=>o.packed<=state.now);
+        return '<span class="wait-plan">'+shore+flightFacts(f)+cargoList(f)+riskWarnings(after,f)+
+          (full?'<span class="move-note">Both spaces are full. The new order stays in the queue.</span>':'')+'</span>';
+      }).join('');
     }
-    const packing=H.levels[mode].routes.length===1?'<span class="move-note">'+packingForecast(wait)+'</span>':'';
-    return '<button type="button" data-route="wait" class="move wait-move"><span class="move-head"><strong>'+wait.label+'</strong></span>'+
-      consequence+packing+(detail?'<span class="move-note">'+detail+'</span>':'')+'</button>';
+    return '<button type="button" data-route="wait" class="move wait-move">'+
+      '<span class="move-head"><strong>Wait '+(wait.next-state.now)+' min</strong>'+load+'</span>'+
+      (after.finished?'':'<span class="decision-timing">If you dispatch at '+H.time(wait.next)+'</span>')+
+      forecast+'</button>';
   }
   function moveBoard(wait){
     if(flying||state.finished)return '';
@@ -864,7 +877,8 @@
       $('score').dataset.won=String(score.stars===3);
       const award=Array.from({length:3},(_,i)=>i<score.stars?'<span class="earned">★</span>':'<span>☆</span>').join('');
       $('score').innerHTML='<div class="award-stars" aria-hidden="true">'+award+'</div><h2>'+score.stars+' / 3 stars · '+title+'</h2>'+
-        '<p>'+score.served+' orders delivered · '+score.onTime+' on time · <b>'+cash(score.profit)+' profit</b>.</p>'+
+        '<div class="receipt-figures report-figures">'+fact('Shift profit',cash(score.profit))+
+        fact('Orders served',score.served+' / '+score.wanted)+fact('On time',score.onTime+' / '+score.wanted)+'</div>'+
         '<p>'+(trips?'You filled '+score.served+' of '+(2*trips)+' cargo spaces across '+trips+(trips===1?' flight':' flights')+'. Trip costs came to '+cash(costs)+'.':'The drone stayed at base for this shift.')+'</p><p>'+hint+'</p>';
       if(state.rush){
         const fee=document.createElement('p');
@@ -933,7 +947,7 @@
     $('story-mode').setAttribute('aria-pressed',String(!challenge));
     $('challenge-mode').setAttribute('aria-pressed',String(challenge));
     $('story-mode').disabled=$('challenge-mode').disabled=$('new-book').disabled=flying;
-    $('level').hidden=challenge;$('book-tools').hidden=!challenge;
+    $('book-tools').hidden=!challenge;
     if(challenge)$('book-code').textContent='Book '+book.challenge.seed.toString(16).toUpperCase().padStart(6,'0');
     $('mode-guide').textContent=challenge?'View fares and packing times':'How to win & walkthrough';
     $('mode-guide').setAttribute('href',challenge?'#book-title':'#win-title');
@@ -944,7 +958,7 @@
     $('close-challenge').disabled=false;
     $('restart').hidden=challenge&&state.finished;
     $('restart').textContent=challenge?'Replay this book':'Replay shift';
-    $('mission').textContent=level.name;$('difficulty').textContent=challenge?'Profit challenge · Both shores':'Level '+(H.progression.indexOf(mode)+1)+' of '+H.progression.length+' · '+level.difficulty;
+    $('mission').textContent=level.name;
     $('brief').textContent=level.brief;
     showWalkthrough();
     for(const button of $('level').querySelectorAll('button')){
@@ -972,9 +986,14 @@
     showParkForecast(wait);
     $('park-plans').hidden=!park||flying||state.finished;
     $('routes').innerHTML=moveBoard(wait);
-    const upcoming=$('next-to-pack');
-    upcoming.hidden=!wait||level.routes.length===1||flying||state.finished;
-    if(!upcoming.hidden)upcoming.textContent=packingForecast(wait);
+    $('routes').dataset.shores=String(level.routes.length);
+    $('fit-routes').disabled=flying;
+    $('fit-routes').textContent=level.routes.length===1?'Show full route':'Show both routes';
+    showPackingBoard(wait);
+    const shownRoutes=flying?[activeFlight.key]:level.routes;
+    $('dispatch-route-strip').innerHTML='<strong>Science Park</strong>'+shownRoutes.map(key=>
+      '<span class="route-leg '+key+'"><i aria-hidden="true">→</i> '+H.routes[key].name+
+      ' <small>'+H.routes[key].leg+' min outbound</small></span>').join('');
     $('undo').disabled=flying||!actions.length;$('restart').disabled=flying||!actions.length;
     $('flight-controls').hidden=$('skip').hidden=!flying;
     $('drone-status').textContent=state.finished?'Shift closed':'Drone at Science Park';
@@ -1231,6 +1250,21 @@
     if(flying)stopFlight();
     else if(ground)finishGround();
   });
+  $('fit-routes').onclick=()=>{
+    if(flying)return;
+    setCamera('wide');
+    clearPlace();
+    const points=[FlightView.base,...H.levels[mode].routes.flatMap(key=>[FlightView.bends[key],H.routes[key].point])];
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    const width=Math.max(1,scene.clientWidth),height=Math.max(1,scene.clientHeight);
+    // Fit both pads and the curved path's control point with room for pad labels.
+    const span=Math.max((x1-x0)*87,(y1-y0)*58*width/height);
+    const frameMetres=in3D?153/(.78*.022):8700*width/Math.min(width,height*1.5);
+    terrainHeading=0;
+    Object.assign(map,{x:(x0+x1)/2,y:(y0+y1)/2,angle:0,tilt:0,zoom:limitZoom(.69*frameMetres/span)});
+    updateMap();
+  };
   $('camera-follow').onclick=()=>setCamera('follow');
   $('camera-wide').onclick=exploreHere;
   $('hold-time').onchange=previewHold;
@@ -1265,7 +1299,7 @@
   $('close-challenge').onclick=()=>choose('close');
   $('level').innerHTML=H.progression.map(key=>{
     const level=H.levels[key];
-    return '<button type="button" data-level="'+key+'"><strong>'+level.difficulty+'</strong><span>'+level.shore+'</span></button>';
+    return '<button type="button" data-level="'+key+'"><strong>'+level.shore+'</strong><span>'+level.difficulty+'</span></button>';
   }).join('');
   $('level').addEventListener('click',e=>{const b=e.target.closest('button[data-level]');if(b)selectLevel(b.dataset.level)});
   $('walkthrough').ontoggle=()=>{if(!$('walkthrough').open)$('solution').open=false};
