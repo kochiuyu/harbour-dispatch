@@ -4,7 +4,7 @@ This is the durable brief for agents working on [kochiuyu/harbour-dispatch](http
 
 Update status in this file when an item lands on `main` or when the plan itself changes. Do not invent a second brief.
 
-Simulations are built as short modes on one shared base map. Do not fork the map for each simulation. One owner (the Harbour-Dispatch agent) keeps the map and the suite; do not create one bot per simulation unless a single mode becomes a long, separate build, and even then it must consume this map rather than copy it.
+Each simulation has its own webpage, URL, classroom question, controls and results. Keep the pages in one Harbour Dispatch repository and share the underlying geography and map renderer. One owner maintains the suite.
 
 Live desk: https://kochiuyu.github.io/harbour-dispatch/
 
@@ -26,7 +26,19 @@ The seven original map improvements below are complete. Country-park relief and 
 
 ## Planned simulations
 
-Build these as modes on the shared map, not as separate apps. The existing drone-dispatch desk is the commercial baseline. The shared-map improvement queue (below) is complete as of 6 December 2026. Teaching overlays exist on the map but stay off until a lecturer turns them on; Story and profit play do not use them. The unbuilt modes still need an explicit ask from the owner before work starts.
+The [teaching directory](../dist/simulations/index.html) links to all nine pages. Science Park drone dispatch keeps its existing playable desk and saved shifts. The other eight pages open their own interactive map previews. Building their rules and scoring still requires an explicit request from the owner. A lecturer can share a page directly in English, Traditional Chinese or Simplified Chinese using the language selector.
+
+| Simulation | Page |
+| --- | --- |
+| Science Park drone dispatch | [Dispatch desk](../dist/index.html) |
+| Harbour eVTOL network | [Air taxi](../dist/simulations/harbour-air-taxi/index.html) |
+| Drone light show | [Victoria Harbour](../dist/simulations/harbour-light-show/index.html) |
+| Shared low-altitude corridors | [Shared corridors](../dist/simulations/shared-corridors/index.html) |
+| Waterfront siting studio | [Waterfront sites](../dist/simulations/waterfront-siting/index.html) |
+| Time-critical delivery | [Delivery](../dist/simulations/time-critical-delivery/index.html) |
+| Over-water versus over-land routing | [Route comparison](../dist/simulations/water-and-land-routing/index.html) |
+| Hill-fire drones | [Hill-fire patrol](../dist/simulations/hill-fire/index.html) |
+| Mountain-rescue eVTOL with a scout drone | [Mountain rescue](../dist/simulations/mountain-rescue/index.html) |
 
 After that ask, start with the harbour light show and the harbour eVTOL network, which use the 3D view already on the live map. Then add either shared corridors (airspace scarcity) or hill fire / mountain rescue (public-service operations), depending on the next teaching need. Harbour eVTOL and mountain rescue can share a lot of the same aircraft and landing logic.
 
@@ -82,7 +94,7 @@ Choose **Teaching overlays → Map study**, or select a study under **Find a pla
 | Water and land routes | Compare two paths between Central promenade and Wan Chai pier. | Each path gives total distance and its land and water portions. Sampling follows the terrain shoreline. |
 | Lion Rock trail search | Compare the direct sightline with the ground team's walk along either of two mapped trail sections. Read the elevation profiles to see where the ridge hides the walker. | The relief uses a 100 m terrain grid. The model places a scout 25 m above the start and a walker 2 m above the far end. Small landing clearings are below the resolution of this grid. |
 
-Keep all teaching modes in **kochiuyu/harbour-dispatch**. Give each playable mode its own rules and tests. Share the map, transport models, language layer and offline build so a geography fix reaches every lesson. The map studies provide comparisons for those modes. Timetables, scoring, weather decisions and lesson progression belong in the individual modes.
+Build each simulation's decisions, scoring, results and tests for its own page in **kochiuyu/harbour-dispatch**. The directory provides navigation. The shared map supplies the relevant geography and comparisons to each page.
 
 Rebuild the comparison data with `python bake_teaching_studies.py` from the existing Lands Department roof packets, terrain, mapped parcels and paths, MTR exits and ferry geometry. The browser and the offline game read the same baked data.
 
@@ -124,6 +136,7 @@ Do not start these unless the owner asks: Shek O village / beach / Big Wave Bay 
 ## Build notes
 
 - Playable assets live under `dist/`. Tests: `node --test tests/*.cjs`. Rebuild the offline HTML with `python build_offline.py`. This repository has no `.github/workflows` of its own.
+- Edit the page titles, prompts and initial views in `build_simulation_pages.py`. Run `python build_simulation_pages.py` to regenerate the directory and eight lesson pages. To package the whole suite, rebuild the standalone game first, then run `python build_simulation_pages.py --archive Harbour-Dispatch-Teaching.zip`. Extract the ZIP and open its top-level `index.html`. All pages use the same offline map.
 - `bake_detail.py` refuses to run twice in the same tree: delete `dist/territory-detail.js` before a rebuild that needs that step.
 - Coordinate origin: EPSG:2326 metres relative to (114.2045, 22.4352); *z* is south-positive. A simple equirectangular lon/lat conversion is only approximate for water/land probes.
 - Lazy-load clearance is against camera squares (centre ± 5000/`detailZoom`), not merely overlapping survey boxes.

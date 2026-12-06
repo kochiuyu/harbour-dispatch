@@ -2,10 +2,15 @@
   'use strict';
   const H=Harbour, $=id=>document.getElementById(id), cash=n=>(n<0?'−':'')+'HK$'+Math.abs(n);
   const saveKey='harbour.dispatch.network.v1';
+  const query=new URLSearchParams(window.location?.search);
+  const targetPlace=query.get('place');
+  const lessonMap=query.get('lessonMap')==='1' && HarbourStudies.modes.some(mode=>
+    mode.options.some((_,i)=>targetPlace==='study-'+mode.key+'-'+i));
+  if(lessonMap)document.documentElement.classList.add('lesson-map');
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let book={mode:H.progression[0],story:H.progression[0],challenge:null,actions:{},best:{},camera:'follow'};
   try{
-    const old=JSON.parse(localStorage.getItem(saveKey));
+    const old=lessonMap?null:JSON.parse(localStorage.getItem(saveKey));
     if(old && Object.hasOwn(H.levels,old.mode)){
       const seed=old.challenge?.seed;
       const challenge=Number.isInteger(seed)&&seed>=1&&seed<=0xffffff?{seed,best:Number.isFinite(old.challenge.best)?old.challenge.best:null}:null;
@@ -28,7 +33,7 @@
   const sightGuide=createSightGuide(scene,$('place-select'),focusPlace);
   const mapObjects={draw(seconds){airportView.draw(seconds);marineView.draw(seconds);sightGuide.draw(seconds)}};
   const railView=createRailView($('rail-traffic'),$('rail-status'),transit.tick);
-  const scenery=HarbourTraffic.attach(scene,$('road-traffic'),$('scenery-motion'),reducedMotion,railView,mapObjects);
+  const scenery=HarbourTraffic.attach(scene,$('road-traffic'),$('scenery-motion'),reducedMotion,railView,mapObjects,!lessonMap);
   const campuses=createCampusGuide(scene);
   HarbourOutdoors.init($('outdoor-map'),$('place-select'),HarbourSights.labels);
   const mtr=HarbourMtr.init($('place-select'),focusPlace);
@@ -63,7 +68,7 @@
     wks:{...HarbourMtr.places.wks,...HarbourRail.place('tuen','Wu Kai Sha','This is the end of the Tuen Ma Line. Watch a train stop, change ends and head back towards Tai Wai.')},
     heng:{...HarbourMtr.places.heng,...HarbourRail.place('tuen','Heng On','Watch eight-car Tuen Ma trains stop at Heng On. Follow the tracks northeast towards Ma On Shan and Wu Kai Sha.')}
   };
-  HarbourWhatIf.init({scene, select:$('place-select'), places, onChange:()=>paintMap()});
+  HarbourWhatIf.init({scene, select:$('place-select'), places, remember:!lessonMap, onChange:()=>paintMap()});
   HarbourStudies.init(places,focusPlace,()=>{paintMap();marineView.draw(scenery.time())},()=>chooseDisplay('3d'));
   let selectedPlace=null;
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
@@ -97,8 +102,8 @@
     for(const id of ['map-north','camera-controls-toggle','drag-tools','orbit-tools'])$(id).hidden=!on||first;
     $('map-expand').hidden=!on;$('pilot-bearing').hidden=!map.onboard;
     $('map-reset').textContent=first?'Look ahead':'Reset view';
-    $('map-reset').title=first?'Centre the lens on the flight direction':'Return to the Science Park home pad';
-    $('map-keys').textContent=first?'Use the arrow keys or drag to look around from the drone. Press plus or minus to zoom the lens, or Home to look ahead. Select 3D terrain to return to the external camera.':mapKeys;
+    $('map-reset').title=lessonMap?'Return to the selected study view':first?'Centre the lens on the flight direction':'Return to the Science Park home pad';
+    $('map-keys').textContent=lessonMap?'Use the arrows to pan, plus and minus to zoom, or Home to return to this study.':first?'Use the arrow keys or drag to look around from the drone. Press plus or minus to zoom the lens, or Home to look ahead. Select 3D terrain to return to the external camera.':mapKeys;
     scenery.setOrbit(on);showCameraChoice();
     showDragTool();
     $('map-left').disabled=$('map-right').disabled=!on;
@@ -116,7 +121,7 @@
   }
   async function chooseDisplay(value,remember=true,automatic=false){
     const id=++requestId;
-    if(remember)try{localStorage.setItem(preferenceKey,value)}catch{}
+    if(remember&&!lessonMap)try{localStorage.setItem(preferenceKey,value)}catch{}
     if(value==='2d'){display3D(false);return}
     if(orbit){display3D(true,null,value==='first');return}
     try{
@@ -167,7 +172,7 @@
     book.challenge={seed,best:null};
     book.actions.challenge=[];
   }
-  function save(){try{localStorage.setItem(saveKey,JSON.stringify(book))}catch{}}
+  function save(){if(!lessonMap)try{localStorage.setItem(saveKey,JSON.stringify(book))}catch{}}
   function showCameraChoice(){
     $('camera-follow').setAttribute('aria-pressed',String(!map.onboard&&book.camera==='follow'));
     $('camera-wide').setAttribute('aria-pressed',String(!map.onboard&&book.camera==='wide'));
@@ -285,6 +290,7 @@
     map.zoom=zoom;updateMap();
   }
   function resetMap(){
+    if(lessonMap){focusPlace(scene.dataset.northPlace||targetPlace);return}
     if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:4,zoom:1});updateMap();return}
     clearPlace();
     terrainHeading=0;
@@ -308,6 +314,7 @@
     marker.style.visibility='';
   }
   function focusPlace(key,exitRef,buildingName){
+    if(lessonMap && places[key]?.study!==places[targetPlace].study)return;
     if(map.onboard)chooseDisplay('3d');
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
@@ -1174,11 +1181,19 @@
   let preferred;
   try{preferred=localStorage.getItem(preferenceKey)}catch{}
   const lowMemory=typeof navigator!=='undefined'&&navigator.deviceMemory>0&&navigator.deviceMemory<=4;
-  const targetPlace=new URLSearchParams(window.location?.search).get('place');
   const openPlace=targetPlace&&Object.hasOwn(places,targetPlace);
   if(openPlace){$('explore-hong-kong').open=true;focusPlace(targetPlace)}
   // First person is entered explicitly each visit. Direct place links open in an external view.
   chooseDisplay(preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
   HarbourLanguage.init();
+  if(lessonMap){
+    $('what-if-note').textContent='This map shows illustrative classroom scenarios. Aircraft paths and sites are hypothetical.';
+    if(window.parent!==window){
+      const monitor=document.querySelector('.monitor');
+      const notifySize=()=>window.parent.postMessage({type:'harbour-study-height',height:Math.ceil(monitor.getBoundingClientRect().height)},location.protocol==='file:'?'*':location.origin);
+      new ResizeObserver(notifySize).observe(monitor);
+      notifySize();
+    }
+  }
   paintMap();
 })();

@@ -141,6 +141,8 @@ const HarbourLanguage = (() => {
       observer.disconnect();
       locale=next;memo.clear();
       document.documentElement.lang=locale;select.value=locale;
+      const directory=document.getElementById('simulation-directory');
+      if(directory){const link=new URL(directory.href,location.href);link.searchParams.set('lang',locale);directory.href=link.href}
       const diagram=document.querySelector('a[data-td-route]');
       if(diagram)diagram.href=HarbourHighways.diagramUrl(diagram.dataset.tdRoute,locale);
       paint(document.querySelector('title'));paint(document.body);watch();
