@@ -253,3 +253,51 @@ test('both Chinese editions translate destinations, services and berth updates',
     'This high-speed ferry follows the mapped Sheung Wan–Macau route until it leaves the chart.','Timings are simulated.'
   ])assert.notEqual(phrase(label,lang),label,lang+' '+label);
 });
+
+test('loaded ships remain in mapped water alongside each cargo quay, clear of the moving ship',()=>{
+  const coast=require('../dist/coast.js').rings();
+  const segmentDistance=([x,z],a,b)=>{
+    const dx=b[0]-a[0],dz=b[1]-a[1];
+    const t=Math.max(0,Math.min(1,((x-a[0])*dx+(z-a[1])*dz)/(dx*dx+dz*dz||1)));
+    return Math.hypot(x-a[0]-t*dx,z-a[1]-t*dz);
+  };
+  const pathDistance=(pt,path)=>Math.min(...path.slice(1).map((p,i)=>segmentDistance(pt,path[i],p)));
+  for(const [id,count] of [['kwai-tsing',5],['river-trade',3]]){
+    const boats=art.cargoShips[id],r=M.services[id],quays=M.data.facilities[id].filter(f=>f[0]==='quay');
+    assert.equal(boats.length,count);
+    for(const p of boats){
+      const pos=(u,v)=>[p.x+u*Math.cos(p.heading)-v*Math.sin(p.heading),p.z+u*Math.sin(p.heading)+v*Math.cos(p.heading)];
+      const near=Math.min(...quays.map(q=>pathDistance(pos(0,0),q[2])));
+      assert.ok(near>=p.width/2 && near<=p.width/2+9,id+' quay clearance');
+      assert.equal(p.speed,0);assert.equal(p.type,'cargo');
+      for(const u of [-p.length/2,0,p.length/2])for(const v of [-p.width/2,p.width/2]){
+        const corner=pos(u,v);
+        assert.equal(coast.filter(ring=>ringContains(...corner,ring)).length%2,0,id+' hull grounded');
+        for(const track of [r.inbound,r.outbound])assert.ok(pathDistance(corner,track.points)>r.width/2+15,id+' fairway clearance');
+      }
+      assert.ok(boats.every(other=>other===p||Math.hypot(p.x-other.x,p.z-other.z)>(p.length+other.length)/2));
+    }
+  }
+});
+
+test('cargo bays occupy dry yards and leave quay basins and buildings clear',()=>{
+  for(const [id,yard] of Object.entries(art.yards)){
+    const ground=M.data.cargoScenery[id].ground,buildings=M.data.facilities[id].filter(f=>f[0]==='building');
+    const inside=(pt,f)=>ringContains(...pt,f[2])&&!(f[3]||[]).some(h=>ringContains(...pt,h));
+    assert.ok(yard.boxes.length>180);
+    assert.equal(new Set(yard.boxes.map(b=>b.colour)).size,5);
+    for(const {point:[x,z]} of yard.boxes){
+      for(const u of [-12.2,12.2])for(const v of [-3.66,3.66]){
+        const c=Math.cos(yard.angle),s=Math.sin(yard.angle),pt=[x+u*c-v*s,z+u*s+v*c];
+        assert.ok(ground.some(f=>inside(pt,f)),id+' dry stack footprint');
+        assert.ok(buildings.every(f=>!inside(pt,f)),id+' stack outside buildings');
+      }
+    }
+    for(const p of art.cargoShips[id])assert.ok(ground.every(f=>!inside([p.x,p.z],f)),id+' open berth');
+    assert.ok(art.cargoShips[id].every(p=>yard.cranes.some(([x,z])=>Math.hypot(x-p.x,z-p.z)<p.length*.6)));
+  }
+  for(const lang of ['zh-HK','zh-CN']){
+    const msg='Loaded ships stay at the quay while another cargo ship arrives or departs.';
+    assert.notEqual(phrase(msg,lang),msg);
+  }
+});

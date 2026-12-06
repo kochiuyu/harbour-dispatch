@@ -5,7 +5,7 @@ function createMarineView(scene,finder,jump){
   const report=document.getElementById('marine-status'),terminal=document.getElementById('marine-name');
   const note=document.getElementById('marine-note');
   const simulated='Vessel movements are simulated.';
-  const cargoNote=simulated+' Quays, yards and building outlines follow OpenStreetMap. Building heights, cranes and container stacks are illustrative.';
+  const cargoNote=simulated+' Quays, yards and building outlines follow OpenStreetMap. Building heights, cranes and container stacks are illustrative. Loaded ships stay at the quay while another cargo ship arrives or departs.';
   const macauNote=simulated+' This high-speed ferry follows the mapped Sheung Wan–Macau route until it leaves the chart. Timings are simulated.';
   const all=Object.values(M.services),offsets=new Map(),nodes=new Map();
   const ns='http://www.w3.org/2000/svg';

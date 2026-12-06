@@ -1638,6 +1638,12 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const marineMeshes=new Map();
     const marineBounds=Object.keys(HarbourMarine.ports).map(id=>{
       const [x,z]=HarbourMarine.berth(HarbourMarine.byPort(id)[0],id);
+      if(HarbourMarineArt.yards[id]){
+        const points=HarbourMarine.data.facilities[id].flatMap(feature=>feature[2]);
+        const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+        const l=Math.min(...xs),r=Math.max(...xs),t=Math.min(...zs),b=Math.max(...zs);
+        return {id,x:(l+r)*.011,y:.5,z:(t+b)*.011,radius:Math.hypot(r-l,b-t)*.011+3};
+      }
       return {id,x:x*.022,y:.5,z:z*.022,radius:28};
     });
     function drawHarbourShore(){
