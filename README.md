@@ -42,7 +42,7 @@ The [Sha Tin Racecourse](https://kochiuyu.github.io/harbour-dispatch/dist/?place
 
 The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.
 
-[REVISION-PLAN.md](REVISION-PLAN.md) is the revision plan for later map and teaching-simulation work.
+[docs/teaching-simulations.md](docs/teaching-simulations.md) is the revision plan for later map and teaching-simulation work.
 
 ### Harbour traffic
 
