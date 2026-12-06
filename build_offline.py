@@ -23,9 +23,10 @@ def version_packet(match):
     content = (dist / name).read_bytes()
     return f"{prefix}{name}?v={sha256(content).hexdigest()[:12]}{suffix}"
 
-hosted = packet_src.sub(version_packet, shore_image.sub(
+airport_photo = re.compile(r'(data-src=")(hkia-ground\.webp)(?:\?v=[0-9a-f]+)?(")')
+hosted = airport_photo.sub(version_packet, packet_src.sub(version_packet, shore_image.sub(
     lambda m: m[1]+m[2]+"?v="+sha256((dist/m[2]).read_bytes()).hexdigest()[:12]+m[3],
-    asset.sub(versioned, source)))
+    asset.sub(versioned, source))))
 if hosted != source:
     entry.write_bytes(hosted.encode())
 
@@ -45,6 +46,8 @@ if launch_html != launch_source:
 # The hosted chart cache-busts lazy packets on data-src. The offline file inlines them.
 data_src = re.compile(r'(data-src="[^"]+?)\?v=[0-9a-f]{12}(")')
 html = data_src.sub(r"\1\2", shore_image.sub(r"\1\2\3", asset.sub(r"\1\2\3", source)))
+html = html.replace('data-src="hkia-ground.webp"', 'data-src="data:image/webp;base64,' +
+                    b64encode((dist / "hkia-ground.webp").read_bytes()).decode("ascii") + '"')
 for name in ("estuary-terrain", "estuary-airfields"):
     content = (dist / (name + ".json")).read_text(encoding="utf-8")
     html = html.replace(f'data-src="{name}.json" id="offline-{name}"></script>',

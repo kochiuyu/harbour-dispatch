@@ -403,6 +403,10 @@
     sightGuide.select(selectedPlace);
     if(selectedPlace.sight)$('place-select').value=selectedPlace.sight;
     airportView.select(selectedPlace,scenery.time());marineView.select(selectedPlace,scenery.time());
+    if(selectedPlace.airport){
+      const closeup=$('airport-closeup');
+      closeup.value=Array.from(closeup.options).some(option=>option.value===key)?key:'outdoor-hong-kong-international-airport';
+    }
     if(selectedPlace.marine)$('place-select').value='marine-'+selectedPlace.port;
     if(selectedPlace.airportEvent)$('place-select').value='outdoor-hong-kong-international-airport';
     if(selectedPlace.transit)$('place-select').value=HarbourTransitGuide.id(selectedPlace.mode);
@@ -476,6 +480,7 @@
     if(!scenery.playing())$('scenery-motion').click();
     scene.focus({preventScroll:true});scene.scrollIntoView({block:'nearest',behavior:'instant'});
   };
+  $('airport-closeup').onchange=event=>focusPlace(event.target.value);
   $('estuary-retry').onclick=()=>{HarbourEstuary.retry();paintMap()};
   $('district-retry').onclick=()=>{HarbourOutdoors.retryDistricts();paintMap()};
   for(const key of Object.keys(HarbourCampuses.places)){

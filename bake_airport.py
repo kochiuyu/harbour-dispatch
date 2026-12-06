@@ -7,12 +7,56 @@ import math
 from pathlib import Path
 
 import osmium
+from shapely import from_wkb
 from shapely.geometry import LineString, Polygon, mapping
 
 from bake_outdoors import DIST, metres
 from bake_island_spaces import write_archive
 
 KINDS = {"runway", "taxiway", "apron", "parking_position", "jet_bridge"}
+
+
+def ground_cover(pbf):
+    """Assemble OSM areas before extracting their rings, including relation holes."""
+    geometry = osmium.geom.WKBFactory()
+    boundary = None
+    areas = []
+    stream = osmium.FileProcessor(pbf).with_locations().with_areas()
+    for area in stream.with_filter(osmium.filter.EntityFilter(osmium.osm.AREA)):
+        tags = area.tags
+        if tags.get("aeroway") == "aerodrome" and tags.get("iata") == "HKG":
+            boundary = from_wkb(geometry.create_multipolygon(area))
+            continue
+        if tags.get("aeroway") == "apron":
+            kind = "apron"
+        elif tags.get("landuse") == "grass" or tags.get("landcover") == "grass":
+            kind = "grass"
+        else:
+            continue
+        first = next(iter(area.outer_rings()))[0]
+        if not (113.85 < first.lon < 113.96 and 22.275 < first.lat < 22.36):
+            continue
+        source = {"osm_way" if area.from_way() else "osm_relation": area.orig_id()}
+        areas.append((kind, source, from_wkb(geometry.create_multipolygon(area))))
+    if boundary is None:
+        raise ValueError("Missing HKG aerodrome footprint")
+    shapes = {"apron": [], "grass": []}
+    features = []
+    for kind, source, area in areas:
+        for poly in area.geoms:
+            if not boundary.covers(poly.representative_point()):
+                continue
+            # Quantise on the same local metre grid as the centre lines and jets.
+            local = Polygon([metres(p) for p in poly.exterior.coords],
+                            [[metres(p) for p in ring.coords] for ring in poly.interiors])
+            if local.area < 12:
+                continue
+            local = local.simplify(1, preserve_topology=True)
+            rings = [list(ring.coords) for ring in (local.exterior, *local.interiors)]
+            shapes[kind].append(rings)
+            tag = "aeroway" if kind == "apron" else "landcover"
+            features.append(dict(type="Feature", properties={tag: kind, **source}, geometry=mapping(poly)))
+    return shapes, features
 
 
 def shortest(graph, start, end, excluded):
@@ -93,8 +137,6 @@ def extract(pbf):
             kind = "sky_bridge"
         elif kind == "runway":
             runways[w.tags["ref"]].update(points)
-        elif kind == "apron" and closed:
-            packet["apron"].append(list(Polygon(points).simplify(3).exterior.coords))
         elif kind == "taxiway" and not closed:
             packet["taxiway"].append(list(LineString(points).simplify(1.5).coords))
             for a,b in zip(points,points[1:]):
@@ -106,6 +148,9 @@ def extract(pbf):
         else:
             continue
         features.append(dict(type="Feature", properties={"aeroway":kind,"osm_way":w.id}, geometry=mapping(geom)))
+    ground, ground_features = ground_cover(pbf)
+    packet.update(ground)
+    features.extend(ground_features)
     combined = set.union(*runways.values())
     packet["runways"] = []
     for ref in ("07L/25R", "07C/25C", "07R/25L"):
@@ -122,7 +167,7 @@ def extract(pbf):
     (DIST/"airport-data.js").write_bytes(("/* Airport geometry © OpenStreetMap contributors, ODbL. */\nconst HarbourAirportData="
         + json.dumps(compact(packet),separators=(",",":")) + ";\nif(typeof module!=='undefined')module.exports=HarbourAirportData;\n").encode())
     write_archive(dict(type="FeatureCollection",features=features), "airport-scenery.geojson",
-                  "Airport aprons, taxiways, runways, parking positions, boarding bridges and Sky Bridge.")
+                  "Airport grass strips, aprons, taxiways, runways, parking positions, boarding bridges and Sky Bridge.")
     print({k:len(v) for k,v in packet.items()})
     for r in packet["runways"]: print(r["ends"],len(r["taxi"]),r["taxi"][0],r["taxi"][-1])
 
