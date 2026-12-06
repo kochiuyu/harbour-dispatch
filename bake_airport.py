@@ -15,6 +15,8 @@ from bake_island_spaces import write_archive
 
 KINDS = {"runway", "taxiway", "apron", "parking_position", "jet_bridge"}
 
+PASSENGER_APRONS = {"North Passenger Apron", "South Passenger Apron", "West Passenger Apron", "Midfield Apron"}
+
 
 def ground_cover(pbf):
     """Assemble OSM areas before extracting their rings, including relation holes."""
@@ -37,12 +39,13 @@ def ground_cover(pbf):
         if not (113.85 < first.lon < 113.96 and 22.275 < first.lat < 22.36):
             continue
         source = {"osm_way" if area.from_way() else "osm_relation": area.orig_id()}
-        areas.append((kind, source, from_wkb(geometry.create_multipolygon(area))))
+        areas.append((kind, source, tags.get("name:en"), from_wkb(geometry.create_multipolygon(area))))
     if boundary is None:
         raise ValueError("Missing HKG aerodrome footprint")
     shapes = {"apron": [], "grass": []}
     features = []
-    for kind, source, area in areas:
+    passengers = {}
+    for kind, source, name, area in areas:
         for poly in area.geoms:
             if not boundary.covers(poly.representative_point()):
                 continue
@@ -53,9 +56,16 @@ def ground_cover(pbf):
                 continue
             local = local.simplify(1, preserve_topology=True)
             rings = [list(ring.coords) for ring in (local.exterior, *local.interiors)]
+            if kind == "apron" and name in PASSENGER_APRONS:
+                relation = source["osm_relation"]
+                group = passengers.setdefault(relation, dict(name=name, relation=relation, indices=[]))
+                group["indices"].append(len(shapes[kind]))
             shapes[kind].append(rings)
             tag = "aeroway" if kind == "apron" else "landcover"
             features.append(dict(type="Feature", properties={tag: kind, **source}, geometry=mapping(poly)))
+    if {group["name"] for group in passengers.values()} != PASSENGER_APRONS:
+        raise ValueError("Missing a named HKG passenger apron")
+    shapes["passengerAprons"] = [passengers[key] for key in sorted(passengers)]
     return shapes, features
 
 
@@ -130,6 +140,7 @@ def extract(pbf):
         closed = points[0] == points[-1]
         geom = Polygon(coords) if closed else LineString(coords)
         if w.tags.get("name:en") == "Sky Bridge":
+            packet["skyBridgeOutline"] = list(Polygon(points).simplify(1).exterior.coords)
             box = Polygon(points).minimum_rotated_rectangle
             sides = list(zip(box.exterior.coords, list(box.exterior.coords)[1:]))
             ends = sorted(sides, key=lambda pq: math.dist(*pq))[:2]
