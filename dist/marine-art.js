@@ -54,6 +54,13 @@ const HarbourMarineArt=(()=>{
       x,z,type:'yacht',heading:angle*radians,speed:0,length,width,rig,colour:yachtPaint[paint]
     }))
   ]));
+  const workPaint=['#317d7d','#9d633e','#4a7289','#607a61'];
+  const shelterBoats=Object.fromEntries(Object.entries(M.data.shelters).map(([id,site])=>[
+    id,site.boats.map(([x,z,angle,length,width,rig,paint])=>({
+      x,z,heading:angle*radians,length,width,rig,speed:0,type:'moored',
+      colour:(rig==='sail'||rig==='motor'?yachtPaint:workPaint)[paint]
+    }))
+  ]));
   const pad=waterfront.heliport;
   // Both renderers use the same physical rings and paint polygons, in local metres.
   const centre=ring=>ring.slice(1).reduce(([x,z],p)=>[x+p[0]/(ring.length-1),z+p[1]/(ring.length-1)],[0,0]);
@@ -119,6 +126,10 @@ const HarbourMarineArt=(()=>{
           transform:'translate('+p.x+' '+p.z+') rotate('+p.heading/radians+') scale('+p.length+' '+p.width+')'});
       }
     }
+    for(const [id,boats] of Object.entries(shelterBoats)){
+      for(const p of boats)add('use',{href:'#moored-'+p.rig,'data-shelter-vessel':id,fill:p.colour,
+        transform:'translate('+p.x+' '+p.z+') rotate('+p.heading/radians+') scale('+p.length+' '+p.width+')'});
+    }
     const deckPath=ring=>path(ring)+'Z';
     add('path',{'data-heliport':'deck',d:deckPath(pad.deck),fill:'#97958c',stroke:'#656f70','stroke-width':1});
     add('path',{d:deckPath(pad.apron),fill:'#b0aaa0'});
@@ -163,6 +174,22 @@ const HarbourMarineArt=(()=>{
       }
       box(.06,0,.84,.13,.25,.20,'#b26b49','#344d58');box(-.19,0,.833,.11,.25,.012,'#58a3ac');
       for(const side of [-1,1])for(let i=0;i<5;i++)box(-.24+i*.11,side*.454,.42,.08,.10,.07,'#d79054');
+    }else if(p.rig==='barge'){
+      box(-.02,0,.26,.78,.78,.12,'#6a5851','#9e856a');
+      for(const side of [-1,1])box(0,side*.41,.32,.76,.045,.10,'#b2a189');
+      box(-.39,0,.26,.12,.56,.26,'#cfc2a2','#537477');
+    }else if(p.rig==='fishing'){
+      box(-.19,0,.26,.29,.80,.33,'#e1cfaa','#657e73');
+      box(-.18,0,.59,.24,.62,.14,'#435c61','#ebd9b4');
+      box(.17,0,.26,.018,.07,1.17,'#6c6154');
+      for(const side of [-1,1])box(.15,side*.23,.85,.03,.41,.045,'#887458');
+    }else if(p.rig==='tug'){
+      box(.05,0,.26,.42,.80,.38,'#ddceaf');
+      box(.10,0,.64,.32,.66,.24,'#3d5861','#e6d8ab');
+      box(-.18,0,.26,.11,.31,.54,'#444746','#a2856a');
+    }else if(p.rig==='sampan'){
+      box(-.10,0,.26,.43,.76,.21,'#9e886a','#d8b282');
+      box(.25,0,.26,.043,.71,.08,'#d6ba8e');
     }else if(p.rig==='motor'){
       box(-.08,0,.26,.60,.78,.27,p.colour,'#acc0bf');
       box(-.12,0,.53,.46,.72,.15,'#446272',p.colour);
@@ -183,8 +210,9 @@ const HarbourMarineArt=(()=>{
     }
   }
   function terminal(id,{face,block,local,terrainHeight,strips}){
-    if(fleets[id]){
-      for(const p of fleets[id])ship(p,1,{face,block,local});
+    const boats=fleets[id]||shelterBoats[id];
+    if(boats){
+      for(const p of boats)ship(p,1,{face,block,local});
       return;
     }
     if(id==='hkcec-heliport'){
@@ -240,6 +268,6 @@ const HarbourMarineArt=(()=>{
       block(P,0,-.86,.83,.28,.12,.07,'#55898b');
     }
   }
-  return {chart,ship,terminal,yards,moorings,cargoShips,fleets};
+  return {chart,ship,terminal,yards,moorings,cargoShips,fleets,shelterBoats};
 })();
 if(typeof module!=='undefined')module.exports=HarbourMarineArt;
