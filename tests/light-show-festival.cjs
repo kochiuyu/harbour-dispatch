@@ -45,6 +45,24 @@ test('published odds agree with exact model draws across the entire historical s
   }
 });
 
+test('the decision desk shows both slot forecasts and all three costs before a booking is made',()=>{
+  const series=booking('christmasday',1992), outlook=festival.outlook(series);
+  const session={outlook,reason:''};
+  for(const t of Object.values(festival.labels)){
+    const html=festival.desk(series,session,t,{prices:''},n=>'HK$'+n,'');
+    const upfront=html.slice(0,html.indexOf('<details'));
+    const values=[...upfront.matchAll(/<strong>(\d+)%<\/strong>/g)].map(m=>Number(m[1]));
+    assert.deepEqual(values,['run','delay'].flatMap(slot=>festival.percentages(outlook.slots[slot])));
+    const actions=[...upfront.matchAll(/<button[^>]*data-decision="(\w+)"[^>]*>([\s\S]*?)<\/button>/g)];
+    assert.deepEqual(actions.map(a=>a[1]),['run','delay','cancel']);
+    for(const [,action,button] of actions) {
+      const cost=-decide(action,{run:{wind:36,visibility:5},delay:{wind:36,visibility:5}}).net;
+      assert.ok(button.includes(t.costNote('HK$'+cost)));
+    }
+  }
+  assert.equal(series.records.length,0);
+});
+
 test('one to three decisions settle once and festival finales retain all lamp identities',()=>{
   const poses=[];
   for(const [i,code] of codes.entries()){
