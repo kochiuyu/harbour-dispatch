@@ -80,9 +80,9 @@ function createRailView(svg,status,onTick){
       node.classList.toggle('boarding',!!phase.dwell&&phase.station===station&&run.t-phase.at>1&&run.remain>2);
     });
   }
-  function zoom(scale,pixels,x,z){
-    view={x,z,scale,radius:Math.hypot(4350,2900)/scale+130};
-    width=Math.min(32,Math.max(8,(1.7+scale*.44)*8700/(Math.max(1,pixels)*scale)));
+  function zoom(scale,pixelsPerMetre,x,z,radius){
+    view={x,z,scale,radius:radius+130};
+    width=Math.min(32,Math.max(8,(1.7+scale*.44)/pixelsPerMetre));
   }
   function draw(seconds){
     let used=0;

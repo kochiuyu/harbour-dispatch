@@ -78,10 +78,11 @@ function createMarineView(scene,finder,jump){
   }
   function draw(seconds){
     if(!frame)return;
-    const {x,y,scale}=frame,cx=(x-50)*87,cz=(y-50)*58,metres=8700/(Math.max(1,scene.clientWidth)*scale);
+    const {x,y,scale,halfEast,halfSouth,pixelsPerMetre}=frame,cx=(x-50)*87,cz=(y-50)*58;
+    const metres=1/pixelsPerMetre,radius=Math.hypot(halfEast,halfSouth)+250;
     for(const r of all){
       const p=state(r,seconds),{g,wake,hull}=nodes.get(r.key);board(p);
-      const visible=p.opacity>.01&&scale>.20&&Math.hypot(p.x-cx,p.z-cz)<5500/scale+250;
+      const visible=p.opacity>.01&&scale>.20&&Math.hypot(p.x-cx,p.z-cz)<radius;
       g.style.display=visible?'':'none';if(!visible)continue;
       const factor=Math.min(p.type==='yacht'?4:2.6,Math.max(1,17*metres/p.length));
       g.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.z.toFixed(1)+') rotate('+(p.motion*180/Math.PI).toFixed(1)+') scale('+(p.length*factor).toFixed(1)+' '+(p.width*factor).toFixed(1)+')');

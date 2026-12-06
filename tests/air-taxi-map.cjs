@@ -6,6 +6,7 @@ const {createRequire}=require('node:module');
 const source=require.resolve('../dist/teaching-studies.js');
 const {pier}=require('../dist/study-data.js').routes;
 const {aircraftProfile}=require('../dist/teaching-studies.js');
+const FlightView=require('../dist/flight-view.js');
 
 function node(){
   return {
@@ -27,8 +28,9 @@ function fixture(protocol='https:',reduced=false,embedded=true){
     requestAnimationFrame:callback=>{frames.set(++next,callback);return next},
     cancelAnimationFrame:id=>frames.delete(id)};
   vm.runInNewContext(fs.readFileSync(source,'utf8'),ctx);
-  const scene=node(),view={x:50,y:50,scale:1,c:1,s:0};
-  const map=ctx.module.exports.createAirTaxiMap(scene,()=>map.chart(view,870,580),{matches:reduced});
+  const scene=node(),view={x:50,y:50,zoom:1,angle:0};
+  function chart(){map.chart(FlightView.mapCamera({...view,lift:0},0,view,870,580))}
+  const map=ctx.module.exports.createAirTaxiMap(scene,chart,{matches:reduced});
   map.connect();
   const overlay=scene.children[0];
   return {overlay,sent,frames,view,
@@ -44,7 +46,7 @@ function fixture(protocol='https:',reduced=false,embedded=true){
       map.terrain((x,z,h,dx=0,dz=0)=>[x+dx,z+dz-h],(p,offset)=>result.push({...p,offset}));
       return result;
     },
-    chart(){map.chart(view,870,580)}
+    chart
   };
 }
 const plane=(position=0,to='tst',id=1)=>({id,position,to,status:'flying',load:1});

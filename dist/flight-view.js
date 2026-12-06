@@ -117,28 +117,39 @@ const FlightView = (() => {
     const top = clamp(54 - (pose.y-pose.lift) * scale, 100*(1-scale), 0);
     return {scale, left, top};
   }
-  function mapCamera(pose, follow, map, aspect) {
+  function mapCamera(pose, follow, map, width, height=1) {
+    const aspect=width/height;
+    // The 100 × 100 dispatch coordinates span 8,700 × 5,800 ground metres.
+    // Fit that sheet inside the viewport. At overview the spare axis shows margin.
+    const worldWidth=Math.min(width,height*1.5),worldHeight=worldWidth/1.5;
     const automatic = camera(pose, follow);
     const radians = map.angle*Math.PI/180;
     const c = Math.cos(radians), s = Math.sin(radians);
     // Project the viewport corners back into artwork coordinates. This gives
     // both the minimum scale that fills the frame and the safe pan limits.
-    const width = Math.abs(c)+Math.abs(s)/aspect;
-    const height = Math.abs(c)+Math.abs(s)*aspect;
-    const baseScale = map.zoom + overviewZoom*(Math.max(width,height)-1);
+    const spanX = Math.abs(c)+Math.abs(s)/aspect;
+    const spanY = Math.abs(c)+Math.abs(s)*aspect;
+    const baseScale = map.zoom + overviewZoom*(Math.max(spanX,spanY)-1);
     const scale = baseScale+(automatic.scale-1);
-    const halfX = 50*width/scale, halfY = 50*height/scale;
+    const halfX=50*spanX*width/(worldWidth*scale),halfY=50*spanY*height/(worldHeight*scale);
+    const centre=(p,lo,hi,half)=>2*half>=hi-lo?(lo+hi)/2:clamp(p,lo+half,hi-half);
     const track = clamp(follow);
-    const x = clamp(map.x+(pose.x-map.x)*track,bounds.west+halfX,bounds.east-halfX);
-    const targetY = pose.y-pose.lift-(pose.zoom>1?4/scale:0);
-    const y = clamp(map.y+(targetY-map.y)*track,bounds.north+halfY,bounds.south-halfY);
-    return {x,y,scale,c,s,baseScale};
+    const x=centre(map.x+(pose.x-map.x)*track,bounds.west,bounds.east,halfX);
+    const targetY=pose.y-pose.lift-(pose.zoom>1?4*height/(worldHeight*scale):0);
+    const y=centre(map.y+(targetY-map.y)*track,bounds.north,bounds.south,halfY);
+    const pixelsPerMetre=worldWidth*scale/8700;
+    function project(east,south){
+      const dx=(east-(x-50)*87)*pixelsPerMetre,dy=(south-(y-50)*58)*pixelsPerMetre;
+      return [width/2+c*dx-s*dy,height/2+s*dx+c*dy];
+    }
+    return {x,y,scale,c,s,baseScale,width,height,worldWidth,worldHeight,pixelsPerMetre,
+      halfEast:halfX*87,halfSouth:halfY*58,project};
   }
-  function panBy(view, dx, dy, aspect) {
+  function panBy(view, dx, dy) {
     // Screen deltas are percentages of the viewport width and height.
     return {
-      x:view.x-(view.c*dx+view.s*dy/aspect)/view.scale,
-      y:view.y-(-view.s*dx*aspect+view.c*dy)/view.scale
+      x:view.x-(view.c*dx*view.width+view.s*dy*view.height)/(view.worldWidth*view.scale),
+      y:view.y-(-view.s*dx*view.width+view.c*dy*view.height)/(view.worldHeight*view.scale)
     };
   }
   // Fit the visible ground inside the surveyed mesh. An oblique top corner

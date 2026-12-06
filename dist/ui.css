@@ -96,6 +96,7 @@ html:lang(zh) #campus-local { display:none }
 .panel-title small,.live,.win-heading span { font-size: .875rem; color: var(--muted); font-weight: 600 }
 .monitor { background: var(--deep); border-color: var(--deep) }.monitor .panel-title { border: 0; color: #f8f7e5 }.monitor .live { color: #e0ecd8 }
 .scene{position:relative;aspect-ratio:1.5;overflow:hidden;background:#278b8a;isolation:isolate}
+.scene[data-orbit=false]:not(.show-night){background:#d7e2dc}
 .scene[data-orbit=true]{background:linear-gradient(#aacddc 0%,#e0e8d8 20%,#a7cbc6 88%)}
 .scene.show-night{background:#101d32}
 .scene.show-night[data-orbit=false] :is(#northern-art,#harbour-art,#mapped-coast,.northern-blocks){filter:brightness(.48) saturate(.72)}
@@ -157,6 +158,7 @@ html:lang(zh) #campus-local { display:none }
 }
 .flight-world,.flight-world>img,.traces{position:absolute;inset:0;width:100%;height:100%}
 .flight-world{transform-origin:0 0}
+.scene[data-orbit=false] .flight-world{width:var(--world-width,100%);height:var(--world-height,100%)}
 .flight-world #northern-art,.flight-world #northern-map{position:absolute;inset:auto;pointer-events:none}
 .scene[data-orbit=true] #northern-map{display:none}
 #northern-map .boundary-casing,#northern-map .boundary-ink{fill:none;stroke-linejoin:round;stroke-linecap:round}
@@ -359,7 +361,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 #map-view-note{font-size:.78rem;text-align:right;flex:0 1 7rem;line-height:1.2}
 .chart-north,.chart-ruler{position:absolute;pointer-events:none;color:#183f40;font:700 .72rem/1 system-ui;text-shadow:0 1px 2px #f7f6d7}
 .chart-north{top:9px;right:11px;letter-spacing:.07em;background:#f5f4dfdb;padding:5px 6px;border-radius:3px}
-.chart-ruler{bottom:9px;left:12px;width:calc(.01149425% * var(--ruler-metres,1000) * var(--chart-zoom,1));display:grid;gap:3px;justify-items:center}
+.chart-ruler{bottom:9px;left:12px;width:var(--ruler-width);display:grid;gap:3px;justify-items:center}
 .chart-ruler i{width:100%;height:5px;border:solid #204344;border-width:0 1.5px 2px;background:#faf5d590}
 .chart-ruler span{white-space:nowrap}
 .scene[data-orbit=true] .chart-north,.scene[data-orbit=true] .chart-ruler{display:none}
