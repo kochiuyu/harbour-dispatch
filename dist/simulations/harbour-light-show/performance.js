@@ -107,6 +107,7 @@ const HarbourPerformance = (() => {
   const copy = {
     en: {
       yacht:'Yacht deck', drone:'Observer drone', rooftop:'Rooftop', roofLocation:'Victoria Dockside rooftop',
+      miniMap:'Mini-map', showArea:'Show area', kowloon:'Kowloon', island:'Hong Kong Island',
       free:'Free view', orbit:'Orbit', pan:'Pan', reset:'Recenter show', zoomIn:'Zoom in', zoomOut:'Zoom out',
       moveHint:'Drag the map to orbit or pan. Scroll or pinch to zoom. Arrow keys pan, Shift + arrows orbit, and Home returns to the show.',
       titles:['Clear opening','Fog lifting','Persistent wind','Your own forecast'],
@@ -129,6 +130,7 @@ const HarbourPerformance = (() => {
     },
     'zh-HK': {
       yacht:'遊艇甲板', drone:'空中無人機', rooftop:'大廈天台', roofLocation:'Victoria Dockside 天台',
+      miniMap:'小地圖', showArea:'演出區', kowloon:'九龍', island:'香港島',
       free:'自由視角', orbit:'環繞', pan:'平移', reset:'返回演出視角', zoomIn:'放大', zoomOut:'縮小',
       moveHint:'拖曳地圖以環繞或平移，滾動或雙指開合可縮放。方向鍵可平移，Shift 加方向鍵可環繞，Home 鍵可返回演出視角。',
       titles:['天朗氣清','薄霧消散','強風持續','自訂天氣預報'], scenario:'選擇預報', avenue:'星光大道',central:'中環海濱',camera:'觀賞位置',loading:'正在載入維港立體地圖…',fallback:'無法顯示立體地圖 · 編隊示意圖', hkt:'香港時間', wind:'風速',vis:'能見度',
@@ -144,6 +146,7 @@ const HarbourPerformance = (() => {
     },
     'zh-CN': {
       yacht:'游艇甲板', drone:'空中无人机', rooftop:'楼顶', roofLocation:'Victoria Dockside 楼顶',
+      miniMap:'小地图', showArea:'演出区', kowloon:'九龙', island:'香港岛',
       free:'自由视角', orbit:'环绕', pan:'平移', reset:'返回演出视角', zoomIn:'放大', zoomOut:'缩小',
       moveHint:'拖动地图以环绕或平移，滚动或双指开合可缩放。方向键可平移，Shift 加方向键可环绕，Home 键可返回演出视角。',
       titles:['天气晴朗','薄雾消散','强风持续','自定义天气预报'],scenario:'选择预报',avenue:'星光大道',central:'中环海滨',camera:'观看位置',loading:'正在加载维港立体地图…',fallback:'无法显示立体地图 · 编队示意图',hkt:'香港时间',wind:'风速',vis:'能见度',
@@ -229,10 +232,14 @@ const HarbourPerformance = (() => {
       <div class="performance-stage"><iframe class="performance-map" aria-describedby="show-navigation-hint"></iframe>
       <canvas width="960" height="516" aria-hidden="true"></canvas>
       <div class="stage-hud"><span class="stage-view"></span><time class="stage-clock"></time></div>
-      <span class="stage-phase" role="status"></span></div>
+      <span class="stage-phase" role="status"></span>
+      <details class="show-locator"><summary></summary><figure><figcaption></figcaption></figure></details></div>
       <div class="playback"></div><details class="view-settings" hidden><summary></summary><div class="view-controls"></div></details>
       <small class="stage-credit"></small></div></div><div class="result-slot"></div>`;
     const map = $('.performance-map');
+    const locator = $('.show-locator');
+    const chart = document.getElementById('show-locator').content.firstElementChild.cloneNode(true);
+    locator.querySelector('figure').prepend(chart);
     const viewButtons = host.querySelectorAll('[data-show-view]');
     const origin = location.origin === 'null' ? '*' : location.origin;
     function cameraCommand(command) {
@@ -246,6 +253,21 @@ const HarbourPerformance = (() => {
       const name = freeView ? w.free : fixedName;
       $('.stage-view').textContent = display === '3d' ? name : display === 'loading' ? w.loading : w.fallback;
       map.title = w.camera + ' · ' + name;
+      const showSeat = display === '3d' && !freeView;
+      const bearing = chart.querySelector('.locator-bearing');
+      for (const pin of chart.querySelectorAll('[data-seat]')) {
+        const selected = showSeat && pin.dataset.seat === viewpoint;
+        pin.setAttribute('visibility',selected ? 'visible' : 'hidden');
+        if (selected) {
+          bearing.setAttribute('x1',pin.getAttribute('cx'));
+          bearing.setAttribute('y1',pin.getAttribute('cy'));
+        }
+      }
+      bearing.setAttribute('visibility',showSeat ? 'visible' : 'hidden');
+      chart.setAttribute('aria-label',showSeat ? w.showArea + ' · ' + fixedName : w.showArea);
+      const caption = locator.querySelector('figcaption');
+      caption.textContent = fixedName;
+      caption.hidden = !showSeat;
       viewButtons.forEach(button=>{
         button.setAttribute('aria-pressed',String(!freeView && button.dataset.showView === viewpoint));
       });
@@ -353,6 +375,10 @@ const HarbourPerformance = (() => {
     }
     function renderView(w,t) {
       describeView();
+      locator.querySelector('summary').textContent = w.miniMap;
+      for (const label of chart.querySelectorAll('[data-locator-label]')) {
+        label.textContent = w[label.dataset.locatorLabel];
+      }
       $('.viewpoint-switch').hidden = display !== '3d';
       $('#show-viewpoint-label').textContent = w.camera;
       viewButtons.forEach(button=>{
@@ -508,12 +534,7 @@ const HarbourPerformance = (() => {
     render();
     const embedded = document.getElementById('offline-show-map');
     if (embedded) map.srcdoc = JSON.parse(embedded.textContent);
-    else {
-      const url = new URL(document.getElementById('full-map').href);
-      url.search = '?showStage=1';
-      url.hash = '';
-      map.src = url.href;
-    }
+    else map.src = host.dataset.stageSrc;
   }
   return { decide, nights, rules, duration, count, phase, pose, mapFrame, mount };
 })();

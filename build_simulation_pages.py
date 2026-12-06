@@ -15,13 +15,9 @@ LANGUAGE = ("Language", "語言", "语言")
 PREVIEW = ("Map preview", "地圖預覽", "地图预览")
 PLAYABLE = ("Playable simulation", "可遊玩的模擬", "可游玩的模拟")
 MAP_LINK = ("Open full map", "開啟完整地圖", "打开完整地图")
-# These lessons also use the embedded map's data in their own controls.
-LESSON_MAP_SCRIPTS = {
-    "harbour-light-show": ("marine-data.js", "marine.js", "study-data.js", "teaching-studies.js"),
-}
 LESSON_SCRIPTS = {
     "harbour-air-taxi": ("shift.js", "exercise.js"),
-    "harbour-light-show": ("economics.js", "exercise.js", "festival.js", "performance.js"),
+    "harbour-light-show": ("economics.js", "festival.js", "performance.js"),
 }
 VIEWS = {
     "show": ("Spectator views and ferries", "觀眾視角與渡輪", "观众视角与渡轮"),
@@ -97,6 +93,13 @@ def page(title, content, lesson=False, extra_head=""):
 """
 
 
+def show_workspace():
+    chart = (PAGES / "harbour-light-show" / "locator.svg").read_text(encoding="utf-8")
+    return ('<section id="performance" data-stage-src="../../index.html?showStage=1" '
+            'aria-labelledby="performance-title"></section>'
+            f'<template id="show-locator">{chart}</template>')
+
+
 def build():
     featured = f"""<a class="featured" data-nav data-game href="../index.html">
 <div><span class="status">{localized(PLAYABLE)}</span><h2>{localized(DISPATCH)}</h2><p>{localized(DISPATCH_PROMPT)}</p></div>
@@ -107,7 +110,7 @@ def build():
                  featured, '<ul class="catalog">']
     previews = []
     for slug, title, prompt, views in LESSONS:
-        playable = (PAGES / slug / "exercise.js").is_file()
+        playable = slug in LESSON_SCRIPTS or (PAGES / slug / "exercise.js").is_file()
         links = directory if playable else previews
         links.append(f'<li><a data-nav href="{slug}/index.html">{localized(title)}<span aria-hidden="true">→</span></a></li>')
         kind, index = views[0]
@@ -121,24 +124,16 @@ def build():
                 buttons = f'<button type="button" data-place="dispatch" data-study="{place}" aria-pressed="true">{label}</button>' + buttons
             switches = f'<div class="switches">{buttons}</div>'
         extra_head = ""
-        exercise = ""
         show = slug == "harbour-light-show"
         if playable:
-            dependencies = "".join(f'<script defer src="../../{asset(name, DIST)}"></script>'
-                                   for name in LESSON_MAP_SCRIPTS.get(slug, ()))
             scripts = "".join(f'<script defer src="{asset(name, PAGES / slug)}"></script>'
                               for name in LESSON_SCRIPTS.get(slug, ("exercise.js",)))
-            extra_head = f'<link rel="stylesheet" href="{asset("exercise.css", PAGES / slug)}">{dependencies}{scripts}'
-            if show:
-                traffic = localized(("Optional ferry timing exercise and map", "選做：渡輪時間練習及地圖", "选做：渡轮时间练习及地图"))
-                exercise = ('<section id="performance" aria-labelledby="performance-title"></section>'
-                            f'<details class="traffic-study"><summary>{traffic}</summary>'
-                            '<section id="show-exercise" aria-labelledby="booking-title"></section>')
+            extra_head = f'<link rel="stylesheet" href="{asset("exercise.css", PAGES / slug)}">{scripts}'
         initial = "dispatch" if taxi else place
         tutorial_title = ("Victoria Harbour dispatch tutorial", "維港調度教學", "维港调度教程")
         frame_title = tutorial_title[0] if taxi else title[0]
-        frame = f'<iframe id="lesson-map" title="{escape(frame_title)}" data-initial="{initial}"' + (' loading="lazy"' if show else '') + '></iframe>'
-        workspace = exercise + switches + frame
+        frame = f'<iframe id="lesson-map" title="{escape(frame_title)}" data-initial="{initial}"></iframe>'
+        workspace = switches + frame
         if taxi:
             workspace = ('<section id="lesson-exercise"><section id="taxi-live" aria-labelledby="shift-title">'
                          '<div class="shift-layout"><div id="shift-console"></div><div class="shift-geography">'
@@ -147,6 +142,9 @@ def build():
 <footer class="full"><a data-game id="full-map" href="../../index.html?place={place}#scene">{localized(MAP_LINK)} ↗</a>
 <small>{localized(("Map data © OpenStreetMap contributors and Hong Kong Lands Department.","地圖資料 © OpenStreetMap 貢獻者及香港地政總署。","地图数据 © OpenStreetMap 贡献者及香港地政总署。"))}</small></footer>"""
         case_picker = ""
+        if show:
+            workspace = show_workspace()
+            footer = ""
         if taxi:
             tutorial = (f'<a data-nav href="index.html">← {localized(title)}</a>'
                         f'<h1>{localized(tutorial_title)}</h1>{workspace}{footer}')
@@ -178,8 +176,6 @@ def build():
         content = f"""<span class="status">{localized(PLAYABLE if playable else PREVIEW)}</span><h1>{localized(title)}</h1>{case_picker}
 <p class="lead">{localized(prompt)}</p>{workspace}{footer}"""
         dest = PAGES / slug / "index.html"
-        if show:
-            content += "</details>"
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(page(title, content, lesson=True, extra_head=extra_head).encode())
     directory.extend(["</ul>", f'<h2 class="section-title">{localized(("Map previews","地圖預覽","地图预览"))}</h2>',
@@ -203,13 +199,13 @@ def weather_preview(path):
 <header><div class="bar"><span class="brand">Harbour Dispatch</span><label>{localized(LANGUAGE)}
 <select id="language"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></label></div></header>
 <main><span class="status">{localized(PLAYABLE)}</span><h1>{localized(title)}</h1><p class="lead">{localized(prompt)}</p>
-<section id="performance" aria-labelledby="performance-title"></section></main>
+{show_workspace()}</main>
 <script type="application/json" id="offline-show-map">{map_data}</script>{scripts}</body></html>"""
     path.write_text(html, encoding="utf-8")
 
 
 def archive(path):
-    # All lessons share one offline map and the light show uses the same ferry forecast.
+    # All lessons share one offline map.
     with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as bundle:
         def write(name, content):
             # A rebuild of the same site should produce the same public download.
@@ -218,11 +214,12 @@ def archive(path):
         game = (DIST / "Harbour-Dispatch-Split-Shift.html").read_text(encoding="utf-8")
         write("Harbour-Dispatch-Split-Shift.html", game.replace('href="https://kochiuyu.github.io/harbour-dispatch/dist/simulations/index.html"', 'href="simulations/index.html"'))
         write("science-landmark.webp", (DIST / "science-landmark.webp").read_bytes())
-        for name in sorted({name for scripts in LESSON_MAP_SCRIPTS.values() for name in scripts}):
-            write(name, (DIST / name).read_text(encoding="utf-8"))
         write("index.html", '<!doctype html><html lang="en"><meta charset="utf-8"><title>Harbour Dispatch</title><meta http-equiv="refresh" content="0;url=simulations/index.html"><a href="simulations/index.html">Teaching simulations</a></html>')
         for file in sorted(PAGES.rglob("*")):
             if file.is_file():
+                if file.parent == PAGES / "harbour-light-show" and file.name in ("locator.svg", "exercise.js"):
+                    # The chart is inline. The retired ferry exercise is outside this lesson.
+                    continue
                 name = file.relative_to(DIST).as_posix()
                 if file.suffix == ".html":
                     html = file.read_text(encoding="utf-8")
@@ -230,6 +227,7 @@ def archive(path):
                     html = html.replace('href="../explore.html"', 'href="../Harbour-Dispatch-Split-Shift.html?explore=1"')
                     html = html.replace('data-game href="../index.html', 'data-game href="../Harbour-Dispatch-Split-Shift.html')
                     html = html.replace('id="full-map" href="../../index.html?', 'id="full-map" href="../../Harbour-Dispatch-Split-Shift.html?')
+                    html = html.replace('data-stage-src="../../index.html?', 'data-stage-src="../../Harbour-Dispatch-Split-Shift.html?')
                     write(name, html)
                 else:
                     write(name, file.read_text(encoding="utf-8") if file.suffix in (".js", ".css") else file.read_bytes())

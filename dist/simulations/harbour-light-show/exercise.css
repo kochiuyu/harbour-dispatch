@@ -1,55 +1,8 @@
-#show-exercise { --ink:#193a35; --rule:#c4d0c5; --track:#e6ece5 }
-.show-booking { border:1px solid var(--rule); border-top:4px solid #37685b; border-radius:6px; background:#fffef8; padding:clamp(16px,3vw,32px); margin-bottom:32px }
-.show-booking h2,.show-map-title { font-size:clamp(1.45rem,3vw,2rem) }
-.show-timeline { margin:20px 0; padding:16px clamp(12px,2vw,22px); background:#eff3ed; border-radius:5px }
-.show-timeline figcaption { font-weight:700; margin-bottom:10px }
-.timeline-row { display:grid; grid-template-columns:minmax(145px,32%) 1fr; gap:12px; align-items:center; padding:4px 0; line-height:1.25; font-size:.94rem }
-.timeline-row b { display:block; color:#445e54; font-weight:500; font-variant-numeric:tabular-nums }
-.track { position:relative; height:16px; border-radius:3px; background:repeating-linear-gradient(to right,#bccbc1 0 1px,transparent 1px 25%),var(--track); overflow:hidden }
-.track i { position:absolute; inset-block:0; background:#365d53; border-radius:2px }
-.reserve i { background:#fffef8; border:2px solid #365d53 }
-.crossing i { background:repeating-linear-gradient(135deg,#98512d 0 4px,#c78356 4px 7px) }
-.time-axis { display:flex; justify-content:space-between; margin-left:calc(max(145px,32%) + 12px); color:#41594e; font-size:.75rem; font-variant-numeric:tabular-nums }
-.show-timeline small { display:block; margin-top:8px; color:#41594e }
-.show-terms { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); margin:20px 0 10px; gap:12px }
-.show-booking dt { color:#445e54; font-size:.89rem }
-.show-booking dd { margin:2px 0 0; font-weight:700; font-variant-numeric:tabular-nums }
-.show-rule,.show-map-hint,.show-outcome p { margin:8px 0 16px; max-width:76ch }
-.show-rule { color:#445e54; font-size:.94rem }
-.booking-header,.booking-nav { display:flex; flex-wrap:wrap; align-items:center; gap:8px }
-.booking-header { justify-content:space-between; gap:12px }
-.show-booking button { cursor:pointer; color:#173f38; border:1px solid #568273; background:#fffef8; min-height:44px; padding-inline:16px; font-weight:600 }
-.show-booking button:hover:enabled,.show-form button[type="submit"]:enabled { background:#24544b; color:white }
-.show-booking button:disabled { color:#606c64; background:#f0f1eb; border-color:#b8c2b8; cursor:default }
-.show-form fieldset { border:0; margin:0 0 12px; padding:0 }
-.show-form legend,.show-form>label,.show-history caption { font-weight:700 }
-.show-form fieldset label { display:inline-flex; align-items:center; gap:7px; min-height:44px; padding:6px 12px; margin:4px 4px 0 0; border:1px solid #a8b9ac; border-radius:4px; cursor:pointer }
-.show-form fieldset label:has(:checked) { background:#e3ece4; border-color:#37685b }
-.show-form input { accent-color:#24544b }
-.show-form p { margin:2px 0 8px; color:#445e54 }
-.show-form textarea { display:block; width:min(100%,56em); box-sizing:border-box; resize:vertical; font:inherit; padding:8px; border:1px solid #708c7b; border-radius:4px; margin-bottom:12px }
 .show-history { width:100%; border-collapse:collapse; margin:20px 0 0 }
-.show-history caption { text-align:left; padding-bottom:6px }
+.show-history caption { font-weight:700; text-align:left; padding-bottom:6px }
 .show-history td,.show-history th { padding:8px 6px; text-align:left; vertical-align:top; border-bottom:1px solid var(--rule); overflow-wrap:anywhere }
-.show-history td[data-note],.show-history td[data-first-note] { white-space:pre-wrap }
 .show-history th small { display:block; font-weight:500; color:#445e54 }
-.show-reflection { font-weight:600; max-width:65ch }
-.show-timeline h3 { font-size:1rem; margin:0 0 10px }
-.weather-probabilities { display:flex; flex-wrap:wrap; gap:12px 36px; margin:0 }
-.weather-probabilities dd { font-size:1.4rem }
-.weather-comparison td { font-variant-numeric:tabular-nums }
 .show-history td:last-child,.show-history th:last-child { text-align:right; font-variant-numeric:tabular-nums; white-space:nowrap }
-.show-outcome { padding:16px clamp(12px,2vw,22px); border-left:4px solid #37685b; background:#eff3ed }
-.show-outcome h3 { margin:0; font-size:1.25rem }
-.show-ledger { max-width:34em; margin:0 0 16px }
-.show-ledger div { display:flex; justify-content:space-between; align-items:baseline; gap:16px }
-.show-ledger div:last-child { border-top:1px solid #829b8d; padding-top:4px; margin-top:5px }
-.show-ledger div:last-child dt { font-weight:700; color:var(--ink) }
-@media(max-width:640px) {
-  .show-terms { grid-template-columns:repeat(2,minmax(0,1fr)) }
-  .timeline-row { grid-template-columns:minmax(100px,38%) 1fr; gap:8px }
-  .time-axis { margin-left:calc(max(100px,38%) + 8px) }
-}
 
 main:has(#performance),body:has(#performance) .bar { width:min(1430px,100%) }
 main:has(#performance) { padding-top:clamp(18px,3vw,38px) }
@@ -84,6 +37,20 @@ main:has(#performance) .lead { margin:7px 0 20px; font-size:1.04rem }
 .stage-hud,.stage-phase { position:absolute; font:600 clamp(.75rem,1.3vw,.9rem)/1.35 system-ui,sans-serif; color:#eef8ff; pointer-events:none }
 .stage-hud { inset:12px 12px auto; display:flex; justify-content:space-between; gap:8px; font-variant-numeric:tabular-nums; text-shadow:0 1px 4px #06101c }
 .stage-phase { bottom:10px; left:12px; border-radius:4px; padding:3px 8px; background:#0a192bda }
+.show-locator { position:absolute; right:8px; bottom:7px; width:min(196px,42%); pointer-events:none; color:#f3faf9; font:600 .78rem/1.25 system-ui,sans-serif }
+.show-locator summary { width:max-content; margin-left:auto; padding:8px 10px; border:1px solid #a9c2c7; border-radius:5px; background:#102a36f2; cursor:pointer; pointer-events:auto }
+.show-locator summary:focus-visible { outline:3px solid #ffe59c; outline-offset:2px }
+.show-locator figure { position:absolute; right:0; bottom:100%; width:100%; margin:0 0 4px; border:1px solid #92adb2; border-radius:5px; overflow:hidden; background:#153844; box-shadow:0 2px 8px #08162388 }
+.locator-chart { display:block; width:100%; height:auto }
+.locator-land { fill:#38594e; stroke:#9bb7a3; stroke-width:16; stroke-linejoin:round }
+.locator-bearing { stroke:#8ce4de; stroke-width:21; stroke-dasharray:47 35 }
+.locator-seats { fill:#71e3dc; stroke:#112e37; stroke-width:25 }
+.locator-show { fill:#ffdd84; stroke:#1b3337; stroke-width:21 }
+.locator-chart text { font:600 10px system-ui,sans-serif; fill:#f2f6eb; paint-order:stroke; stroke:#24453f; stroke-width:2px }
+.locator-chart .locator-show-label { fill:#ffdd84; stroke:#153844 }
+.show-locator figcaption { padding:3px 6px; font-size:.7rem; background:#0d2934 }
+.show-locator figcaption::before { content:""; display:inline-block; width:.6em; height:.6em; margin-inline-end:5px; border-radius:50%; background:#71e3dc }
+@media(pointer:coarse) { .show-locator summary { padding:12px 10px } }
 .stage-credit { display:block; font-size:.7rem; color:#45625e; margin:4px 0 }
 .weather-desk { padding:clamp(14px,1.8vw,24px) }
 .weather-desk h3 { font:700 clamp(1.3rem,2.1vw,1.7rem)/1.15 Georgia,"Songti TC",serif; margin:0 }
@@ -100,7 +67,7 @@ main:has(#performance) .lead { margin:7px 0 20px; font-size:1.04rem }
 #performance button:enabled:hover { color:white; background:#276773 }
 #performance button:disabled { opacity:.6; cursor:default }
 .weather-rules { margin-top:9px; font-size:.84rem }
-.weather-rules summary,.traffic-study>summary { cursor:pointer; text-decoration:underline; text-underline-offset:.18em; color:#31574e }
+.weather-rules summary { cursor:pointer; text-decoration:underline; text-underline-offset:.18em; color:#31574e }
 .playback { margin-top:6px; flex-wrap:nowrap }
 .playback input { flex:1; min-width:35px; accent-color:#245d68 }
 .performance-result { background:#edf3ef; border-left:4px solid #397c75; margin-top:15px; padding:14px clamp(12px,2vw,20px) }
@@ -110,9 +77,6 @@ main:has(#performance) .lead { margin:7px 0 20px; font-size:1.04rem }
 .settlement dt { color:#465c59 }
 .settlement dd { margin:0; font-weight:600 }
 .retry-hint { font-size:.87rem; color:#3d5d57 }
-.traffic-study { border-top:1px solid #adbfba; padding-block:12px }
-.traffic-study>summary { font-weight:600 }
-.traffic-study[open]>summary { margin-bottom:16px }
 .show-cases { min-width:0; margin:16px 0 0; padding:0; border:0 }
 .show-cases legend { padding:0; margin-bottom:5px; font-weight:650 }
 .show-case-buttons { display:inline-grid; grid-template-columns:repeat(4,minmax(0,1fr)); max-width:100%; gap:3px; padding:3px; border:1px solid #aebdac; border-radius:7px; background:#fffef8 }
@@ -163,6 +127,8 @@ main:has(#performance) .lead { margin:7px 0 20px; font-size:1.04rem }
   .weather-actions button { flex:1 }
 }
 @media(max-width:480px) {
+  .performance-stage { min-height:220px }
+  .locator-chart text { font-size:13px }
   main:has(#performance) { padding-inline:12px }
   .show-case-buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
   .performance-heading { gap:0 8px }

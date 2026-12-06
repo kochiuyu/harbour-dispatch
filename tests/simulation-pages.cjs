@@ -41,6 +41,18 @@ test('the directory has nine distinct destinations and each lesson links to its 
       assert.match(study, /src="shift\.js\?v=/);
       assert.match(study, /src="exercise\.js\?v=/);
     }
+    if (file.startsWith('harbour-light-show/')) {
+      assert.match(html, /data-stage-src="\.\.\/\.\.\/index.html\?showStage=1"/);
+      assert.doesNotMatch(html, /id="(?:show-exercise|lesson-map|full-map)"|class="traffic-study"/);
+      const {show} = require('../dist/study-data.js');
+      const {showStations} = require('../dist/teaching-studies.js');
+      const seats = Object.fromEntries([...html.matchAll(/data-seat="(\w+)" cx="(-?\d+)" cy="(\d+)"/g)]
+        .map(([,name,x,y]) => [name,[Number(x),Number(y)]]));
+      const expected = Object.fromEntries(Object.entries(showStations).map(([key,seat]) => [key,[seat.east,seat.south]]));
+      assert.deepEqual(seats,{...expected,avenue:show.avenue,central:show.central});
+      assert.ok(html.includes('class="locator-show" transform="translate('+show.centre.join(' ')+')"'));
+      continue;
+    }
     const ids = [...study.matchAll(/data-(?:initial|place)="study-([a-z]+)-(\d+)"/g)];
     assert.ok(ids.length > 0);
     for (const [, kind, index] of ids) assert.ok(modes.find(mode => mode.key === kind)?.options[Number(index)], file);
@@ -53,7 +65,6 @@ test('the menu groups the playable lessons and loads each exercise with its own 
   const directoryHtml = read('index.html');
   const [playable, previews] = directoryHtml.split('>Map previews</span>');
   assert.ok(previews);
-  const dependencies = ['marine-data.js', 'marine.js', 'study-data.js', 'teaching-studies.js'];
   for (const file of lessons) {
     const lesson = read(file);
     const show = file.startsWith('harbour-light-show/');
@@ -65,11 +76,11 @@ test('the menu groups the playable lessons and loads each exercise with its own 
       assert.doesNotMatch(lesson, /exercise\.js/);
       continue;
     }
-    assert.ok(lesson.includes(show ? 'id="show-exercise"' : 'id="airport-market"'));
+    assert.ok(lesson.includes(show ? 'id="performance"' : 'id="airport-market"'));
     const assets = [...lesson.matchAll(/(?:src|href)="([^"]+)\?v=[a-f0-9]+"/g)].map(m => m[1]);
     for (const asset of assets) assert.ok(read(path.join(path.dirname(file), asset)).length);
     const scripts = assets.filter(asset => asset.endsWith('.js')).map(asset => path.basename(asset));
-    assert.deepEqual(scripts, show ? ['pages.js', ...dependencies, 'economics.js', 'exercise.js', 'festival.js', 'performance.js']
+    assert.deepEqual(scripts, show ? ['pages.js', 'economics.js', 'festival.js', 'performance.js']
                                   : ['pages.js', 'market.js', 'market-copy.js', 'airport-region.js', 'airport-map.js', 'fare-shift.js', 'pricing.js']);
     assert.ok(assets.includes(show ? 'exercise.css' : 'market.css'));
   }
