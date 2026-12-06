@@ -102,6 +102,35 @@ const HarbourGroundDetail = (() => {
       else clear();
     };
   }
-  return {create,windowAt};
+  // The airport and Tolo Harbour campuses cannot share a close camera view.
+  // Switch their sampler locally to stay within WebGL 1's eight texture units.
+  function airportPhoto(gl,program,campusTexture,upload,redraw){
+    const tag=document.getElementById('airport-ground-photo');
+    if(!tag)return ()=>{};
+    const metres=tag.dataset.frame.split(',').map(Number);
+    const [west,north,width,height]=metres;
+    const uniform=gl.getUniformLocation(program,'airportPhotoFrame');
+    let ready=null,pending=false,texture=null,active=false,retryAfter=0;
+    return (target,close)=>{
+      const x=target[0]/.022,z=target[2]/.022;
+      const near=close&&x>=west-300&&x<=west+width+300&&z>=north-300&&z<=north+height+300;
+      if(near&&!texture&&!ready&&!pending&&Date.now()>=retryAfter){
+        pending=true;
+        const photo=new Image();
+        photo.src=tag.dataset.src;
+        photo.decode().then(()=>{ready=photo;redraw()})
+          .catch(()=>{retryAfter=Date.now()+30000}).finally(()=>{pending=false});
+      }
+      if(near&&ready&&!texture){texture=upload(ready);ready=null}
+      const show=near&&!!texture;
+      if(show===active)return;
+      active=show;
+      gl.activeTexture(gl.TEXTURE2);
+      gl.bindTexture(gl.TEXTURE_2D,show?texture:campusTexture);
+      if(show)gl.uniform4fv(uniform,metres.map(v=>v*.022));
+      else gl.uniform4f(uniform,0,0,0,0);
+    };
+  }
+  return {create,windowAt,airportPhoto};
 })();
 if(typeof module!=='undefined')module.exports=HarbourGroundDetail;

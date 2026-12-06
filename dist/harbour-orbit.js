@@ -1111,6 +1111,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       uniform sampler2D surfaceMap; uniform vec4 extent;
       uniform sampler2D northernMap; uniform vec4 harbourFrame;
       uniform sampler2D detailMap; uniform vec4 detailFrame;
+      uniform vec4 airportPhotoFrame;
       uniform sampler2D streetMap; uniform vec4 streetExtent; uniform float pixelFocal; uniform float hazeOffset;
       uniform sampler2D campusAtlas; uniform sampler2D woodland;
       uniform vec4 cuhkFrame; uniform vec4 scienceFrame; uniform float photoAmount;
@@ -1170,7 +1171,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         return mix(base,daylight,photoAmount*strength*smoothstep(0.,.12,edge)*land);
       }
       vec3 campusDetail(vec3 base,float strength){
-        if(photoAmount<=0.)return base;
+        if(photoAmount<=0.||airportPhotoFrame.z>0.)return base;
         return campusPhoto(campusPhoto(base,cuhkFrame,0.,strength),scienceFrame,1.,strength);
       }
       vec3 groundSurface(vec3 base,float strength){
@@ -1368,7 +1369,22 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         if(wet<-.5){gl_FragColor=vec4(showAtmosphere(skyColour(normalize(loc)),100.),1.);return;}
         // Show lights and guides occupy the material band between sky and ordinary surfaces.
         if(wet<-.125){gl_FragColor=vec4(showAtmosphere(min(vec3(1.),1.3*col),dist),1.);return;}
-        if(wet>56.5&&wet<58.5){color=col;}
+        if(wet>58.5&&wet<60.5){
+          // Local metres along the terminal concourse, independent of camera bearing.
+          vec2 metres=loc.xz/.022-vec2(-28082.,13336.);
+          vec2 p=mat2(.946,.325,-.325,.946)*metres;
+          float pxPerM=.022*pixelFocal/max(dist,.15);
+          if(wet<59.5){
+            vec2 slab=p/vec2(7.5,6.);
+            float seamX=litBand(slab.x+.012,.024,1./max(7.5*pxPerM,.001));
+            float seamY=litBand(slab.y+.015,.030,1./max(6.*pxPerM,.001));
+            float panel=(windowHash(floor(slab))-.5)*.08*smoothstep(.5,2.,pxPerM);
+            color=col*(1.+panel-.27*max(seamX,seamY));
+          }else{
+            float mowing=litBand(p.y/28.,.5,1./max(28.*pxPerM,.001));
+            color=col*(.97+.06*mowing);
+          }
+        }else if(wet>56.5&&wet<58.5){color=col;}
         else if(wet>53.5){
           color=groundSurface(col,wet>54.5?.55:.84);
         }else if(wet>40.5){
@@ -1538,6 +1554,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           // Carry the existing canopy texture across green land-cover tones.
           // Blend continuously across the chart and keep roads above the texture.
           color=groundSurface(color,wet>2.12?.62:.86);
+          if(airportPhotoFrame.z>0.){
+            vec2 uv=(loc.xz-airportPhotoFrame.xy)/airportPhotoFrame.zw;
+            vec2 border=min(uv,1.-uv)*airportPhotoFrame.zw;
+            float edge=min(border.x,border.y);
+            if(edge>0.){
+              vec3 observed=texture2D(campusAtlas,uv).rgb;
+              color=mix(color,observed*.90+vec3(.07),.96*smoothstep(0.,1.32,edge));
+            }
+          }
           float vegetation=smoothstep(.012,.095,color.g-color.r)*smoothstep(.012,.075,color.g-color.b);
           vec3 ink=vec3(0.);
           vec2 uv=(loc.xz-streetExtent.xy)/streetExtent.zw;
@@ -1652,7 +1677,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform1i(gl.getUniformLocation(program,name),unit);
       return texture;
     }
-    detailTexture(2,'campusAtlas',photos,gl.CLAMP_TO_EDGE);
+    const campusTexture=detailTexture(2,'campusAtlas',photos,gl.CLAMP_TO_EDGE);
+    const updateAirportPhoto=HarbourGroundDetail.airportPhoto(gl,program,campusTexture,image=>{
+      const texture=detailTexture(2,'campusAtlas',fitTexture(image),gl.CLAMP_TO_EDGE);
+      if(anisotropy)gl.texParameterf(gl.TEXTURE_2D,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,
+        Math.min(4,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      return texture;
+    },sync);
     detailTexture(3,'woodland',canopy,gl.REPEAT,gl.LUMINANCE);
     detailTexture(4,'cityShade',shade,gl.CLAMP_TO_EDGE,gl.LUMINANCE);
     const daySky=detailTexture(5,'cloudDome',sky,gl.REPEAT);
@@ -2144,6 +2175,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform3f(uniforms.lens,view.distance,2*view.f/W,2*view.f/H);gl.uniform1f(uniforms.clock,watch%4096);
       gl.uniform1f(uniforms.pixelFocal,view.f*cssWidth/W);
       updateGroundDetail(view.target,!!map.onboard||map.zoom>=1);
+      updateAirportPhoto(view.target,!!map.onboard||map.zoom>=1);
       gl.uniform2f(uniforms.viewport,W,H);
       if(night)updateReflection();
       else if(mirror){

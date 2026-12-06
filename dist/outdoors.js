@@ -493,7 +493,10 @@ const HarbourOutdoors = (() => {
     HarbourCoast.chart(element('g',{id:'mapped-coast'},north));
     const airfield=HarbourAirport.data;
     const airportPath=(cls,lines)=>element('path',{class:cls,d:lines.map(pathD).join('')},north);
-    airportPath('airport-apron',airfield.apron);
+    for(const kind of ['grass','apron']){
+      const surface=element('g',{class:'airport-'+kind,'fill-rule':'evenodd'},north);
+      for(const rings of airfield[kind])element('path',{d:rings.map(pathD).join(' ')},surface);
+    }
     airportPath('airport-taxiway',airfield.taxiway);
     airportPath('airport-guideline',airfield.taxiway);
     airportPath('airport-stands',airfield.stands);
@@ -575,7 +578,12 @@ const HarbourOutdoors = (() => {
   }
   function airportGround(vertices,data,height){
     const airfield=HarbourAirport.data;
-    for(const ring of airfield.apron)strips([ring],quad=>HarbourRoadMesh.appendSurface(vertices,data,height,quad,[.67,.67,.61],.020));
+    for(const [kind,colour,lift,material] of [
+      ['grass',[.43,.53,.32],.012,60], ['apron',[.70,.70,.66],.020,59]
+    ]){
+      for(const rings of airfield[kind])strips(rings,quad=>
+        HarbourRoadMesh.appendSurface(vertices,data,height,quad,colour,lift,material));
+    }
     function deck(lines,width,lift,rgb){
       for(const line of lines)HarbourRoadMesh.appendDeck(vertices,data,height,line,width,lift,0,rgb);
     }
