@@ -343,8 +343,17 @@
     campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null,stationLine);
     scene.dataset.station=String(!!selectedPlace.station);scene.dataset.stationEdge=String(!!selectedPlace.station&&selectedPlace.x>86);
     const marker=$('place-marker');
-    marker.querySelector('span').textContent=selectedPlace.name;marker.hidden=!!(selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.airportEvent||selectedPlace.whatIf);
-    $('place-note').textContent=selectedPlace.detail;$('place-note').hidden=!!(selectedPlace.campus||selectedPlace.sight)||!selectedPlace.detail;
+    const markerLabel=marker.querySelector('span');
+    markerLabel.textContent=selectedPlace.name;
+    marker.hidden=!!(selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.airportEvent||selectedPlace.whatIf);
+    let note=selectedPlace.detail;
+    if(Number.isFinite(selectedPlace.groundMetres)){
+      const elevation=document.createElement('small');
+      elevation.textContent='≈ '+selectedPlace.groundMetres+' m';
+      markerLabel.appendChild(elevation);
+      note+=' The ground at the marker is about '+selectedPlace.groundMetres+' m above sea level.';
+    }
+    $('place-note').textContent=note;$('place-note').hidden=!!(selectedPlace.campus||selectedPlace.sight)||!note;
     const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);
     Object.assign(map,{x:selectedPlace.x,y:selectedPlace.y,zoom});
     if(selectedPlace.overview){map.angle=0;map.tilt=0;terrainHeading=0}

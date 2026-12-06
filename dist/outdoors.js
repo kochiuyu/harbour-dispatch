@@ -221,6 +221,7 @@ const HarbourOutdoors = (() => {
       const id=f.id||key(f.name);
       places[id]={name:f.name,x:50+f.point[0]/87,y:50+f.point[1]/58,zoom:f.zoom??zoom,
         detailZoom:f.detailZoom??detailZoom,airport:label==='Airport',bearing:f.bearing,tilt:f.tilt,detail:describe(f)};
+      if(Number.isFinite(f.groundMetres))places[id].groundMetres=f.groundMetres;
       options.push([id,f.name]);
     }
     groups.push({label,options});

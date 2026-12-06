@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["≈ {n} m","約 {n} 米","约 {n} 米"],
+  ["The ground at the marker is about {n} m above sea level","標記所在位置的地面海拔約為 {n} 米","标记所在位置的地面海拔约为 {n} 米"],
   ["Racecourse rails follow the mapped turf boundaries. Seating, pitch markings and horse movements are illustrative.", "馬場圍欄依照地圖上的草地跑道邊界繪製。看台座位、球場界線和馬匹動態為模擬示意。", "马场围栏按地图上的草地跑道边界绘制。看台座席、球场标线和马匹动态为模拟示意。"],
   ["Happy Valley Racecourse", "跑馬地馬場", "跑马地马场"],
   ["The University of Hong Kong (HKU)", "香港大學（港大）", "香港大学（港大）"],

@@ -68,22 +68,34 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     return gridPoint(col,row);
   }
   const xyz=p=>[p.x,p.y,p.z];
-  // Adjacent terrain triangles share lighting at each inland elevation sample.
+  // Light the sampled slopes from the same side as the buildings. Level ground
+  // keeps the colour of the source imagery, while opposing slopes differ in value.
   const landLight=new Float32Array(heights.length);
-  function hillLight(k){
-    if(landLight[k])return landLight[k];
+  for(let k=0;k<landLight.length;k++){
     const col=k%data.cols,row=Math.floor(k/data.cols);
     const left=Math.max(0,col-1),right=Math.min(data.cols-1,col+1);
     const top=Math.max(0,row-1),bottom=Math.min(data.rows-1,row+1);
     const dx=(heights[k-col+right]-heights[k-col+left])/((right-left)*data.step);
     const dz=(heights[bottom*data.cols+col]-heights[top*data.cols+col])/((bottom-top)*data.step);
-    const light=(.42*dx+.8-.36*dz)/Math.hypot(dx,1,dz);
-    return landLight[k]=Math.min(1,.8+.24*light);
+    const direct=(.57*dx+.72-.40*dz)/Math.hypot(dx,1,dz);
+    landLight[k]=.38+.62*Math.max(0,direct)/.72;
+  }
+  function landPolygon(points,material){
+    for(let i=1;i<points.length-1;i++){
+      for(const [x,y,z] of [points[0],points[i],points[i+1]]){
+        const light=gridValue(landLight,x,z);
+        vertices.push(x,y,z,light,light,light,material);
+      }
+    }
+  }
+  function coastFace(points,hex,tint,material){
+    if(material===2.25)landPolygon(points,material);
+    else face(points,hex,tint,material);
   }
   function landFace(tri){
     if(tri.every(p=>p.distance>=32)){
       for(const p of tri){
-        const light=hillLight(p.k);
+        const light=landLight[p.k];
         vertices.push(p.x,p.y,p.z,light,light,light,2);
       }
       return;
@@ -100,7 +112,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         points.push([a.x+(b.x-a.x)*f,.09,a.z+(b.z-a.z)*f]);
       }
     }
-    face(points,'#ffffff',1,2);
+    landPolygon(points,2);
   }
   face([[-1500,0,-1500],[-1500,0,1500],[1500,0,1500],[1500,0,-1500]],'#378e93',1,1);
   const mappedCoast=HarbourCoast.terrain(data.coastMesh);
@@ -123,7 +135,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     for(let z=top;z<bottom;z+=stride){
       const lower=row(Math.min(z+stride,bottom));
       for(let i=0;i<upper.length-1;i++){
-        if(stride===1&&mappedCoast.draw(left+i,z,face,terrainHeight,waterline))continue;
+        if(stride===1&&mappedCoast.draw(left+i,z,coastFace,terrainHeight,waterline))continue;
         const a=upper[i],b=upper[i+1],c=lower[i],d=lower[i+1];
         if(Math.max(a.distance,b.distance,c.distance,d.distance)<=0)continue;
         landFace([a,b,c]);landFace([b,d,c]);
@@ -167,10 +179,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   }
   shore('base',0);shore('ma',0);shore('tai',0);
   function terrainHeight(x,z){
+    return gridValue(heights,x,z);
+  }
+  function gridValue(values,x,z){
     const col=clamp((x-data.x0)/data.step,0,data.cols-1.001);
     const row=clamp((z-data.z0)/data.step,0,data.rows-1.001);
     const k=Math.floor(row)*data.cols+Math.floor(col),u=col%1,v=row%1;
-    const a=heights[k],b=heights[k+1],c=heights[k+data.cols],d=heights[k+data.cols+1];
+    const a=values[k],b=values[k+1],c=values[k+data.cols],d=values[k+data.cols+1];
     return u+v<=1?a+(b-a)*u+(c-a)*v:d+(c-d)*(1-u)+(b-d)*(1-v);
   }
   // The small waterfront pier projects beyond the seawall between grid cells.
@@ -962,17 +977,24 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             float blue=smoothstep(.04,.12,color.b-color.r)*(1.-smoothstep(.07,.14,color.g-color.b));
             color=mix(color,vec3(.67,.69,.58),blue);
           }
-          color*=.65+.35*col;
+          // Carry the existing canopy texture across green land-cover tones.
+          // Blend continuously across the chart and keep roads above the texture.
+          float vegetation=smoothstep(.012,.095,color.g-color.r)*smoothstep(.012,.075,color.g-color.b);
+          vec3 ink=vec3(0.);
           vec2 uv=(loc.xz-streetExtent.xy)/streetExtent.zw;
           if(all(greaterThanEqual(uv,vec2(0.)))&&all(lessThanEqual(uv,vec2(1.)))){
-            vec3 ink=texture2D(streetMap,uv).rgb;
-            if(ink.b>.01){
-              float crowns=texture2D(woodland,loc.xz/(.022*256.)).r;
-              color*=1.+ink.b*((crowns-.5)*.73-.065);
-            }
-            float centre=min(ink.r,ink.g);
-            color=color*(1.-ink.r)+vec3(.40,.41,.38)*(ink.r-centre)+vec3(.90,.86,.73)*centre;
+            ink=texture2D(streetMap,uv).rgb;
           }
+          float cover=max(.7*vegetation,ink.b);
+          if(cover>.01){
+            vec2 p=loc.xz/(.022*256.);
+            float crowns=texture2D(woodland,p).r;
+            float groves=texture2D(woodland,mat2(.48,.36,-.36,.48)*p).r;
+            color*=1.+cover*((mix(crowns,groves,.30)-.5)*.80-.05);
+          }
+          color*=col;
+          float centre=min(ink.r,ink.g);
+          color=color*(1.-ink.r)+vec3(.40,.41,.38)*(ink.r-centre)+vec3(.90,.86,.73)*centre;
           color=campusDetail(streetShadow(color),.86);
         }else if(wet>.5){float t=clock;vec2 p=loc.xz;
           float r=sin(p.y*1.95+.95*sin(p.x*.34+t*.53)-t*1.35);
