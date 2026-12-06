@@ -28,6 +28,26 @@ main:has(#airport-market) { padding-top:clamp(18px,3vw,38px); }
 .pricing-forecast h3, .pricing-forecast p { margin:0; }
 .pricing-desk [hidden] { display:none; }
 .pricing-desk { grid-template-rows:auto 1fr; }
+.pricing-shift-bar { display:flex; flex-wrap:wrap; align-items:center; gap:8px 24px; margin:16px 0 9px; }
+.pricing-shift-bar label { display:flex; gap:8px; align-items:center; font-size:.94rem; }
+.pricing-shift-bar select { color:#19483d; background:#fffef8; border:1px solid #81998d; max-width:100%; }
+#shift-standing { margin-inline-start:auto; padding:6px 10px; border-block:1px solid #bbcabf; font-variant-numeric:tabular-nums; }
+#shift-day { padding-inline-end:12px; margin-inline-end:12px; border-inline-end:1px solid #a1b6ab; }
+#shift-goal { margin:7px 0 16px; }
+#shift-brief { margin-top:6px; font-size:.9rem; }
+#shift-brief summary { cursor:pointer; color:#285d4d; }
+#shift-brief ul { padding-inline-start:18px; margin:6px 0; }
+#shift-brief li + li { margin-top:4px; }
+#shift-call-panel { margin-top:12px; }
+#shift-call, #shift-replay { min-height:40px; border:1px solid #81998d; background:#fffef8; color:#19483d; }
+#shift-answer { margin:7px 0 0; color:#214e40; }
+#shift-answer:empty { display:none; }
+#shift-settlement table { width:100%; border-collapse:collapse; margin-block:10px; font-variant-numeric:tabular-nums; }
+#shift-settlement :is(th, td) { padding:5px; border-bottom:1px solid var(--market-edge); text-align:start; }
+#shift-record-title { text-align:start; font-weight:650; }
+#shift-settlement + #pricing-reset { display:block; }
+#shift-replay { margin-top:6px; }
+@media(max-width:620px){ #shift-standing{margin-inline-start:0;} .pricing-shift-bar select{min-width:0;} }
 .pricing-desk .market-map-card { grid-column:2; grid-row:1 / 3; }
 .pricing-report { grid-column:1; }
 #pricing-radio { margin:0; padding:8px 16px; color:#173d38; background:#edf2e9; font-weight:650; }

@@ -162,7 +162,8 @@ def build():
                        f'{market}<p>{tutorial_link}</p>')
             planner_head = extra_head + f'<script defer src="{asset("market-desk.js", PAGES / slug)}"></script>'
             (PAGES / slug / "planner.html").write_bytes(page(planner_title, planner, lesson=True, extra_head=planner_head).encode())
-            extra_head += f'<script defer src="{asset("pricing.js", PAGES / slug)}"></script>'
+            for name in ("fare-shift.js", "pricing.js"):
+                extra_head += f'<script defer src="{asset(name, PAGES / slug)}"></script>'
             case_picker = (
                 f'<fieldset class="pricing-cases"><legend>{localized(("Choose a case", "選擇個案", "选择案例"))}</legend>'
                 '<div class="pricing-case-buttons">'
