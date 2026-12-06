@@ -61,7 +61,7 @@ for key, digest in json.loads(surface_index)["tiles"].items():
 html = html.replace("<!-- offline-ground-tiles -->", "\n".join(surface_tags))
 html = html.replace('<script src="ground-detail.js"></script>', "<script>\n" +
                     (dist / "ground-detail.js").read_text(encoding="utf-8") + "\n</script>")
-for name in ("sights-data.js", "sights.js", "sight-art.js", "sight-view.js", "coast-data.js", "coast.js", "marine-data.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "territory-detail.js", "outdoors.js", "road-mesh.js", "study-data.js", "teaching-studies.js", "what-if.js", "harbour-orbit.js", "play.js"):
+for name in ("sights-data.js", "sights.js", "sight-art.js", "ngong-ping-cable.js", "sight-view.js", "coast-data.js", "coast.js", "marine-data.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "territory-detail.js", "outdoors.js", "road-mesh.js", "study-data.js", "teaching-studies.js", "what-if.js", "harbour-orbit.js", "play.js"):
     code = (dist / name).read_text(encoding="utf-8")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{code}\n</script>")
 # The hosted chart loads terrain only when 3D is selected. Embed the same
@@ -73,6 +73,7 @@ for region in ("cbd", "airport", "kowloon", "island", "yuen-long", "tuen-mun", "
                "sai-kung", "tseung-kwan-o", "stanley", "lamma", "cheung-chau", "tung-ping-chau",
                "hebe-haven", "gold-coast", "shau-kei-wan", "siu-sai-wan", "shenzhen-lo-wu",
                "shenzhen-futian", "shenzhen-luohu", "shenzhen-nanshan", "shenzhen-qianhai",
+               "shenzhen-yantian", "shenzhen-meisha", "repulse-bay",
                "yat-tung", "sai-sha", "discovery-bay", "mui-wo", "mai-po", "eduhk",
                "wetland-park", "lung-fu-shan", "pok-fu-lam", "aberdeen-country-park",
                "tai-tam-quarry-bay", "tai-tam", "shek-o",

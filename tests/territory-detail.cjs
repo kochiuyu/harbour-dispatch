@@ -55,7 +55,7 @@ const near=(points,x,z,r)=>points.some(([a,b])=>(a-x)**2+(b-z)**2<=r*r);
 const latin=/[A-Za-z]{4}/;
 
 test('surveyed territory packets stay inside their frames and match the bake manifest',()=>{
-  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','yat-tung','sai-sha','discovery-bay','mui-wo','mai-po','wetland-park','lung-fu-shan','pok-fu-lam','aberdeen-country-park','eduhk','tai-tam-quarry-bay','tai-tam','shek-o','lion-rock','kam-shan','shing-mun','tai-mo-shan','tai-lam','lam-tsuen','sai-kung-west-wan-tsai','ma-on-shan','sai-kung-east','sai-kung-west','clear-water-bay','kiu-tsui','plover-cove-extension','plover-cove','robins-nest','lantau-north-extension','lantau-north','lantau-south','mid-levels'];
+  const expected=['peak','ocean-park','ngong-ping','lo-wu','sai-kung','tseung-kwan-o','stanley','lamma','cheung-chau','tung-ping-chau','hebe-haven','gold-coast','hung-shui-kiu','sham-tseng','shau-kei-wan','siu-sai-wan','shenzhen-lo-wu','shenzhen-futian','shenzhen-luohu','shenzhen-nanshan','shenzhen-qianhai','shenzhen-yantian','shenzhen-meisha','yat-tung','repulse-bay','sai-sha','discovery-bay','mui-wo','mai-po','wetland-park','lung-fu-shan','pok-fu-lam','aberdeen-country-park','eduhk','tai-tam-quarry-bay','tai-tam','shek-o','lion-rock','kam-shan','shing-mun','tai-mo-shan','tai-lam','lam-tsuen','sai-kung-west-wan-tsai','ma-on-shan','sai-kung-east','sai-kung-west','clear-water-bay','kiu-tsui','plover-cove-extension','plover-cove','robins-nest','lantau-north-extension','lantau-north','lantau-south','mid-levels'];
   assert.deepEqual(detail.surveys.map(survey=>survey.name),expected);
   const ctx=vm.createContext({});
   for(const name of ['flight-view','outdoor-data','north-data','airport-data','airport','territory-detail','outdoors']){
@@ -195,6 +195,58 @@ test('Yat Tung Estate is a lazy Lands window on Lantau, outside the Tung Chung s
   assert.match(index,/id="offline-yat-tung"/);
   assert.match(index,/yat-tung-buildings\.json\?v=[0-9a-f]{12}/);
   assert.equal(Object.keys(stations).length,98);
+});
+
+test('Repulse Bay is a lazy south-coast window with the swimming beach and one finder label',()=>{
+  const survey=detail.surveys.find(row=>row.name==='repulse-bay');
+  assert.ok(survey);
+  assert.equal(survey.roofs,353);
+  assert.equal(survey.paths,47);
+  assert.equal(survey.piers,3);
+  assert.equal(survey.parks,2);
+  const place=detail.places.find(row=>row.name==='Repulse Bay');
+  assert.equal(place.group,'Hong Kong Island');
+  assert.equal(place.bearing,175);
+  assert.equal(phrase('Repulse Bay','zh-HK'),'淺水灣');
+  assert.equal(phrase('Repulse Bay','zh-CN'),'浅水湾');
+  assert.match(place.hk,/淺水灣/);
+  assert.match(place.cn,/浅水湾/);
+  assert.match(place.detail,/Surveyed roofs fill Repulse Bay/);
+  for(const banned of ['The Pulse','The Repulse Bay','South Bay Garden','Tin Hau and Kwun Yim Statues']){
+    assert.equal(detail.places.some(row=>row.name===banned),false,banned);
+  }
+  const packet=require('../dist/repulse-bay-buildings.json');
+  assert.match(packet.source,/Lands Department/);
+  assert.match(packet.source,/landsd_rcd_1637211194312_35158/);
+  assert.match(packet.spaces.source,/OpenStreetMap/);
+  const beaches=packet.spaces.areas.filter(([kind])=>kind==='beach');
+  assert.equal(beaches.length,1);
+  const ringArea=ring=>{
+    let sum=0;
+    for(let i=0;i<ring.length;i++){
+      const q=ring[(i+1)%ring.length];
+      sum+=ring[i][0]*q[1]-q[0]*ring[i][1];
+    }
+    return Math.abs(sum)/2;
+  };
+  // natural=beach (way 155997180) is about 39,000 m². The beach_resort outline is much larger.
+  assert.ok(ringArea(beaches[0][1][0])>30000&&ringArea(beaches[0][1][0])<50000);
+  for(const [kind,rings] of packet.spaces.areas){
+    if(kind==='park')assert.ok(ringArea(rings[0])<20000,'country park and golf stay out of the park fill');
+  }
+  const [px,pz]=place.point;
+  assert.ok(beaches[0][1][0].some(([x,z])=>Math.hypot(x-px,z-pz)<450),'beach meets the suburb label');
+  assert.ok(survey.paths>=8&&survey.piers>=1&&survey.parks>=1);
+  const ocean=detail.surveys.find(row=>row.name==='ocean-park');
+  const stanley=detail.surveys.find(row=>row.name==='stanley');
+  const overlaps=(a,b)=>Math.min(a[2],b[2])>Math.max(a[0],b[0])&&Math.min(a[3],b[3])>Math.max(a[1],b[1]);
+  assert.equal(overlaps(survey.bounds,ocean.bounds),false);
+  assert.equal(overlaps(survey.bounds,stanley.bounds),false);
+  const index=fs.readFileSync(path.join(dist,'index.html'),'utf8');
+  assert.match(index,/id="offline-repulse-bay"/);
+  assert.match(index,/repulse-bay-buildings\.json\?v=[0-9a-f]{12}/);
+  const bake=fs.readFileSync(path.join(__dirname,'../bake_detail.py'),'utf8');
+  assert.match(bake,/id="repulse-bay"[\s\S]*?min_area=55/);
 });
 
 test('Lo Wu gains surveyed roofs without new border claims or ferry routes',()=>{
@@ -1091,7 +1143,7 @@ test('Discovery Bay and Mui Wo are separate windows with beaches, golf grounds a
     'Plover Cove Country Park (Extension)','Plover Cove Country Park',
     'Robin\'s Nest Country Park',
     'Lantau North Country Park (Extension)','Lantau North Country Park','Lantau South Country Park',
-    'Mid-Levels'
+    'Mid-Levels', 'Repulse Bay', 'Dameisha', 'Xiaomeisha', 'Yantian', 'Yantian Port', 'Shatoujiao', 'Haishan'
   ]);
   const discovery=detail.places.find(place=>place.name==='Discovery Bay');
   const muiWo=detail.places.find(place=>place.name==='Mui Wo');

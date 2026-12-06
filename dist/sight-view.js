@@ -23,6 +23,30 @@ function createSightGuide(scene,finder,jump){
   const [left,top,right,bottom]=HarbourNorth.frame;
   chart.setAttribute('viewBox',[left,top,right-left,bottom-top].join(' '));
   Object.assign(chart.style,{left:(50+left/87)+'%',top:(50+top/58)+'%',width:(right-left)/87+'%',height:(bottom-top)/58+'%'});
+  const cableData=typeof HarbourNgongPingCable==='undefined'?null:HarbourNgongPingCable;
+  let cableGroup=null,cableShown=false;
+  const cablePins=[];
+  if(cableData&&cableData.cables.length&&!cableData.cabins){
+    const ns='http://www.w3.org/2000/svg',g=document.createElementNS(ns,'g');
+    g.setAttribute('data-cable','ngong-ping-360');g.style.display='none';
+    const add=(tag,attrs)=>{
+      const node=document.createElementNS(ns,tag);
+      for(const [key,value] of Object.entries(attrs))node.setAttribute(key,value);
+      g.append(node);return node;
+    },path=pts=>'M'+pts.map(p=>p.join(' ')).join('L');
+    for(const stop of [...cableData.terminals,...cableData.angles]){
+      if(stop.ring&&stop.ring.length>=4)add('path',{d:path(stop.ring)+'Z',class:'np360-station'});
+    }
+    for(const pts of cableData.cables)add('path',{d:path(pts),class:'np360-cable'});
+    for(const pylon of cableData.pylons)add('circle',{cx:pylon.point[0],cy:pylon.point[1],r:'8',class:'np360-pylon'});
+    for(const roller of cableData.rollers)add('circle',{cx:roller.point[0],cy:roller.point[1],r:'5',class:'np360-roller'});
+    chart.append(g);cableGroup=g;
+    for(const stop of [...cableData.terminals,...cableData.angles]){
+      const node=document.createElement('span');
+      node.className='cable-pin';node.textContent=stop.name;node.hidden=true;
+      layer.append(node);cablePins.push({node,stop});
+    }
+  }
   const built=new Set(),groups=new Map(),cars=[],runners=new Map(),visibleCourses=new Set();
   let selected=null,labels=[],showCars=false,needsLayout=true;
   function renderSite(id){
@@ -50,7 +74,8 @@ function createSightGuide(scene,finder,jump){
   }
   function select(p){
     needsLayout=true;selected=p?.sight?p:null;guide.hidden=!selected;scene.dataset.sight=String(!!selected);
-    layer.replaceChildren();labels=[];
+    for(const {node} of labels)node.remove();
+    labels=[];
     if(!selected)return;
     const id=p.sight,site=HarbourSights.sites[id];siteMenu.value=id;
     stopMenu.replaceChildren(new Option('Landmark overview',''));
@@ -104,6 +129,27 @@ function createSightGuide(scene,finder,jump){
       if(show&&HarbourSights.courses[id])visibleCourses.add(id);
       if(id==='ocean-park')showCars=show;
     }
+    if(cableGroup){
+      const b=cableData.bounds;
+      cableShown=frame.scale>=.65&&x+dx>b.left&&x-dx<b.right&&z+dz>b.top&&z-dz<b.bottom;
+      cableGroup.style.display=cableShown?'':'none';
+      if(!cableShown)for(const pin of cablePins)pin.node.hidden=true;
+    }
+  }
+  function layoutCable(w,h,project,show=cableShown){
+    if(!cablePins.length||!w||!h)return;
+    const occupied=[];
+    for(const {node,stop} of cablePins){
+      if(!show){node.hidden=true;continue}
+      const p=project(stop.point[0],stop.point[1],12);
+      if(!p||p[0]<3||p[0]>w-3||p[1]<18||p[1]>h-6){node.hidden=true;continue}
+      node.hidden=false;
+      const width=node.offsetWidth||72,height=node.offsetHeight||16;
+      const x=Math.max(3,Math.min(w-width-3,p[0]-width/2)),y=Math.max(2,p[1]-height-4);
+      if(occupied.some(b=>x<b[2]&&x+width>b[0]&&y<b[3]&&y+height>b[1])){node.hidden=true;continue}
+      occupied.push([x-3,y-2,x+width+3,y+height+2]);
+      node.style.left=x+'px';node.style.top=y+'px';
+    }
   }
   function draw(seconds){
     if(scene.dataset.orbit==='true')return;
@@ -115,5 +161,5 @@ function createSightGuide(scene,finder,jump){
       const node=cars[line*18+n];node.setAttribute('cx',x.toFixed(1));node.setAttribute('cy',z.toFixed(1));
     });
   }
-  return {select,layout,setChart,draw,needsLayout:()=>needsLayout};
+  return {select,layout,setChart,draw,needsLayout:()=>needsLayout,layoutCable};
 }

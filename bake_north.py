@@ -84,10 +84,10 @@ def elevations(cache, xs, zs):
     return ndimage.map_coordinates(mosaic, [(ty-y0)*256-.5,(tx-x0)*256-.5], order=1, mode="nearest")
 
 
-def land_cover(cache, limits):
+def land_cover(cache, limits, size=CHART_SIZE):
     west,north,east,south = limits
-    transform = from_bounds(ORIGIN[0]+west, ORIGIN[1]-south, ORIGIN[0]+east, ORIGIN[1]-north, *CHART_SIZE)
-    cover = np.zeros(CHART_SIZE[::-1], dtype="uint8")
+    transform = from_bounds(ORIGIN[0]+west, ORIGIN[1]-south, ORIGIN[0]+east, ORIGIN[1]-north, *size)
+    cover = np.zeros(size[::-1], dtype="uint8")
     for lon in (111,114):
         name = f"ESA_WorldCover_10m_2021_v200_N21E{lon}_Map.tif"
         tile = source(cache, name, "https://esa-worldcover.s3.eu-central-1.amazonaws.com/v200/2021/map/"+name)
@@ -150,7 +150,8 @@ def roads_and_boundary(cache, limits):
     return [[round(x),round(z)] for x,z in outline.coords],[metres(p) for p in offshore.coords],roads,coast
 
 
-def write_chart(cover, dem, roads, limits):
+def chart_image(cover, dem, roads, limits):
+    size = cover.shape[::-1]
     west,north,east,south = limits
     colours = {10:(135,160,127),20:(158,177,142),30:(179,192,154),40:(191,194,154),
                50:(211,204,185),60:(205,193,163),70:(236,237,228),80:(126,188,187),
@@ -160,12 +161,12 @@ def write_chart(cover, dem, roads, limits):
         palette[key] = rgb
     dz,dx = np.gradient(ndimage.gaussian_filter(dem,.8),100)
     shade = np.clip(1+.46*dx+.38*dz,.72,1.16)
-    shade = np.asarray(Image.fromarray(shade.astype("float32")).resize(CHART_SIZE,Image.Resampling.BILINEAR))
+    shade = np.asarray(Image.fromarray(shade.astype("float32")).resize(size,Image.Resampling.BILINEAR))
     shade = np.where(cover==80,1,shade)
     image = Image.fromarray(np.clip(palette[cover]*shade[:,:,None],0,255).astype("uint8"))
     draw = ImageDraw.Draw(image)
     for kind,line in sorted(roads,key=lambda item:item[0] in ("motorway","trunk","rail")):
-        points = [((x-west)*CHART_SIZE[0]/(east-west),(z-north)*CHART_SIZE[1]/(south-north)) for x,z in line]
+        points = [((x-west)*size[0]/(east-west),(z-north)*size[1]/(south-north)) for x,z in line]
         if kind=="runway":
             draw.line(points,fill="#7f8282",width=3)
         elif kind in ("trunk","motorway"):
@@ -173,7 +174,7 @@ def write_chart(cover, dem, roads, limits):
             draw.line(points,fill="#edddae",width=1)
         else:
             draw.line(points,fill="#8a9291" if kind=="rail" else "#eae4d3",width=1)
-    image.save(DIST/"northern-chart.webp",quality=84,method=6)
+    return image
 
 
 def export_sources(border,maritime,roads,coast):
@@ -259,7 +260,7 @@ def build(cache):
     cells[:,:,2] = np.clip(np.rint(metres_to_water/2)+128,0,255)
     cells[:,:,3] = sampled_cover
     cells[top:top+core["rows"],left:left+core["cols"]] = original
-    write_chart(cover,dem,roads,limits)
+    chart_image(cover,dem,roads,limits).save(DIST/"northern-chart.webp",quality=84,method=6)
     export_sources(border,maritime,roads,coast)
     terrain.update(harbourGrid=core,rows=rows,cols=cols,x0=x0,z0=z0,width=(cols-1)*step,depth=(rows-1)*step,
                    cells=base64.b64encode(cells.tobytes()).decode(),

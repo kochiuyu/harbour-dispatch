@@ -235,10 +235,11 @@
       return;
     }
     const w=Math.max(1,scene.clientWidth),h=Math.max(1,scene.clientHeight);
-    frameView=FlightView.mapCamera(mapPose,mapFollow,map,w,h);
+    frameView=FlightView.mapCamera(mapPose,mapFollow,map,w,h,HarbourOutdoors.extensionFrame);
     const {x,y,scale,worldWidth,worldHeight,project,pixelsPerMetre,halfEast,halfSouth}=frameView;
     if(airTaxi)airTaxi.chart(frameView);
     airportView.setChart(frameView);marineView.setChart(frameView);sightGuide.setChart(frameView);
+    sightGuide.layoutCable(w,h,project);
     if(selectedPlace?.sight)sightGuide.layout(w,h,project);
     if(!scenery.playing())sightGuide.draw(scenery.time());
     if(!scenery.playing())marineView.draw(scenery.time());
@@ -316,7 +317,7 @@
       const rect=scene.getBoundingClientRect();
       const x=100*((point.x-rect.left)/rect.width-.5),y=100*((point.y-rect.top)/rect.height-.5);
       const anchor=FlightView.panBy(frameView,-x,-y);
-      const next=FlightView.mapCamera(mapPose,0,{...map,zoom},frameView.width,frameView.height);
+      const next=FlightView.mapCamera(mapPose,0,{...map,zoom},frameView.width,frameView.height,HarbourOutdoors.extensionFrame);
       const offset=FlightView.panBy(next,x,y);
       map.x=anchor.x+offset.x-next.x;map.y=anchor.y+offset.y-next.y;
     }

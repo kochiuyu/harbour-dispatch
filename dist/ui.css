@@ -162,6 +162,7 @@ html:lang(zh) #campus-local { display:none }
 .flight-world{transform-origin:0 0}
 .scene[data-orbit=false] .flight-world{width:var(--world-width,100%);height:var(--world-height,100%)}
 .flight-world #northern-art,.flight-world #northern-map{position:absolute;inset:auto;pointer-events:none}
+.flight-world #northern-map{overflow:visible}
 .scene[data-orbit=true] #northern-map{display:none}
 #northern-map .boundary-casing,#northern-map .boundary-ink{fill:none;stroke-linejoin:round;stroke-linecap:round}
 .boundary-casing{stroke:#fff4d9;stroke-width:calc(3.9px * var(--outdoor-unit))}
@@ -531,6 +532,11 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 .sight-pin{position:absolute;pointer-events:auto;max-width:95%;padding:2px 5px;border:1px solid #a5b7a7;border-radius:4px;background:#fffff2ee;color:#253d35;font:600 11px/1.3 system-ui;white-space:nowrap}
 .sight-pin[aria-pressed=true]{background:#20564e;color:white;border-color:#d4e1c5}
 .sight-pin:focus-visible{outline:2px solid #f3ac34;outline-offset:1px}
+#sight-chart .np360-cable{fill:none;stroke:#627270;stroke-linejoin:round;stroke-linecap:round;stroke-width:calc(1.7px * var(--outdoor-unit))}
+#sight-chart .np360-station{fill:none;stroke:#3e534c;stroke-linejoin:round;stroke-width:calc(1.15px * var(--outdoor-unit))}
+#sight-chart .np360-pylon{fill:#77827a;stroke:#f4efe2;stroke-width:calc(.7px * var(--outdoor-unit))}
+#sight-chart .np360-roller{fill:#8d6b45;stroke:#f4efe2;stroke-width:calc(.7px * var(--outdoor-unit))}
+.cable-pin{position:absolute;pointer-events:none;max-width:95%;padding:2px 5px;border:1px solid #8aa394;border-radius:4px;background:#fffff2ee;color:#253d35;font:600 11px/1.3 system-ui;white-space:nowrap}
 .place-finder:has(#sights-open){display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:6px 8px}
 .place-finder:has(#sights-open) label{grid-column:1}
 .place-finder:has(#sights-open) select{grid-column:2/-1;width:100%;max-width:100%}
