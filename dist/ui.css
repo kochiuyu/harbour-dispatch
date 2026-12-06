@@ -199,6 +199,7 @@ html:lang(zh) #campus-local { display:none }
 #district-buildings .cbd-bands{fill:#b7a28f;stroke:#6e5c4c}
 #district-buildings .cbd-mullions{fill:#8f9a94;stroke:#5c5148}
 #district-buildings .hsbc-exoskeleton{fill:#8d98a1;stroke:#3e4a53}
+#district-buildings .central-roof-outline{fill:none;stroke:#dfebee;stroke-width:1.25;pointer-events:none}
 #district-buildings .palace-stacks{fill:#c4a27a;stroke:#6a4a30;stroke-width:1.6}
 #district-buildings .hkcec-atrium{fill:#e7eef2;stroke:#7f97a1;stroke-width:1.6}
 #district-buildings .terminal-hall{fill:#d9e1e0;stroke:#778f96;stroke-width:2}
