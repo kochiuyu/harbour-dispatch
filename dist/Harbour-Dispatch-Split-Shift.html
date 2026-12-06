@@ -580,7 +580,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 </section>
 <section class="monitor" aria-label="Harbour view"><div class="panel-title"><h2>Harbour view</h2><div class="camera-switch" role="group" aria-label="Flight camera"><button type="button" id="camera-follow" aria-pressed="true">Follow drone</button><button type="button" id="camera-wide" aria-pressed="false">Explore map</button></div></div>
 <div id="map-stage">
-<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button><button type="button" id="what-if-toggle" aria-pressed="false" aria-controls="what-if-note">What-if overlays</button></div><span id="map-view-note" role="status">North-up · low graphics</span>
+<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button><button type="button" id="what-if-toggle" aria-pressed="false" aria-controls="what-if-note">Teaching overlays</button></div><span id="map-view-note" role="status">North-up · low graphics</span>
   <div id="flight-controls" hidden><button type="button" id="pause-flight">Pause flight</button><button type="button" id="skip">Skip flight</button></div>
 </div>
 <div class="scene" id="scene" role="group" tabindex="0" data-what-if="false" aria-label="Tolo Harbour routes" aria-describedby="map-keys">
@@ -695,7 +695,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 <g id="platform-near"></g>
 </svg></div>
 <p class="rail-status" id="rail-status" aria-live="off" hidden></p>
-<div class="chart-key"><span id="what-if-key" hidden><i class="what-if-key"></i>What-if overlays</span><span><i class="boundary-key"></i>Shenzhen boundary</span><span><i class="maritime-key"></i>Maritime boundary</span><span><i class="maclehose-key"></i>MacLehose Trail</span><span><i class="wilson-key"></i>Wilson Trail</span><span><i class="east-key"></i>East Rail</span><span><i class="tuen-key"></i>Tuen Ma</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
+<div class="chart-key"><span id="what-if-key" hidden><i class="what-if-key"></i>Teaching overlays</span><span><i class="boundary-key"></i>Shenzhen boundary</span><span><i class="maritime-key"></i>Maritime boundary</span><span><i class="maclehose-key"></i>MacLehose Trail</span><span><i class="wilson-key"></i>Wilson Trail</span><span><i class="east-key"></i>East Rail</span><span><i class="tuen-key"></i>Tuen Ma</span><a href="https://www.openstreetmap.org/copyright" target="_blank" rel="noopener">© OpenStreetMap</a></div>
 <span class="sr" aria-live="polite" id="map-feedback"></span>
 <div class="radio"><div><small>Flight radio</small><p id="radio"></p></div></div>
 </section>
@@ -3782,7 +3782,7 @@ const HarbourMessages = [
   ["Lantau South Country Park", "南大嶼郊野公園", "南大屿郊野公园"],
   ["Mapped paths cross the Mid-Levels slope above the harbour. The Hong Kong Zoological and Botanical Garden meets this slope.", "地圖上的小徑穿過海港以上的半山坡。香港動植物公園連接這段山坡。", "地图上的小路穿过海港以上的半山坡。香港动植物公园连接这段山坡。"],
   ["Mid-Levels", "半山", "半山"],
-  ["What-if overlays", "假設疊加", "假设叠加"],
+  ["Teaching overlays", "教學疊加", "教学叠加"],
   ["These overlays are what-if illustrations. They are not official, approved or planned sites. Choose a what-if frame under Find a place.", "這些疊加是假設示意。它們並非官方、已核准或已規劃的地點。可在尋找地點選擇一個假設示意框。", "这些叠加是假设示意。它们并非官方、已核准或已规划的地点。可在查找地点选择一个假设示意框。"],
   ["What-if box", "假設框", "假设框"],
   ["What-if corridor", "假設走廊", "假设走廊"],
@@ -6085,7 +6085,7 @@ const HarbourWhatIf = (() => {
     drawChart(document.getElementById('northern-map'));
     ensureLabels(scene);
     const group = document.createElement('optgroup');
-    group.label = 'What-if overlays';
+    group.label = 'Teaching overlays';
     for (const box of boxes) {
       const [east, south] = box.labelAt;
       const [x, y] = chartOf(east, south);
