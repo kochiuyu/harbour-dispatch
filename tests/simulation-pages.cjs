@@ -25,6 +25,11 @@ test('the directory has nine distinct destinations and each lesson links to its 
     const taxi = file.startsWith('harbour-air-taxi/');
     const study = taxi ? read('harbour-air-taxi/tutorial.html') : html;
     if (taxi) {
+      const cases = html.slice(html.indexOf('</h1>'), html.indexOf('<p class="lead">'));
+      assert.deepEqual([...cases.matchAll(/data-case-route="(\w+)"/g)].map(match => match[1]), ['SZX', 'MFM']);
+      for (const button of cases.matchAll(/<button[^>]*>(.*?)<\/button>/g)) {
+        for (const lang of labels) assert.ok(button[1].includes('data-copy="'+lang+'"'));
+      }
       assert.match(html, /data-nav href="tutorial.html"/);
       assert.match(html, /data-nav href="planner.html"/);
       const planner = read('harbour-air-taxi/planner.html');

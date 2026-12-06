@@ -20,7 +20,6 @@ const MarketWords = {
   startOver:['Start a new round','重新開始','重新开始'],
   profitAt:['Operating profit at {fare} per seat','每位 {fare} 的營運利潤','每位 {fare} 的营运利润'],
   fareMath:['{sold} of {seats} seats sold. {sold} × {fare} − {cost} = {profit}.','售出 {sold}／{seats} 個座位。{sold} × {fare} − {cost} = {profit}。','售出 {sold}／{seats} 个座位。{sold} × {fare} − {cost} = {profit}。'],
-  secondRoute:['Try pricing the flight to {route}','試試為飛往{route}的航班定價','试试为飞往{route}的航班定价'],
   pricingAssumptions:['Fares and costs are classroom assumptions. Operating profit is ticket revenue minus the round-trip flight cost.','票價及成本均為課堂假設。營運利潤等於票務收入減去來回航班成本。','票价及成本均为课堂假设。营运利润等于票务收入减去往返航班成本。'],
   solo:['Shenzhen route','深圳航線','深圳航线'], network:['Add Macau · share one aircraft','加入澳門，共用一架飛機','加入澳门，共用一架飞机'],
   scenario:['Market','市場','市场'], offer:['Set your offer','設定票價與班次','设定票价与班次'],
