@@ -50,7 +50,8 @@ test('the menu groups the playable lessons and loads each exercise with its own 
     const assets = [...lesson.matchAll(/(?:src|href)="([^"]+)\?v=[a-f0-9]+"/g)].map(m => m[1]);
     for (const asset of assets) assert.ok(read(path.join(path.dirname(file), asset)).length);
     const scripts = assets.filter(asset => asset.endsWith('.js')).map(asset => path.basename(asset));
-    assert.deepEqual(scripts, ['pages.js', ...(show ? dependencies : []), 'exercise.js']);
+    assert.deepEqual(scripts, show ? ['pages.js', ...dependencies, 'economics.js', 'exercise.js', 'performance.js']
+                                  : ['pages.js', 'shift.js', 'exercise.js']);
     assert.ok(assets.includes('exercise.css'));
   }
 });

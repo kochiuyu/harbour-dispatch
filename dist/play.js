@@ -156,7 +156,7 @@
       const northern=$('northern-art');
       await northern.decode();
       if(id!==requestId)return;
-      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr,highways,transit,airportView,marineView,sightGuide);
+      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr,highways,transit,airportView,marineView,sightGuide,showPlaceHeight);
       display3D(true,null,value==='first');
     }catch{
       if(id!==requestId)return;
@@ -313,6 +313,15 @@
     marker.style.left=selectedPlace.x+'%';marker.style.top=selectedPlace.y+'%';
     marker.style.visibility='';
   }
+  function showPlaceHeight(){
+    if(!selectedPlace||!Number.isFinite(selectedPlace.groundMetres))return;
+    const metres=in3D&&orbit?orbit.markerMetres(selectedPlace):selectedPlace.groundMetres;
+    const label=$('place-marker').querySelector('span');
+    let elevation=label.querySelector('small');
+    if(!elevation){elevation=document.createElement('small');label.appendChild(elevation)}
+    elevation.textContent='≈ '+metres+' m';
+    $('place-note').textContent=selectedPlace.detail+' The ground at the marker is about '+metres+' m above sea level.';
+  }
   function focusPlace(key,exitRef,buildingName){
     if(lessonMap && places[key]?.study!==places[targetPlace].study)return;
     if(map.onboard)chooseDisplay('3d');
@@ -357,14 +366,8 @@
     const markerLabel=marker.querySelector('span');
     markerLabel.textContent=selectedPlace.name;
     marker.hidden=!!(selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.airportEvent||selectedPlace.whatIf);
-    let note=selectedPlace.detail;
-    if(Number.isFinite(selectedPlace.groundMetres)){
-      const elevation=document.createElement('small');
-      elevation.textContent='≈ '+selectedPlace.groundMetres+' m';
-      markerLabel.appendChild(elevation);
-      note+=' The ground at the marker is about '+selectedPlace.groundMetres+' m above sea level.';
-    }
-    $('place-note').textContent=note;$('place-note').hidden=!!(selectedPlace.campus||selectedPlace.sight)||!note;
+    $('place-note').textContent=selectedPlace.detail;showPlaceHeight();
+    $('place-note').hidden=!!(selectedPlace.campus||selectedPlace.sight)||!$('place-note').textContent;
     const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);
     Object.assign(map,{x:selectedPlace.x,y:selectedPlace.y,zoom});
     if(selectedPlace.overview){map.angle=0;map.tilt=0;terrainHeading=0}

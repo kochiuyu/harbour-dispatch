@@ -19,14 +19,27 @@ const HarbourRoadMesh = (() => {
     for(let j=Math.max(0,Math.floor(Math.min(...zs)));j<=Math.min(data.rows-2,Math.floor(Math.max(...zs)));j++){
       const z=data.z0+j*cell;
       const row=clipRoad(clipRoad(quad,p=>p[1]-z),p=>z+cell-p[1]);
+      if(row.length<3)continue;
       for(let i=Math.max(0,Math.floor(Math.min(...xs)));i<=Math.min(data.cols-2,Math.floor(Math.max(...xs)));i++){
         const x=data.x0+i*cell;
         const box=clipRoad(clipRoad(row,p=>p[0]-x),p=>x+cell-p[0]);
+        if(box.length<3)continue;
+        const ridge=terrainHeight.ridge;
+        let out=vertices;
+        if(ridge&&data!==ridge.grid&&ridge.area.cell(i,j)){
+          if(ridge.capture){
+            ridge.capture.push([box,width,lift,material,color]);
+            out=ridge.coarseDecks;
+          }else if(ridge.grid){
+            roadPatch(vertices,ridge.grid,terrainHeight,box,width,lift,material,color);
+            continue;
+          }
+        }
         const diagonal=p=>x+z+cell-p[0]-p[1];
         for(const sign of [-1,1]){
           const poly=clipRoad(box,p=>sign*diagonal(p));
           for(let k=1;k<poly.length-1;k++)for(const [wx,wz,side,along,rise=0] of [poly[0],poly[k],poly[k+1]]){
-            vertices.push(wx,terrainHeight(wx,wz)+lift+rise,wz,
+            out.push(wx,terrainHeight(wx,wz)+lift+rise,wz,
               color?color[0]:side,color?color[1]:along,color?color[2]:width,material);
           }
         }
@@ -56,6 +69,6 @@ const HarbourRoadMesh = (() => {
     const patch=points.map(([x,z])=>[x*.022,z*.022,0,0]);
     roadPatch(vertices,data,terrainHeight,patch,0,lift,material,color);
   }
-  return {appendDeck,appendSurface};
+  return {appendDeck,appendSurface,roadPatch};
 })();
 if(typeof module!=='undefined')module.exports=HarbourRoadMesh;

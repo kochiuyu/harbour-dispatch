@@ -11,7 +11,7 @@
   ];
   const duration = 20;
   const forecastEnd = Math.max(...bookings.map(booking => booking.reserveStart)) + duration;
-  const terms = { fee: 12000, operating: 7000, waiting: 1200, cancellation: 2000 };
+  const { terms, ledger } = node ? require('./economics.js') : HarbourShowEconomics;
   const completionPercent = { run: 60, delay: 75 };
 
   // Sample both model ferries on the map's one-second clock. The end of a slot
@@ -22,16 +22,6 @@
     const { x, z } = marine.state(service, second);
     return x >= nw[0] && x <= se[0] && z >= nw[1] && z <= se[1];
   }));
-
-  function ledger(action, feeIfFlying) {
-    const cancelled = action === 'cancel';
-    const fee = cancelled ? 0 : feeIfFlying;
-    const operating = cancelled ? 0 : terms.operating;
-    const waiting = action === 'delay' ? terms.waiting : 0;
-    const cancellation = cancelled ? terms.cancellation : 0;
-    return { fee, operating, waiting, cancellation,
-      net: fee - operating - waiting - cancellation };
-  }
 
   function expectedNet(action, chances = completionPercent) {
     const averageFee = action === 'cancel' ? 0 : terms.fee * chances[action] / 100;
@@ -56,7 +46,7 @@
     en: {
       booking: (i, total) => `Booking ${i} of ${total}`, previous: 'Previous booking', next: 'Next booking',
       forecast: 'Ferry forecast', booked: 'Booked slot', reserve: 'Backup slot',
-      ferry: 'Ferry inside show area', seconds: 's', timeline: 'Simulated time from the start of the exercise',
+      ferry: 'Ferry inside show area', seconds: 's', timeline: 'Simulated time since 20:00 Hong Kong time',
       fee: 'Fee for a completed show', operating: 'Cost to start the show', waiting: 'Extra cost to wait', cancellation: 'Cost to cancel before launch',
       rule: 'In this exercise, a ferry entering the show area stops the performance. The client pays only for a completed show. All amounts are illustrative Hong Kong dollars.',
       run: 'Run on time', delay: 'Delay to backup slot', cancel: 'Cancel the show', replay: 'Replay this booking',
@@ -82,7 +72,7 @@
     'zh-HK': {
       booking: (i, total) => `第 ${i} 個預訂（共 ${total} 個）`, previous: '上一個預訂', next: '下一個預訂',
       forecast: '模擬渡輪預報', booked: '預訂時段', reserve: '後備時段',
-      ferry: '渡輪在表演範圍內', seconds: '秒', timeline: '由練習開始計算的模擬時間',
+      ferry: '渡輪在表演範圍內', seconds: '秒', timeline: '由香港時間晚上八時起計的模擬時間',
       fee: '完成演出的收入', operating: '啟動演出的成本', waiting: '延遲的額外成本', cancellation: '起飛前取消的費用',
       rule: '在這項練習中，渡輪一旦進入表演範圍，演出便會中止。客戶只會為完整演出付款。所有金額均為假設數字，以港元計算。',
       run: '準時演出', delay: '延至後備時段', cancel: '取消演出', replay: '重試同一預訂',
@@ -108,7 +98,7 @@
     'zh-CN': {
       booking: (i, total) => `第 ${i} 个预订（共 ${total} 个）`, previous: '上一个预订', next: '下一个预订',
       forecast: '模拟渡轮预报', booked: '预订时段', reserve: '备用时段',
-      ferry: '渡轮在表演范围内', seconds: '秒', timeline: '从练习开始计算的模拟时间',
+      ferry: '渡轮在表演范围内', seconds: '秒', timeline: '从香港时间晚上八点起算的模拟时间',
       fee: '完成演出的收入', operating: '启动演出的成本', waiting: '延迟的额外成本', cancellation: '起飞前取消的费用',
       rule: '在这项练习中，一旦渡轮进入表演范围，演出就会中止。客户只为完整演出付款。所有金额均为假设数字，以港元计算。',
       run: '准时演出', delay: '延至备用时段', cancel: '取消演出', replay: '重试同一预订',

@@ -36,6 +36,9 @@ if launch_html != launch_source:
 # The hosted chart cache-busts lazy packets on data-src. The offline file inlines them.
 data_src = re.compile(r'(data-src="[^"]+?)\?v=[0-9a-f]{12}(")')
 html = data_src.sub(r"\1\2", shore_image.sub(r"\1\2\3", asset.sub(r"\1\2\3", source)))
+ridge_name = "lion-rock-elevation.json"
+ridge_packet = (dist / ridge_name).read_text(encoding="utf-8")
+html = html.replace(f'data-src="{ridge_name}"></script>', ">" + ridge_packet + "</script>")
 surface_folder = dist / "ground-detail"
 surface_index = (surface_folder / "index.json").read_text(encoding="utf-8")
 html = html.replace('data-src="ground-detail/index.json"></script>', '>' + surface_index + '</script>')

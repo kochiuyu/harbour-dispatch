@@ -2,12 +2,8 @@
   'use strict';
 
   // All times are minutes after 09:00 in Hong Kong.
-  const endOfShift = 30;
-  const waitTarget = 10;
-  const seatsPerAircraft = 2;
-  const crossingMinutes = 5;
-  const turnaroundMinutes = 2;
-  const costPerFlight = 600;
+  const shift = typeof module !== 'undefined' && module.exports ? require('./shift.js') : HarbourTaxiShift;
+  const {endOfShift, waitTarget, seatsPerAircraft, crossingMinutes, turnaroundMinutes, costPerFlight} = shift.rules;
 
   function runTimetable(earlyFlight, fleetSize = 2, {rush = false, stagingPrice = 0} = {}) {
     if (fleetSize !== 1 && fleetSize !== 2) throw new RangeError('Choose one or two aircraft');
@@ -141,7 +137,11 @@
     return {A: null, B: null, choice: null};
   }
 
-  function openExercise(root) {
+  function openExercise(host) {
+    host.innerHTML = '<section id="taxi-live" aria-labelledby="shift-title"></section>' +
+      '<details class="taxi-planner"><summary id="taxi-planner-summary"></summary><div id="taxi-planner"></div></details>';
+    shift.mount(host.querySelector('#taxi-live'));
+    const root = host.querySelector('#taxi-planner');
     root.innerHTML = `
       <div class="taxi-settings">
         <label><span data-label="arrivals"></span>
@@ -286,6 +286,8 @@
     function render() {
       const lang = document.documentElement.lang;
       const column = {'en': 0, 'zh-HK': 1, 'zh-CN': 2}[lang] ?? 0;
+      host.querySelector('#taxi-planner-summary').textContent =
+        ['Timetable planner · compare fixed departures', '班次規劃 · 比較固定班次', '班次规划 · 比较固定班次'][column];
       const label = key => copy[key][column];
       const plan = currentPlan();
       const {earlyFlight, fleetSize} = plan;

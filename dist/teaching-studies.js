@@ -14,6 +14,20 @@ const HarbourStudies=(()=>{
     {key:'trail',name:'Lion Rock trail search',options:['Trail section A','Trail section B']}
   ];
   let active=null,variant=0,enabled=false,height=90,seconds=0,jump,refresh,layer;
+  let trails=data.trails;
+  function setTrailSurface(sample){
+    function profile(p){
+      return {...p,rows:p.rows.map(([x,z,d,h,...rest])=>[x,z,d,sample(x,z),...rest])};
+    }
+    trails=sample?data.trails.map(t=>{
+      const ray=profile(t.ray),sight=sightProfile({ray});
+      return {...t,path:profile(t.path),ray,blocked:Math.round(Math.max(...ray.rows.map((r,i)=>r[3]-sight[i])))};
+    }):data.trails;
+    if(active==='trail'&&layer)render();
+  }
+  const isNightShow=()=>enabled&&active==='show';
+  // The show clock uses the existing exercise seconds, starting at a fictional 20:00 HKT.
+  const showTime=t=>'20:'+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
   const $=id=>document.getElementById(id);
   const svgNS='http://www.w3.org/2000/svg';
   const id=(mode,i)=>'study-'+mode+'-'+i;
@@ -80,7 +94,7 @@ const HarbourStudies=(()=>{
     }else if(active==='parcel'){
       for(const ring of data.parcels[variant].rings)add(ring,colours.ground);
     }else if(active==='trail'){
-      const t=data.trails[variant],rows=t.ray.rows;
+      const t=trails[variant],rows=t.ray.rows;
       add(t.line,colours.trail);
       // Span the two observers directly so the terrain can hide the middle.
       add([[rows[0][0],rows[0][1],25],[rows.at(-1)[0],rows.at(-1)[1],2]],colours.flight);
@@ -114,20 +128,23 @@ const HarbourStudies=(()=>{
       for(const [row,,color] of flightMarkers)svg('circle',{cx:row[0],cy:row[1],r:22,fill:color,stroke:'#fff4dc','stroke-width':5},layer);
     }
   }
-  function drawRelief(ribbon,face,ground,disk){
+  function drawRelief(ribbon,face,ground,disk,drapeTrail){
+    // The terrain renderer reserves this material for light emitted by the formation and its teaching guides.
+    const illuminated=-.25,guideMaterial=isNightShow()?illuminated:0;
     for(const {points,color} of geometry){
+      if(active==='trail'&&color===colours.trail&&drapeTrail){drapeTrail(points);continue}
       let prev=null;
       for(const [east,south,h=0] of points){
-        const x=east*.022,z=south*.022,p=[x,ground(x,z)+h*.022+.06,z];
+        const x=east*.022,z=south*.022,p=[x,ground(x,z)+h*(active==='trail'?.029:.022)+.06,z];
         if(prev){
           if(x===prev[0]&&z===prev[2]){
-            for(const [dx,dz] of [[.06,0],[0,.06]])face([[x-dx,prev[1],z-dz],[x+dx,prev[1],z+dz],[x+dx,p[1],z+dz],[x-dx,p[1],z-dz]],color);
-          }else ribbon(prev,p,.14,color);
+            for(const [dx,dz] of [[.06,0],[0,.06]])face([[x-dx,prev[1],z-dz],[x+dx,prev[1],z+dz],[x+dx,p[1],z+dz],[x-dx,p[1],z-dz]],color,1,guideMaterial);
+          }else ribbon(prev,p,.14,color,guideMaterial);
         }
         prev=p;
       }
     }
-    if(enabled&&active==='show'){
+    if(isNightShow()){
       // A stationary row of formation lights gives the slider a visible height reference.
       const y=ground(centre[0]*.022,centre[1]*.022)+height*.022+.06;
       for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
@@ -135,7 +152,7 @@ const HarbourStudies=(()=>{
         const ring=[[x-r,y,z],[x,y,z-r],[x+r,y,z],[x,y,z+r]];
         for(let side=0;side<4;side++){
           const a=ring[side],b=ring[(side+1)%4];
-          face([a,b,[x,y+r,z]],'#ffe09f');face([a,b,[x,y-r,z]],'#b64380');
+          face([a,b,[x,y+r,z]],'#ffecaf',1,illuminated);face([a,b,[x,y-r,z]],'#ff96cb',1,illuminated);
         }
       }
     }
@@ -182,6 +199,7 @@ const HarbourStudies=(()=>{
     for(const [key,value] of pairs){element('dt',key,dl);element('dd',value,dl)}
   }
   function render(){
+    $('scene').classList.toggle('show-night',isNightShow());
     $('study-panel').hidden=!enabled;
     $('study-kind').value=active||'';
     $('study-choices').hidden=!active;
@@ -197,6 +215,10 @@ const HarbourStudies=(()=>{
         return p.x>=corners[0][0]&&p.x<=corners[2][0]&&p.z>=corners[0][1]&&p.z<=corners[2][1];
       });
       element('p',inside?'A model ferry is under the show footprint.':'Both model ferries are outside the show footprint.',host);
+      const clock=element('p','',host);
+      element('span','Simulated Hong Kong time (UTC+8)',clock);
+      clock.append(' ');
+      element('time',showTime(seconds),clock);
       element('small','Purple marks the show volume. Green traces the two Star Ferry crossings. Select a shore viewpoint in 3D to look across the water.',host);
     }else if(active==='parcel'){
       const p=data.parcels[variant];
@@ -217,11 +239,11 @@ const HarbourStudies=(()=>{
       facts(host,[['Route length',km(route.length)],['Approximate distance over land',km(route.land)],['Approximate distance over water',km(route.length-route.land)]]);
       element('p','Both routes connect the Central promenade and Wan Chai pier. Red marks your selection. Over-land distance is a classroom exposure measure.',host);
     }else{
-      const t=data.trails[variant];
+      const t=trails[variant];
       plot(host,'Scout sightline across the ridge',t.ray,sightProfile(t),'Green: terrain · Red: sightline from scout to walker');
       plot(host,'Ground team along the mapped trail',t.path,[],'Trail elevation in metres above sea level');
       facts(host,[['Direct search distance',km(t.ray.length)],['Ground-team distance',km(t.path.length)],['Terrain above sightline',t.blocked+' m']]);
-      element('small','The scout is modelled 25 m above the start and the walker 2 m above the far end. The brown line follows the mapped trail. The 100 m terrain grid cannot resolve landing clearings.',host);
+      element('small',trails===data.trails?'The scout is modelled 25 m above the start and the walker 2 m above the far end. The brown line follows the mapped trail. The 100 m terrain grid cannot resolve landing clearings.':'The scout is 25 m above the start and the walker is 2 m above the far end. Both profiles use the 25 m Lion Rock terrain. Landing clearings require a site survey.',host);
     }
   }
   function select(place){
@@ -252,6 +274,6 @@ const HarbourStudies=(()=>{
     $('study-clock').oninput=e=>{seconds=Number(e.target.value);render();refresh()};
     setEnabled(HarbourWhatIf.enabled());
   }
-  return {modes,init,select,setEnabled,drawRelief,spectator,ferryTime,aircraftProfile,sightProfile,constraintIndex,corners,chartPlace};
+  return {modes,init,select,setEnabled,setTrailSurface,drawRelief,spectator,isNightShow,showTime,ferryTime,aircraftProfile,sightProfile,constraintIndex,corners,chartPlace};
 })();
 if(typeof module!=='undefined')module.exports=HarbourStudies;

@@ -1,4 +1,5 @@
 """Build independently linkable classroom pages around the shared Harbour Dispatch map."""
+from base64 import b64encode
 from hashlib import sha256
 from html import escape
 from pathlib import Path
@@ -17,6 +18,10 @@ MAP_LINK = ("Open full map", "開啟完整地圖", "打开完整地图")
 LESSON_MAP_SCRIPTS = {
     "harbour-light-show": ("marine-data.js", "marine.js", "study-data.js", "teaching-studies.js"),
 }
+LESSON_SCRIPTS = {
+    "harbour-air-taxi": ("shift.js", "exercise.js"),
+    "harbour-light-show": ("economics.js", "exercise.js", "performance.js"),
+}
 VIEWS = {
     "show": ("Spectator views and ferries", "觀眾視角與渡輪", "观众视角与渡轮"),
     "flight": ("Pier and rooftop approaches", "碼頭與天台進場", "码头与天台进场"),
@@ -27,13 +32,13 @@ VIEWS = {
 # Each entry owns its page, learning question and initial map view.
 LESSONS = [
     ("harbour-air-taxi", ("Harbour eVTOL network", "維港電動垂直升降航線", "维港电动垂直起降航线"),
-     ("What is the lowest-cost plan that gets everyone from Central pier to Tsim Sha Tsui by 09:30 with an average wait of 10 minutes or less?",
-      "要讓所有乘客在 09:30 前從中環碼頭抵達尖沙咀，而且平均候機時間不超過 10 分鐘，哪個方案的總成本最低？",
-      "要让所有乘客在 09:30 前从中环码头抵达尖沙咀，而且平均候机时间不超过 10 分钟，哪个方案的总成本最低？"), [("flight",0),("parcel",2)]),
+     ("You’re on dispatch at Central pier. Decide when to fly, when to hold a seat, and how to bring your aircraft back for the next passenger.",
+      "你在中環碼頭負責調度。決定何時起飛、何時多等一名乘客，以及何時調機回程接載下一名乘客。",
+      "你在中环码头负责调度。决定何时起飞、何时多等一名乘客，以及何时调机返回接载下一名乘客。"), [("flight",0),("parcel",2)]),
     ("harbour-light-show", ("Victoria Harbour drone light show", "維港無人機燈光表演", "维港无人机灯光表演"),
-     ("Use the ferry forecast and costs to decide whether to run, delay or cancel three 20-second shows. Then compare your first decisions and try the optional visibility round.",
-      "根據渡輪預報與成本，為三場各長 20 秒的編隊表演決定準時演出、延遲還是取消。完成後比較首次決定，亦可選做能見度練習。",
-      "根据渡轮预报和成本，为三场各长 20 秒的编队表演决定准时演出、延迟还是取消。完成后比较首次决定，也可选做能见度练习。"), [("show",1)]),
+     ("You’re producing tonight’s show. Read the wind and visibility for two slots, make the call, and watch from the Avenue of Stars.",
+      "今晚由你籌辦演出。比較兩個時段的風速和能見度，決定是否起飛，再從星光大道觀看演出。",
+      "今晚由你筹办演出。比较两个时段的风速和能见度，决定是否起飞，再从星光大道观看演出。"), [("show",1)]),
     ("shared-corridors", ("Shared low-altitude corridors", "共享低空走廊", "共享低空走廊"),
      ("Two operators want the same stretch of harbour airspace. Compare alternative routes, then inspect when a ferry crosses the proposed show area. Which use would you move?",
       "兩個營運者想使用維港同一段空域。比較備選航線，再查看渡輪何時駛經假設的表演範圍。你會調整哪項安排？",
@@ -108,29 +113,53 @@ def build():
             switches = f'<div class="switches">{buttons}</div>'
         extra_head = ""
         exercise = ""
+        show = slug == "harbour-light-show"
         if playable:
             dependencies = "".join(f'<script defer src="../../{asset(name, DIST)}"></script>'
                                    for name in LESSON_MAP_SCRIPTS.get(slug, ()))
-            extra_head = (f'<link rel="stylesheet" href="{asset("exercise.css", PAGES / slug)}">'
-                          f'{dependencies}<script defer src="{asset("exercise.js", PAGES / slug)}"></script>')
-            if slug == "harbour-light-show":
-                # The booking panel supplies its own translated heading for the map.
-                exercise = '<section id="show-exercise" aria-labelledby="booking-title"></section>'
+            scripts = "".join(f'<script defer src="{asset(name, PAGES / slug)}"></script>'
+                              for name in LESSON_SCRIPTS.get(slug, ("exercise.js",)))
+            extra_head = f'<link rel="stylesheet" href="{asset("exercise.css", PAGES / slug)}">{dependencies}{scripts}'
+            if show:
+                traffic = localized(("Optional ferry timing exercise and map", "選做：渡輪時間練習及地圖", "选做：渡轮时间练习及地图"))
+                exercise = ('<section id="performance" aria-labelledby="performance-title"></section>'
+                            f'<details class="traffic-study"><summary>{traffic}</summary>'
+                            '<section id="show-exercise" aria-labelledby="booking-title"></section>')
             else:
                 exercise = ('<section id="lesson-exercise"></section>'
                             f'<h2 class="section-title">{localized(("Map studies","地圖研習","地图研习"))}</h2>')
         content = f"""<span class="status">{localized(PLAYABLE if playable else PREVIEW)}</span><h1>{localized(title)}</h1>
 <p class="lead">{localized(prompt)}</p>{exercise}{switches}
-<iframe id="lesson-map" title="{escape(title[0])}" data-initial="{place}"></iframe>
+<iframe id="lesson-map" title="{escape(title[0])}" data-initial="{place}"{' loading="lazy"' if show else ''}></iframe>
 <footer class="full"><a data-game id="full-map" href="../../index.html?place={place}#scene">{localized(MAP_LINK)} ↗</a>
 <small>{localized(("Map data © OpenStreetMap contributors and Hong Kong Lands Department.","地圖資料 © OpenStreetMap 貢獻者及香港地政總署。","地图数据 © OpenStreetMap 贡献者及香港地政总署。"))}</small></footer>"""
         dest = PAGES / slug / "index.html"
+        if show:
+            content += "</details>"
         dest.parent.mkdir(parents=True, exist_ok=True)
         dest.write_bytes(page(title, content, lesson=True, extra_head=extra_head).encode())
     directory.extend(["</ul>", f'<h2 class="section-title">{localized(("Map previews","地圖預覽","地图预览"))}</h2>',
                       '<ul class="catalog">', *previews, "</ul>"])
     (PAGES / "index.html").write_bytes(page(DIRECTORY, "\n".join(directory)).encode())
 
+
+def weather_preview(path):
+    """One directly playable file for a class that only needs the weather round."""
+    _, title, prompt, _ = next(lesson for lesson in LESSONS if lesson[0] == "harbour-light-show")
+    folder = PAGES / "harbour-light-show"
+    image = b64encode((folder / "avenue-night.webp").read_bytes()).decode("ascii")
+    css = (PAGES / "pages.css").read_text(encoding="utf-8") + "\n" + (folder / "exercise.css").read_text(encoding="utf-8")
+    css = css.replace('url("avenue-night.webp")', f'url("data:image/webp;base64,{image}")')
+    scripts = "\n".join(f"<script>{p.read_text(encoding='utf-8')}</script>"
+                        for p in (PAGES / "pages.js", folder / "economics.js", folder / "performance.js"))
+    html = f"""<!doctype html>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>{escape(title[0])}</title><style>{css}</style></head><body>
+<header><div class="bar"><span class="brand">Harbour Dispatch</span><label>{localized(LANGUAGE)}
+<select id="language"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></label></div></header>
+<main><span class="status">{localized(PLAYABLE)}</span><h1>{localized(title)}</h1><p class="lead">{localized(prompt)}</p>
+<section id="performance" aria-labelledby="performance-title"></section></main>{scripts}</body></html>"""
+    path.write_text(html, encoding="utf-8")
 
 def archive(path):
     # All lessons share one offline map and the light show uses the same ferry forecast.
@@ -156,7 +185,10 @@ def archive(path):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, help="also write a self-contained ZIP")
+    parser.add_argument("--weather-preview", type=Path, help="also write the self-contained playable light show")
     args = parser.parse_args()
     build()
     if args.archive:
         archive(args.archive)
+    if args.weather_preview:
+        weather_preview(args.weather_preview)

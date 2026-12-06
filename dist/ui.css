@@ -81,6 +81,9 @@ html:lang(zh) #campus-local { display:none }
 .monitor { background: var(--deep); border-color: var(--deep) }.monitor .panel-title { border: 0; color: #f8f7e5 }.monitor .live { color: #e0ecd8 }
 .scene{position:relative;aspect-ratio:1.5;overflow:hidden;background:#278b8a;isolation:isolate}
 .scene[data-orbit=true]{background:linear-gradient(#aacddc 0%,#e0e8d8 20%,#a7cbc6 88%)}
+.scene.show-night{background:#101d32}
+.scene.show-night[data-orbit=false] :is(#northern-art,#harbour-art,#mapped-coast,.northern-blocks){filter:brightness(.48) saturate(.72)}
+.scene.show-night #study-chart{filter:brightness(1.4)}
 #harbour-orbit{position:absolute;inset:0;width:100%;height:100%;pointer-events:none}
 .scene[data-orbit=true] .flight-world{pointer-events:none}
 .scene[data-orbit=true] .pin{transform:translateX(-50%)}

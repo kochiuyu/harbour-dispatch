@@ -6,6 +6,12 @@ const marine = require('../dist/marine.js');
 const {stations} = require('../dist/mtr-data.js');
 const {phrase} = require('../dist/language.js');
 
+test('the show clock starts at 20:00 Hong Kong time on the shared exercise timeline', () => {
+  assert.deepEqual([0, 24, 59, 60, 71, 360].map(studies.showTime),
+    ['20:00:00', '20:00:24', '20:00:59', '20:01:00', '20:01:11', '20:06:00']);
+  for (const lang of ['zh-HK', 'zh-CN']) assert.match(phrase('Simulated Hong Kong time (UTC+8)', lang), /香港時間|香港时间/);
+});
+
 test('each comparison has a usable map frame and a label in both Chinese scripts', () => {
   for (const mode of studies.modes) {
     for (const [index, label] of mode.options.entries()) {
