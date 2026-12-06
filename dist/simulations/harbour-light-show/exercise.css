@@ -100,6 +100,19 @@
 .traffic-study { border-top:1px solid #adbfba; padding-block:12px }
 .traffic-study>summary { font-weight:600 }
 .traffic-study[open]>summary { margin-bottom:16px }
+.festival-controls {display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px}
+.festival-controls label {display:flex;align-items:center;gap:5px}
+.festival-odds caption,.festival-brief {text-align:left;font-weight:650}
+.festival-odds caption {padding:5px 0;color:#1d5155}
+.festival-odds thead th {white-space:normal}
+.festival-method,.festival-reason {margin:12px 0;font-size:.86rem}
+.festival-method summary {color:#31574e;cursor:pointer}
+.festival-reason {display:block;color:#35544f}
+.festival-reason input {display:block;width:100%;box-sizing:border-box;margin-top:4px;min-height:35px;padding:5px 8px;color:#163d4b;background:white;border:1px solid #98aaac}
+.festival-ledger {overflow-x:auto}
+.festival-ledger table {min-width:420px;width:100%}
+.festival-evidence td {font-style:italic;overflow-wrap:anywhere}
+.performance-result h4 {margin:12px 0 4px}
 @media(max-width:760px) {
   .performance-grid { grid-template-columns:1fr }
   .performance-heading { align-items:start }

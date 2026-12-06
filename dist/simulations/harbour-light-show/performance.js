@@ -2,6 +2,7 @@
 const HarbourPerformance = (() => {
   'use strict';
   const { ledger, terms } = typeof module === 'undefined' ? HarbourShowEconomics : require('./economics.js');
+  const festival = typeof module === 'undefined' ? HarbourFestival : require('./festival.js');
   const rules = { windHold: 30, minimumVisibility: 2 };
   const nights = [
     { run: { wind: 12, visibility: 8 }, delay: { wind: 18, visibility: 5 } },
@@ -42,6 +43,29 @@ const HarbourPerformance = (() => {
   // Positions are in stage-height units so the formations retain their proportions.
   const count = 80;
   const tau = 2 * Math.PI;
+  const finaleKey={christmasday:'tree',newyear:'burst',lunar_new_year_1st:'lantern'};
+  // Space the 80 lamps around a closed outline in proportion to segment length.
+  function outline(vertices) {
+    const lengths=vertices.map(([x,y],i)=>{
+      const next=vertices[(i+1)%vertices.length];
+      return Math.hypot(next[0]-x,next[1]-y);
+    });
+    const total=lengths.reduce((sum,n)=>sum+n,0);
+    return Array.from({length:count},(_,i)=>{
+      let offset=total*i/count, edge=0;
+      while(edge<lengths.length-1 && offset>=lengths[edge])offset-=lengths[edge++];
+      const a=vertices[edge],b=vertices[(edge+1)%vertices.length],t=offset/lengths[edge];
+      return [(a[0]+(b[0]-a[0])*t)*.205,-.45+(a[1]+(b[1]-a[1])*t)*.205];
+    });
+  }
+  const finales={
+    tree:outline([[0,-1.14],[.53,-.40],[.30,-.40],[.79,.18],[.49,.18],[1,.77],[.15,.77],[.15,1],[-.15,1],[-.15,.77],[-1,.77],[-.49,.18],[-.79,.18],[-.30,-.40],[-.53,-.40]]),
+    burst:outline(Array.from({length:24},(_,i)=>{
+      const a=i*tau/24-Math.PI/2,r=i%2?.40:i%4?.85:1.12;
+      return [r*Math.cos(a),r*Math.sin(a)];
+    })),
+    lantern:outline([[-.38,-1],[.38,-1],[.38,-.85],[.68,-.68],[.86,-.35],[.90,.06],[.80,.39],[.56,.61],[.31,.69],[.31,.84],[.10,.84],[.09,1.11],[-.09,1.11],[-.10,.84],[-.31,.84],[-.31,.69],[-.56,.61],[-.80,.39],[-.90,.06],[-.86,-.35],[-.68,-.68],[-.38,-.85]])
+  };
   const targets = Array.from({ length: count }, (_, i) => {
     const a = i * tau / count - Math.PI / 2;
     const petal = .13 + .067 * Math.cos(5 * (a + Math.PI / 2));
@@ -71,7 +95,9 @@ const HarbourPerformance = (() => {
     while (key < cues.length - 1 && seconds > cues[key][0]) key++;
     const [fromTime, from] = cues[key - 1], [toTime, to] = cues[key];
     const mix = smooth((seconds - fromTime) / (toTime - fromTime));
-    const [ax, ay] = target[from], [bx, by] = target[to];
+    const finale=finales[finaleKey[result?.festival]];
+    const [ax, ay] = from==='star'&&finale?finale[index]:target[from];
+    const [bx, by] = to==='star'&&finale?finale[index]:target[to];
     const y = (1 - mix) * ay + mix * by;
     const wind = result?.slot?.wind || 0;
     const drift = wind / rules.windHold * .012 * Math.sin(seconds * 1.7 + index * .035) * clamp(-y * 4, 0, 1);
@@ -163,14 +189,20 @@ const HarbourPerformance = (() => {
   }
 
   function mount(host, language) {
-    let night = 0;
+    let night = -1;
+    let booking=festival.create('christmasday',3);
+    function freshRound(){
+      return {result:null,seconds:0,revealed:false,attempts:[],outlook:festival.outlook(booking),reason:''};
+    }
+    let round=freshRound();
     const custom = { run: { wind: 12, visibility: 0.8 }, delay: { wind: 12, visibility: 6 } };
     const sessions = new Map();
     let session;
     let playing = false, frame = 0, lastTick = null;
     const $ = selector => host.querySelector(selector);
     const words = () => copy[language.value] || copy.en;
-    const forecast = () => nights[night] || custom;
+    const forecast = () => night===-1 ? round.record?.weather || nights[0] : nights[night] || custom;
+    const festivalWords=()=>festival.labels[language.value]||festival.labels.en;
     let shore = 2, display = 'loading', lastSent = -Infinity, dragMode = 'orbit', freeView = false;
     // Keep the map attached while the decision panel and translations update.
     host.innerHTML = `<div class="performance-heading"></div><div class="performance-grid"><div>
@@ -214,6 +246,7 @@ const HarbourPerformance = (() => {
       }
     });
     function selectNight() {
+      if(night===-1){session=round;return;}
       const key = night + '/' + JSON.stringify(forecast());
       if (!sessions.has(key)) sessions.set(key, { result:null, seconds:0, revealed:false, attempts:[] });
       session = sessions.get(key);
@@ -250,7 +283,8 @@ const HarbourPerformance = (() => {
     }
     function paint(force = false) {
       const w = words(), { result, seconds } = session;
-      const label = w[phase(result, seconds)];
+      const phaseName=phase(result, seconds);
+      const label=phaseName==='star'&&result?.festival ? festivalWords()[finaleKey[result.festival]] : w[phaseName];
       if ($('.stage-phase').textContent !== label) $('.stage-phase').textContent = label;
       $('.stage-clock').textContent = (result?.action === 'delay' ? '20:15:' : '20:00:') +
         String(Math.floor(seconds)).padStart(2,'0') + ' ' + w.hkt;
@@ -275,6 +309,7 @@ const HarbourPerformance = (() => {
     }
     function resultPanel(w) {
       if (!session.revealed) return '';
+      if(night===-1)return festival.report(booking,round.record,festivalWords(),w,money);
       const r = session.result;
       const rows = [[w.fee,r.fee],[w.cost,-r.operating],[w.wait,-r.waiting],[w.cancelCost,-r.cancellation]];
       const history = session.attempts.length > 1 ? `<table class="show-history"><caption>${w.history}</caption>
@@ -288,8 +323,10 @@ const HarbourPerformance = (() => {
       const w = words(), r = session.result;
       const active = r && !session.revealed;
       const rulesOpen = $('.weather-rules')?.open || false;
-      $('.performance-heading').innerHTML = `<h2 id="performance-title">${w.prompt}</h2>
-        <label>${w.scenario} <select data-night>${w.titles.map((title,i)=>`<option value="${i}"${i === night ? ' selected' : ''}>${title}</option>`).join('')}</select></label>`;
+      const t=festivalWords(), festive=night===-1, methodOpen=$('.festival-method')?.open;
+      $('.performance-heading').innerHTML = `<h2 id="performance-title" tabindex="-1">${festive?festival.heading(booking,round.outlook,t):w.prompt}</h2>
+        <div class="festival-controls"><label>${t.exercise} <select data-night><option value="-1"${festive?' selected':''}>${t.mode}</option>${w.titles.map((title,i)=>`<option value="${i}"${i === night ? ' selected' : ''}>${title}</option>`).join('')}</select></label>
+        ${festive?festival.controls(booking,t):''}</div>`;
       describeView();
       $('.stage-credit').textContent = w.note;
       $('.view-controls').innerHTML = display === '3d' ? `<label>${w.camera}
@@ -302,13 +339,14 @@ const HarbourPerformance = (() => {
       $('.playback').innerHTML = r?.end ? `<button type="button" data-control="toggle">${playing ? w.pause : session.seconds >= r.end ? w.watch : w.resume}</button>
         <input type="range" aria-label="${w.seek}" min="0" max="${r.end}" step=".1" data-scrub>
         ${active ? `<button type="button" data-control="skip">${w.skip}</button>` : ''}` : '';
-      $('.weather-desk').innerHTML = `<table class="slot-forecast"><thead><tr><th></th><th>${w.wind}</th><th>${w.vis}</th></tr></thead><tbody>
-        ${['run','delay'].map(slot=>`<tr><th scope="row">${slot==='run' ? w.now : w.later}</th><td>${weatherCell(slot,'wind')}</td><td>${weatherCell(slot,'visibility')}</td></tr>`).join('')}</tbody></table>
+      $('.weather-desk').innerHTML = `${festive?festival.desk(booking,round,t,w):`<table class="slot-forecast"><thead><tr><th></th><th>${w.wind}</th><th>${w.vis}</th></tr></thead><tbody>
+        ${['run','delay'].map(slot=>`<tr><th scope="row">${slot==='run' ? w.now : w.later}</th><td>${weatherCell(slot,'wind')}</td><td>${weatherCell(slot,'visibility')}</td></tr>`).join('')}</tbody></table>`}
         <p class="weather-rule">${w.rule(rules.windHold,rules.minimumVisibility)}</p>
         ${night===nights.length ? `<p>${w.customHint}</p>` : ''}
-        <div class="weather-actions">${actions.map(a=>`<button type="button" data-decision="${a}"${active || display === 'loading' ? ' disabled' : ''}>${w[a]}</button>`).join('')}</div>
+        <div class="weather-actions">${actions.map(a=>`<button type="button" data-decision="${a}"${active || (festive&&r) || display === 'loading' ? ' disabled' : ''}>${w[a]}</button>`).join('')}</div>
         <details class="weather-rules"${rulesOpen ? ' open' : ''}><summary>${w.terms}</summary><p>${w.prices}</p></details>`;
       $('.result-slot').innerHTML = resultPanel(w);
+      if(methodOpen&&$('.festival-method'))$('.festival-method').open=true;
       paint(true);
       if (focus) $(focus)?.focus({preventScroll:true});
     }
@@ -325,9 +363,17 @@ const HarbourPerformance = (() => {
         return;
       }
       const action = button.dataset.decision;
-      if (actions.includes(action)) {
+      if(button.dataset.festivalStep && night===-1 && round.revealed){
         stop();
-        session.result = decide(action, forecast());
+        if(booking.records.length===booking.length)booking=festival.create(booking.code,booking.length);
+        round=freshRound();selectNight();render('#performance-title');
+      } else if (actions.includes(action)) {
+        stop();
+        if(night===-1){
+          if(round.record)return;
+          round.record=festival.book(booking,round.outlook,action,round.reason.trim(),decide);
+          session.result=round.record.result;
+        }else session.result = decide(action, forecast());
         session.revealed = false;
         session.seconds = 0;
         if (!session.result.end || window.matchMedia('(prefers-reduced-motion: reduce)').matches) reveal();
@@ -344,6 +390,7 @@ const HarbourPerformance = (() => {
       }
     });
     host.addEventListener('input', event => {
+      if(event.target.hasAttribute('data-reason')){round.reason=event.target.value;return;}
       if (!event.target.hasAttribute('data-scrub')) return;
       stop();
       session.seconds = Number(event.target.value);
@@ -362,6 +409,12 @@ const HarbourPerformance = (() => {
         freeView = false;
         cameraCommand('preset');
         render('[data-shore]');
+      } else if ((field.hasAttribute('data-festival')||field.hasAttribute('data-length'))&&night===-1&&!booking.records.length) {
+        if(field.hasAttribute('data-festival')){
+          booking=festival.create(field.value,booking.length);
+          round=freshRound(); selectNight();
+        }else booking.length=Number(field.value);
+        render(field.hasAttribute('data-festival')?'[data-festival]':'[data-length]');
       } else if (field.hasAttribute('data-night')) {
         stop(); night = Number(field.value); selectNight(); render('[data-night]');
       } else if (field.dataset.reading) {
