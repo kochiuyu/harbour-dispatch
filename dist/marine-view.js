@@ -53,6 +53,16 @@ function createMarineView(scene,finder,jump){
       shape('M.08 .26H-.24V-.26H.08Z','#e2edeb');
     }
   }
+  for(const rig of ['barge','fishing','tug','sampan']){
+    const symbol=el('g',{id:'moored-'+rig},defs);
+    el('path',{d:rig==='barge'?'M-.48 -.46H.43L.49 -.36V.36L.43 .46H-.48Z':'M.5 0Q.31 .48 -.08 .50L-.48 .40V-.40L-.08 -.50Q.31 -.48 .5 0Z',
+      stroke:'#344d52','stroke-width':.035},symbol);
+    const rect=(x,y,width,height,fill)=>el('rect',{x,y,width,height,fill},symbol);
+    if(rig==='barge'){rect(-.29,-.36,.67,.72,'#ac9477');rect(-.42,-.29,.10,.58,'#ddd5be')}
+    if(rig==='fishing'){rect(-.34,-.37,.32,.74,'#dfc599');rect(.15,-.34,.035,.68,'#655642')}
+    if(rig==='tug'){rect(-.18,-.36,.42,.72,'#e5d5a8');rect(-.02,-.26,.22,.52,'#46626b')}
+    if(rig==='sampan'){rect(-.31,-.36,.43,.72,'#d5ae7c');rect(.21,-.32,.05,.64,'#dec6a1')}
+  }
   for(const r of all){
     const g=el('g',{'data-vessel':r.key},svg),wake=el('path',{d:'M-.44 -.25L-1.2 -.68M-.44 .25L-1.2 .68',stroke:'#e3f4ed','stroke-width':.075,fill:'none'},g);
     const hull=el('use',{href:'#vessel-'+r.type},g);nodes.set(r.key,{g,wake,hull});

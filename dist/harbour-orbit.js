@@ -399,6 +399,12 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       if(!sight&&HarbourSights.replacesBuilding(centre[0]/(.022*pointCount),centre[1]/(.022*pointCount))){
         pos+=indexCount*2;continue;
       }
+      if(style===17){
+        const floor=y-height;
+        HarbourExhibition.hallFaces((points,ink)=>face(points.map(([x,h,z])=>[x*.022,floor+h*.022,z*.022]),ink));
+        pos+=indexCount*2;
+        continue;
+      }
       if(style===11){
         aviaryPagoda(base.slice(0,lengths[0]),y);
         pos+=indexCount*2;
@@ -969,7 +975,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const subject=selected?.airportEvent&&Math.abs(map.x-selected.x)<.001&&Math.abs(map.y-selected.y)<.001&&airportView.subject(watch);
     if(subject){aim[0]=subject.x*.022;aim[2]=subject.z*.022}
     const target=aim.map((n,i)=>n+(craft[i]-n)*follow);
-    const defaultLift=selected?.waterfront ? .12 : 2;
+    const defaultLift=selected?.waterfront ? Math.max(.12,(selected.lookHeight||0)*.022) : 2;
     target[1]=terrainHeight(target[0],target[2])+(subject?subject.altitude*.022+.15:selected?.sight?selected.lookHeight*.022:defaultLift)+pose.lift*.55*follow;
     if(!subject&&!selected?.sight&&!selected?.waterfront&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
     if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0&&(!estuary||FlightView.hongKongOverview(map))){
@@ -1648,7 +1654,12 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       return {id,x:x*.022,y:.5,z:z*.022,radius:28};
     });
     for(const id of Object.keys(HarbourMarine.waterfrontViews)){
-      const points=HarbourMarine.data.waterfront.fleets[id]||HarbourMarine.data.waterfront.heliport.deck;
+      if(id==='exhibition-centre')continue; // The surveyed district tile owns the roof.
+      if(id==='golden-bauhinia-square'){
+        marineBounds.push({id,x:-3236*.022,y:.3,z:16715*.022,radius:3.4});
+        continue;
+      }
+      const points=HarbourMarine.waterfrontPoints(id);
       const place=HarbourMarine.places[id],x=(place.x-50)*87,z=(place.y-50)*58;
       const radius=Math.max(...points.map(p=>Math.hypot(p[0]-x,p[1]-z)))*.022+1;
       marineBounds.push({id,x:x*.022,y:.2,z:z*.022,radius});
@@ -1667,7 +1678,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         let mesh=marineMeshes.get(port.id);
         if(!mesh){
           const mobile=vertices;vertices=[];
-          HarbourMarineArt.terminal(port.id,{face,block,local,terrainHeight,strips:HarbourOutdoors.strips});
+          if(port.id==='golden-bauhinia-square'){
+            HarbourExhibition.plazaFaces((points,ink)=>face(points.map(([x,h,z])=>
+              [x*.022,terrainHeight(x*.022,z*.022)+.10+h*.022,z*.022]),ink),HarbourOutdoors.strips);
+          }else HarbourMarineArt.terminal(port.id,{face,block,local,terrainHeight,strips:HarbourOutdoors.strips});
           mesh={buffer:gl.createBuffer(),count:vertices.length};
           gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
           gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.STATIC_DRAW);

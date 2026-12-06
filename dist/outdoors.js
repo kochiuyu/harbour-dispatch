@@ -513,6 +513,7 @@ const HarbourOutdoors = (() => {
         },tint);
       }
     }
+    HarbourExhibition.chart(element('g',{id:'expo-waterfront'},north),element,strips);
     airportPath('airport-boarding',airfield.bridges);
     airportPath('airport-skybridge',[airfield.skyBridge]);
     airportPath('airport-paint',HarbourAirport.markings);

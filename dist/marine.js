@@ -105,15 +105,26 @@ const HarbourMarine=(()=>{
     'middle-island-yachts':['Middle Island yacht moorings','South of Victoria Harbour, yachts lie between Deep Water Bay and Repulse Bay. These boats occupy a selection of mapped mooring buoys. Occupancy is illustrative.',7,155],
     'hkcec-heliport':['Hong Kong Convention and Exhibition Centre Heliport','Look for the white H at the harbour end of the government heliport beside Golden Bauhinia Square. A smaller circle marked T sits closer to shore.',15,182]
   };
+  const expoPlaces={
+    'exhibition-centre':['Hong Kong Convention and Exhibition Centre','The harbour-facing hall has a sweeping silver roof and a curved glass facade. The glazed Atrium Link connects it to the older halls.',10,180,[-3241,16820],30],
+    'golden-bauhinia-square':['Golden Bauhinia Square','Find the golden bauhinia on its red granite base, then follow Expo Promenade west past the flagpoles to the Reunification Monument.',40,190,[-3166,16711.5],3]
+  };
+  Object.assign(waterfrontViews,expoPlaces);
+  for(const [id,site] of Object.entries(data.shelters)){
+    waterfrontViews[id]=[site.name,'Moored vessels occupy the blue berthing areas on the Marine Department passage plan. The mix of boats and their positions are illustrative.',8,172];
+  }
+  function waterfrontPoints(id){
+    return data.shelters[id]?.boats||waterfront.fleets[id]||expoPlaces[id]?.slice(4,5)||waterfront.heliport.deck;
+  }
   function centre(points){
     const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
     return [(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2];
   }
   for(const [id,[name,detail,zoom,bearing]] of Object.entries(waterfrontViews)){
-    const points=waterfront.fleets[id]||waterfront.heliport.deck;
+    const points=waterfrontPoints(id);
     const [x,z]=centre(points);
-    places[id]={name,detail,x:50+x/87,y:50+z/58,zoom:Math.min(8,zoom),detailZoom:zoom,bearing,tilt:42,waterfront:true};
+    places[id]={name,detail,x:50+x/87,y:50+z/58,zoom:Math.min(8,zoom),detailZoom:zoom,bearing,tilt:42,waterfront:true,lookHeight:expoPlaces[id]?.[5]||0};
   }
-  return {data,types,ports,defaults,services,places,waterfrontViews,state,cue,berth,byPort};
+  return {data,types,ports,defaults,services,places,waterfrontViews,waterfrontPoints,state,cue,berth,byPort};
 })();
 if(typeof module!=='undefined')module.exports=HarbourMarine;
