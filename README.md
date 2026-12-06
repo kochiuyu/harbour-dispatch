@@ -2,7 +2,7 @@
 
 A low-altitude economy simulation set around Hong Kong Science Park and Tolo Harbour. Schedule drone deliveries to Ma On Shan and Tai Po, account for pickup times and operating costs, and explore the terrain in 2D, external 3D, or first person.
 
-The homepage opens the simulation menu. Play a Science Park dispatch shift, schedule harbour air taxis, or decide when to run a Victoria Harbour light show. Six further lessons have interactive map previews. Each lesson has its own shareable page in English, Traditional Chinese and Simplified Chinese. [Browse teaching simulations](https://kochiuyu.github.io/harbour-dispatch/)
+The homepage opens the simulation menu. Play a Science Park dispatch shift, price a two-seat airport air taxi flight, or decide when to run a Victoria Harbour light show. Six further lessons have interactive map previews. Each lesson has its own shareable page in English, Traditional Chinese and Simplified Chinese. [Browse teaching simulations](https://kochiuyu.github.io/harbour-dispatch/)
 
 [Download the standalone simulator](https://raw.githubusercontent.com/kochiuyu/harbour-dispatch/main/dist/Harbour-Dispatch-Split-Shift.html) and open the saved HTML in a browser to play offline.
 

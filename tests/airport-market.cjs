@@ -7,6 +7,20 @@ function offer(schedule, fare=800, network=false) {
 }
 const early=['SZX','','',''];
 
+test('the fare challenge keeps one two-seat departure and its empty return for every price', () => {
+  for (const [route, cost, bestFare, bestProfit] of [['SZX',1500,850,200], ['MFM',1700,1050,400]]) {
+    const outcomes = [];
+    for (let fare=0; fare<=2000; fare+=50) {
+      const run = market.priceFlight(route, fare);
+      assert.deepEqual(run.plan.schedule, [route,'','','']);
+      assert.deepEqual([run.offered, run.legs[0].departure, run.legs[1].load, run.cost], [2,15,0,cost]);
+      assert.equal(run.profit, fare*run.sold-cost);
+      outcomes.push([fare, run.profit]);
+    }
+    assert.deepEqual(outcomes.sort((a,b)=>b[1]-a[1])[0], [bestFare,bestProfit]);
+  }
+});
+
 test('changing only price reproduces the three classroom break-even examples',()=>{
   for (const [fare,sold,profit] of [[600,2,-300],[800,2,100],[1000,1,-500]]) {
     const r=market.run(offer(early,fare));
