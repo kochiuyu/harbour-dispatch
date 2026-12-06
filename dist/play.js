@@ -82,6 +82,19 @@
   };
   const peakViewId='peak-harbour-panorama';
   if(explorer){
+    const skylineGroup=document.createElement('optgroup');
+    skylineGroup.label='Central skyline';
+    const towers=[
+      ['bank-of-china-tower','Bank of China Tower',-4420,17271,315,5.8,194,
+        'Follow the diagonal braces up the four triangular shafts to the two masts.'],
+      ['hsbc-main-building','HSBC Main Building',-4634,17153,179,8,161,
+        'Look for the exposed steel masts and suspension trusses above the open ground-floor plaza.']
+    ];
+    for(const [id,name,east,south,roof,detailZoom,bearing,detail] of towers){
+      places[id]={name,x:50+east/87,y:50+south/58,zoom:8,detailZoom,bearing,tilt:55,lookHeight:roof,detail};
+      skylineGroup.append(new Option(name,id));
+    }
+    $('place-select').prepend(skylineGroup);
     const tower=HarbourSights.places['the-peak-tower'];
     // Stand at the harbour-facing edge of Sky Terrace 428, just beyond the modelled parapet.
     places[peakViewId]={name:'Victoria Harbour from The Peak',x:tower.x+7/87,y:tower.y-17/58,
