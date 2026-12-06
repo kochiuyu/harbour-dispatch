@@ -252,6 +252,16 @@ function bootDesk(storage, query=''){
     const day=read('map-day'),night=read('map-night');
     assert.equal(read('explorer-lighting').hidden,false);
     const chartView=read('flight-world').style.transform;
+    const labels=read('map-labels'),scene=read('scene');
+    assert.equal(scene.dataset.placeLabels,'off');
+    assert.equal(read('explorer-views').hidden,false);
+    labels.onclick();
+    assert.equal(labels.getAttribute('aria-pressed'),'true');
+    assert.equal(scene.dataset.placeLabels,'on');
+    assert.equal(read('flight-world').style.transform,chartView);
+    assert.equal(scene.dataset.northPlace,initial);
+    labels.onclick();
+    assert.equal(labels.getAttribute('aria-pressed'),'false');
     night.onclick();
     assert.equal(night.getAttribute('aria-pressed'),'true');
     assert.equal(day.getAttribute('aria-pressed'),'false');
@@ -261,6 +271,10 @@ function bootDesk(storage, query=''){
     assert.equal(night.getAttribute('aria-pressed'),'false');
     assert.equal(day.getAttribute('aria-pressed'),'true');
     assert.equal(read('scene').dataset.northPlace,initial);
+    read('peak-panorama').onclick();
+    assert.equal(scene.dataset.northPlace,'peak-harbour-panorama');
+    assert.equal(night.getAttribute('aria-pressed'),'true');
+    assert.equal(scene.dataset.placeLabels,'off');
     read('map-reset').onclick();
     return {initial,reset:read('scene').dataset.northPlace,shiftAccess,exploreOpen:read('explore-hong-kong').open};
   }
@@ -292,7 +306,7 @@ test('a fresh desk fills the clock, title and order book',()=>{
 
 test('Map Explorer opens a deep link and resets to all Hong Kong without accessing dispatch progress',()=>{
   const storage={'harbour.dispatch.network.v1':'saved dispatch progress'};
-  for(const [place,initial] of [['outdoor-lion-rock-country-park','outdoor-lion-rock-country-park'],['missing','hong-kong']]){
+  for(const [place,initial] of [['outdoor-lion-rock-country-park','outdoor-lion-rock-country-park'],['missing','hong-kong'],['peak-harbour-panorama','peak-harbour-panorama']]){
     assert.deepEqual(bootDesk(storage,'?explore=1&place='+place),{initial,reset:'hong-kong',shiftAccess:[],exploreOpen:true});
   }
   assert.match(fs.readFileSync(path.join(dist,'simulations/index.html'),'utf8'), /href="\.\.\/explore\.html"/);

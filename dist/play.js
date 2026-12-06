@@ -77,6 +77,15 @@
     wks:{...HarbourMtr.places.wks,...HarbourRail.place('tuen','Wu Kai Sha','This is the end of the Tuen Ma Line. Watch a train stop, change ends and head back towards Tai Wai.')},
     heng:{...HarbourMtr.places.heng,...HarbourRail.place('tuen','Heng On','Watch eight-car Tuen Ma trains stop at Heng On. Follow the tracks northeast towards Ma On Shan and Wu Kai Sha.')}
   };
+  const peakViewId='peak-harbour-panorama';
+  if(explorer){
+    const tower=HarbourSights.places['the-peak-tower'];
+    // Stand at the harbour-facing edge of Sky Terrace 428, just beyond the modelled parapet.
+    places[peakViewId]={name:'Victoria Harbour from The Peak',x:tower.x+7/87,y:tower.y-17/58,
+      zoom:4,detailZoom:4,bearing:40,tilt:70,terrace:true,
+      detail:'Sky Terrace 428 · Look northeast across Central and Victoria Harbour to Kowloon.'};
+    $('place-select').prepend(new Option(places[peakViewId].name,peakViewId));
+  }
   if(!explorer){
     HarbourWhatIf.init({scene, select:$('place-select'), places, remember:!lessonMap, onChange:()=>paintMap()});
     HarbourStudies.init(places,focusPlace,()=>{paintMap();marineView.draw(scenery.time())},()=>chooseDisplay('3d'),livePier);
@@ -152,7 +161,7 @@
       const gl=canvas.getContext?.('webgl',{alpha:true,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:automatic});
       if(!gl){
         if(remember)lostContext();
-        else display3D(false,'North-up · low graphics');
+        else display3D(false,selectedPlace?.terrace?'2D map · 3D graphics unavailable':'North-up · low graphics');
         return;
       }
       $('map-view-note').textContent='Loading terrain…';
@@ -254,7 +263,7 @@
     const metresPerPixel=1/pixelsPerMetre;
     scene.style.setProperty('--outdoor-unit',String(metresPerPixel));
     scene.dataset.peakLabels=String(metresPerPixel<13);
-    HarbourOutdoors.layoutLabels(frameView,selectedPlace?.sight||scene.dataset.northPlace);
+    if(!explorer||map.labels)HarbourOutdoors.layoutLabels(frameView,selectedPlace?.sight||scene.dataset.northPlace);
     const showBuildings=metresPerPixel<7||(!mapFollow&&selectedPlace?.bearing!==undefined&&map.zoom>=1.25);
     const showRoads=showBuildings||frameView.scale>=1.2;
     scene.dataset.roadDetail=String(showRoads);
@@ -325,7 +334,7 @@
   }
   function resetMap(){
     if(lessonMap){focusPlace(scene.dataset.northPlace||targetPlace);return}
-    if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:4,zoom:1});updateMap();return}
+    if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:selectedPlace?.terrace?5:4,zoom:1});updateMap();return}
     if(explorer){focusPlace('hong-kong');return}
     clearPlace();
     terrainHeading=0;
@@ -360,7 +369,7 @@
   function focusPlace(key,exitRef,buildingName){
     if(livePier&&key!==targetPlace)return;
     if(lessonMap && places[key]?.study!==places[targetPlace].study)return;
-    if(map.onboard)chooseDisplay('3d');
+    if(map.onboard||(selectedPlace?.terrace&&!orbit&&key!==peakViewId))chooseDisplay('3d',false);
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
     if(selectedPlace.whatIf)HarbourWhatIf.setEnabled(true,false);
@@ -422,6 +431,11 @@
       terrainHeading=shorePreset.angle;
     }
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
+    if(explorer&&selectedPlace.terrace){
+      setExplorerNight(true);
+      Object.assign(gimbal,{yaw:0,pitch:5,zoom:1});
+      chooseDisplay('first',false);
+    }
     describeMap();
   }
   $('place-select').onchange=()=>focusPlace($('place-select').value);
@@ -1161,21 +1175,30 @@
     }
     animateGround(before,packed);
   }
+  function setExplorerNight(night){
+    map.night=night;
+    scene.classList.toggle('explorer-night',night);
+    $('map-day').setAttribute('aria-pressed',String(!night));
+    $('map-night').setAttribute('aria-pressed',String(night));
+    if(in3D)paintMap();
+  }
   if(explorer){
     document.documentElement.dataset.page='explorer';
     document.title='Hong Kong Map Explorer · Harbour Dispatch';
     book.camera='wide';
     map.explorer=true;
     $('explorer-lighting').hidden=false;
-    function setLighting(night){
-      map.night=night;
-      scene.classList.toggle('explorer-night',night);
-      $('map-day').setAttribute('aria-pressed',String(!night));
-      $('map-night').setAttribute('aria-pressed',String(night));
-      if(in3D)paintMap();
-    }
-    $('map-day').onclick=()=>setLighting(false);
-    $('map-night').onclick=()=>setLighting(true);
+    $('explorer-views').hidden=false;
+    scene.dataset.placeLabels='off';
+    $('map-day').onclick=()=>setExplorerNight(false);
+    $('map-night').onclick=()=>setExplorerNight(true);
+    $('peak-panorama').onclick=()=>focusPlace(peakViewId);
+    $('map-labels').onclick=()=>{
+      map.labels=!map.labels;
+      scene.dataset.placeLabels=map.labels?'on':'off';
+      $('map-labels').setAttribute('aria-pressed',String(map.labels));
+      paintMap();
+    };
     const finder=$('explore-hong-kong');
     finder.open=true;
     stage.prepend(finder.querySelector('.place-finder'));
@@ -1278,7 +1301,7 @@
         orbit?.invalidate();
       });
       chooseDisplay('3d',false,false);
-    }else chooseDisplay(preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
+    }else if(!selectedPlace?.terrace)chooseDisplay(preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
     HarbourLanguage.init();
     if(lessonMap){
       $('what-if-note').textContent='This map shows illustrative classroom scenarios. Aircraft paths and sites are hypothetical.';

@@ -48,6 +48,8 @@ The close 3D ground layer combines the Lands Department’s 5 m terrain survey w
 
 The Lion Rock preview uses a 25 m elevation grid over 4.3 × 1.9 km around the ridge and both trail studies. At 200% zoom or closer, the grid shapes the ridge, drapes paths and supplies the marker and trail profile elevations. The outer 100 m blends to the territory grid. For the same view in either edition, select **Lion Rock Country Park** and **Horizon**. Rebuild the packet with `python bake_lion_rock.py <Whole_HK_DTM_5m.asc>`, then run `python build_offline.py`. Check both editions against the original survey with `python tests/verify_lion_rock_survey.py <Whole_HK_DTM_5m.asc>`. The survey tools use NumPy, rasterio and pyproj.
 
+In Hong Kong Map Explorer, **View from The Peak** opens a night panorama looking northeast from the harbour-facing edge of the Peak Tower. The eye level uses the [Sky Terrace 428 observation deck](https://www.thepeak.com.hk/en/the-peak-experience/the-sky-terrace-428) and the map’s relief scale. **Labels** shows names on demand, including four towers anchored to their surveyed roofs in the panorama. Night lighting is illustrative.
+
 The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.
 
 [docs/teaching-simulations.md](docs/teaching-simulations.md) is the revision plan for later map and teaching-simulation work.
