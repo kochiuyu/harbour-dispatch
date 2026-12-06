@@ -1,5 +1,16 @@
 /* Copy order follows the lesson language selector. */
 const MarketWords = {
+  fixedFlight:['09:15 · Hong Kong → {route}','09:15 · 香港 → {route}','09:15 · 香港 → {route}'],
+  fixedCost:['Two seats. The round trip costs {cost}, even if nobody books.','每班兩個座位。即使無人訂票，來回航班仍需 {cost}。','每班两个座位。即使无人订票，往返航班仍需 {cost}。'],
+  testFare:['Test {fare} per seat','試算每位 {fare}','试算每位 {fare}'],
+  profitAt:['Operating profit at {fare} per seat','每位 {fare} 的營運利潤','每位 {fare} 的营运利润'],
+  fareMath:['{sold} of {seats} seats sold. {sold} × {fare} − {cost} = {profit}.','售出 {sold}／{seats} 個座位。{sold} × {fare} − {cost} = {profit}。','售出 {sold}／{seats} 个座位。{sold} × {fare} − {cost} = {profit}。'],
+  lostSales:['Travellers who declined this fare chose {modes}.','嫌票價太高的乘客選乘了{modes}。','觉得票价太高的乘客选择了{modes}。'],
+  bestFare:['Your best profit is {profit} at {fare} per seat.','目前最高利潤為 {profit}，每位票價 {fare}。','目前最高利润为 {profit}，每位票价 {fare}。'],
+  highest:['You found the most profitable fare for this flight.','你找到了這班航班利潤最高的票價。','你找到了这班航班利润最高的票价。'],
+  competing:['Other ways to the airport include {modes}.','乘客亦可選乘{modes}。','乘客也可选乘{modes}。'],
+  secondRoute:['Try pricing the flight to {route}','試試為飛往{route}的航班定價','试试为飞往{route}的航班定价'],
+  pricingAssumptions:['Fares and costs are classroom assumptions. Operating profit is ticket revenue minus the round-trip flight cost.','票價及成本均為課堂假設。營運利潤等於票務收入減去來回航班成本。','票价及成本均为课堂假设。营运利润等于票务收入减去往返航班成本。'],
   solo:['Shenzhen route','深圳航線','深圳航线'], network:['Add Macau · share one aircraft','加入澳門，共用一架飛機','加入澳门，共用一架飞机'],
   scenario:['Market','市場','市场'], offer:['Set your offer','設定票價與班次','设定票价与班次'],
   offerHelp:['One aircraft. Two seats per departure. Choose which trips to sell.','一架飛機，每班兩個座位。選擇開售的班次。','一架飞机，每班两个座位。选择开售的班次。'],

@@ -33,9 +33,9 @@ VIEWS = {
 # Each entry owns its page, learning question and initial map view.
 LESSONS = [
     ("harbour-air-taxi", ("Airport air taxi market", "機場空中的士市場", "机场空中出租车市场"),
-     ("Set fares and departures for a simulated morning at Hong Kong International Airport. Can you win passengers from the coach or ferry and cover the return flight?",
-      "為香港國際機場的模擬早班設定票價與班次。你能吸引原本乘客車或渡輪的旅客，並收回連回程在內的航班成本嗎？",
-      "为香港国际机场的模拟早班设定票价与班次。你能吸引原本乘客车或渡轮的旅客，并收回含返程在内的航班成本吗？"), [("flight",0),("parcel",2)]),
+     ("Which ticket price earns the most profit? Try different fares for the same two-seat flight.",
+      "哪個票價能賺取最高利潤？試試為同一班只有兩個座位的航班訂出不同票價。",
+      "哪个票价能赚取最高利润？试试为同一班只有两个座位的航班定出不同票价。"), [("flight",0),("parcel",2)]),
     ("harbour-light-show", ("Victoria Harbour drone light show", "維港無人機燈光表演", "维港无人机灯光表演"),
      ("You’re producing tonight’s show. Compare wind and visibility, make the call, and watch the drones from either shore of Victoria Harbour.",
       "今晚由你籌辦演出。比較風速與能見度，決定是否起飛，再從維港兩岸觀看無人機演出。",
@@ -151,11 +151,19 @@ def build():
                         f'<h1>{localized(tutorial_title)}</h1>{workspace}{footer}')
             (PAGES / slug / "tutorial.html").write_bytes(page(tutorial_title, tutorial, lesson=True, extra_head=extra_head).encode())
             styles = ("market.css", "airport-map.css")
-            scripts = ("market.js", "market-copy.js", "airport-region.js", "airport-map.js", "market-desk.js")
+            scripts = ("market.js", "market-copy.js", "airport-region.js", "airport-map.js")
             extra_head = "".join(f'<link rel="stylesheet" href="{asset(name, PAGES / slug)}">' for name in styles)
             extra_head += "".join(f'<script defer src="{asset(name, PAGES / slug)}"></script>' for name in scripts)
-            workspace = ('<section id="airport-market"></section>'
-                         f'<p><a class="airport-tutorial-link" data-nav href="tutorial.html">{localized(tutorial_title)} →</a></p>')
+            planner_title = ("Advanced timetable planner", "進階班次規劃", "进阶班次规划")
+            market = '<section id="airport-market"></section>'
+            tutorial_link = f'<a data-nav href="tutorial.html">{localized(tutorial_title)}</a>'
+            planner = (f'<a data-nav href="index.html">← {localized(title)}</a><h1>{localized(planner_title)}</h1>'
+                       f'{market}<p>{tutorial_link}</p>')
+            planner_head = extra_head + f'<script defer src="{asset("market-desk.js", PAGES / slug)}"></script>'
+            (PAGES / slug / "planner.html").write_bytes(page(planner_title, planner, lesson=True, extra_head=planner_head).encode())
+            extra_head += f'<script defer src="{asset("pricing.js", PAGES / slug)}"></script>'
+            workspace = (f'{market}<p class="pricing-links"><a data-nav href="planner.html">{localized(planner_title)}</a>'
+                         f' {tutorial_link}</p>')
             footer = ""
         content = f"""<span class="status">{localized(PLAYABLE if playable else PREVIEW)}</span><h1>{localized(title)}</h1>
 <p class="lead">{localized(prompt)}</p>{workspace}{footer}"""

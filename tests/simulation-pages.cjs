@@ -26,6 +26,10 @@ test('the directory has nine distinct destinations and each lesson links to its 
     const study = taxi ? read('harbour-air-taxi/tutorial.html') : html;
     if (taxi) {
       assert.match(html, /data-nav href="tutorial.html"/);
+      assert.match(html, /data-nav href="planner.html"/);
+      const planner = read('harbour-air-taxi/planner.html');
+      assert.match(planner, /src="market-desk\.js\?v=/);
+      assert.match(planner, /data-nav href="index.html"/);
       assert.match(study, /data-nav href="index.html"/);
       assert.match(study, /id="shift-console"/);
       assert.match(study, /data-initial="dispatch"/);
@@ -61,7 +65,7 @@ test('the menu groups the playable lessons and loads each exercise with its own 
     for (const asset of assets) assert.ok(read(path.join(path.dirname(file), asset)).length);
     const scripts = assets.filter(asset => asset.endsWith('.js')).map(asset => path.basename(asset));
     assert.deepEqual(scripts, show ? ['pages.js', ...dependencies, 'economics.js', 'exercise.js', 'performance.js']
-                                  : ['pages.js', 'market.js', 'market-copy.js', 'airport-region.js', 'airport-map.js', 'market-desk.js']);
+                                  : ['pages.js', 'market.js', 'market-copy.js', 'airport-region.js', 'airport-map.js', 'pricing.js']);
     assert.ok(assets.includes(show ? 'exercise.css' : 'market.css'));
   }
 });

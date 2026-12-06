@@ -116,6 +116,13 @@ const AirportMarket = (() => {
       people, flights, legs, offered:flights.length * seats, sold:sold.length, revenue, cost,
       profit:revenue-cost, connections:people.filter(p=>p.made).length};
   }
-  return {slots,seats,routes,rivals,turnaround,recharge,travellers,initial,readyAgain,conflict,groundOptions,run};
+  function priceFlight(route, fare) {
+    if (!Object.hasOwn(routes, route)) throw new RangeError('Unknown airport');
+    const plan = initial(route === 'MFM');
+    plan.schedule[0] = route;
+    plan.fares[route] = fare;
+    return run(plan);
+  }
+  return {slots,seats,routes,rivals,turnaround,recharge,travellers,initial,readyAgain,conflict,groundOptions,run,priceFlight};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = AirportMarket;

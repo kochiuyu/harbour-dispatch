@@ -23,6 +23,17 @@ main:has(#airport-market) { padding-top:clamp(18px,3vw,38px); }
 .airport-slots select { width:100%; color:var(--market-ink); border:1px solid #91a799; background:#f3f6ee; }
 #airport-capacity { font-size:.94rem; }
 .market-submit { width:100%; font-weight:700; padding:.65em; }
+.pricing-offer .market-fare { margin:18px 0 8px; }
+.pricing-score { border-block:1px solid var(--market-edge); padding:16px 0; margin-top:18px; }
+.pricing-score h3 { font-size:1rem; font-weight:600; margin:0; }
+.pricing-score strong { display:block; color:#15583d; font:700 2.35rem/1.3 Georgia,serif; font-variant-numeric:tabular-nums; }
+.pricing-score strong[data-loss=true] { color:#963822; }
+.pricing-score p { margin:5px 0 0; }
+#pricing-win { font-weight:700; }
+#pricing-win:empty, #pricing-switch:empty { display:none; }
+#pricing-route { border:1px solid #879d8e; color:#19483d; background:#f3f6ef; }
+.pricing-links { display:flex; gap:12px 24px; flex-wrap:wrap; }
+#pricing-note { font-size:.9rem; color:#415f54; }
 #airport-market button:disabled { cursor:default; opacity:.55; }
 #airport-feedback { color:#784600; font-size:.94rem; margin:10px 0 0; }
 #airport-feedback:empty { display:none; }
