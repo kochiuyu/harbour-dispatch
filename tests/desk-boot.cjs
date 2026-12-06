@@ -286,6 +286,9 @@ function bootDesk(storage, query=''){
     title:read('desk-title').textContent,
     radio:read('radio').textContent,
     orders:read('orders').innerHTML,
+    choices:read('routes').innerHTML,
+    packing:read('packing-board').innerHTML,
+    receipt:read('delivery-slip').hidden?'':read('delivery-slip').innerHTML,
     exploreOpen:read('explore-hong-kong').open
   };
 }
@@ -329,4 +332,19 @@ test('a saved story book still reaches the dispatch board',()=>{
   assert.match(desk.orders,/Char siu rice/);
   assert.match(desk.orders,/Picnic for two/);
   assert.equal(desk.exploreOpen,false);
+});
+
+test('the wait forecast prices a later flight and matches its delivery receipt',()=>{
+  const opening=bootDesk();
+  const [send,wait]=opening.choices.split('data-route="wait"');
+  assert.match(send,/HK\$11/);
+  assert.match(wait,/If you dispatch at 12:02/);
+  assert.match(wait,/HK\$39/);
+  assert.match(opening.packing,/Ready now.*Char siu rice.*12:02.*Egg tart box/);
+  const after=bootDesk({'harbour.dispatch.network.v1':JSON.stringify({
+    mode:'practice',actions:{practice:['wait','ma']}
+  })});
+  assert.match(after.receipt,/HK\$39/);
+  assert.match(after.receipt,/2 \/ 2/);
+  assert.equal(after.clock,'12:14');
 });
