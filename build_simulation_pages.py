@@ -33,9 +33,9 @@ VIEWS = {
 # Each entry owns its page, learning question and initial map view.
 LESSONS = [
     ("harbour-air-taxi", ("Airport air taxi market", "機場空中的士市場", "机场空中出租车市场"),
-     ("Who will fly at each fare? Predict which price will earn more profit, then test both with the same passengers.",
-      "在兩種票價下，哪些乘客會訂位？先估計哪個票價能帶來較高利潤，再用相同的乘客測試兩種票價。",
-      "在两种票价下，哪些乘客会订座？先估计哪个票价能带来较高利润，再用相同的乘客测试两种票价。"), [("flight",0),("parcel",2)]),
+     ("Choose a fare before bookings close. Your goal is to earn the most profit on the morning flight.",
+      "訂位截止前選定票價。你的目標是讓早班航機賺取最高利潤。",
+      "订座截止前选定票价。你的目标是让早班航班赚取最高利润。"), [("flight",0),("parcel",2)]),
     ("harbour-light-show", ("Victoria Harbour drone light show", "維港無人機燈光表演", "维港无人机灯光表演"),
      ("Use the simulated forecast to decide before tonight’s weather is revealed.",
       "根據模擬預報，在今晚的天氣揭曉前決定怎樣安排演出。",

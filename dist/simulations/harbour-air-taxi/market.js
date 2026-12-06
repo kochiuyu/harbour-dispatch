@@ -63,7 +63,7 @@ const AirportMarket = (() => {
   function burden(p, option) {
     return option.fare + (option.gate - p.ready) * p.value + (option.gate > p.deadline ? p.miss : 0);
   }
-  function run(plan) {
+  function run(plan, passengers = travellers) {
     if (!plan || typeof plan.network !== 'boolean' || !Array.isArray(plan.schedule) ||
         plan.schedule.length !== slots.length || !plan.fares ||
         !['SZX','MFM'].every(k => Number.isInteger(plan.fares[k]) && plan.fares[k] >= 0 && plan.fares[k] <= 2000) ||
@@ -75,7 +75,7 @@ const AirportMarket = (() => {
     for (const [i, route] of plan.schedule.entries()) {
       if (route) flights.push({route, departure:slots[i], arrival:slots[i] + routes[route].flight, booked:[]});
     }
-    const people = travellers.filter(p => plan.network || p.route === 'SZX').map(p => {
+    const people = passengers.filter(p => plan.network || p.route === 'SZX').map(p => {
       const ground = groundOptions(p).sort((a,b) => burden(p,a) - burden(p,b) || a.gate - b.gate)[0];
       const offered = flights.filter(f => f.route === p.route);
       const possible = offered.filter(f => f.departure >= p.ready + 8 + (p.bag ? 7 : 0)).map(f => {
@@ -116,13 +116,21 @@ const AirportMarket = (() => {
       people, flights, legs, offered:flights.length * seats, sold:sold.length, revenue, cost,
       profit:revenue-cost, connections:people.filter(p=>p.made).length};
   }
-  function priceFlight(route, fare) {
+  // Chances out of ten that the second traveller buys at each fare.
+  // One draw per morning keeps the two offers comparable.
+  const bookingForecast = {SZX:{800:9,1000:2}, MFM:{800:9,1000:8}};
+  function priceFlight(route, fare, draw) {
     if (!Object.hasOwn(routes, route)) throw new RangeError('Unknown airport');
     const plan = initial(route === 'MFM');
     plan.schedule[0] = route;
     plan.fares[route] = fare;
-    return run(plan);
+    if (draw === undefined) return run(plan);
+    if (!Number.isInteger(draw) || draw < 0 || draw >= 10) throw new RangeError('Invalid demand draw');
+    const forecast = bookingForecast[route];
+    const limit = draw < forecast[1000] ? 1100 : draw < forecast[800] ? 900 : 700;
+    const shopper = route === 'SZX' ? 'S2' : 'M2';
+    return run(plan, travellers.map(p => p.id === shopper ? {...p, limit} : p));
   }
-  return {slots,seats,routes,rivals,turnaround,recharge,travellers,initial,readyAgain,conflict,groundOptions,run,priceFlight};
+  return {slots,seats,routes,rivals,turnaround,recharge,travellers,initial,readyAgain,conflict,groundOptions,run,priceFlight,bookingForecast};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = AirportMarket;
