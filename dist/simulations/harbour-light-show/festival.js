@@ -73,10 +73,10 @@ const HarbourFestival = (() => {
   }
   const labels={
     en:{
-      settings:'Booking settings',question:'What will you do tonight?',chance:'chance of a full show',
+      chooseCase:'Choose a case',practice:'Weather practice',question:'What will you do tonight?',chance:'chance of a full show',
       forecastDetails:'Forecast, costs and notes',cameraTools:'Camera controls',outcomeDetails:'Compare the two slots',
       cancelNote:'No launch',fixedCost:'fixed cost',feeNote:n=>`A completed show earns ${n}.`,costNote:n=>`${n} cost`,
-      mode:'Festival booking', exercise:'Exercise', setup:'Festival', length:'Nights', events:['Christmas','New Year','Lunar New Year'],
+      length:'Nights', events:['Christmas','New Year','Lunar New Year'],
       dates:[['25 Dec','26 Dec','27 Dec'],['1 Jan','2 Jan','3 Jan'],['Lunar day 1','Lunar day 2','Lunar day 3']],
       round:(i,n)=>`Night ${i} of ${n}`, best:'Highest expected net before the decision',
       brief:['A breeze is expected to strengthen later. The first slot may be clearer.','Mist is drifting across the harbour. A short wait could improve the view.','A monsoon surge is approaching. Strong wind could persist through both slots.'],
@@ -92,10 +92,10 @@ const HarbourFestival = (() => {
       year:y=>`Daily rainfall record drawn from ${y}.`, cancelledChance:'—', tree:'Christmas tree', burst:'New Year firework', lantern:'Festival lantern'
     },
     'zh-HK':{
-      settings:'預約設定',question:'今晚你會怎樣安排？',chance:'完整演出機率',
+      chooseCase:'選擇個案',practice:'天氣練習',question:'今晚你會怎樣安排？',chance:'完整演出機率',
       forecastDetails:'預報、成本及筆記',cameraTools:'鏡頭控制',outcomeDetails:'比較兩個時段',
       cancelNote:'機隊不用出勤',fixedCost:'固定取消費',feeNote:n=>`完成演出可收取 ${n}。`,costNote:n=>`成本 ${n}`,
-      mode:'節慶演出',exercise:'練習',setup:'節日',length:'晚數',events:['聖誕節','元旦','農曆新年'],
+      length:'晚數',events:['聖誕節','元旦','農曆新年'],
       dates:[['12月25日','12月26日','12月27日'],['1月1日','1月2日','1月3日'],['正月初一','正月初二','正月初三']],
       round:(i,n)=>`第 ${i} 晚，共 ${n} 晚`,best:'決策前預期淨收益最高的選項',
       brief:['海風吹勢預料稍後增強，首個時段可能較適合演出。','薄霧正飄過維港，稍候片刻或可看得更清楚。','季候風正逼近，兩個時段都可能持續吹強風。'],
@@ -108,10 +108,10 @@ const HarbourFestival = (() => {
       ask:'即使天氣不似預期，哪次決定仍值得做？',average:'預期淨收益按未經四捨五入的預報機率計算，實際淨收益取決於該次抽樣。',year:y=>`本輪採用 ${y} 年每日雨量紀錄。`,cancelledChance:'—',tree:'聖誕樹',burst:'新年煙花',lantern:'賀年燈籠'
     },
     'zh-CN':{
-      settings:'预订设置',question:'今晚你会怎样安排？',chance:'完整演出概率',
+      chooseCase:'选择案例',practice:'天气练习',question:'今晚你会怎样安排？',chance:'完整演出概率',
       forecastDetails:'预报、成本及笔记',cameraTools:'镜头控制',outcomeDetails:'比较两个时段',
       cancelNote:'机队不用出勤',fixedCost:'固定取消费',feeNote:n=>`完成演出可收取 ${n}。`,costNote:n=>`成本 ${n}`,
-      mode:'节庆演出',exercise:'练习',setup:'节日',length:'晚数',events:['圣诞节','元旦','农历新年'],
+      length:'晚数',events:['圣诞节','元旦','农历新年'],
       dates:[['12月25日','12月26日','12月27日'],['1月1日','1月2日','1月3日'],['正月初一','正月初二','正月初三']],
       round:(i,n)=>`第 ${i} 晚，共 ${n} 晚`,best:'决策前预期净收益最高的选项',
       brief:['海风预计稍后增强，首个时段可能较适合演出。','薄雾正飘过维港，稍等片刻或可看得更清楚。','季候风正在逼近，两个时段都可能持续吹强风。'],
@@ -132,8 +132,7 @@ const HarbourFestival = (() => {
   }
   function controls(series,t){
     const lock=series.records.length?' disabled':'';
-    return `<label>${t.setup} <select data-festival${lock}>${codes.map((c,i)=>`<option value="${c}"${c===series.code?' selected':''}>${t.events[i]}</option>`).join('')}</select></label>
-      <label>${t.length} <select data-length${lock}>${[1,2,3].map(n=>`<option${n===series.length?' selected':''}>${n}</option>`).join('')}</select></label>`;
+    return `<label>${t.length} <select data-length${lock}>${[1,2,3].map(n=>`<option${n===series.length?' selected':''}>${n}</option>`).join('')}</select></label>`;
   }
   function desk(series,session,t,w,money,rule){
     const f=session.outlook;
@@ -181,6 +180,6 @@ const HarbourFestival = (() => {
       <p class="account-note">${t.average} ${t.year(series.year)}</p><p>${t.ask}</p>`:''}
       <button type="button" data-festival-step="${last?'new':'next'}">${last?t.reset:t.advance}</button></section>`;
   }
-  return {create,outlook,book,percentages,labels,heading,controls,desk,report};
+  return {codes,create,outlook,book,percentages,labels,heading,controls,desk,report};
 })();
 if(typeof module!=='undefined'&&module.exports)module.exports=HarbourFestival;

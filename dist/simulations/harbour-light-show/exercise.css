@@ -73,7 +73,14 @@ main:has(#performance) .lead { margin:7px 0 20px; font-size:1.04rem }
 .view-controls p { flex-basis:100%; margin:0; line-height:1.35 }
 #performance .camera-tools button { padding:4px 8px; min-width:36px; min-height:36px }
 #performance .camera-tools [aria-pressed="true"] { background:#1d535f; color:white }
-.view-controls select { min-height:36px; background:white; color:#163d4b; border:1px solid #98aaac }
+.viewpoint-switch { display:flex; align-items:center; flex-wrap:wrap; gap:4px 10px; padding:7px 11px; background:#eef3ed; border-bottom:1px solid var(--rule) }
+.viewpoint-switch[hidden],.viewpoint-buttons button[hidden] { display:none }
+.viewpoint-switch>span { font-size:.83rem; font-weight:650; color:#35544f }
+.viewpoint-buttons { display:flex; flex-wrap:wrap; gap:3px }
+#performance .viewpoint-buttons button { border:1px solid transparent; background:transparent; color:#214a42; min-height:40px; padding:5px 9px; font-size:.84rem }
+#performance .viewpoint-buttons button:hover { border-color:#849c8c; background:#e2ecdf }
+#performance .viewpoint-buttons button[aria-pressed="true"] { background:#174a43; color:white }
+@media (pointer:coarse) { #performance .viewpoint-buttons button { min-height:44px } }
 .stage-hud,.stage-phase { position:absolute; font:600 clamp(.75rem,1.3vw,.9rem)/1.35 system-ui,sans-serif; color:#eef8ff; pointer-events:none }
 .stage-hud { inset:12px 12px auto; display:flex; justify-content:space-between; gap:8px; font-variant-numeric:tabular-nums; text-shadow:0 1px 4px #06101c }
 .stage-phase { bottom:10px; left:12px; border-radius:4px; padding:3px 8px; background:#0a192bda }
@@ -106,10 +113,15 @@ main:has(#performance) .lead { margin:7px 0 20px; font-size:1.04rem }
 .traffic-study { border-top:1px solid #adbfba; padding-block:12px }
 .traffic-study>summary { font-weight:600 }
 .traffic-study[open]>summary { margin-bottom:16px }
-.booking-settings summary,.view-settings summary,.forecast-details summary,.outcome-details summary { cursor:pointer; font-size:.9rem; font-weight:600; color:#31574e; padding:6px 0 }
-.booking-settings { padding:0 6px }
-.booking-settings[open] { flex-basis:100% }
-.festival-controls {display:flex;flex-wrap:wrap;align-items:center;gap:6px 14px; margin:4px 0 10px}
+.show-cases { min-width:0; margin:16px 0 0; padding:0; border:0 }
+.show-cases legend { padding:0; margin-bottom:5px; font-weight:650 }
+.show-case-buttons { display:inline-grid; grid-template-columns:repeat(4,minmax(0,1fr)); max-width:100%; gap:3px; padding:3px; border:1px solid #aebdac; border-radius:7px; background:#fffef8 }
+.show-case-buttons button { min-height:44px; padding:6px 14px; border:1px solid transparent; border-radius:4px; background:transparent; color:#19483d; font-weight:650; cursor:pointer }
+.show-case-buttons button[aria-pressed="true"] { background:#174a43; color:#fff }
+.show-case-buttons button:hover { border-color:#55785f }
+.show-case-buttons button:focus-visible { outline:3px solid #ac650e; outline-offset:1px }
+.view-settings summary,.forecast-details summary,.outcome-details summary { cursor:pointer; font-size:.9rem; font-weight:600; color:#31574e; padding:6px 0 }
+.festival-controls {display:flex;align-items:center}
 .festival-controls label {display:flex;align-items:center;gap:5px}
 .festival-odds caption {text-align:left;font-weight:650}
 .weather-desk>p.festival-brief { border-inline-start:3px solid #bb9356; padding-inline-start:10px; margin:12px 0 7px; font-size:1rem }
@@ -152,6 +164,7 @@ main:has(#performance) .lead { margin:7px 0 20px; font-size:1.04rem }
 }
 @media(max-width:480px) {
   main:has(#performance) { padding-inline:12px }
+  .show-case-buttons { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)) }
   .performance-heading { gap:0 8px }
   .weather-desk { padding:13px }
 }
