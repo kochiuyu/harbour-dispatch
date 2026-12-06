@@ -394,7 +394,42 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     return 1+litFrontages.findIndex(([x,z,h])=>
       Math.abs(east-x)<4&&Math.abs(south-z)<4&&Math.abs(height-h)<.2);
   }
-  function cityBlocks(encoded,sight=false){
+  // Actual survey roofs. Decorations are illustrative. Only the outer faces
+  // looking toward the specified stretch of harbour can carry a motif.
+  const festivalSites=[
+    // east, south, wall height (m), direction from the building to the water
+    [-2743,15224,40.4,.67,.74], // Tsim Sha Tsui Centre
+    [-2677,15153,39.2,.67,.74], // Empire Centre
+    [-3371,15483,116.8,.08,1],  // The Peninsula office tower
+    [-3157,15241,230.5,-.72,.70], // The Masterpiece
+    [-3052,15593,43,-.07,1],    // K11 MUSEA
+    [-3570,15409,124.1,.13,.99],// One Peking
+    [-5127,16676,291.7,.83,-.55], // The Center
+    [-4898,16619,178.9,.64,-.77], // One IFC
+    [-3192,17181,376.8,-.75,-.66], // Central Plaza
+    [-2278,17040,127.5,-.37,-.93]  // Sino Plaza
+  ];
+  function festivalWall(vertices,base,count,roof,height,east,south){
+    if(east<-5200||east>-2150||south<15000||south>17300)return;
+    const site=festivalSites.find(([x,z,h])=>Math.abs(east-x)<2&&Math.abs(south-z)<2&&Math.abs(height/.022-h)<.12);
+    if(!site)return;
+    const nx=site[3],nz=site[4],ring=base.slice(0,count);
+    const along=ring.map(p=>(p[0]-east*.022)*nz-(p[2]-south*.022)*nx);
+    const left=Math.min(...along),right=Math.max(...along),middle=(left+right)*.5;
+    const size=Math.min((right-left)*.53,height*.40),cy=roof-height*.29-size*.26;
+    const signedArea=ring.reduce((sum,a,i)=>{
+      const b=ring[(i+1)%count];return sum+(a[0]-east*.022)*(b[2]-south*.022)-(b[0]-east*.022)*(a[2]-south*.022);
+    },0);
+    for(let i=0;i<count;i++){
+      const j=(i+1)%count,a=ring[i],b=ring[j],dx=b[0]-a[0],dz=b[2]-a[2];
+      if((dz*nx-dx*nz)*Math.sign(signedArea)<.30*Math.hypot(dx,dz))continue;
+      const lo=Math.max(a[1],b[1],cy-size),hi=Math.min(roof,cy+size);
+      if(lo>=hi)continue;
+      for(const [k,y] of [[i,lo],[j,lo],[j,hi],[i,lo],[j,hi],[i,hi]])
+        vertices.push(ring[k][0],y,ring[k][2],(along[k]-middle)/size,(y-cy)/size,size,-3);
+    }
+  }
+  function cityBlocks(encoded,sight=false,festivalVertices=null){
     // Static walls and triangulated roofs share the terrain's metre grid.
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
     const words=new DataView(bytes.buffer);let pos=0;
@@ -441,6 +476,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       // repeated 3.6-metre floor bands with this roof, including on hillsides.
       const floorPhase=.45*((y/(.022*3.6))%1);
       const frontage=frontageAt(centre[0]/(pointCount*.022),centre[1]/(pointCount*.022),height/.022);
+      if(festivalVertices)festivalWall(festivalVertices,base,lengths[0],y,height,centre[0]/(pointCount*.022),centre[1]/(pointCount*.022));
       let start=0;
       for(const length of lengths){
         for(let i=0;i<length;i++){
@@ -1072,6 +1108,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       uniform sampler2D cloudDome; uniform float cloudPhase; uniform float cloudAmount;
       uniform vec2 eyeXZ; uniform float skyline; uniform bool nightShow; uniform bool explorerNight; uniform float performanceFog;
       varying float wallLevel; varying float frontage;
+      uniform int festival;
       uniform bool mirrorCity; uniform vec2 viewport;
       uniform vec3 northExtension; uniform vec4 estuaryFrame;
       float mapInset(vec2 p){
@@ -1253,7 +1290,63 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         if(performanceFog<=0.)return color;
         return mix(color,vec3(.36,.42,.50),performanceFog*(1.-exp(-.10*max(0.,depth))));
       }
+      float segmentDistance(vec2 p,vec2 a,vec2 b){
+        vec2 leg=b-a;
+        return length(p-a-leg*clamp(dot(p-a,leg)/dot(leg,leg),0.,1.));
+      }
+      vec3 festivalLights(vec2 p,float aa){
+        const vec3 gold=vec3(1.,.76,.25);
+        float a,b;
+        if(festival==1){
+          // Three tiers of green rope light, with a warm star at the treetop.
+          float x=abs(p.x);
+          vec2 q=vec2(x,p.y);
+          float top=segmentDistance(q,vec2(0.,.54),vec2(.34,.10));
+          float mid=segmentDistance(q,vec2(.13,.13),vec2(.51,-.25));
+          float low=segmentDistance(q,vec2(.22,-.22),vec2(.70,-.64));
+          float edges=min(min(top,mid),low);
+          edges=min(edges,segmentDistance(q,vec2(.12,.10),vec2(.34,.10)));
+          edges=min(edges,segmentDistance(q,vec2(.22,-.25),vec2(.51,-.25)));
+          edges=min(edges,segmentDistance(q,vec2(.04,-.64),vec2(.70,-.64)));
+          a=1.-smoothstep(.035,.035+aa,edges);
+          q=p-vec2(0.,.72);
+          float star=abs(q.x)+abs(q.y)+2.8*min(abs(q.x),abs(q.y));
+          b=1.-smoothstep(.14,.14+aa,star);
+          return vec3(.15,.88,.54)*a+gold*b;
+        }
+        if(festival==2){
+          // Alternating long and short spokes around a warm firework core.
+          float radius=length(p),angle=atan(p.y,p.x+.00001);
+          float index=floor(angle/.523599+.5);
+          float side=abs(sin(angle-index*.523599))*radius;
+          float tip=mix(.78,.53,mod(index,2.));
+          a=(1.-smoothstep(.032,.032+aa,side))*smoothstep(.13,.25,radius)
+            *(1.-smoothstep(tip-.06,tip,radius));
+          b=1.-smoothstep(.065,.065+aa,min(radius,length(vec2(radius-tip-.105,side))));
+          return mix(vec3(.43,.77,1.),gold,mod(index,2.))*a+gold*b;
+        }
+        // A red elliptical lantern with gold ribs, caps, hanging cord and tassel.
+        float oval=length(vec2(p.x/.55,p.y/.45));
+        float rim=abs(oval-1.)*.46;
+        float rib=abs(length(vec2(p.x/.29,p.y/.45))-1.)*.29;
+        a=1.-smoothstep(.04,.04+aa,rim);
+        b=(1.-smoothstep(.022,.022+aa,rib))*.85;
+        float caps=max(abs(p.x)-.23,abs(abs(p.y)-.46)-.04);
+        float cord=segmentDistance(p,vec2(0.,.49),vec2(0.,.79));
+        float tassel=segmentDistance(p,vec2(0.,-.49),vec2(0.,-.77));
+        b=max(b,1.-smoothstep(0.,aa,min(caps,min(cord-.018,tassel-.032))));
+        return vec3(.98,.14,.12)*(a+.26*(1.-smoothstep(.92,1.,oval)))+gold*b;
+      }
       void main(){vec3 color=col;float streetLight=0.;
+        if(wet<-2.5){
+          float aa=clamp(dist/(pixelFocal*col.z),.009,.16);
+          vec3 lights=festivalLights(col.xy,aa);
+          float coverage=max(max(lights.r,lights.g),lights.b);
+          if(coverage<.02)discard;
+          vec3 lit=mix(vec3(.035,.026,.043),min(lights,vec3(1.)),.92);
+          gl_FragColor=vec4(mirrorCity?lit:showAtmosphere(lit,dist),smoothstep(.02,.26,coverage));
+          return;
+        }
         if(wet<-1.5){
           float r=length(gl_PointCoord*2.-1.);
           float glow=exp(-4.8*r*r)*(1.-smoothstep(.76,1.,r));
@@ -1561,6 +1654,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     const uniforms=Object.fromEntries(['focus','axes','lens','clock','pixelFocal','hazeOffset','photoAmount','skyline','nightShow','explorerNight','performanceFog','eyeXZ','cloudPhase','centreOffset','clipDepth','mirrorCity','pointScale','viewport'].map(k=>[k,gl.getUniformLocation(program,k)]));
     const attrs=['point','tint','sea'].map(k=>gl.getAttribLocation(program,k));
+    const festivalUniform=gl.getUniformLocation(program,'festival');
+    let festival=0;
     attrs.forEach(a=>gl.enableVertexAttribArray(a));
     const staticBuffer=gl.createBuffer(),mobileBuffer=gl.createBuffer(),skyBuffer=gl.createBuffer();
     gl.bindBuffer(gl.ARRAY_BUFFER,skyBuffer);
@@ -1694,13 +1789,24 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       let mesh=layers[key];
       if(!mesh){
         const mobile=vertices;vertices=[];
-        cityBlocks(tile[layer]);
+        const panels=HarbourStudies.performanceFrame?[]:null;
+        cityBlocks(tile[layer],false,panels);
         mesh={buffer:gl.createBuffer(),count:vertices.length};
         gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
         gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.STATIC_DRAW);
+        if(panels?.length){
+          mesh.panels=upload(Float32Array.from(panels));
+          mesh.panelCount=panels.length;
+        }
         vertices=mobile;layers[key]=mesh;
       }
       drawBuffer(mesh.buffer,mesh.count);
+      if(festival&&mesh.panels){
+        gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-1);
+        gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+        gl.depthMask(false);drawBuffer(mesh.panels,mesh.panelCount);
+        gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.POLYGON_OFFSET_FILL);
+      }
     }
     // Cache city blocks only when their tile enters either camera's view.
     function tileBounds(tile){
@@ -1960,7 +2066,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     function updateReflection(){
       const scale=Math.min(.6,512/Math.max(W,H));
       const width=Math.max(1,Math.round(W*scale)),height=Math.max(1,Math.round(H*scale));
-      const key=[W,H,...view.target,view.distance,view.c,view.s,view.sp,view.cp,view.f,view.centreY,map.zoom,
+      const key=[W,H,...view.target,view.distance,view.c,view.s,view.sp,view.cp,view.f,view.centreY,map.zoom,festival,
         ...HarbourOutdoors.surveys.map(s=>s.data?(s.near?2:1):0)].join(',');
       gl.activeTexture(gl.TEXTURE5);
       if(mirrorKey===key){
@@ -2010,6 +2116,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform1f(uniforms.centreOffset,1.-2*view.centreY);
       gl.uniform1f(uniforms.skyline,map.onboard||map.tilt>0?1:0);
       const night=map.explorer?!!map.night:HarbourStudies.isNightShow();
+      festival=night&&!map.explorer?HarbourStudies.festivalLighting:0;
+      gl.uniform1i(festivalUniform,festival);
       gl.uniform1i(uniforms.nightShow,night?1:0);
       gl.uniform1i(uniforms.explorerNight,map.explorer&&night?1:0);
       gl.uniform1f(uniforms.performanceFog,HarbourStudies.performanceFrame?.fog||0);
