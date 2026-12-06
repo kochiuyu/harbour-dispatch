@@ -42,6 +42,8 @@ The [Sha Tin Racecourse](https://kochiuyu.github.io/harbour-dispatch/dist/?place
 
 ## Development
 
+The close 3D ground layer combines the Lands Department’s 5 m terrain survey with the 2021 ESA WorldCover Sentinel-2 median colour composite (10 m). It covers Hong Kong’s surveyed land, including hills, islands, wetland and urban areas. Mapped local streets, service lanes and walking paths are drawn from the Hong Kong OpenStreetMap extract. Up to four local tiles supply the current view. The 100 m mesh still sets silhouettes, flight elevations and ground contact. Rebuild the tiles with `python bake_ground_detail.py <cache-directory> <hong-kong-261203.osm.pbf>` before rebuilding the offline game. [Terrain survey](https://www.landsd.gov.hk/en/spatial-data/open-data/kf_dtm.html) · [Satellite composite](https://esa-worldcover.org/en/data-access) · [OpenStreetMap extract](https://download.geofabrik.de/asia/china/hong-kong.html)
+
 The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.
 
 [docs/teaching-simulations.md](docs/teaching-simulations.md) is the revision plan for later map and teaching-simulation work.

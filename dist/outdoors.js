@@ -144,6 +144,8 @@ const HarbourOutdoors = (() => {
     {name:'tsuen-wan',bounds:[-11500,6100,-7900,10100]}
   ];
   for(const survey of territory.surveys||[])surveys.push({name:survey.name,bounds:survey.bounds});
+  const skylineDistricts=new Set(['cbd','kowloon','island','yuen-long','tuen-mun','tsuen-wan','tseung-kwan-o']);
+  const skylineSurveys=surveys.filter(survey=>skylineDistricts.has(survey.name));
   let districtLayer;
   async function loadSurvey(survey,redraw){
     if(survey.data||survey.loading||Date.now()<survey.retryAfter)return;
@@ -174,8 +176,29 @@ const HarbourOutdoors = (() => {
       if(!survey.near&&survey.stationArea&&survey.layer){
         survey.layer.remove();survey.podiums.remove();survey.layer=null;survey.podiums=null;
       }
-      if(survey.near)return loadSurvey(survey,redraw);
+      if(survey.near){
+        survey.skylineOnly=false;
+        return loadSurvey(survey,redraw);
+      }
     }));
+  }
+  // A ridge or harbour camera can see a town well beyond its local footprint.
+  // Request one visible district at a time without changing the chart's local selection.
+  function loadSkylineAhead(x,z,s,c,reach,redraw){
+    if(skylineSurveys.some(survey=>survey.loading))return;
+    for(const fraction of [.45,.85]){
+      const distance=reach*fraction,margin=350+distance*.27;
+      const east=x+s*distance,south=z-c*distance;
+      const match=skylineSurveys.find(survey=>{
+        if(survey.data||survey.near||Date.now()<survey.retryAfter)return false;
+        const [left,top,right,bottom]=survey.bounds;
+        return east+margin>=left&&east-margin<=right&&south+margin>=top&&south-margin<=bottom;
+      });
+      if(match){
+        match.skylineOnly=true;
+        return loadSurvey(match,redraw);
+      }
+    }
   }
   const spaceStyles={
     park:{ink:'#96b694',lift:.045}, grounds:{ink:'#7f9a55',lift:.040},
@@ -201,7 +224,7 @@ const HarbourOutdoors = (() => {
   function drawDistrictChart(){
     const ns='http://www.w3.org/2000/svg';
     for(const survey of surveys){
-      if(!survey.data||survey.layer||(survey.stationArea&&!survey.near))continue;
+      if(!survey.data||survey.layer||survey.skylineOnly||(survey.stationArea&&!survey.near))continue;
       if(survey.data.spaces)drawPublicChart(survey.data.spaces,survey.name);
       const layer=document.createElementNS(ns,'g'),podiums=document.createElementNS(ns,'g');
       layer.setAttribute('data-survey',survey.name);
@@ -546,7 +569,8 @@ const HarbourOutdoors = (() => {
         continue;
       }
       const color=rgb(style.ink);
-      strips(rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,height,quad,color,style.lift));
+      const material=kind==='water'?55:['park','wetland','grounds','beach','mud'].includes(kind)?54:0;
+      strips(rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,height,quad,color,style.lift,material));
     }
     for(const [kind,points] of spaces.paths)stroke(kind,points);
   }
@@ -574,7 +598,7 @@ const HarbourOutdoors = (() => {
     }
   }
   return {init,places,labels,layoutLabels,terrain,strips,airportGround,buildPublicSpaces,drawBuildings,loadDistrictsNear,drawDistrictChart,
-    surveys,pathLift:spaceStyles.path.lift,
+    surveys,loadSkylineAhead,pathLift:spaceStyles.path.lift,
     get districtUnavailable(){return surveys.some(s=>s.near&&s.retryAfter>0&&!s.loading)},
     retryDistricts(){for(const survey of surveys)if(survey.near)survey.retryAfter=0}};
 })();

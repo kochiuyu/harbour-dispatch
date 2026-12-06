@@ -3,6 +3,7 @@ from base64 import b64encode
 from hashlib import sha256
 from pathlib import Path
 import re
+import json
 
 dist = Path(__file__).resolve().parent / "dist"
 entry = dist / "index.html"
@@ -35,6 +36,19 @@ if launch_html != launch_source:
 # The hosted chart cache-busts lazy packets on data-src. The offline file inlines them.
 data_src = re.compile(r'(data-src="[^"]+?)\?v=[0-9a-f]{12}(")')
 html = data_src.sub(r"\1\2", shore_image.sub(r"\1\2\3", asset.sub(r"\1\2\3", source)))
+surface_folder = dist / "ground-detail"
+surface_index = (surface_folder / "index.json").read_text(encoding="utf-8")
+html = html.replace('data-src="ground-detail/index.json"></script>', '>' + surface_index + '</script>')
+surface_tags = []
+for key, digest in json.loads(surface_index)["tiles"].items():
+    tile = (surface_folder / (key + ".webp")).read_bytes()
+    if sha256(tile).hexdigest()[:12] != digest:
+        raise ValueError(f"Surface tile {key} differs from its index")
+    encoded = b64encode(tile).decode("ascii")
+    surface_tags.append(f'<script type="application/octet-stream" id="ground-tile-{key}">{encoded}</script>')
+html = html.replace("<!-- offline-ground-tiles -->", "\n".join(surface_tags))
+html = html.replace('<script src="ground-detail.js"></script>', "<script>\n" +
+                    (dist / "ground-detail.js").read_text(encoding="utf-8") + "\n</script>")
 for name in ("sights-data.js", "sights.js", "sight-art.js", "sight-view.js", "coast-data.js", "coast.js", "marine-data.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "territory-detail.js", "outdoors.js", "road-mesh.js", "study-data.js", "teaching-studies.js", "what-if.js", "harbour-orbit.js", "play.js"):
     code = (dist / name).read_text(encoding="utf-8")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{code}\n</script>")

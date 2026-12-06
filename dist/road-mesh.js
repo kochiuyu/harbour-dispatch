@@ -52,9 +52,9 @@ const HarbourRoadMesh = (() => {
       previous=section;
     }
   }
-  function appendSurface(vertices,data,terrainHeight,points,color,lift){
+  function appendSurface(vertices,data,terrainHeight,points,color,lift,material=0){
     const patch=points.map(([x,z])=>[x*.022,z*.022,0,0]);
-    roadPatch(vertices,data,terrainHeight,patch,0,lift,0,color);
+    roadPatch(vertices,data,terrainHeight,patch,0,lift,material,color);
   }
   return {appendDeck,appendSurface};
 })();
