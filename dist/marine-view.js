@@ -16,6 +16,7 @@ function createMarineView(scene,finder,jump){
   const defs=el('defs',{},svg),group=document.createElement('optgroup');
   group.label='Harbour traffic';
   for(const [key,name] of Object.entries(M.ports))group.append(new Option(name,'marine-'+key));
+  for(const id of Object.keys(M.waterfrontViews))group.append(new Option(M.places[id].name,id));
   finder.append(group);
   for(const [key,name] of Object.entries(M.types))kind.append(new Option(name,key));
   const colours={ferry:'#217355',cargo:'#af4e38',cruise:'#385d78',yacht:'#2b708b'};
@@ -37,6 +38,19 @@ function createMarineView(scene,finder,jump){
     }else{
       path('M.37 0L-.26 .32L-.26 -.32Z','#fff3d5');path('M.15 0L-.24 -.29L-.12 0Z','#d2e4df');
       rect(-.37,-.22,.11,.44,'#b58b62');
+    }
+  }
+  for(const rig of ['sail','motor']){
+    const symbol=el('g',{id:'moored-'+rig},defs);
+    const shape=(d,fill)=>el('path',{d,fill},symbol);
+    el('path',{d:'M.5 0Q.31 .50 -.08 .50L-.46 .42Q-.53 0 -.46 -.42L-.08 -.50Q.31 -.50 .5 0Z',
+      stroke:'#4b6974','stroke-width':.035},symbol);
+    if(rig==='sail'){
+      shape('M.18 0L.02 .20H-.23V-.20H.02Z','#7a9aa5');
+      shape('M.08 -.035H-.31V.035H.08Z','#416379');
+    }else{
+      shape('M.23 0L.10 .37H-.34V-.37H.10Z','#637c89');
+      shape('M.08 .26H-.24V-.26H.08Z','#e2edeb');
     }
   }
   for(const r of all){
