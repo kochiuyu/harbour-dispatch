@@ -969,8 +969,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const subject=selected?.airportEvent&&Math.abs(map.x-selected.x)<.001&&Math.abs(map.y-selected.y)<.001&&airportView.subject(watch);
     if(subject){aim[0]=subject.x*.022;aim[2]=subject.z*.022}
     const target=aim.map((n,i)=>n+(craft[i]-n)*follow);
-    target[1]=terrainHeight(target[0],target[2])+(subject?subject.altitude*.022+.15:selected?.sight?selected.lookHeight*.022:2)+pose.lift*.55*follow;
-    if(!subject&&!selected?.sight&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
+    const defaultLift=selected?.waterfront ? .12 : 2;
+    target[1]=terrainHeight(target[0],target[2])+(subject?subject.altitude*.022+.15:selected?.sight?selected.lookHeight*.022:defaultLift)+pose.lift*.55*follow;
+    if(!subject&&!selected?.sight&&!selected?.waterfront&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
     if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0&&(!estuary||FlightView.hongKongOverview(map))){
       const b=FlightView.bounds;
       const across=(b.east-b.west)*scaleX,deep=(b.south-b.north)*scaleZ;
@@ -1646,6 +1647,12 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       return {id,x:x*.022,y:.5,z:z*.022,radius:28};
     });
+    for(const id of Object.keys(HarbourMarine.waterfrontViews)){
+      const points=HarbourMarine.data.waterfront.fleets[id]||HarbourMarine.data.waterfront.heliport.deck;
+      const place=HarbourMarine.places[id],x=(place.x-50)*87,z=(place.y-50)*58;
+      const radius=Math.max(...points.map(p=>Math.hypot(p[0]-x,p[1]-z)))*.022+1;
+      marineBounds.push({id,x:x*.022,y:.2,z:z*.022,radius});
+    }
     function drawHarbourShore(){
       const shores=HarbourMarine.data.shores;
       if(!shores||map.zoom<.28)return;

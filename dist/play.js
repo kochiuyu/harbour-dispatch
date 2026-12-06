@@ -306,12 +306,12 @@
     $('map-zoom').textContent=Math.round(zoom*100)+'%';
     $('map-angle').textContent=heading+'°';
     $('map-out').disabled=map.onboard?zoom<=1:zoom<=FlightView.overviewZoom;
-    $('map-in').disabled=map.onboard?zoom>=3:zoom===FlightView.nextZoom(zoom,1,in3D,showStage||!!selectedPlace?.sight);
+    $('map-in').disabled=map.onboard?zoom>=3:zoom===FlightView.nextZoom(zoom,1,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront);
     $('map-feedback').textContent='Zoom '+Math.round(zoom*100)+' percent.'+(map.onboard?' First person.':in3D?' Heading '+heading+' degrees. Tilt '+tilt+' degrees.':'');
   }
   function adjustMap(zoomStep){
     if(map.onboard){zoomLens(gimbal.zoom+.25*zoomStep);return}
-    map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,showStage||!!selectedPlace?.sight);
+    map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront);
     updateMap();
   }
   function limitZoom(value){
@@ -424,7 +424,7 @@
     const marker=$('place-marker');
     const markerLabel=marker.querySelector('span');
     markerLabel.textContent=selectedPlace.name;
-    marker.hidden=!!(selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.airportEvent||selectedPlace.whatIf);
+    marker.hidden=!!(selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.waterfront||selectedPlace.airportEvent||selectedPlace.whatIf);
     $('place-note').textContent=selectedPlace.detail;showPlaceHeight();
     $('place-note').hidden=!!(selectedPlace.campus||selectedPlace.sight)||!$('place-note').textContent;
     const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);

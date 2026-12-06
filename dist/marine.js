@@ -99,6 +99,21 @@ const HarbourMarine=(()=>{
     }
   }
   for(const [type,id] of Object.entries(defaults))places['marine-'+type]=places['marine-'+id];
-  return {data,types,ports,defaults,services,places,state,cue,berth,byPort};
+  const waterfront=data.waterfront;
+  const waterfrontViews={
+    'causeway-yachts':['Causeway Bay Typhoon Shelter','Look east of the Royal Hong Kong Yacht Club for moored sailboats and motor yachts. The mooring layout follows the Marine Department passage plan. Boat numbers and positions are illustrative.',8,195],
+    'middle-island-yachts':['Middle Island yacht moorings','South of Victoria Harbour, yachts lie between Deep Water Bay and Repulse Bay. These boats occupy a selection of mapped mooring buoys. Occupancy is illustrative.',7,155],
+    'hkcec-heliport':['Hong Kong Convention and Exhibition Centre Heliport','Look for the white H at the harbour end of the government heliport beside Golden Bauhinia Square. A smaller circle marked T sits closer to shore.',15,182]
+  };
+  function centre(points){
+    const xs=points.map(p=>p[0]),zs=points.map(p=>p[1]);
+    return [(Math.min(...xs)+Math.max(...xs))/2,(Math.min(...zs)+Math.max(...zs))/2];
+  }
+  for(const [id,[name,detail,zoom,bearing]] of Object.entries(waterfrontViews)){
+    const points=waterfront.fleets[id]||waterfront.heliport.deck;
+    const [x,z]=centre(points);
+    places[id]={name,detail,x:50+x/87,y:50+z/58,zoom:Math.min(8,zoom),detailZoom:zoom,bearing,tilt:42,waterfront:true};
+  }
+  return {data,types,ports,defaults,services,places,waterfrontViews,state,cue,berth,byPort};
 })();
 if(typeof module!=='undefined')module.exports=HarbourMarine;

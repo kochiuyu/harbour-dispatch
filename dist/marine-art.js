@@ -47,6 +47,33 @@ const HarbourMarineArt=(()=>{
     return boats;
   }
   const moorings=Object.fromEntries(['hebe-haven','gold-coast'].map(id=>[id,mooredYachts(id)]));
+  const waterfront=M.data.waterfront;
+  const yachtPaint=['#f3f3e9','#e4e7e0','#d9e9ea','#e7ddd1'];
+  const fleets=Object.fromEntries(Object.entries(waterfront.fleets).map(([id,rows])=>[
+    id,rows.map(([x,z,angle,length,width,rig,paint])=>({
+      x,z,type:'yacht',heading:angle*radians,speed:0,length,width,rig,colour:yachtPaint[paint]
+    }))
+  ]));
+  const pad=waterfront.heliport;
+  // Both renderers use the same physical rings and paint polygons, in local metres.
+  const centre=ring=>ring.slice(1).reduce(([x,z],p)=>[x+p[0]/(ring.length-1),z+p[1]/(ring.length-1)],[0,0]);
+  const landing=centre(pad.landing),secondary=centre(pad.secondary);
+  const padAngle=Math.atan2(secondary[1]-landing[1],secondary[0]-landing[0])-Math.PI/2;
+  const glyphs={
+    H:[[-.36,-.5,-.16,.5],[.16,-.5,.36,.5],[-.16,-.09,.16,.09]],
+    T:[[-.44,-.5,.44,-.30],[-.10,-.30,.10,.5]]
+  };
+  const markings=[];
+  for(const [ring,letter,c,size] of [[pad.landing,'H',landing,8],[pad.secondary,'T',secondary,5.3]]){
+    const along=(p,f)=>[c[0]+(p[0]-c[0])*f,c[1]+(p[1]-c[1])*f];
+    for(const [outer,inner] of [[1,.94],[.53,.50]]){
+      for(let i=1;i<ring.length;i++)
+        markings.push([along(ring[i-1],outer),along(ring[i],outer),along(ring[i],inner),along(ring[i-1],inner)]);
+    }
+    const a=padAngle+(letter==='T'?Math.PI/2:0),cs=Math.cos(a)*size,sn=Math.sin(a)*size;
+    const point=(u,v)=>[c[0]+u*cs-v*sn,c[1]+u*sn+v*cs];
+    for(const [l,t,r,b] of glyphs[letter])markings.push([point(l,t),point(r,t),point(r,b),point(l,b)]);
+  }
   function chart(parent){
     const ns='http://www.w3.org/2000/svg',path=p=>'M'+p.map(pt=>pt.join(',')).join('L');
     const add=(tag,attributes)=>{
@@ -86,6 +113,17 @@ const HarbourMarineArt=(()=>{
       for(const [x,z,degrees] of yard.cranes)add('path',{d:'M-8 8V-44M8 8V-44M-10 -31H10M-10 8H10',fill:'none',stroke:'#417782','stroke-width':3,
         transform:'translate('+x+' '+z+') rotate('+degrees+')'});
     }
+    for(const [id,boats] of Object.entries(fleets)){
+      for(const p of boats){
+        add('use',{href:'#moored-'+p.rig,'data-yacht-site':id,fill:p.colour,
+          transform:'translate('+p.x+' '+p.z+') rotate('+p.heading/radians+') scale('+p.length+' '+p.width+')'});
+      }
+    }
+    const deckPath=ring=>path(ring)+'Z';
+    add('path',{'data-heliport':'deck',d:deckPath(pad.deck),fill:'#97958c',stroke:'#656f70','stroke-width':1});
+    add('path',{d:deckPath(pad.apron),fill:'#b0aaa0'});
+    for(const ring of [pad.landing,pad.secondary])add('path',{d:deckPath(ring),fill:'#777970'});
+    add('path',{'data-heliport':'markings',d:markings.map(deckPath).join(''),fill:'#fff9e4'});
     // Promenade footways sit on the park fills. The observation wheel is this outline, not a mesh.
     for(const [kind,points] of M.data.shores?.paths||[]){
       if(!Array.isArray(points)||points.length<2||typeof points[0]?.[0]!=='number')continue;
@@ -105,7 +143,7 @@ const HarbourMarineArt=(()=>{
     const freeboard=ferry?.23:cargo?.30:cruise?.35:.26;
     const top=hull.map(([u,v])=>P(u*L,v*B,freeboard*B)),bottom=hull.map(([u,v])=>P(u*L*.95,v*B*.80,0));
     hull.forEach((pt,i)=>{const j=(i+1)%hull.length;face([bottom[i],bottom[j],top[j],top[i]],colour)});
-    face(top,deck);
+    face(top,p.rig?p.colour:deck);
     if(ferry){
       box(0,0,.23,.76,.88,.22,'#e6e4cb');box(0,0,.45,.73,.81,.21,'#34565a','#decea8');
       box(0,0,.67,.70,.86,.06,'#f0e3bd');
@@ -125,9 +163,14 @@ const HarbourMarineArt=(()=>{
       }
       box(.06,0,.84,.13,.25,.20,'#b26b49','#344d58');box(-.19,0,.833,.11,.25,.012,'#58a3ac');
       for(const side of [-1,1])for(let i=0;i<5;i++)box(-.24+i*.11,side*.454,.42,.08,.10,.07,'#d79054');
+    }else if(p.rig==='motor'){
+      box(-.08,0,.26,.60,.78,.27,p.colour,'#acc0bf');
+      box(-.12,0,.53,.46,.72,.15,'#446272',p.colour);
+      box(-.16,0,.68,.28,.68,.06,p.colour);
     }else{
-      box(-.07,0,.26,.36,.66,.18,'#e1e7df','#c8d9d8');
-      box(.03,0,.30,.015,.035,2.20,'#586e72');
+      box(-.07,0,.26,.36,.66,.18,p.colour||'#e1e7df','#c8d9d8');
+      box(.03,0,.30,.015,.055,2.20,'#586e72');
+      if(p.rig==='sail')box(-.12,0,.79,.33,.12,.10,'#4e727e');
       if(p.speed>1){
         face([P(.03*L,0,2.44*B),P(.03*L,0,.58*B),P(-.34*L,.13*B,.58*B)],'#f2e9cc');
         face([P(.05*L,0,2.25*B),P(.08*L,.035*B,.55*B),P(.37*L,0,.49*B)],'#c0d6d1');
@@ -140,6 +183,24 @@ const HarbourMarineArt=(()=>{
     }
   }
   function terminal(id,{face,block,local,terrainHeight,strips}){
+    if(fleets[id]){
+      for(const p of fleets[id])ship(p,1,{face,block,local});
+      return;
+    }
+    if(id==='hkcec-heliport'){
+      const base=Math.max(.18,...pad.deck.map(([x,z])=>terrainHeight(x*.022,z*.022)+.025));
+      const vertex=([x,z],height)=>[x*.022,height,z*.022];
+      for(let i=1;i<pad.deck.length;i++){
+        const a=pad.deck[i-1],b=pad.deck[i];
+        face([vertex(a,0),vertex(b,0),vertex(b,base),vertex(a,base)],'#7d827f');
+      }
+      const surface=(ring,y,colour)=>strips([ring],quad=>face(quad.map(p=>vertex(p,y)),colour));
+      surface(pad.deck,base,'#97958c');
+      surface(pad.apron,base+.004,'#b0aaa0');
+      for(const ring of [pad.landing,pad.secondary])surface(ring,base+.004,'#777970');
+      for(const quad of markings)face(quad.map(p=>vertex(p,base+.009)),'#fff9e4');
+      return;
+    }
     for(const feature of features(id)){
       const [kind,closed,points]=feature;
       const pier=kind==='pier'||kind==='pontoon'||kind==='breakwater';
@@ -179,6 +240,6 @@ const HarbourMarineArt=(()=>{
       block(P,0,-.86,.83,.28,.12,.07,'#55898b');
     }
   }
-  return {chart,ship,terminal,yards,moorings,cargoShips};
+  return {chart,ship,terminal,yards,moorings,cargoShips,fleets};
 })();
 if(typeof module!=='undefined')module.exports=HarbourMarineArt;
