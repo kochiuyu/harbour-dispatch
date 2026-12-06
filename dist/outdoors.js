@@ -131,8 +131,11 @@ const HarbourOutdoors = (() => {
   const kowloonTowns=[...kowloon,...extra('Kowloon')];
   const islandTowns=[...island,...extra('Hong Kong Island')];
   const ntTowns=[...westernTowns,...shoreTowns,...extra('New Territories')];
-  const outlyingTowns=extra('Outlying islands');
-  const detailedPlaces=[...districts,...airport,...kowloonTowns,...islandTowns,...ntTowns,...outlyingTowns];
+  const cableOverlay=typeof HarbourNgongPingCable==='undefined'?null:HarbourNgongPingCable;
+  const outlyingTowns=[...extra('Outlying islands')];
+  if(cableOverlay?.place)outlyingTowns.push(cableOverlay.place);
+  const shenzhenTowns=extra('Shenzhen');
+  const detailedPlaces=[...districts,...airport,...kowloonTowns,...islandTowns,...ntTowns,...outlyingTowns,...shenzhenTowns];
   const districtNames=new Set(detailedPlaces.map(p=>p.name));
   const surveys=[
     {name:'cbd',bounds:[-6200,11600,2800,18300]},
@@ -146,7 +149,42 @@ const HarbourOutdoors = (() => {
   for(const survey of territory.surveys||[])surveys.push({name:survey.name,bounds:survey.bounds});
   const skylineDistricts=new Set(['cbd','kowloon','island','yuen-long','tuen-mun','tsuen-wan','tseung-kwan-o']);
   const skylineSurveys=surveys.filter(survey=>skylineDistricts.has(survey.name));
-  let districtLayer;
+  const extensionFrame=territory.surveys?.find(survey=>survey.groundBounds)?.groundBounds;
+  let districtLayer,extensionGrid;
+  function decodeGround(packet){
+    const {frame,cols,rows,step}=packet;
+    const heights=new Float32Array(cols*rows);
+    const bytes=atob(packet.decimetres),colours=atob(packet.rgb);
+    if(bytes.length!==heights.length*2||colours.length!==heights.length*3)throw Error('Incomplete regional terrain');
+    for(let i=0;i<heights.length;i++){
+      const raw=bytes.charCodeAt(i*2)+256*bytes.charCodeAt(i*2+1);
+      heights[i]=.12+.0029*((raw<<16)>>16);
+    }
+    const x0=frame[0]*.022,z0=frame[1]*.022,cell=step*.022;
+    function height(x,z){
+      const u=Math.min(cols-1,Math.max(0,(x-x0)/cell)),v=Math.min(rows-1,Math.max(0,(z-z0)/cell));
+      const i=Math.min(cols-2,Math.floor(u)),j=Math.min(rows-2,Math.floor(v)),k=j*cols+i;
+      const a=heights[k],b=heights[k+1],c=heights[k+cols],d=heights[k+cols+1];
+      const dx=u-i,dz=v-j;
+      return dx+dz<=1?a+(b-a)*dx+(c-a)*dz:d+(c-d)*(1-dx)+(b-d)*(1-dz);
+    }
+    function mesh(){
+      const vertices=new Float32Array(cols*rows*7);
+      for(let k=0;k<cols*rows;k++){
+        vertices.set([x0+(k%cols)*cell,heights[k],z0+Math.floor(k/cols)*cell,
+          colours.charCodeAt(3*k)/255,colours.charCodeAt(3*k+1)/255,colours.charCodeAt(3*k+2)/255,2.4],k*7);
+      }
+      const indices=new Uint16Array((rows-1)*(cols-1)*6);
+      let n=0;
+      for(let j=0;j<rows-1;j++)for(let i=0;i<cols-1;i++){
+        const k=j*cols+i;
+        indices.set([k,k+1,k+cols,k+1,k+cols+1,k+cols],n);
+        n+=6;
+      }
+      return {vertices,indices};
+    }
+    return {x0,z0,step:cell,rows,cols,frame,height,mesh};
+  }
   async function loadSurvey(survey,redraw){
     if(survey.data||survey.loading||Date.now()<survey.retryAfter)return;
     survey.loading=true;
@@ -160,6 +198,7 @@ const HarbourOutdoors = (() => {
         packet=await response.json();
       }
       if(!Array.isArray(packet.tiles)||!Array.isArray(packet.chart))throw Error('Incomplete building data');
+      if(packet.ground)extensionGrid=decodeGround(packet.ground);
       survey.data=packet;
       survey.retryAfter=0;
     }catch{
@@ -172,7 +211,9 @@ const HarbourOutdoors = (() => {
   function loadDistrictsNear(x,z,margin,redraw){
     return Promise.all(surveys.map(survey=>{
       const [left,top,right,bottom]=survey.bounds;
-      survey.near=(!survey.stationArea||margin<=2500)&&x+margin>=left&&x-margin<=right&&z+margin>=top&&z-margin<=bottom;
+      const extra=survey.name==='shenzhen-meisha'&&extensionFrame;
+      const overGround=extra&&x>=extra[0]&&x<=extra[2]&&z>=extra[1]&&z<=extra[3];
+      survey.near=overGround||(!survey.stationArea||margin<=2500)&&x+margin>=left&&x-margin<=right&&z+margin>=top&&z-margin<=bottom;
       if(!survey.near&&survey.stationArea&&survey.layer){
         survey.layer.remove();survey.podiums.remove();survey.layer=null;survey.podiums=null;
       }
@@ -225,6 +266,13 @@ const HarbourOutdoors = (() => {
     const ns='http://www.w3.org/2000/svg';
     for(const survey of surveys){
       if(!survey.data||survey.layer||survey.skylineOnly||(survey.stationArea&&!survey.near))continue;
+      if(survey.data.ground){
+        const {frame:[x,z,right,bottom],image}=survey.data.ground;
+        const tile=document.createElementNS(ns,'image');
+        for(const [key,value] of Object.entries({x,y:z,width:right-x,height:bottom-z,href:image,preserveAspectRatio:'none'}))
+          tile.setAttribute(key,value);
+        document.getElementById('northern-map').prepend(tile);
+      }
       if(survey.data.spaces)drawPublicChart(survey.data.spaces,survey.name);
       const layer=document.createElementNS(ns,'g'),podiums=document.createElementNS(ns,'g');
       layer.setAttribute('data-survey',survey.name);
@@ -269,6 +317,9 @@ const HarbourOutdoors = (() => {
     if(region==='Outlying islands')regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
+  if(shenzhenTowns.length)group('Shenzhen',shenzhenTowns.map(p=>({zoom:6,...p})),6,4.6,p=>p.detail);
+  if(cableOverlay&&cableOverlay.tungChungDetail&&places['outdoor-tung-chung'])
+    places['outdoor-tung-chung'].detail=cableOverlay.tungChungDetail;
   if(territory.notes)Object.assign(northNotes,territory.notes);
   group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);
   const bx=HarbourNorth.boundary.map(p=>p[0]),bz=HarbourNorth.boundary.map(p=>p[1]);
@@ -414,7 +465,7 @@ const HarbourOutdoors = (() => {
       const group=document.createElement('optgroup');
       group.label=label;
       for(const [value,text] of options)group.appendChild(new Option(text,value));
-      if(label==='Business districts'||label==='Airport'||label==='Northern New Territories'||Object.hasOwn(HarbourNorth.regions,label))select.insertBefore(group,originalGroups);
+      if(label==='Business districts'||label==='Airport'||label==='Northern New Territories'||label==='Shenzhen'||Object.hasOwn(HarbourNorth.regions,label))select.insertBefore(group,originalGroups);
       else select.appendChild(group);
     }
     const north=document.getElementById('northern-map');
@@ -597,7 +648,7 @@ const HarbourOutdoors = (() => {
     }
   }
   return {init,places,labels,layoutLabels,terrain,strips,airportGround,buildPublicSpaces,drawBuildings,loadDistrictsNear,drawDistrictChart,
-    surveys,loadSkylineAhead,pathLift:spaceStyles.path.lift,
+    surveys,loadSkylineAhead,extensionFrame,decodeGround,get extensionGrid(){return extensionGrid},pathLift:spaceStyles.path.lift,
     get districtUnavailable(){return surveys.some(s=>s.near&&s.retryAfter>0&&!s.loading)},
     retryDistricts(){for(const survey of surveys)if(survey.near)survey.retryAfter=0}};
 })();

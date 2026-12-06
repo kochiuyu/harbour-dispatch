@@ -117,7 +117,11 @@ const FlightView = (() => {
     const top = clamp(54 - (pose.y-pose.lift) * scale, 100*(1-scale), 0);
     return {scale, left, top};
   }
-  function mapCamera(pose, follow, map, width, height=1) {
+  function navigationBounds(x,zoom,frame,halfX=0){
+    if(!frame||zoom<1||(x-halfX-50)*87<frame[0]||(x+halfX-50)*87>frame[2])return bounds;
+    return {...bounds,north:50+frame[1]/58};
+  }
+  function mapCamera(pose, follow, map, width, height=1,extensionFrame) {
     const aspect=width/height;
     // The 100 × 100 dispatch coordinates span 8,700 × 5,800 ground metres.
     // Fit that sheet inside the viewport. At overview the spare axis shows margin.
@@ -135,8 +139,9 @@ const FlightView = (() => {
     const centre=(p,lo,hi,half)=>2*half>=hi-lo?(lo+hi)/2:clamp(p,lo+half,hi-half);
     const track = clamp(follow);
     const x=centre(map.x+(pose.x-map.x)*track,bounds.west,bounds.east,halfX);
+    const limits=navigationBounds(x,map.zoom,extensionFrame,halfX);
     const targetY=pose.y-pose.lift-(pose.zoom>1?4*height/(worldHeight*scale):0);
-    const y=centre(map.y+(targetY-map.y)*track,bounds.north,bounds.south,halfY);
+    const y=centre(map.y+(targetY-map.y)*track,limits.north,limits.south,halfY);
     const pixelsPerMetre=worldWidth*scale/8700;
     function project(east,south){
       const dx=(east-(x-50)*87)*pixelsPerMetre,dy=(south-(y-50)*58)*pixelsPerMetre;
@@ -215,6 +220,6 @@ const FlightView = (() => {
     const cp=1/Math.hypot(1,slope);
     return {c,s,target,distance:reach/cp,sp:slope*cp,cp};
   }
-  return {base, bends, bounds, overviewZoom, maxChartZoom:zoomStops.at(-1), maxTerrainZoom:terrainStops.at(-1), maxLandmarkZoom:landmarkStops.at(-1), nextZoom, timeline, onboardPlayback, sample, groundPoint, routeHeading, camera, mapCamera, panBy, terrainFrame, horizonFrame};
+  return {base, bends, bounds, overviewZoom, maxChartZoom:zoomStops.at(-1), maxTerrainZoom:terrainStops.at(-1), maxLandmarkZoom:landmarkStops.at(-1), nextZoom, timeline, onboardPlayback, sample, groundPoint, routeHeading, camera, navigationBounds, mapCamera, panBy, terrainFrame, horizonFrame};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FlightView;
