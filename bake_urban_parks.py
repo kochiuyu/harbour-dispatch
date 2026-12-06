@@ -9,14 +9,55 @@ from urllib.request import urlopen
 import osmium
 from shapely import from_wkb
 from shapely.geometry import Point, Polygon, LineString, box, mapping
-from shapely.ops import unary_union
+from shapely.ops import substring, unary_union
 from shapely.prepared import prep
 
 from bake_outdoors import DIST, metres
 from bake_island_spaces import write_archive
 
 PARKS = {"Victoria Park": "victoria", "Kowloon Park": "kowloon",
-         "Hong Kong Park": "hong-kong", "Tuen Mun Park": "tuen-mun"}
+         "Hong Kong Park": "hong-kong", "Tuen Mun Park": "tuen-mun",
+         "Jordan Valley Park": "jordan-valley", "Kowloon Walled City Park": "walled-city",
+         "Kowloon Tsai Park": "kowloon-tsai"}
+
+# OSM models the Yamen as a relation plus seven mapped member buildings.
+# The three halls and four narrower wings surround two open courtyards.
+YAMEN_WAYS = {263310106: "yamen-hall", 263310100: "yamen-hall", 263310107: "yamen-hall",
+              263310088: "yamen-wing", 263310089: "yamen-wing",
+              263310091: "yamen-wing", 263310102: "yamen-wing"}
+
+
+def local_facility(park, tags, entity, osm_id, kind):
+    name = tags.get("name:en", "")
+    if park == "Jordan Valley Park":
+        if tags.get("sport") == "rc_car":
+            if entity == "area" and tags.get("building"):
+                return "rc-hall" if "(Court B)" in name else "rc-stand"
+            if tags.get("highway") == "raceway" and entity == "way":
+                return "rc-lane"
+            if tags.get("landuse") == "recreation_ground" and entity == "area":
+                return "rc-apron"
+        if tags.get("leisure") == "track" and tags.get("sport") == "running":
+            return "jog" if entity == "way" else None
+        if entity == "area" and tags.get("leisure") == "park" and "Garden" in name:
+            return "garden"
+    if park == "Kowloon Walled City Park" and entity == "area":
+        if osm_id in YAMEN_WAYS:
+            return YAMEN_WAYS[osm_id]
+        if name.startswith("Remnants of the South Gate"):
+            return "south-gate"
+        if name == "Chess Garden":
+            return "chess-garden"
+        if tags.get("area:highway") == "footway":
+            return "plaza"
+    if park == "Kowloon Tsai Park" and entity == "area":
+        if kind == "track" and tags.get("area:leisure") == "track" and tags.get("lanes") == "8":
+            return "athletics"
+        if kind == "soccer":
+            return {"artificial_turf": "turf-soccer", "paved": "hard-soccer"}.get(tags.get("surface"), kind)
+        if tags.get("sport") == "athletics" and tags.get("surface") == "tartan":
+            return "tartan"
+    return kind
 SPORTS = {"tennis", "soccer", "basketball", "volleyball", "bowls", "handball",
           "roller_skating", "swimming"}
 
@@ -86,8 +127,32 @@ def local_line(coords):
     return points
 
 
+def finish_circuit(group):
+    """Clip the asphalt and alternating inner kerbs to Circuit A's mapped apron."""
+    apron = Polygon(next(rings[0] for kind, rings in group["areas"] if kind == "rc-apron"))
+    drives = [LineString(points).buffer(2.05, quad_segs=4)
+              for kind, points in group["lines"] if kind == "rc-lane"]
+    asphalt = unary_union(drives).intersection(apron)
+    def append_line(kind, line):
+        points = [[round(x, 1), round(z, 1)] for x,z in line.coords]
+        if len(points) >= 2:
+            group["lines"].append([kind, points])
+    for paved in parts(asphalt, "Polygon"):
+        for ring in paved.interiors:
+            island = Polygon(ring)
+            if island.area < 3:
+                continue
+            curb = LineString(ring)
+            append_line("rc-kerb", curb)
+            for start in range(0, int(curb.length), 3):
+                # Breaks alternate with the light base around each island.
+                segment = substring(curb, start, min(start + 1.5, curb.length))
+                if segment.geom_type == "LineString":
+                    append_line("rc-stripe", segment)
+
+
 def tree_inventory():
-    """Read the four parks in bounded pages from the LCSD public tree inventory."""
+    """Read the selected parks in bounded pages from the LCSD public tree inventory."""
     endpoint = ("https://portal.csdi.gov.hk/server/rest/services/common/"
                 "lcsd_rcd_1730101435734_98947/FeatureServer/0/query?")
     def query(**params):
@@ -154,7 +219,17 @@ def bake(source, trees):
             for label, surface in surfaces:
                 rings = [[[round(x), round(y)] for x,y in ring.coords] for ring in (surface.exterior, *surface.interiors)]
                 groups[name]["areas"].append([label, rings])
-            if kind in SPORTS or kind in {"pool", "garden-pond", "bird-lake", "boat-pond", "water"}:
+            if kind == "athletics" and len(part.interiors) == 1:
+                # Parallel lane separators measured from the surveyed track's inner curb.
+                infield = Polygon(part.interiors[0])
+                for lane in range(1, 8):
+                    separator = infield.buffer(1.22 * lane, quad_segs=8).exterior.intersection(part)
+                    for line in parts(separator, "LineString"):
+                        groups[name]["lines"].append(["lane-paint", [[round(x, 1), round(y, 1)] for x, y in line.coords]])
+            if kind in SPORTS or kind in {"pool", "garden-pond", "bird-lake", "boat-pond", "water", "rc-apron",
+                                          "athletics", "tartan", "turf-soccer", "hard-soccer",
+                                          "yamen-hall", "yamen-wing", "south-gate", "chess-garden",
+                                          "rc-hall", "rc-stand"}:
                 exclusions[name].append(part.buffer(-.8))
     for name, boundary in parks.items():
         for poly in parts(boundary, "Polygon"):
@@ -190,7 +265,9 @@ def bake(source, trees):
             kind = "garden-pond"
         if kind == "building" and obj.is_area() and obj.from_way() and obj.orig_id() == 677659682:
             kind = "aviary-pavilion"
-        if not kind:
+        osm_id = obj.orig_id() if entity == "area" else obj.id
+        kinds = {park: local_facility(park, tags, entity, osm_id, kind) for park in near}
+        if not any(kinds.values()):
             continue
         if entity == "node":
             geometry = Point(x,y)
@@ -198,7 +275,9 @@ def bake(source, trees):
             geometry = from_wkb(factory.create_linestring(obj))
         else:
             geometry = from_wkb(factory.create_multipolygon(obj))
-        for name in near:
+        for name, kind in kinds.items():
+            if not kind:
+                continue
             boundary = parks[name]
             if not geometry.intersects(boundary):
                 continue
@@ -227,6 +306,7 @@ def bake(source, trees):
         if not group["trees"]:
             raise ValueError("Missing LCSD trees in " + name)
         print(name, len(group["areas"]), len(group["lines"]), len(group["trees"]))
+    finish_circuit(groups["Jordan Valley Park"])
     data = {PARKS[name]:group for name,group in groups.items()}
     packet = "/* Facilities: OpenStreetMap contributors (ODbL). Tree positions: Hong Kong SAR Government, LCSD (CSDI). */\nconst HarbourUrbanParkData="+json.dumps(data,separators=(",",":"))+";\nif(typeof module!=='undefined')module.exports=HarbourUrbanParkData;\n"
     (DIST/"urban-park-data.js").write_bytes(packet.encode())
@@ -237,7 +317,7 @@ def bake(source, trees):
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pbf",type=Path)
-    parser.add_argument("--trees", type=Path, help="cached LCSD Trees (Major Parks) GeoJSON for the four parks")
+    parser.add_argument("--trees", type=Path, help="cached LCSD Trees (Major Parks) GeoJSON for all selected parks")
     args = parser.parse_args()
     trees = json.loads(args.trees.read_text(encoding="utf-8"))["features"] if args.trees else tree_inventory()
     bake(args.pbf, trees)

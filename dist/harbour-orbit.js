@@ -450,6 +450,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      if(HarbourUrbanParks.isYamenSurveyBlock(east,south,height/.022)){
+        pos+=indexCount*2;continue;
+      }
       // The surveyed two-ring stand sits over the Victoria Park Centre Court.
       if(ringCount===2&&Math.abs(east+1527)<12&&Math.abs(south-16869)<12&&Math.abs(height/.022-13)<.1){
         const ring=base.map(([x,,z])=>[x/.022,z/.022]),floor=y-height;
@@ -1986,6 +1989,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             const [ink,lift,material]=art.styles[kind];
             HarbourOutdoors.strips(rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,terrainHeight,quad,pigment(ink),lift,material));
             for(const line of art.courtLines(kind,rings[0]))deck(line,.34,.120,'#f4edd8');
+            art.parkStructure(kind,rings[0],(p,c)=>emit(p,c,lift));
             if(kind==='bird-lake')art.birds(rings,(p,c)=>emit(p,c,lift));
             if(kind==='bandstand')art.pavilion(rings[0],(p,c)=>emit(p,c,lift));
           }

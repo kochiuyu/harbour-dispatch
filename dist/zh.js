@@ -1,6 +1,20 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Jordan Valley Park","佐敦谷公園","佐敦谷公园"],
+  ["Kowloon Walled City Park","九龍寨城公園","九龙寨城公园"],
+  ["Kowloon Tsai Park","九龍仔公園","九龙仔公园"],
+  ["Model-car racing circuit A","遙控模型賽車場（A場）","遥控模型赛车场（A场）"],
+  ["Jordan Valley central lawns","佐敦谷中央草坪","佐敦谷中央草坪"],
+  ["Former Yamen","前九龍寨城衙門","前九龙寨城衙门"],
+  ["Old South Gate foundations","南門遺蹟","南门遗迹"],
+  ["Chess Garden","棋壇比弈遊弈園","棋坛比弈游弈园"],
+  ["Kowloon Tsai Sports Ground","九龍仔運動場","九龙仔运动场"],
+  ["Kowloon Tsai football pitches","九龍仔公園足球場","九龙仔公园足球场"],
+  ["Kowloon Tsai swimming complex","九龍仔游泳池","九龙仔游泳池"],
+  ["The outdoor model-car circuit lies east of the upper Central Lawn. Jogging paths loop around the lawns on two levels.","露天遙控模型賽車場位於上層中央草坪以東，緩跑徑環繞上、下兩層草坪。","露天遥控模型赛车场位于上层中央草坪以东，缓跑径环绕上、下两层草坪。"],
+  ["Three halls and four wings surround the Yamen courtyards. The old South Gate foundations lie southeast of the Yamen. The Chess Garden is to the north.","衙門的三進堂屋與四列廂房圍合成兩個天井。東南面是南門遺蹟，北面是棋壇比弈遊弈園。","衙门的三进堂屋与四列厢房围合成两个天井。东南面是南门遗迹，北面是棋坛比弈游弈园。"],
+  ["An eight-lane running track wraps around the stadium pitch. Farther north are the Bauhinia Garden, swimming complex and hard-surface football pitches.","運動場的八線跑道環繞草地足球場。往北可見洋紫荊園、游泳池和硬地足球場。","运动场的八线跑道环绕草地足球场。往北可见洋紫荆园、游泳池和硬地足球场。"],
   ["Queen Victoria Statue", "維多利亞女皇銅像", "维多利亚女皇铜像"],
   ["Kowloon Park Aviary", "九龍公園百鳥苑", "九龙公园百鸟苑"],
   ["Queen Victoria sits on a stone plinth on the avenue between the two banks of football pitches.", "維多利亞女皇的坐像立於兩排足球場之間的大道上，底座以石材建成。", "维多利亚女皇的坐像立于两排足球场之间的大道上，底座以石材建成。"],

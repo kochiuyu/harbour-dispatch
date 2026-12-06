@@ -327,6 +327,10 @@ const HarbourOutdoors = (() => {
   }
   if(cityParks){
     group('Park close-ups',cityParks.places,13,10,f=>f.detail);
+    const newParks=Object.entries(cityParks.parks).filter(([,park])=>!places[park.overview]);
+    if(newParks.length)group('City parks',newParks.map(([key,park])=>({
+      id:park.overview,name:park.name,point:park.point,park:key,detail:park.note
+    })),8,7,f=>f.detail);
     for(const [parkKey,park] of Object.entries(cityParks.parks)){
       const p=places[park.overview];
       if(p)Object.assign(p,{urbanPark:parkKey,x:50+park.point[0]/87,y:50+park.point[1]/58,detail:park.note,
@@ -518,8 +522,9 @@ const HarbourOutdoors = (() => {
     HarbourMarineArt.chart(element('g',{id:'marine-shore'},north));
     const blocks=element('g',{class:'northern-blocks'},north);
     for(const [style,d] of HarbourNorth.buildings)element('path',{class:style,d},blocks);
-    if(cityParks){parkLayer=element('g',{id:'city-park-details'},blocks);cityParks.chart(parkLayer,element)}
+    if(cityParks)parkLayer=element('g',{id:'city-park-details'},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
+    if(cityParks)cityParks.chart(parkLayer,element,element('g',{id:'city-park-roofs'},blocks));
     if(typeof CampusGeometry!=='undefined'){
       // These campuses sit outside the Tolo #campus-ground viewBox, so their colour is painted here.
       const tint=element('g',{id:'campus-tint'},blocks);
