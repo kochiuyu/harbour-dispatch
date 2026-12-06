@@ -7,6 +7,24 @@ function offer(schedule, fare=800, network=false) {
 }
 const early=['SZX','','',''];
 
+test('the same high and low fares illustrate opposite profit decisions with the same passengers', () => {
+  for (const [route, lowProfit, highProfit, switches] of [
+    ['SZX', 100, -500, [['S2','coach']]],
+    ['MFM', -100, 300, []]
+  ]) {
+    const low = market.priceFlight(route,800);
+    const high = market.priceFlight(route,1000);
+    assert.deepEqual([low.profit,high.profit], [lowProfit,highProfit]);
+    assert.deepEqual(low.plan.schedule,high.plan.schedule);
+    assert.equal(low.cost,high.cost);
+    const buyers = low.flights[0].booked;
+    assert.equal(buyers.length,2);
+    assert.deepEqual(high.people.filter(p=>buyers.includes(p.id) && p.chosen.mode!=='air')
+      .map(p=>[p.id,p.chosen.mode]),switches);
+    assert.deepEqual([low.legs[0].load,high.legs[0].load],[2,2-switches.length]);
+  }
+});
+
 test('the fare challenge keeps one two-seat departure and its empty return for every price', () => {
   for (const [route, cost, bestFare, bestProfit] of [['SZX',1500,850,200], ['MFM',1700,1050,400]]) {
     const outcomes = [];

@@ -23,15 +23,33 @@ main:has(#airport-market) { padding-top:clamp(18px,3vw,38px); }
 .airport-slots select { width:100%; color:var(--market-ink); border:1px solid #91a799; background:#f3f6ee; }
 #airport-capacity { font-size:.94rem; }
 .market-submit { width:100%; font-weight:700; padding:.65em; }
-.pricing-offer .market-fare { margin:18px 0 8px; }
+.pricing-offer h3 { font-size:1rem; margin:14px 0 5px; }
+#pricing-passengers { list-style:none; padding:0; margin:6px 0 15px; }
+#pricing-passengers li { border-inline-start:3px solid #bb9356; padding:2px 9px; margin:8px 0; }
+#pricing-passengers li span { display:block; }
+#pricing-passengers li span + span { font-size:.91rem; color:#486058; }
+.fare-options,.fare-navigation { display:flex; flex-wrap:wrap; gap:8px; }
+.fare-options button { flex:1 1 145px; min-height:44px; background:#eef4ed; color:#19483d; border:1px solid #81998d; font-weight:700; }
+.fare-options button[aria-pressed=true] { background:#174a43; color:white; }
+.fare-navigation { margin-top:18px; align-items:center; }
+.pricing-offer button:focus-visible { outline:3px solid #ac650e; outline-offset:2px; }
+.pricing-offer [hidden] { display:none; }
 .pricing-score { border-block:1px solid var(--market-edge); padding:16px 0; margin-top:18px; }
 .pricing-score h3 { font-size:1rem; font-weight:600; margin:0; }
 .pricing-score strong { display:block; color:#15583d; font:700 2.35rem/1.3 Georgia,serif; font-variant-numeric:tabular-nums; }
 .pricing-score strong[data-loss=true] { color:#963822; }
 .pricing-score p { margin:5px 0 0; }
-#pricing-win { font-weight:700; }
-#pricing-win:empty, #pricing-switch:empty { display:none; }
-#pricing-route { border:1px solid #879d8e; color:#19483d; background:#f3f6ef; }
+#pricing-next { font-weight:650; }
+#pricing-next:empty { display:none; }
+#pricing-first { margin:0 0 8px; font-size:.9rem; }
+#pricing-comparison table { border-collapse:collapse; width:100%; text-align:start; font-variant-numeric:tabular-nums; }
+#pricing-comparison th, #pricing-comparison td { text-align:start; padding:6px; border-bottom:1px solid var(--market-edge); }
+#pricing-comparison tr[data-winner=true] { background:#e8f1e6; font-weight:700; }
+#pricing-explanation { margin-top:10px; }
+#pricing-explanation summary { cursor:pointer; font-weight:650; }
+#pricing-explanation p { margin:.4em 0; }
+#pricing-transfer { border-inline-start:3px solid #bb9356; padding-inline-start:9px; }
+.fare-navigation button { border:1px solid #879d8e; color:#19483d; background:#f3f6ef; }
 .pricing-links { display:flex; gap:12px 24px; flex-wrap:wrap; }
 #pricing-note { font-size:.9rem; color:#415f54; }
 #airport-market button:disabled { cursor:default; opacity:.55; }
