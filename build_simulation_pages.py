@@ -173,7 +173,10 @@ def build():
             workspace = (f'{market}<p class="pricing-links"><a data-nav href="planner.html">{localized(planner_title)}</a>'
                          f' {tutorial_link}</p>')
             footer = ""
-        content = f"""<span class="status">{localized(PLAYABLE if playable else PREVIEW)}</span><h1>{localized(title)}</h1>{case_picker}
+        heading = f'<span class="status">{localized(PLAYABLE if playable else PREVIEW)}</span><h1>{localized(title)}</h1>'
+        if taxi:
+            heading = f'<div class="fare-page-heading"><div>{heading}</div>{case_picker}</div>'
+        content = f"""{heading}
 <p class="lead">{localized(prompt)}</p>{workspace}{footer}"""
         dest = PAGES / slug / "index.html"
         dest.parent.mkdir(parents=True, exist_ok=True)
