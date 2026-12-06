@@ -163,14 +163,14 @@ const HarbourPerformance = (() => {
   };
   const money = n => (n < 0 ? '−' : '') + 'HK$' + Math.abs(n).toLocaleString('en-HK');
 
-  function mapFrame(result, seconds, forecast, shore) {
+  function mapFrame(result, seconds, forecast, shore, festivalCode = null) {
     const weather = result?.slot || forecast.run;
     const lost = result?.status === 'recalled' ? smooth((seconds - 3.5) / 2) : 0;
     const fog = clamp((7 - weather.visibility) / 8, 0, .8) * .75 + lost * .35;
     const airborne = result && seconds > 0 && seconds < result.end;
     const tone = !airborne ? 'pad' : seconds < 7 || result.status === 'recalled' ? 'wave' : seconds < 12.5 ? 'flower' : 'star';
     const lights = result?.status === 'cancelled' ? [] : targets.map((target,i)=>airborne ? pose(i,seconds,result) : target.pad);
-    return { type:'harbour-show-frame', shore, fog, tone, lights };
+    return { type:'harbour-show-frame', shore, fog, tone, lights, festival:festivalCode };
   }
   function drawDiagram(canvas, frame) {
     const ctx = canvas.getContext('2d');
@@ -357,7 +357,7 @@ const HarbourPerformance = (() => {
       const now = performance.now();
       if (!force && playing && now - lastSent < 1000/30) return;
       lastSent = now;
-      const state = mapFrame(result, seconds, forecast(), shoreIndex());
+      const state = mapFrame(result, seconds, forecast(), shoreIndex(), night === -1 ? booking.code : null);
       if (display === '3d') map.contentWindow.postMessage(state,origin);
       else drawDiagram($('canvas'),state);
     }
