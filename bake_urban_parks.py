@@ -1,0 +1,222 @@
+"""Bake close-range urban park scenery from the Geofabrik Hong Kong OSM extract."""
+import argparse
+from collections import defaultdict
+import json
+from pathlib import Path
+from urllib.parse import urlencode
+from urllib.request import urlopen
+
+import osmium
+from shapely import from_wkb
+from shapely.geometry import Point, Polygon, LineString, mapping
+from shapely.ops import unary_union
+from shapely.prepared import prep
+
+from bake_outdoors import DIST, metres
+from bake_island_spaces import write_archive
+
+PARKS = {"Victoria Park": "victoria", "Kowloon Park": "kowloon",
+         "Hong Kong Park": "hong-kong", "Tuen Mun Park": "tuen-mun"}
+SPORTS = {"tennis", "soccer", "basketball", "volleyball", "bowls", "handball",
+          "roller_skating", "swimming"}
+
+
+def kind_of(tags, entity):
+    if entity == "node":
+        return None
+    if entity == "way":
+        if tags.get("barrier") == "hedge" and tags.get("area") != "yes":
+            return "hedge"
+        if tags.get("highway") in {"footway", "pedestrian", "path", "steps", "cycleway"}:
+            if tags.get("area") != "yes" and tags.get("tunnel") not in {"yes", "building_passage"} and tags.get("indoor") != "yes" and not tags.get("level"):
+                return "steps" if tags["highway"] == "steps" else "path"
+        return None
+    name = tags.get("name:en", "")
+    if name == "Bird Lake":
+        return "bird-lake"
+    if name == "Central Lawn" or tags.get("natural") == "grassland":
+        return "lawn"
+    if tags.get("leisure") == "bandstand":
+        return "bandstand"
+    if tags.get("leisure") == "bleachers":
+        return "stands"
+    if tags.get("building") or tags.get("building:part"):
+        return "building"
+    leisure = tags.get("leisure")
+    if leisure == "swimming_pool" and tags.get("location") != "indoor":
+        return "pool"
+    if tags.get("natural") == "water" or tags.get("waterway") == "pond" or tags.get("amenity") == "fountain":
+        return "water"
+    if leisure == "pitch":
+        sports = [s for s in (tags.get("sport") or "").split(";") if s in SPORTS]
+        return sports[0] if sports else "court"
+    if leisure in {"playground", "fitness_station", "garden", "track"}:
+        return leisure
+    if tags.get("landuse") == "forest" or tags.get("natural") in {"wood", "scrub", "tree_group"}:
+        return "wood"
+    if tags.get("landuse") in {"grass", "meadow", "flowerbed"} or tags.get("landcover") == "grass" or leisure == "common":
+        return "flowers" if tags.get("landuse") == "flowerbed" else "lawn"
+    if tags.get("highway") in {"pedestrian", "footway"} and tags.get("area") == "yes":
+        return "plaza"
+    return None
+
+
+def parts(shape, target):
+    if shape.is_empty:
+        return
+    if shape.geom_type == target:
+        yield shape
+    elif hasattr(shape, "geoms"):
+        for part in shape.geoms:
+            yield from parts(part, target)
+
+
+def local_line(coords):
+    points = []
+    for coord in coords:
+        point = metres(coord)
+        if not points or points[-1] != point:
+            points.append(point)
+    return points
+
+
+def tree_inventory():
+    """Read the four parks in bounded pages from the LCSD public tree inventory."""
+    endpoint = ("https://portal.csdi.gov.hk/server/rest/services/common/"
+                "lcsd_rcd_1730101435734_98947/FeatureServer/0/query?")
+    def query(**params):
+        with urlopen(endpoint + urlencode(params), timeout=45) as response:
+            return json.load(response)
+    where = "Location_in_English IN (" + ",".join("'" + name + "'" for name in PARKS) + ")"
+    ids = sorted(query(f="json", where=where, returnIdsOnly="true")["objectIds"])
+    features = []
+    for i in range(0, len(ids), 700):
+        chunk = ids[i:i+700]
+        rows = query(f="geojson", where=f"{where} AND OBJECTID >= {chunk[0]} AND OBJECTID <= {chunk[-1]}",
+                     outFields="Location_in_English,Scientific_Name,OBJECTID", outSR=4326, returnGeometry="true")
+        features.extend(rows["features"])
+    if not ids or len(ids) != len(features):
+        raise ValueError("Incomplete LCSD tree inventory")
+    return features
+
+
+def tree_shape(species):
+    genus = (species or "unknown").split()[0].lower()
+    if genus in {"archontophoenix", "livistona", "phoenix", "cocos", "caryota", "roystonea", "wodyetia",
+                 "dypsis", "washingtonia", "ptychosperma", "syagrus", "chrysalidocarpus", "areca"}:
+        return "palm"
+    if genus in {"araucaria", "pinus", "cupressus", "podocarpus", "juniperus", "casuarina"}:
+        return "conifer"
+    return "fig" if genus == "ficus" else "broadleaf"
+
+
+def bake(source, trees):
+    factory = osmium.geom.WKBFactory()
+    parks = {}
+    stream = osmium.FileProcessor(source).with_locations().with_areas()
+    for obj in stream.with_filter(osmium.filter.EntityFilter(osmium.osm.AREA)).with_filter(osmium.filter.KeyFilter("leisure")):
+        name = obj.tags.get("name:en")
+        if name in PARKS and obj.tags.get("leisure") == "park":
+            parks[name] = from_wkb(factory.create_multipolygon(obj))
+    if parks.keys() != PARKS.keys():
+        raise ValueError(f"Missing park boundaries: {PARKS.keys() - parks.keys()}")
+    bounds = {n: shape.bounds for n, shape in parks.items()}
+    groups = {name: {"areas": [], "lines": [], "trees": [], "bounds": []} for name in parks}
+    exclusions = defaultdict(list)
+    archive = []
+
+    def save_area(name, kind, poly):
+        outer = local_line(poly.exterior.coords)
+        holes = [local_line(h.coords) for h in poly.interiors]
+        if len(outer) < 4:
+            return
+        shape = Polygon(outer, [h for h in holes if len(h) >= 4]).buffer(0).simplify(.65)
+        for part in parts(shape, "Polygon"):
+            if part.area < 4:
+                continue
+            if kind == "building":
+                exclusions[name].append(part.buffer(-.5))
+                continue
+            rings = [[[round(x), round(y)] for x,y in ring.coords] for ring in (part.exterior, *part.interiors)]
+            groups[name]["areas"].append([kind, rings])
+            if kind in SPORTS or kind in {"pool", "bird-lake", "boat-pond", "water"}:
+                exclusions[name].append(part.buffer(-.8))
+    for name, boundary in parks.items():
+        for poly in parts(boundary, "Polygon"):
+            save_area(name, "boundary", poly)
+        l,b,r,t = boundary.bounds
+        groups[name]["bounds"] = [*metres((l,t)), *metres((r,b))]
+    stream = osmium.FileProcessor(source).with_locations().with_areas()
+    for obj in stream:
+        if obj.is_area():
+            first = next(iter(obj.outer_rings()), None)
+            if not first:
+                continue
+            loc, entity = first[0].location, "area"
+        elif obj.is_way() and len(obj.nodes) >= 2:
+            loc, entity = obj.nodes[0].location, "way"
+        elif obj.is_node():
+            loc, entity = obj.location, "node"
+        else:
+            continue
+        if not loc.valid():
+            continue
+        x,y = loc.lon, loc.lat
+        near = [name for name,(l,b,r,t) in bounds.items() if l-.002 < x < r+.002 and b-.002 < y < t+.002]
+        if not near:
+            continue
+        tags = dict(obj.tags)
+        kind = kind_of(tags, entity)
+        # The boating basin in Victoria Park is tagged like a swimming pool.
+        # LCSD identifies the small pond west of the central lawn as the Model Boat Pool.
+        if kind == "pool" and obj.is_area() and obj.from_way() and obj.orig_id() == 266078954:
+            kind = "boat-pond"
+        if not kind:
+            continue
+        if entity == "node":
+            geometry = Point(x,y)
+        elif entity == "way":
+            geometry = from_wkb(factory.create_linestring(obj))
+        else:
+            geometry = from_wkb(factory.create_multipolygon(obj))
+        for name in near:
+            boundary = parks[name]
+            if not geometry.intersects(boundary):
+                continue
+            clipped = geometry.intersection(boundary)
+            if kind != "building":
+                archive.append(dict(type="Feature", properties={"park":name,"kind":kind,"osm_type":entity if entity != "area" else ("way" if obj.from_way() else "relation"),"id":obj.orig_id() if entity=="area" else obj.id}, geometry=mapping(clipped)))
+            if entity == "area":
+                for poly in parts(clipped, "Polygon"):
+                    save_area(name, kind, poly)
+            elif entity == "way":
+                for line in parts(clipped, "LineString"):
+                    xy = local_line(line.simplify(.000004).coords)
+                    if len(xy) < 2: continue
+                    groups[name]["lines"].append([kind, xy])
+                    exclusions[name].append(LineString(xy).buffer(.65))
+    masks = {name: prep(unary_union(shapes)) for name,shapes in exclusions.items()}
+    for tree in trees:
+        name = tree["properties"]["Location_in_English"]
+        point = Point(tree["geometry"]["coordinates"])
+        xy = metres(point.coords[0])
+        if parks[name].covers(point) and not masks[name].contains(Point(xy)):
+            groups[name]["trees"].append([*xy, tree_shape(tree["properties"]["Scientific_Name"])])
+    for name, group in groups.items():
+        if not group["trees"]:
+            raise ValueError("Missing LCSD trees in " + name)
+        print(name, len(group["areas"]), len(group["lines"]), len(group["trees"]))
+    data = {PARKS[name]:group for name,group in groups.items()}
+    packet = "/* Facilities: OpenStreetMap contributors (ODbL). Tree positions: Hong Kong SAR Government, LCSD (CSDI). */\nconst HarbourUrbanParkData="+json.dumps(data,separators=(",",":"))+";\nif(typeof module!=='undefined')module.exports=HarbourUrbanParkData;\n"
+    (DIST/"urban-park-data.js").write_bytes(packet.encode())
+    write_archive(dict(type="FeatureCollection",features=archive), "urban-park-detail.geojson",
+                  "Park facilities, open water, vegetation and pedestrian routes.")
+
+
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("pbf",type=Path)
+    parser.add_argument("--trees", type=Path, help="cached LCSD Trees (Major Parks) GeoJSON for the four parks")
+    args = parser.parse_args()
+    trees = json.loads(args.trees.read_text(encoding="utf-8"))["features"] if args.trees else tree_inventory()
+    bake(args.pbf, trees)

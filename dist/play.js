@@ -41,6 +41,7 @@
   const airTaxi=livePier?HarbourStudies.createAirTaxiMap(scene,redrawAirTaxis,reducedMotion):null;
   const transit=HarbourTransitGuide.init($('place-select'),focusPlace);
   const airportView=createAirportView(scene);
+  const parkGuide=HarbourUrbanParks.makeGuide($('urban-park-guide'),$('park-picker'),$('park-stop'),$('park-visitor'),focusPlace);
   const marineView=createMarineView(scene,$('place-select'),focusPlace);
   const sightGuide=createSightGuide(scene,$('place-select'),focusPlace);
   const mapObjects={draw(seconds){airportView.draw(seconds);marineView.draw(seconds);sightGuide.draw(seconds)}};
@@ -141,7 +142,7 @@
     map.onboard=first&&on?gimbal:null;
     scene.dataset.onboard=String(!!map.onboard);
     if(!on){
-      map.zoom=Math.min(map.zoom,FlightView.maxChartZoom);map.angle=0;
+      map.zoom=Math.min(map.zoom,selectedPlace?.urbanPark?FlightView.maxParkChartZoom:FlightView.maxChartZoom);map.angle=0;
       if(cameraDialog.open)cameraDialog.close();
     }
     $('view-3d').setAttribute('aria-pressed',String(on&&!first));$('view-2d').setAttribute('aria-pressed',String(!on));
@@ -323,16 +324,16 @@
     $('map-zoom').textContent=Math.round(zoom*100)+'%';
     $('map-angle').textContent=heading+'°';
     $('map-out').disabled=map.onboard?zoom<=1:zoom<=FlightView.overviewZoom;
-    $('map-in').disabled=map.onboard?zoom>=3:zoom===FlightView.nextZoom(zoom,1,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront);
+    $('map-in').disabled=map.onboard?zoom>=3:zoom===FlightView.nextZoom(zoom,1,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront||selectedPlace?.urbanPark,!!selectedPlace?.urbanPark);
     $('map-feedback').textContent='Zoom '+Math.round(zoom*100)+' percent.'+(map.onboard?' First person.':in3D?' Heading '+heading+' degrees. Tilt '+tilt+' degrees.':'');
   }
   function adjustMap(zoomStep){
     if(map.onboard){zoomLens(gimbal.zoom+.25*zoomStep);return}
-    map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront);
+    map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront||selectedPlace?.urbanPark,!!selectedPlace?.urbanPark);
     updateMap();
   }
   function limitZoom(value){
-    return Math.max(FlightView.overviewZoom,Math.min(in3D?(showStage||selectedPlace?.sight?FlightView.maxLandmarkZoom:FlightView.maxTerrainZoom):FlightView.maxChartZoom,value));
+    return Math.max(FlightView.overviewZoom,Math.min(in3D?(showStage||selectedPlace?.sight||selectedPlace?.urbanPark?FlightView.maxLandmarkZoom:FlightView.maxTerrainZoom):(selectedPlace?.urbanPark?FlightView.maxParkChartZoom:FlightView.maxChartZoom),value));
   }
   function exploreHere(){
     if(map.onboard)chooseDisplay('3d');
@@ -368,7 +369,7 @@
   }
   function clearPlace(){
     HarbourStudies.select(null);
-    sightGuide.select(null);airportView.select(null,scenery.time());marineView.select(null,scenery.time());
+    parkGuide(null);sightGuide.select(null);airportView.select(null,scenery.time());marineView.select(null,scenery.time());
     HarbourRail.select(null);transit.show(null);
     mtr.show(null);
     highways.show(null);
@@ -400,7 +401,7 @@
     if(selectedPlace.whatIf)HarbourWhatIf.setEnabled(true,false);
     HarbourStudies.select(selectedPlace);
     if(selectedPlace.study)$('place-select').value='study-'+selectedPlace.study+'-0';
-    sightGuide.select(selectedPlace);
+    parkGuide(key);sightGuide.select(selectedPlace);
     if(selectedPlace.sight)$('place-select').value=selectedPlace.sight;
     airportView.select(selectedPlace,scenery.time());marineView.select(selectedPlace,scenery.time());
     if(selectedPlace.airport){
@@ -468,6 +469,7 @@
     describeMap();
   }
   $('place-select').onchange=()=>focusPlace($('place-select').value);
+  $('parks-open').onclick=()=>focusPlace('outdoor-victoria-park');
   $('marine-open').onclick=()=>focusPlace('marine-ferry');
   for(const action of ['arrival','departure'])$('marine-'+action).onclick=()=>{
     const p=marineView.active;if(!p)return;
