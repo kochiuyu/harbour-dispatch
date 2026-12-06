@@ -73,6 +73,9 @@ const HarbourFestival = (() => {
   }
   const labels={
     en:{
+      settings:'Booking settings',question:'What will you do tonight?',chance:'chance of a full show',
+      forecastDetails:'Forecast, costs and notes',cameraTools:'Camera controls',outcomeDetails:'Compare the two slots',
+      cancelNote:'No launch',fixedCost:'fixed cost',feeNote:n=>`A completed show earns ${n}.`,costNote:n=>`${n} cost`,
       mode:'Festival booking', exercise:'Exercise', setup:'Festival', length:'Nights', events:['Christmas','New Year','Lunar New Year'],
       dates:[['25 Dec','26 Dec','27 Dec'],['1 Jan','2 Jan','3 Jan'],['Lunar day 1','Lunar day 2','Lunar day 3']],
       round:(i,n)=>`Night ${i} of ${n}`, best:'Highest expected net before the decision',
@@ -89,6 +92,9 @@ const HarbourFestival = (() => {
       year:y=>`Daily rainfall record drawn from ${y}.`, cancelledChance:'—', tree:'Christmas tree', burst:'New Year firework', lantern:'Festival lantern'
     },
     'zh-HK':{
+      settings:'預約設定',question:'今晚你會怎樣安排？',chance:'完整演出機率',
+      forecastDetails:'預報、成本及筆記',cameraTools:'鏡頭控制',outcomeDetails:'比較兩個時段',
+      cancelNote:'機隊不用出勤',fixedCost:'固定取消費',feeNote:n=>`完成演出可收取 ${n}。`,costNote:n=>`成本 ${n}`,
       mode:'節慶演出',exercise:'練習',setup:'節日',length:'晚數',events:['聖誕節','元旦','農曆新年'],
       dates:[['12月25日','12月26日','12月27日'],['1月1日','1月2日','1月3日'],['正月初一','正月初二','正月初三']],
       round:(i,n)=>`第 ${i} 晚，共 ${n} 晚`,best:'決策前預期淨收益最高的選項',
@@ -102,6 +108,9 @@ const HarbourFestival = (() => {
       ask:'即使天氣不似預期，哪次決定仍值得做？',average:'預期淨收益按未經四捨五入的預報機率計算，實際淨收益取決於該次抽樣。',year:y=>`本輪採用 ${y} 年每日雨量紀錄。`,cancelledChance:'—',tree:'聖誕樹',burst:'新年煙花',lantern:'賀年燈籠'
     },
     'zh-CN':{
+      settings:'预订设置',question:'今晚你会怎样安排？',chance:'完整演出概率',
+      forecastDetails:'预报、成本及笔记',cameraTools:'镜头控制',outcomeDetails:'比较两个时段',
+      cancelNote:'机队不用出勤',fixedCost:'固定取消费',feeNote:n=>`完成演出可收取 ${n}。`,costNote:n=>`成本 ${n}`,
       mode:'节庆演出',exercise:'练习',setup:'节日',length:'晚数',events:['圣诞节','元旦','农历新年'],
       dates:[['12月25日','12月26日','12月27日'],['1月1日','1月2日','1月3日'],['正月初一','正月初二','正月初三']],
       round:(i,n)=>`第 ${i} 晚，共 ${n} 晚`,best:'决策前预期净收益最高的选项',
@@ -126,16 +135,27 @@ const HarbourFestival = (() => {
     return `<label>${t.setup} <select data-festival${lock}>${codes.map((c,i)=>`<option value="${c}"${c===series.code?' selected':''}>${t.events[i]}</option>`).join('')}</select></label>
       <label>${t.length} <select data-length${lock}>${[1,2,3].map(n=>`<option${n===series.length?' selected':''}>${n}</option>`).join('')}</select></label>`;
   }
-  function desk(series,session,t,w){
+  function desk(series,session,t,w,money,rule){
     const f=session.outlook;
     const locale=t===labels.en?'en':t===labels['zh-HK']?'tc':'sc';
     const link=`https://www.hko.gov.hk/${locale}/cis/statistic/ext_festival.htm?code=${series.code}`;
-    return `<p class="festival-brief">${t.brief[f.brief]}</p>
-      <p>${t.history(f.rainy,f.sample)}</p>
+    const choices=['run','delay','cancel'].map(action=>{
+      const flies=action!=='cancel';
+      const time=action==='run'?'20:00':'20:15';
+      const cost=money(-ledger(action,0).net);
+      return `<button type="button" data-decision="${action}"><span><strong>${w[action]}</strong>
+        <small>${flies?time+' · '+t.costNote(cost):t.cancelNote}</small></span>
+        <span class="choice-odds"><b>${flies?percentages(f.slots[action])[0]+'%':cost}</b><small>${flies?t.chance:t.fixedCost}</small></span></button>`;
+    }).join('');
+    return `<h3>${t.question}</h3><p class="festival-brief">${t.brief[f.brief]}</p>
+      <p class="choice-fee">${t.feeNote(money(terms.fee))}</p>
+      <div class="decision-list" role="group" aria-label="${w.choice}">${choices}</div>
+      <details class="forecast-details"><summary>${t.forecastDetails}</summary>
       <table class="slot-forecast festival-odds"><caption>${t.odds}</caption><thead><tr><th></th><th>${t.clear}</th><th>${t.mist}</th><th>${t.wind}</th></tr></thead><tbody>
       ${['run','delay'].map(s=>`<tr><th scope="row">${s==='run'?w.now:w.later}</th>${percentages(f.slots[s]).map(p=>`<td>${p}%</td>`).join('')}</tr>`).join('')}</tbody></table>
-      <details class="festival-method"><summary>${t.method}</summary><p>${t.explain} <a href="${link}" target="_blank" rel="noopener">${t.source}</a></p></details>
-      ${session.result?'':`<label class="festival-reason">${t.reason}<input type="text" maxlength="180" data-reason value="${clean(session.reason)}"></label>`}`;
+      <p>${rule}</p><p>${w.prices}</p>
+      <label class="festival-reason">${t.reason}<input type="text" maxlength="180" data-reason value="${clean(session.reason)}"></label>
+      <details class="festival-method"><summary>${t.method}</summary><p>${t.history(f.rainy,f.sample)} ${t.explain} <a href="${link}" target="_blank" rel="noopener">${t.source}</a></p></details></details>`;
   }
   function report(series,record,t,w,money){
     const r=record.result, last=series.records.length===series.length;
@@ -146,16 +166,19 @@ const HarbourFestival = (() => {
     const rows=series.records.map(row=>{
       const slot=row.action==='cancel'?'run':row.action;
       const chance=percentages(row.forecast.slots[slot])[0];
-      return `<tr><th scope="row">${t.dates[index][row.forecast.day]}</th><td>${w[row.action]}</td><td>${row.action==='cancel'?t.cancelledChance:chance+'%'}</td><td>${money(row.expected[row.action])}</td><td>${w[row.result.status]}<br>${money(row.result.net)}</td></tr>
-        ${row.reason?`<tr class="festival-evidence"><td colspan="5">${t.yourReason} · ${clean(row.reason)}</td></tr>`:''}`;
+      return `<tr><th scope="row">${t.dates[index][row.forecast.day]}<small>${w[row.action]}${row.action==='cancel'?'':` · ${chance}% ${t.chance}`}</small></th><td>${money(row.expected[row.action])}</td><td>${money(row.result.net)}<small>${w[row.result.status]}</small></td></tr>
+        ${row.reason?`<tr class="festival-evidence"><td colspan="3">${t.yourReason} · ${clean(row.reason)}</td></tr>`:''}`;
     }).join('');
-    return `<section class="performance-result"><div class="net-line"><h3 tabindex="-1">${w[r.status]}</h3><strong>${w.net} · ${money(r.net)}</strong></div>
-      <p>${w.why[r.status]}</p><p><b>${t.actual}</b> · ${record.wet?t.wet:t.dry}</p>
-      <div class="festival-readings"><b>${t.observed}</b>${['run','delay'].map(s=>`<p>${s==='run'?'20:00':'20:15'} · ${record.weather[s].wind} km/h · ${record.weather[s].visibility} km · ${w[record.possible[s]]}</p>`).join('')}</div>
-      <p>${t.best} · ${bestActions} (${money(bestNet)})</p>
-      <div class="net-line"><h4>${last?t.review:t.total}</h4><strong>${last?t.total+' · ':''}${money(total)}</strong></div>
-      <div class="festival-ledger"><table class="show-history"><thead><tr><th>${t.date}</th><th>${w.choice}</th><th>${t.prior}</th><th>${t.expected}</th><th>${t.actualNet}</th></tr></thead><tbody>${rows}</tbody></table></div>
-      <p>${t.average}</p>${last?`<p>${t.year(series.year)} ${t.ask}</p>`:''}
+    return `<section class="performance-result"><h3 tabindex="-1">${w[r.status]}</h3>
+      <p>${w.why[r.status]}</p>
+      <dl class="night-account"><div><dt>${w.net}</dt><dd>${money(r.net)}</dd></div><div><dt>${t.total}</dt><dd>${money(total)}</dd></div></dl>
+      <details class="outcome-details"><summary>${t.outcomeDetails}</summary>
+      <p>${t.actual} · ${record.wet?t.wet:t.dry}</p>
+      <div class="festival-readings"><b>${t.observed}</b>${['run','delay'].map(s=>`<p>${s==='run'?'20:00':'20:15'} · ${w.wind} ${record.weather[s].wind} km/h · ${w.vis} ${record.weather[s].visibility} km · ${w[record.possible[s]]}</p>`).join('')}</div>
+      <p>${t.best} · ${bestActions} (${money(bestNet)})</p></details>
+      ${last?`<h4>${t.review}</h4>
+      <div class="festival-ledger"><table class="show-history"><thead><tr><th>${t.date}</th><th>${t.expected}</th><th>${t.actualNet}</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <p class="account-note">${t.average} ${t.year(series.year)}</p><p>${t.ask}</p>`:''}
       <button type="button" data-festival-step="${last?'new':'next'}">${last?t.reset:t.advance}</button></section>`;
   }
   return {create,outlook,book,percentages,labels,heading,controls,desk,report};
