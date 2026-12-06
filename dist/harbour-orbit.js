@@ -719,13 +719,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   const moving=scenery.playing;
   const survey=[data.x0+data.step,data.z0+data.step,
     data.x0+(data.cols-2)*data.step,data.z0+(data.rows-2)*data.step];
-  function camera(){
+  function camera(forPan=false){
     if(map.onboard){
       const {P,y,heading}=airframe(pose);
       const bearing=(heading+map.onboard.yaw)*rad,pitch=map.onboard.pitch*rad;
       return {target:P(.92,0,y+.48),distance:0,c:Math.cos(bearing),s:Math.sin(bearing),
         sp:Math.sin(pitch),cp:Math.cos(pitch),f:W*.78*map.onboard.zoom,centreY:.5};
     }
+    const eye=!forPan&&HarbourStudies.spectator(map,selected,W);
+    if(eye)return {...eye,target:[eye.x,terrainHeight(eye.x,eye.z)+HarbourOutdoors.pathLift+.022*2,eye.z]};
     const a=yaw*rad,c=Math.cos(a),s=Math.sin(a),aim=ground(map.x,map.y),craft=ground(pose.x,pose.y);
     const follow=track*clamp(Math.max(0,map.zoom-1)*1.8+(pose.zoom-1)*1.9,0,.99);
     const subject=selected?.airportEvent&&Math.abs(map.x-selected.x)<.001&&Math.abs(map.y-selected.y)<.001&&airportView.subject(watch);
@@ -1308,7 +1310,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform3fv(uniforms.focus,view.target);gl.uniform4f(uniforms.axes,view.c,view.s,view.sp,view.cp);
       gl.uniform1f(uniforms.centreOffset,1.-2*view.centreY);
       gl.uniform1f(uniforms.skyline,map.onboard||map.tilt>0?1:0);
-      const near=map.onboard ? .025 : Math.max(.8,view.distance*.001);
+      const near=map.onboard||view.spectator ? .025 : Math.max(.8,view.distance*.001);
       const far=Math.max(1400,view.distance+Math.hypot(data.width,data.depth));
       gl.uniform2f(uniforms.clipDepth,(far+near)/(far-near),2*far*near/(far-near));
       gl.uniform2f(uniforms.eyeXZ,view.target[0]-view.distance*view.cp*view.s,view.target[2]+view.distance*view.cp*view.c);
@@ -1378,6 +1380,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     vertices=[];
     if(!map.onboard)routes(keys,scene.dataset.flying);
     if(typeof HarbourWhatIf!=='undefined')HarbourWhatIf.drawRelief(ribbon,terrainHeight,disk);
+    HarbourStudies.drawRelief(ribbon,face,terrainHeight,disk);
     roadTraffic();railway();airTraffic();marineTraffic();cableCars();racingHorses();
     const a=watch*.035;
     const vessels=[[14,4,13,7,1,0,.55],[2,-15,11,5,.7,2,.42]];
@@ -1488,7 +1491,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     },
     pan(dx,dy){
       // Input may arrive several times before WebGL paints the next frame.
-      const current=camera();
+      const current=camera(true);
       const k=current.distance/current.f,across=-dx*W/100*k,near=-dy*H/100*k/current.sp;
       const dz=across*current.s+near*current.c,wx=across*current.c-near*current.s;
       const y=dz/scaleZ;

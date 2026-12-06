@@ -151,6 +151,7 @@ const HarbourWhatIf = (() => {
   }
   function setEnabled(value, redraw) {
     on = !!value;
+    HarbourStudies.setEnabled(on);
     const scene = document.getElementById('scene');
     const button = document.getElementById('what-if-toggle');
     const note = document.getElementById('what-if-note');

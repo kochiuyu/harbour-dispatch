@@ -64,7 +64,7 @@ function createMarineView(scene,finder,jump){
   kind.onchange=()=>jump('marine-'+kind.value);
   port.onchange=()=>jump('marine-'+port.value);
   line.onchange=()=>jump('marine-'+port.value+'-'+line.value);
-  function state(r,seconds){return M.state(r,seconds+(offsets.get(r.key)||0))}
+  function state(r,seconds){return M.state(r,HarbourStudies.ferryTime(r.key)??(seconds+(offsets.get(r.key)||0)))}
   function cue(action,seconds){
     if(!current)return;
     const r=M.services[current.service];
