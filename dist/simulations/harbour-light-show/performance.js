@@ -205,13 +205,15 @@ const HarbourPerformance = (() => {
     const festivalWords=()=>festival.labels[language.value]||festival.labels.en;
     let shore = 2, display = 'loading', lastSent = -Infinity, dragMode = 'orbit', freeView = false;
     // Keep the map attached while the decision panel and translations update.
-    host.innerHTML = `<div class="performance-heading"></div><div class="performance-grid"><div>
+    host.innerHTML = `<div class="performance-heading"><h2 id="performance-title" tabindex="-1"></h2>
+      <details class="booking-settings"><summary></summary><div class="festival-controls"></div></details></div>
+      <div class="performance-grid"><div class="weather-desk"></div><div class="map-card">
       <div class="performance-stage"><iframe class="performance-map" aria-describedby="show-navigation-hint"></iframe>
-      <canvas width="960" height="516" aria-hidden="true" hidden></canvas>
+      <canvas width="960" height="516" aria-hidden="true"></canvas>
       <div class="stage-hud"><span class="stage-view"></span><time class="stage-clock"></time></div>
-      <span class="stage-phase" role="status"></span></div><div class="view-controls"></div>
-      <div class="playback"></div><small class="stage-credit"></small></div>
-      <div class="weather-desk"></div></div><div class="result-slot"></div>`;
+      <span class="stage-phase" role="status"></span></div>
+      <div class="playback"></div><details class="view-settings" hidden><summary></summary><div class="view-controls"></div></details>
+      <small class="stage-credit"></small></div></div><div class="result-slot"></div>`;
     const map = $('.performance-map');
     const origin = location.origin === 'null' ? '*' : location.origin;
     function cameraCommand(command) {
@@ -227,7 +229,8 @@ const HarbourPerformance = (() => {
       display = mode;
       map.style.visibility = mode === '3d' ? 'visible' : 'hidden';
       $('canvas').hidden = mode !== 'diagram';
-      render();
+      renderView(words(),festivalWords());
+      paint(true);
     }
     const timeout = setTimeout(() => { if (display === 'loading') setDisplay('diagram'); }, 25000);
     window.addEventListener('message', event => {
@@ -290,7 +293,6 @@ const HarbourPerformance = (() => {
         String(Math.floor(seconds)).padStart(2,'0') + ' ' + w.hkt;
       const seek = $('[data-scrub]');
       if (seek) seek.value = seconds;
-      if (display === 'loading') return;
       const now = performance.now();
       if (!force && playing && now - lastSent < 1000/30) return;
       lastSent = now;
@@ -319,16 +321,11 @@ const HarbourPerformance = (() => {
         <p>${w.why[r.status]}</p><dl class="settlement">${rows.filter(([,n],i)=>n || i===0).map(([label,n])=>
         `<div><dt>${label}</dt><dd>${money(n)}</dd></div>`).join('')}</dl>${history}<p class="retry-hint">${w.changing}</p></section>`;
     }
-    function render(focus) {
-      const w = words(), r = session.result;
-      const active = r && !session.revealed;
-      const rulesOpen = $('.weather-rules')?.open || false;
-      const t=festivalWords(), festive=night===-1, methodOpen=$('.festival-method')?.open;
-      $('.performance-heading').innerHTML = `<h2 id="performance-title" tabindex="-1">${festive?festival.heading(booking,round.outlook,t):w.prompt}</h2>
-        <div class="festival-controls"><label>${t.exercise} <select data-night><option value="-1"${festive?' selected':''}>${t.mode}</option>${w.titles.map((title,i)=>`<option value="${i}"${i === night ? ' selected' : ''}>${title}</option>`).join('')}</select></label>
-        ${festive?festival.controls(booking,t):''}</div>`;
+    function renderView(w,t) {
       describeView();
       $('.stage-credit').textContent = w.note;
+      $('.view-settings').hidden = display !== '3d';
+      $('.view-settings summary').textContent = t.cameraTools;
       $('.view-controls').innerHTML = display === '3d' ? `<label>${w.camera}
         <select data-shore><option value="2"${shore===2?' selected':''}>${w.live}</option><option value="1"${shore===1?' selected':''}>${w.central}</option></select></label>
         <div class="camera-tools">
@@ -336,19 +333,37 @@ const HarbourPerformance = (() => {
         <button type="button" data-camera="zoomOut" aria-label="${w.zoomOut}">−</button><button type="button" data-camera="zoomIn" aria-label="${w.zoomIn}">+</button>
         <button type="button" data-camera="reset">${w.reset}</button></div>
         <p id="show-navigation-hint">${w.moveHint}</p>` : '';
+    }
+    function render(focus) {
+      const w = words(), t = festivalWords(), r = session.result;
+      const active = r && !session.revealed, festive = night === -1;
+      const opened = Array.from($('.weather-desk').querySelectorAll('details[open]'), d=>d.className);
+      const rule = w.rule(rules.windHold,rules.minimumVisibility);
+      $('#performance-title').textContent = festive ? festival.heading(booking,round.outlook,t) : w.titles[night];
+      $('.booking-settings summary').textContent = t.settings;
+      $('.festival-controls').innerHTML = `<label>${t.exercise} <select data-night><option value="-1"${festive?' selected':''}>${t.mode}</option>${w.titles.map((title,i)=>`<option value="${i}"${i===night?' selected':''}>${title}</option>`).join('')}</select></label>
+        ${festive?festival.controls(booking,t):''}`;
+      renderView(w,t);
       $('.playback').innerHTML = r?.end ? `<button type="button" data-control="toggle">${playing ? w.pause : session.seconds >= r.end ? w.watch : w.resume}</button>
         <input type="range" aria-label="${w.seek}" min="0" max="${r.end}" step=".1" data-scrub>
         ${active ? `<button type="button" data-control="skip">${w.skip}</button>` : ''}` : '';
-      $('.weather-desk').innerHTML = `${festive?festival.desk(booking,round,t,w):`<table class="slot-forecast"><thead><tr><th></th><th>${w.wind}</th><th>${w.vis}</th></tr></thead><tbody>
-        ${['run','delay'].map(slot=>`<tr><th scope="row">${slot==='run' ? w.now : w.later}</th><td>${weatherCell(slot,'wind')}</td><td>${weatherCell(slot,'visibility')}</td></tr>`).join('')}</tbody></table>`}
-        <p class="weather-rule">${w.rule(rules.windHold,rules.minimumVisibility)}</p>
+      if (festive) {
+        if (session.revealed) $('.weather-desk').innerHTML = resultPanel(w);
+        else if (active) $('.weather-desk').innerHTML = `<h3>${w[r.action]}</h3><p>${t.brief[round.outlook.brief]}</p>`;
+        else $('.weather-desk').innerHTML = festival.desk(booking,round,t,w,money,rule);
+        $('.result-slot').replaceChildren();
+      } else {
+        $('.weather-desk').innerHTML = `<h3>${w.prompt}</h3><table class="slot-forecast"><thead><tr><th></th><th>${w.wind}</th><th>${w.vis}</th></tr></thead><tbody>
+        ${['run','delay'].map(slot=>`<tr><th scope="row">${slot==='run' ? w.now : w.later}</th><td>${weatherCell(slot,'wind')}</td><td>${weatherCell(slot,'visibility')}</td></tr>`).join('')}</tbody></table>
+        <p class="weather-rule">${rule}</p>
         ${night===nights.length ? `<p>${w.customHint}</p>` : ''}
-        <div class="weather-actions">${actions.map(a=>`<button type="button" data-decision="${a}"${active || (festive&&r) || display === 'loading' ? ' disabled' : ''}>${w[a]}</button>`).join('')}</div>
-        <details class="weather-rules"${rulesOpen ? ' open' : ''}><summary>${w.terms}</summary><p>${w.prices}</p></details>`;
-      $('.result-slot').innerHTML = resultPanel(w);
-      if(methodOpen&&$('.festival-method'))$('.festival-method').open=true;
+        <div class="weather-actions">${actions.map(a=>`<button type="button" data-decision="${a}"${active?' disabled':''}>${w[a]}</button>`).join('')}</div>
+        <details class="weather-rules"><summary>${w.terms}</summary><p>${w.prices}</p></details>`;
+        $('.result-slot').innerHTML = resultPanel(w);
+      }
+      $('.weather-desk').querySelectorAll('details').forEach(d=>{ d.open = opened.includes(d.className); });
       paint(true);
-      if (focus) $(focus)?.focus({preventScroll:true});
+      if (focus) $(focus)?.focus();
     }
     host.addEventListener('click', event => {
       const button = event.target.closest('button');
@@ -368,6 +383,7 @@ const HarbourPerformance = (() => {
         if(booking.records.length===booking.length)booking=festival.create(booking.code,booking.length);
         round=freshRound();selectNight();render('#performance-title');
       } else if (actions.includes(action)) {
+        $('.booking-settings').open = false;
         stop();
         if(night===-1){
           if(round.record)return;
@@ -380,7 +396,6 @@ const HarbourPerformance = (() => {
         else start();
       } else if (button.dataset.control === 'skip') {
         reveal();
-        $('[data-control="toggle"]')?.focus({preventScroll:true});
       } else if (button.dataset.control === 'toggle') {
         if (playing) { stop(); render('[data-control="toggle"]'); }
         else {
