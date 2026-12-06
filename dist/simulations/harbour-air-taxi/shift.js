@@ -25,7 +25,7 @@ const HarbourTaxiShift = (() => {
       const progress = Math.min(1, (now - last.departure) / rules.crossingMinutes);
       const status = now < last.landing ? 'flying' : now < readyAt ? 'turning' : 'ready';
       return {id, shore: last.to, status, position: atTst ? progress : 1 - progress,
-        landing: last.landing, readyAt};
+        landing: last.landing, readyAt, load: status === 'flying' ? last.boarded.length : 0};
     });
     const queue = passengers.filter(p => p.status === 'waiting');
     const boarded = passengers.filter(p => p.landing !== undefined);
@@ -43,7 +43,8 @@ const HarbourTaxiShift = (() => {
       send: !finished && canTakeOff && !!outbound && queue.length > 0,
       back: !finished && pending && !!inbound && now + 2 * rules.crossingMinutes + rules.turnaroundMinutes <= rules.endOfShift,
       reserve: !finished && pending && !reserve && canTakeOff,
-      hold: !finished
+      hold: !finished,
+      minute: !finished && fleet.some(a => a.status === 'flying') && next > now + 1
     };
     const first = passengers[0];
     const transfer = first.status === 'delivered' && first.landing <= connection ? 'made'
@@ -57,6 +58,7 @@ const HarbourTaxiShift = (() => {
     const view = inspect(state);
     if (!Object.hasOwn(view.allowed, action) || !view.allowed[action]) return state;
     if (action === 'hold') return {...state, now: view.next};
+    if (action === 'minute') return {...state, now: state.now + 1};
     if (action === 'reserve') return {...state, reserve: true};
     const outward = action === 'send';
     const flight = {
@@ -66,6 +68,11 @@ const HarbourTaxiShift = (() => {
       boarded: outward ? view.queue.slice(0, rules.seatsPerAircraft).map(p => p.arrival) : []
     };
     return {...state, flights: [...state.flights, flight]};
+  }
+
+  function mapSnapshot(state, animate = false) {
+    return {type: 'harbour-air-taxi-state', minute: state.now, animate,
+      fleet: inspect(state).fleet.map(a => ({id: a.id, position: a.position, to: a.shore, status: a.status, load: a.load || 0}))};
   }
 
   const words = {
@@ -86,6 +93,9 @@ const HarbourTaxiShift = (() => {
     back: ['Return empty to Central', '空機返回中環', '空机返回中环'],
     reserve: ['Call in second aircraft', '啟用後備飛機', '启用备用飞机'],
     hold: ['Wait until {time}', '等候至 {time}', '等候至 {time}'],
+    advanceMinute: ['Advance 1 minute', '前進 1 分鐘', '前进 1 分钟'],
+    watch: ['Advance one minute to follow the flight, or jump to the next event at {time}.',
+      '前進一分鐘觀看航程，或直接前往 {time} 的下一個事件。', '前进一分钟观看航程，或直接前往 {time} 的下一个事件。'],
     undo: ['Undo last decision', '撤銷上一步', '撤销上一步'],
     replay: ['Replay shift', '重玩本班次', '重玩本班次'],
     aircraft: ['Aircraft {id}', '{id} 號機', '{id} 号机'],
@@ -142,14 +152,10 @@ const HarbourTaxiShift = (() => {
       }
     } catch { /* A local file can still be played without browser storage. */ }
 
-    root.innerHTML = `
+    root.querySelector('#shift-console').innerHTML = `
       <div class="shift-board">
         <div class="shift-head"><h2 id="shift-title" data-word="desk"></h2>
           <div><span data-word="clock"></span> <strong id="shift-clock"></strong></div></div>
-        <div class="shift-route" aria-hidden="true">
-          <div class="shift-shores"><span data-word="central"></span><span data-word="tst"></span></div>
-          <div class="shift-track" id="shift-track"></div>
-        </div>
         <ul id="shift-fleet"></ul>
       </div>
       <p data-word="goal"></p>
@@ -157,9 +163,11 @@ const HarbourTaxiShift = (() => {
         <p id="shift-prompt" aria-live="polite"></p>
         <div class="taxi-actions" id="shift-choices">
           <button type="button" data-move="send"></button><button type="button" data-move="hold"></button>
+          <button type="button" data-move="minute" data-word="advanceMinute"></button>
           <button type="button" data-move="back"></button><button type="button" data-move="reserve"></button>
         </div>
-      </div>
+      </div>`;
+    root.querySelector('#shift-record').innerHTML = `
       <dl class="taxi-results">
         <div><dt data-word="served"></dt><dd id="shift-served"></dd></div>
         <div><dt data-word="cost"></dt><dd id="shift-cost"></dd></div>
@@ -178,7 +186,19 @@ const HarbourTaxiShift = (() => {
     const find = selector => root.querySelector(selector);
     const time = value => '09:' + String(value).padStart(2, '0');
     const money = value => 'HK$' + value.toLocaleString('en-HK');
-    function render() {
+    const frame = find('#lesson-map');
+    const local = location.protocol === 'file:';
+    function syncMap(animate = false) {
+      if (frame.src && new URL(frame.src).searchParams.get('airTaxi') === '1') {
+        frame.contentWindow?.postMessage(mapSnapshot(states[states.length - 1], animate), local ? '*' : location.origin);
+      }
+    }
+    window.addEventListener('message', event => {
+      const trusted = local ? event.origin === 'null' || event.origin === 'file://' : event.origin === location.origin;
+      if (event.source === frame.contentWindow && trusted &&
+          event.data?.type === 'harbour-air-taxi-ready') syncMap();
+    });
+    function render(animate = false) {
       const state = states[states.length - 1];
       const v = inspect(state);
       const col = {'en': 0, 'zh-HK': 1, 'zh-CN': 2}[document.documentElement.lang] ?? 0;
@@ -194,9 +214,11 @@ const HarbourTaxiShift = (() => {
       if (!actions.length) prompt = t('firstChoice');
       else if (v.allowed.send) prompt = t('boardNow', {n: v.queue.length, time: time(v.next)});
       else if (v.allowed.back) prompt = t('bringBack', {time: time(state.now + rules.crossingMinutes + rules.turnaroundMinutes)});
+      else if (v.allowed.minute) prompt = t('watch', {time: time(v.next)});
       find('#shift-prompt').textContent = prompt;
       find('.shift-decision').hidden = v.finished;
       for (const action of Object.keys(v.allowed)) find('[data-move="' + action + '"]').disabled = !v.allowed[action];
+      find('[data-move=minute]').hidden = !v.allowed.minute;
       find('[data-move=send]').textContent = t('send') + ' · ' + t('load', {n: Math.min(v.queue.length, rules.seatsPerAircraft)}) + ' · ' + money(rules.costPerFlight);
       find('[data-move=hold]').textContent = t('hold', {time: time(v.next)});
       find('[data-move=back]').textContent = t('back') + ' · ' + money(rules.costPerFlight);
@@ -204,22 +226,9 @@ const HarbourTaxiShift = (() => {
       find('[data-move=undo]').disabled = actions.length === 0;
       find('[data-move=replay]').disabled = actions.length === 0;
 
-      const track = find('#shift-track'), fleet = find('#shift-fleet');
-      for (const token of track.children) {
-        if (Number(token.dataset.aircraft) > v.fleet.length) token.remove();
-      }
+      const fleet = find('#shift-fleet');
       fleet.replaceChildren();
       for (const a of v.fleet) {
-        let token = track.querySelector('[data-aircraft="' + a.id + '"]');
-        if (!token) {
-          token = document.createElement('span');
-          token.dataset.aircraft = a.id;
-          token.className = 'shift-token';
-          token.textContent = '✈ ' + a.id;
-          token.style.top = a.id === 1 ? '0' : '1.5rem';
-          track.append(token);
-        }
-        token.style.left = (a.position * 100) + '%';
         const line = document.createElement('li');
         line.textContent = t('aircraft', a) + ' · ' + t(a.status, {shore: t(a.shore), time: time(a.status === 'flying' ? a.landing : a.readyAt)});
         fleet.append(line);
@@ -251,6 +260,7 @@ const HarbourTaxiShift = (() => {
           fee: money(state.reserve ? reserveFee : 0)
         });
       }
+      syncMap(animate);
     }
     root.addEventListener('click', event => {
       const button = event.target.closest('[data-move]');
@@ -270,11 +280,11 @@ const HarbourTaxiShift = (() => {
         states.push(after);
       }
       try { sessionStorage.setItem(key, JSON.stringify(actions)); } catch { /* Keep playing in memory. */ }
-      render();
+      render(action === 'hold' || action === 'minute');
     });
-    document.getElementById('language').addEventListener('change', render);
+    document.getElementById('language').addEventListener('change', () => render());
     render();
   }
-  return {rules, initial, inspect, decide, mount};
+  return {rules, initial, inspect, decide, mapSnapshot, mount};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = HarbourTaxiShift;

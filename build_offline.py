@@ -4,6 +4,7 @@ from hashlib import sha256
 from pathlib import Path
 import re
 import json
+import argparse
 
 dist = Path(__file__).resolve().parent / "dist"
 entry = dist / "index.html"
@@ -27,6 +28,14 @@ hosted = packet_src.sub(version_packet, shore_image.sub(
     asset.sub(versioned, source)))
 if hosted != source:
     entry.write_bytes(hosted.encode())
+
+def explorer_page(shared):
+    """Build a full-page map with the same versioned resources as the desk."""
+    html = re.sub(r"<!-- dispatch-only -->.*?<!-- /dispatch-only -->\s*", "", shared, flags=re.S)
+    return html.replace('<html lang="en">', '<html lang="en" data-page="explorer">', 1).replace(
+        "Harbour Dispatch · Route training</title>", "Hong Kong Map Explorer · Harbour Dispatch</title>", 1)
+
+(dist / "explore.html").write_bytes(explorer_page(hosted).encode())
 launcher = dist.parent / "index.html"
 launch_source = launcher.read_text(encoding="utf-8")
 release = sha256(hosted.encode()).hexdigest()[:12]
@@ -103,3 +112,9 @@ html = html.replace('href="harbour-map-data.zip" download',
 # The single-file download may be opened outside the full teaching suite.
 html = html.replace('href="simulations/index.html"', 'href="https://kochiuyu.github.io/harbour-dispatch/dist/simulations/index.html"')
 (dist / "Harbour-Dispatch-Split-Shift.html").write_bytes(html.encode("utf-8"))
+if __name__ == "__main__":
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--explorer", type=Path, help="write a standalone offline Map Explorer")
+    args = parser.parse_args()
+    if args.explorer:
+        args.explorer.write_bytes(explorer_page(html).encode("utf-8"))

@@ -138,8 +138,8 @@
   }
 
   function openExercise(host) {
-    host.innerHTML = '<section id="taxi-live" aria-labelledby="shift-title"></section>' +
-      '<details class="taxi-planner"><summary id="taxi-planner-summary"></summary><div id="taxi-planner"></div></details>';
+    host.insertAdjacentHTML('beforeend',
+      '<details class="taxi-planner"><summary id="taxi-planner-summary"></summary><div id="taxi-planner"></div></details>');
     shift.mount(host.querySelector('#taxi-live'));
     const root = host.querySelector('#taxi-planner');
     root.innerHTML = `

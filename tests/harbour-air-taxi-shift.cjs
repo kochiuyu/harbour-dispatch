@@ -1,6 +1,6 @@
 const test = require('node:test');
 const assert = require('node:assert/strict');
-const {initial, inspect, decide} = require('../dist/simulations/harbour-air-taxi/shift.js');
+const {initial, inspect, decide, mapSnapshot} = require('../dist/simulations/harbour-air-taxi/shift.js');
 
 function play(actions) {
   let state = initial();
@@ -67,4 +67,21 @@ test('waiting can lose the shift, and a last departure at 09:25 can still land a
   assert.equal(last.view.delivered, 2);
   assert.equal(last.view.finished, true);
   assert.equal(last.view.meetsTarget, false);
+});
+
+test('the map uses the same clock, direction, occupancy and reserve aircraft as the desk', () => {
+  const initialState = initial();
+  assert.equal(decide(initialState, 'minute'), initialState);
+  const outbound = play(['send', 'minute', 'minute', 'reserve']).state;
+  assert.deepEqual(mapSnapshot(outbound, true), {
+    type: 'harbour-air-taxi-state', minute: 3, animate: true, fleet: [
+      {id: 1, position: 0.4, to: 'tst', status: 'flying', load: 1},
+      {id: 2, position: 0, to: 'central', status: 'ready', load: 0}
+    ]
+  });
+  const back = play(['send', 'hold', 'hold', 'back', 'minute']).state;
+  assert.deepEqual(mapSnapshot(back).fleet[0], {id: 1, position: 0.8, to: 'central', status: 'flying', load: 0});
+  const arrived = play(['send', 'hold']).state;
+  assert.deepEqual(mapSnapshot(arrived).fleet[0], {id: 1, position: 1, to: 'tst', status: 'turning', load: 0});
+  assert.deepEqual(mapSnapshot(initialState).fleet[0], {id: 1, position: 0, to: 'central', status: 'ready', load: 0});
 });

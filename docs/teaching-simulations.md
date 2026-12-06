@@ -26,7 +26,9 @@ The seven original map improvements below are complete. Country-park relief and 
 
 ## Planned simulations
 
-The homepage opens the [teaching directory](../dist/simulations/index.html). Three lessons are playable. Science Park drone dispatch keeps its existing desk and saved shifts. Harbour air taxi opens with a dispatch shift at Central Pier and includes timetable and fleet comparisons. The Victoria Harbour light show opens with a nighttime weather decision and an animated 80-drone performance. The ferry timing exercise and waterfront map are also available. The other six lessons have interactive map previews. A lecturer can share any lesson directly in English, Traditional Chinese or Simplified Chinese using the language selector.
+The directory also links to the [Hong Kong Map Explorer](../dist/explore.html). It opens on the whole territory and supports free exploration in 2D, 3D and first person. It shares the lesson geography and runs independently of saved dispatch shifts.
+
+The homepage opens the [teaching directory](../dist/simulations/index.html). Three lessons are playable. Science Park drone dispatch keeps its existing desk and saved shifts. In Harbour air taxi, players dispatch aircraft at Central Pier and follow their crossings in 2D or 3D. The desk also includes timetable and fleet comparisons. The Victoria Harbour light show opens with a weather decision. Players can watch the same 80-drone performance from the Avenue of Stars and Central promenade, then try the optional ferry timing exercise. The other six lessons have interactive map previews. A lecturer can share any lesson directly in English, Traditional Chinese or Simplified Chinese using the language selector.
 
 | Simulation | Page |
 | --- | --- |
