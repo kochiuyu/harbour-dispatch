@@ -1,5 +1,5 @@
 """Build independently linkable classroom pages around the shared Harbour Dispatch map."""
-from base64 import b64encode
+import json
 from hashlib import sha256
 from html import escape
 from pathlib import Path
@@ -36,9 +36,9 @@ LESSONS = [
       "你在中環碼頭負責調度。決定何時起飛、何時多等一名乘客，以及何時調機回程接載下一名乘客。",
       "你在中环码头负责调度。决定何时起飞、何时多等一名乘客，以及何时调机返回接载下一名乘客。"), [("flight",0),("parcel",2)]),
     ("harbour-light-show", ("Victoria Harbour drone light show", "維港無人機燈光表演", "维港无人机灯光表演"),
-     ("You’re producing tonight’s show. Read the wind and visibility for two slots, make the call, and watch from the Avenue of Stars.",
-      "今晚由你籌辦演出。比較兩個時段的風速和能見度，決定是否起飛，再從星光大道觀看演出。",
-      "今晚由你筹办演出。比较两个时段的风速和能见度，决定是否起飞，再从星光大道观看演出。"), [("show",1)]),
+     ("You’re producing tonight’s show. Compare wind and visibility, make the call, and watch the drones from either shore of Victoria Harbour.",
+      "今晚由你籌辦演出。比較風速與能見度，決定是否起飛，再從維港兩岸觀看無人機演出。",
+      "今晚由你筹办演出。比较风速与能见度，决定是否起飞，再从维港两岸观看无人机演出。"), [("show",1)]),
     ("shared-corridors", ("Shared low-altitude corridors", "共享低空走廊", "共享低空走廊"),
      ("Two operators want the same stretch of harbour airspace. Compare alternative routes, then inspect when a ferry crosses the proposed show area. Which use would you move?",
       "兩個營運者想使用維港同一段空域。比較備選航線，再查看渡輪何時駛經假設的表演範圍。你會調整哪項安排？",
@@ -97,7 +97,7 @@ def build():
 <div><span class="status">{localized(PLAYABLE)}</span><h2>{localized(DISPATCH)}</h2><p>{localized(DISPATCH_PROMPT)}</p></div>
 <img src="../science-landmark.webp" alt="" width="840" height="400"><span aria-hidden="true" class="arrow">↗</span></a>"""
     directory = [f'<h1>{localized(DIRECTORY)}</h1>',
-                 f'<p><a data-nav data-game href="../index.html#scene">{localized(("Explore the Hong Kong map", "探索香港地圖", "探索香港地图"))} →</a></p>',
+                 f'<p><a data-nav href="../explore.html">{localized(("Hong Kong Map Explorer", "香港地圖漫遊", "香港地图漫游"))} →</a></p>',
                  f'<h2 class="section-title">{localized(("Playable simulations","可遊玩的模擬","可游玩的模拟"))}</h2>',
                  featured, '<ul class="catalog">']
     previews = []
@@ -107,9 +107,13 @@ def build():
         links.append(f'<li><a data-nav href="{slug}/index.html">{localized(title)}<span aria-hidden="true">→</span></a></li>')
         kind, index = views[0]
         place = f"study-{kind}-{index}"
+        taxi = playable and slug == "harbour-air-taxi"
         switches = ""
         if len(views) > 1:
-            buttons = "".join(f'<button type="button" data-place="study-{k}-{i}" aria-pressed="{str(n==0).lower()}">{localized(VIEWS[k])}</button>' for n,(k,i) in enumerate(views))
+            buttons = "".join(f'<button type="button" data-place="study-{k}-{i}" aria-pressed="{str(n==0 and not taxi).lower()}">{localized(VIEWS[k])}</button>' for n,(k,i) in enumerate(views))
+            if taxi:
+                label = localized(("Live shift map", "班次即時地圖", "班次实时地图"))
+                buttons = f'<button type="button" data-place="dispatch" data-study="{place}" aria-pressed="true">{label}</button>' + buttons
             switches = f'<div class="switches">{buttons}</div>'
         extra_head = ""
         exercise = ""
@@ -125,12 +129,15 @@ def build():
                 exercise = ('<section id="performance" aria-labelledby="performance-title"></section>'
                             f'<details class="traffic-study"><summary>{traffic}</summary>'
                             '<section id="show-exercise" aria-labelledby="booking-title"></section>')
-            else:
-                exercise = ('<section id="lesson-exercise"></section>'
-                            f'<h2 class="section-title">{localized(("Map studies","地圖研習","地图研习"))}</h2>')
+        initial = "dispatch" if taxi else place
+        frame = f'<iframe id="lesson-map" title="{escape(title[0])}" data-initial="{initial}"' + (' loading="lazy"' if show else '') + '></iframe>'
+        workspace = exercise + switches + frame
+        if taxi:
+            workspace = ('<section id="lesson-exercise"><section id="taxi-live" aria-labelledby="shift-title">'
+                         '<div class="shift-layout"><div id="shift-console"></div><div class="shift-geography">'
+                         f'{switches}{frame}</div></div><div id="shift-record"></div></section></section>')
         content = f"""<span class="status">{localized(PLAYABLE if playable else PREVIEW)}</span><h1>{localized(title)}</h1>
-<p class="lead">{localized(prompt)}</p>{exercise}{switches}
-<iframe id="lesson-map" title="{escape(title[0])}" data-initial="{place}"{' loading="lazy"' if show else ''}></iframe>
+<p class="lead">{localized(prompt)}</p>{workspace}
 <footer class="full"><a data-game id="full-map" href="../../index.html?place={place}#scene">{localized(MAP_LINK)} ↗</a>
 <small>{localized(("Map data © OpenStreetMap contributors and Hong Kong Lands Department.","地圖資料 © OpenStreetMap 貢獻者及香港地政總署。","地图数据 © OpenStreetMap 贡献者及香港地政总署。"))}</small></footer>"""
         dest = PAGES / slug / "index.html"
@@ -147,9 +154,10 @@ def weather_preview(path):
     """One directly playable file for a class that only needs the weather round."""
     _, title, prompt, _ = next(lesson for lesson in LESSONS if lesson[0] == "harbour-light-show")
     folder = PAGES / "harbour-light-show"
-    image = b64encode((folder / "avenue-night.webp").read_bytes()).decode("ascii")
+    game = (DIST / "Harbour-Dispatch-Split-Shift.html").read_text(encoding="utf-8")
+    game = game.replace("<html ", "<html data-show-stage ", 1)
+    map_data = json.dumps(game, ensure_ascii=False).replace("<", "\\u003c")
     css = (PAGES / "pages.css").read_text(encoding="utf-8") + "\n" + (folder / "exercise.css").read_text(encoding="utf-8")
-    css = css.replace('url("avenue-night.webp")', f'url("data:image/webp;base64,{image}")')
     scripts = "\n".join(f"<script>{p.read_text(encoding='utf-8')}</script>"
                         for p in (PAGES / "pages.js", folder / "economics.js", folder / "performance.js"))
     html = f"""<!doctype html>
@@ -158,8 +166,10 @@ def weather_preview(path):
 <header><div class="bar"><span class="brand">Harbour Dispatch</span><label>{localized(LANGUAGE)}
 <select id="language"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></label></div></header>
 <main><span class="status">{localized(PLAYABLE)}</span><h1>{localized(title)}</h1><p class="lead">{localized(prompt)}</p>
-<section id="performance" aria-labelledby="performance-title"></section></main>{scripts}</body></html>"""
+<section id="performance" aria-labelledby="performance-title"></section></main>
+<script type="application/json" id="offline-show-map">{map_data}</script>{scripts}</body></html>"""
     path.write_text(html, encoding="utf-8")
+
 
 def archive(path):
     # All lessons share one offline map and the light show uses the same ferry forecast.
@@ -175,6 +185,7 @@ def archive(path):
                 name = file.relative_to(DIST).as_posix()
                 if file.suffix == ".html":
                     html = file.read_text(encoding="utf-8")
+                    html = html.replace('href="../explore.html"', 'href="../Harbour-Dispatch-Split-Shift.html?explore=1"')
                     html = html.replace('data-game href="../index.html', 'data-game href="../Harbour-Dispatch-Split-Shift.html')
                     html = html.replace('id="full-map" href="../../index.html?', 'id="full-map" href="../../Harbour-Dispatch-Split-Shift.html?')
                     bundle.writestr(name, html)

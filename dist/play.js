@@ -3,14 +3,22 @@
   const H=Harbour, $=id=>document.getElementById(id), cash=n=>(n<0?'−':'')+'HK$'+Math.abs(n);
   const saveKey='harbour.dispatch.network.v1';
   const query=new URLSearchParams(window.location?.search);
-  const targetPlace=query.get('place');
-  const lessonMap=query.get('lessonMap')==='1' && HarbourStudies.modes.some(mode=>
+  const explorer=document.documentElement.dataset?.page==='explorer'||query.get('explore')==='1';
+  const showStage=!explorer&&window.parent!==window&&(query.get('showStage')==='1'||document.documentElement.hasAttribute?.('data-show-stage'));
+  const targetPlace=showStage?'study-show-2':query.get('place');
+  const lessonMap=showStage||!explorer&&query.get('lessonMap')==='1' && HarbourStudies.modes.some(mode=>
     mode.options.some((_,i)=>targetPlace==='study-'+mode.key+'-'+i));
+  const livePier=lessonMap&&targetPlace==='study-flight-0'&&query.get('airTaxi')==='1'&&window.parent!==window;
   if(lessonMap)document.documentElement.classList.add('lesson-map');
+  if(showStage)document.documentElement.classList.add('show-stage-map');
+  const stageOrigin=window.location?.origin==='null'?'*':window.location?.origin;
+  function reportStage(available){
+    if(showStage)window.parent.postMessage({type:'harbour-show-display',available},stageOrigin);
+  }
   const reducedMotion=matchMedia('(prefers-reduced-motion: reduce)');
   let book={mode:H.progression[0],story:H.progression[0],challenge:null,actions:{},best:{},camera:'follow'};
   try{
-    const old=lessonMap?null:JSON.parse(localStorage.getItem(saveKey));
+    const old=lessonMap||explorer?null:JSON.parse(localStorage.getItem(saveKey));
     if(old && Object.hasOwn(H.levels,old.mode)){
       const seed=old.challenge?.seed;
       const challenge=Number.isInteger(seed)&&seed>=1&&seed<=0xffffff?{seed,best:Number.isFinite(old.challenge.best)?old.challenge.best:null}:null;
@@ -27,6 +35,7 @@
   const map={...homeView,angle:0,tilt:overviewTilt,onboard:null};
   const gimbal={yaw:0,pitch:4,zoom:1};
   const scene=$('scene'),world=$('flight-world');
+  const airTaxi=livePier?HarbourStudies.createAirTaxiMap(scene,redrawAirTaxis,reducedMotion):null;
   const transit=HarbourTransitGuide.init($('place-select'),focusPlace);
   const airportView=createAirportView(scene);
   const marineView=createMarineView(scene,$('place-select'),focusPlace);
@@ -68,8 +77,10 @@
     wks:{...HarbourMtr.places.wks,...HarbourRail.place('tuen','Wu Kai Sha','This is the end of the Tuen Ma Line. Watch a train stop, change ends and head back towards Tai Wai.')},
     heng:{...HarbourMtr.places.heng,...HarbourRail.place('tuen','Heng On','Watch eight-car Tuen Ma trains stop at Heng On. Follow the tracks northeast towards Ma On Shan and Wu Kai Sha.')}
   };
-  HarbourWhatIf.init({scene, select:$('place-select'), places, remember:!lessonMap, onChange:()=>paintMap()});
-  HarbourStudies.init(places,focusPlace,()=>{paintMap();marineView.draw(scenery.time())},()=>chooseDisplay('3d'));
+  if(!explorer){
+    HarbourWhatIf.init({scene, select:$('place-select'), places, remember:!lessonMap, onChange:()=>paintMap()});
+    HarbourStudies.init(places,focusPlace,()=>{paintMap();marineView.draw(scenery.time())},()=>chooseDisplay('3d'),livePier);
+  }
   let selectedPlace=null;
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
   let mapAspect=1.5,frameView;
@@ -79,6 +90,11 @@
   const mapKeys=$('map-keys').textContent;
   const preferenceKey='harbour.map.display';
   function describeMap(){
+    if(explorer){
+      const view=map.onboard?'First person':in3D?'3D terrain':'2D map';
+      scene.setAttribute('aria-label',view+' · '+(selectedPlace?.name||'Hong Kong'));
+      return;
+    }
     const stops=H.levels[mode].routes.map(key=>H.routes[key].place).join(' and ');
     const viewName=map.onboard?'First-person drone camera':in3D?'3D terrain':'North-up 2D map';
     scene.setAttribute('aria-label',selectedPlace&&!map.onboard?viewName+' · '+selectedPlace.name:viewName+' from Hong Kong Science Park to '+stops);
@@ -104,16 +120,22 @@
     $('map-reset').textContent=first?'Look ahead':'Reset view';
     $('map-reset').title=lessonMap?'Return to the selected study view':first?'Centre the lens on the flight direction':'Return to the Science Park home pad';
     $('map-keys').textContent=lessonMap?'Use the arrows to pan, plus and minus to zoom, or Home to return to this study.':first?'Use the arrow keys or drag to look around from the drone. Press plus or minus to zoom the lens, or Home to look ahead. Select 3D terrain to return to the external camera.':mapKeys;
+    if(explorer){
+      $('map-reset').title=first?'Look ahead':'Show all Hong Kong';
+      $('map-keys').textContent=first?'Drag or use the arrow keys to look around. Scroll or pinch to zoom the lens.':'Use the arrow keys to pan, plus and minus to zoom, or Home to see all Hong Kong.';
+    }
     scenery.setOrbit(on);showCameraChoice();
     showDragTool();
     $('map-left').disabled=$('map-right').disabled=!on;
     $('map-view-note').textContent=note||(first?'Onboard camera':on?'Orbit the harbour':'North-up · low graphics');
+    if(explorer&&first)$('map-view-note').textContent='First person';
     if(on)world.style.transform='none';
     else if(orbit)for(const pin of world.querySelectorAll('.pin, .pad-queue')){
       for(const key of ['left','top','visibility'])pin.style.removeProperty(key);
     }
     if(selectedPlace&&!on)positionPlace();
     describeMap();updateMap();orbit?.activate(on);
+    reportStage(on);
   }
   function lostContext(){
     requestId++;display3D(false,'2D map · 3D graphics unavailable');
@@ -156,7 +178,7 @@
       const northern=$('northern-art');
       await northern.decode();
       if(id!==requestId)return;
-      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr,highways,transit,airportView,marineView,sightGuide,showPlaceHeight);
+      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},lostContext,scenery,campuses,mtr,highways,transit,airportView,marineView,sightGuide,showPlaceHeight,airTaxi);
       display3D(true,null,value==='first');
     }catch{
       if(id!==requestId)return;
@@ -172,8 +194,9 @@
     book.challenge={seed,best:null};
     book.actions.challenge=[];
   }
-  function save(){if(!lessonMap)try{localStorage.setItem(saveKey,JSON.stringify(book))}catch{}}
+  function save(){if(!lessonMap&&!explorer)try{localStorage.setItem(saveKey,JSON.stringify(book))}catch{}}
   function showCameraChoice(){
+    if(explorer)return;
     $('camera-follow').setAttribute('aria-pressed',String(!map.onboard&&book.camera==='follow'));
     $('camera-wide').setAttribute('aria-pressed',String(!map.onboard&&book.camera==='wide'));
   }
@@ -188,17 +211,22 @@
     HarbourOutdoors.loadDistrictsNear((x-50)*87,(y-50)*58,margin,paintMap);
     $('district-error').hidden=!(selectedPlace?.bearing!==undefined&&HarbourOutdoors.districtUnavailable);
   }
+  function redrawAirTaxis(){
+    if(in3D)orbit.invalidate();
+    else airTaxi.chart(frameView,scene.clientWidth,scene.clientHeight);
+  }
   function paintMap(){
     $('district-error').hidden=true;
     scene.dataset.territoryScale=String(!map.onboard&&map.zoom<=.2);
     if(in3D){
-      if(map.onboard)loadLocalBuildings(mapPose.x,mapPose.y,1600);
+      if(map.onboard)loadLocalBuildings(explorer?map.x:mapPose.x,explorer?map.y:mapPose.y,1600);
       else if(map.zoom>=.5)
         loadLocalBuildings(map.x,map.y,5000/map.zoom);
-      orbit.set(map,mapPose,mapFollow,H.levels[mode].routes,selectedPlace);
+      orbit.set(map,mapPose,mapFollow,explorer?[]:H.levels[mode].routes,selectedPlace);
       return;
     }
     frameView=FlightView.mapCamera(mapPose,mapFollow,map,mapAspect);
+    if(airTaxi)airTaxi.chart(frameView,scene.clientWidth,scene.clientHeight);
     airportView.setChart(frameView);marineView.setChart(frameView);sightGuide.setChart(frameView);
     if(selectedPlace?.sight){
       const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale,c,s}=frameView;
@@ -237,7 +265,7 @@
     const rulerMetres=metresPerPixel<2.8?200:metresPerPixel<6?500:metresPerPixel<40?1000:metresPerPixel<150?5000:10000;
     scene.style.setProperty('--ruler-metres',String(rulerMetres));
     $('ruler-label').textContent=rulerMetres>=1000?(rulerMetres/1000)+' km':rulerMetres+' m';
-    campuses.layout((x,y)=>[50+(x-frameView.x)*frameView.scale,50+(y-frameView.y)*frameView.scale],H.levels[mode].routes);
+    campuses.layout((x,y)=>[50+(x-frameView.x)*frameView.scale,50+(y-frameView.y)*frameView.scale],explorer?[]:H.levels[mode].routes);
     scene.style.setProperty?.('--chart-zoom',String(frameView.scale));
     world.style.setProperty?.('--pin-turn',(-map.angle)+'deg');
     world.style.setProperty?.('--pin-scale',String(1/frameView.baseScale));
@@ -292,6 +320,7 @@
   function resetMap(){
     if(lessonMap){focusPlace(scene.dataset.northPlace||targetPlace);return}
     if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:4,zoom:1});updateMap();return}
+    if(explorer){focusPlace('hong-kong');return}
     clearPlace();
     terrainHeading=0;
     Object.assign(map,homeView,{angle:0,tilt:overviewTilt});
@@ -323,6 +352,7 @@
     $('place-note').textContent=selectedPlace.detail+' The ground at the marker is about '+metres+' m above sea level.';
   }
   function focusPlace(key,exitRef,buildingName){
+    if(livePier&&key!==targetPlace)return;
     if(lessonMap && places[key]?.study!==places[targetPlace].study)return;
     if(map.onboard)chooseDisplay('3d');
     $('place-select').value=key;selectedPlace=places[key]||null;
@@ -360,6 +390,12 @@
     mtr.show(selectedPlace);
     highways.show(selectedPlace);
     scene.dataset.northPlace=key;
+    if(explorer){
+      const url=new URL(location.href);
+      if(key==='hong-kong')url.searchParams.delete('place');
+      else url.searchParams.set('place',key);
+      try{history.replaceState(history.state,'',url)}catch{}
+    }
     campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null,stationLine);
     scene.dataset.station=String(!!selectedPlace.station);scene.dataset.stationEdge=String(!!selectedPlace.station&&selectedPlace.x>86);
     const marker=$('place-marker');
@@ -1118,6 +1154,23 @@
     }
     animateGround(before,packed);
   }
+  if(explorer){
+    document.documentElement.dataset.page='explorer';
+    document.title='Hong Kong Map Explorer · Harbour Dispatch';
+    book.camera='wide';
+    map.explorer=true;
+    const finder=$('explore-hong-kong');
+    finder.open=true;
+    stage.prepend(finder.querySelector('.place-finder'));
+    finder.querySelector('.explore-note').textContent='Traffic, aircraft and vessel movements are simulated.';
+    $('view-first').title='Look around from the centre of the map';
+    const select=$('place-select');
+    select.querySelector('option[value=""]').remove();
+    select.querySelector('option[value="picnic"]').remove();
+    focusPlace(Object.hasOwn(places,targetPlace)?targetPlace:'hong-kong');
+    startMap();
+    return;
+  }
   $('routes').addEventListener('click',e=>{const b=e.target.closest('button[data-route]');if(b&&!b.disabled) choose(b.dataset.route)});
   $('skip').onclick=stopFlight;
   $('ground-skip').onclick=()=>{if(ground)finishGround()};
@@ -1181,22 +1234,36 @@
   });
   mapFollow=Number(book.camera==='follow');updateMap();
   showCameraChoice();load();save();render();
-  let preferred;
-  try{preferred=localStorage.getItem(preferenceKey)}catch{}
-  const lowMemory=typeof navigator!=='undefined'&&navigator.deviceMemory>0&&navigator.deviceMemory<=4;
   const openPlace=targetPlace&&Object.hasOwn(places,targetPlace);
   if(openPlace){$('explore-hong-kong').open=true;focusPlace(targetPlace)}
-  // First person is entered explicitly each visit. Direct place links open in an external view.
-  chooseDisplay(preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
-  HarbourLanguage.init();
-  if(lessonMap){
-    $('what-if-note').textContent='This map shows illustrative classroom scenarios. Aircraft paths and sites are hypothetical.';
-    if(window.parent!==window){
-      const monitor=document.querySelector('.monitor');
-      const notifySize=()=>window.parent.postMessage({type:'harbour-study-height',height:Math.ceil(monitor.getBoundingClientRect().height)},location.protocol==='file:'?'*':location.origin);
-      new ResizeObserver(notifySize).observe(monitor);
-      notifySize();
+  startMap();
+  function startMap(){
+    let preferred;
+    try{preferred=localStorage.getItem(preferenceKey)}catch{}
+    const lowMemory=typeof navigator!=='undefined'&&navigator.deviceMemory>0&&navigator.deviceMemory<=4;
+    // First person is entered explicitly each visit. Direct place links open in an external view.
+    if(showStage){
+      HarbourStudies.setPerformanceFrame({shore:2,lights:[],tone:'pad',fog:0});
+      window.addEventListener('message',event=>{
+        if(event.source!==window.parent||(stageOrigin!=='*'&&event.origin!==stageOrigin))return;
+        const frame=event.data;
+        if(frame?.type!=='harbour-show-frame'||!HarbourStudies.setPerformanceFrame(frame))return;
+        if(selectedPlace?.variant!==frame.shore)focusPlace('study-show-'+frame.shore);
+        orbit?.invalidate();
+      });
+      chooseDisplay('3d',false,false);
+    }else chooseDisplay(preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
+    HarbourLanguage.init();
+    if(lessonMap){
+      $('what-if-note').textContent='This map shows illustrative classroom scenarios. Aircraft paths and sites are hypothetical.';
+      if(!showStage&&window.parent!==window){
+        const monitor=document.querySelector('.monitor');
+        const notifySize=()=>window.parent.postMessage({type:'harbour-study-height',height:Math.ceil(monitor.getBoundingClientRect().height)},location.protocol==='file:'?'*':location.origin);
+        new ResizeObserver(notifySize).observe(monitor);
+        notifySize();
+      }
     }
+    paintMap();
   }
-  paintMap();
+  airTaxi?.connect();
 })();

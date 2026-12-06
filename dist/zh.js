@@ -1,6 +1,11 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Hong Kong Map Explorer", "香港地圖漫遊", "香港地图漫游"],
+  ["Show all Hong Kong", "顯示全香港", "显示全香港"],
+  ["Look around from the centre of the map", "從地圖中心環視四周", "从地图中心环视四周"],
+  ["Use the arrow keys to pan, plus and minus to zoom, or Home to see all Hong Kong.", "使用方向鍵平移地圖，按加號或減號縮放，或按 Home 鍵查看全香港。", "使用方向键平移地图，按加号或减号缩放，或按 Home 键查看全香港。"],
+  ["Traffic, aircraft and vessel movements are simulated.", "車輛、飛機及船隻的動態均為模擬。", "车辆、飞机及船只的动态均为模拟。"],
   ["The scout is 25 m above the start and the walker is 2 m above the far end. Both profiles use the 25 m Lion Rock terrain. Landing clearings require a site survey.", "偵察機位於起點地面以上 25 米，行山人士位於終點地面以上 2 米。兩個剖面均採用獅子山的 25 米地形網格。降落空地須實地勘察。", "侦察机位于起点地面以上 25 米，行山人士位于终点地面以上 2 米。两个剖面均采用狮子山的 25 米地形网格。降落空地须实地勘察。"],
   ["Close 3D views show 2021 satellite colours and slope shading from a 5-metre terrain survey. Close views of Lion Rock use 25-metre elevations for the ridge, paths and trail profiles. Other views use the 100-metre grid.", "近距離立體視圖顯示 2021 年衞星影像的色彩，並以 5 米網格地形測量資料描繪坡面明暗。獅子山近景的山脊、山徑及剖面採用 25 米高程網格，其他視圖採用 100 米網格。", "近距离三维视图显示 2021 年卫星影像的色彩，并用 5 米网格地形测量数据描绘坡面明暗。狮子山近景的山脊、山径及剖面采用 25 米高程网格，其他视图采用 100 米网格。"],
   ["Local streets, lanes and paths follow OpenStreetMap.", "區內街道、小巷和小徑依照 OpenStreetMap 繪製。", "本地街道、小巷和小径依照 OpenStreetMap 绘制。"],

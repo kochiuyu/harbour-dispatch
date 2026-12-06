@@ -8,7 +8,7 @@ const dist=path.join(__dirname,'../dist');
 const page=fs.readFileSync(path.join(dist,'index.html'),'utf8');
 const scripts=[...page.matchAll(/<script src="([^"?]+)/g)].map(match=>match[1]);
 
-function bootDesk(storage){
+function bootDesk(storage, query=''){
   const byId=new Map();
   const voidTags=new Set('area base br col embed hr img input link meta param source track wbr'.split(' '));
   function element(tag){
@@ -196,16 +196,23 @@ function bootDesk(storage){
     removeEventListener(){}
   };
   const store=new Map(Object.entries(storage||{}));
+  const shiftAccess=[];
   const sandbox={
     document,
     localStorage:{
-      getItem:key=>store.has(key)?store.get(key):null,
-      setItem:(key,value)=>store.set(key,String(value)),
+      getItem(key){
+        if(key==='harbour.dispatch.network.v1')shiftAccess.push('read');
+        return store.has(key)?store.get(key):null;
+      },
+      setItem(key,value){
+        if(key==='harbour.dispatch.network.v1')shiftAccess.push('write');
+        store.set(key,String(value));
+      },
       removeItem:key=>store.delete(key)
     },
     navigator:{language:'en',languages:['en'],userAgent:'node'},
     performance:{now:()=>0},
-    location:{href:'https://example.test/harbour-dispatch/dist/',search:'',hash:'',origin:'https://example.test'},
+    location:new URL('https://example.test/harbour-dispatch/dist/'+query),
     history:{replaceState(){}},
     matchMedia:query=>({matches:String(query).includes('reduce'),addEventListener(){},removeEventListener(){}}),
     Option:function Option(text,value){
@@ -240,6 +247,11 @@ function bootDesk(storage){
     }
   }
   const read=id=>document.getElementById(id);
+  if(root.dataset.page==='explorer'){
+    const initial=read('scene').dataset.northPlace;
+    read('map-reset').onclick();
+    return {initial,reset:read('scene').dataset.northPlace,shiftAccess,exploreOpen:read('explore-hong-kong').open};
+  }
   return {
     clock:read('clock').textContent,
     served:read('served').textContent,
@@ -264,6 +276,17 @@ test('a fresh desk fills the clock, title and order book',()=>{
   assert.match(desk.orders,/Ma On Shan/);
   assert.match(desk.orders,/Ready/);
   assert.equal(desk.exploreOpen,false);
+});
+
+test('Map Explorer opens a deep link and resets to all Hong Kong without accessing dispatch progress',()=>{
+  const storage={'harbour.dispatch.network.v1':'saved dispatch progress'};
+  for(const [place,initial] of [['outdoor-lion-rock-country-park','outdoor-lion-rock-country-park'],['missing','hong-kong']]){
+    assert.deepEqual(bootDesk(storage,'?explore=1&place='+place),{initial,reset:'hong-kong',shiftAccess:[],exploreOpen:true});
+  }
+  assert.match(fs.readFileSync(path.join(dist,'simulations/index.html'),'utf8'), /href="\.\.\/explore\.html"/);
+  const explorer=fs.readFileSync(path.join(dist,'explore.html'),'utf8');
+  assert.match(explorer, /data-page="explorer"/);
+  assert.doesNotMatch(explorer, /id="desk-title"|id="challenge-mode"|id="order-book"/);
 });
 
 test('a saved story book still reaches the dispatch board',()=>{

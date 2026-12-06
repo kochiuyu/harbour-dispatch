@@ -33,11 +33,13 @@
     const url = new URL(fullMap.href);
     url.hash = '';
     url.searchParams.set('lang', lang);
-    url.searchParams.set('place', place);
+    const selected = switches.find(button => button.dataset.place === place);
+    url.searchParams.set('place', selected?.dataset.study || place);
     fullMap.href = url.href + '#scene';
     url.searchParams.set('lessonMap', '1');
+    if (place === 'dispatch' && selected?.dataset.study) url.searchParams.set('airTaxi', '1');
     frame.title = heading;
-    frame.src = url.href;
+    if (frame.src !== url.href) frame.src = url.href;
   }
 
   function replaceURL() {
@@ -45,7 +47,7 @@
   }
   window.addEventListener('message', event => {
     if (!frame || event.source !== frame.contentWindow) return;
-    const localFile = location.protocol === 'file:' && event.origin === 'null';
+    const localFile = location.protocol === 'file:' && (event.origin === 'null' || event.origin === 'file://');
     if (event.origin !== location.origin && !localFile) return;
     const {type, height} = event.data || {};
     if (type === 'harbour-study-height' && Number.isInteger(height) && height >= 200 && height <= 4000) {

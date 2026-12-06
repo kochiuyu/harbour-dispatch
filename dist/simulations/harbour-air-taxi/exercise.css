@@ -66,18 +66,34 @@
 #taxi-comparison-results table { table-layout: fixed; overflow-wrap: anywhere }
 #taxi-comparison-results th:first-child { width: 40% }
 .shift-board { background: #173f39; color: #fffdf2; border-radius: 6px; padding: clamp(14px, 2.5vw, 24px) }
-.shift-head, .shift-shores { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 16px }
+.shift-head { display: flex; justify-content: space-between; align-items: baseline; flex-wrap: wrap; gap: 6px 16px }
 .shift-head { padding-bottom: 12px; border-bottom: 1px solid #638078 }
 .shift-head h2 { font-size: 1.55rem }
 .shift-head div { display: flex; align-items: baseline; gap: 8px }
 .shift-head span { font-size: .83rem; color: #d5e5df }
 .shift-head strong { font: 650 1.55rem/1.2 "Courier Prime", monospace; color: #ffdb97 }
-.shift-route { padding: 10px 0 0 }
-.shift-shores { font-weight: 650; font-size: .9rem }
-.shift-track { margin: 10px 22px 0; position: relative; height: 2.8rem }
-.shift-track::before { content: ""; position: absolute; inset: 10px 0 auto; border-top: 2px dashed #9dbbb0 }
-.shift-token { position: absolute; transform: translateX(-50%); background: #ffe2a6; color: #163831; border-radius: 4px; padding: 0 5px; line-height: 1.28rem; font-weight: 750 }
-@media (prefers-reduced-motion: no-preference) { .shift-token { transition: left .65s ease-in-out } }
+main:has(.shift-layout) { width: min(1400px,100%); }
+.shift-layout { display:grid; grid-template-columns:minmax(260px,.82fr) minmax(0,1.7fr); gap:clamp(14px,2vw,26px); align-items:start }
+.shift-layout > * { min-width:0 }
+.shift-geography .switches { gap:4px; margin-bottom:6px }
+.shift-geography .switches button { padding:.35em .55em; font-size:.91rem }
+.shift-geography iframe { height:420px }
+@media (max-width:850px) {
+  .shift-layout { grid-template-columns:minmax(0,1fr); }
+  #shift-console { display:contents }
+  #shift-console > .shift-board { grid-row:1 }
+  #shift-console > p { margin:0; grid-row:2 }
+  .shift-geography { grid-row:4 }
+  .shift-decision { grid-row:3 }
+}
+@media (max-width:620px) {
+  .shift-geography { display:contents }
+  .shift-geography .switches { grid-row:3; margin:0 }
+  .shift-decision { grid-row:4 }
+  .shift-geography iframe { grid-row:5 }
+  #shift-choices { gap:6px }
+  #shift-choices button:disabled { display:none }
+}
 #shift-fleet { display: flex; gap: 4px 22px; flex-wrap: wrap; list-style: none; margin: 2px 0 0; padding: 0; color: #e8f0e7; font-size: .92rem }
 .shift-decision { padding: 10px 14px; background: #eef3e9; border-inline-start: 3px solid #658c74 }
 .shift-decision p { margin: 0; font-weight: 650 }

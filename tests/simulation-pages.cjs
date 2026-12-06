@@ -76,13 +76,17 @@ test('the homepage opens the menu while old place, embedded map and shift links 
   }
 });
 
-function openLesson(address, gameHref) {
+function openLesson(address, gameHref, live=false) {
   const location = new URL(address);
   const fullMap = {href: new URL(gameHref, location).href};
   const frame = {dataset:{initial:'study-flight-0'}, style:{}, contentWindow:{}};
   const buttons = ['study-flight-0', 'study-parcel-2'].map(place => ({
     dataset:{place}, setAttribute(key, value){this[key] = value;}
   }));
+  if (live) {
+    frame.dataset.initial = 'dispatch';
+    buttons.unshift({dataset:{place:'dispatch',study:'study-flight-0'},setAttribute(key, value){this[key] = value;}});
+  }
   const pick = {};
   const document = {
     documentElement:{}, getElementById:id => ({language:pick, 'lesson-map':frame, 'full-map':fullMap})[id],
@@ -114,6 +118,19 @@ test('lesson links retain language and selected comparison on refresh and reject
   assert.equal(reopened.buttons[1]['aria-pressed'], 'true');
   assert.deepEqual(Object.fromEntries(new URL(reopened.frame.src).searchParams), {place:'study-parcel-2',lang:'zh-CN',lessonMap:'1'});
   assert.equal(new URL(reopened.fullMap.href).searchParams.has('lessonMap'), false);
+});
+
+test('the live desk uses the mapped pier crossing and restores it after a static study', () => {
+  const page = openLesson('file:///C:/Teaching/index.html', 'game.html?place=study-flight-0#scene', true);
+  const liveURL = page.frame.src;
+  assert.equal(new URL(liveURL).searchParams.get('airTaxi'), '1');
+  assert.equal(new URL(liveURL).searchParams.get('place'), 'study-flight-0');
+  assert.equal(new URL(page.fullMap.href).searchParams.has('airTaxi'), false);
+  page.buttons[2].onclick();
+  assert.equal(new URL(page.frame.src).searchParams.has('airTaxi'), false);
+  page.buttons[0].onclick();
+  assert.equal(page.frame.src, liveURL);
+  assert.equal(page.buttons[0]['aria-pressed'], 'true');
 });
 
 test('the offline map and full-map link both resolve next to the extracted directory', () => {

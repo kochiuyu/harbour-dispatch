@@ -57,3 +57,29 @@ test('fog recalls the fleet after the wave, wind and cancellation have no flight
     assert.equal(phase(r,0),r.status);
   }
 });
+
+test('changing shores keeps the same 80 lights at the same harbour coordinates', () => {
+  const { mapFrame } = require('../dist/simulations/harbour-light-show/performance.js');
+  const studies = require('../dist/teaching-studies.js');
+  const result = decide('run',nights[0]);
+  const avenue = mapFrame(result,10,nights[0],2);
+  const central = mapFrame(result,10,nights[0],1);
+  assert.equal(avenue.tone,'flower');
+  assert.equal(avenue.lights.length,80);
+  assert.deepEqual(avenue.lights,central.lights);
+  const positions = avenue.lights.map(studies.lampPosition);
+  const [nw,,se] = studies.corners;
+  for (const [east,south,height] of positions) {
+    assert.ok(east > nw[0] && east < se[0] && south > nw[1] && south < se[1]);
+    assert.ok(height > 2);
+  }
+  const fog = mapFrame(decide('run',nights[1]),6,nights[1],2);
+  assert.ok(fog.fog > avenue.fog);
+  assert.equal(mapFrame(decide('cancel',nights[2]),0,nights[2],1).lights.length,0);
+  assert.equal(mapFrame(decide('run',nights[2]),0,nights[2],1).tone,'pad');
+  assert.equal(studies.setPerformanceFrame(avenue),true);
+  for (const change of [{lights:[[NaN,0]]},{shore:0},{fog:1.5},{tone:'unknown'}]) {
+    assert.equal(studies.setPerformanceFrame({...avenue,...change}),false);
+    assert.deepEqual(studies.performanceFrame,avenue);
+  }
+});

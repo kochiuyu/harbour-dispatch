@@ -46,8 +46,24 @@ h1, h2, h3, p { margin: 0 }
 .lesson-map #flight-console { display:block; margin:0; padding:0 }
 .lesson-map #flight-console .monitor { border:0; border-radius:0 }
 .lesson-map #map-stage .scene { aspect-ratio:2; max-height:440px; min-height:240px }
+.lesson-map #map-stage .scene:has(#air-taxi-overlay) { width:100%; min-height:180px }
 .lesson-map #study-panel { padding:clamp(14px,2.2vw,26px) }
 .lesson-map #study-panel figure { max-width:660px }
+.explorer-heading { display:none }
+[data-page="explorer"] main > :not(.explorer-heading, #flight-console, .map-sources),
+[data-page="explorer"] :is(.mast .area, .desk, .monitor > .panel-title, .radio, .traces, .pin, #aircraft,
+  #aircraft-shadow, #landed-parcel, #pad-queue, #drone-status, #what-if-toggle, #explore-hong-kong > summary) { display:none!important }
+[data-page="explorer"] .explorer-heading {
+  display:block; padding:clamp(12px,2vw,24px) 0; font:600 clamp(1.75rem,3.4vw,3rem)/1.1 Georgia,serif;
+}
+[data-page="explorer"] #flight-console { display:block }
+[data-page="explorer"] #map-stage .scene { height:clamp(260px,56vh,680px); aspect-ratio:auto }
+[data-page="explorer"] #camera-dialog #map-stage .scene { height:100%; min-height:0 }
+[data-page="explorer"] #simulation-directory { margin-left:auto }
+.show-stage-map,.show-stage-map body { width:100%; height:100%; overflow:hidden; background:#081123 }
+.show-stage-map #map-stage .scene { position:fixed; inset:0; z-index:100; width:100vw; height:100vh; aspect-ratio:auto; min-height:0; max-height:none; border:0; border-radius:0 }
+.show-stage-map #scene>:not(#harbour-orbit),.show-stage-map #scene::before,.show-stage-map #scene::after { display:none!important }
+#air-taxi-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:hidden}
 .language-picker { display:flex;align-items:center;gap:7px;font-size:.8rem }
 .language-picker select { max-width:100%;min-height:36px;padding:3px 5px;border:1px solid #739387;border-radius:4px;background:var(--deep);color:#fff }
 html:lang(zh) .move-facts>span { white-space:normal }

@@ -25,6 +25,29 @@ const HarbourStudies=(()=>{
     }):data.trails;
     if(active==='trail'&&layer)render();
   }
+  let performanceFrame=null;
+  const lampColours={pad:'#ffe2a6',wave:'#58e4fa',flower:'#f8a6d0',star:'#ffe697'};
+  // Fixed world axes orient the formation towards the two spectator shores.
+  const shoreDistance=Math.hypot(avenue[0]-central[0],avenue[1]-central[1]);
+  const normal=[(avenue[0]-central[0])/shoreDistance,(avenue[1]-central[1])/shoreDistance];
+  function setPerformanceFrame(frame){
+    if(!frame||!Object.hasOwn(lampColours,frame.tone)||!Number.isFinite(frame.fog)||frame.fog<0||frame.fog>1||
+      ![1,2].includes(frame.shore)||!Array.isArray(frame.lights)||![0,80].includes(frame.lights.length)||
+      !frame.lights.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=1)))return false;
+    performanceFrame=frame;return true;
+  }
+  function lampPosition([across,vertical],index){
+    const depth=(Math.floor(index/20)-1.5)*3;
+    return [centre[0]-across*235*normal[1]+depth*normal[0],
+      centre[1]+across*235*normal[0]+depth*normal[1],2+Math.max(0,-vertical)*235];
+  }
+  function drawLamp(face,x,y,z,r,upper,lower){
+    const ring=[[x-r,y,z],[x,y,z-r],[x+r,y,z],[x,y,z+r]];
+    for(let side=0;side<4;side++){
+      const a=ring[side],b=ring[(side+1)%4];
+      face([a,b,[x,y+r,z]],upper,1,-.25);face([a,b,[x,y-r,z]],lower,1,-.25);
+    }
+  }
   const isNightShow=()=>enabled&&active==='show';
   // The show clock uses the existing exercise seconds, starting at a fictional 20:00 HKT.
   const showTime=t=>'20:'+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
@@ -60,6 +83,112 @@ const HarbourStudies=(()=>{
       if(t>.75)return 100+(to-100)*(t-.75)/.25;
       return 100;
     });
+  }
+  function createAirTaxiMap(scene,redraw,reducedMotion){
+    const route=flightRoute(0),rows=route.rows,heights=aircraftProfile(route,0);
+    const overlay=svg('svg',{id:'air-taxi-overlay','aria-hidden':'true',focusable:'false'},scene);
+    const colours=['#00677a','#a63e16'];
+    const markers=new Map();
+    let poses=[],minute=0,frame=0;
+
+    function pose(aircraft){
+      const distance=aircraft.position*route.length;
+      const i=Math.max(1,rows.findIndex(r=>r[2]>=distance));
+      const a=rows[i-1],b=rows[i],t=(distance-a[2])/(b[2]-a[2]);
+      const blend=(u,v)=>u+(v-u)*t;
+      const heading=Math.atan2(b[1]-a[1],b[0]-a[0])+(aircraft.to==='central'?Math.PI:0);
+      // Use the same height above local ground as the visible study ribbon.
+      return {...aircraft,east:blend(a[0],b[0]),south:blend(a[1],b[1]),
+        lift:blend(heights[i-1]-a[3],heights[i]-b[3]),heading,colour:colours[aircraft.id-1]};
+    }
+    function marker(id){
+      if(markers.has(id))return markers.get(id);
+      const g=svg('g',{'data-aircraft':id},overlay);
+      const leader=svg('line',{stroke:'#16343b','stroke-width':2},g);
+      const body=svg('g',{},g);
+      const symbol=svg('path',{d:'M16 0 Q12 -4 5 -3 L-3 -13 -7 -13 -4 -3 -10 -2 -15 -6 -16 -5 -14 0 -16 5 -15 6 -10 2 -4 3 -7 13 -3 13 5 3 Q12 4 16 0Z',
+        fill:colours[id-1],stroke:'white','stroke-width':2,'stroke-linejoin':'round'},body);
+      const badge=svg('g',{},body);
+      svg('circle',{r:8,fill:colours[id-1],stroke:'white','stroke-width':1.6},badge);
+      svg('text',{y:4,'text-anchor':'middle',fill:'white','font-size':11,'font-family':'system-ui','font-weight':750},badge).textContent=id;
+      const result={g,body,symbol,badge,leader};
+      markers.set(id,result);
+      return result;
+    }
+    function layout(project,drawModel){
+      const points=poses.map(p=>project(p.east,p.south,p.lift));
+      const [a,b]=points;
+      const crowded=a&&b&&Math.hypot(a[0]-b[0],a[1]-b[1])<46;
+      const firstIsLeft=crowded&&(a[0]===b[0] ? poses[0].id<poses[1].id : a[0]<b[0]);
+      const spread=crowded?(46-Math.abs(a[0]-b[0]))/2:0;
+      overlay.dataset.view=drawModel?'3d':'2d';
+      poses.forEach((p,i)=>{
+        const {g,body,symbol,badge,leader}=marker(p.id);
+        const anchor=points[i];
+        const nose=project(p.east,p.south,p.lift,10*Math.cos(p.heading),10*Math.sin(p.heading));
+        g.style.display=anchor&&nose?'':'none';
+        if(!anchor||!nose)return;
+        const [x,y]=anchor,dx=(i===0)===firstIsLeft?-spread:spread,dy=drawModel?-24:0;
+        if(drawModel)drawModel(p,dx);
+        g.setAttribute('transform','translate('+x+' '+y+')');
+        g.dataset.position=String(p.position);g.dataset.status=p.status;g.dataset.load=String(p.load);
+        leader.setAttribute('x2',dx);leader.setAttribute('y2',dy);
+        body.setAttribute('transform','translate('+dx+' '+dy+')');
+        const degrees=Math.atan2(nose[1]-y,nose[0]-x)*180/Math.PI;
+        symbol.setAttribute('transform','rotate('+degrees+') scale('+(drawModel ? .67 : 1)+')');
+        badge.setAttribute('transform','translate('+(drawModel?10:14)+' -9)');
+      });
+    }
+    function chart(view,width,height){
+      const {x,y,scale,c,s}=view;
+      layout((east,south,lift,offsetX=0,offsetZ=0)=>{
+        const dx=(50+(east+offsetX)/87-x)*scale*width/100,dy=(50+(south+offsetZ)/58-y)*scale*height/100;
+        return [width/2+c*dx-s*dy,height/2+s*dx+c*dy];
+      });
+    }
+    function terrain(project,drawAircraft){
+      layout(project,drawAircraft);
+    }
+    function valid(state){
+      return state?.type==='harbour-air-taxi-state'&&Number.isInteger(state.minute)&&state.minute>=1&&state.minute<=30&&
+        typeof state.animate==='boolean'&&Array.isArray(state.fleet)&&state.fleet.length>=1&&state.fleet.length<=2&&
+        Array.from(state.fleet).every(a=>a&&[1,2].includes(a.id)&&Number.isFinite(a.position)&&a.position>=0&&a.position<=1&&
+          ['central','tst'].includes(a.to)&&['ready','turning','flying'].includes(a.status)&&Number.isInteger(a.load)&&a.load>=0&&a.load<=2)&&
+        new Set(state.fleet.map(a=>a.id)).size===state.fleet.length;
+    }
+    function accept(state){
+      if(frame)cancelAnimationFrame(frame);
+      frame=0;
+      const previous=new Map(poses.map(p=>[p.id,p.position]));
+      const advance=minute>0&&state.animate&&state.minute>minute&&!reducedMotion.matches;
+      minute=state.minute;overlay.dataset.minute=String(minute);
+      const fleet=state.fleet;
+      for(const [id,m] of markers)if(!fleet.some(a=>a.id===id)){m.g.remove();markers.delete(id)}
+      const moving=advance&&fleet.some(a=>previous.has(a.id)&&previous.get(a.id)!==a.position);
+      const start=performance.now();
+      function draw(now){
+        const t=moving?Math.max(0,Math.min(1,(now-start)/700)):1;
+        poses=fleet.map(a=>{
+          const from=previous.get(a.id)??a.position;
+          return pose(t===1?a:{...a,position:from+(a.position-from)*t});
+        });
+        redraw();
+        frame=t<1?requestAnimationFrame(draw):0;
+      }
+      draw(start);
+    }
+    function connect(){
+      const local=location.protocol==='file:';
+      if(window.parent===window||(!local&&!['https:','http:'].includes(location.protocol)))return;
+      window.addEventListener('message',event=>{
+        if(event.source!==window.parent)return;
+        // Local files can serialize their origin as "null" or "file://".
+        const trusted=local?(event.origin==='null'||event.origin==='file://'):event.origin===location.origin;
+        if(trusted&&valid(event.data))accept(event.data);
+      });
+      window.parent.postMessage({type:'harbour-air-taxi-ready'},local?'*':location.origin);
+    }
+    return {chart,terrain,connect};
   }
   function sightProfile(trail){
     const {rows,length}=trail.ray,from=rows[0][3]+25,to=rows.at(-1)[3]+2;
@@ -124,11 +253,20 @@ const HarbourStudies=(()=>{
       const route=flightRoute(variant),rows=route.rows;
       const closest=constraintIndex(rows,aircraftProfile(route,variant));
       flightMarkers.push([rows[0],3,colours.flight],[rows.at(-1),variant?route.arrivalHeight:3,colours.flight]);
-      if(closest>=0)flightMarkers.push([rows[closest].slice(5,7),rows[closest][4],'#422b50']);
+      if(closest>=0&&!livePier)flightMarkers.push([rows[closest].slice(5,7),rows[closest][4],'#422b50']);
       for(const [row,,color] of flightMarkers)svg('circle',{cx:row[0],cy:row[1],r:22,fill:color,stroke:'#fff4dc','stroke-width':5},layer);
     }
   }
   function drawRelief(ribbon,face,ground,disk,drapeTrail){
+    if(isNightShow()&&performanceFrame){
+      const {lights,tone}=performanceFrame;
+      lights.forEach((p,i)=>{
+        const [east,south,altitude]=lampPosition(p,i);
+        const x=east*.022,z=south*.022;
+        drawLamp(face,x,ground(x,z)+altitude*.022,z,tone==='pad' ? .021 : .037,lampColours[tone],lampColours[tone]);
+      });
+      return;
+    }
     // The terrain renderer reserves this material for light emitted by the formation and its teaching guides.
     const illuminated=-.25,guideMaterial=isNightShow()?illuminated:0;
     for(const {points,color} of geometry){
@@ -149,11 +287,7 @@ const HarbourStudies=(()=>{
       const y=ground(centre[0]*.022,centre[1]*.022)+height*.022+.06;
       for(let i=-2;i<=2;i++)for(let j=-1;j<=1;j++){
         const x=(centre[0]+i*48)*.022,z=(centre[1]+j*48)*.022,r=.095;
-        const ring=[[x-r,y,z],[x,y,z-r],[x+r,y,z],[x,y,z+r]];
-        for(let side=0;side<4;side++){
-          const a=ring[side],b=ring[(side+1)%4];
-          face([a,b,[x,y+r,z]],'#ffecaf',1,illuminated);face([a,b,[x,y-r,z]],'#ff96cb',1,illuminated);
-        }
+        drawLamp(face,x,y,z,r,'#ffecaf','#ff96cb');
       }
     }
     for(const [[east,south],height,color] of flightMarkers){
@@ -167,7 +301,8 @@ const HarbourStudies=(()=>{
       map.angle!==place.bearing||map.tilt!==place.tilt||map.zoom!==place.detailZoom)return null;
     const [x,z]=variant===1?central:avenue;
     const angle=place.bearing*Math.PI/180;
-    return {spectator:true,x:x*.022,z:z*.022,c:Math.cos(angle),s:Math.sin(angle),sp:0,cp:1,distance:0,f:W*.78,centreY:.53};
+    return {spectator:true,x:x*.022,z:z*.022,c:Math.cos(angle),s:Math.sin(angle),sp:0,cp:1,distance:0,
+      f:W*(performanceFrame ? 1.85 : .78),centreY:performanceFrame ? .76 : .53};
   }
   function ferryTime(key){
     return enabled&&active==='show'&&['central-star','wan-chai-star'].includes(key)?seconds:null;
@@ -198,15 +333,16 @@ const HarbourStudies=(()=>{
     const dl=element('dl','',host);
     for(const [key,value] of pairs){element('dt',key,dl);element('dd',value,dl)}
   }
+  let livePier=false;
   function render(){
     $('scene').classList.toggle('show-night',isNightShow());
-    $('study-panel').hidden=!enabled;
+    $('study-panel').hidden=!enabled||livePier;
     $('study-kind').value=active||'';
     $('study-choices').hidden=!active;
     $('study-show-controls').hidden=active!=='show';
     const host=$('study-result');host.replaceChildren();
     drawChart();
-    if(!enabled||!active)return;
+    if(!enabled||!active||livePier)return;
     if(active==='show'){
       $('study-height-value').textContent=height+' m';
       $('study-clock-value').textContent=seconds+' s';
@@ -255,7 +391,8 @@ const HarbourStudies=(()=>{
     options.value=String(i);render();
   }
   function setEnabled(on){enabled=on;if(layer)render()}
-  function init(places,focus,redraw,choose3D){
+  function init(places,focus,redraw,choose3D,airTaxi=false){
+    livePier=airTaxi;
     jump=focus;refresh=redraw;
     layer=svg('g',{id:'study-chart'},$('northern-map'));
     const finder=document.createElement('optgroup');finder.label='Map studies';
@@ -274,6 +411,7 @@ const HarbourStudies=(()=>{
     $('study-clock').oninput=e=>{seconds=Number(e.target.value);render();refresh()};
     setEnabled(HarbourWhatIf.enabled());
   }
-  return {modes,init,select,setEnabled,setTrailSurface,drawRelief,spectator,isNightShow,showTime,ferryTime,aircraftProfile,sightProfile,constraintIndex,corners,chartPlace};
+  return {modes,init,select,setEnabled,setTrailSurface,drawRelief,spectator,isNightShow,showTime,ferryTime,aircraftProfile,sightProfile,constraintIndex,corners,chartPlace,
+    createAirTaxiMap,setPerformanceFrame,lampPosition,get performanceFrame(){return performanceFrame}};
 })();
 if(typeof module!=='undefined')module.exports=HarbourStudies;

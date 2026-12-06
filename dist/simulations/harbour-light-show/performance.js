@@ -1,5 +1,4 @@
-/* Venue view captured from the shared harbour terrain at the Avenue of Stars.
-   The thresholds, forecasts and choreography are fictional classroom inputs. */
+/* Weather and choreography for the classroom light show on the shared map. */
 const HarbourPerformance = (() => {
   'use strict';
   const { ledger, terms } = typeof module === 'undefined' ? HarbourShowEconomics : require('./economics.js');
@@ -82,7 +81,7 @@ const HarbourPerformance = (() => {
   const copy = {
     en: {
       titles:['Clear opening','Fog lifting','Persistent wind','Your own forecast'],
-      scenario:'Choose a forecast', live:'Avenue of Stars', hkt:'HKT', wind:'Wind', vis:'Visibility',
+      scenario:'Choose a forecast', live:'Avenue of Stars', central:'Central promenade', camera:'Viewpoint', loading:'Loading 3D harbour…', fallback:'3D unavailable · formation diagram', hkt:'HKT', wind:'Wind', vis:'Visibility',
       now:'Booked · 20:00', later:'Backup · 20:15', run:'Run now', delay:'Delay 15 minutes', cancel:'Cancel',
       prompt:'Which slot would you choose?', terms:'Classroom rules and costs',
       rule:(wind,vis)=>`In this exercise, wind of ${wind} km/h or more keeps the fleet grounded. Below ${vis} km visibility, it returns after the first formation.`,
@@ -100,7 +99,7 @@ const HarbourPerformance = (() => {
       changing:'Try another decision with the same forecast.', customHint:'Change one reading to see which decision it affects.'
     },
     'zh-HK': {
-      titles:['天朗氣清','薄霧消散','強風持續','自訂天氣預報'], scenario:'選擇預報', live:'星光大道', hkt:'香港時間', wind:'風速',vis:'能見度',
+      titles:['天朗氣清','薄霧消散','強風持續','自訂天氣預報'], scenario:'選擇預報', live:'星光大道',central:'中環海濱',camera:'觀賞位置',loading:'正在載入維港立體地圖…',fallback:'無法顯示立體地圖 · 編隊示意圖', hkt:'香港時間', wind:'風速',vis:'能見度',
       now:'原定 · 20:00',later:'後備 · 20:15',run:'立即演出',delay:'延遲 15 分鐘',cancel:'取消',
       prompt:'你會選擇哪個時段？',terms:'課堂規則與成本',rule:(wind,vis)=>`本練習設定風速達每小時 ${wind} 公里便要停飛。能見度低於 ${vis} 公里，機隊會在第一個圖案後折返。`,
       prices:'一經調動，機組費用為 HK$7,000，即使因風停飛亦須支付。延遲另付 HK$1,200。完成演出可收 HK$12,000；調動前取消則須付 HK$2,000。',
@@ -112,7 +111,7 @@ const HarbourPerformance = (() => {
       changing:'可用同一天氣預報嘗試其他決定。',customHint:'改動一項讀數，看看哪個決定會受影響。'
     },
     'zh-CN': {
-      titles:['天气晴朗','薄雾消散','强风持续','自定义天气预报'],scenario:'选择预报',live:'星光大道',hkt:'香港时间',wind:'风速',vis:'能见度',
+      titles:['天气晴朗','薄雾消散','强风持续','自定义天气预报'],scenario:'选择预报',live:'星光大道',central:'中环海滨',camera:'观看位置',loading:'正在加载维港立体地图…',fallback:'无法显示立体地图 · 编队示意图',hkt:'香港时间',wind:'风速',vis:'能见度',
       now:'原定 · 20:00',later:'备用 · 20:15',run:'立即演出',delay:'延迟 15 分钟',cancel:'取消',
       prompt:'你会选择哪个时段？',terms:'课堂规则与成本',rule:(wind,vis)=>`本练习设定风速达到每小时 ${wind} 公里就要停飞。能见度低于 ${vis} 公里，机队会在第一个图案后返航。`,
       prices:'一经调动，机组费用为 HK$7,000，即使因风停飞也须支付。延迟另付 HK$1,200。完成演出可收 HK$12,000；调动前取消须付 HK$2,000。',
@@ -126,26 +125,29 @@ const HarbourPerformance = (() => {
   };
   const money = n => (n < 0 ? '−' : '') + 'HK$' + Math.abs(n).toLocaleString('en-HK');
 
-  function draw(canvas, result, seconds, forecast) {
+  function mapFrame(result, seconds, forecast, shore) {
+    const weather = result?.slot || forecast.run;
+    const lost = result?.status === 'recalled' ? smooth((seconds - 3.5) / 2) : 0;
+    const fog = clamp((7 - weather.visibility) / 8, 0, .8) * .75 + lost * .35;
+    const airborne = result && seconds > 0 && seconds < result.end;
+    const tone = !airborne ? 'pad' : seconds < 7 || result.status === 'recalled' ? 'wave' : seconds < 12.5 ? 'flower' : 'star';
+    const lights = result?.status === 'cancelled' ? [] : targets.map((target,i)=>airborne ? pose(i,seconds,result) : target.pad);
+    return { type:'harbour-show-frame', shore, fog, tone, lights };
+  }
+  function drawDiagram(canvas, frame) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const w = canvas.width, h = canvas.height;
     ctx.clearRect(0, 0, w, h);
-    const weather = result?.slot || forecast.run;
-    const lost = result?.status === 'recalled' ? smooth((seconds - 3.5) / 2) : 0;
-    const fog = clamp((7 - weather.visibility) / 8, 0, .8);
-    ctx.fillStyle = `rgba(114,137,159,${fog * .55 + lost * .16})`;
+    ctx.fillStyle = `rgba(114,137,159,${frame.fog * .65})`;
     ctx.fillRect(0, 0, w, h);
-    if (result?.status === 'cancelled') return;
-    const airborne = result && seconds > 0 && seconds < result.end;
-    const alpha = airborne ? 1 - fog * .4 - lost * .45 : .52;
-    const colours = ['#58e4fa','#f8a6d0','#ffe697'];
-    const tone = seconds < 7 || result?.status === 'recalled' ? 0 : seconds < 12.5 ? 1 : 2;
+    const airborne = frame.tone !== 'pad';
+    const alpha = airborne ? 1 - frame.fog * .7 : .52;
+    const colours = {wave:'#58e4fa',flower:'#f8a6d0',star:'#ffe697',pad:'#fbd8a0'};
     const r = airborne ? h * .0045 : h * .0029;
-    for (let i = 0; i < count; i++) {
-      const point = airborne ? pose(i, seconds, result) : targets[i].pad;
+    for (const point of frame.lights) {
       const x = w * .53 + point[0] * h, y = h * (.842 + point[1]);
-      ctx.fillStyle = airborne ? colours[tone] : '#fbd8a0';
+      ctx.fillStyle = colours[frame.tone];
       ctx.globalAlpha = alpha * .18;
       ctx.beginPath(); ctx.arc(x, y, r * 2.7, 0, tau); ctx.fill();
       ctx.globalAlpha = alpha;
@@ -163,6 +165,30 @@ const HarbourPerformance = (() => {
     const $ = selector => host.querySelector(selector);
     const words = () => copy[language.value] || copy.en;
     const forecast = () => nights[night] || custom;
+    let shore = 2, display = 'loading', lastSent = -Infinity;
+    // Keep the map attached while the decision panel and translations update.
+    host.innerHTML = `<div class="performance-heading"></div><div class="performance-grid"><div>
+      <div class="performance-stage"><iframe class="performance-map" tabindex="-1" inert aria-hidden="true"></iframe>
+      <canvas width="960" height="516" aria-hidden="true" hidden></canvas>
+      <div class="stage-hud"><span class="stage-view"></span><time class="stage-clock"></time></div>
+      <span class="stage-phase" role="status"></span></div><div class="view-controls"></div>
+      <div class="playback"></div><small class="stage-credit"></small></div>
+      <div class="weather-desk"></div></div><div class="result-slot"></div>`;
+    const map = $('.performance-map');
+    const origin = location.origin === 'null' ? '*' : location.origin;
+    function setDisplay(mode) {
+      display = mode;
+      map.style.visibility = mode === '3d' ? 'visible' : 'hidden';
+      $('canvas').hidden = mode !== 'diagram';
+      render();
+    }
+    const timeout = setTimeout(() => { if (display === 'loading') setDisplay('diagram'); }, 25000);
+    window.addEventListener('message', event => {
+      if (event.source !== map.contentWindow || (origin !== '*' && event.origin !== origin)) return;
+      if (event.data?.type !== 'harbour-show-display' || typeof event.data.available !== 'boolean') return;
+      clearTimeout(timeout);
+      setDisplay(event.data.available ? '3d' : 'diagram');
+    });
     function selectNight() {
       const key = night + '/' + JSON.stringify(forecast());
       if (!sessions.has(key)) sessions.set(key, { result:null, seconds:0, revealed:false, attempts:[] });
@@ -198,7 +224,7 @@ const HarbourPerformance = (() => {
       render('[data-control="toggle"]');
       frame = requestAnimationFrame(tick);
     }
-    function paint() {
+    function paint(force = false) {
       const w = words(), { result, seconds } = session;
       const label = w[phase(result, seconds)];
       if ($('.stage-phase').textContent !== label) $('.stage-phase').textContent = label;
@@ -206,7 +232,13 @@ const HarbourPerformance = (() => {
         String(Math.floor(seconds)).padStart(2,'0') + ' ' + w.hkt;
       const seek = $('[data-scrub]');
       if (seek) seek.value = seconds;
-      draw($('canvas'), result, seconds, forecast());
+      if (display === 'loading') return;
+      const now = performance.now();
+      if (!force && playing && now - lastSent < 1000/30) return;
+      lastSent = now;
+      const state = mapFrame(result, seconds, forecast(), shore);
+      if (display === '3d') map.contentWindow.postMessage(state,origin);
+      else drawDiagram($('canvas'),state);
     }
     function weatherCell(slot, reading) {
       const value = forecast()[slot][reading];
@@ -232,23 +264,25 @@ const HarbourPerformance = (() => {
       const w = words(), r = session.result;
       const active = r && !session.revealed;
       const rulesOpen = $('.weather-rules')?.open || false;
-      host.innerHTML = `<div class="performance-heading"><h2 id="performance-title">${w.prompt}</h2>
-        <label>${w.scenario} <select data-night>${w.titles.map((title,i)=>`<option value="${i}"${i === night ? ' selected' : ''}>${title}</option>`).join('')}</select></label></div>
-        <div class="performance-grid"><div><div class="performance-stage">
-        <canvas width="960" height="516" aria-hidden="true"></canvas><div class="stage-hud"><span>${w.live}</span><time class="stage-clock"></time></div>
-        <span class="stage-phase" role="status"></span></div>
-        ${r?.end ? `<div class="playback"><button type="button" data-control="toggle">${playing ? w.pause : session.seconds >= r.end ? w.watch : w.resume}</button>
+      $('.performance-heading').innerHTML = `<h2 id="performance-title">${w.prompt}</h2>
+        <label>${w.scenario} <select data-night>${w.titles.map((title,i)=>`<option value="${i}"${i === night ? ' selected' : ''}>${title}</option>`).join('')}</select></label>`;
+      const viewpoint = shore === 2 ? w.live : w.central;
+      $('.stage-view').textContent = display === '3d' ? viewpoint : display === 'loading' ? w.loading : w.fallback;
+      map.title = w.camera + ' · ' + viewpoint;
+      $('.stage-credit').textContent = w.note;
+      $('.view-controls').innerHTML = display === '3d' ? `<label>${w.camera}
+        <select data-shore><option value="2"${shore===2?' selected':''}>${w.live}</option><option value="1"${shore===1?' selected':''}>${w.central}</option></select></label>` : '';
+      $('.playback').innerHTML = r?.end ? `<button type="button" data-control="toggle">${playing ? w.pause : session.seconds >= r.end ? w.watch : w.resume}</button>
         <input type="range" aria-label="${w.seek}" min="0" max="${r.end}" step=".1" data-scrub>
-        ${active ? `<button type="button" data-control="skip">${w.skip}</button>` : ''}</div>` : ''}
-        <small class="stage-credit">${w.note}</small></div>
-        <div class="weather-desk"><table class="slot-forecast"><thead><tr><th></th><th>${w.wind}</th><th>${w.vis}</th></tr></thead><tbody>
+        ${active ? `<button type="button" data-control="skip">${w.skip}</button>` : ''}` : '';
+      $('.weather-desk').innerHTML = `<table class="slot-forecast"><thead><tr><th></th><th>${w.wind}</th><th>${w.vis}</th></tr></thead><tbody>
         ${['run','delay'].map(slot=>`<tr><th scope="row">${slot==='run' ? w.now : w.later}</th><td>${weatherCell(slot,'wind')}</td><td>${weatherCell(slot,'visibility')}</td></tr>`).join('')}</tbody></table>
         <p class="weather-rule">${w.rule(rules.windHold,rules.minimumVisibility)}</p>
         ${night===nights.length ? `<p>${w.customHint}</p>` : ''}
-        <div class="weather-actions">${actions.map(a=>`<button type="button" data-decision="${a}"${active ? ' disabled' : ''}>${w[a]}</button>`).join('')}</div>
-        <details class="weather-rules"${rulesOpen ? ' open' : ''}><summary>${w.terms}</summary><p>${w.prices}</p></details></div></div>
-        ${resultPanel(w)}`;
-      paint();
+        <div class="weather-actions">${actions.map(a=>`<button type="button" data-decision="${a}"${active || display === 'loading' ? ' disabled' : ''}>${w[a]}</button>`).join('')}</div>
+        <details class="weather-rules"${rulesOpen ? ' open' : ''}><summary>${w.terms}</summary><p>${w.prices}</p></details>`;
+      $('.result-slot').innerHTML = resultPanel(w);
+      paint(true);
       if (focus) $(focus)?.focus({preventScroll:true});
     }
     host.addEventListener('click', event => {
@@ -287,7 +321,10 @@ const HarbourPerformance = (() => {
     });
     host.addEventListener('change', event => {
       const field = event.target;
-      if (field.hasAttribute('data-night')) {
+      if (field.hasAttribute('data-shore')) {
+        shore = Number(field.value);
+        render('[data-shore]');
+      } else if (field.hasAttribute('data-night')) {
         stop(); night = Number(field.value); selectNight(); render('[data-night]');
       } else if (field.dataset.reading) {
         stop();
@@ -302,8 +339,16 @@ const HarbourPerformance = (() => {
     language.addEventListener('change', () => render());
     selectNight();
     render();
+    const embedded = document.getElementById('offline-show-map');
+    if (embedded) map.srcdoc = JSON.parse(embedded.textContent);
+    else {
+      const url = new URL(document.getElementById('full-map').href);
+      url.search = '?showStage=1';
+      url.hash = '';
+      map.src = url.href;
+    }
   }
-  return { decide, nights, rules, duration, count, phase, pose, mount };
+  return { decide, nights, rules, duration, count, phase, pose, mapFrame, mount };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = HarbourPerformance;
 else HarbourPerformance.mount(document.getElementById('performance'), document.getElementById('language'));
