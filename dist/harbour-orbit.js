@@ -2173,12 +2173,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const x=point[0]*.022,z=point[1]*.022;
     return {name,node,town,pos:[x,terrainHeight(x,z)+.11,z]};
   });
-  // Roof centres and heights from the CBD building packet, in east/south metres.
+  // Keep labels registered to the active model in local east/south metres.
   const skylineNames=[
     ['Two International Finance Centre',-4661,16595,400],
     ['International Commerce Centre',-4560,14598,468.4],
-    ['Bank of China Tower',-4420,17271,303.3],
-    ['Central Plaza',-3192,17181,376.8]
+    ['Bank of China Tower',...HarbourCentralTowers.sites.boc.centre,HarbourCentralTowers.sites.boc.tip],
+    ['Central Plaza',-3192,17181,376.8],
+    ['HSBC Main Building',...HarbourCentralTowers.sites.hsbc.centre,HarbourCentralTowers.sites.hsbc.roof]
   ];
   let skylineTags=[],skylineLayout='';
   function labelHarbourSkyline(){
