@@ -63,7 +63,7 @@ const HarbourTraffic = (() => {
     const target=3.4+Math.min(zoom,8)*.18;
     return Math.max(.24,Math.min(1,target/(models.car.length*pixelsPerMetre)));
   }
-  function attach(scene, svg, button, reducedMotion, railView, mapObjects) {
+  function attach(scene, svg, button, reducedMotion, railView, mapObjects, remember=true) {
     const ns = 'http://www.w3.org/2000/svg';
     const element = (tag, props, parent) => {
       const node = document.createElementNS(ns, tag);
@@ -143,7 +143,7 @@ const HarbourTraffic = (() => {
     }
     button.addEventListener('click',()=>{
       forced=!playing();
-      try { if (forced) localStorage.removeItem(key); else localStorage.setItem(key,'yes'); } catch {}
+      if (remember) try { if (forced) localStorage.removeItem(key); else localStorage.setItem(key,'yes'); } catch {}
       sync();
     });
     reducedMotion.addEventListener?.('change',()=>{if(forced===true)forced=null;sync()});

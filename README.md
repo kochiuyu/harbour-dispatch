@@ -4,6 +4,8 @@ A low-altitude economy simulation set around Hong Kong Science Park and Tolo Har
 
 [Play Harbour Dispatch on GitHub Pages](https://kochiuyu.github.io/harbour-dispatch/)
 
+The classroom directory links to the playable Science Park dispatch desk and eight dedicated map previews, from the Victoria Harbour light show to mountain rescue. Each has its own shareable page. [Browse teaching simulations](https://kochiuyu.github.io/harbour-dispatch/dist/simulations/)
+
 [Download the standalone simulator](https://raw.githubusercontent.com/kochiuyu/harbour-dispatch/main/dist/Harbour-Dispatch-Split-Shift.html) and open the saved HTML in a browser to play offline.
 
 ## Camera

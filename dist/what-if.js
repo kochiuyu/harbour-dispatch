@@ -144,6 +144,7 @@ const HarbourWhatIf = (() => {
   ];
   const items = [...boxes, ...corridors, ...pads];
   let on = false;
+  let remember = true;
   let notify = () => {};
 
   function inside(box, point) {
@@ -160,7 +161,7 @@ const HarbourWhatIf = (() => {
     if (button) button.setAttribute('aria-pressed', String(on));
     if (note) note.hidden = !on;
     if (key) key.hidden = !on;
-    try { localStorage.setItem(storageKey, on ? '1' : '0'); } catch {}
+    if (remember) try { localStorage.setItem(storageKey, on ? '1' : '0'); } catch {}
     if (!on) for (const item of items) if (item.node) item.node.hidden = true;
     if (redraw) notify();
   }
@@ -265,6 +266,7 @@ const HarbourWhatIf = (() => {
   }
   function init(options) {
     const {scene, select, places, onChange} = options;
+    remember = options.remember !== false;
     notify = onChange || notify;
     drawChart(document.getElementById('northern-map'));
     ensureLabels(scene);

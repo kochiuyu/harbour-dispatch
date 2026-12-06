@@ -83,4 +83,6 @@ for kind in ("land", "water"):
 map_data = b64encode((dist / "harbour-map-data.zip").read_bytes()).decode("ascii")
 html = html.replace('href="harbour-map-data.zip" download',
                     f'href="data:application/zip;base64,{map_data}" download="harbour-map-data.zip"')
+# The single-file download may be opened outside the full teaching suite.
+html = html.replace('href="simulations/index.html"', 'href="https://kochiuyu.github.io/harbour-dispatch/dist/simulations/index.html"')
 (dist / "Harbour-Dispatch-Split-Shift.html").write_bytes(html.encode("utf-8"))

@@ -1,6 +1,10 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Teaching simulations", "教學模擬", "教学模拟"],
+  ["Return to the selected study view", "返回所選研習視角", "返回所选研习视角"],
+  ["Use the arrows to pan, plus and minus to zoom, or Home to return to this study.", "使用方向鍵移動，加減鍵縮放，或按 Home 返回此研習。", "使用方向键移动，加减键缩放，或按 Home 返回此研习。"],
+  ["This map shows illustrative classroom scenarios. Aircraft paths and sites are hypothetical.", "本地圖展示課堂模擬情境。飛行路線及場地均屬假設。", "本地图展示课堂模拟情境。飞行路线及场地均属假设。"],
   ["Map studies", "地圖研習", "地图研习"],
   ["Map study", "地圖研習", "地图研习"],
   ["Choose a study", "選擇研習", "选择研习"],

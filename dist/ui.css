@@ -31,6 +31,23 @@ h1, h2, h3, p { margin: 0 }
 .mast-in { min-height: 52px }.brand { font: 650 1.45rem Georgia,serif }.brand-icon,.area span { color: #efbc71 }
 .area,.eyebrow,.stats small,.radio small { font-size: .78rem; letter-spacing: .08em; font-weight: 700; text-transform: uppercase }
 .mast-in .area { margin-left:auto }
+#simulation-directory { color:#f3dfae; text-underline-offset:.2em; font-size:.86rem }
+@media(max-width:600px){
+  .mast-in{flex-wrap:wrap;padding-block:5px}
+  #simulation-directory{order:3;margin-right:auto}
+}
+.lesson-map body { margin:0; min-height:0; background:var(--deep) }
+.lesson-map main { width:100%; max-width:none; padding:0; margin:0 }
+.lesson-map body>.mast,.lesson-map main>:not(#flight-console),.lesson-map #flight-console>.desk,
+.lesson-map .monitor>.panel-title,.lesson-map .radio,.lesson-map #explore-hong-kong,
+.lesson-map #view-first,.lesson-map #what-if-toggle,.lesson-map #drone-status,
+.lesson-map #map-expand,.lesson-map .study-pickers>label:first-child,
+.lesson-map .chart-key>span,.lesson-map #place-note { display:none!important }
+.lesson-map #flight-console { display:block; margin:0; padding:0 }
+.lesson-map #flight-console .monitor { border:0; border-radius:0 }
+.lesson-map #map-stage .scene { aspect-ratio:2; max-height:440px; min-height:240px }
+.lesson-map #study-panel { padding:clamp(14px,2.2vw,26px) }
+.lesson-map #study-panel figure { max-width:660px }
 .language-picker { display:flex;align-items:center;gap:7px;font-size:.8rem }
 .language-picker select { max-width:100%;min-height:36px;padding:3px 5px;border:1px solid #739387;border-radius:4px;background:var(--deep);color:#fff }
 html:lang(zh) .move-facts>span { white-space:normal }
