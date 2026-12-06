@@ -449,6 +449,14 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       if(!sight&&HarbourSights.replacesBuilding(centre[0]/(.022*pointCount),centre[1]/(.022*pointCount))){
         pos+=indexCount*2;continue;
       }
+      const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      const terminal=HarbourHkgTerminals.identify(east,south,height/.022);
+      if(terminal&&ringCount===1){
+        const ring=base.map(([x,,z])=>[x/.022,z/.022]),floor=y-height;
+        HarbourHkgTerminals.draw(terminal,ring,height/.022,(points,ink,material)=>
+          face(points.map(([x,h,z])=>[x*.022,floor+h*.022,z*.022]),ink,1,material),HarbourOutdoors.strips);
+        pos+=indexCount*2;continue;
+      }
       if(style===5||style===15){
         const key=style===5?'boc':'hsbc',site=HarbourCentralTowers.sites[key];
         const cx=centre[0]/(.022*pointCount),cz=centre[1]/(.022*pointCount);
@@ -919,21 +927,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   function buildAirfield(){
     const airport=HarbourAirport.data;
     HarbourOutdoors.airportGround(vertices,data,terrainHeight);
-    function pierBeam(a,b,width,base,height,wall,roof){
-      const x=(a[0]+b[0])*.011,z=(a[1]+b[1])*.011;
-      const span=Math.hypot(a[0]-b[0],a[1]-b[1]),heading=Math.atan2(b[1]-a[1],b[0]-a[0]);
-      const P=local(x,z,heading,terrainHeight(x,z));
-      block(P,0,0,base*.022,span*.022,width*.022,height*.022,wall,roof);
-      return P;
-    }
-    for(const path of airport.bridges)for(let i=1;i<path.length;i++)
-      pierBeam(path[i-1],path[i],3.5,4,2.8,'#79949b','#ccd7d7');
-    const [a,b]=airport.skyBridge,span=Math.hypot(a[0]-b[0],a[1]-b[1]);
-    const P=pierBeam(a,b,20,28,5,'#6894a3','#d2e2de');
-    for(const side of [-1,1]){
-      block(P,.022*side*(span/2-26),0,0,.3,.46,.63,'#a2b4b5');
-      for(let x=-span/2+10;x<span/2;x+=12)block(P,x*.022,side*.223,.615,.023,.019,.11,'#d4e1e1');
-    }
+    const art={
+      frame:(x,z,heading)=>{
+        const P=local(x*.022,z*.022,heading,terrainHeight(x*.022,z*.022));
+        return (u,v,h)=>P(u*.022,v*.022,h*.022);
+      },
+      box:block,strips:HarbourOutdoors.strips,emit:(points,ink,material)=>face(points,ink,1,material)
+    };
+    HarbourHkgTerminals.boardingBridges(airport,art);
+    HarbourHkgTerminals.apronEquipment(airport,HarbourAirport.parked,art);
     for(const p of HarbourAirport.parked)airliner(p,1);
   }
   function railway(){
@@ -1200,6 +1202,20 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         if(wet>56.5&&wet<58.5)
           return wet<57.5?vec3(.89,.93,.98):surface*vec3(.73,.65,.52)+vec3(.10,.07,.04);
         vec3 ambient=surface*vec3(.32,.37,.46)+vec3(.016,.022,.041);
+        // Terminal curtain walls and rooflights transmit light after dark.
+        if(wet>.205&&wet<.215){
+          // Long glazed halls have occupied floors, framing and unlit service
+          // bays. Integrate the horizontal bands as their screen size falls.
+          vec3 m=loc/.022;
+          float px=.022*pixelFocal/max(.025,dist);
+          float along=dot(m.xz,vec2(.79,.61));
+          float level=litBand(m.y/5.6,.74,1./max(.02,px*5.6));
+          float bay=windowHash(vec2(floor(along/17.),floor(m.y/5.6)));
+          float zone=.58+.42*cos(along*.033)*cos(along*.022+.8);
+          vec3 lamps=mix(vec3(.78,.54,.31),vec3(.69,.77,.74),.5+.36*sin(along*.048));
+          return ambient*.65+lamps*level*(.22+.43*zone+.28*bay);
+        }
+        if(wet>.215&&wet<.225)return ambient+vec3(.17,.20,.20);
         // Pools of light follow the edges and chainage of the mapped road deck.
         if((wet>2.5&&wet<3.5)||(wet>21.5&&wet<32.5)){
           float along=abs(fract(col.y/37.)-.5)*2.;
@@ -1591,6 +1607,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           color+=nearWater*(vec3(.07,.08,.055)*shimmer+.006*r);
           if(skyline<.5&&mapInset(loc.xz)<0.)discard;
         }
+
         if(nightShow){
           color=atNight(color)+vec3(.32,.23,.14)*streetLight;
           if(mirrorCity){gl_FragColor=vec4(color,1.);return;}

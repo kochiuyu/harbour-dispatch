@@ -524,7 +524,7 @@ const HarbourOutdoors = (() => {
     }
     HarbourExhibition.chart(element('g',{id:'expo-waterfront'},north),element,strips);
     airportPath('airport-boarding',airfield.bridges);
-    airportPath('airport-skybridge',[airfield.skyBridge]);
+    element('path',{class:'airport-bridge-roof',d:pathD(airfield.skyBridgeOutline)+'Z',fill:'#91a9af'},north);
     airportPath('airport-paint',HarbourAirport.markings);
     const boundary=pathD(HarbourNorth.boundary);
     element('path',{d:boundary,class:'boundary-casing'},north);
@@ -590,6 +590,7 @@ const HarbourOutdoors = (() => {
     deck(airfield.taxiway,21,.032,[.53,.55,.53]);
     deck(airfield.taxiway,1.5,.041,[.91,.72,.35]);
     deck(airfield.stands,1.5,.038,[.83,.61,.28]);
+    deck(HarbourHkgTerminals.stopMarks(airfield),.7,.044,[.91,.69,.25]);
     deck(HarbourAirport.markings,3.2,.072,[.92,.91,.80]);
   }
   function terrain(vertices,data,height){
