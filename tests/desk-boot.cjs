@@ -309,7 +309,7 @@ test('a fresh desk fills the clock, title and order book',()=>{
 
 test('Map Explorer opens a deep link and resets to all Hong Kong without accessing dispatch progress',()=>{
   const storage={'harbour.dispatch.network.v1':'saved dispatch progress'};
-  for(const [place,initial] of [['outdoor-lion-rock-country-park','outdoor-lion-rock-country-park'],['missing','hong-kong'],['peak-harbour-panorama','peak-harbour-panorama']]){
+  for(const [place,initial] of [['outdoor-lion-rock-country-park','outdoor-lion-rock-country-park'],['missing','hong-kong'],['peak-harbour-panorama','peak-harbour-panorama'],['bank-of-china-tower','bank-of-china-tower'],['hsbc-main-building','hsbc-main-building']]){
     assert.deepEqual(bootDesk(storage,'?explore=1&place='+place),{initial,reset:'hong-kong',shiftAccess:[],exploreOpen:true});
   }
   assert.match(fs.readFileSync(path.join(dist,'simulations/index.html'),'utf8'), /href="\.\.\/explore\.html"/);
