@@ -574,7 +574,7 @@ const HarbourOutdoors = (() => {
     }
   }
   return {init,places,labels,layoutLabels,terrain,strips,airportGround,buildPublicSpaces,drawBuildings,loadDistrictsNear,drawDistrictChart,
-    surveys,
+    surveys,pathLift:spaceStyles.path.lift,
     get districtUnavailable(){return surveys.some(s=>s.near&&s.retryAfter>0&&!s.loading)},
     retryDistricts(){for(const survey of surveys)if(survey.near)survey.retryAfter=0}};
 })();

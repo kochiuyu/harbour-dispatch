@@ -8,7 +8,7 @@ Simulations are built as short modes on one shared base map. Do not fork the map
 
 Live desk: https://kochiuyu.github.io/harbour-dispatch/
 
-Status below was verified on 6 December 2026, Hong Kong time (UTC+8), against `main` at `f049efb58df12dc0c6df9e98933cbb6b19026481` (this brief, pull request #39, on top of the teaching-overlay commit `f75c45d8dcc3aac08620948cc4432dbef295835e`). Live desk cache-bust at that time: `dist/?v=20c534082ec1`. `gh-pages` still pointed at `f75c45d8` after the documentation-only merge; the live simulator does not depend on this file.
+The seven original map improvements below are complete. Country-park relief and marker elevation are included from [PR #40](https://github.com/kochiuyu/harbour-dispatch/pull/40). The classroom map studies below build on that terrain.
 
 ## Standing rules
 
@@ -70,6 +70,22 @@ Country-park outlines and trails needed for this lab are live through Robin’s 
 
 A hiker is lost on a trail or ridge. Students search first with a drone, then decide whether an eVTOL can land, must hover, or should leave the extraction to a ground team. Score on time to locate and extract, under weather and darkness. The hard teaching moment is when the eVTOL cannot put down and a trail evacuation is better. Teaches sparse demand, high social value, standby cost, and landing-site scarcity — why profit is the wrong sole metric. Do not invent official helipads on the reserves.
 
+## Classroom map studies
+
+Choose **Teaching overlays → Map study**, or select a study under **Find a place**. Each comparison is available in the downloadable game and in English, Traditional Chinese and Simplified Chinese.
+
+| Study | What students can inspect | What the numbers mean |
+| --- | --- | --- |
+| Victoria Harbour light show | View the same formation from Central promenade and the Avenue of Stars. Move the height and time sliders to see a ferry pass under the footprint. | Formation height and exercise time are illustrative. The two Star Ferry crossings replay the same positions at the same exercise time. |
+| Harbour aircraft approaches | Compare the profiles from Central pier to a Tsim Sha Tsui pier or rooftop. The dot identifies the closest crossed roof on the map and profile. | Heights are estimates above sea level. The profile uses mapped roof envelopes and assumed pier-deck and aircraft heights. |
+| Waterfront site comparison | Select Green Plaza, Kai Tak Station Square, Tamar Park or the Tsim Sha Tsui East Waterfront Podium Garden. | The map shows parcel area, area outside mapped roofs, maximum building height within 150 m and straight-line distance to a mapped MTR exit. Establishing availability and pedestrian access requires a separate survey. |
+| Water and land routes | Compare two paths between Central promenade and Wan Chai pier. | Each path gives total distance and its land and water portions. Sampling follows the terrain shoreline. |
+| Lion Rock trail search | Compare the direct sightline with the ground team's walk along either of two mapped trail sections. Read the elevation profiles to see where the ridge hides the walker. | The relief uses a 100 m terrain grid. The model places a scout 25 m above the start and a walker 2 m above the far end. Small landing clearings are below the resolution of this grid. |
+
+Keep all teaching modes in **kochiuyu/harbour-dispatch**. Give each playable mode its own rules and tests. Share the map, transport models, language layer and offline build so a geography fix reaches every lesson. The map studies provide comparisons for those modes. Timetables, scoring, weather decisions and lesson progression belong in the individual modes.
+
+Rebuild the comparison data with `python bake_teaching_studies.py` from the existing Lands Department roof packets, terrain, mapped parcels and paths, MTR exits and ferry geometry. The browser and the offline game read the same baked data.
+
 ## Map improvement queue
 
 The map work that unlocks these simulations is mostly trustworthy 3D geometry, not more decoration. It was done in this order, still as one shared map. All seven items are on `main` and were on the live desk as of 6 December 2026. Do not re-open them unless the owner asks for a fix.
@@ -88,7 +104,7 @@ The map work that unlocks these simulations is mostly trustworthy 3D geometry, n
 
 7. **Mode overlays and the three views on this one map — done (pull request #37).** 2D, 3D orbit, and first-person were already live. Show boxes, corridors, and pads are overlays in `dist/what-if.js` (`HarbourWhatIf`): three boxes (Water, Mid-Levels, South coast), two corridors, and four pads. Off by default; toggle beside Pause scenery; remembered in `localStorage` key `harbour.whatif.overlays`. Choosing a place under the finder group turns the layer on and moves the existing camera. On-map labels still start with “What-if” / 假設 / 假设. The note under the map says they are not official, approved, or planned sites. Story and profit dispatch are unchanged. Tests: `tests/what-if.cjs`.
 
-The owner agreed on 6 December 2026 to rename the user-visible toggle and finder group from “What-if overlays” to **Teaching overlays** (教學疊加 / 教学叠加; 學 U+5B78 / 学 U+5B66; 疊 U+758A / 叠 U+53E0). Keep on-map item labels as “What-if” / 假設 / 假设. That rename is a preview only until the owner says to commit it. Do not treat this brief as approval to merge that preview.
+The user-visible toggle and finder group are **Teaching overlays** (教學疊加 / 教学叠加). On-map item labels retain “What-if” / 假設 / 假设.
 
 ## Open previews — do not merge without an explicit yes
 

@@ -64,6 +64,7 @@
     heng:{...HarbourMtr.places.heng,...HarbourRail.place('tuen','Heng On','Watch eight-car Tuen Ma trains stop at Heng On. Follow the tracks northeast towards Ma On Shan and Wu Kai Sha.')}
   };
   HarbourWhatIf.init({scene, select:$('place-select'), places, onChange:()=>paintMap()});
+  HarbourStudies.init(places,focusPlace,()=>{paintMap();marineView.draw(scenery.time())},()=>chooseDisplay('3d'));
   let selectedPlace=null;
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
   let mapAspect=1.5,frameView;
@@ -291,6 +292,7 @@
     mapFollow=0;setCamera('wide');updateMap();
   }
   function clearPlace(){
+    HarbourStudies.select(null);
     sightGuide.select(null);airportView.select(null,scenery.time());marineView.select(null,scenery.time());
     HarbourRail.select(null);transit.show(null);
     mtr.show(null);
@@ -310,6 +312,8 @@
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
     if(selectedPlace.whatIf)HarbourWhatIf.setEnabled(true,false);
+    HarbourStudies.select(selectedPlace);
+    if(selectedPlace.study)$('place-select').value='study-'+selectedPlace.study+'-0';
     sightGuide.select(selectedPlace);
     if(selectedPlace.sight)$('place-select').value=selectedPlace.sight;
     airportView.select(selectedPlace,scenery.time());marineView.select(selectedPlace,scenery.time());
