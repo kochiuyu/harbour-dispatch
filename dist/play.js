@@ -85,7 +85,8 @@
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
   let frameView;
   let in3D=false,orbit=null,requestId=0,pendingTerrain=null;
-  let dragTool='pan',terrainHeading=0;
+  let dragTool=showStage?'orbit':'pan',terrainHeading=0;
+  let shorePreset=null,freeView=false;
   const stage=$('map-stage'),cameraDialog=$('camera-dialog');
   const mapKeys=$('map-keys').textContent;
   const preferenceKey='harbour.map.display';
@@ -219,6 +220,14 @@
     $('district-error').hidden=true;
     scene.dataset.territoryScale=String(!map.onboard&&map.zoom<=.2);
     if(in3D){
+      if(showStage&&shorePreset){
+        const free=Math.abs((map.angle-shorePreset.angle)%360)>.001 ||
+          ['x','y','tilt','zoom'].some(key=>Math.abs(map[key]-shorePreset[key])>.00001);
+        if(free!==freeView){
+          freeView=free;
+          window.parent.postMessage({type:'harbour-show-navigation',free},stageOrigin);
+        }
+      }
       if(map.onboard)loadLocalBuildings(explorer?map.x:mapPose.x,explorer?map.y:mapPose.y,1600);
       else if(map.zoom>=.5)
         loadLocalBuildings(map.x,map.y,5000/map.zoom);
@@ -279,16 +288,16 @@
     $('map-zoom').textContent=Math.round(zoom*100)+'%';
     $('map-angle').textContent=heading+'°';
     $('map-out').disabled=map.onboard?zoom<=1:zoom<=FlightView.overviewZoom;
-    $('map-in').disabled=map.onboard?zoom>=3:zoom===FlightView.nextZoom(zoom,1,in3D,!!selectedPlace?.sight);
+    $('map-in').disabled=map.onboard?zoom>=3:zoom===FlightView.nextZoom(zoom,1,in3D,showStage||!!selectedPlace?.sight);
     $('map-feedback').textContent='Zoom '+Math.round(zoom*100)+' percent.'+(map.onboard?' First person.':in3D?' Heading '+heading+' degrees. Tilt '+tilt+' degrees.':'');
   }
   function adjustMap(zoomStep){
     if(map.onboard){zoomLens(gimbal.zoom+.25*zoomStep);return}
-    map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,!!selectedPlace?.sight);
+    map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,showStage||!!selectedPlace?.sight);
     updateMap();
   }
   function limitZoom(value){
-    return Math.max(FlightView.overviewZoom,Math.min(in3D?(selectedPlace?.sight?FlightView.maxLandmarkZoom:FlightView.maxTerrainZoom):FlightView.maxChartZoom,value));
+    return Math.max(FlightView.overviewZoom,Math.min(in3D?(showStage||selectedPlace?.sight?FlightView.maxLandmarkZoom:FlightView.maxTerrainZoom):FlightView.maxChartZoom,value));
   }
   function exploreHere(){
     if(map.onboard)chooseDisplay('3d');
@@ -405,6 +414,11 @@
     if(selectedPlace.overview){map.angle=0;map.tilt=0;terrainHeading=0}
     if(selectedPlace.bearing!==undefined){
       terrainHeading=selectedPlace.bearing;map.angle=in3D?terrainHeading:0;map.tilt=selectedPlace.tilt??66;
+    }
+    if(showStage){
+      shorePreset=HarbourStudies.showCameraPreset(selectedPlace.variant);
+      Object.assign(map,shorePreset);
+      terrainHeading=shorePreset.angle;
     }
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
     describeMap();
@@ -1239,8 +1253,17 @@
       window.addEventListener('message',event=>{
         if(event.source!==window.parent||(stageOrigin!=='*'&&event.origin!==stageOrigin))return;
         const frame=event.data;
+        if(frame?.type==='harbour-show-camera'){
+          switch(frame.command){
+            case 'preset': if([1,2].includes(frame.shore))focusPlace('study-show-'+frame.shore);break;
+            case 'reset': resetMap();break;
+            case 'pan': case 'orbit': dragTool=frame.command;showDragTool();break;
+            case 'zoomIn': adjustMap(1);break;
+            case 'zoomOut': adjustMap(-1);break;
+          }
+          return;
+        }
         if(frame?.type!=='harbour-show-frame'||!HarbourStudies.setPerformanceFrame(frame))return;
-        if(selectedPlace?.variant!==frame.shore)focusPlace('study-show-'+frame.shore);
         orbit?.invalidate();
       });
       chooseDisplay('3d',false,false);

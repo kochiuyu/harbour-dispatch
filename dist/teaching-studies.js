@@ -27,6 +27,13 @@ const HarbourStudies=(()=>{
   }
   let performanceFrame=null;
   const lampColours={pad:'#ffe2a6',wave:'#58e4fa',flower:'#f8a6d0',star:'#ffe697'};
+  // Aim the map's orbit at the show. Its eye starts at the chosen shore.
+  function showCameraPreset(i){
+    const [east,south]=i===1?central:avenue;
+    const dx=centre[0]-east,dz=south-centre[1];
+    return {x:50+centre[0]/87,y:50+centre[1]/58,angle:Math.atan2(dx,dz)*180/Math.PI,
+      tilt:80,zoom:153/(.022*Math.hypot(dx,dz))};
+  }
   // Fixed world axes orient the formation towards the two spectator shores.
   const shoreDistance=Math.hypot(avenue[0]-central[0],avenue[1]-central[1]);
   const normal=[(avenue[0]-central[0])/shoreDistance,(avenue[1]-central[1])/shoreDistance];
@@ -297,8 +304,7 @@ const HarbourStudies=(()=>{
       map.angle!==place.bearing||map.tilt!==place.tilt||map.zoom!==place.detailZoom)return null;
     const [x,z]=variant===1?central:avenue;
     const angle=place.bearing*Math.PI/180;
-    return {spectator:true,x:x*.022,z:z*.022,c:Math.cos(angle),s:Math.sin(angle),sp:0,cp:1,distance:0,
-      f:W*(performanceFrame ? 1.85 : .78),centreY:performanceFrame ? .76 : .53};
+    return {spectator:true,x:x*.022,z:z*.022,c:Math.cos(angle),s:Math.sin(angle),sp:0,cp:1,distance:0,f:W*.78,centreY:.53};
   }
   function ferryTime(key){
     return enabled&&active==='show'&&['central-star','wan-chai-star'].includes(key)?seconds:null;
@@ -408,6 +414,6 @@ const HarbourStudies=(()=>{
     setEnabled(HarbourWhatIf.enabled());
   }
   return {modes,init,select,setEnabled,setTrailSurface,drawRelief,spectator,isNightShow,showTime,ferryTime,aircraftProfile,sightProfile,constraintIndex,corners,chartPlace,
-    createAirTaxiMap,setPerformanceFrame,lampPosition,get performanceFrame(){return performanceFrame}};
+    createAirTaxiMap,setPerformanceFrame,lampPosition,showCameraPreset,get performanceFrame(){return performanceFrame}};
 })();
 if(typeof module!=='undefined')module.exports=HarbourStudies;

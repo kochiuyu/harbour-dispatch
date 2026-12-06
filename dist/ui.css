@@ -63,6 +63,8 @@ h1, h2, h3, p { margin: 0 }
 .show-stage-map,.show-stage-map body { width:100%; height:100%; overflow:hidden; background:#081123 }
 .show-stage-map #map-stage .scene { position:fixed; inset:0; z-index:100; width:100vw; height:100vh; aspect-ratio:auto; min-height:0; max-height:none; border:0; border-radius:0 }
 .show-stage-map #scene>:not(#harbour-orbit),.show-stage-map #scene::before,.show-stage-map #scene::after { display:none!important }
+.show-stage-map .monitor>:not(#map-stage),.show-stage-map #map-stage>:not(#scene) { display:none!important }
+.show-stage-map #scene:focus-visible { outline:3px solid #f1c86a; outline-offset:-3px }
 #air-taxi-overlay{position:absolute;inset:0;width:100%;height:100%;z-index:2;pointer-events:none;overflow:hidden}
 .language-picker { display:flex;align-items:center;gap:7px;font-size:.8rem }
 .language-picker select { max-width:100%;min-height:36px;padding:3px 5px;border:1px solid #739387;border-radius:4px;background:var(--deep);color:#fff }

@@ -83,3 +83,19 @@ test('changing shores keeps the same 80 lights at the same harbour coordinates',
     assert.deepEqual(studies.performanceFrame,avenue);
   }
 });
+
+test('the movable camera orbits the show from the mapped shore instead of orbiting the viewing site', () => {
+  const studies = require('../dist/teaching-studies.js');
+  const {show} = require('../dist/study-data.js');
+  for (const [variant, shore] of [[1,show.central],[2,show.avenue]]) {
+    const p = studies.showCameraPreset(variant);
+    const pivot = [(p.x-50)*87,(p.y-50)*58];
+    const bearing = p.angle*Math.PI/180, distance = 153/p.zoom/.022;
+    const eye = [pivot[0]-Math.sin(bearing)*distance,pivot[1]+Math.cos(bearing)*distance];
+    assert.equal(p.tilt,80);
+    for (const axis of [0,1]) {
+      assert.ok(Math.abs(pivot[axis]-show.centre[axis])<1e-6);
+      assert.ok(Math.abs(eye[axis]-shore[axis])<1e-6);
+    }
+  }
+});
