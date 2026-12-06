@@ -55,11 +55,22 @@ h1, h2, h3, p { margin: 0 }
 [data-page="explorer"] main > :not(.explorer-heading, #flight-console, .map-sources),
 [data-page="explorer"] :is(.mast .area, .desk, .monitor > .panel-title, .radio, .traces, .pin, #aircraft,
   #aircraft-shadow, #landed-parcel, #pad-queue, #drone-status, #what-if-toggle, #explore-hong-kong > summary) { display:none!important }
+/* Sight names are opt-in. Keep roads, station geometry, compass, scale and attribution visible. */
+[data-page="explorer"] .scene:not([data-place-labels="on"]) :is(.north-symbol,.summit-symbol,.terrain-peak,.skyline-name,
+  #place-marker,#campus-labels,#sight-labels,.cable-pin,#airliner-marker,.what-if-label,
+  .route-shield,.exit-badge,.mtr-exit,svg text) { display:none!important }
+.scene[data-place-labels="on"][data-onboard=true]:not([data-north-place="peak-harbour-panorama"]) .terrain-peak:not([hidden]) { display:block }
+.skyline-name { position:absolute; z-index:4; pointer-events:none; transform:translate(-50%,-100%);
+  padding:2px 6px; background:#102233e8; color:#fff6db; border:1px solid #b8b6a3;
+  border-radius:3px; white-space:nowrap; font:600 11px/1.3 system-ui }
+.scene[data-orbit=false] .skyline-name { display:none }
 [data-page="explorer"] .explorer-heading {
   display:block; padding:clamp(12px,2vw,24px) 0; font:600 clamp(1.75rem,3.4vw,3rem)/1.1 Georgia,serif;
 }
 [data-page="explorer"] #flight-console { display:block }
 [data-page="explorer"] #map-stage .scene { height:clamp(260px,56vh,680px); aspect-ratio:auto }
+/* Explorer prepends the place finder above its view controls. */
+[data-page="explorer"] #camera-dialog #map-stage { grid-template-rows:auto auto minmax(180px,1fr) auto auto }
 [data-page="explorer"] #camera-dialog #map-stage .scene { height:100%; min-height:0 }
 [data-page="explorer"] #simulation-directory { margin-left:auto }
 .show-stage-map,.show-stage-map body { width:100%; height:100%; overflow:hidden; background:#081123 }
@@ -650,7 +661,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 <!-- /dispatch-only -->
 <section class="monitor" aria-label="Harbour view"><div class="panel-title"><h2>Harbour view</h2><div class="camera-switch" role="group" aria-label="Flight camera"><button type="button" id="camera-follow" aria-pressed="true">Follow drone</button><button type="button" id="camera-wide" aria-pressed="false">Explore map</button></div></div>
 <div id="map-stage">
-<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="camera-switch" id="explorer-lighting" role="group" aria-label="Map lighting" hidden><button type="button" id="map-day" aria-pressed="true">Day</button><button type="button" id="map-night" aria-pressed="false">Night</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button><button type="button" id="what-if-toggle" aria-pressed="false" aria-controls="what-if-note">Teaching overlays</button></div><span id="map-view-note" role="status">North-up · low graphics</span>
+<div class="map-view-row"><div class="camera-switch" role="group" aria-label="Map display"><button type="button" id="view-2d" aria-pressed="true">2D map</button><button type="button" id="view-3d" aria-pressed="false">3D terrain</button><button type="button" id="view-first" aria-pressed="false" title="Look out from the drone">First person</button></div><div class="camera-switch" id="explorer-lighting" role="group" aria-label="Map lighting" hidden><button type="button" id="map-day" aria-pressed="true">Day</button><button type="button" id="map-night" aria-pressed="false">Night</button></div><div class="camera-switch" id="explorer-views" role="group" aria-label="Explorer views" hidden><button type="button" id="peak-panorama">View from The Peak</button><button type="button" id="map-labels" aria-pressed="false" aria-controls="scene">Labels</button></div><div class="scenery-tools" id="scenery-tools"><button type="button" id="scenery-motion">Pause scenery</button><button type="button" id="what-if-toggle" aria-pressed="false" aria-controls="what-if-note">Teaching overlays</button></div><span id="map-view-note" role="status">North-up · low graphics</span>
   <div id="flight-controls" hidden><button type="button" id="pause-flight">Pause flight</button><button type="button" id="skip">Skip flight</button></div>
 </div>
 <div class="scene" id="scene" role="group" tabindex="0" data-what-if="false" aria-label="Tolo Harbour routes" aria-describedby="map-keys">
@@ -3215,6 +3226,17 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Two IFC","國金二期","国金二期"],
+  ["ICC","環球貿易廣場","环球贸易广场"],
+  ["Explorer views","漫遊視角","漫游视角"],
+  ["Labels","地圖標籤","地图标签"],
+  ["View from The Peak","從山頂看維港","从山顶看维港"],
+  ["Victoria Harbour from The Peak","山頂維港夜景","山顶维港夜景"],
+  ["Sky Terrace 428 · Look northeast across Central and Victoria Harbour to Kowloon.","凌霄閣摩天台428 · 向東北望，越過中環及維多利亞港可見九龍。","凌霄阁摩天台428 · 向东北望，越过中环及维多利亚港可见九龙。"],
+  ["Two International Finance Centre","國際金融中心二期","国际金融中心二期"],
+  ["International Commerce Centre","環球貿易廣場","环球贸易广场"],
+  ["Bank of China Tower","中銀大廈","中银大厦"],
+  ["Central Plaza","中環廣場","中环广场"],
   ["Map lighting","地圖光照","地图光照"],
   ["Day","日間","日间"],
   ["Night","夜間","夜间"],
@@ -7507,7 +7529,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     block(P,0,0,.27,.68,.14,.03,'#fff1cd');
     ports[key][1]=high+.30*scale;
   }
-  shore('base',0);shore('ma',0);shore('tai',0);
+  if(document.documentElement.dataset.page!=='explorer'){
+    shore('base',0);shore('ma',0);shore('tai',0);
+  }
   function terrainHeight(x,z){
     if(ridge.grid&&area.contains(x,z))return ridge.grid.height(x,z);
     if(z<data.z0){
@@ -8131,6 +8155,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   const moving=scenery.playing;
   const survey=[data.x0+data.step,data.z0+data.step,
     data.x0+(data.cols-2)*data.step,data.z0+(data.rows-2)*data.step];
+  function atPeakTerrace(){
+    return selected?.terrace&&Math.hypot((map.x-selected.x)*87,(map.y-selected.y)*58)<2;
+  }
   function camera(forPan=false){
     if(map.onboard){
       let target,heading;
@@ -8138,6 +8165,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         target=ground(map.x,map.y);
         // Look over the selected roof or hillside, using the active terrain surface.
         target[1]=terrainHeight(target[0],target[2])+.022*(Math.max(0,selected?.lookHeight||selected?.railBuilding?.height||0)+12);
+        if(atPeakTerrace()){
+          // The terrace is 428 m above sea level. Match the relief scale, then add eye height.
+          target[1]=.12+428*.029+1.65*.022;
+        }
         heading=map.angle;
       }else{
         const frame=airframe(pose);
@@ -8215,7 +8246,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       uniform vec4 cuhkFrame; uniform vec4 scienceFrame; uniform float photoAmount;
       uniform sampler2D cityShade; uniform vec4 shadeFrame;
       uniform sampler2D cloudDome; uniform float cloudPhase; uniform float cloudAmount;
-      uniform vec2 eyeXZ; uniform float skyline; uniform bool nightShow; uniform float performanceFog;
+      uniform vec2 eyeXZ; uniform float skyline; uniform bool nightShow; uniform bool explorerNight; uniform float performanceFog;
       uniform bool mirrorCity; uniform vec2 viewport;
       uniform vec3 northExtension;
       float mapInset(vec2 p){
@@ -8227,6 +8258,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         return max(core,min(side,deep));
       }
       vec3 horizonColour(vec2 bearing){
+        if(explorerNight)return vec3(.225,.207,.32);
         if(nightShow)return vec3(.36,.34,.405);
         float sunward=max(0.,dot(bearing,vec2(-.76,.65))/max(.001,length(bearing)));
         return mix(vec3(.78,.855,.88),vec3(.98,.884,.744),sunward*sunward*.74);
@@ -8235,6 +8267,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         float elevation=asin(clamp(ray.y,-1.,1.));
         vec3 horizon=horizonColour(ray.xz);
         if(elevation<=0.)return horizon;
+        if(explorerNight)return mix(horizon,vec3(.019,.039,.105),1.-exp(-9.*elevation));
         if(nightShow)return mix(horizon,vec3(.052,.086,.17),1.-exp(-5.8*elevation));
         vec3 blue=mix(horizon,vec3(.23,.52,.77),1.-exp(-4.1*elevation));
         float azimuth=atan(ray.x,-ray.z)/6.2831853+.5;
@@ -8304,6 +8337,31 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         float occupancy=step(.27+.24*bank,lamp);
         // Below pane resolution, retain mean light without flickering single pixels.
         float emission=mix(.13,pane*occupancy,smoothstep(.7,2.9,floorPx));
+        if(explorerNight){
+          // Blend individual windows into larger lit suites as the far shore recedes.
+          vec2 suite=floor(grid/vec2(3.,2.));
+          float lit=fract(sin(dot(suite,vec2(12.71,63.19))+phase*91.)*7983.);
+          float grouped=mix(.085,.27,smoothstep(.22,.82,lit));
+          emission=mix(mix(.15,grouped,smoothstep(.12,.85,floorPx)),pane*occupancy,smoothstep(.8,2.9,floorPx));
+          vec3 lamps=mix(vec3(1.,.66,.37),vec3(.55,.81,1.),smoothstep(.22,.78,fract(phase*19.)));
+          vec3 city=ambient*.64+lamps*(.025+emission*1.18);
+          // Illustrative facade lighting on the measured harbour towers, also sampled by the water mirror.
+          vec2 metres=loc.xz/.022;
+          float height=loc.y/.022;
+          if(axis==14.||axis==15.){
+            vec2 bay=vec2(along,loc.y)/(.022*55.);
+            float diagonal=min(abs(fract(bay.x+bay.y)-.5),abs(fract(bay.x-bay.y)-.5));
+            float width=clamp(.8/max(1.,floorPx*55./3.6),.012,.08);
+            city+=vec3(.72,.85,1.)*(1.-smoothstep(.012,.012+width,diagonal))*smoothstep(.18,.75,floorPx);
+          }else if(glass&&distance(metres,vec2(-4661.,16595.))<60.){
+            float fins=1.-smoothstep(.045,.16,abs(fract(along/(.022*9.))-.5));
+            city+=vec3(.54,.82,.96)*fins*smoothstep(290.,395.,height);
+          }else if(distance(metres,vec2(-4560.,14598.))<70.){
+            float band=1.-smoothstep(.12,.28,abs(fract(height/9.)-.5));
+            city+=vec3(.44,.66,.94)*band*smoothstep(415.,466.,height);
+          }
+          return city;
+        }
         return ambient+light*(.045+emission*.96);
       }
       vec3 showAtmosphere(vec3 color,float depth){
@@ -8613,7 +8671,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform4fv(gl.getUniformLocation(program,'scienceFrame'),data.campusPhotos.science);
       gl.uniform4fv(gl.getUniformLocation(program,'cuhkFrame'),data.campusPhotos.cuhk);
     }
-    const uniforms=Object.fromEntries(['focus','axes','lens','clock','pixelFocal','hazeOffset','photoAmount','skyline','nightShow','performanceFog','eyeXZ','cloudPhase','centreOffset','clipDepth','mirrorCity','pointScale','viewport'].map(k=>[k,gl.getUniformLocation(program,k)]));
+    const uniforms=Object.fromEntries(['focus','axes','lens','clock','pixelFocal','hazeOffset','photoAmount','skyline','nightShow','explorerNight','performanceFog','eyeXZ','cloudPhase','centreOffset','clipDepth','mirrorCity','pointScale','viewport'].map(k=>[k,gl.getUniformLocation(program,k)]));
     const attrs=['point','tint','sea'].map(k=>gl.getAttribLocation(program,k));
     attrs.forEach(a=>gl.enableVertexAttribArray(a));
     const staticBuffer=gl.createBuffer(),mobileBuffer=gl.createBuffer(),skyBuffer=gl.createBuffer();
@@ -9000,6 +9058,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform1f(uniforms.skyline,map.onboard||map.tilt>0?1:0);
       const night=map.explorer?!!map.night:HarbourStudies.isNightShow();
       gl.uniform1i(uniforms.nightShow,night?1:0);
+      gl.uniform1i(uniforms.explorerNight,map.explorer&&night?1:0);
       gl.uniform1f(uniforms.performanceFog,HarbourStudies.performanceFrame?.fog||0);
       const near=map.onboard||view.spectator||HarbourStudies.performanceFrame ? .025 : Math.max(.8,view.distance*.001);
       const far=Math.max(1400,view.distance+Math.hypot(data.width,data.depth));
@@ -9040,6 +9099,47 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const x=point[0]*.022,z=point[1]*.022;
     return {name,node,town,pos:[x,terrainHeight(x,z)+.11,z]};
   });
+  // Roof centres and heights from the CBD building packet, in east/south metres.
+  const skylineNames=[
+    ['Two International Finance Centre',-4661,16595,400],
+    ['International Commerce Centre',-4560,14598,468.4],
+    ['Bank of China Tower',-4420,17271,303.3],
+    ['Central Plaza',-3192,17181,376.8]
+  ];
+  let skylineTags=[],skylineLayout='';
+  function labelHarbourSkyline(){
+    const show=map.onboard&&map.labels&&atPeakTerrace();
+    if(!show){
+      if(skylineLayout){for(const tag of skylineTags)tag.hidden=true;skylineLayout=''}
+      return;
+    }
+    const key=[W,H,cssWidth,scene.clientHeight,...view.target,view.s,view.c,view.sp,view.f,document.documentElement.lang].join();
+    if(key===skylineLayout)return;
+    skylineLayout=key;
+    if(!skylineTags.length)skylineTags=skylineNames.map(([name])=>{
+      const tag=document.createElement('span');
+      tag.className='skyline-name';tag.textContent=name;tag.setAttribute('aria-hidden','true');
+      scene.appendChild(tag);return tag;
+    });
+    const used=[];
+    skylineNames.forEach(([,east,south,roof],i)=>{
+      const x=east*.022,z=south*.022;
+      const [px,py,depth]=project([x,terrainHeight(x,z)+roof*.022,z]);
+      const tag=skylineTags[i];
+      tag.hidden=true;
+      if(depth<=0||px<0||px>W||py<0||py>H)return;
+      const name=skylineNames[i][0];
+      const short=cssWidth<520?['Two IFC','ICC'][i]:null;
+      tag.textContent=HarbourLanguage.phrase(short||name,document.documentElement.lang);
+      tag.title=HarbourLanguage.phrase(name,document.documentElement.lang);
+      tag.hidden=false;
+      const cx=px*cssWidth/W,top=py*scene.clientHeight/H-6,half=tag.offsetWidth/2+3;
+      if(cx<half||cx+half>cssWidth||top<tag.offsetHeight||
+          used.some(([a,b,y])=>cx+half>a&&cx-half<b&&Math.abs(top-y)<tag.offsetHeight+3)){tag.hidden=true;return}
+      used.push([cx-half,cx+half,top]);
+      tag.style.left=cx+'px';tag.style.top=top+'px';
+    });
+  }
   function labelPeaks(){
     const {target,distance,c,s,cp,sp}=view;
     const eye=[target[0]-s*cp*distance,target[1]+sp*distance,target[2]+c*cp*distance];
@@ -9120,7 +9220,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const [sx,sy,depth]=project([x,terrainHeight(x,z)+.9,z]);
       return {x:sx/W*cssWidth,y:sy/H*scene.clientHeight,depth,limit:map.onboard?70:view.distance+90,width:cssWidth,height:scene.clientHeight};
     });
+    if(map.explorer)labelHarbourSkyline();
     if(map.onboard){
+      if(map.explorer&&map.labels&&!atPeakTerrace())labelPeaks();
       const heading=(Math.round(Math.atan2(view.s,view.c)/rad)+360)%360;
       el('pilot-bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+' '+String(heading).padStart(3,'0')+'°';
       dirty=false;return;
@@ -9140,7 +9242,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const x=east*.022,z=south*.022,[px,py,d]=project([x,terrainHeight(x,z)+lift*.022,z]);
       return d>.5&&d<=view.distance+115?[px*cssWidth/W,py*scene.clientHeight/H]:null;
     },Boolean(cableVisible));
-    labelPeaks();
+    if(!map.explorer||map.labels)labelPeaks();
     if(selected?.transit||selected?.rail||selected?.highway){
       const cssHeight=scene.clientHeight;
       const signature=['terrain',...view.target,view.c,view.s,view.sp,view.distance,view.centreY,W,H,cssWidth,cssHeight,document.documentElement.lang].join();
@@ -9312,6 +9414,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     wks:{...HarbourMtr.places.wks,...HarbourRail.place('tuen','Wu Kai Sha','This is the end of the Tuen Ma Line. Watch a train stop, change ends and head back towards Tai Wai.')},
     heng:{...HarbourMtr.places.heng,...HarbourRail.place('tuen','Heng On','Watch eight-car Tuen Ma trains stop at Heng On. Follow the tracks northeast towards Ma On Shan and Wu Kai Sha.')}
   };
+  const peakViewId='peak-harbour-panorama';
+  if(explorer){
+    const tower=HarbourSights.places['the-peak-tower'];
+    // Stand at the harbour-facing edge of Sky Terrace 428, just beyond the modelled parapet.
+    places[peakViewId]={name:'Victoria Harbour from The Peak',x:tower.x+7/87,y:tower.y-17/58,
+      zoom:4,detailZoom:4,bearing:40,tilt:70,terrace:true,
+      detail:'Sky Terrace 428 · Look northeast across Central and Victoria Harbour to Kowloon.'};
+    $('place-select').prepend(new Option(places[peakViewId].name,peakViewId));
+  }
   if(!explorer){
     HarbourWhatIf.init({scene, select:$('place-select'), places, remember:!lessonMap, onChange:()=>paintMap()});
     HarbourStudies.init(places,focusPlace,()=>{paintMap();marineView.draw(scenery.time())},()=>chooseDisplay('3d'),livePier);
@@ -9387,7 +9498,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const gl=canvas.getContext?.('webgl',{alpha:true,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:automatic});
       if(!gl){
         if(remember)lostContext();
-        else display3D(false,'North-up · low graphics');
+        else display3D(false,selectedPlace?.terrace?'2D map · 3D graphics unavailable':'North-up · low graphics');
         return;
       }
       $('map-view-note').textContent='Loading terrain…';
@@ -9489,7 +9600,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const metresPerPixel=1/pixelsPerMetre;
     scene.style.setProperty('--outdoor-unit',String(metresPerPixel));
     scene.dataset.peakLabels=String(metresPerPixel<13);
-    HarbourOutdoors.layoutLabels(frameView,selectedPlace?.sight||scene.dataset.northPlace);
+    if(!explorer||map.labels)HarbourOutdoors.layoutLabels(frameView,selectedPlace?.sight||scene.dataset.northPlace);
     const showBuildings=metresPerPixel<7||(!mapFollow&&selectedPlace?.bearing!==undefined&&map.zoom>=1.25);
     const showRoads=showBuildings||frameView.scale>=1.2;
     scene.dataset.roadDetail=String(showRoads);
@@ -9560,7 +9671,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   }
   function resetMap(){
     if(lessonMap){focusPlace(scene.dataset.northPlace||targetPlace);return}
-    if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:4,zoom:1});updateMap();return}
+    if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:selectedPlace?.terrace?5:4,zoom:1});updateMap();return}
     if(explorer){focusPlace('hong-kong');return}
     clearPlace();
     terrainHeading=0;
@@ -9595,7 +9706,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   function focusPlace(key,exitRef,buildingName){
     if(livePier&&key!==targetPlace)return;
     if(lessonMap && places[key]?.study!==places[targetPlace].study)return;
-    if(map.onboard)chooseDisplay('3d');
+    if(map.onboard||(selectedPlace?.terrace&&!orbit&&key!==peakViewId))chooseDisplay('3d',false);
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
     if(selectedPlace.whatIf)HarbourWhatIf.setEnabled(true,false);
@@ -9657,6 +9768,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       terrainHeading=shorePreset.angle;
     }
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
+    if(explorer&&selectedPlace.terrace){
+      setExplorerNight(true);
+      Object.assign(gimbal,{yaw:0,pitch:5,zoom:1});
+      chooseDisplay('first',false);
+    }
     describeMap();
   }
   $('place-select').onchange=()=>focusPlace($('place-select').value);
@@ -10396,21 +10512,30 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     animateGround(before,packed);
   }
+  function setExplorerNight(night){
+    map.night=night;
+    scene.classList.toggle('explorer-night',night);
+    $('map-day').setAttribute('aria-pressed',String(!night));
+    $('map-night').setAttribute('aria-pressed',String(night));
+    if(in3D)paintMap();
+  }
   if(explorer){
     document.documentElement.dataset.page='explorer';
     document.title='Hong Kong Map Explorer · Harbour Dispatch';
     book.camera='wide';
     map.explorer=true;
     $('explorer-lighting').hidden=false;
-    function setLighting(night){
-      map.night=night;
-      scene.classList.toggle('explorer-night',night);
-      $('map-day').setAttribute('aria-pressed',String(!night));
-      $('map-night').setAttribute('aria-pressed',String(night));
-      if(in3D)paintMap();
-    }
-    $('map-day').onclick=()=>setLighting(false);
-    $('map-night').onclick=()=>setLighting(true);
+    $('explorer-views').hidden=false;
+    scene.dataset.placeLabels='off';
+    $('map-day').onclick=()=>setExplorerNight(false);
+    $('map-night').onclick=()=>setExplorerNight(true);
+    $('peak-panorama').onclick=()=>focusPlace(peakViewId);
+    $('map-labels').onclick=()=>{
+      map.labels=!map.labels;
+      scene.dataset.placeLabels=map.labels?'on':'off';
+      $('map-labels').setAttribute('aria-pressed',String(map.labels));
+      paintMap();
+    };
     const finder=$('explore-hong-kong');
     finder.open=true;
     stage.prepend(finder.querySelector('.place-finder'));
@@ -10513,7 +10638,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         orbit?.invalidate();
       });
       chooseDisplay('3d',false,false);
-    }else chooseDisplay(preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
+    }else if(!selectedPlace?.terrace)chooseDisplay(preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
     HarbourLanguage.init();
     if(lessonMap){
       $('what-if-note').textContent='This map shows illustrative classroom scenarios. Aircraft paths and sites are hypothetical.';

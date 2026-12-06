@@ -298,7 +298,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     block(P,0,0,.27,.68,.14,.03,'#fff1cd');
     ports[key][1]=high+.30*scale;
   }
-  shore('base',0);shore('ma',0);shore('tai',0);
+  if(document.documentElement.dataset.page!=='explorer'){
+    shore('base',0);shore('ma',0);shore('tai',0);
+  }
   function terrainHeight(x,z){
     if(ridge.grid&&area.contains(x,z))return ridge.grid.height(x,z);
     if(z<data.z0){
@@ -922,6 +924,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   const moving=scenery.playing;
   const survey=[data.x0+data.step,data.z0+data.step,
     data.x0+(data.cols-2)*data.step,data.z0+(data.rows-2)*data.step];
+  function atPeakTerrace(){
+    return selected?.terrace&&Math.hypot((map.x-selected.x)*87,(map.y-selected.y)*58)<2;
+  }
   function camera(forPan=false){
     if(map.onboard){
       let target,heading;
@@ -929,6 +934,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         target=ground(map.x,map.y);
         // Look over the selected roof or hillside, using the active terrain surface.
         target[1]=terrainHeight(target[0],target[2])+.022*(Math.max(0,selected?.lookHeight||selected?.railBuilding?.height||0)+12);
+        if(atPeakTerrace()){
+          // The terrace is 428 m above sea level. Match the relief scale, then add eye height.
+          target[1]=.12+428*.029+1.65*.022;
+        }
         heading=map.angle;
       }else{
         const frame=airframe(pose);
@@ -1006,7 +1015,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       uniform vec4 cuhkFrame; uniform vec4 scienceFrame; uniform float photoAmount;
       uniform sampler2D cityShade; uniform vec4 shadeFrame;
       uniform sampler2D cloudDome; uniform float cloudPhase; uniform float cloudAmount;
-      uniform vec2 eyeXZ; uniform float skyline; uniform bool nightShow; uniform float performanceFog;
+      uniform vec2 eyeXZ; uniform float skyline; uniform bool nightShow; uniform bool explorerNight; uniform float performanceFog;
       uniform bool mirrorCity; uniform vec2 viewport;
       uniform vec3 northExtension;
       float mapInset(vec2 p){
@@ -1018,6 +1027,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         return max(core,min(side,deep));
       }
       vec3 horizonColour(vec2 bearing){
+        if(explorerNight)return vec3(.225,.207,.32);
         if(nightShow)return vec3(.36,.34,.405);
         float sunward=max(0.,dot(bearing,vec2(-.76,.65))/max(.001,length(bearing)));
         return mix(vec3(.78,.855,.88),vec3(.98,.884,.744),sunward*sunward*.74);
@@ -1026,6 +1036,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         float elevation=asin(clamp(ray.y,-1.,1.));
         vec3 horizon=horizonColour(ray.xz);
         if(elevation<=0.)return horizon;
+        if(explorerNight)return mix(horizon,vec3(.019,.039,.105),1.-exp(-9.*elevation));
         if(nightShow)return mix(horizon,vec3(.052,.086,.17),1.-exp(-5.8*elevation));
         vec3 blue=mix(horizon,vec3(.23,.52,.77),1.-exp(-4.1*elevation));
         float azimuth=atan(ray.x,-ray.z)/6.2831853+.5;
@@ -1095,6 +1106,31 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         float occupancy=step(.27+.24*bank,lamp);
         // Below pane resolution, retain mean light without flickering single pixels.
         float emission=mix(.13,pane*occupancy,smoothstep(.7,2.9,floorPx));
+        if(explorerNight){
+          // Blend individual windows into larger lit suites as the far shore recedes.
+          vec2 suite=floor(grid/vec2(3.,2.));
+          float lit=fract(sin(dot(suite,vec2(12.71,63.19))+phase*91.)*7983.);
+          float grouped=mix(.085,.27,smoothstep(.22,.82,lit));
+          emission=mix(mix(.15,grouped,smoothstep(.12,.85,floorPx)),pane*occupancy,smoothstep(.8,2.9,floorPx));
+          vec3 lamps=mix(vec3(1.,.66,.37),vec3(.55,.81,1.),smoothstep(.22,.78,fract(phase*19.)));
+          vec3 city=ambient*.64+lamps*(.025+emission*1.18);
+          // Illustrative facade lighting on the measured harbour towers, also sampled by the water mirror.
+          vec2 metres=loc.xz/.022;
+          float height=loc.y/.022;
+          if(axis==14.||axis==15.){
+            vec2 bay=vec2(along,loc.y)/(.022*55.);
+            float diagonal=min(abs(fract(bay.x+bay.y)-.5),abs(fract(bay.x-bay.y)-.5));
+            float width=clamp(.8/max(1.,floorPx*55./3.6),.012,.08);
+            city+=vec3(.72,.85,1.)*(1.-smoothstep(.012,.012+width,diagonal))*smoothstep(.18,.75,floorPx);
+          }else if(glass&&distance(metres,vec2(-4661.,16595.))<60.){
+            float fins=1.-smoothstep(.045,.16,abs(fract(along/(.022*9.))-.5));
+            city+=vec3(.54,.82,.96)*fins*smoothstep(290.,395.,height);
+          }else if(distance(metres,vec2(-4560.,14598.))<70.){
+            float band=1.-smoothstep(.12,.28,abs(fract(height/9.)-.5));
+            city+=vec3(.44,.66,.94)*band*smoothstep(415.,466.,height);
+          }
+          return city;
+        }
         return ambient+light*(.045+emission*.96);
       }
       vec3 showAtmosphere(vec3 color,float depth){
@@ -1404,7 +1440,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform4fv(gl.getUniformLocation(program,'scienceFrame'),data.campusPhotos.science);
       gl.uniform4fv(gl.getUniformLocation(program,'cuhkFrame'),data.campusPhotos.cuhk);
     }
-    const uniforms=Object.fromEntries(['focus','axes','lens','clock','pixelFocal','hazeOffset','photoAmount','skyline','nightShow','performanceFog','eyeXZ','cloudPhase','centreOffset','clipDepth','mirrorCity','pointScale','viewport'].map(k=>[k,gl.getUniformLocation(program,k)]));
+    const uniforms=Object.fromEntries(['focus','axes','lens','clock','pixelFocal','hazeOffset','photoAmount','skyline','nightShow','explorerNight','performanceFog','eyeXZ','cloudPhase','centreOffset','clipDepth','mirrorCity','pointScale','viewport'].map(k=>[k,gl.getUniformLocation(program,k)]));
     const attrs=['point','tint','sea'].map(k=>gl.getAttribLocation(program,k));
     attrs.forEach(a=>gl.enableVertexAttribArray(a));
     const staticBuffer=gl.createBuffer(),mobileBuffer=gl.createBuffer(),skyBuffer=gl.createBuffer();
@@ -1791,6 +1827,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform1f(uniforms.skyline,map.onboard||map.tilt>0?1:0);
       const night=map.explorer?!!map.night:HarbourStudies.isNightShow();
       gl.uniform1i(uniforms.nightShow,night?1:0);
+      gl.uniform1i(uniforms.explorerNight,map.explorer&&night?1:0);
       gl.uniform1f(uniforms.performanceFog,HarbourStudies.performanceFrame?.fog||0);
       const near=map.onboard||view.spectator||HarbourStudies.performanceFrame ? .025 : Math.max(.8,view.distance*.001);
       const far=Math.max(1400,view.distance+Math.hypot(data.width,data.depth));
@@ -1831,6 +1868,47 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const x=point[0]*.022,z=point[1]*.022;
     return {name,node,town,pos:[x,terrainHeight(x,z)+.11,z]};
   });
+  // Roof centres and heights from the CBD building packet, in east/south metres.
+  const skylineNames=[
+    ['Two International Finance Centre',-4661,16595,400],
+    ['International Commerce Centre',-4560,14598,468.4],
+    ['Bank of China Tower',-4420,17271,303.3],
+    ['Central Plaza',-3192,17181,376.8]
+  ];
+  let skylineTags=[],skylineLayout='';
+  function labelHarbourSkyline(){
+    const show=map.onboard&&map.labels&&atPeakTerrace();
+    if(!show){
+      if(skylineLayout){for(const tag of skylineTags)tag.hidden=true;skylineLayout=''}
+      return;
+    }
+    const key=[W,H,cssWidth,scene.clientHeight,...view.target,view.s,view.c,view.sp,view.f,document.documentElement.lang].join();
+    if(key===skylineLayout)return;
+    skylineLayout=key;
+    if(!skylineTags.length)skylineTags=skylineNames.map(([name])=>{
+      const tag=document.createElement('span');
+      tag.className='skyline-name';tag.textContent=name;tag.setAttribute('aria-hidden','true');
+      scene.appendChild(tag);return tag;
+    });
+    const used=[];
+    skylineNames.forEach(([,east,south,roof],i)=>{
+      const x=east*.022,z=south*.022;
+      const [px,py,depth]=project([x,terrainHeight(x,z)+roof*.022,z]);
+      const tag=skylineTags[i];
+      tag.hidden=true;
+      if(depth<=0||px<0||px>W||py<0||py>H)return;
+      const name=skylineNames[i][0];
+      const short=cssWidth<520?['Two IFC','ICC'][i]:null;
+      tag.textContent=HarbourLanguage.phrase(short||name,document.documentElement.lang);
+      tag.title=HarbourLanguage.phrase(name,document.documentElement.lang);
+      tag.hidden=false;
+      const cx=px*cssWidth/W,top=py*scene.clientHeight/H-6,half=tag.offsetWidth/2+3;
+      if(cx<half||cx+half>cssWidth||top<tag.offsetHeight||
+          used.some(([a,b,y])=>cx+half>a&&cx-half<b&&Math.abs(top-y)<tag.offsetHeight+3)){tag.hidden=true;return}
+      used.push([cx-half,cx+half,top]);
+      tag.style.left=cx+'px';tag.style.top=top+'px';
+    });
+  }
   function labelPeaks(){
     const {target,distance,c,s,cp,sp}=view;
     const eye=[target[0]-s*cp*distance,target[1]+sp*distance,target[2]+c*cp*distance];
@@ -1911,7 +1989,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const [sx,sy,depth]=project([x,terrainHeight(x,z)+.9,z]);
       return {x:sx/W*cssWidth,y:sy/H*scene.clientHeight,depth,limit:map.onboard?70:view.distance+90,width:cssWidth,height:scene.clientHeight};
     });
+    if(map.explorer)labelHarbourSkyline();
     if(map.onboard){
+      if(map.explorer&&map.labels&&!atPeakTerrace())labelPeaks();
       const heading=(Math.round(Math.atan2(view.s,view.c)/rad)+360)%360;
       el('pilot-bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+' '+String(heading).padStart(3,'0')+'°';
       dirty=false;return;
@@ -1931,7 +2011,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const x=east*.022,z=south*.022,[px,py,d]=project([x,terrainHeight(x,z)+lift*.022,z]);
       return d>.5&&d<=view.distance+115?[px*cssWidth/W,py*scene.clientHeight/H]:null;
     },Boolean(cableVisible));
-    labelPeaks();
+    if(!map.explorer||map.labels)labelPeaks();
     if(selected?.transit||selected?.rail||selected?.highway){
       const cssHeight=scene.clientHeight;
       const signature=['terrain',...view.target,view.c,view.s,view.sp,view.distance,view.centreY,W,H,cssWidth,cssHeight,document.documentElement.lang].join();

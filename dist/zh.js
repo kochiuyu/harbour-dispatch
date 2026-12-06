@@ -1,6 +1,17 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Two IFC","國金二期","国金二期"],
+  ["ICC","環球貿易廣場","环球贸易广场"],
+  ["Explorer views","漫遊視角","漫游视角"],
+  ["Labels","地圖標籤","地图标签"],
+  ["View from The Peak","從山頂看維港","从山顶看维港"],
+  ["Victoria Harbour from The Peak","山頂維港夜景","山顶维港夜景"],
+  ["Sky Terrace 428 · Look northeast across Central and Victoria Harbour to Kowloon.","凌霄閣摩天台428 · 向東北望，越過中環及維多利亞港可見九龍。","凌霄阁摩天台428 · 向东北望，越过中环及维多利亚港可见九龙。"],
+  ["Two International Finance Centre","國際金融中心二期","国际金融中心二期"],
+  ["International Commerce Centre","環球貿易廣場","环球贸易广场"],
+  ["Bank of China Tower","中銀大廈","中银大厦"],
+  ["Central Plaza","中環廣場","中环广场"],
   ["Map lighting","地圖光照","地图光照"],
   ["Day","日間","日间"],
   ["Night","夜間","夜间"],
