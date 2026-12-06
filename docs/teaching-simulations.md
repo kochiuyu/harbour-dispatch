@@ -26,7 +26,7 @@ The seven original map improvements below are complete. Country-park relief and 
 
 ## Planned simulations
 
-The [teaching directory](../dist/simulations/index.html) links to all nine pages. Science Park drone dispatch keeps its existing playable desk and saved shifts. The other eight pages open their own interactive map previews. Building their rules and scoring still requires an explicit request from the owner. A lecturer can share a page directly in English, Traditional Chinese or Simplified Chinese using the language selector.
+The homepage opens the [teaching directory](../dist/simulations/index.html). Three lessons are playable. Science Park drone dispatch keeps its existing desk and saved shifts. Harbour air taxi compares timetables, fleet size, passenger waits and operating costs. The Victoria Harbour light show lets students run, delay or cancel bookings using the ferry forecast. The other six lessons have interactive map previews. A lecturer can share any lesson directly in English, Traditional Chinese or Simplified Chinese using the language selector.
 
 | Simulation | Page |
 | --- | --- |

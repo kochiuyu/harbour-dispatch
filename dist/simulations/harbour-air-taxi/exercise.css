@@ -1,0 +1,68 @@
+#lesson-exercise {
+  padding: clamp(16px, 3.5vw, 32px);
+  background: #fffef8;
+  border: 1px solid #c4d0c5;
+  border-radius: 8px;
+  font-variant-numeric: tabular-nums;
+}
+.taxi-timetable { border: 0; margin: 0; padding: 0; min-width: 0 }
+.taxi-settings { display: grid; grid-template-columns: repeat(auto-fit, minmax(min(100%, 245px), 1fr)); gap: 16px; margin-bottom: 20px }
+.taxi-settings label { min-width: 0; font-weight: 700 }
+.taxi-settings select, .taxi-settings input { display: block; width: 100%; margin-top: 8px }
+.taxi-settings select { font-size: .94rem }
+.taxi-settings input { accent-color: #24544b }
+#taxi-price-display { color: #24544b; white-space: nowrap }
+.taxi-timetable + .taxi-timetable { margin-top: 16px }
+.taxi-timetable legend, .taxi-journeys caption {
+  padding: 0;
+  font-weight: 700;
+  text-align: start;
+}
+.taxi-plans { display: flex; flex-wrap: wrap; gap: 8px; margin-top: 8px }
+.taxi-plans label {
+  display: flex;
+  flex: 1 1 145px;
+  align-items: center;
+  gap: 10px;
+  padding: 9px 14px;
+  border: 1px solid #80988c;
+  border-radius: 5px;
+  cursor: pointer;
+}
+.taxi-plans label:has(:checked) { background: #e6efe6; border-color: #24544b }
+.taxi-plans input { accent-color: #24544b; margin: 0 }
+.taxi-plans strong { display: block; font-size: 1.1rem }
+.taxi-results {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 145px), 1fr));
+  gap: 12px;
+  margin: 20px 0;
+  border-block: 1px solid #c4d0c5;
+  padding-block: 15px;
+}
+.taxi-results dt { color: #3c574f; font-size: .9rem }
+.taxi-results dd { margin: 0; font-weight: 700; font-size: clamp(1.35rem, 3vw, 1.9rem) }
+.taxi-journeys { border-collapse: collapse; width: 100%; text-align: start }
+.taxi-journeys caption { margin-bottom: 6px }
+.taxi-journeys th, .taxi-journeys td {
+  text-align: start;
+  border-bottom: 1px solid #d9e0d6;
+  padding: 6px 4px;
+}
+.taxi-journeys th { vertical-align: bottom; color: #3c574f; font-size: .87rem }
+#taxi-plan-note { margin: 0 0 16px; padding-inline-start: 12px; border-inline-start: 3px solid #b67116 }
+#taxi-cost-detail { margin: -10px 0 16px; font-size: .9rem; color: #3c574f }
+.taxi-log { margin-top: 14px }
+.taxi-log summary { width: fit-content; cursor: pointer; font-weight: 650 }
+.taxi-log table { margin-block: 6px 12px }
+.taxi-assumptions { margin: 14px 0 0; color: #3c574f; font-size: .92rem }
+.taxi-comparison { border-top: 1px solid #c4d0c5; padding-top: 20px; margin-top: 22px }
+.taxi-comparison h2 { font-size: 1.5rem }
+.taxi-comparison p { margin: 8px 0 }
+.taxi-actions { display: flex; flex-wrap: wrap; gap: 10px; margin: 12px 0 }
+.taxi-actions button { background: #24544b; border: 1px solid #24544b; color: white; cursor: pointer }
+#taxi-recommend { margin-top: 16px }
+#taxi-feedback:not(:empty) { padding: 10px 12px; background: #edf1e9 }
+#taxi-comparison-results table { table-layout: fixed; overflow-wrap: anywhere }
+#taxi-comparison-results th:first-child { width: 40% }
+#lesson-exercise + .section-title { margin-bottom: 12px }
