@@ -85,13 +85,14 @@
     const skylineGroup=document.createElement('optgroup');
     skylineGroup.label='Central skyline';
     const towers=[
-      ['bank-of-china-tower','Bank of China Tower',-4420,17271,315,5.8,194,
+      ['bank-of-china-tower','Bank of China Tower',HarbourCentralTowers.sites.boc,7,165,
         'Follow the diagonal braces up the four triangular shafts to the two masts.'],
-      ['hsbc-main-building','HSBC Main Building',-4634,17153,179,8,161,
+      ['hsbc-main-building','HSBC Main Building',HarbourCentralTowers.sites.hsbc,8.2,160,
         'Look for the exposed steel masts and suspension trusses above the open ground-floor plaza.']
     ];
-    for(const [id,name,east,south,roof,detailZoom,bearing,detail] of towers){
-      places[id]={name,x:50+east/87,y:50+south/58,zoom:8,detailZoom,bearing,tilt:55,lookHeight:roof,detail};
+    for(const [id,name,site,detailZoom,bearing,detail] of towers){
+      const [east,south]=site.centre;
+      places[id]={name,x:50+east/87,y:50+south/58,zoom:8,detailZoom,bearing,tilt:56,lookHeight:site.roof,detail};
       skylineGroup.append(new Option(name,id));
     }
     $('place-select').prepend(skylineGroup);
