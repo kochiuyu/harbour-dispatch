@@ -65,8 +65,39 @@ test('Kowloon preserves islands and positions its flamingo flock on Bird Lake', 
   assert.equal(bodies, placed);
 });
 
-test('all twelve close-ups have translated labels and park chart zoom leaves normal map limits intact', () => {
-  assert.equal(new Set(art.places.map(place => place.id)).size, 12);
+test('Victoria retains its closed running track and the statue between the hard courts', () => {
+  const park = art.data.victoria;
+  const tracks = park.lines.filter(([kind]) => kind === 'jogging');
+  assert.equal(tracks.length, 1);
+  const ring = tracks[0][1];
+  assert.deepEqual(ring[0], ring.at(-1));
+  const length = ring.slice(1).reduce((sum, [x,z], i) => sum + Math.hypot(x-ring[i][0],z-ring[i][1]), 0);
+  assert.ok(length > 610 && length < 635, 'mapped loop is approximately 625 m');
+  const [, position] = park.points.find(([kind]) => kind === 'statue');
+  assert.deepEqual(art.places.find(p => p.id === 'park-victoria-statue').point, position);
+  assert.notEqual(art.styles.soccer[0], art.styles.lawn[0]);
+  assert.equal(park.areas.filter(([kind]) => kind === 'playground').length, 4);
+});
+
+test('Kowloon has distinct aviary and pond geometry and keeps Discovery Playground clear of court markings', () => {
+  const park = art.data.kowloon;
+  const area = kind => park.areas.find(([type]) => type === kind);
+  for (const kind of ['aviary','aviary-pavilion','upper-pond','lower-pond','bird-lake','playground']) assert.ok(area(kind), kind);
+  assert.ok(art.styles['upper-pond'][1] > art.styles['lower-pond'][1]);
+  assert.equal(park.areas.filter(([kind]) => kind === 'soccer').length, 1);
+  assert.deepEqual(art.courtLines('playground', area('playground')[1][0]), []);
+  for (const key of ['victoria','kowloon']) {
+    let count = 0;
+    art.parkLandmarks(key, art.data[key], face => {
+      assert.ok(face.flat().every(Number.isFinite));
+      count++;
+    });
+    assert.ok(count > 50);
+  }
+});
+
+test('all fourteen close-ups have translated labels and park chart zoom leaves normal map limits intact', () => {
+  assert.equal(new Set(art.places.map(place => place.id)).size, 14);
   for (const place of art.places) {
     assert.ok(messages.get(place.name)?.every(Boolean), place.name);
     assert.ok(messages.get(place.detail)?.every(Boolean), place.detail);

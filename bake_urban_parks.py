@@ -8,7 +8,7 @@ from urllib.request import urlopen
 
 import osmium
 from shapely import from_wkb
-from shapely.geometry import Point, Polygon, LineString, mapping
+from shapely.geometry import Point, Polygon, LineString, box, mapping
 from shapely.ops import unary_union
 from shapely.prepared import prep
 
@@ -23,8 +23,10 @@ SPORTS = {"tennis", "soccer", "basketball", "volleyball", "bowls", "handball",
 
 def kind_of(tags, entity):
     if entity == "node":
-        return None
+        return "statue" if tags.get("name:en") == "Queen Victoria Statue" else None
     if entity == "way":
+        if tags.get("leisure") == "track" and tags.get("sport") == "running" and tags.get("area") == "no":
+            return "jogging"
         if tags.get("barrier") == "hedge" and tags.get("area") != "yes":
             return "hedge"
         if tags.get("highway") in {"footway", "pedestrian", "path", "steps", "cycleway"}:
@@ -32,6 +34,10 @@ def kind_of(tags, entity):
                 return "steps" if tags["highway"] == "steps" else "path"
         return None
     name = tags.get("name:en", "")
+    if tags.get("zoo") == "aviary" and name == "Aviary":
+        return "aviary"
+    if name == "Sculpture Walk" and tags.get("place") == "square":
+        return "plaza"
     if name == "Bird Lake":
         return "bird-lake"
     if name == "Central Lawn" or tags.get("natural") == "grassland":
@@ -121,7 +127,7 @@ def bake(source, trees):
     if parks.keys() != PARKS.keys():
         raise ValueError(f"Missing park boundaries: {PARKS.keys() - parks.keys()}")
     bounds = {n: shape.bounds for n, shape in parks.items()}
-    groups = {name: {"areas": [], "lines": [], "trees": [], "bounds": []} for name in parks}
+    groups = {name: {"areas": [], "lines": [], "trees": [], "bounds": [], "points": []} for name in parks}
     exclusions = defaultdict(list)
     archive = []
 
@@ -134,12 +140,21 @@ def bake(source, trees):
         for part in parts(shape, "Polygon"):
             if part.area < 4:
                 continue
-            if kind == "building":
+            if kind in {"building", "aviary-pavilion"}:
                 exclusions[name].append(part.buffer(-.5))
-                continue
-            rings = [[[round(x), round(y)] for x,y in ring.coords] for ring in (part.exterior, *part.interiors)]
-            groups[name]["areas"].append([kind, rings])
-            if kind in SPORTS or kind in {"pool", "bird-lake", "boat-pond", "water"}:
+                if kind == "building":
+                    continue
+            surfaces = [(kind, part)]
+            if kind == "garden-pond":
+                # OSM has one perimeter. LCSD describes two levels joined by a
+                # cascade. Split at the mapped neck, just south of the upper lobe.
+                left, north, right, south = part.bounds
+                surfaces = [(label, split) for label, lo, hi in [("upper-pond", north, 14912), ("lower-pond", 14912, south)]
+                            for split in parts(part.intersection(box(left, lo, right, hi)), "Polygon")]
+            for label, surface in surfaces:
+                rings = [[[round(x), round(y)] for x,y in ring.coords] for ring in (surface.exterior, *surface.interiors)]
+                groups[name]["areas"].append([label, rings])
+            if kind in SPORTS or kind in {"pool", "garden-pond", "bird-lake", "boat-pond", "water"}:
                 exclusions[name].append(part.buffer(-.8))
     for name, boundary in parks.items():
         for poly in parts(boundary, "Polygon"):
@@ -171,6 +186,10 @@ def bake(source, trees):
         # LCSD identifies the small pond west of the central lawn as the Model Boat Pool.
         if kind == "pool" and obj.is_area() and obj.from_way() and obj.orig_id() == 266078954:
             kind = "boat-pond"
+        if kind == "water" and obj.is_area() and obj.from_way() and obj.orig_id() == 205702221:
+            kind = "garden-pond"
+        if kind == "building" and obj.is_area() and obj.from_way() and obj.orig_id() == 677659682:
+            kind = "aviary-pavilion"
         if not kind:
             continue
         if entity == "node":
@@ -186,7 +205,9 @@ def bake(source, trees):
             clipped = geometry.intersection(boundary)
             if kind != "building":
                 archive.append(dict(type="Feature", properties={"park":name,"kind":kind,"osm_type":entity if entity != "area" else ("way" if obj.from_way() else "relation"),"id":obj.orig_id() if entity=="area" else obj.id}, geometry=mapping(clipped)))
-            if entity == "area":
+            if entity == "node":
+                groups[name]["points"].append([kind, metres((x, y))])
+            elif entity == "area":
                 for poly in parts(clipped, "Polygon"):
                     save_area(name, kind, poly)
             elif entity == "way":

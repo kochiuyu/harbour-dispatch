@@ -9,13 +9,15 @@ const HarbourUrbanParks=(()=>{
         ['lawn','Central Lawn and bandstand',[-1692,16975]],
         ['tennis','Victoria Park Centre Court',[-1527,16869]],
         ['football','Victoria Park football pitches',[-1594,17053]],
+        ['statue','Queen Victoria Statue',[-1556,17064]],
         ['boat-pool','Model Boat Pool',[-1784,16931]]
       ]},
     kowloon:{name:'Kowloon Park',overview:'outdoor-kowloon-park',point:[-3517,14956],bearing:340,
       note:'Follow Bird Lake past its islands, walk beside the Chinese Garden ponds, or visit the outdoor swimming pools.',
       stops:[
         ['bird-lake','Bird Lake',[-3598,14980]],
-        ['garden','Kowloon Park Chinese Garden',[-3466,14932]],
+        ['aviary','Kowloon Park Aviary',[-3566,14918]],
+        ['garden','Kowloon Park Chinese Garden',[-3469,14899]],
         ['pools','Kowloon Park outdoor pools',[-3471,14849]],
         ['sculpture','Sculpture Walk',[-3423,15061]]
       ]},
@@ -26,24 +28,31 @@ const HarbourUrbanParks=(()=>{
       note:'Follow the tree-lined paths between the ponds and the Reptile House in the southern part of the park.',
       stops:[['pond','Tuen Mun Park ponds',[-23740,4735]],['reptile','Reptile House',[-23772,4931]]]}
   };
+  const landmarkNotes={
+    statue:'Queen Victoria sits on a stone plinth on the avenue between the two banks of football pitches.',
+    aviary:'Seven planted enclosures surround the central viewing area. Bird Lake lies to the south.',
+    garden:'A tiled pergola overlooks the upper pond. A short cascade links it to the lower pond.'
+  };
   function stopId(key,id){return 'park-'+key+'-'+id}
   const places=[];
   for(const [key,park] of Object.entries(parks)){
     for(const [id,name,point] of park.stops)
-      places.push({id:stopId(key,id),name,point,park:key,zoom:16,detailZoom:id==='bird-lake'?26:id==='boat-pool'||id==='tennis'?22:16,bearing:park.bearing,tilt:31,detail:park.note});
+      places.push({id:stopId(key,id),name,point,park:key,zoom:landmarkNotes[id]?40:16,detailZoom:({statue:70,aviary:40,garden:56,'bird-lake':26,'boat-pool':22,tennis:22})[id]||16,bearing:id==='statue'?316:park.bearing,tilt:id==='statue'?62:31,detail:landmarkNotes[id]||park.note});
   }
   // Paint broad areas first. Holes in islands and courtyards are transparent.
   const styles={
     boundary:['#a6b68e',.083,54],wood:['#70916d',.086,54],garden:['#a1b588',.088,0],
-    lawn:['#96b075',.091,60],flowers:['#b3ab80',.092,0],plaza:['#cdbfa7',.093,0],
+    lawn:['#98b772',.091,60],flowers:['#b3ab80',.092,0],plaza:['#cdbfa7',.093,0],aviary:['#96aa85',.095,0],
     water:['#639e9e',.098,0],'bird-lake':['#559295',.098,0],'boat-pond':['#77b6b9',.098,0],
+    'upper-pond':['#649e99',.122,0],'lower-pond':['#568e91',.098,0],
     pool:['#70c7cc',.099,0],playground:['#d19b76',.100,0],fitness_station:['#c1a37f',.100,0],
     track:['#b97b61',.101,0],court:['#a5ae8d',.102,0],bowls:['#7ba573',.102,0],
-    roller_skating:['#ab9e87',.102,0],soccer:['#81a38f',.102,0],basketball:['#b98469',.102,0],
+    roller_skating:['#ab9e87',.102,0],soccer:['#6d9191',.102,0],basketball:['#b98469',.102,0],
     tennis:['#609288',.103,0],handball:['#b0957b',.103,0],volleyball:['#b0957b',.103,0],
-    swimming:['#69bfc6',.103,0],stands:['#afaa9e',.104,0],bandstand:['#c7b69e',.105,0]
+    swimming:['#69bfc6',.103,0],stands:['#afaa9e',.104,0],bandstand:['#c7b69e',.105,0],
+    'aviary-pavilion':['#aba991',.108,0]
   };
-  const lineStyles={path:['#dfcfad',2.5,.125],steps:['#c2b49c',2,.13],hedge:['#5e8054',1.35,.13],paint:['#f4edd8',.34,.12]};
+  const lineStyles={path:['#dfcfad',2.5,.125],jogging:['#b67966',3.2,.136],steps:['#c2b49c',2,.13],hedge:['#5e8054',1.35,.13],paint:['#f4edd8',.34,.12]};
   const canopy={fig:['#547a59','#638065','#71885c'],palm:['#71854f','#82945a','#788e5b'],
     conifer:['#456c59','#567966','#58755a'],broadleaf:['#62805b','#809158','#6d8d64']};
   function crowns([x,z,species]){
@@ -106,6 +115,12 @@ const HarbourUrbanParks=(()=>{
         colours.get(colour).push('M'+(x-r).toFixed(1)+','+z+'a'+d+','+d+' 0 1 0 '+(2*r).toFixed(1)+',0a'+d+','+d+' 0 1 0 '+(-2*r).toFixed(1)+',0Z');
       }
       for(const [fill,discs] of colours)element('path',{fill,d:discs.join(''),'fill-rule':'nonzero','fill-opacity':.80},g);
+      const overlays=new Map();
+      parkLandmarks(key,park,(points,colour)=>{
+        if(!overlays.has(colour))overlays.set(colour,[]);
+        overlays.get(colour).push(strokePath(points.map(([x,,z])=>[x,z]))+'Z');
+      });
+      for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},g);
     }
   }
   function treeModel(tree,emit){
@@ -209,6 +224,110 @@ const HarbourUrbanParks=(()=>{
     }
     return placed;
   }
+  // All models use ground metres. Project the same faces into the 2D chart.
+  function prism(x,z,w,d,bottom,top,colour,emit){
+    const corners=[[-w,-d],[w,-d],[w,d],[-w,d]].map(([u,v])=>[x+u/2,z+v/2]);
+    const at=(p,h)=>[p[0],h,p[1]];
+    for(let i=0;i<4;i++){
+      const a=corners[i],b=corners[(i+1)%4];
+      emit([at(a,bottom),at(b,bottom),at(b,top),at(a,top)],colour);
+    }
+    emit(corners.map(p=>at(p,top)),colour);
+  }
+  function bar(a,b,r,colour,emit){
+    const dx=b[0]-a[0],dy=b[1]-a[1],dz=b[2]-a[2],length=Math.hypot(dx,dz);
+    const nx=length?-dz*r/length:r,nz=length?dx*r/length:0;
+    const line=(p,s)=>[p[0]+s*nx,p[1],p[2]+s*nz];
+    emit([line(a,-1),line(a,1),line(b,1),line(b,-1)],colour);
+    if(Math.abs(dy)>.001)emit([[a[0]-nz,a[1],a[2]+nx],[a[0]+nz,a[1],a[2]-nx],[b[0]+nz,b[1],b[2]-nx],[b[0]-nz,b[1],b[2]+nx]],colour);
+  }
+  function queenStatue(x,z,emit){
+    // The bronze seated figure faces the Causeway Road entrance.
+    const local=(face,colour)=>emit(face.map(([u,h,v])=>[x+.82*u+.57*v,h,z-.57*u+.82*v]),colour);
+    for(const [w,d,lo,hi,c] of [[4.0,4.7,0,.22,'#c6b7a4'],[3.4,4.0,.22,.50,'#ad9f91'],[2.7,3.2,.50,.8,'#c3b4a4'],[2.25,2.7,.8,2.35,'#a99a8b'],[2.65,3.1,2.35,2.64,'#c5b7aa']])
+      prism(0,0,w,d,lo,hi,c,local);
+    const bronze='#4e5c55',shadow='#3f4e49';
+    prism(0,-.44,1.45,.40,2.64,4.44,shadow,local);
+    const rings=[[2.65,1.02,.84,.19],[3.04,.81,.76,.16],[3.55,.61,.61,.16],[3.83,.40,.38,0],[4.22,.56,.36,-.05],[4.42,.28,.23,-.06],[4.53,.20,.19,-.02],[4.76,.26,.22,-.02],[4.91,.21,.18,-.04],[5.08,.14,.12,-.04]];
+    let prev;
+    for(const [h,w,d,v] of rings){
+      const ring=Array.from({length:10},(_,i)=>[w*Math.cos(i*Math.PI/5),h,v+d*Math.sin(i*Math.PI/5)]);
+      if(prev)for(let i=0;i<10;i++)local([prev[i],prev[(i+1)%10],ring[(i+1)%10],ring[i]],i%3?bronze:'#59675e');
+      prev=ring;
+    }
+    local(prev,bronze);
+    for(const side of [-1,1]){
+      bar([side*.44,4.20,-.05],[side*.63,3.85,.22],.13,bronze,local);
+      bar([side*.63,3.85,.22],[side*.44,3.89,.53],.12,bronze,local);
+    }
+    bar([.44,3.79,.52],[.63,4.62,.48],.045,'#766e53',local);
+  }
+  function gardenPergola(x,z,emit){
+    const jade='#47756d',dark='#385e5a',pillar='#a34f43',stone='#c9bcab';
+    prism(x,z,6.3,6.3,.15,.70,stone,emit);
+    prism(x+6.65,z,7.2,1.65,.42,.68,stone,emit);
+    for(const u of [-2.04,2.04])for(const v of [-2.04,2.04])
+      prism(x+u,z+v,.31,.31,.7,3.62,pillar,emit);
+    const ends=[[-1,-1],[1,-1],[1,1],[-1,1]];
+    const point=(u,v,h)=>[x+u,h,z+v];
+    for(let i=0;i<4;i++){
+      const [a,b]=ends[i],[c,d]=ends[(i+1)%4];
+      const corner=point(3.7*a,3.7*b,3.94),next=point(3.7*c,3.7*d,3.94);
+      const mid=point((a+c)*1.75,(b+d)*1.75,3.52),ridge=point(.85*(a+c),.85*(b+d),4.65);
+      const peak=point(0,0,5.86);
+      emit([corner,mid,ridge],jade);emit([mid,next,ridge],dark);
+      emit([corner,ridge,peak],dark);emit([ridge,next,peak],jade);
+      bar(corner,peak,.11,'#67877a',emit);
+    }
+  }
+  function aviaryFrame(ring,emit){
+    // Seven planted enclosures around an open central viewing area. The outer
+    // footprint is mapped; the seven internal divisions are illustrative.
+    const edges=ring.slice(1).map((p,i)=>Math.hypot(p[0]-ring[i][0],p[1]-ring[i][1]));
+    const perimeter=edges.reduce((a,b)=>a+b,0),[cx,cz]=[-3564,14917];
+    const skin='#777f70',post='#596956';
+    let distance=0,nextDivision=0;
+    for(let i=0;i<edges.length;i++){
+      const a=ring[i],b=ring[i+1],length=edges[i];
+      if(!length)continue;
+      const subdivisions=Math.ceil(length/3);
+      for(let j=0;j<subdivisions;j++){
+        const t=j/subdivisions,u=(j+1)/subdivisions;
+        const sample=(t,h)=>[a[0]+t*(b[0]-a[0]),h,a[1]+t*(b[1]-a[1])];
+        const low=sample(t,0),rail=sample(t,3.4),top=sample(t,5.8);
+        bar(low,top,.105,post,emit);
+        bar(rail,sample(u,3.4),.075,skin,emit);bar(top,sample(u,5.8),.12,post,emit);
+        bar(rail,sample(u,5.8),.045,skin,emit);
+        // Fine cables span the planted bays, leaving the central pavilion open.
+        const roof=(t,f)=>{const [x,,z]=sample(t,0);return [cx+(x-cx)*f,5.8+2*(1-f)/.64,cz+(z-cz)*f]};
+        bar(top,roof(t,.36),.045,skin,emit);
+        for(const f of [.36,.57,.79])bar(roof(t,f),roof(u,f),f===.36?.13:.045,skin,emit);
+      }
+      while(nextDivision<perimeter-.001 && nextDivision<=distance+length){
+        const f=(nextDivision-distance)/length,x=a[0]+f*(b[0]-a[0]),z=a[1]+f*(b[1]-a[1]);
+        const inner=[cx+(x-cx)*.36,7.8,cz+(z-cz)*.36];
+        bar([x,5.8,z],inner,.15,post,emit);bar([inner[0],0,inner[2]],inner,.12,post,emit);
+        nextDivision+=perimeter/7;
+      }
+      distance+=length;
+    }
+  }
+  function parkLandmarks(key,park,emit){
+    for(const [kind,[x,z]] of park.points)if(kind==='statue')queenStatue(x,z,emit);
+    if(key==='kowloon'){
+      for(const [kind,[ring]] of park.areas){
+        if(kind==='aviary')aviaryFrame(ring,emit);
+        if(kind==='aviary-pavilion')pavilion(ring,emit);
+      }
+      // Approximate centre of the upper (northern) lobe of OSM pond 205702221.
+      gardenPergola(-3469,14899,emit);
+      for(let i=0;i<3;i++){
+        const h=1.0-i*.32,z=14911.3+i*.72;
+        prism(-3485,z,6.0,.82,0,h,'#8d9486',emit);
+        prism(-3485,z+.25,3.75,.48,h,h+.045,'#a6c6bd',emit);
+      }
+    }
+  }
   function makeGuide(box,parkSelect,stopSelect,source,focus){
     for(const [key,park] of Object.entries(parks))parkSelect.append(new Option(park.name,key));
     parkSelect.onchange=()=>focus(parks[parkSelect.value].overview);
@@ -228,6 +347,6 @@ const HarbourUrbanParks=(()=>{
       source.href='https://www.lcsd.gov.hk/en/parks/'+({victoria:'vp',kowloon:'kp','hong-kong':'hkp','tuen-mun':'tmp'}[key])+'/';
     };
   }
-  return {data,parks,places,styles,lineStyles,areas,courtLines,treeModel,standModel,pavilion,birds,chart,makeGuide};
+  return {data,parks,places,styles,lineStyles,areas,courtLines,treeModel,standModel,pavilion,birds,parkLandmarks,chart,makeGuide};
 })();
 if(typeof module!=='undefined')module.exports=HarbourUrbanParks;

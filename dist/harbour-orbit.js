@@ -1992,6 +1992,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           for(const [kind,points] of park.lines){
             const [ink,width,lift]=art.lineStyles[kind];deck(points,width,lift,ink);
           }
+          art.parkLandmarks(bounds.key,park,(points,ink)=>emit(points,ink,.142));
           for(const tree of park.trees){
             const floor=terrainHeight(tree[0]*.022,tree[1]*.022);
             art.treeModel(tree,(p,c)=>face(p.map(([x,h,z])=>[x*.022,floor+.082+h*.022,z*.022]),c));

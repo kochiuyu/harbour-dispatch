@@ -1,7 +1,12 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
-  ["City park paths and facilities © OpenStreetMap contributors. Tree positions © Hong Kong SAR Government, Leisure and Cultural Services Department, via CSDI. Crowns, seating and flamingos are illustrative.", "公園小徑及設施資料 © OpenStreetMap 貢獻者。樹木位置資料 © 香港特區政府康樂及文化事務署，由空間數據共享平台提供。樹冠、看台和紅鸛為示意模型。", "公园小径及设施数据 © OpenStreetMap 贡献者。树木位置数据 © 香港特区政府康乐及文化事务署，由空间数据共享平台提供。树冠、看台和红鹳为示意模型。"],
+  ["Queen Victoria Statue", "維多利亞女皇銅像", "维多利亚女皇铜像"],
+  ["Kowloon Park Aviary", "九龍公園百鳥苑", "九龙公园百鸟苑"],
+  ["Queen Victoria sits on a stone plinth on the avenue between the two banks of football pitches.", "維多利亞女皇的坐像立於兩排足球場之間的大道上，底座以石材建成。", "维多利亚女皇的坐像立于两排足球场之间的大道上，底座以石材建成。"],
+  ["Seven planted enclosures surround the central viewing area. Bird Lake lies to the south.", "百鳥苑設有七個種植了花木的雀籠，圍繞中央觀賞區。向南可到鳥湖。", "百鸟苑设有七个种植了花木的鸟舍，围绕中央观赏区。向南可到鸟湖。"],
+  ["A tiled pergola overlooks the upper pond. A short cascade links it to the lower pond.", "瓦頂涼亭坐落在上層水池，流水沿小瀑布注入下層水池。", "瓦顶凉亭坐落在上层水池，流水沿小瀑布注入下层水池。"],
+  ["City park paths and facilities © OpenStreetMap contributors. Tree positions © Hong Kong SAR Government, Leisure and Cultural Services Department, via CSDI. Park structures, tree crowns and birds are illustrative.", "公園小徑及設施資料 © OpenStreetMap 貢獻者。樹木位置資料 © 香港特區政府康樂及文化事務署，由空間數據共享平台提供。公園建築、樹冠及雀鳥為示意模型。", "公园小径及设施数据 © OpenStreetMap 贡献者。树木位置数据 © 香港特区政府康乐及文化事务署，由空间数据共享平台提供。公园建筑、树冠及鸟类为示意模型。"],
   ["Trees (Major Parks)", "樹木（主要公園）", "树木（主要公园）"],
   ["City parks", "市區公園", "市区公园"],
   ["Park close-ups", "公園近景", "公园近景"],
