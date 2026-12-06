@@ -113,7 +113,8 @@ html:lang(zh) #campus-local { display:none }
 .scene[data-orbit=true]{background:linear-gradient(#aacddc 0%,#e0e8d8 20%,#a7cbc6 88%)}
 .scene:is(.show-night,.explorer-night){background:#101d32}
 .scene:is(.show-night,.explorer-night)[data-orbit=false] :is(#northern-art,#harbour-art,#mapped-coast,.northern-blocks){filter:brightness(.48) saturate(.72)}
-.scene.explorer-night[data-orbit=false] :is(#building-map,#sight-chart,#campus-ground){filter:brightness(.64) saturate(.74)}
+.scene.explorer-night[data-orbit=false] #estuary-chart{filter:brightness(.48) saturate(.72)}
+.scene.explorer-night[data-orbit=false] :is(.estuary-airfield,#building-map,#sight-chart,#campus-ground){filter:brightness(.64) saturate(.74)}
 .scene.explorer-night[data-orbit=false] #highway-chart .road-surface{stroke:#dfb378}
 .scene.explorer-night[data-orbit=false] #highway-chart .road-rim{stroke:#6e6558}
 .scene.show-night #study-chart{filter:brightness(1.4)}
@@ -175,6 +176,9 @@ html:lang(zh) #campus-local { display:none }
 .flight-world,.flight-world>img,.traces{position:absolute;inset:0;width:100%;height:100%}
 .flight-world{transform-origin:0 0}
 .scene[data-orbit=false] .flight-world{width:var(--world-width,100%);height:var(--world-height,100%)}
+.flight-world #estuary-chart,.flight-world .estuary-airfield{position:absolute;inset:auto;pointer-events:none}
+.scene[data-orbit=true] .estuary-airfield{display:none}
+.estuary-airfield text{font:bold calc(12px * var(--outdoor-unit)) system-ui;text-anchor:middle;fill:#263e3c;stroke:#fff9e6;stroke-width:calc(3px * var(--outdoor-unit));paint-order:stroke}
 .flight-world #northern-art,.flight-world #northern-map{position:absolute;inset:auto;pointer-events:none}
 .flight-world #northern-map{overflow:visible}
 .scene[data-orbit=true] #northern-map{display:none}

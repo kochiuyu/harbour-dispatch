@@ -111,7 +111,7 @@ const HarbourLionRock = (() => {
   return {frame,decode,loader};
 })();
 
-window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern},onLost,scenery,campuses,mtr,highways,transit,airportView,marineView,sightGuide,showMarkerHeight,airTaxi) {
+window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern,estuary},onLost,scenery,campuses,mtr,highways,transit,airportView,marineView,sightGuide,showMarkerHeight,airTaxi) {
   const el=id=>document.getElementById(id), scene=el('scene');
   const scaleX=1.914,scaleZ=1.276;
   const TAU=2*Math.PI,rad=Math.PI/180,clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
@@ -225,7 +225,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     landPolygon(points,2);
   }
-  face([[-1500,0,-1500],[-1500,0,1500],[1500,0,1500],[1500,0,-1500]],'#378e93',1,1);
+  const seaReach=estuary?2100:1500;
+  face([[-seaReach,0,-seaReach],[-seaReach,0,seaReach],[seaReach,0,seaReach],[seaReach,0,-seaReach]],'#378e93',1,1);
   const mappedCoast=HarbourCoast.terrain(data.coastMesh);
   function waterline(a,b){
     const dx=b[0]-a[0],dz=b[2]-a[2],length=Math.hypot(dx,dz);
@@ -306,6 +307,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(z<data.z0){
       const grid=HarbourOutdoors.extensionGrid;
       if(grid&&x>=grid.x0&&x<=grid.frame[2]*.022&&z>=grid.z0)return grid.height(x,z);
+    }
+    if(estuary&&(x<data.x0||z<data.z0||z>data.z0+data.depth)){
+      const regionalHeight=estuary.height(x,z);
+      if(regionalHeight!==undefined)return regionalHeight;
     }
     return coarseHeight(x,z);
   }
@@ -966,7 +971,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const target=aim.map((n,i)=>n+(craft[i]-n)*follow);
     target[1]=terrainHeight(target[0],target[2])+(subject?subject.altitude*.022+.15:selected?.sight?selected.lookHeight*.022:2)+pose.lift*.55*follow;
     if(!subject&&!selected?.sight&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
-    if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0){
+    if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0&&(!estuary||FlightView.hongKongOverview(map))){
       const b=FlightView.bounds;
       const across=(b.east-b.west)*scaleX,deep=(b.south-b.north)*scaleZ;
       return {target:ground((b.west+b.east)/2,(b.north+b.south)/2),
@@ -974,7 +979,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     const distance=153/(map.zoom*(1+(pose.zoom-1)*track*.65));
     const extra=HarbourOutdoors.extensionFrame;
-    const extent=extra&&target[0]>=extra[0]*.022&&target[0]<=extra[2]*.022&&target[2]<survey[1]+65
+    const extent=estuary?estuary.extent:extra&&target[0]>=extra[0]*.022&&target[0]<=extra[2]*.022&&target[2]<survey[1]+65
       ?[extra[0]*.022,extra[1]*.022,extra[2]*.022,survey[3]]:survey;
     const frame=map.tilt===0?FlightView.terrainFrame(target,distance,Math.PI/2,c,s,W/H,extent)
       :FlightView.horizonFrame(target,distance,c,s,extent,terrainHeight,(90-map.tilt)*rad);
@@ -1017,14 +1022,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       uniform sampler2D cloudDome; uniform float cloudPhase; uniform float cloudAmount;
       uniform vec2 eyeXZ; uniform float skyline; uniform bool nightShow; uniform bool explorerNight; uniform float performanceFog;
       uniform bool mirrorCity; uniform vec2 viewport;
-      uniform vec3 northExtension;
+      uniform vec3 northExtension; uniform vec4 estuaryFrame;
       float mapInset(vec2 p){
         vec2 edge=min(p-extent.xy,extent.xy+extent.zw-p);
         float core=min(edge.x,edge.y);
         // Join the two frames through their common edge for haze and sea clipping.
         float side=min(p.x-northExtension.x,northExtension.z-p.x);
         float deep=min(p.y-northExtension.y,extent.y+extent.w-p.y);
-        return max(core,min(side,deep));
+        vec2 regionalEdge=min(p-estuaryFrame.xy,estuaryFrame.zw-p);
+        return max(min(regionalEdge.x,regionalEdge.y),max(core,min(side,deep)));
       }
       vec3 horizonColour(vec2 bearing){
         if(explorerNight)return vec3(.225,.207,.32);
@@ -1303,7 +1309,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           vec3 regional=texture2D(northernMap,(loc.xz-extent.xy)/extent.zw).rgb;
           color=mix(regional,texture2D(surfaceMap,coastUV).rgb,
                     smoothstep(0.,32.,min(coastEdge.x,coastEdge.y)));
-          if(wet>2.32){
+          if(wet>2.42){
+            color=col;
+          }else if(wet>2.32){
             // Continue the regional chart colour through the edge shared with Meisha.
             color=mix(regional,col,smoothstep(0.,5.,extent.y-loc.z));
           }else if(wet>2.12){
@@ -1389,6 +1397,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     gl.uniform1i(gl.getUniformLocation(program,'surfaceMap'),0);
     gl.uniform4f(gl.getUniformLocation(program,'extent'),data.x0,data.z0,data.width,data.depth);
     const extra=HarbourOutdoors.extensionFrame;
+    gl.uniform4fv(gl.getUniformLocation(program,'estuaryFrame'),estuary?estuary.extent:[0.,0.,0.,0.]);
     gl.uniform3fv(gl.getUniformLocation(program,'northExtension'),
       extra?[extra[0]*.022,extra[1]*.022,extra[2]*.022]:[data.x0,data.z0,data.x0]);
     gl.uniform4f(gl.getUniformLocation(program,'harbourFrame'),core.x0,core.z0,core.width,core.depth);
@@ -1736,7 +1745,52 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
     }
     let extensionBuffer,extensionIndices,extensionCount;
+    const estuaryMeshes=new WeakMap(),fieldMeshes=new WeakMap();
+    function inView(frame){
+      const [l,t,r,b]=frame;
+      return visibleTile({x:(l+r)*.011,z:(t+b)*.011,y:8,radius:Math.hypot((r-l)*.011,(b-t)*.011,12)});
+    }
+    function drawEstuary(){
+      if(!estuary)return;
+      for(const tile of estuary.tiles){
+        if((tile.meisha&&HarbourOutdoors.extensionGrid)||!inView(tile.frame))continue;
+        let buffers=estuaryMeshes.get(tile);
+        if(!buffers){
+          const mesh=estuary.grid(tile).mesh();
+          for(let i=6;i<mesh.vertices.length;i+=7)mesh.vertices[i]=2.45;
+          let indices=mesh.indices;
+          buffers={vertices:upload(mesh.vertices)};
+          if(tile.packet.shoreCells){
+            const cut=new Set(tile.packet.shoreCells);
+            indices=indices.filter((_,i)=>!cut.has(Math.floor(i/6)));
+            const source=tile.packet.shoreVertices,shore=[];
+            for(let i=0;i<source.length;i+=6){
+              shore.push(source[i]*.022,.12+source[i+1]*.0029,source[i+2]*.022,
+                source[i+3]/255,source[i+4]/255,source[i+5]/255,2.45);
+            }
+            buffers.shore=upload(Float32Array.from(shore));buffers.shoreCount=shore.length;
+          }
+          buffers.indices=upload(indices,gl.ELEMENT_ARRAY_BUFFER);buffers.count=indices.length;
+          estuaryMeshes.set(tile,buffers);
+        }
+        bindVertices(buffers.vertices);
+        gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,buffers.indices);
+        gl.drawElements(gl.TRIANGLES,buffers.count,gl.UNSIGNED_SHORT,0);
+        if(buffers.shoreCount)drawBuffer(buffers.shore,buffers.shoreCount);
+      }
+      for(const field of Object.values(estuary.airports)){
+        if(!inView(field.frame))continue;
+        let buffer=fieldMeshes.get(field);
+        if(!buffer){
+          const geometry=estuary.airfieldMesh(field,terrainHeight);
+          buffer={vertices:upload(geometry),count:geometry.length};
+          fieldMeshes.set(field,buffer);
+        }
+        drawBuffer(buffer.vertices,buffer.count);
+      }
+    }
     function drawRegion(){
+      drawEstuary();
       const grid=HarbourOutdoors.extensionGrid;
       if(grid){
         const [l,t,r,b]=grid.frame;
@@ -2096,7 +2150,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const dz=across*current.s+near*current.c,wx=across*current.c-near*current.s;
       const y=dz/scaleZ;
       const margin=14/map.zoom;
-      const {west,east,north,south}=FlightView.navigationBounds(map.x,map.zoom,HarbourOutdoors.extensionFrame);
+      const {west,east,north,south}=map.regionalLimits||FlightView.navigationBounds(map.x,map.zoom,HarbourOutdoors.extensionFrame);
       return {x:clamp(50+(current.target[0]+wx)/scaleX,west+margin,east-margin),
         y:clamp(50+current.target[2]/scaleZ+y,north+margin,south-margin)};
     }

@@ -45,6 +45,10 @@ if launch_html != launch_source:
 # The hosted chart cache-busts lazy packets on data-src. The offline file inlines them.
 data_src = re.compile(r'(data-src="[^"]+?)\?v=[0-9a-f]{12}(")')
 html = data_src.sub(r"\1\2", shore_image.sub(r"\1\2\3", asset.sub(r"\1\2\3", source)))
+for name in ("estuary-terrain", "estuary-airfields"):
+    content = (dist / (name + ".json")).read_text(encoding="utf-8")
+    html = html.replace(f'data-src="{name}.json" id="offline-{name}"></script>',
+                        f'id="offline-{name}">{content}</script>')
 ridge_name = "lion-rock-elevation.json"
 ridge_packet = (dist / ridge_name).read_text(encoding="utf-8")
 html = html.replace(f'data-src="{ridge_name}"></script>', ">" + ridge_packet + "</script>")
@@ -61,7 +65,7 @@ for key, digest in json.loads(surface_index)["tiles"].items():
 html = html.replace("<!-- offline-ground-tiles -->", "\n".join(surface_tags))
 html = html.replace('<script src="ground-detail.js"></script>', "<script>\n" +
                     (dist / "ground-detail.js").read_text(encoding="utf-8") + "\n</script>")
-for name in ("sights-data.js", "sights.js", "sight-art.js", "ngong-ping-cable.js", "sight-view.js", "coast-data.js", "coast.js", "marine-data.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "territory-detail.js", "outdoors.js", "road-mesh.js", "study-data.js", "teaching-studies.js", "what-if.js", "harbour-orbit.js", "play.js"):
+for name in ("sights-data.js", "sights.js", "sight-art.js", "estuary-map.js", "ngong-ping-cable.js", "sight-view.js", "coast-data.js", "coast.js", "marine-data.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "territory-detail.js", "outdoors.js", "road-mesh.js", "study-data.js", "teaching-studies.js", "what-if.js", "harbour-orbit.js", "play.js"):
     code = (dist / name).read_text(encoding="utf-8")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{code}\n</script>")
 # The hosted chart loads terrain only when 3D is selected. Embed the same
