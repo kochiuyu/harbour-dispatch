@@ -91,11 +91,28 @@ test('what-if overlays are a small labelled teaching set', () => {
 
 test('every what-if overlay is labelled in English, Hong Kong Chinese and mainland Chinese', () => {
   const html = fs.readFileSync(path.join(dist, 'index.html'), 'utf8');
+  const layer = 'Teaching overlays';
+  const hkLayer = '\u6559\u5b78\u758a\u52a0';
+  const cnLayer = '\u6559\u5b66\u53e0\u52a0';
   assert.ok(html.includes('id="what-if-toggle"'));
+  assert.match(html, /id="what-if-toggle"[^>]*>Teaching overlays<\/button>/);
+  assert.match(html, /id="what-if-key"[^>]*>[\s\S]*?<\/i>Teaching overlays<\/span>/);
+  assert.equal(html.includes('What-if overlays'), false);
+  assert.equal(html.includes('data-what-if="false"'), true);
   assert.ok(html.includes(note));
   assert.match(html, /what-if\.js\?v=[0-9a-f]{12}/);
-  assert.equal(phrase('What-if overlays', 'zh-HK'), '假設疊加');
-  assert.equal(phrase('What-if overlays', 'zh-CN'), '假设叠加');
+  assert.equal(phrase(layer, 'zh-HK'), hkLayer);
+  assert.equal(phrase(layer, 'zh-CN'), cnLayer);
+  assert.deepEqual([...phrase(layer, 'zh-HK')].map(ch => ch.codePointAt(0)), [0x6559, 0x5b78, 0x758a, 0x52a0]);
+  assert.deepEqual([...phrase(layer, 'zh-CN')].map(ch => ch.codePointAt(0)), [0x6559, 0x5b66, 0x53e0, 0x52a0]);
+  assert.equal(phrase(layer, 'zh-HK').includes('\u8fed'), false);
+  assert.equal(phrase(layer, 'zh-CN').includes('\u8fed'), false);
+  assert.equal(phrase(layer, 'zh-HK').includes('\u5b66'), false);
+  assert.equal(phrase(layer, 'zh-HK').includes('\u53e0'), false);
+  assert.equal(phrase(layer, 'zh-CN').includes('\u5b78'), false);
+  assert.equal(phrase(layer, 'zh-CN').includes('\u758a'), false);
+  assert.equal(phrase('What-if overlays', 'zh-HK'), 'What-if overlays');
+  assert.equal(phrase('What-if overlays', 'zh-CN'), 'What-if overlays');
   assert.equal('假'.codePointAt(0), 0x5047);
   assert.equal('設'.codePointAt(0), 0x8a2d);
   assert.equal('设'.codePointAt(0), 0x8bbe);
@@ -144,6 +161,9 @@ test('every what-if overlay is labelled in English, Hong Kong Chinese and mainla
     assert.equal(phrase(pad.label, 'zh-CN').includes('起降點'), false);
   }
   const source = fs.readFileSync(path.join(dist, 'what-if.js'), 'utf8');
+  assert.match(source, /group\.label = 'Teaching overlays'/);
+  assert.match(source, /const storageKey = 'harbour\.whatif\.overlays'/);
+  assert.equal(source.includes('What-if overlays'), false);
   for (const word of ['Sandbox X', 'Cap. 448G', 'Our Hong Kong Foundation', '350 billion', 'vertiport', 'fire break', 'water point']) {
     assert.equal(source.toLowerCase().includes(word.toLowerCase()), false, word);
   }
@@ -170,5 +190,10 @@ test('what-if overlays leave the locked map packets unchanged', () => {
   assert.match(play, /selectedPlace\.whatIf\)HarbourWhatIf\.setEnabled\(true,false\)/);
   const offline = fs.readFileSync(path.join(dist, 'Harbour-Dispatch-Split-Shift.html'), 'utf8');
   assert.match(offline, /const HarbourWhatIf/);
-  assert.match(offline, /id="what-if-toggle"/);
+  assert.match(offline, /id="what-if-toggle"[^>]*>Teaching overlays<\/button>/);
+  assert.match(offline, /group\.label = 'Teaching overlays'/);
+  assert.equal(offline.includes('\u6559\u5b78\u758a\u52a0'), true);
+  assert.equal(offline.includes('\u6559\u5b66\u53e0\u52a0'), true);
+  assert.equal(offline.includes('What-if overlays'), false);
+  assert.equal(offline.includes(note), true);
 });

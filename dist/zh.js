@@ -1018,7 +1018,7 @@ const HarbourMessages = [
   ["Lantau South Country Park", "南大嶼郊野公園", "南大屿郊野公园"],
   ["Mapped paths cross the Mid-Levels slope above the harbour. The Hong Kong Zoological and Botanical Garden meets this slope.", "地圖上的小徑穿過海港以上的半山坡。香港動植物公園連接這段山坡。", "地图上的小路穿过海港以上的半山坡。香港动植物公园连接这段山坡。"],
   ["Mid-Levels", "半山", "半山"],
-  ["What-if overlays", "假設疊加", "假设叠加"],
+  ["Teaching overlays", "教學疊加", "教学叠加"],
   ["These overlays are what-if illustrations. They are not official, approved or planned sites. Choose a what-if frame under Find a place.", "這些疊加是假設示意。它們並非官方、已核准或已規劃的地點。可在尋找地點選擇一個假設示意框。", "这些叠加是假设示意。它们并非官方、已核准或已规划的地点。可在查找地点选择一个假设示意框。"],
   ["What-if box", "假設框", "假设框"],
   ["What-if corridor", "假設走廊", "假设走廊"],

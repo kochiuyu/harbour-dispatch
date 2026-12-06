@@ -268,7 +268,7 @@ const HarbourWhatIf = (() => {
     drawChart(document.getElementById('northern-map'));
     ensureLabels(scene);
     const group = document.createElement('optgroup');
-    group.label = 'What-if overlays';
+    group.label = 'Teaching overlays';
     for (const box of boxes) {
       const [east, south] = box.labelAt;
       const [x, y] = chartOf(east, south);

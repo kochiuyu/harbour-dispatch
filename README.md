@@ -42,6 +42,8 @@ The [Sha Tin Racecourse](https://kochiuyu.github.io/harbour-dispatch/dist/?place
 
 The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.
 
+[REVISION-PLAN.md](REVISION-PLAN.md) is the revision plan for later map and teaching-simulation work.
+
 ### Harbour traffic
 
 Open **Harbour traffic** to choose a vessel and pier, terminal or marina. **Watch arrival** and **Watch departure** replay the selected vessel at that berth in either map view. The four in-harbour ferry crossings use mapped routes that stay on the chart. **Hong Kong-Macau Ferry Terminal** is the Sheung Wan berth for a high-speed passenger ferry. It follows the mapped Sheung Wan–Macau route until the vessel leaves the chart. Macau is not drawn. Timings are simulated. Cruise ships use Kai Tak Cruise Terminal and Ocean Terminal. Cargo, cruise and yacht movements are illustrative. Kwai Tsing Container Terminals and River Trade Terminal use OpenStreetMap quays and yards. Building outlines on Kwai Tsing come from the same map. Building heights, cranes and container stacks are illustrative. Piers, promenades and typhoon-shelter breakwaters along both Victoria Harbour shores come from OpenStreetMap. Scenery time is independent of the delivery game.
