@@ -58,6 +58,19 @@ test('fog recalls the fleet after the wave, wind and cancellation have no flight
   }
 });
 
+test('the selected festival reaches the skyline before a decision and after a cancellation', () => {
+  const {mapFrame} = require('../dist/simulations/harbour-light-show/performance.js');
+  const {codes} = require('../dist/simulations/harbour-light-show/festival.js');
+  const cancelled = decide('cancel', nights[0]);
+  for (const code of codes) {
+    assert.equal(mapFrame(null, 0, nights[0], 2, code).festival, code);
+    const frame = mapFrame(cancelled, 0, nights[0], 1, code);
+    assert.equal(frame.festival, code);
+    assert.deepEqual(frame.lights, []);
+  }
+  assert.equal(mapFrame(null, 0, nights[0], 2).festival, null);
+});
+
 test('changing shores keeps the same 80 lights at the same harbour coordinates', () => {
   const { mapFrame } = require('../dist/simulations/harbour-light-show/performance.js');
   const studies = require('../dist/teaching-studies.js');
