@@ -219,28 +219,29 @@ const HarbourPerformance = (() => {
     casePicker.className = 'show-cases';
     casePicker.innerHTML = `<legend></legend><div class="show-case-buttons">${[...festival.codes,'practice'].map(code=>
       `<button type="button" data-show-case="${code}" aria-controls="performance"></button>`).join('')}</div>`;
-    host.closest('main').querySelector('h1').after(casePicker);
+    host.before(casePicker);
     const caseButtons = casePicker.querySelectorAll('[data-show-case]');
     // Keep the map attached while the decision panel and translations update.
-    host.innerHTML = `<div class="performance-heading"><h2 id="performance-title" tabindex="-1"></h2>
-      <div class="festival-controls"></div></div>
-      <div class="performance-grid"><div class="weather-desk"></div><div class="map-card">
+    host.innerHTML = `<div class="performance-grid"><section class="weather-panel" aria-labelledby="performance-title">
+      <div class="performance-heading"><h2 id="performance-title" tabindex="-1"></h2>
+      <div class="festival-controls"></div></div><div class="weather-desk"></div><div class="result-slot"></div></section><div class="map-card">
       <div class="viewpoint-switch" role="group" aria-labelledby="show-viewpoint-label" hidden>
       <span id="show-viewpoint-label"></span><div class="viewpoint-buttons">
       ${[...extraViews,'avenue','central'].map(key=>`<button type="button" data-show-view="${key}" aria-pressed="false"></button>`).join('')}
-      </div></div>
+      </div><select class="viewpoint-select" aria-labelledby="show-viewpoint-label"></select></div>
       <div class="performance-stage"><iframe class="performance-map" aria-describedby="show-navigation-hint"></iframe>
       <canvas width="960" height="516" aria-hidden="true"></canvas>
       <div class="stage-hud"><span class="stage-view"></span><time class="stage-clock"></time></div>
       <span class="stage-phase" role="status"></span>
       <details class="show-locator"><summary></summary><figure><figcaption></figcaption></figure></details></div>
       <div class="playback"></div><details class="view-settings" hidden><summary></summary><div class="view-controls"></div></details>
-      <small class="stage-credit"></small></div></div><div class="result-slot"></div>`;
+      <small class="stage-credit"></small></div></div>`;
     const map = $('.performance-map');
     const locator = $('.show-locator');
     const chart = document.getElementById('show-locator').content.firstElementChild.cloneNode(true);
     locator.querySelector('figure').prepend(chart);
     const viewButtons = host.querySelectorAll('[data-show-view]');
+    const viewSelect = $('.viewpoint-select');
     const origin = location.origin === 'null' ? '*' : location.origin;
     function cameraCommand(command) {
       const message = {type:'harbour-show-camera',command,shore:shoreIndex()};
@@ -271,6 +272,14 @@ const HarbourPerformance = (() => {
       viewButtons.forEach(button=>{
         button.setAttribute('aria-pressed',String(!freeView && button.dataset.showView === viewpoint));
       });
+      viewSelect.value = freeView ? '' : viewpoint;
+    }
+    function selectView(key) {
+      viewpoint = key;
+      freeView = false;
+      cameraCommand('preset');
+      describeView();
+      paint(true);
     }
     function setDisplay(mode) {
       display = mode;
@@ -374,7 +383,6 @@ const HarbourPerformance = (() => {
         `<div><dt>${label}</dt><dd>${money(n)}</dd></div>`).join('')}</dl>${history}<p class="retry-hint">${w.changing}</p></section>`;
     }
     function renderView(w,t) {
-      describeView();
       locator.querySelector('summary').textContent = w.miniMap;
       for (const label of chart.querySelectorAll('[data-locator-label]')) {
         label.textContent = w[label.dataset.locatorLabel];
@@ -386,6 +394,12 @@ const HarbourPerformance = (() => {
         button.textContent = w[key];
         button.hidden = extraViews.includes(key) && !supportedViews.includes(key);
       });
+      viewSelect.replaceChildren(new Option(w.free,''));
+      viewSelect.options[0].disabled = true;
+      for (const button of viewButtons) {
+        if (!button.hidden) viewSelect.add(new Option(button.textContent,button.dataset.showView));
+      }
+      describeView();
       $('.stage-credit').textContent = w.note;
       $('.view-settings').hidden = display !== '3d';
       $('.view-settings summary').textContent = t.cameraTools;
@@ -423,7 +437,7 @@ const HarbourPerformance = (() => {
         ${['run','delay'].map(slot=>`<tr><th scope="row">${slot==='run' ? w.now : w.later}</th><td>${weatherCell(slot,'wind')}</td><td>${weatherCell(slot,'visibility')}</td></tr>`).join('')}</tbody></table>
         <p class="weather-rule">${rule}</p>
         ${night===nights.length ? `<p>${w.customHint}</p>` : ''}
-        <div class="weather-actions">${actions.map(a=>`<button type="button" data-decision="${a}"${active?' disabled':''}>${w[a]}</button>`).join('')}</div>
+        ${festival.decisionButtons(t,money,active)}
         <details class="weather-rules"><summary>${w.terms}</summary><p>${w.prices}</p></details>`;
         $('.result-slot').innerHTML = resultPanel(w);
       }
@@ -457,11 +471,7 @@ const HarbourPerformance = (() => {
       const button = event.target.closest('button');
       if (!button || button.disabled) return;
       if (button.hasAttribute('data-show-view')) {
-        viewpoint = button.dataset.showView;
-        freeView = false;
-        cameraCommand('preset');
-        describeView();
-        paint(true);
+        selectView(button.dataset.showView);
         return;
       }
       const command = button.dataset.camera;
@@ -488,7 +498,10 @@ const HarbourPerformance = (() => {
         session.revealed = false;
         session.seconds = 0;
         if (!session.result.end || window.matchMedia('(prefers-reduced-motion: reduce)').matches) reveal();
-        else start();
+        else {
+          start();
+          if (window.matchMedia('(max-width:820px)').matches) $('.map-card').scrollIntoView({block:'nearest'});
+        }
       } else if (button.dataset.control === 'skip') {
         reveal();
       } else if (button.dataset.control === 'toggle') {
@@ -514,7 +527,9 @@ const HarbourPerformance = (() => {
     });
     host.addEventListener('change', event => {
       const field = event.target;
-      if (field.hasAttribute('data-length') && night===-1 && !booking.records.length) {
+      if (field === viewSelect) {
+        selectView(field.value);
+      } else if (field.hasAttribute('data-length') && night===-1 && !booking.records.length) {
         booking.length=Number(field.value);
         render('[data-length]');
       } else if (field.hasAttribute('data-night')) {
