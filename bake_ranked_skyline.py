@@ -1,4 +1,4 @@
-"""Bake the top ten skyline ranks onto their existing LandsD tower footprints.
+"""Bake the first twenty skyline entries onto their LandsD tower footprints.
 
 Run with Shapely 2.1+ from the repo root. No network or original GIS cache is
 needed. Heights are architectural metres above grade. Intermediate setbacks,
@@ -29,6 +29,23 @@ SITES = [
     ("ck", "cbd", -4533, 17237, 281.5, 282.8),
     ("north", "cbd", -4475, 14349, 258.7, 269.9),
     ("south", "cbd", -4514, 14428, 258.2, 269.9),
+    ("masterpiece", "cbd", -3157, 15241, 230.5, 257),
+    ("sorrento1", "cbd", -4423, 14225, 241.6, 256),
+    ("langham", "kowloon", -3708, 12887, 229.3, 255),
+    ("highcliff", "island", -2094, 18838, 221.2, 252),
+    ("harbourside", "cbd", -4412, 14635, 232.9, 251.2),
+    ("harboursideWest", "cbd", -4450, 14625, 232.3, 251.2),
+    ("harboursideEast", "cbd", -4370, 14637, 234.3, 251.2),
+    ("leeGarden", "island", -2047, 17357, 187.1, 240.4),
+    ("sorrento2", "cbd", -4384, 14242, 219.5, 236),
+    # Only the high point of each group has a published architectural height.
+    # Retain the survey differences between adjacent roofs.
+    ("hermitage", "kowloon", -4037, 13007, 209.6, 233.8),
+    ("hermitageMiddle", "kowloon", -4066, 13009, 204.1, 228.3),
+    ("hermitageWest", "kowloon", -4087, 13011, 198.0, 222.2),
+    ("harbourfront", "kowloon", -1224, 14620, 215.4, 232.6),
+    ("harbourfrontMiddle", "kowloon", -1222, 14597, 210, 227.2),
+    ("harbourfrontNorth", "kowloon", -1225, 14567, 206.4, 223.6),
 ]
 
 
@@ -313,13 +330,198 @@ def cullinan(mesh,p,h):
     mesh.storey(top,211,h-4,"cullinan"); mesh.storey(top,h-4,h,"steel"); mesh.cap(top,h)
 
 
+def banded_walls(mesh, plate, bottom, top, finish, bands):
+    for level, width in bands:
+        mesh.storey(plate, bottom, level, finish)
+        mesh.storey(plate, level, level + width, "louvre")
+        bottom = level + width
+    mesh.storey(plate, bottom, top, finish)
+
+
+def ellipse(point, u, v, a, b, count=28):
+    return Polygon([point(u + a * math.cos(2 * math.pi * i / count),
+                          v + b * math.sin(2 * math.pi * i / count)) for i in range(count)])
+
+
+def roof_frame(mesh, roof, level, high, material):
+    # A lightweight, open parapet with visible sky between the uprights.
+    corners = ring(roof.minimum_rotated_rectangle)
+    for a, b in zip(corners, corners[1:] + corners[:1]):
+        mesh.member((a[0], level, a[1]), (a[0], high, a[1]), .5, material)
+        mesh.member((a[0], high, a[1]), (b[0], high, b[1]), .55, material)
+    mesh.outline(Polygon(corners))
+
+
+def masterpiece(mesh, p, h):
+    point, width, depth = linear_frame(p)
+    plate = p.buffer(-.8, join_style="mitre")
+    banded_walls(mesh, plate, 0, h - 12, "masterpiece", [(76, 5), (160, 4.5)])
+    mesh.cap(plate, h - 12)
+    # The longitudinal white blade bisects the glazed slab below the flying roof.
+    spine = Polygon([point(-2, -depth-1), point(2, -depth-1),
+                     point(2, depth+1), point(-2, depth+1)]).intersection(p)
+    mesh.storey(spine, 4, h - 2, "stone")
+    mesh.cap(spine, h - 2)
+    frame = Polygon([point(u*width*.93, v*depth*.37) for u,v in [(-1,-1),(1,-1),(1,1),(-1,1)]])
+    roof_frame(mesh, frame, h - 12, h, "silver")
+
+
+def sorrento(mesh, p, h):
+    # Preserve the mapped projecting bays. Rows of balconies finish below
+    # a compact penthouse carrying a raised, slanted roof frame.
+    banded_walls(mesh, p, 0, h - 11, "sorrento", [(h*.56, 2.4)])
+    inset = p.buffer(-2, join_style="mitre")
+    core = max(getattr(inset, "geoms", [inset]), key=lambda g:g.area)
+    mesh.cap(p.difference(core), h - 11)
+    mesh.storey(core, h - 11, h - 5, "sorrento")
+    mesh.cap(core, h - 5)
+    # A long shallow roof blade floats above the recessed plant room.
+    point, width, depth = linear_frame(p)
+    ends = [point(-width*.57, 0), point(width*.57, 0)]
+    roof = LineString(ends).buffer(depth*.22, cap_style="flat").intersection(core)
+    mesh.storey(roof, h-2, h, "steel"); mesh.cap(roof, h); mesh.cap(roof, h-2)
+    for x,z in [roof.representative_point().coords[0], *ring(roof)[::max(1,len(ring(roof))//2)]]:
+        mesh.member((x,h-5,z),(x,h-2,z),.5)
+    mesh.outline(core); mesh.outline(roof)
+
+
+def langham(mesh, p, h):
+    # Rounded overlapping office bays, two recessed bands and a screened dome.
+    plate = p.buffer(-2.2).buffer(2.2,quad_segs=3).simplify(.48)
+    banded_walls(mesh, plate, 0, 226, "langham", [(46,5), (157,5)])
+    point, width, depth = linear_frame(plate)
+    dome = ellipse(point, width*.25, 0, width*.64, depth*.81).intersection(plate)
+    mesh.cap(plate.difference(dome), 226)
+    mesh.storey(dome,226,235,"langham")
+    last,level=dome,235
+    # The crown's spaced ribs remain visible above the darker screen at night.
+    base_points=ring(dome)
+    ribs=[i*len(base_points)//8 for i in range(8)]
+    for angle in (25,48,68,85):
+        t=math.radians(angle)
+        top=smaller(dome,math.cos(t))
+        high=235+(h-235)*math.sin(t) if angle<85 else h
+        mesh.shell(last,top,level,high,"dome")
+        bottom_ring,top_ring=ring(last),ring(top)
+        for i in ribs:
+            a,b=bottom_ring[i],top_ring[i]
+            mesh.member((a[0],level,a[1]),(b[0],high,b[1]),.36,"silver")
+        last,level=top,high
+    mesh.cap(last,h); mesh.outline(dome)
+
+
+def highcliff(mesh, p, h):
+    point, width, depth = linear_frame(p)
+    # Two intersecting ellipses along the survey's long axis. Their rooflines
+    # dip towards the central seam, leaving the split crown visible in profile.
+    lobes=[ellipse(point, sign*width*.34, sign*depth*.16, width*.68, depth*.78)
+           for sign in (-1,1)]
+    plate=lobes[0].union(lobes[1]).intersection(p).simplify(.32)
+    banded_walls(mesh,plate,0,h-14,"highcliff",[(88,1.7),(168,1.7)])
+    axes=point(1,0); origin=point(0,0)
+    dx,dz=axes[0]-origin[0],axes[1]-origin[1]
+    def distance(v):
+        return (v[0]-origin[0])*dx+(v[1]-origin[1])*dz
+    limit=max(abs(distance(v)) for v in ring(plate))
+    def peak(v):
+        return h-10*(1-abs(distance(v))/limit)
+    # Split the roof at the valley so cap triangles follow the two pitches.
+    for sign in (-1,1):
+        half=Polygon([point(u,v) for u,v in [(0,-depth*2),(sign*width*2,-depth*2),
+                                             (sign*width*2,depth*2),(0,depth*2)]])
+        side=plate.intersection(half)
+        for tri in constrained_delaunay_triangles(side).geoms:
+            mesh.face([(x,peak((x,z)),z) for x,z in ring(tri)],"roof")
+        pts=ring(side)
+        for a,b in zip(pts,pts[1:]+pts[:1]):
+            if max(abs(distance(a)),abs(distance(b)))<.01:
+                continue
+            mesh.face([(a[0],h-14,a[1]),(b[0],h-14,b[1]),
+                       (b[0],peak(b),b[1]),(a[0],peak(a),a[1])],"highcliff")
+    mesh.outline(plate)
+
+
+def lee_garden(mesh, p, h):
+    # The three short chamfers are where the round corner bays project.
+    edges=list(zip(ring(p),ring(p)[1:]+ring(p)[:1]))
+    core=smaller(p,.86)
+    middle=core
+    for a,b in sorted(edges,key=lambda e:math.dist(*e))[:3]:
+        bay=Point((a[0]+b[0])/2,(a[1]+b[1])/2).buffer(math.dist(a,b)*.58,quad_segs=5)
+        middle=middle.union(bay.intersection(p))
+    mesh.storey(core,0,48,"lee"); mesh.cap(middle.difference(core),48)
+    mesh.storey(middle,48,184,"lee"); mesh.cap(middle.difference(core),184)
+    mesh.storey(core,184,210,"lee"); mesh.cap(core,210)
+    # The mast stands at the southwest corner. South increases along local z.
+    x,z=min(ring(smaller(core,.86)),key=lambda v:v[0]-v[1])
+    spire(mesh,(x,z),210,222,h)
+    mesh.outline(middle); mesh.outline(core)
+
+
+def residential_roof(mesh, p, h, finish, bottom=0):
+    # The survey includes the indented balcony and lift-core outlines.
+    # Inset the plant enclosure using an inward offset, even on concave bays.
+    roof=p.buffer(-2.2,join_style="mitre")
+    core=max(getattr(roof,"geoms",[roof]),key=lambda g:g.area)
+    eave=h-8
+    mesh.storey(p,bottom,eave,finish); mesh.cap(p.difference(core),eave)
+    mesh.storey(core,eave,h-2,finish); mesh.storey(core,h-2,h,"steel")
+    mesh.cap(core,h); mesh.outline(core)
+
+
+def harbourside(mesh, p, h, key, sites):
+    # A plan surveyed from above includes the linked floors. Cut back both
+    # adjacent sections at each opening so the sightline clears the facades.
+    x,z=sites[key][2:4]
+    centre=sites["harbourside"]
+    wings=("harboursideWest","harboursideEast")
+    adjacent=[sites[k] for k in wings] if key=="harbourside" else [centre]
+    recessed=p
+    for neighbour in adjacent:
+        vx,vz=neighbour[2]-x,neighbour[3]-z
+        distance=math.hypot(vx,vz); dx,dz=vx/distance,vz/distance
+        edge=distance/2-5.5
+        def point(along,across):
+            return dx*along-dz*across,dz*along+dx*across
+        clip=Polygon([point(a,b) for a,b in [(-100,-100),(edge,-100),(edge,100),(-100,100)]])
+        recessed=recessed.intersection(clip)
+    ledge=p.difference(recessed)
+    previous=0
+    for low,high in [(82,112),(166,195)]:
+        mesh.storey(p,previous,low,"harbourside")
+        mesh.cap(ledge,low); mesh.cap(ledge,high)
+        mesh.storey(recessed,low,high,"harbourside")
+        previous=high
+    residential_roof(mesh,p,h,"harbourside",bottom=previous)
+    if key!="harbourside":
+        return
+    # Draw the two pairs of slots from the centre section only. Preserve sky
+    # above and below the middle link, including in first-person and night views.
+    for other in wings:
+        start=sites["harbourside"]; end=sites[other]
+        beam=LineString([(0,0),(end[2]-start[2],end[3]-start[3])]).buffer(5,cap_style="flat")
+        for lo,hi in [(23,82),(112,166),(195,242)]:
+            mesh.storey(beam,lo,hi,"harbourside"); mesh.cap(beam,hi); mesh.cap(beam,lo)
+        mesh.outline(beam)
+
+
 def bake():
     footprints=find_footprints(); models={}
     artists={"icc":icc,"ifc":ifc,"plaza":plaza,"center":center,"nina":nina,
              "companion":lambda m,p,h:nina(m,p,h,True),"east":one_east,"dock":dock,
              "ck":cheung_kong,"north":cullinan,"south":cullinan}
+    artists.update(masterpiece=masterpiece,sorrento1=sorrento,sorrento2=sorrento,
+                   langham=langham,highcliff=highcliff,leeGarden=lee_garden)
+    sites={s[0]:s for s in SITES}
     for key,district,x,z,wall,height in SITES:
-        mesh=Mesh(); artists[key](mesh,footprints[key],height)
+        mesh=Mesh()
+        if key in artists:
+            artists[key](mesh,footprints[key],height)
+        elif key.startswith("harbourside"):
+            harbourside(mesh,footprints[key],height,key,sites)
+        else:
+            family=next(name for name in ("hermitage","harbourfront") if key.startswith(name))
+            residential_roof(mesh,footprints[key],height,family)
         if key=="nina":
             companion=next(s for s in SITES if s[0]=="companion")
             skybridge(mesh,footprints[key],translate(footprints["companion"],companion[2]-x,companion[3]-z))

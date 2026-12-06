@@ -1224,7 +1224,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         return clamp((area.y-area.x)/width,0.,1.);
       }
       vec3 atNight(vec3 surface){
-        if(wet>64.5&&wet<65.5)return min(vec3(1.),surface*1.3);
+        if(wet>62.5&&wet<63.5)return min(vec3(1.),surface*1.3);
         if(wet>56.5&&wet<58.5)
           return wet<57.5?vec3(.89,.93,.98):surface*vec3(.73,.65,.52)+vec3(.10,.07,.04);
         vec3 ambient=surface*vec3(.32,.37,.46)+vec3(.016,.022,.041);
@@ -1250,18 +1250,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           return ambient+vec3(.50,.33,.16)*(.19+.81*pool);
         }
         bool tower=wet>4.5&&wet<6.5;
-        bool rankedGlass=wet>60.5&&wet<64.5;
+        bool rankedGlass=wet>60.5&&wet<62.5;
         bool glass=(wet>11.5&&wet<17.5)||rankedGlass;
         if(!tower&&!glass&&(wet<40.5||wet>53.5))return ambient;
         float axis=floor(wet+.0001),phase=fract(wet);
-        float along=mod(axis,2.)<.5?loc.x:loc.z;
+        float along=rankedGlass?(axis<61.5?loc.x:loc.z):(mod(axis,2.)<.5?loc.x:loc.z);
         bool podium=tower&&wet<4.995;
         if(tower)along=podium?(wet>4.74?loc.z:loc.x):(axis>5.5?loc.z:loc.x);
         vec2 metres=loc.xz/.022;
         float floorHeight=podium?4.8:3.6;
         float height=loc.y/.022, floorPx=floorHeight*.022*pixelFocal/max(dist,.025);
         bool dockside=axis>=45.&&axis<=46.&&distance(metres,vec2(-2964.,15535.))<60.;
-        bool office=(!rankedGlass||wet<62.5)&&(glass||(!tower&&axis<=48.)||podium);
+        bool centerOffice=rankedGlass&&distance(metres,vec2(-5127.,16676.))<75.;
+        bool office=centerOffice||(!rankedGlass&&(glass||(!tower&&axis<=48.)||podium));
         float windowWidth=office?3.0:3.8;
         vec2 grid=vec2(along/(.022*windowWidth),height/floorHeight-phase/.45);
         vec2 cell=floor(grid);
@@ -1306,7 +1307,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             float lobby=smoothstep(.15,.21,wallLevel)*(1.-smoothstep(.44,.50,wallLevel));
             city+=vec3(.96,.77,.51)*(.21+.69*mullions)*lobby;
           }
-        }else if(wet>60.5&&wet<62.5){
+        }else if(centerOffice){
           float strip=litBand(height/7.2,.12,3.6/(7.2*max(floorPx,.01)));
           vec3 neon=.54+.39*cos(height*.021+vec3(0.,2.09,4.19));
           city+=neon*strip*smoothstep(.25,.62,wallLevel);
@@ -1432,13 +1433,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             color=col*(.97+.06*mowing);
           }
         }else if(wet>56.5&&wet<58.5){color=col;}
-        else if(wet>60.5&&wet<64.5){
+        else if(wet>60.5&&wet<62.5){
           float along=mod(floor(wet),2.)<.5?loc.z:loc.x;
           float floorPx=.022*3.6*pixelFocal/max(dist,.025);
           float floorlit=litBand(loc.y/(.022*3.6),.73,1./max(.01,floorPx));
           float mullion=litBand(along/(.022*2.9),.87,1.24/max(.01,floorPx));
           color=col*(.67+.33*floorlit*mullion);
-        }else if(wet>64.5&&wet<65.5){color=col;}
+        }else if(wet>62.5&&wet<63.5){color=col;}
         else if(wet>53.5){
           color=groundSurface(col,wet>54.5?.55:.84);
         }else if(wet>40.5){
