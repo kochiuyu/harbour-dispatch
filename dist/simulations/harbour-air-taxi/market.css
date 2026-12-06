@@ -1,0 +1,63 @@
+#airport-market { --market-ink:#153e3a; --market-edge:#c9d5cb; color:var(--market-ink); }
+main:has(#airport-market), body:has(#airport-market) .bar { width:min(1430px,100%); }
+main:has(#airport-market) { padding-top:clamp(18px,3vw,38px); }
+.market-tabs { display:flex; flex-wrap:wrap; gap:6px; margin:0 0 16px; }
+#airport-market button { cursor:pointer; }
+.market-tabs button { color:#21453e; border:1px solid #81988c; background:transparent; font-weight:650; }
+.market-tabs button[aria-pressed=true], #airport-market .market-submit { background:#174a43; border:1px solid #174a43; color:#fff; }
+.market-work { display:grid; gap:16px; grid-template-columns:minmax(280px,.85fr) minmax(360px,1.55fr); align-items:start; }
+.market-work > *, .market-report { min-width:0; }
+.market-offer,.market-map-card,.market-report,.market-conditions { background:#fffef8; border:1px solid var(--market-edge); border-radius:8px; }
+.market-offer, .market-report { padding:clamp(15px,2vw,25px); }
+.market-offer h2, .market-report h2, .market-map-title h2 { font-size:clamp(1.4rem,2.4vw,1.9rem); }
+.market-offer > p { margin:8px 0 14px; }
+.market-offer fieldset { margin:16px 0 0; padding:0; border:0; min-width:0; }
+.market-offer legend { font-weight:700; padding:0; margin-bottom:6px; }
+.market-fare { display:block; }
+.market-fare > span { display:flex; align-items:baseline; justify-content:space-between; gap:8px; }
+.market-fare output { font:700 1.45rem Georgia,serif; color:#704507; }
+.market-fare input, .airport-seek input { width:100%; accent-color:#99600d; margin:4px 0 8px; min-height:21px; }
+.airport-slots { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:8px; }
+.airport-slots label { display:grid; grid-template-columns:1fr; gap:2px; }
+.airport-slots label span { color:#37534c; font-size:.9rem; font-variant-numeric:tabular-nums; }
+.airport-slots select { width:100%; color:var(--market-ink); border:1px solid #91a799; background:#f3f6ee; }
+#airport-capacity { font-size:.94rem; }
+.market-submit { width:100%; font-weight:700; padding:.65em; }
+#airport-market button:disabled { cursor:default; opacity:.55; }
+#airport-feedback { color:#784600; font-size:.94rem; margin:10px 0 0; }
+#airport-feedback:empty { display:none; }
+.market-map-card { overflow:hidden; }
+.market-map-title,.market-report-head { display:flex; flex-wrap:wrap; align-items:baseline; justify-content:space-between; gap:8px 14px; }
+.market-map-title { background:#194940; color:#fff; padding:14px 16px; }
+.market-map-title span { font-size:.87rem; }
+#airport-clock { margin-left:4px; font:bold 1.35rem/1 monospace; color:#ffe2a2; }
+.market-playback { padding:10px 16px 14px; border-top:1px solid var(--market-edge); }
+.airport-seek { display:flex; align-items:center; gap:10px; }
+.airport-seek span { font-size:.85rem; white-space:nowrap; }
+.market-playback > div { display:flex; align-items:center; flex-wrap:wrap; gap:6px 10px; }
+.market-playback button { background:#f0f4ea; color:#204c40; border:1px solid #92a697; }
+#airport-position { color:#3a554b; font-size:.9rem; }
+.market-conditions { margin:14px 0; padding:12px 16px; }
+.market-conditions summary, .journey-detail summary, .airport-tutorial > summary { cursor:pointer; }
+.market-conditions > summary, .airport-tutorial > summary { font-weight:700; }
+#airport-competitor-brief { margin-inline-start:12px; font-size:.9rem; font-weight:400; color:#415f54; }
+#airport-timeline { margin:6px 0 0; color:#415f54; font-size:.9rem; }
+.market-report { margin-top:16px; }
+.market-conditions h3, .market-report h3 { margin:22px 0 6px; }
+.market-conditions details { margin-top:18px; }
+.market-conditions details p { margin:.6em 0; max-width:86ch; }
+.market-report-head output { color:#426256; font-weight:600; }
+.market-kpis { display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); border-block:1px solid var(--market-edge); margin:14px 0 6px; padding:13px 0; gap:12px; }
+.market-kpis dt { font-size:.9rem; color:#3e5c51; }
+.market-kpis dd { font-size:clamp(1.25rem,2.5vw,1.8rem); font-weight:700; margin:0; font-variant-numeric:tabular-nums; }
+#airport-profit[data-loss=true] { color:#9b412f; }
+#airport-accounts { margin:6px 0; font-size:.92rem; }
+.market-table-wrap { overflow:auto; }
+.market-table-wrap table { border-collapse:collapse; width:100%; font-size:.94rem; text-align:left; font-variant-numeric:tabular-nums; }
+.market-table-wrap th, .market-table-wrap td { padding:7px; border-bottom:1px solid #dbe1d7; vertical-align:top; }
+.market-table-wrap th { color:#445e55; background:#edf1e8; }
+.journey-detail p { margin:5px 0 0; font-size:.9rem; }
+.airport-tutorial { margin-top:22px; }
+.airport-tutorial > summary { margin-bottom:12px; }
+@media(max-width:820px){ .market-work{grid-template-columns:1fr;} .market-kpis{grid-template-columns:repeat(2,minmax(0,1fr));} }
+@media(max-width:480px){ main:has(#airport-market){padding-inline:12px;} .market-kpis{gap:8px;} .market-report,.market-offer{padding:13px;} .market-table-wrap th,.market-table-wrap td{padding:5px;} }

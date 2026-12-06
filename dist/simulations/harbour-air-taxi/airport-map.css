@@ -1,0 +1,67 @@
+.airport-market-map {
+  color:#153d3c; border:1px solid #8daaa3; border-radius:7px;
+  background:#f8f8f1; overflow:hidden; min-width:0;
+  font-family:inherit;
+}
+.airport-market-map [hidden] { display:none !important }
+.airport-market-map .amm-tools {
+  display:flex; justify-content:space-between; align-items:center; gap:12px;
+  background:#183e3b; color:#fff; padding:7px 10px;
+}
+.airport-market-map .amm-modes,.airport-market-map .amm-orbit { display:flex; gap:3px }
+.airport-market-map .amm-tools button {
+  appearance:none; font:650 .82rem/1.2 system-ui,sans-serif;
+  border:1px solid #a5c1b7; border-radius:4px; background:transparent;
+  color:#fffdf2; padding:6px 10px; min-height:34px; cursor:pointer;
+}
+.airport-market-map .amm-tools button[aria-pressed=true] { color:#173b35; background:#f7efda }
+.airport-market-map .amm-tools button:focus-visible,.airport-market-map summary:focus-visible {
+  outline:3px solid #df9a49; outline-offset:1px;
+}
+.airport-market-map .amm-stage {
+  position:relative; height:clamp(280px,42vw,450px); min-width:0;
+  isolation:isolate; overflow:hidden; background:#c9d9d1;
+}
+.airport-market-map .amm-stage canvas,.airport-market-map .amm-layer {
+  position:absolute; inset:0; display:block; width:100%; height:100%; pointer-events:none;
+}
+.airport-market-map .amm-loading { position:absolute; top:5px; left:6px; background:#f9faf1; padding:4px 7px }
+.airport-market-map .amm-water {
+  font:italic 13px Georgia,serif; fill:#365c61; paint-order:stroke; stroke:#c4dddb; stroke-width:3px;
+}
+.airport-market-map .amm-casing,.airport-market-map .amm-track,.airport-market-map .amm-arrow {
+  fill:none; stroke-linecap:round; stroke-linejoin:round;
+}
+.airport-market-map .amm-casing { stroke:#ffffee; stroke-width:4.7px }
+.airport-market-map .amm-track,.airport-market-map .amm-arrow { stroke:#075c68; stroke-width:2.5px }
+.airport-market-map path.amm-empty { stroke:#974417 }
+.airport-market-map .amm-track.amm-empty { stroke-dasharray:6 4 }
+.airport-market-map .amm-airport-name {
+  font:700 12px/1.1 system-ui,sans-serif; fill:#122f35; stroke:#fff9e8; stroke-width:3.6px;
+  paint-order:stroke; stroke-linejoin:round;
+}
+.airport-market-map .amm-port { fill:#173d42; stroke:#fff9e8; stroke-width:2px }
+.airport-market-map .amm-plane { fill:#e6a739; stroke:#192c31; stroke-width:1.6px; stroke-linejoin:round }
+.airport-market-map .amm-id { fill:#183e3b; stroke:#fff9e8; stroke-width:1.4px }
+.airport-market-map .amm-id-text { fill:#fff; font:700 10px system-ui,sans-serif }
+.airport-market-map .amm-compass { fill:#f8f7e9; fill-opacity:.9; stroke:#859a8d }
+.airport-market-map .amm-pointer { fill:#204244 }
+.airport-market-map .amm-ruler { fill:none; stroke:#294b49; stroke-width:2px }
+.airport-market-map .amm-metric {
+  fill:#193a3b; stroke:#fffbea; stroke-width:3px; paint-order:stroke; font:650 10px system-ui,sans-serif;
+}
+.airport-market-map .amm-status { margin:0; padding:9px 12px; font-weight:650; background:#edf2e8; line-height:1.4 }
+.airport-market-map .amm-sr {
+  position:absolute; width:1px; height:1px; padding:0; margin:-1px; overflow:hidden;
+  clip-path:inset(50%); white-space:nowrap; border:0;
+}
+.airport-market-map .amm-legend {
+  display:flex; flex-wrap:wrap; align-items:center; gap:3px 13px; padding:6px 12px 0; font:500 .77rem/1.5 system-ui,sans-serif;
+}
+.airport-market-map .amm-key { display:inline-flex; align-items:center; gap:4px }
+.airport-market-map .amm-key::before { content:""; width:17px; border-top:2.5px solid #075c68 }
+.airport-market-map .amm-key.amm-empty::before { border-color:#974417; border-top-style:dashed }
+.airport-market-map .amm-credits { margin:0; padding:6px 12px 8px; font:500 .73rem/1.55 system-ui,sans-serif }
+.airport-market-map .amm-credits summary { cursor:pointer }
+.airport-market-map .amm-credits p { margin:4px 0 0 }
+.airport-market-map .amm-credits a { color:#145653; text-decoration:underline }
