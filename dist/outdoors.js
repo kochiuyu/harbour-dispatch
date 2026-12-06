@@ -287,6 +287,12 @@ const HarbourOutdoors = (() => {
         lines.setAttribute('d',HarbourCentralTowers.chart(key));
         layer.appendChild(lines);
       }
+      for(const d of HarbourRankedTowers.chart(survey.name)){
+        const lines=document.createElementNS(ns,'path');
+        lines.setAttribute('class','central-roof-outline ranked-roof');
+        lines.setAttribute('d',d);
+        layer.appendChild(lines);
+      }
       // A late-arriving podium can extend underneath a tower in another packet.
       districtLayer.prepend(podiums);districtLayer.appendChild(layer);
       survey.podiums=podiums;survey.layer=layer;
