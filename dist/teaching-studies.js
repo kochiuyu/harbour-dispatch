@@ -139,12 +139,8 @@ const HarbourStudies=(()=>{
         badge.setAttribute('transform','translate('+(drawModel?10:14)+' -9)');
       });
     }
-    function chart(view,width,height){
-      const {x,y,scale,c,s}=view;
-      layout((east,south,lift,offsetX=0,offsetZ=0)=>{
-        const dx=(50+(east+offsetX)/87-x)*scale*width/100,dy=(50+(south+offsetZ)/58-y)*scale*height/100;
-        return [width/2+c*dx-s*dy,height/2+s*dx+c*dy];
-      });
+    function chart(view){
+      layout((east,south,lift,offsetX=0,offsetZ=0)=>view.project(east+offsetX,south+offsetZ));
     }
     function terrain(project,drawAircraft){
       layout(project,drawAircraft);

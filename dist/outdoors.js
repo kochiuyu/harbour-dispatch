@@ -382,12 +382,11 @@ const HarbourOutdoors = (() => {
     }
     return labelWidths.get(title);
   }
-  function layoutLabels(view,width,height,selected){
+  function layoutLabels(view,selected){
     // The chart is north-up. Reserve actual label space at this viewport size.
-    const occupied=[];
+    const {width,height,project}=view,occupied=[];
     for(const {place,node,label,id} of chartLabels){
-      const x=(.5+(50+place.point[0]/87-view.x)*view.scale/100)*width;
-      const y=(.5+(50+place.point[1]/58-view.y)*view.scale/100)*height;
+      const [x,y]=project(...place.point);
       const w=labelWidth(label),flip=x+w>width,left=flip?x-w:x,right=flip?x:x+w;
       const hidden=id===selected || left<0 || right>width || y<18 || y>height ||
         (y<39&&(left<145||right>width-36)) ||

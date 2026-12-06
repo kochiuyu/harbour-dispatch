@@ -65,16 +65,15 @@ function createAirportView(scene){
   function setChart(frame){chart=frame}
   function draw(seconds){
     if(!chart)return;
-    const {x,y,scale,c,s}=chart,cx=(x-50)*87,cz=(y-50)*58;
-    const near=scale>=.32&&Math.abs(cx+30000)<7000+4350/scale&&Math.abs(cz-13400)<3800+2900/scale;
+    const {x,y,scale,width,height,halfEast,halfSouth,pixelsPerMetre}=chart,cx=(x-50)*87,cz=(y-50)*58;
+    const near=scale>=.32&&Math.abs(cx+30000)<7000+halfEast&&Math.abs(cz-13400)<3800+halfSouth;
     const flights=states(seconds);updateBoard(flights);
     // The chart layer is the whole territory, so an airborne jet stays visible in overview
     // and wherever the camera has panned. Parked stands stay on the apron zoom gate.
     const show=near||active||flights.some(p=>A.showJet(p,true));
     svg.style.visibility=show?'visible':'hidden';
     if(!show){tag.hidden=true;return}
-    const w=scene.clientWidth,h=scene.clientHeight;
-    const metresPerPixel=8700/(Math.max(1,w)*scale);
+    const metresPerPixel=1/pixelsPerMetre;
     standing.style.display=A.showParked(near,scale)?'':'none';
     flights.forEach((p,i)=>{
       const watched=watching&&i===A.events[watching].route.index;
@@ -87,8 +86,8 @@ function createAirportView(scene){
       plane.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.z.toFixed(1)+')'+turn);
       plane.setAttribute('opacity',visible?p.opacity.toFixed(2):'0');
       if(watching&&i===A.events[watching].route.index){
-        const dx=(p.x-cx)*w*scale/8700,dy=(p.z-cz)*h*scale/5800;
-        marker(p,50+100*(c*dx-s*dy)/w,50+100*(s*dx+c*dy)/h);
+        const [px,py]=chart.project(p.x,p.z);
+        marker(p,100*px/width,100*py/height);
       }
     });
   }

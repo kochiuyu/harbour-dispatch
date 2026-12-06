@@ -102,13 +102,13 @@ const HarbourTraffic = (() => {
       }
       for(let i=vehicles.length;i<pool.length;i++)pool[i].setAttribute('display','none');
     }
-    function setChartZoom(zoom,x,z,road,showTraffic) {
-      railView.zoom(zoom,scene.clientWidth,x,z);
-      const pixelsPerMetre=scene.clientWidth*zoom/8700;
+    function setChartZoom(frame,road,showTraffic) {
+      const {scale:zoom,pixelsPerMetre,halfEast,halfSouth}=frame;
+      const x=(frame.x-50)*87,z=(frame.y-50)*58,radius=Math.hypot(halfEast,halfSouth);
+      railView.zoom(zoom,pixelsPerMetre,x,z,radius);
       const size=symbolScale(pixelsPerMetre,zoom).toFixed(2);
       iconScale=regionalScale(pixelsPerMetre,zoom)/Number(size);
-      const radius=Math.hypot(4350,2900)/zoom;
-      const key=[zoom.toFixed(3),Math.round(x),Math.round(z),road,showTraffic].join();
+      const key=[zoom.toFixed(3),Math.round(x),Math.round(z),frame.width,frame.height,road,showTraffic].join();
       if(key!==windowKey){
         windowKey=key;chart=showTraffic?{x,z,radius,road}:null;
         if(!orbit){regionalDraw(time());railView.draw(time());mapObjects.draw(time())}

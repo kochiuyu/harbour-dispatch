@@ -83,7 +83,7 @@
   }
   let selectedPlace=null;
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
-  let mapAspect=1.5,frameView;
+  let frameView;
   let in3D=false,orbit=null,requestId=0,pendingTerrain=null;
   let dragTool='pan',terrainHeading=0;
   const stage=$('map-stage'),cameraDialog=$('camera-dialog');
@@ -213,7 +213,7 @@
   }
   function redrawAirTaxis(){
     if(in3D)orbit.invalidate();
-    else airTaxi.chart(frameView,scene.clientWidth,scene.clientHeight);
+    else airTaxi.chart(frameView);
   }
   function paintMap(){
     $('district-error').hidden=true;
@@ -225,48 +225,44 @@
       orbit.set(map,mapPose,mapFollow,explorer?[]:H.levels[mode].routes,selectedPlace);
       return;
     }
-    frameView=FlightView.mapCamera(mapPose,mapFollow,map,mapAspect);
-    if(airTaxi)airTaxi.chart(frameView,scene.clientWidth,scene.clientHeight);
+    const w=Math.max(1,scene.clientWidth),h=Math.max(1,scene.clientHeight);
+    frameView=FlightView.mapCamera(mapPose,mapFollow,map,w,h);
+    const {x,y,scale,worldWidth,worldHeight,project,pixelsPerMetre,halfEast,halfSouth}=frameView;
+    if(airTaxi)airTaxi.chart(frameView);
     airportView.setChart(frameView);marineView.setChart(frameView);sightGuide.setChart(frameView);
-    if(selectedPlace?.sight){
-      const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale,c,s}=frameView;
-      sightGuide.layout(w,h,(east,south)=>{
-        const dx=(50+east/87-x)*scale*w/100,dy=(50+south/58-y)*scale*h/100;
-        return [w/2+c*dx-s*dy,h/2+s*dx+c*dy];
-      });
-    }
+    if(selectedPlace?.sight)sightGuide.layout(w,h,project);
     if(!scenery.playing())sightGuide.draw(scenery.time());
     if(!scenery.playing())marineView.draw(scenery.time());
     if(selectedPlace?.transit||selectedPlace?.rail||selectedPlace?.highway){
-      const w=scene.clientWidth,h=scene.clientHeight,{x,y,scale,c,s}=frameView;
       const guide=selectedPlace.transit?transit:selectedPlace.rail?mtr:highways;
-      guide.draw(['chart',x,y,scale,map.angle,w,h,document.documentElement.lang].join(),w,h,([east,south])=>{
-        const dx=(50+east/87-x)*scale*w/100,dy=(50+south/58-y)*scale*h/100;
-        return [w/2+c*dx-s*dy,h/2+s*dx+c*dy];
-      });
+      guide.draw(['chart',x,y,scale,map.angle,w,h,document.documentElement.lang].join(),w,h,([east,south])=>project(east,south));
       if(selectedPlace.transit)transit.tick(scenery.time());
     }
-    world.style.transform='translate(50%, 50%) rotate('+map.angle+'deg) scale('+frameView.scale+') translate('+(-frameView.x)+'%, '+(-frameView.y)+'%)';
-    const metresPerPixel=8700/(Math.max(1,scene.clientWidth)*frameView.scale);
+    world.style.setProperty('--world-width',worldWidth+'px');
+    world.style.setProperty('--world-height',worldHeight+'px');
+    world.style.transform='translate('+w/2+'px, '+h/2+'px) rotate('+map.angle+'deg) scale('+scale+') translate('+(-x)+'%, '+(-y)+'%)';
+    const metresPerPixel=1/pixelsPerMetre;
     scene.style.setProperty('--outdoor-unit',String(metresPerPixel));
     scene.dataset.peakLabels=String(metresPerPixel<13);
-    HarbourOutdoors.layoutLabels(frameView,scene.clientWidth,scene.clientHeight,selectedPlace?.sight||scene.dataset.northPlace);
+    HarbourOutdoors.layoutLabels(frameView,selectedPlace?.sight||scene.dataset.northPlace);
     const showBuildings=metresPerPixel<7||(!mapFollow&&selectedPlace?.bearing!==undefined&&map.zoom>=1.25);
     const showRoads=showBuildings||frameView.scale>=1.2;
     scene.dataset.roadDetail=String(showRoads);
-    scenery.setChartZoom(frameView.scale,(frameView.x-50)*87,(frameView.y-50)*58,selectedPlace?.road,showRoads);
+    scenery.setChartZoom(frameView,selectedPlace?.road,showRoads);
     if(showRoads)HarbourHighways.drawChart();
     scene.dataset.buildings=String(showBuildings);
     if(showBuildings){
-      loadLocalBuildings(frameView.x,frameView.y,4350/frameView.scale);
+      loadLocalBuildings(x,y,Math.max(halfEast,halfSouth));
       HarbourOutdoors.drawBuildings($('building-map'));
       HarbourOutdoors.drawDistrictChart();
     }
     const rulerMetres=metresPerPixel<2.8?200:metresPerPixel<6?500:metresPerPixel<40?1000:metresPerPixel<150?5000:10000;
-    scene.style.setProperty('--ruler-metres',String(rulerMetres));
+    scene.style.setProperty('--ruler-width',(rulerMetres*pixelsPerMetre)+'px');
     $('ruler-label').textContent=rulerMetres>=1000?(rulerMetres/1000)+' km':rulerMetres+' m';
-    campuses.layout((x,y)=>[50+(x-frameView.x)*frameView.scale,50+(y-frameView.y)*frameView.scale],explorer?[]:H.levels[mode].routes);
-    scene.style.setProperty?.('--chart-zoom',String(frameView.scale));
+    campuses.layout((x,y)=>{
+      const [px,py]=project((x-50)*87,(y-50)*58);
+      return [px*100/w,py*100/h];
+    },explorer?[]:H.levels[mode].routes);
     world.style.setProperty?.('--pin-turn',(-map.angle)+'deg');
     world.style.setProperty?.('--pin-scale',String(1/frameView.baseScale));
   }
@@ -310,9 +306,9 @@
       // Keep the ground beneath the cursor or the pinch centre stationary.
       const rect=scene.getBoundingClientRect();
       const x=100*((point.x-rect.left)/rect.width-.5),y=100*((point.y-rect.top)/rect.height-.5);
-      const anchor=FlightView.panBy(frameView,-x,-y,mapAspect);
-      const next=FlightView.mapCamera(mapPose,0,{...map,zoom},mapAspect);
-      const offset=FlightView.panBy(next,x,y,mapAspect);
+      const anchor=FlightView.panBy(frameView,-x,-y);
+      const next=FlightView.mapCamera(mapPose,0,{...map,zoom},frameView.width,frameView.height);
+      const offset=FlightView.panBy(next,x,y);
       map.x=anchor.x+offset.x-next.x;map.y=anchor.y+offset.y-next.y;
     }
     map.zoom=zoom;updateMap();
@@ -437,7 +433,7 @@
     // A fitted chart has no pan range. Give the first drag room to move.
     if(reveal&&map.zoom===FlightView.overviewZoom)adjustMap(1);
     if(in3D){Object.assign(map,orbit.pan(dx,dy));paintMap();return}
-    Object.assign(map,FlightView.panBy(frameView,dx,dy,mapAspect));
+    Object.assign(map,FlightView.panBy(frameView,dx,dy));
     paintMap();map.x=frameView.x;map.y=frameView.y;
   }
   $('map-in').onclick=()=>adjustMap(1);
@@ -587,11 +583,7 @@
   }
   scene.addEventListener('keydown',mapKey);
   document.querySelector('.map-controls').addEventListener('keydown',mapKey);
-  function sizeMap(){
-    if(scene.clientHeight)mapAspect=scene.clientWidth/scene.clientHeight;
-    paintMap();
-  }
-  if('ResizeObserver' in window)new ResizeObserver(sizeMap).observe(scene);
+  if('ResizeObserver' in window)new ResizeObserver(paintMap).observe(scene);
   $('language').addEventListener('change',()=>requestAnimationFrame(paintMap));
   function load(){
     if(mode==='challenge'&&!book.challenge)dealBook();

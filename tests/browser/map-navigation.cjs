@@ -78,6 +78,15 @@ async function testNavigation(browser, terrain, touch) {
   page.on('pageerror', err => errors.push(err.message));
   await page.addInitScript(() => localStorage.setItem('harbour.map.display', '2d'));
   await page.goto(url);
+  await page.waitForFunction(()=>document.querySelector('#scene').dataset.orbit==='false');
+  const chart=await page.evaluate(()=>{
+    const m=document.querySelector('#northern-map').getScreenCTM();
+    const bar=document.querySelector('.chart-ruler'),label=bar.textContent.trim();
+    const metres=parseFloat(label)*(label.endsWith('km')?1000:1);
+    return {east:Math.hypot(m.a,m.b),south:Math.hypot(m.c,m.d),bar:bar.getBoundingClientRect().width,metres};
+  });
+  assert.ok(Math.abs(chart.east/chart.south-1)<.001,'the rendered 2D ground scale is isotropic');
+  assert.ok(Math.abs(chart.bar-chart.metres*chart.east)<1,'scale bar agrees with mapped ground');
   if (terrain) {
     await page.locator('#view-3d').click();
     await page.waitForFunction(() => document.querySelector('#scene').dataset.orbit === 'true');

@@ -96,7 +96,7 @@ function createSightGuide(scene,finder,jump){
   }
   function setChart(frame){
     needsLayout=true;showCars=false;visibleCourses.clear();
-    const x=(frame.x-50)*87,z=(frame.y-50)*58,dx=5000/frame.scale,dz=3900/frame.scale;
+    const x=(frame.x-50)*87,z=(frame.y-50)*58,dx=frame.halfEast+650/frame.scale,dz=frame.halfSouth+1000/frame.scale;
     for(const [id,b] of Object.entries(HarbourSights.bounds)){
       const show=frame.scale>=.65&&x+dx>b.left&&x-dx<b.right&&z+dz>b.top&&z-dz<b.bottom;
       if(show)renderSite(id);
