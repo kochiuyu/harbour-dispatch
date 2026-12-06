@@ -70,7 +70,7 @@ test('the menu groups the playable lessons and loads each exercise with its own 
     for (const asset of assets) assert.ok(read(path.join(path.dirname(file), asset)).length);
     const scripts = assets.filter(asset => asset.endsWith('.js')).map(asset => path.basename(asset));
     assert.deepEqual(scripts, show ? ['pages.js', ...dependencies, 'economics.js', 'exercise.js', 'festival.js', 'performance.js']
-                                  : ['pages.js', 'market.js', 'market-copy.js', 'airport-region.js', 'airport-map.js', 'pricing.js']);
+                                  : ['pages.js', 'market.js', 'market-copy.js', 'airport-region.js', 'airport-map.js', 'fare-shift.js', 'pricing.js']);
     assert.ok(assets.includes(show ? 'exercise.css' : 'market.css'));
   }
 });

@@ -11,16 +11,23 @@
   const storageKey = 'harbour.air-taxi.booking-mornings.v1';
   const root = document.getElementById('airport-market');
   root.innerHTML = `
+    <div class="pricing-shift-bar">
+      <label><span id="pricing-mode-label"></span> <select id="pricing-mode"><option value="shift"></option><option value="practice"></option></select></label>
+      <div id="shift-standing"><span id="shift-day"></span><span id="shift-total-label"></span> <strong id="shift-total"></strong></div>
+    </div><p id="shift-goal"></p>
     <div class="market-work pricing-desk">
       <section class="market-offer pricing-offer" aria-labelledby="pricing-flight">
         <h2 id="pricing-flight"></h2><p id="pricing-cost"></p>
-        <div class="pricing-forecast"><h3 id="pricing-clues"></h3><p id="pricing-demand"></p></div>
+        <div class="pricing-forecast"><h3 id="pricing-clues"></h3><p id="pricing-demand"></p>
+          <details id="shift-brief"><summary id="shift-brief-label"></summary><ul></ul></details>
+        </div>
         <fieldset><legend id="pricing-question"></legend>
           <div class="fare-options">
             <button id="pricing-low" type="button"><strong></strong><small></small></button>
             <button id="pricing-high" type="button"><strong></strong><small></small></button>
           </div>
         </fieldset>
+        <div id="shift-call-panel"><button id="shift-call" type="button"></button><p id="shift-answer" role="status"></p></div>
       </section>
       <section class="market-map-card" aria-labelledby="pricing-map-title">
         <div class="market-map-title"><h2 id="pricing-map-title"></h2></div>
@@ -37,6 +44,10 @@
           <table><thead><tr><th scope="col" id="pricing-price-head"></th><th scope="col" id="pricing-seats-head"></th><th scope="col" id="pricing-profit-head"></th></tr></thead><tbody></tbody></table>
           <p id="pricing-reason"></p>
           <details id="pricing-outlook"><summary id="pricing-outlook-title"></summary><p id="pricing-average"></p></details>
+        </div>
+        <div id="shift-settlement" hidden>
+          <h3 id="shift-verdict"></h3><table><caption id="shift-record-title"></caption><thead><tr></tr></thead><tbody></tbody></table>
+          <p id="shift-policy"></p><button type="button" id="shift-replay"></button>
         </div>
         <button id="pricing-reset" type="button"></button>
       </section>
@@ -55,6 +66,7 @@
   get('airport-map').querySelector('.amm-status').setAttribute('aria-live','off');
   const motion = window.matchMedia('(prefers-reduced-motion: reduce)');
   const validFare = n => n === low || n === high;
+  const shiftKey = 'harbour.air-taxi.three-mornings.v1';
 
   function newMorning(day) {
     return {day, draw:Math.floor(Math.random() * 10), first:null, last:null, both:false};
@@ -66,32 +78,51 @@
     return {day:entry.day, draw:entry.draw, first:chosen ? entry.first : null,
       last:chosen ? entry.last : null, both:chosen && (entry.both === true || entry.first !== entry.last)};
   }
-  let saved;
-  try { saved = JSON.parse(sessionStorage.getItem(storageKey)); } catch {}
+  function readSaved(key) {
+    try { return JSON.parse(sessionStorage.getItem(key)); } catch { return null; }
+  }
+  const saved = readSaved(storageKey);
+  const savedShift = readSaved(shiftKey);
   const rounds = {SZX:restore(saved?.rounds?.SZX), MFM:restore(saved?.rounds?.MFM)};
-  let route = saved?.route === 'MFM' ? 'MFM' : 'SZX';
+  const shifts = {SZX:AirportFareShift.restore(savedShift?.shifts?.SZX), MFM:AirportFareShift.restore(savedShift?.shifts?.MFM)};
+  let mode = savedShift?.mode === 'practice' ? 'practice' : 'shift';
+  let route = (savedShift?.route ?? saved?.route) === 'MFM' ? 'MFM' : 'SZX';
   let outcomes;
   let minute;
+  let settled;
   let timer = 0;
 
   function save() {
-    try { sessionStorage.setItem(storageKey, JSON.stringify({route, rounds})); } catch {}
+    try {
+      sessionStorage.setItem(shiftKey, JSON.stringify({route, mode, shifts}));
+      if (mode === 'practice') sessionStorage.setItem(storageKey, JSON.stringify({route, rounds}));
+    } catch {}
+  }
+  function currentRound() {
+    if (mode === 'practice') return rounds[route];
+    const shift = shifts[route];
+    const last = shift.fares[shift.index] ?? null;
+    return {day:shift.index + 1, last, first:last, both:false};
+  }
+  function forecast() {
+    return mode === 'shift' ? AirportFareShift.brief(route,shifts[route].index).forecast : AirportMarket.bookingForecast[route];
   }
   function loadMorning() {
-    const round = rounds[route];
+    const round = currentRound();
     get('pricing-outlook').open = false;
-    outcomes = {
-      [low]:AirportMarket.priceFlight(route,low,round.draw),
-      [high]:AirportMarket.priceFlight(route,high,round.draw)
-    };
+    get('shift-brief').open = false;
+    const shift = shifts[route];
+    const price = fare => mode === 'shift' ? AirportFareShift.flight(route,shift,shift.index,fare) : AirportMarket.priceFlight(route,fare,round.draw);
+    outcomes = {[low]:price(low), [high]:price(high)};
     minute = round.last ? outcomes[round.last].legs.at(-1).arrival : 0;
+    settled = round.last !== null;
   }
   function pause() {
     window.clearInterval(timer);
     timer = 0;
   }
   function renderPlayback() {
-    const round = rounds[route];
+    const round = currentRound();
     const result = outcomes[round.last];
     map.update({minute, lang:document.documentElement.lang, legs:result?.legs ?? []});
     get('pricing-controls').hidden = !result;
@@ -139,12 +170,68 @@
     get('pricing-average').textContent = text('expectedProfit', {low:money(low), high:money(high), lowTickets, highTickets,
       lowProfit:money(low * lowTickets / 10 - lower.cost), highProfit:money(high * highTickets / 10 - higher.cost)});
   }
+  function renderShift() {
+    const active = mode === 'shift';
+    get('pricing-mode').value = mode;
+    get('pricing-mode-label').textContent = text('exercise');
+    get('pricing-mode').options[0].textContent = text('shiftMode');
+    get('pricing-mode').options[1].textContent = text('practiceMode');
+    document.querySelector('.lead').hidden = active;
+    for (const id of ['shift-standing','shift-goal','shift-brief','shift-call-panel']) get(id).hidden = !active;
+    if (!active) return;
+    const shift = shifts[route];
+    get('shift-goal').textContent = text('shiftGoal');
+    get('shift-day').textContent = text('progress', {n:shift.index + 1});
+    get('shift-total-label').textContent = text('routeTotal');
+    get('shift-brief-label').textContent = text('briefTitle');
+    const list = get('shift-brief').querySelector('ul');
+    list.replaceChildren();
+    for (let i=0; i<AirportFareShift.days; i++) {
+      const brief = AirportFareShift.brief(route,i);
+      const li = document.createElement('li');
+      li.textContent = text('upcoming', {n:i+1, event:text(brief.key), low:brief.forecast[low], high:brief.forecast[high]});
+      list.append(li);
+    }
+    const call = get('shift-call');
+    call.disabled = shift.called !== null || shift.fares.length > shift.index;
+    call.textContent = shift.called !== null ? text('callUsed',{n:shift.called + 1}) : text('callDesk');
+    const answer = get('shift-answer');
+    answer.textContent = shift.called !== shift.index ? '' :
+      text(outcomes[high].sold === 2 ? 'deskHigh' : outcomes[low].sold === 2 ? 'deskLow' : 'deskNeither');
+  }
+  function settlement(accounts) {
+    get('shift-verdict').textContent = text(accounts.total > 0 ? 'shiftWon' : 'shiftLoss', {total:money(accounts.total)});
+    get('shift-record-title').textContent = text('bookRecord');
+    const head = get('shift-settlement').querySelector('thead tr');
+    head.replaceChildren();
+    for (const key of ['dayHead','price','seatsTaken','profit']) {
+      const th = document.createElement('th');
+      th.scope = 'col';
+      th.textContent = text(key);
+      head.append(th);
+    }
+    const body = get('shift-settlement').querySelector('tbody');
+    body.replaceChildren();
+    accounts.rows.forEach((result,i) => {
+      const row = body.insertRow();
+      for (const value of [i+1, money(result.fare), result.sold + ' / 2', money(result.profit)]) row.insertCell().textContent = value;
+    });
+    get('shift-policy').textContent = text('policyTotals', {low:money(accounts.alwaysLow),high:money(accounts.alwaysHigh),total:money(accounts.total)});
+    get('shift-replay').textContent = text('sameShift');
+  }
   function renderReport() {
-    const round = rounds[route];
+    const round = currentRound();
     const result = outcomes[round.last];
-    const landed = result && minute >= result.flights[0].arrival;
-    get('pricing-score').hidden = !landed;
-    if (!landed) return;
+    if (result && minute >= result.flights[0].arrival) settled = true;
+    const active = mode === 'shift';
+    const shift = shifts[route];
+    let accounts;
+    if (active) {
+      accounts = AirportFareShift.accounts(route,shift,shift.index + Number(settled));
+      get('shift-total').textContent = money(accounts.total);
+    }
+    get('pricing-score').hidden = !settled;
+    if (!settled) return;
     get('pricing-result-label').textContent = text('profitAt', {fare:money(round.last)});
     get('pricing-profit').textContent = money(result.profit);
     get('pricing-profit').dataset.loss = String(result.profit < 0);
@@ -153,13 +240,19 @@
     const other = result.people.find(p => p.route === route && p.reason === 'price');
     get('pricing-passengers').textContent = other
       ? text('tookRival', {mode:text(other.ground.mode), fare:money(other.ground.fare)}) : text('bothFlew');
-    get('pricing-next').hidden = round.both;
+    get('pricing-next').hidden = active || round.both;
     get('pricing-next').textContent = text('otherFare', {fare:money(round.last === low ? high : low)});
-    comparison();
-    get('pricing-reset').textContent = text('startOver');
+    const complete = active && accounts.rows.length === AirportFareShift.days;
+    get('shift-settlement').hidden = !complete;
+    if (complete) settlement(accounts);
+    get('pricing-comparison').hidden = true;
+    if (!active) comparison();
+    get('pricing-reset').textContent = active
+      ? complete ? text('newShift') : text('nextMorning', {n:shift.index + 2})
+      : text('startOver');
   }
   function render() {
-    const round = rounds[route];
+    const round = currentRound();
     root.dataset.route = route;
     for (const button of caseButtons) {
       button.setAttribute('aria-pressed', String(button.dataset.caseRoute === route));
@@ -168,30 +261,32 @@
     const second = result.people.filter(p => p.route === route && p.ceiling !== null)[1];
     get('pricing-flight').textContent = text('fixedFlight', {route:text(route), day:round.day});
     get('pricing-cost').textContent = text('fixedCost', {cost:money(result.cost)});
-    get('pricing-clues').textContent = text('forecast');
+    get('pricing-clues').textContent = mode === 'shift' ? text(AirportFareShift.brief(route,shifts[route].index).key) : text('forecast');
     get('pricing-demand').textContent = text('demandClue', {mode:text(second.ground.mode), fare:money(second.ground.fare)});
     get('pricing-question').textContent = text('predictFare');
     for (const [name, fare] of [['low',low],['high',high]]) {
       const button = get('pricing-' + name);
       button.querySelector('strong').textContent = text(name + 'Fare', {fare:money(fare)});
-      button.querySelector('small').textContent = text('secondSeat', {n:AirportMarket.bookingForecast[route][fare]});
+      button.querySelector('small').textContent = text('secondSeat', {n:forecast()[fare]});
+      button.disabled = mode === 'shift' && round.last !== null;
       button.setAttribute('aria-pressed', String(round.last === fare));
     }
     get('pricing-map-title').textContent = text('routeMap');
     get('pricing-note').textContent = text('pricingAssumptions');
     get('pricing-skip').textContent = text('skipFlight');
+    renderShift();
     renderReport();
     renderPlayback();
   }
   function finish() {
     pause();
-    const result = outcomes[rounds[route].last];
+    const result = outcomes[currentRound().last];
     if (result) minute = result.legs.at(-1).arrival;
     renderReport();
     renderPlayback();
   }
   function play() {
-    const result = outcomes[rounds[route].last];
+    const result = outcomes[currentRound().last];
     if (!result) return;
     if (minute >= result.legs.at(-1).arrival) minute = result.flights[0].departure;
     timer = window.setInterval(() => {
@@ -204,11 +299,15 @@
     renderPlayback();
   }
   function choose(fare) {
+    if (mode === 'shift' && !AirportFareShift.book(shifts[route],fare)) return;
     pause();
-    const round = rounds[route];
-    if (round.first === null) round.first = fare;
-    round.both ||= round.first !== fare;
-    round.last = fare;
+    if (mode === 'practice') {
+      const round = rounds[route];
+      if (round.first === null) round.first = fare;
+      round.both ||= round.first !== fare;
+      round.last = fare;
+    }
+    settled = false;
     minute = outcomes[fare].flights[0].departure;
     save();
     render();
@@ -222,6 +321,18 @@
   }
   get('pricing-low').addEventListener('click', () => choose(low));
   get('pricing-high').addEventListener('click', () => choose(high));
+  get('shift-call').addEventListener('click', () => {
+    if (mode !== 'shift' || !AirportFareShift.call(shifts[route])) return;
+    save();
+    renderShift();
+  });
+  get('pricing-mode').addEventListener('change', event => {
+    pause();
+    mode = event.target.value;
+    loadMorning();
+    save();
+    render();
+  });
   get('pricing-next').addEventListener('click', () => {
     const other = rounds[route].last === low ? high : low;
     get(other === low ? 'pricing-low' : 'pricing-high').focus({preventScroll:true});
@@ -237,14 +348,21 @@
       render();
     });
   }
-  get('pricing-reset').addEventListener('click', () => {
+  function beginMorning(replay) {
     pause();
-    rounds[route] = newMorning(rounds[route].day + 1);
+    if (mode === 'practice') rounds[route] = newMorning(rounds[route].day + 1);
+    else {
+      const shift = shifts[route];
+      if (shift.fares.length === AirportFareShift.days) shifts[route] = AirportFareShift.start(replay ? shift.draws : undefined);
+      else if (!AirportFareShift.advance(shift)) return;
+    }
     loadMorning();
     save();
     render();
     get('pricing-low').focus();
-  });
+  }
+  get('pricing-reset').addEventListener('click', () => beginMorning(false));
+  get('shift-replay').addEventListener('click', () => beginMorning(true));
   get('pricing-play').addEventListener('click', () => {
     if (timer) { pause(); renderPlayback(); }
     else play();

@@ -119,14 +119,13 @@ const AirportMarket = (() => {
   // Chances out of ten that the second traveller buys at each fare.
   // One draw per morning keeps the two offers comparable.
   const bookingForecast = {SZX:{800:9,1000:2}, MFM:{800:9,1000:8}};
-  function priceFlight(route, fare, draw) {
+  function priceFlight(route, fare, draw, forecast = bookingForecast[route]) {
     if (!Object.hasOwn(routes, route)) throw new RangeError('Unknown airport');
     const plan = initial(route === 'MFM');
     plan.schedule[0] = route;
     plan.fares[route] = fare;
     if (draw === undefined) return run(plan);
     if (!Number.isInteger(draw) || draw < 0 || draw >= 10) throw new RangeError('Invalid demand draw');
-    const forecast = bookingForecast[route];
     const limit = draw < forecast[1000] ? 1100 : draw < forecast[800] ? 900 : 700;
     const shopper = route === 'SZX' ? 'S2' : 'M2';
     return run(plan, travellers.map(p => p.id === shopper ? {...p, limit} : p));
