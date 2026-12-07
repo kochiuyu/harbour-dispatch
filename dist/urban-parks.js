@@ -32,6 +32,16 @@ const HarbourUrbanParks=(()=>{
       visitor:'ktsp/map.html',note:'An eight-lane running track wraps around the stadium pitch. Farther north are the Bauhinia Garden, swimming complex and hard-surface football pitches.',
       stops:[['stadium','Kowloon Tsai Sports Ground',[-2097,11584],12],['pitches','Kowloon Tsai football pitches',[-2177,11340],15],
         ['pools','Kowloon Tsai swimming complex',[-2061,11299],18]]},
+    'lai-chi-kok':{name:'Lai Chi Kok Park',overview:'outdoor-lai-chi-kok-park',point:[-6797,11033],bearing:334,
+      overviewZoom:5,overviewDetailZoom:4,visitor:'lckp/layout.html',
+      note:'Cross the zigzag bridge at Moon Pond in Lingnan Garden. The Stone Boat sits on the south bank. The skatepark and tennis courts lie to the northwest.',
+      stops:[['pond','Lingnan Garden and Moon Pond',[-6698,11163],25],['skate','Lai Chi Kok skatepark',[-6979,11064],25],
+        ['tennis','Lai Chi Kok tennis courts',[-7027,10948],17]]},
+    'fa-hui':{name:'Fa Hui Park',overview:'outdoor-fa-hui-park',point:[-3098,11885],bearing:337,
+      visitor:'https://fpf.ccidahk.gov.hk/en/location/detail.php?id=87',
+      note:'Look for three netball courts in the northern playing area and four in the southern one. The community garden runs alongside the railway.',
+      stops:[['netball','Fa Hui netball and football courts',[-3077,11851],17],['garden','Fa Hui Park Community Garden',[-3057,11896],23],
+        ['ball-courts','Fa Hui basketball and volleyball courts',[-3124,11946],23]]},
     'hong-kong':{name:'Hong Kong Park',overview:'outdoor-hong-kong-park',point:[-4428,17472],bearing:15,
       note:'The lakes wind between the conservatory and Flagstaff House. Paths climb west through the gardens.',
       stops:[['lake','Hong Kong Park lakes',[-4398,17436]],['tai-chi','Tai Chi Garden',[-4478,17556]]]},
@@ -40,19 +50,20 @@ const HarbourUrbanParks=(()=>{
       stops:[['pond','Tuen Mun Park ponds',[-23740,4735]],['reptile','Reptile House',[-23772,4931]]]}
   };
   const landmarkNotes={
-    statue:'Queen Victoria sits on a stone plinth on the avenue between the two banks of football pitches.',
-    aviary:'Seven planted enclosures surround the central viewing area. Bird Lake lies to the south.',
-    garden:'A tiled pergola overlooks the upper pond. A short cascade links it to the lower pond.'
+    'park-victoria-statue':'Queen Victoria sits on a stone plinth on the avenue between the two banks of football pitches.',
+    'park-kowloon-aviary':'Seven planted enclosures surround the central viewing area. Bird Lake lies to the south.',
+    'park-kowloon-garden':'A tiled pergola overlooks the upper pond. A short cascade links it to the lower pond.'
   };
   function stopId(key,id){return 'park-'+key+'-'+id}
   const places=[];
   for(const [key,park] of Object.entries(parks)){
     for(const [id,name,point,detailZoom] of park.stops){
       // The excavation and four chessboards occupy only a few metres on the chart.
-      const chartZoom=landmarkNotes[id]?40:detailZoom>=27?Math.min(40,detailZoom+6):16;
-      places.push({id:stopId(key,id),name,point,park:key,zoom:chartZoom,
+      const placeId=stopId(key,id);
+      const chartZoom=landmarkNotes[placeId]?40:detailZoom>=27?Math.min(40,detailZoom+6):16;
+      places.push({id:placeId,name,point,park:key,zoom:chartZoom,
         detailZoom:detailZoom??({statue:70,aviary:40,garden:56,'bird-lake':26,'boat-pool':22,tennis:22}[id]||16),
-        bearing:id==='statue'?316:park.bearing,tilt:id==='statue'?62:31,detail:landmarkNotes[id]||park.note});
+        bearing:id==='statue'?316:park.bearing,tilt:id==='statue'?62:31,detail:landmarkNotes[placeId]||park.note});
     }
   }
   // Paint broad areas first. Holes in islands and courtyards are transparent.
@@ -69,11 +80,15 @@ const HarbourUrbanParks=(()=>{
     'aviary-pavilion':['#aba991',.108,0],
     'rc-apron':['#829b73',.104,0],athletics:['#af6350',.104,0],tartan:['#b46e58',.104,0],
     'turf-soccer':['#62915c',.105,0],'hard-soccer':['#829ea0',.105,0],
+    'north-ball-courts':['#ae7c6c',.104,0],'south-ball-courts':['#688f78',.104,0],
+    'community-garden':['#bba88a',.105,0],skatepark:['#b9ab96',.105,0],
+    'lingnan-pavilion':['#5a6660',.108,0],'stone-boat':['#baae97',.108,0],
     'south-gate':['#ac9a81',.105,0],'chess-garden':['#c2ad92',.106,0],
     'yamen-wing':['#657373',.108,0],'yamen-hall':['#4e5d60',.108,0],
     'rc-hall':['#b9c4bf',.108,0],'rc-stand':['#b6c2c0',.108,0]
   };
   const lineStyles={path:['#dfcfad',2.5,.125],jogging:['#b67966',3.2,.136],steps:['#c2b49c',2,.13],hedge:['#5e8054',1.35,.13],
+    footbridge:['#e6d9ba',2.4,.144],
     jog:['#d1ac84',2.1,.137],'rc-lane':['#626569',4.1,.143],'rc-kerb':['#eee9d7',.52,.152],
     'rc-stripe':['#bf5b47',.56,.159],'lane-paint':['#f2decc',.16,.146],paint:['#f4edd8',.34,.12]};
   const canopy={fig:['#547a59','#638065','#71885c'],palm:['#71854f','#82945a','#788e5b'],
@@ -91,7 +106,98 @@ const HarbourUrbanParks=(()=>{
     return (u,v,h=0)=>[(1-v)*((1-u)*a[0]+u*b[0])+v*((1-u)*d[0]+u*c[0]),h,
       (1-v)*((1-u)*a[1]+u*b[1])+v*((1-u)*d[1]+u*c[1])];
   }
+  function gardenPavilion(kind,ring,emit){
+    const pts=ring.slice(0,-1),n=pts.length;
+    const cx=pts.reduce((s,p)=>s+p[0],0)/n,cz=pts.reduce((s,p)=>s+p[1],0)/n;
+    const boat=kind==='stone-boat',base=boat ? .85 : 0;
+    const at=(i,s,h)=>[cx+(pts[i][0]-cx)*s,h,cz+(pts[i][1]-cz)*s];
+    for(let i=0;i<n;i++){
+      const j=(i+1)%n;
+      if(boat){
+        emit([at(i,.83,0),at(j,.83,0),at(j,1,base),at(i,1,base)],'#b0ac9b');
+        emit([at(i,1,base),at(j,1,base),[cx,base,cz]],'#ded3b8');
+      }
+      const [x,,z]=at(i,.68,0),eave=base+2.6;
+      for(const [dx,dz] of [[.16,0],[0,.16]])
+        emit([[x-dx,base,z-dz],[x+dx,base,z+dz],[x+dx,eave,z+dz],[x-dx,eave,z-dz]],'#82715f');
+      const edge=boat ? .79 : 1;
+      emit([at(i,edge,eave+.23),at(j,edge,eave+.23),at(j,edge*.58,eave+.49),at(i,edge*.58,eave+.49)],i%2?'#61695e':'#748071');
+      emit([at(i,edge*.58,eave+.49),at(j,edge*.58,eave+.49),[cx,eave+1.45,cz]],i%2?'#4c5d56':'#657466');
+    }
+  }
+  function skateObstacles(emit){
+    // Ramps follow the long axis of the mapped concrete enclosure. Heights are illustrative.
+    const p=(u,v,h)=>[-6979+.40*u+.9165*v,h,11064+.9165*u-.40*v];
+    function bank(from,to,left,right,profile){
+      for(let i=1;i<profile.length;i++){
+        const [s,h]=profile[i-1],[t,H]=profile[i];
+        const a=from+(to-from)*s,b=from+(to-from)*t;
+        emit([p(a,left,h),p(b,left,H),p(b,right,H),p(a,right,h)],i%2?'#cdbba1':'#ac9984');
+        for(const v of [left,right])emit([p(a,v,0),p(b,v,0),p(b,v,H),p(a,v,h)],'#948c7e');
+      }
+    }
+    bank(-20,-6,-7,-1,[[0,1.6],[.15,1.6],[.55,.05],[1,.05]]);
+    bank(-17,-7,2,8,[[0,.1],[.45,1.1],[.65,1.1],[1,.1]]);
+    bank(2,11,-5,1,[[0,.08],[.28,.85],[.7,.85],[1,.08]]);
+    bank(15,22,-5,6,[[0,.06],[.3,.12],[.65,.65],[.88,1.6],[1,1.6]]);
+    bank(-1,10,5,5.7,[[0,.38],[1,.38]]);
+  }
+  function faHuiCourts(kind,ring,emit){
+    // Orient the metre grid using the north and south end lines. North is up
+    // in Netball Hong Kong's Fa Hui Park court plan (handbook, page 18).
+    const corners=ring.slice(0,-1).sort((a,b)=>a[1]-b[1]);
+    if(corners.length!==4)return;
+    const [nw,ne]=corners.slice(0,2).sort((a,b)=>a[0]-b[0]);
+    const [sw,se]=corners.slice(2).sort((a,b)=>a[0]-b[0]);
+    const width=Math.hypot(ne[0]-nw[0],ne[1]-nw[1]),length=Math.hypot(sw[0]-nw[0],sw[1]-nw[1]);
+    const point=(x,z,h)=>{
+      const u=x/width,v=z/length;
+      return [(1-v)*((1-u)*nw[0]+u*ne[0])+v*((1-u)*sw[0]+u*se[0]),h,
+        (1-v)*((1-u)*nw[1]+u*ne[1])+v*((1-u)*sw[1]+u*se[1])];
+    };
+    function court(cx,cz,transverse,blue){
+      const l=15.25,w=7.625;
+      const P=(a,b,h)=>transverse?point(cx+a,cz+b,h):point(cx+b,cz+a,h);
+      if(blue)emit([P(-l-.6,-w-.5,.12),P(l+.6,-w-.5,.12),P(l+.6,w+.5,.12),P(-l-.6,w+.5,.12)],'#668c9e');
+      function stripe(a,b,c,d){
+        const len=Math.hypot(c-a,d-b),x=-(d-b)*.115/len,y=(c-a)*.115/len;
+        emit([P(a+x,b+y,.3),P(c+x,d+y,.3),P(c-x,d-y,.3),P(a-x,b-y,.3)],blue?'#e5ddc7':'#e2c88b');
+      }
+      for(const a of [-l,-l/3,l/3,l])stripe(a,-w,a,w);
+      for(const b of [-w,w])stripe(-l,b,l,b);
+      function arc(origin,r,start,sweep){
+        for(let i=0;i<20;i++){
+          const s=start+sweep*i/20,t=start+sweep*(i+1)/20;
+          stripe(origin+r*Math.cos(s),r*Math.sin(s),origin+r*Math.cos(t),r*Math.sin(t));
+        }
+      }
+      arc(-l,4.9,-Math.PI/2,Math.PI);arc(l,4.9,Math.PI/2,Math.PI);arc(0,.45,0,Math.PI*2);
+    }
+    if(kind==='north-ball-courts'){
+      for(const x of [.27,.73])court(width*x,length*.30,false,true);
+      court(width*.5,length*.78,true,true);
+    }else{
+      for(const x of [.27,.73])for(const z of [.25,.75])court(width*x,length*z,false,false);
+    }
+  }
+  function communityBeds(ring,emit){
+    const at=quadPoint(ring);
+    // LCSD lists 50 planting plots. Individual beds and crops are illustrative.
+    for(let i=0;i<25;i++)for(let j=0;j<2;j++){
+      const u=.035+i*.0375,v=.12+j*.45,U=u+.027,V=v+.29;
+      emit([at(u,v,.13),at(U,v,.13),at(U,V,.13),at(u,V,.13)],'#806c4f');
+      for(let k=0;k<2;k++){
+        const z=v+.04+k*.12;
+        emit([at(u+.003,z,.27),at(U-.003,z,.27),at(U-.003,z+.068,.27),at(u+.003,z+.068,.27)],
+          (i+j+k)%3?'#728657':'#9a9f64');
+      }
+    }
+  }
   function parkStructure(kind,ring,emit){
+    if(kind==='lingnan-pavilion'||kind==='stone-boat')return gardenPavilion(kind,ring,emit);
+    if(kind==='skatepark')return skateObstacles(emit);
+    if(kind==='community-garden')return communityBeds(ring,emit);
+    if(kind==='north-ball-courts'||kind==='south-ball-courts')return faHuiCourts(kind,ring,emit);
     if(!['yamen-hall','yamen-wing','rc-stand','rc-hall','chess-garden','south-gate'].includes(kind))return;
     // The indoor model-car hall has an extra surveyed point along its long eave.
     let corners=ring.slice(0,-1);
@@ -154,7 +260,19 @@ const HarbourUrbanParks=(()=>{
     return Math.abs(x+1439.625)<.6&&Math.abs(z-11416.75)<.6&&Math.abs(height-7.2)<.12;
   }
   function courtLines(kind,ring){
-    if(kind==='turf-soccer'||kind==='hard-soccer')kind='soccer';
+    if(kind==='north-ball-courts'){
+      // Two five-a-side football courts laid over netball courts 6 and 7.
+      const corners=ring.slice(0,-1).sort((a,b)=>a[1]-b[1]);
+      const [nw,ne]=corners.slice(0,2).sort((a,b)=>a[0]-b[0]);
+      const [sw,se]=corners.slice(2).sort((a,b)=>a[0]-b[0]);
+      const at=(u,v)=>[(1-v)*((1-u)*nw[0]+u*ne[0])+v*((1-u)*sw[0]+u*se[0]),
+        (1-v)*((1-u)*nw[1]+u*ne[1])+v*((1-u)*sw[1]+u*se[1])];
+      return [.27,.73].flatMap(u=>{
+        const pitch=[at(u-.182,.035),at(u+.182,.035),at(u+.182,.567),at(u-.182,.567)];
+        return courtLines('soccer',[...pitch,pitch[0]]);
+      });
+    }
+    if(['turf-soccer','hard-soccer','south-ball-courts'].includes(kind))kind='soccer';
     if(!['tennis','soccer','basketball','handball','volleyball','bowls'].includes(kind))return [];
     let dx=0,dz=0,longest=0;
     for(let i=1;i<ring.length;i++){
@@ -195,15 +313,16 @@ const HarbourUrbanParks=(()=>{
       const paints=[];
       for(const [kind,rings] of areas(park)){
         element('path',{d:rings.map(r=>strokePath(r)+'Z').join(''),fill:styles[kind][0],'data-facility':kind},g);
-        const roofs=kind.startsWith('yamen-')||kind==='rc-stand'||kind==='rc-hall';
-        if(roofs||kind==='chess-garden'||kind==='south-gate'){
-          parkStructure(kind,rings[0],(face,ink)=>{
-            if(face.every(p=>p[1]===0))return;
-            const outline=face.map(([x,,z])=>[x,z]);
-            if(Math.abs(outline.reduce((s,p,i)=>{const q=outline[(i+1)%outline.length];return s+p[0]*q[1]-q[0]*p[1]},0))<.01)return;
-            element('path',{d:strokePath(outline)+'Z',fill:ink,stroke:'none'},roofs&&rooftops?rooftops:g);
-          });
-        }
+        const roofs=kind.startsWith('yamen-')||['rc-stand','rc-hall','lingnan-pavilion','stone-boat'].includes(kind);
+        const facesByInk=new Map();
+        parkStructure(kind,rings[0],(face,ink)=>{
+          const outline=face.map(([x,,z])=>[x,z]);
+          if(Math.abs(outline.reduce((s,p,i)=>{const q=outline[(i+1)%outline.length];return s+p[0]*q[1]-q[0]*p[1]},0))<.01)return;
+          if(!facesByInk.has(ink))facesByInk.set(ink,[]);
+          facesByInk.get(ink).push(strokePath(outline)+'Z');
+        });
+        for(const [fill,paths] of facesByInk)
+          element('path',{d:paths.join(''),fill,stroke:'none','fill-rule':'nonzero'},roofs&&rooftops?rooftops:g);
         paints.push(...courtLines(kind,rings[0]));
       }
       for(const kind of Object.keys(lineStyles)){
@@ -211,7 +330,7 @@ const HarbourUrbanParks=(()=>{
         if(lines.length)element('path',{d:lines.map(strokePath).join(''),fill:'none',stroke:lineStyles[kind][0],'stroke-width':lineStyles[kind][1],'stroke-linejoin':'round'},g);
       }
       const colours=new Map();
-      for(const tree of park.trees){
+      for(const tree of park.canopyTrees??park.trees){
         const {x,z,r,colour}=crowns(tree),d=r.toFixed(1);
         if(!colours.has(colour))colours.set(colour,[]);
         colours.get(colour).push('M'+(x-r).toFixed(1)+','+z+'a'+d+','+d+' 0 1 0 '+(2*r).toFixed(1)+',0a'+d+','+d+' 0 1 0 '+(-2*r).toFixed(1)+',0Z');
@@ -447,7 +566,7 @@ const HarbourUrbanParks=(()=>{
       }
       parkSelect.value=key;stopSelect.value=id;
       const page=park.visitor||({victoria:'vp',kowloon:'kp','hong-kong':'hkp','tuen-mun':'tmp'}[key]+'/index.html');
-      source.href='https://www.lcsd.gov.hk/en/parks/'+page;
+      source.href=new URL(page,'https://www.lcsd.gov.hk/en/parks/').href;
     };
   }
   return {data,parks,places,styles,lineStyles,areas,courtLines,treeModel,standModel,pavilion,birds,parkLandmarks,chart,makeGuide,

@@ -1989,7 +1989,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             const [ink,lift,material]=art.styles[kind];
             HarbourOutdoors.strips(rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,terrainHeight,quad,pigment(ink),lift,material));
             for(const line of art.courtLines(kind,rings[0]))deck(line,.34,.120,'#f4edd8');
-            art.parkStructure(kind,rings[0],(p,c)=>emit(p,c,lift));
+            const groundDetail=kind.endsWith('-ball-courts')||kind==='community-garden';
+            art.parkStructure(kind,rings[0],(p,c)=>{
+              if(groundDetail){
+                const footprint=p.map(([x,,z])=>[x,z]);
+                HarbourRoadMesh.appendSurface(vertices,data,terrainHeight,footprint,pigment(c),lift+p[0][1]*.022);
+              }else emit(p,c,lift);
+            });
             if(kind==='bird-lake')art.birds(rings,(p,c)=>emit(p,c,lift));
             if(kind==='bandstand')art.pavilion(rings[0],(p,c)=>emit(p,c,lift));
           }
@@ -1997,7 +2003,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             const [ink,width,lift]=art.lineStyles[kind];deck(points,width,lift,ink);
           }
           art.parkLandmarks(bounds.key,park,(points,ink)=>emit(points,ink,.142));
-          for(const tree of park.trees){
+          for(const tree of park.canopyTrees??park.trees){
             const floor=terrainHeight(tree[0]*.022,tree[1]*.022);
             art.treeModel(tree,(p,c)=>face(p.map(([x,h,z])=>[x*.022,floor+.082+h*.022,z*.022]),c));
           }

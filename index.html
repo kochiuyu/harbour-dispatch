@@ -5,11 +5,11 @@
 <script>
   const params = new URLSearchParams(location.search);
   const openMap = location.hash || params.has("place") || params.has("lessonMap");
-  const destination = new URL(openMap ? "dist/?v=7a161ef46738" : "dist/simulations/", location.href);
+  const destination = new URL(openMap ? "dist/?v=b7e9348ea6de" : "dist/simulations/", location.href);
   for (const [name, value] of params) {
     if (name !== "v") destination.searchParams.append(name, value);
   }
   destination.hash = location.hash;
   location.replace(destination.href);
 </script></head>
-<body><a href="dist/simulations/">Teaching simulations</a> · <a lang="zh-HK" href="dist/simulations/?lang=zh-HK">教學模擬</a> · <a lang="zh-CN" href="dist/simulations/?lang=zh-CN">教学模拟</a> · <a href="dist/?v=7a161ef46738#scene">Explore the Hong Kong map</a></body></html>
+<body><a href="dist/simulations/">Teaching simulations</a> · <a lang="zh-HK" href="dist/simulations/?lang=zh-HK">教學模擬</a> · <a lang="zh-CN" href="dist/simulations/?lang=zh-CN">教学模拟</a> · <a href="dist/?v=b7e9348ea6de#scene">Explore the Hong Kong map</a></body></html>

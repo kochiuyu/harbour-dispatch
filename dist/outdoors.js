@@ -334,7 +334,7 @@ const HarbourOutdoors = (() => {
     for(const [parkKey,park] of Object.entries(cityParks.parks)){
       const p=places[park.overview];
       if(p)Object.assign(p,{urbanPark:parkKey,x:50+park.point[0]/87,y:50+park.point[1]/58,detail:park.note,
-        bearing:park.bearing,zoom:8,detailZoom:7,tilt:30});
+        bearing:park.bearing,zoom:park.overviewZoom??8,detailZoom:park.overviewDetailZoom??7,tilt:30});
     }
   }
   if(shenzhenTowns.length)group('Shenzhen',shenzhenTowns.map(p=>({zoom:6,...p})),6,4.6,p=>p.detail);

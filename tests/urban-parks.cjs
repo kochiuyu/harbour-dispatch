@@ -4,15 +4,19 @@ const art = require('../dist/urban-parks.js');
 const view = require('../dist/flight-view.js');
 const messages = new Map(require('../dist/zh.js').map(([en, hk, cn]) => [en, [hk, cn]]));
 
-test('all seven park close-ups contain mapped facilities, pedestrian paths and LCSD trees', () => {
+test('nine parks have mapped facilities, paths and sourced vegetation', () => {
+  assert.equal(Object.keys(art.data).length, 9);
   assert.deepEqual(Object.keys(art.data).sort(), Object.keys(art.parks).sort());
   for (const [key, park] of Object.entries(art.data)) {
     const [west, north, east, south] = park.bounds;
     assert.ok(park.areas.some(([kind]) => kind === 'boundary'), key);
-    if (!['jordan-valley','kowloon-tsai'].includes(key)) assert.ok(park.areas.some(([kind]) => kind === 'water'), key);
-    assert.ok(park.lines.filter(([kind]) => kind === 'path').length > 20, key);
-    assert.ok(park.trees.length > 200, key);
-    for (const [x, z, species] of park.trees) {
+    if (!['jordan-valley','kowloon-tsai','fa-hui'].includes(key)) assert.ok(park.areas.some(([kind]) => kind === 'water'), key);
+    assert.ok(park.lines.filter(([kind]) => kind === 'path').length >= (key==='fa-hui'?10:21), key);
+    if (key==='fa-hui') {
+      assert.equal(park.trees.length, 0);
+      assert.ok(park.canopyTrees.length > 20);
+    } else assert.ok(park.trees.length > 200, key);
+    for (const [x, z, species] of park.canopyTrees??park.trees) {
       assert.ok(x >= west && x <= east && z >= north && z <= south, key);
       assert.ok(['fig','conifer','palm','broadleaf'].includes(species));
     }
@@ -96,8 +100,9 @@ test('Kowloon has distinct aviary and pond geometry and keeps Discovery Playgrou
   }
 });
 
-test('all twenty-two close-ups have translated labels and park chart zoom leaves normal map limits intact', () => {
-  assert.equal(new Set(art.places.map(place => place.id)).size, 22);
+test('all twenty-eight close-ups have translated labels and park chart zoom leaves normal map limits intact', () => {
+  assert.equal(new Set(art.places.map(place => place.id)).size, 28);
+  assert.equal(art.places.find(place => place.id === 'park-fa-hui-garden').detail, art.parks['fa-hui'].note);
   for (const place of art.places) {
     assert.ok(messages.get(place.name)?.every(Boolean), place.name);
     assert.ok(messages.get(place.detail)?.every(Boolean), place.detail);
@@ -164,4 +169,59 @@ test('Kowloon Tsai stadium has an open eight-lane oval, distinct pitch surfaces 
     for(const [, [ring]] of pitches)assert.ok(art.courtLines(k,ring).length>=5);
   }
   assert.equal(park.areas.filter(([kind])=>kind==='pool').length,2);
+});
+
+function insideRing([x,z], ring) {
+  let inside = false;
+  for(let i=1;i<ring.length;i++){
+    const [a,b]=ring[i-1],[c,d]=ring[i];
+    if((b>z)!==(d>z) && x < a+(c-a)*(z-b)/(d-b))inside=!inside;
+  }
+  return inside;
+}
+
+test('Lingnan Garden, the skatepark and five tennis courts use their mapped footprints', () => {
+  const park=art.data['lai-chi-kok'];
+  const area=k=>park.areas.filter(([kind])=>kind===k);
+  assert.equal(area('tennis').length,5);
+  assert.equal(area('lingnan-pavilion').length,5);
+  assert.equal(area('stone-boat').length,1);
+  assert.equal(area('skatepark').length,1);
+  const pond=area('water').find(([, [ring]])=>insideRing([-6696,11165],ring));
+  assert.ok(pond);
+  assert.ok(park.lines.some(([k,p])=>k==='footbridge'&&p.some(q=>insideRing(q,pond[1][0]))));
+  for(const [kind,[ring]] of [...area('lingnan-pavilion'),...area('stone-boat'),...area('skatepark')]){
+    const heights=[];
+    art.parkStructure(kind,ring,face=>{
+      assert.ok(face.flat().every(Number.isFinite));
+      const x=face.reduce((s,p)=>s+p[0],0)/face.length,z=face.reduce((s,p)=>s+p[2],0)/face.length;
+      assert.ok(insideRing([x,z],ring),kind);
+      heights.push(...face.map(p=>p[1]));
+    });
+    assert.ok(Math.max(...heights) >= 1.5,kind);
+  }
+});
+
+test('Fa Hui preserves seven netball courts, fifty garden beds and a clear sports area', () => {
+  const park=art.data['fa-hui'];
+  const ringFor=k=>park.areas.find(([kind])=>kind===k)[1][0];
+  const faces=(k,ink)=>{
+    const result=[];
+    art.parkStructure(k,ringFor(k),(p,c)=>{if(c===ink)result.push(p)});
+    return result;
+  };
+  const north='north-ball-courts',south='south-ball-courts';
+  assert.equal(faces(north,'#668c9e').length,3);
+  // Seven stripe sets: four transverse lines, two sidelines, two goal arcs and a centre circle.
+  assert.equal(faces(north,'#e5ddc7').length,3*66);
+  assert.equal(faces(south,'#e2c88b').length,4*66);
+  assert.equal(art.courtLines(north,ringFor(north)).length,10);
+  assert.equal(art.courtLines(south,ringFor(south)).length,5);
+  assert.equal(park.areas.filter(([k])=>k==='basketball').length,3);
+  assert.equal(park.areas.filter(([k])=>k==='volleyball').length,4);
+  const beds=faces('community-garden','#806c4f');
+  assert.equal(beds.length,50);
+  assert.ok(beds.every(face=>face.every(([x,,z])=>insideRing([x,z],ringFor('community-garden')))));
+  const facilities=park.areas.filter(([k])=>!['boundary','wood'].includes(k));
+  assert.ok(park.canopyTrees.every(p=>facilities.every(([, [shell]])=>!insideRing(p,shell))));
 });

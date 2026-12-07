@@ -18,7 +18,8 @@ from bake_island_spaces import write_archive
 PARKS = {"Victoria Park": "victoria", "Kowloon Park": "kowloon",
          "Hong Kong Park": "hong-kong", "Tuen Mun Park": "tuen-mun",
          "Jordan Valley Park": "jordan-valley", "Kowloon Walled City Park": "walled-city",
-         "Kowloon Tsai Park": "kowloon-tsai"}
+         "Kowloon Tsai Park": "kowloon-tsai", "Lai Chi Kok Park": "lai-chi-kok",
+         "Fa Hui Park": "fa-hui"}
 
 # OSM models the Yamen as a relation plus seven mapped member buildings.
 # The three halls and four narrower wings surround two open courtyards.
@@ -57,6 +58,21 @@ def local_facility(park, tags, entity, osm_id, kind):
             return {"artificial_turf": "turf-soccer", "paved": "hard-soccer"}.get(tags.get("surface"), kind)
         if tags.get("sport") == "athletics" and tags.get("surface") == "tartan":
             return "tartan"
+    if park == "Lai Chi Kok Park":
+        if entity == "area":
+            if osm_id in {235951619, 235951621, 235951649, 235951655, 235951656}:
+                return "lingnan-pavilion"
+            if name == "Stone Boat":
+                return "stone-boat"
+            if tags.get("sport") == "skateboard":
+                return "skatepark"
+        if entity == "way" and tags.get("highway") == "footway" and tags.get("bridge") == "yes":
+            return "footbridge"
+    if park == "Fa Hui Park" and entity == "area":
+        if tags.get("garden:type") == "community":
+            return "community-garden"
+        if kind == "soccer":
+            return {175870580: "north-ball-courts", 175870603: "south-ball-courts"}.get(osm_id, kind)
     return kind
 SPORTS = {"tennis", "soccer", "basketball", "volleyball", "bowls", "handball",
           "roller_skating", "swimming"}
@@ -181,7 +197,20 @@ def tree_shape(species):
     return "fig" if genus == "ficus" else "broadleaf"
 
 
-def bake(source, trees):
+def canopy_polygons(raster, boundary):
+    """Tree-cover patches, not individual stems, from ESA WorldCover 2021 v200 (10 m)."""
+    import rasterio
+    from rasterio.features import shapes, geometry_window
+    from shapely.geometry import shape
+
+    with rasterio.open(raster) as src:
+        window = geometry_window(src, [mapping(boundary)])
+        cover = src.read(1, window=window)
+        for geom, _ in shapes(cover, mask=cover == 10, transform=src.window_transform(window)):
+            yield from parts(shape(geom).intersection(boundary), "Polygon")
+
+
+def bake(source, trees, tree_cover):
     factory = osmium.geom.WKBFactory()
     parks = {}
     stream = osmium.FileProcessor(source).with_locations().with_areas()
@@ -229,7 +258,8 @@ def bake(source, trees):
             if kind in SPORTS or kind in {"pool", "garden-pond", "bird-lake", "boat-pond", "water", "rc-apron",
                                           "athletics", "tartan", "turf-soccer", "hard-soccer",
                                           "yamen-hall", "yamen-wing", "south-gate", "chess-garden",
-                                          "rc-hall", "rc-stand"}:
+                                          "rc-hall", "rc-stand", "skatepark", "lingnan-pavilion",
+                                          "stone-boat", "community-garden", "north-ball-courts", "south-ball-courts"}:
                 exclusions[name].append(part.buffer(-.8))
     for name, boundary in parks.items():
         for poly in parts(boundary, "Polygon"):
@@ -303,7 +333,21 @@ def bake(source, trees):
         if parks[name].covers(point) and not masks[name].contains(Point(xy)):
             groups[name]["trees"].append([*xy, tree_shape(tree["properties"]["Scientific_Name"])])
     for name, group in groups.items():
-        if not group["trees"]:
+        if name == "Fa Hui Park" and not group["trees"]:
+            # LCSD's Major Parks inventory has no records here. Keep satellite
+            # canopy as a surface so the map does not claim surveyed tree positions.
+            for patch in canopy_polygons(tree_cover, parks[name]):
+                save_area(name, "wood", patch)
+            # An illustrative crown per 10 m of interior canopy, clear of every
+            # mapped facility and path. Keep these separate from inventoried stems.
+            cover = unary_union([Polygon(rings[0], rings[1:]).buffer(0) for kind, rings in group["areas"] if kind == "wood"])
+            facilities = [Polygon(rings[0], rings[1:]) for kind, rings in group["areas"] if kind not in {"wood", "boundary"}]
+            clear = prep(cover.buffer(-2).difference(unary_union(facilities + exclusions[name]).buffer(3.5)))
+            l, t, r, b = group["bounds"]
+            group["canopyTrees"] = [[x, z, "broadleaf"] for z in range(t, b, 10)
+                                    for x in range(l + ((z-t)//10 % 2)*5, r, 10)
+                                    if clear.contains(Point(x, z))]
+        elif not group["trees"]:
             raise ValueError("Missing LCSD trees in " + name)
         print(name, len(group["areas"]), len(group["lines"]), len(group["trees"]))
     finish_circuit(groups["Jordan Valley Park"])
@@ -318,6 +362,8 @@ if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("pbf",type=Path)
     parser.add_argument("--trees", type=Path, help="cached LCSD Trees (Major Parks) GeoJSON for all selected parks")
+    parser.add_argument("--tree-cover", type=Path, help="ESA WorldCover 2021 v200 tile N21E114 (10 m)")
     args = parser.parse_args()
     trees = json.loads(args.trees.read_text(encoding="utf-8"))["features"] if args.trees else tree_inventory()
-    bake(args.pbf, trees)
+    tree_cover = args.tree_cover or args.pbf.with_name("ESA_WorldCover_10m_2021_v200_N21E114_Map.tif")
+    bake(args.pbf, trees, tree_cover)

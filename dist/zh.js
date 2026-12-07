@@ -1,6 +1,17 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Lai Chi Kok Park","荔枝角公園","荔枝角公园"],
+  ["Fa Hui Park","花墟公園","花墟公园"],
+  ["Lingnan Garden and Moon Pond","嶺南之風及月池","岭南之风及月池"],
+  ["Lai Chi Kok skatepark","荔枝角公園極限運動場","荔枝角公园极限运动场"],
+  ["Lai Chi Kok tennis courts","荔枝角公園網球場","荔枝角公园网球场"],
+  ["Fa Hui netball and football courts","花墟公園投球場及足球場","花墟公园投球场及足球场"],
+  ["Fa Hui Park Community Garden","花墟公園社區園圃","花墟公园社区园圃"],
+  ["Fa Hui basketball and volleyball courts","花墟公園籃球場及排球場","花墟公园篮球场及排球场"],
+  ["Cross the zigzag bridge at Moon Pond in Lingnan Garden. The Stone Boat sits on the south bank. The skatepark and tennis courts lie to the northwest.","沿曲橋走過嶺南之風的月池，南岸可見船舫。極限運動場和網球場位於西北面。","沿曲桥走过岭南之风的月池，南岸可见船舫。极限运动场和网球场位于西北面。"],
+  ["Look for three netball courts in the northern playing area and four in the southern one. The community garden runs alongside the railway.","北面球場有三個投球場，南面球場有四個。社區園圃就在鐵路旁。","北面球场有三个投球场，南面球场有四个。社区园圃就在铁路旁。"],
+  ["Fa Hui Park tree cover follows ESA WorldCover 2021. Individual crowns, planting beds and skate ramps are illustrative.","花墟公園的林木覆蓋範圍依據歐洲太空總署 WorldCover 2021 資料。個別樹冠、種植小區和滑板斜台以示意方式呈現。","花墟公园的林木覆盖范围依据欧洲航天局 WorldCover 2021 数据。个别树冠、种植小区和滑板斜台以示意方式呈现。"],
   ["Jordan Valley Park","佐敦谷公園","佐敦谷公园"],
   ["Kowloon Walled City Park","九龍寨城公園","九龙寨城公园"],
   ["Kowloon Tsai Park","九龍仔公園","九龙仔公园"],
