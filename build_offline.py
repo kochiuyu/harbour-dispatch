@@ -23,8 +23,8 @@ def version_packet(match):
     content = (dist / name).read_bytes()
     return f"{prefix}{name}?v={sha256(content).hexdigest()[:12]}{suffix}"
 
-airport_photo = re.compile(r'(data-src=")(hkia-ground\.webp)(?:\?v=[0-9a-f]+)?(")')
-hosted = airport_photo.sub(version_packet, packet_src.sub(version_packet, shore_image.sub(
+ground_photo = re.compile(r'(data-src=")((?:hkia-ground|tsing-yi-satellite|discovery-bay-golf)\.webp)(?:\?v=[0-9a-f]+)?(")')
+hosted = ground_photo.sub(version_packet, packet_src.sub(version_packet, shore_image.sub(
     lambda m: m[1]+m[2]+"?v="+sha256((dist/m[2]).read_bytes()).hexdigest()[:12]+m[3],
     asset.sub(versioned, source))))
 if hosted != source:
@@ -46,8 +46,9 @@ if launch_html != launch_source:
 # The hosted chart cache-busts lazy packets on data-src. The offline file inlines them.
 data_src = re.compile(r'(data-src="[^"]+?)\?v=[0-9a-f]{12}(")')
 html = data_src.sub(r"\1\2", shore_image.sub(r"\1\2\3", asset.sub(r"\1\2\3", source)))
-html = html.replace('data-src="hkia-ground.webp"', 'data-src="data:image/webp;base64,' +
-                    b64encode((dist / "hkia-ground.webp").read_bytes()).decode("ascii") + '"')
+for name in ("hkia-ground.webp", "tsing-yi-satellite.webp", "discovery-bay-golf.webp"):
+    encoded = b64encode((dist / name).read_bytes()).decode("ascii")
+    html = html.replace(f'data-src="{name}"', f'data-src="data:image/webp;base64,{encoded}"')
 for name in ("estuary-terrain", "estuary-airfields"):
     content = (dist / (name + ".json")).read_text(encoding="utf-8")
     html = html.replace(f'data-src="{name}.json" id="offline-{name}"></script>',
@@ -68,7 +69,7 @@ for key, digest in json.loads(surface_index)["tiles"].items():
 html = html.replace("<!-- offline-ground-tiles -->", "\n".join(surface_tags))
 html = html.replace('<script src="ground-detail.js"></script>', "<script>\n" +
                     (dist / "ground-detail.js").read_text(encoding="utf-8") + "\n</script>")
-for name in ("sights-data.js", "sights.js", "sight-art.js", "estuary-map.js", "ngong-ping-cable.js", "sight-view.js", "coast-data.js", "coast.js", "marine-data.js", "exhibition-centre.js", "stadiums.js", "central-library.js", "statue-square-art.js", "civic-landmarks.js", "central-towers.js", "ranked-tower-data.js", "ranked-towers.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "hkg-terminals.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "tunnel-guide-data.js", "tunnel-guide.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "territory-detail.js", "urban-park-data.js", "recreation-data.js", "western-harbour-crossing.js", "kowloon-heritage.js", "kowloon-garden-data.js", "kowloon-gardens.js", "west-kowloon-venues.js", "tsing-yi-terminals.js", "neighbourhood-parks.js", "wan-chai-sports-data.js", "wan-chai-sports-art.js", "recreation-sites.js", "urban-parks.js", "outdoors.js", "road-mesh.js", "study-data.js", "teaching-studies.js", "what-if.js", "harbour-orbit.js", "play.js"):
+for name in ("sights-data.js", "sights.js", "sight-art.js", "estuary-map.js", "ngong-ping-cable.js", "sight-view.js", "coast-data.js", "coast.js", "marine-data.js", "exhibition-centre.js", "stadiums.js", "central-library.js", "statue-square-art.js", "civic-landmarks.js", "central-towers.js", "ranked-tower-data.js", "ranked-towers.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "hkg-terminals.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "tunnel-guide-data.js", "tunnel-guide.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "territory-detail.js", "urban-park-data.js", "recreation-data.js", "western-harbour-crossing.js", "kowloon-heritage.js", "kowloon-garden-data.js", "kowloon-gardens.js", "west-kowloon-venues.js", "tsing-yi-terminals.js", "neighbourhood-parks.js", "wan-chai-sports-data.js", "wan-chai-sports-art.js", "lantau-venues.js", "recreation-sites.js", "urban-parks.js", "outdoors.js", "road-mesh.js", "study-data.js", "teaching-studies.js", "what-if.js", "harbour-orbit.js", "play.js"):
     code = (dist / name).read_text(encoding="utf-8")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{code}\n</script>")
 # The hosted chart loads terrain only when 3D is selected. Embed the same

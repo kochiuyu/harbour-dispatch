@@ -3,10 +3,9 @@ const HarbourUrbanParks=(()=>{
   'use strict';
   const data=typeof module==='undefined'?HarbourUrbanParkData:require('./urban-park-data.js');
   const recreation=typeof module==='undefined'?HarbourRecreation:require('./recreation-sites.js');
-  const terminals=typeof module==='undefined'?HarbourTsingYiTerminals:require('./tsing-yi-terminals.js');
   const crossing=typeof module==='undefined'?HarbourWesternCrossing:require('./western-harbour-crossing.js');
   const tunnels=typeof module==='undefined'?HarbourTunnelGuide:require('./tunnel-guide.js');
-  const scenery={...data,...recreation.data,...terminals.data,...crossing.scenery,...tunnels.scenery};
+  const scenery={...data,...recreation.data,...crossing.scenery,...tunnels.scenery};
   const parks={
     victoria:{name:'Victoria Park',overview:'outdoor-victoria-park',point:[-1617,16921],bearing:332,
       note:'Six hard-surface football pitches run diagonally past the Central Lawn. The tennis courts and model boat pool lie to the north and west.',
@@ -364,7 +363,7 @@ const HarbourUrbanParks=(()=>{
       if(!park.approaches)parkLandmarks(key,park,collect);
       if(key==='shek-o-beach')recreation.floats(park,collect);
       const heritageRoof=key==='signal-hill-garden'||key==='yaumatei-tin-hau-temple';
-      for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},(park.stands||park.terminalSymbol||heritageRoof)&&rooftops?rooftops:g);
+      for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},(park.stands||park.chartRoof||heritageRoof)&&rooftops?rooftops:g);
     }
   }
   function treeModel(tree,emit){
@@ -559,7 +558,6 @@ const HarbourUrbanParks=(()=>{
   function parkLandmarks(key,park,emit){
     if(Object.hasOwn(tunnels.scenery,key))return tunnels.fixtures(key,park,emit);
     if(Object.hasOwn(crossing.scenery,key))return crossing.fixtures(key,park,emit);
-    if(park.terminalSymbol)return terminals.fixtures(park,emit);
     if(recreation.data[key])return recreation.fixtures(key,park,emit,prism,bar);
     for(const [kind,[x,z]] of park.points)if(kind==='statue')queenStatue(x,z,emit);
     if(key==='kowloon'){

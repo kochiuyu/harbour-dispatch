@@ -1,4 +1,4 @@
-/* Public industrial landmarks on Tsing Yi. The same map symbol represents each terminal. */
+/* Public industrial landmarks on Tsing Yi. Area viewpoints use the island-wide Sentinel-2 base image. */
 const HarbourTsingYiTerminals=(()=>{
   'use strict';
   const sites=[
@@ -13,24 +13,8 @@ const HarbourTsingYiTerminals=(()=>{
     ['exxonmobil-tsing-yi-east','ExxonMobil Tsing Yi East Terminal',[-10600,11750],175,
       'ExxonMobil’s eastern terminal lies on the south side of the island, west of Sinopec.']
   ].map(([id,name,point,bearing,detail])=>({
-    id,name,point,bearing,detail:detail+' The tank symbol marks the terminal area.',zoom:5,detailZoom:4.8,tilt:39
+    id,name,point,bearing,detail:detail+' The satellite image was taken on 14 March 2026.',zoom:3.6,detailZoom:3.3,tilt:32
   }));
-  const data=Object.fromEntries(sites.map(({id,point:[x,z]})=>[id,{
-    bounds:[x-56,z-48,x+56,z+48],areas:[],lines:[],points:[],trees:[],terminalSymbol:true
-  }]));
-  function fixtures(site,put){
-    const [left,top,right,bottom]=site.bounds,cx=(left+right)/2,cz=(top+bottom)/2;
-    // Deliberately uniform cartographic symbols with no measured equipment layout.
-    for(const [dx,dz] of [[-17,-13],[17,-13],[0,17]]){
-      const x=cx+dx,z=cz+dz,n=16,anchor=[x,z];
-      const p=(i,h,r)=>[x+r*Math.cos(i*2*Math.PI/n),h,z+r*Math.sin(i*2*Math.PI/n)];
-      for(let i=0;i<n;i++){
-        const j=(i+1)%n;
-        put([p(i,0,13),p(j,0,13),p(j,13,13),p(i,13,13)],'#babdb8',.13,anchor);
-        put([p(i,13,13),p(j,13,13),[x,14.5,z]],'#e2dfd4',.13,anchor);
-      }
-    }
-  }
-  return {sites,data,fixtures};
+  return {sites};
 })();
 if(typeof module!=='undefined')module.exports=HarbourTsingYiTerminals;

@@ -30,14 +30,13 @@ test('Wonderland and both fenced pet zones retain their separately mapped footpr
   assert.deepEqual(rec.guides.find(([id]) => id === 'west-kowloon-art-park')[1].slice(0,2), [wonder.id,dogs.id]);
 });
 
-test('five Tsing Yi terminals have distinct coastal viewpoints and the same recognisable map symbol', () => {
+test('five terminal viewpoints frame the dated island image without duplicate tank fixtures', () => {
   assert.equal(terminals.sites.length, 5);
   assert.equal(new Set(terminals.sites.map(s => s.point.join(','))).size, 5);
-  const symbols = terminals.sites.map(({id,point:[x,z]}) => draw(id).map(face =>
-    face.map(([east,h,south]) => [Math.round(east-x),h,Math.round(south-z)])));
-  assert.ok(symbols[0].length > 0);
-  for (const shape of symbols.slice(1)) assert.deepEqual(shape, symbols[0]);
-  assert.ok(terminals.sites.every(({id}) => parks.scenery[id].terminalSymbol));
+  for(const site of terminals.sites){
+    assert.equal(parks.scenery[site.id], undefined);
+    assert.match(site.detail,/14 March 2026/);
+  }
 });
 
 test('West Kowloon and Tsing Yi finder names and descriptions are available in both Chinese editions', () => {

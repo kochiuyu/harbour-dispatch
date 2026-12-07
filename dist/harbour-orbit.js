@@ -1185,7 +1185,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       uniform sampler2D surfaceMap; uniform vec4 extent;
       uniform sampler2D northernMap; uniform vec4 harbourFrame;
       uniform sampler2D detailMap; uniform vec4 detailFrame;
-      uniform vec4 airportPhotoFrame;
+      uniform vec4 regionalPhotoFrame;
       uniform sampler2D streetMap; uniform vec4 streetExtent; uniform float pixelFocal; uniform float hazeOffset;
       uniform sampler2D campusAtlas; uniform sampler2D woodland;
       uniform vec4 cuhkFrame; uniform vec4 scienceFrame; uniform float photoAmount;
@@ -1245,7 +1245,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         return mix(base,daylight,photoAmount*strength*smoothstep(0.,.12,edge)*land);
       }
       vec3 campusDetail(vec3 base,float strength){
-        if(photoAmount<=0.||airportPhotoFrame.z>0.)return base;
+        if(photoAmount<=0.||regionalPhotoFrame.z>0.)return base;
         return campusPhoto(campusPhoto(base,cuhkFrame,0.,strength),scienceFrame,1.,strength);
       }
       vec3 groundSurface(vec3 base,float strength){
@@ -1678,13 +1678,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           // Carry the existing canopy texture across green land-cover tones.
           // Blend continuously across the chart and keep roads above the texture.
           color=groundSurface(color,wet>2.12?.62:.86);
-          if(airportPhotoFrame.z>0.){
-            vec2 uv=(loc.xz-airportPhotoFrame.xy)/airportPhotoFrame.zw;
-            vec2 border=min(uv,1.-uv)*airportPhotoFrame.zw;
+          if(regionalPhotoFrame.z>0.){
+            vec2 uv=(loc.xz-regionalPhotoFrame.xy)/regionalPhotoFrame.zw;
+            vec2 border=min(uv,1.-uv)*regionalPhotoFrame.zw;
             float edge=min(border.x,border.y);
             if(edge>0.){
-              vec3 observed=texture2D(campusAtlas,uv).rgb;
-              color=mix(color,observed*.90+vec3(.07),.96*smoothstep(0.,1.32,edge));
+              vec4 observed=texture2D(campusAtlas,uv);
+              color=mix(color,observed.rgb*.90+vec3(.07),observed.a*.96*smoothstep(0.,1.32,edge));
             }
           }
           float vegetation=smoothstep(.012,.095,color.g-color.r)*smoothstep(.012,.075,color.g-color.b);
@@ -1797,14 +1797,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,128]));
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-      gl.generateMipmap(gl.TEXTURE_2D);
+      const powerOfTwo=n=>n>0&&(n&(n-1))===0;
+      const mipmaps=!image||(powerOfTwo(image.width)&&powerOfTwo(image.height));
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mipmaps?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+      if(mipmaps)gl.generateMipmap(gl.TEXTURE_2D);
       gl.uniform1i(gl.getUniformLocation(program,name),unit);
       return texture;
     }
     const campusTexture=detailTexture(2,'campusAtlas',photos,gl.CLAMP_TO_EDGE);
-    const updateAirportPhoto=HarbourGroundDetail.airportPhoto(gl,program,campusTexture,image=>{
-      const texture=detailTexture(2,'campusAtlas',fitTexture(image),gl.CLAMP_TO_EDGE);
+    const updateRegionalPhoto=HarbourGroundDetail.regionalPhoto(gl,program,campusTexture,image=>{
+      const texture=detailTexture(2,'campusAtlas',fitTexture(image),gl.CLAMP_TO_EDGE,gl.RGBA);
       if(anisotropy)gl.texParameterf(gl.TEXTURE_2D,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,
         Math.min(4,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
       return texture;
@@ -2453,7 +2455,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform3f(uniforms.lens,view.distance,2*view.f/W,2*view.f/H);gl.uniform1f(uniforms.clock,watch%4096);
       gl.uniform1f(uniforms.pixelFocal,view.f*cssWidth/W);
       updateGroundDetail(view.target,!!map.onboard||map.zoom>=1);
-      updateAirportPhoto(view.target,!!map.onboard||map.zoom>=1);
+      updateRegionalPhoto(view.target,!!map.onboard||map.zoom>=1);
       gl.uniform2f(uniforms.viewport,W,H);
       if(night)updateReflection();
       else if(mirror){

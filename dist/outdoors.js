@@ -29,6 +29,7 @@ const HarbourOutdoors = (() => {
     {name:'Kwun Tong',point:[2136,13603],bearing:35,detail:'The Millennium City buildings rise between Kwun Tong Road and the waterfront.'}
   ];
   const airport=[
+    ...(typeof HarbourLantauVenues==='undefined'?[]:[HarbourLantauVenues.cargo]),
     {name:'Hong Kong International Airport',point:[-30000,13300],bearing:12,tilt:35,zoom:1.25,detailZoom:1.05,detail:'Watch aircraft arrive, taxi and take off on the three parallel runways at Chek Lap Kok.'},
     {name:'Terminal 1',point:[-28082,13336],bearing:335,tilt:47,detailZoom:3.2,detail:'Follow the branching passenger concourses west from the broad roof of Terminal 1.'},
     {name:'Terminal 2',point:[-27403,13118],bearing:200,detail:'Terminal 2 stands east of Airport Station, across the railway from Terminal 1.'},
@@ -200,6 +201,10 @@ const HarbourOutdoors = (() => {
       }
       if(!Array.isArray(packet.tiles)||!Array.isArray(packet.chart))throw Error('Incomplete building data');
       if(packet.ground)extensionGrid=decodeGround(packet.ground);
+      if(survey.name==='discovery-bay'&&packet.spaces&&typeof HarbourLantauVenues!=='undefined'){
+        // The clipped aerial photograph supplies the course surface in both renderers.
+        packet.spaces.areas=packet.spaces.areas.filter(([kind,rings])=>!HarbourLantauVenues.isGolfSurface(kind,rings));
+      }
       survey.data=packet;
       survey.retryAfter=0;
     }catch{
@@ -350,7 +355,7 @@ const HarbourOutdoors = (() => {
   }
   if(typeof HarbourTsingYiTerminals!=='undefined'){
     group('Tsing Yi oil terminals',HarbourTsingYiTerminals.sites,5,4.8,f=>f.detail);
-    for(const site of HarbourTsingYiTerminals.sites)places[site.id].recreationSite=true;
+    for(const site of HarbourTsingYiTerminals.sites)Object.assign(places[site.id],{recreationSite:true,overview:true});
   }
   if(stadiums){
     group('Stadiums',stadiums.sites,16,12,f=>f.detail);
