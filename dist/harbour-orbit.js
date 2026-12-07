@@ -1098,9 +1098,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const subject=selected?.airportEvent&&Math.abs(map.x-selected.x)<.001&&Math.abs(map.y-selected.y)<.001&&airportView.subject(watch);
     if(subject){aim[0]=subject.x*.022;aim[2]=subject.z*.022}
     const target=aim.map((n,i)=>n+(craft[i]-n)*follow);
-    const defaultLift=selected?.stadium ? .88 : selected?.urbanPark ? .09 : selected?.waterfront ? Math.max(.12,(selected.lookHeight||0)*.022) : 2;
+    const defaultLift=selected?.stadium ? .88 : (selected?.urbanPark||selected?.recreationSite) ? .09+(selected.lookHeight||0)*.022 : selected?.waterfront ? Math.max(.12,(selected.lookHeight||0)*.022) : 2;
     target[1]=terrainHeight(target[0],target[2])+(subject?subject.altitude*.022+.15:selected?.sight?selected.lookHeight*.022:defaultLift)+pose.lift*.55*follow;
-    if(!subject&&!selected?.sight&&!selected?.waterfront&&!selected?.urbanPark&&!selected?.stadium&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
+    if(!subject&&!selected?.sight&&!selected?.waterfront&&!selected?.urbanPark&&!selected?.recreationSite&&!selected?.stadium&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
     if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0&&(!estuary||FlightView.hongKongOverview(map))){
       const b=FlightView.bounds;
       const across=(b.east-b.west)*scaleX,deep=(b.south-b.north)*scaleZ;
@@ -2010,7 +2010,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
     }
     const parkMeshes=new Map();
-    const parkBounds=Object.entries(HarbourUrbanParks.data).map(([key,{bounds:[l,t,r,b]}])=>{
+    const parkBounds=Object.entries(HarbourUrbanParks.scenery).map(([key,{bounds:[l,t,r,b]}])=>{
       const x=(l+r)*.011,z=(t+b)*.011;
       return {key,x,z,y:terrainHeight(x,z),radius:Math.hypot(r-l,b-t)*.011+.7};
     });
@@ -2021,29 +2021,34 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         let mesh=parkMeshes.get(bounds.key);
         if(!mesh){
           const mobile=vertices;vertices=[];
-          const art=HarbourUrbanParks,park=art.data[bounds.key];
-          const deck=(points,width,lift,ink)=>HarbourRoadMesh.appendDeck(vertices,data,terrainHeight,points,width,lift,0,pigment(ink));
-          const emit=(points,ink,lift)=>face(points.map(([x,h,z])=>[x*.022,terrainHeight(x*.022,z*.022)+lift+h*.022,z*.022]),ink);
+          const art=HarbourUrbanParks,park=art.scenery[bounds.key];
+          const floorAt=HarbourRecreation.waterfrontFloor(park,terrainHeight);
+          const deck=(points,width,lift,ink)=>HarbourRoadMesh.appendDeck(vertices,data,floorAt,points,width,lift,0,pigment(ink));
+          const emit=(points,ink,lift)=>face(points.map(([x,h,z])=>[x*.022,floorAt(x*.022,z*.022)+lift+h*.022,z*.022]),ink);
           for(const [kind,rings] of art.areas(park)){
             const [ink,lift,material]=art.styles[kind];
-            HarbourOutdoors.strips(rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,terrainHeight,quad,pigment(ink),lift,material));
+            HarbourOutdoors.strips(rings,quad=>HarbourRoadMesh.appendSurface(vertices,data,floorAt,quad,pigment(ink),lift,material));
             for(const line of art.courtLines(kind,rings[0]))deck(line,.34,.120,'#f4edd8');
-            const groundDetail=kind.endsWith('-ball-courts')||kind==='community-garden';
+            const groundDetail=kind.endsWith('-ball-courts')||kind==='community-garden'||HarbourRecreation.fields.has(kind);
             art.parkStructure(kind,rings[0],(p,c)=>{
               if(groundDetail){
                 const footprint=p.map(([x,,z])=>[x,z]);
-                HarbourRoadMesh.appendSurface(vertices,data,terrainHeight,footprint,pigment(c),lift+p[0][1]*.022);
+                HarbourRoadMesh.appendSurface(vertices,data,floorAt,footprint,pigment(c),lift+p[0][1]*.022);
               }else emit(p,c,lift);
             });
             if(kind==='bird-lake')art.birds(rings,(p,c)=>emit(p,c,lift));
             if(kind==='bandstand')art.pavilion(rings[0],(p,c)=>emit(p,c,lift));
           }
           for(const [kind,points] of park.lines){
-            const [ink,width,lift]=art.lineStyles[kind];deck(points,width,lift,ink);
+            const [ink,width,lift]=art.lineStyles[kind];
+            if(kind==='floatline')HarbourRoadMesh.appendDeck(vertices,data,()=>0,points,width,lift,0,pigment(ink));
+            else deck(points,width,lift,ink);
           }
-          art.parkLandmarks(bounds.key,park,(points,ink)=>emit(points,ink,.142));
+          if(bounds.key==='shek-o-beach')HarbourRecreation.floats(park,(p,ink)=>
+            face(p.map(([x,h,z])=>[x*.022,.012+h*.022,z*.022]),ink));
+          art.parkLandmarks(bounds.key,park,(points,ink,lift=.142)=>emit(points,ink,lift));
           for(const tree of park.canopyTrees??park.trees){
-            const floor=terrainHeight(tree[0]*.022,tree[1]*.022);
+            const floor=floorAt(tree[0]*.022,tree[1]*.022);
             art.treeModel(tree,(p,c)=>face(p.map(([x,h,z])=>[x*.022,floor+.082+h*.022,z*.022]),c));
           }
           mesh={buffer:gl.createBuffer(),count:vertices.length};

@@ -141,6 +141,7 @@ const HarbourOutdoors = (() => {
     {name:'cbd',bounds:[-6200,11600,2800,18300]},
     {name:'airport',bounds:[-30000,11700,-26600,14400]},
     {name:'kowloon',bounds:[-5700,10330,1177,15100]},
+    {name:'shek-o-beach',bounds:[4514,22555,5064,23029]},
     {name:'island',bounds:[-8800,15400,750,21900]},
     {name:'yuen-long',bounds:[-22200,-4100,-13700,300]},
     {name:'tuen-mun',bounds:[-25800,2400,-22400,7500]},
@@ -332,6 +333,16 @@ const HarbourOutdoors = (() => {
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
   const stadiums=typeof HarbourStadiums==='undefined'?null:HarbourStadiums;
+  if(typeof HarbourRecreation!=='undefined'){
+    group('Recreation grounds, beaches and waterfronts',HarbourRecreation.sites,12,9,f=>f.detail);
+    for(const site of HarbourRecreation.sites){
+      places[site.id].recreationSite=true;
+      if(site.lookHeight)places[site.id].lookHeight=site.lookHeight;
+    }
+    // Keep old bookmarks to the Central Section centred on the detailed grounds.
+    const legacy=places['outdoor-central-section'];
+    if(legacy)Object.assign(legacy,{...places['central-promenade'],name:legacy.name,detail:legacy.detail});
+  }
   if(stadiums){
     group('Stadiums',stadiums.sites,16,12,f=>f.detail);
     for(const site of stadiums.sites)places[site.id].stadium=site.id;

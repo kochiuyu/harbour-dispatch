@@ -2,6 +2,8 @@
 const HarbourUrbanParks=(()=>{
   'use strict';
   const data=typeof module==='undefined'?HarbourUrbanParkData:require('./urban-park-data.js');
+  const recreation=typeof module==='undefined'?HarbourRecreation:require('./recreation-sites.js');
+  const scenery={...data,...recreation.data};
   const parks={
     victoria:{name:'Victoria Park',overview:'outdoor-victoria-park',point:[-1617,16921],bearing:332,
       note:'Six hard-surface football pitches run diagonally past the Central Lawn. The tennis courts and model boat pool lie to the north and west.',
@@ -67,7 +69,7 @@ const HarbourUrbanParks=(()=>{
     }
   }
   // Paint broad areas first. Holes in islands and courtyards are transparent.
-  const styles={
+  const styles={...recreation.styles,
     boundary:['#a6b68e',.083,54],wood:['#70916d',.086,54],garden:['#a1b588',.088,0],
     lawn:['#98b772',.091,60],flowers:['#b3ab80',.092,0],plaza:['#cdbfa7',.093,0],aviary:['#96aa85',.095,0],
     water:['#639e9e',.098,0],'bird-lake':['#559295',.098,0],'boat-pond':['#77b6b9',.098,0],
@@ -87,7 +89,7 @@ const HarbourUrbanParks=(()=>{
     'yamen-wing':['#657373',.108,0],'yamen-hall':['#4e5d60',.108,0],
     'rc-hall':['#b9c4bf',.108,0],'rc-stand':['#b6c2c0',.108,0]
   };
-  const lineStyles={path:['#dfcfad',2.5,.125],jogging:['#b67966',3.2,.136],steps:['#c2b49c',2,.13],hedge:['#5e8054',1.35,.13],
+  const lineStyles={...recreation.lineStyles,path:['#dfcfad',2.5,.125],jogging:['#b67966',3.2,.136],steps:['#c2b49c',2,.13],hedge:['#5e8054',1.35,.13],
     footbridge:['#e6d9ba',2.4,.144],
     jog:['#d1ac84',2.1,.137],'rc-lane':['#626569',4.1,.143],'rc-kerb':['#eee9d7',.52,.152],
     'rc-stripe':['#bf5b47',.56,.159],'lane-paint':['#f2decc',.16,.146],paint:['#f4edd8',.34,.12]};
@@ -194,6 +196,7 @@ const HarbourUrbanParks=(()=>{
     }
   }
   function parkStructure(kind,ring,emit){
+    if(recreation.fields.has(kind))return recreation.fieldSurface(kind,ring,emit);
     if(kind==='lingnan-pavilion'||kind==='stone-boat')return gardenPavilion(kind,ring,emit);
     if(kind==='skatepark')return skateObstacles(emit);
     if(kind==='community-garden')return communityBeds(ring,emit);
@@ -308,8 +311,8 @@ const HarbourUrbanParks=(()=>{
   const order=Object.keys(styles);
   function areas(park){return park.areas.slice().sort(([a],[b])=>order.indexOf(a)-order.indexOf(b))}
   function chart(parent,element,rooftops){
-    for(const [key,park] of Object.entries(data)){
-      const g=element('g',{'data-urban-park':key,stroke:'none','fill-rule':'evenodd'},parent);
+    for(const [key,park] of Object.entries(scenery)){
+      const g=element('g',{'data-urban-park':key,stroke:'none','fill-rule':'evenodd'},park.roof&&rooftops?rooftops:parent);
       const paints=[];
       for(const [kind,rings] of areas(park)){
         element('path',{d:rings.map(r=>strokePath(r)+'Z').join(''),fill:styles[kind][0],'data-facility':kind},g);
@@ -337,10 +340,12 @@ const HarbourUrbanParks=(()=>{
       }
       for(const [fill,discs] of colours)element('path',{fill,d:discs.join(''),'fill-rule':'nonzero','fill-opacity':.80},g);
       const overlays=new Map();
-      parkLandmarks(key,park,(points,colour)=>{
+      const collect=(points,colour)=>{
         if(!overlays.has(colour))overlays.set(colour,[]);
         overlays.get(colour).push(strokePath(points.map(([x,,z])=>[x,z]))+'Z');
-      });
+      };
+      parkLandmarks(key,park,collect);
+      if(key==='shek-o-beach')recreation.floats(park,collect);
       for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},g);
     }
   }
@@ -534,6 +539,7 @@ const HarbourUrbanParks=(()=>{
     }
   }
   function parkLandmarks(key,park,emit){
+    if(recreation.data[key])return recreation.fixtures(key,park,emit,prism,bar);
     for(const [kind,[x,z]] of park.points)if(kind==='statue')queenStatue(x,z,emit);
     if(key==='kowloon'){
       for(const [kind,[ring]] of park.areas){
@@ -550,26 +556,32 @@ const HarbourUrbanParks=(()=>{
     }
   }
   function makeGuide(box,parkSelect,stopSelect,source,focus){
-    for(const [key,park] of Object.entries(parks))parkSelect.append(new Option(park.name,key));
-    parkSelect.onchange=()=>focus(parks[parkSelect.value].overview);
+    const choices=Object.entries(parks).map(([key,p])=>({key,name:p.name,overview:p.overview,
+      stops:p.stops.map(([stop,label])=>[stopId(key,stop),label]),
+      page:p.visitor||({victoria:'vp',kowloon:'kp','hong-kong':'hkp','tuen-mun':'tmp'}[key]+'/index.html')}));
+    for(const [key,stops,page] of recreation.guides){
+      const name=id=>recreation.sites.find(s=>s.id===id).name;
+      choices.push({key,name:name(key),overview:key,stops:stops.map(id=>[id,name(id)]),page});
+    }
+    for(const p of choices)parkSelect.append(new Option(p.name,p.key));
+    parkSelect.onchange=()=>focus(choices.find(p=>p.key===parkSelect.value).overview);
     stopSelect.onchange=()=>focus(stopSelect.value);
     let last='';
     return id=>{
-      const key=Object.keys(parks).find(k=>parks[k].overview===id||parks[k].stops.some(([stop])=>stopId(k,stop)===id));
-      box.hidden=!key;
-      if(!key)return;
-      const park=parks[key];
+      const park=choices.find(p=>p.overview===id||p.stops.some(([stop])=>stop===id));
+      box.hidden=!park;
+      if(!park)return;
+      const key=park.key;
       if(last!==key){
         stopSelect.replaceChildren(new Option('Park overview',park.overview));
-        for(const [stop,label] of park.stops)stopSelect.append(new Option(label,stopId(key,stop)));
+        for(const [stop,label] of park.stops)stopSelect.append(new Option(label,stop));
         last=key;
       }
       parkSelect.value=key;stopSelect.value=id;
-      const page=park.visitor||({victoria:'vp',kowloon:'kp','hong-kong':'hkp','tuen-mun':'tmp'}[key]+'/index.html');
-      source.href=new URL(page,'https://www.lcsd.gov.hk/en/parks/').href;
+      source.href=new URL(park.page,'https://www.lcsd.gov.hk/en/parks/').href;
     };
   }
-  return {data,parks,places,styles,lineStyles,areas,courtLines,treeModel,standModel,pavilion,birds,parkLandmarks,chart,makeGuide,
+  return {data,scenery,parks,places,styles,lineStyles,areas,courtLines,treeModel,standModel,pavilion,birds,parkLandmarks,chart,makeGuide,
     parkStructure,isYamenSurveyBlock};
 })();
 if(typeof module!=='undefined')module.exports=HarbourUrbanParks;
