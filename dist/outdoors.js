@@ -334,11 +334,15 @@ const HarbourOutdoors = (() => {
     if(region==='Outlying islands')regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
+  const civic=typeof HarbourCivic==='undefined'?null:HarbourCivic;
+  if(civic)group('Civic landmarks',civic.sites.map(site=>({...site,recreationSite:true})),24,16,f=>f.detail);
   const stadiums=typeof HarbourStadiums==='undefined'?null:HarbourStadiums;
   if(typeof HarbourRecreation!=='undefined'){
     group('Recreation grounds, beaches and waterfronts',HarbourRecreation.sites,12,9,f=>f.detail);
     for(const site of HarbourRecreation.sites)places[site.id].recreationSite=true;
     // Keep old bookmarks to the Central Section centred on the detailed grounds.
+    const sheungWan=places['outdoor-sheung-wan-section'];
+    if(sheungWan)Object.assign(sheungWan,{...places['sheung-wan-promenade'],name:sheungWan.name,detail:sheungWan.detail});
     const legacy=places['outdoor-central-section'];
     if(legacy)Object.assign(legacy,{...places['central-promenade'],name:legacy.name,detail:legacy.detail});
   }
@@ -546,6 +550,7 @@ const HarbourOutdoors = (() => {
     if(cityParks)parkLayer=element('g',{id:'city-park-details'},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
     if(cityParks)cityParks.chart(parkLayer,element,element('g',{id:'city-park-roofs'},blocks));
+    if(civic)civic.chart(element,element('g',{id:'civic-roofs','pointer-events':'none'},blocks));
     if(stadiums)stadiums.chart(element('g',{id:'stadium-plans','pointer-events':'none'},blocks),element);
     const ranked=element('g',{id:'ranked-survey-roofs','pointer-events':'none'},blocks);
     for(const tower of HarbourRankedTowers.extended){

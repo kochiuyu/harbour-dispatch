@@ -83,8 +83,7 @@
   };
   const peakViewId='peak-harbour-panorama';
   if(explorer){
-    const skylineGroup=document.createElement('optgroup');
-    skylineGroup.label='Central skyline';
+    // Both existing Central models keep their camera presets and deep links.
     const towers=[
       ['bank-of-china-tower','Bank of China Tower',HarbourCentralTowers.sites.boc,7,165,
         'Follow the diagonal braces up the four triangular shafts to the two masts.'],
@@ -94,15 +93,14 @@
     for(const [id,name,site,detailZoom,bearing,detail] of towers){
       const [east,south]=site.centre;
       places[id]={name,x:50+east/87,y:50+south/58,zoom:8,detailZoom,bearing,tilt:56,lookHeight:site.roof,detail};
-      if(id==='hsbc-main-building')skylineGroup.append(new Option(name,id));
     }
-    $('place-select').prepend(skylineGroup);
     const rankedGroup=document.createElement('optgroup');
     rankedGroup.label='Tallest buildings in Hong Kong';
     for(const [key,id,name,zoom,bearing] of HarbourRankedTowers.guide){
       const {centre:[x,z],height}=HarbourRankedTowers.models[key];
       places[id]={name,x:50+x/87,y:50+z/58,zoom:8,detailZoom:zoom,
         bearing,tilt:56,lookHeight:height,detail:''};
+      if(id==='ranked-jardine-house')rankedGroup.append(new Option(places['hsbc-main-building'].name,'hsbc-main-building'));
       rankedGroup.append(new Option(name,id));
     }
     // Keep the existing deep link, with one selectable option for the tower.

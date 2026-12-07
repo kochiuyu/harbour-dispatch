@@ -30,20 +30,20 @@ test('wind and visibility independently determine the selected slot at their bou
   assert.equal(decide('delay',custom).status,'completed');
 });
 
-test('the full show launches, forms three different shapes and returns all 80 lamps to the deck', () => {
+test('the practice show launches, forms five different shapes and returns all 80 lamps to the deck', () => {
   const result = decide('run',nights[0]);
   const still = time => Array.from({length:count}, (_,i)=>pose(i,time,result));
   assert.equal(count,80);
-  assert.deepEqual([0,4,10,15,18,20].map(t=>phase(result,t)),
-    ['lifting','wave','flower','star','landing','completed']);
-  for (const t of [4,10,15]) {
+  assert.deepEqual([0,4,9,14,20,25,29,31].map(t=>phase(result,t)),
+    ['lifting','wave','junk','flower','comet','star','landing','completed']);
+  for (const t of [4,9,14,20,25]) {
     const lights = still(t);
     assert.equal(new Set(lights.map(point=>point.join(','))).size, count);
     assert.ok(lights.every(([x,y])=>Number.isFinite(x) && y < -.13));
   }
   assert.notDeepEqual(still(4),still(10));
   assert.notDeepEqual(still(10),still(15));
-  assert.deepEqual(still(20),still(0));
+  assert.deepEqual(still(result.end),still(0));
 });
 
 test('fog recalls the fleet after the wave, wind and cancellation have no flight time', () => {
@@ -75,8 +75,8 @@ test('changing shores keeps the same 80 lights at the same harbour coordinates',
   const { mapFrame } = require('../dist/simulations/harbour-light-show/performance.js');
   const studies = require('../dist/teaching-studies.js');
   const result = decide('run',nights[0]);
-  const avenue = mapFrame(result,10,nights[0],2);
-  const central = mapFrame(result,10,nights[0],1);
+  const avenue = mapFrame(result,14,nights[0],2);
+  const central = mapFrame(result,14,nights[0],1);
   assert.equal(avenue.tone,'flower');
   assert.equal(avenue.lights.length,80);
   assert.deepEqual(avenue.lights,central.lights);

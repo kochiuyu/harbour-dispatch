@@ -1,6 +1,6 @@
 # Recreation grounds, beaches and waterfronts
 
-The Explorer has eighteen views along the Central and Wan Chai waterfronts and at Tai Hang Tung and Shek O. Each shares a plan between the chart and the 3D renderer. The names and place notes are available in English, Traditional Chinese and Simplified Chinese.
+The Explorer includes waterfront walks, recreation grounds, beaches and nearby landmarks. Each shares a plan between the chart and the 3D renderer. The names and place notes are available in English, Traditional Chinese and Simplified Chinese.
 
 | Place | Model and sources |
 | --- | --- |
@@ -20,6 +20,27 @@ The ferry-pier section uses six mapped shelter roofs on two deck footprints. Tim
 Culture Plaza (文化廣場) is on the Central Section west of Tamar. Its small performance floor uses pedestrian way 311799390 inside square 326374430. Grass, curved seating terraces and separate paved approaches follow the [LCSD facility photograph](https://www.lcsd.gov.hk/en/parks/cwdpc/facilities.html). Its timber tones and seat dimensions are approximate.
 
 The Hong Kong Observation Wheel is another stop in the Central promenade guide. Its original finder link opens a close view of the wheel beside Central Pier No. 9. The model uses the mapped foundation, a 60 m overall height and 42 gondolas. The support details, lighting and rotation speed are illustrative. [Government attraction guide](https://www.gohk.gov.hk/en/spots/spot_detail.php?spot=Hong+Kong+Observation+Wheel) · [Design drawings, page 9](https://www.districtcouncils.gov.hk/central/doc/2012_2015/en/working_groups_doc/harbourfront/969/20140514-WGCWDH-Paper-5-2014.pdf#page=9)
+
+## Harbourfront walks
+
+The six finder destinations share their mapped paths and grounds between the chart, 3D and the offline Explorer. The [downloadable map data](../dist/harbour-map-data.zip) includes the clipped OpenStreetMap ways and nodes in `six-harbourfront-walks.geojson`. The open-frame tower at Kwun Tong uses the [published object location](https://commons.wikimedia.org/wiki/Category:Special_tower_landmark_at_Kwun_Tong_Promenade). Furniture, tower and vessel fittings, deck widths, railings and deck elevation are illustrative.
+
+| Waterfront | Mapped details and references |
+| --- | --- |
+| Tsim Sha Tsui Promenade (尖沙咀海濱花園) | The two pools and plantings sit beside the Clock Tower. The waterfront continues east past Salisbury Garden along the mapped Avenue of Stars. [Hong Kong Tourism Board](https://www.discoverhongkong.com/eng/place-to-go/travel.guide-tsim-sha-tsui-promenade.html) |
+| East Coast Park Precinct | The grass and play areas, eight shade shelters and northeastern walking approach follow the Fortress Hill park. [Harbourfront Commission](https://www.hfc.org.hk/en/hss/east-coast-park-precinct-north-point) |
+| East Coast Boardwalk | The separately mapped walking lanes and two opening spans are drawn on a deck above the water. The existing ground-level North Point waterfront links the sections. Both opening spans are shown closed to form a walking surface. [Civil Engineering and Development Department](https://sslo.cedd.gov.hk/en/our-projects/liveability-improvement-projects/east-coast-boardwalk/index.html) |
+| Quarry Bay Promenade | The timber walk follows the Hoi Yu Street promenade. The fireboat is a separate stop farther east in Quarry Bay Park, fitted to its mapped outline inside the museum grounds. [Promenade description](https://www.devb.gov.hk/en/publications_and_press_releases/press/index_id_7765.html) · [Hong Kong Museum of History exhibit](https://www.gohk.gov.hk/en/spots/spot_detail.php?spot=Fireboat+Alexander+Grantham+Exhibition+Gallery) |
+| Kwun Tong Promenade | The paths, six fountain beds, play areas, planted strips and open tower follow the former cargo waterfront. [LCSD facilities](https://www.lcsd.gov.hk/en/parks/ktp/fac.html) |
+| Central and Western District Promenade – Sheung Wan Section | Paths, benches and the pet corner sit beside Chung Kong Road, west of Shun Tak Centre. Its original finder bookmark still opens the site. [Government location guide](https://fpf.ccidahk.gov.hk/en/location/detail.php?id=1580) |
+
+Tree crowns inside the mapped Kwun Tong groves are illustrative. Run `python bake_waterfront_walks.py <hk.osm.pbf>` to update just these grounds and their source archive.
+
+## Central event grounds and The Peninsula
+
+The Central Harbourfront Event Space uses OSM way 304385597 (3.70 ha) and two mapped access gates. Its neutral paved layout leaves the site clear between events. The government identifies the wheel, Tamar and Lung Wo Road as its neighbours. Perimeter fittings are illustrative. [Government site plan](https://www.hfc.org.hk/filemanager/files/TFHK_02_2025.pdf#page=8)
+
+The Peninsula’s historic wings, tower, entrance canopy, fountain and both rooftop helipads use separate mapped outlines. The 1928 wings open toward Salisbury Road and the 1994 tower stands behind them. The tower's architectural top is 117.7 m. Window bays, cornices and roof markings are simplified. [Hotel factsheet](https://www.peninsula.com/-/media/news-room/2025/phk/hotel-factsheet_en.pdf) · [Skyscraper Center](https://www.skyscrapercenter.com/building/the-peninsula/35525)
 
 ## Rebuilding
 

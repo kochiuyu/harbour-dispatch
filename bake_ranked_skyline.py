@@ -11,7 +11,7 @@ import struct
 from pathlib import Path
 
 from shapely import constrained_delaunay_triangles
-from shapely.affinity import scale, translate
+from shapely.affinity import rotate, scale, translate
 from shapely.geometry import LineString, Point, Polygon
 
 DIST = Path(__file__).resolve().parent / "dist"
@@ -127,11 +127,22 @@ class Mesh:
 
 def linear_frame(poly):
     """Oriented local axes, half-width and half-depth of the survey rectangle."""
-    box = ring(poly.minimum_rotated_rectangle)
+    bounds = poly.minimum_rotated_rectangle
+    # Rotating calipers can return a near-line at short collinear inset edges.
+    if bounds.area < poly.area*.999:
+        hull = ring(poly.convex_hull)
+        candidates = []
+        for a, b in zip(hull, hull[1:] + hull[:1]):
+            angle = math.atan2(b[1]-a[1], b[0]-a[0])
+            rect = rotate(poly, -angle, origin=(0, 0), use_radians=True).envelope
+            candidates.append((rect.area, angle, rect))
+        _, angle, rect = min(candidates, key=lambda item: item[0])
+        bounds = rotate(rect, angle, origin=(0, 0), use_radians=True)
+    box = ring(bounds)
     edges = [(math.dist(a,b),a,b) for a,b in zip(box,box[1:]+box[:1])]
     width,a,b = max(edges)
     c,s = (b[0]-a[0])/width,(b[1]-a[1])/width
-    x,z = poly.minimum_rotated_rectangle.centroid.coords[0]
+    x,z = bounds.centroid.coords[0]
     def point(u,v):
         return x+c*u-s*v,z+s*u+c*v
     return point,width/2,min(e[0] for e in edges)/2

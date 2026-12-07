@@ -1,6 +1,16 @@
 # Hong Kong skyline landmarks
 
-## Coverage and sources
+## Completed-building list
+
+The Explorer has 178 distinct destinations covering all 180 rows of the completed-building table, through 15 Homantin Hill at rank 178. Manhattan Place and One Silversea each appear twice in the table, with conflicting heights. Each pair opens one destination at its surveyed location. The models use architectural heights of 184.4 m for Manhattan Place and 181.7 m for the tallest One Silversea blocks. HSBC Main Building keeps its existing model and camera. [Ranking used for this edition](https://en.wikipedia.org/w/index.php?title=List_of_tallest_buildings_in_Hong_Kong&oldid=1389451638) · [Manhattan Place](https://www.skyscrapercenter.com/building/manhattan-place/13016) · [One Silversea](https://www.skyscrapercenter.com/building/one-silversea-1-3/39763)
+
+The [remaining site register](../skyline-remaining.json) records 74 source rows after the rank-100 tie. It adds 112 individual surveyed building sections, including all 15 Ocean Shores blocks and all 10 at Metro Harbour View. Six outlines from the full survey fill gaps in the existing local building packets. Registered buildings use the same plan in the chart and the 3D view. A grouped estate has one finder destination. [Lands Department building survey](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637211194312_35158/MapServer/0) · [Ocean Shores](https://www.skyscrapercenter.com/complex/242) · [Metro Harbour View](https://www.skyscrapercenter.com/complex/247)
+
+The Henderson has a raised base and curved glass volumes. Jardine House has circular windows, and the two Landmark East towers have inclined glazed walls. Lippo Centre's projecting bays alternate around its two shafts. The ranking calls its taller entry Lippo Centre II, but the owner identifies Tower 1 as the taller building at 186 m and Tower 2 as 172 m. The map follows the owner's tower numbers. At Bel-Air No. 8, the ranking's “8–9” row leads to recorded towers 8A and 8B. [The Henderson](https://www.hld.com/en/properties-in-hong-kong/properties-for-lease/the-henderson) · [Jardine House](https://www.skyscrapercenter.com/hong-kong/jardine-house/2407/) · [Landmark East, Arquitectonica](https://arquitectonica.com/architecture/project/axa-aia-landmark-east/) · [Lippo Centre](https://lippocentre.com.hk/html/home.php) · [Bel-Air residents' booklet](https://bel-air-hk.com/ICMServlet/download/278-10526-17390/Residents%20Booklet_2025_s.pdf)
+
+Manhattan Place's surveyed outline carries no building name. Its centre lies about 5 m from the listed position. The surrounding named survey records, including One Kowloon and Enterprise Square Three, occupy separate plots. Architectural heights are above local ground. Where a group has only one published height, its lower roofs follow the differences in the survey. Secondary setbacks, façade details and illuminated windows are approximate.
+
+## Through the rank-100 tie
 
 The extension adds 86 finder entries on 118 individual building objects. At the cutoff, Banyan Garden towers 2, 6 and 7 and The Pacifica towers 6 and 7 all reach 191 m. When a ranking row groups an estate, its finder entry takes the camera to its tallest member. All members draw in the chart and the 3D scene. The two Dynasty towers have distinct survey positions despite sharing coordinates in the ranking.
 
@@ -12,7 +22,7 @@ The Arch has a raised clubhouse across the Sun and Moon towers, with an open sig
 
 ## Earlier landmarks
 
-The Explorer covers the Hong Kong list through rank 100. The finder has 105 ranked entries plus 39 Conduit Road, which the table places immediately above the five-way tie at rank 100 with a malformed rank. Both sets of rows printed as rank 62 are included. A grouped estate can contain several surveyed buildings. Each exterior starts at the local ground and includes its architectural crown. Ground relief retains the map's existing vertical exaggeration. [Hong Kong ranking used for this edition](https://en.wikipedia.org/w/index.php?title=List_of_tallest_buildings_in_Hong_Kong&oldid=1389451638)
+The first 106 destinations include 39 Conduit Road, which the table places immediately above the five-way tie at rank 100 with a malformed rank. Both sets of rows printed as rank 62 are included. Ground relief retains the map's existing vertical exaggeration.
 
 | Building | Model height | Reference and identifying feature |
 | --- | ---: | --- |

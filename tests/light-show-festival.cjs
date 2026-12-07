@@ -1,11 +1,11 @@
 const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const festival=require('../dist/simulations/harbour-light-show/festival.js');
-const {decide,pose,count}=require('../dist/simulations/harbour-light-show/performance.js');
+const {decide,pose,count,phase,mapFrame}=require('../dist/simulations/harbour-light-show/performance.js');
 const codes=['christmasday','newyear','lunar_new_year_1st'];
 
 function booking(code,year,orderSeed=.99){
-  const draws=[orderSeed,orderSeed,(year-1991+.5)/30];
+  const draws=[orderSeed,orderSeed,(year-1991+.5)/30,.1,.7];
   return festival.create(code,3,()=>draws.shift());
 }
 
@@ -80,10 +80,38 @@ test('one to three decisions settle once and festival finales retain all lamp id
     }
     assert.throws(()=>festival.outlook(s),/complete/);
     const result=s.records[0].result;
-    const finale=Array.from({length:count},(_,j)=>pose(j,15,result));
+    const finale=Array.from({length:count},(_,j)=>pose(j,25,result));
     assert.equal(new Set(finale.map(p=>p.join(','))).size,80);
     assert.ok(finale.every(([x,y])=>Number.isFinite(x)&&y<0));
     poses.push(JSON.stringify(finale));
   }
   assert.equal(new Set(poses).size,3);
+});
+
+test('each booking draws three distinct shows and each night replays the same five formations',()=>{
+  const themed={christmasday:['snowflake','tree'],newyear:['clock','burst'],lunar_new_year_1st:['fan','lantern']};
+  for(const code of codes) {
+    const series=booking(code,2008);
+    const programs=new Set();
+    for(let day=0;day<3;day++) {
+      const {result,weather}=festival.book(series,festival.outlook(series),day===1?'delay':'run','',decide,()=>0);
+      const times=[4,9,14,20,25];
+      const forms=times.map(t=>phase(result,t));
+      assert.deepEqual([forms[0],forms[2],forms[4]],['wave',...themed[code]]);
+      assert.equal(new Set(forms).size,5);
+      programs.add(forms.join('/'));
+      const frames=times.map(t=>mapFrame(result,t,weather,2,code));
+      for (const [i,t] of times.entries()) {
+        assert.deepEqual(mapFrame(result,t,weather,1,code).lights,frames[i].lights);
+        assert.equal(new Set(frames[i].lights.map(point=>point.join(','))).size,count);
+      }
+      for(let t=0;t<=result.end;t+=.25) {
+        assert.ok(mapFrame(result,t,weather,2,code).lights.every(point=>point.every(n=>Number.isFinite(n)&&Math.abs(n)<1)));
+      }
+    }
+    assert.equal(programs.size,3);
+  }
+  const a=festival.create('christmasday',3,()=>0);
+  const b=festival.create('christmasday',3,()=>.99);
+  assert.notDeepEqual(a.programs,b.programs);
 });

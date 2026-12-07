@@ -4,6 +4,26 @@ const HarbourRecreation=(()=>{
   'use strict';
   const data=typeof module==='undefined'?HarbourRecreationData:require('./recreation-data.js');
   const sites=[
+    {id:'central-harbourfront-event-space',name:'Central Harbourfront Event Space',point:[-4290,16770],zoom:13,detailZoom:10,bearing:157,tilt:47,
+      detail:'The open event grounds lie between Lung Wo Road and the harbour promenade. The Observation Wheel stands at the western end.'},
+    {id:'peninsula-hong-kong',name:'The Peninsula Hong Kong',point:[-3370,15501],zoom:32,detailZoom:13.4,bearing:12,tilt:62,lookHeight:53,
+      detail:'The original hotel wings face the fountain on Salisbury Road. Behind them rises the 1994 tower, with two circular helipads on its roof.'},
+    {id:'kwun-tong-music-fountains',name:'Kwun Tong music fountains',point:[1380,13728],zoom:39,detailZoom:32,bearing:56,tilt:39,
+      detail:'Six fountain beds sit near the How Ming Street entrance, northwest of the tower on the former cargo quay.'},
+    {id:'tsim-sha-tsui-waterfront',name:'Tsim Sha Tsui Promenade',point:[-3550,15699],zoom:24,detailZoom:18,bearing:14,tilt:42,
+      detail:'The Clock Tower overlooks two pools beside the Cultural Centre. Follow the waterfront east to Salisbury Garden and the Avenue of Stars.'},
+    {id:'east-coast-park-precinct',name:'East Coast Park Precinct',point:[-1563,16279],zoom:22,detailZoom:16,bearing:163,tilt:42,
+      detail:'The lawn and shade shelters face the harbour at Fortress Hill. The shore path leads northeast to the East Coast Boardwalk.'},
+    {id:'east-coast-boardwalk',name:'East Coast Boardwalk',point:[56,15620],zoom:26,detailZoom:17,bearing:159,tilt:48,
+      detail:'Follow the deck along the Island Eastern Corridor. The opening spans cross the water, with the North Point promenade linking the two sections.'},
+    {id:'quarry-bay-promenade',name:'Quarry Bay Promenade',point:[994,16004],zoom:21,detailZoom:15,bearing:158,tilt:41,
+      detail:'Follow the timber walk from Hoi Yu Street toward Quarry Bay Park. Farther east, the retired fireboat Alexander Grantham stands in its exhibition gallery.'},
+    {id:'kwun-tong-promenade',name:'Kwun Tong Promenade',point:[1537,13920],zoom:21,detailZoom:17,bearing:51,tilt:48,
+      detail:'The open-frame tower recalls the former cargo working area. Walk northwest along the waterfront to the fountains and planted terraces.'},
+    {id:'sheung-wan-promenade',name:'Central and Western District Promenade – Sheung Wan Section',point:[-5644,16176],zoom:27,detailZoom:21,bearing:155,tilt:44,
+      detail:'The waterfront path passes the pet corner on Chung Kong Road, west of Shun Tak Centre.'},
+    {id:'quarry-bay-fireboat',name:'Fireboat Alexander Grantham Exhibition Gallery',point:[1518,16161],zoom:47,detailZoom:38,bearing:195,tilt:53,
+      detail:'The retired red fireboat is on permanent display on land in Quarry Bay Park. Look for its wheelhouse and water monitors above the deck.'},
     {id:'tai-hang-tung-recreation-ground',name:'Tai Hang Tung Recreation Ground',point:[-3436,11865],zoom:13,detailZoom:9,bearing:338,tilt:40,
       detail:'Three grass football pitches flank the rugby field. Find the two gateball courts beside the northern jogging loop.'},
     {id:'tai-hang-tung-rugby',name:'Tai Hang Tung rugby pitch',point:[-3431,11892],zoom:26,detailZoom:19,bearing:330,tilt:47,
@@ -40,16 +60,23 @@ const HarbourRecreation=(()=>{
       detail:'HarbourChill’s event lawn and paved paths lie just east of the ferry pier.'}
   ];
   const guides=[
+    ['tsim-sha-tsui-waterfront',['outdoor-tsim-sha-tsui-clock-tower','outdoor-avenue-of-stars','peninsula-hong-kong'],'https://www.discoverhongkong.com/eng/place-to-go/travel.guide-tsim-sha-tsui-promenade.html'],
+    ['east-coast-park-precinct',['east-coast-boardwalk','quarry-bay-promenade','quarry-bay-fireboat'],'https://www.hfc.org.hk/en/hss/east-coast-park-precinct-north-point'],
+    ['kwun-tong-promenade',['kwun-tong-music-fountains'],'https://www.lcsd.gov.hk/en/parks/ktp/'],
+    ['sheung-wan-promenade',['central-promenade'],'https://fpf.ccidahk.gov.hk/en/location/detail.php?id=1580'],
     ['tai-hang-tung-recreation-ground',['tai-hang-tung-rugby','tai-hang-tung-gateball'],
       'https://www.lcsd.gov.hk/ls/tender/en/list/forms/LCLSQLRKSSPTHTRG202001_EN.pdf#page=93'],
     ['shek-o-beach',['shek-o-lifeguard-towers','shek-o-barbecue'],
       'https://www.lcsd.gov.hk/en/beach/index/beach-location-hk/beach-address-south.html'],
     ['tamar-park',['tamar-amphitheatre','tamar-floating-platform'],'tp/layout_map.html'],
-    ['central-promenade',['central-culture-plaza','central-promenade-lookouts','outdoor-hong-kong-observation-wheel'],'cwdpc/map.html'],
+    ['central-promenade',['central-culture-plaza','central-promenade-lookouts','outdoor-hong-kong-observation-wheel','central-harbourfront-event-space'],'cwdpc/map.html'],
     ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','central-culture-plaza'],
       'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];
   const styles={
+    'event-paving':['#acaaa0',.098,0],forecourt:['#cbbb9f',.090,0],
+    'pet-corner':['#9db77e',.100,0],'fountain-bed':['#94b6be',.101,0],
+    'museum-fireboat':['#a7463c',.113,0],
     'park-paving':['#c9c6b8',.073,0],'lookout-terrace':['#d1bc9f',.087,0],
     'culture-plaza':['#c7c0b1',.083,0],'waterfront-lawn':['#86ad73',.093,60],
     'plaza-stage':['#a07866',.116,0],'pier-paving':['#c1b6a3',.073,0],
@@ -64,6 +91,8 @@ const HarbourRecreation=(()=>{
     'grass-football':['#77a463',.103,0],rugby:['#78a267',.103,0],gateball:['#95ac75',.103,0]
   };
   const lineStyles={stream:['#83abb0',1.4,.07],floatline:['#c9b777',.38,.014],
+    'boardwalk-deck':['#c6af8b',8,.016],'walking-lane':['#dcc7a4',3.2,.020],
+    'opening-span':['#b7c6c5',8,.018],'board-edge':['#819590',.34,.023],'timber-walk':['#b59a78',5.5,.111],
     'waterside-path':['#dfd5c2',3.3,.119],'paving-joint':['#a79b8f',.28,.105],
     'deck-joint':['#947456',.1,.114],'stage-joint':['#956f61',.09,.118],
     'promenade-route':['#d7c5ae',5.6,.110],'play-path':['#d2c7ac',1.7,.114],
@@ -123,6 +152,7 @@ const HarbourRecreation=(()=>{
       Math.max(...elevations)+Math.min(height,.04));
   }
   function waterfrontFloor(site,terrain){
+    if(Number.isFinite(site.deckHeight))return ()=>site.deckHeight*.022;
     if(!site.roof)return terrain;
     const top=roofFloor(site.roof,terrain);
     if(!site.ramp)return ()=>top;
@@ -262,7 +292,192 @@ const HarbourRecreation=(()=>{
       for(let i=1;i<ends.length;i++)rail(ends[i-1],ends[i],1.25,'#8a9794',emit);
     }
   }
+  const hotel=data['peninsula-hong-kong'].building;
+  // Survey block centres and heights distinguish the hotel and exhibit from
+  // neighbours. Both hotel parts also appear in the low-detail skyline tiles.
+  function mappedBuilding(x,z,height){
+    if(Math.abs(z-15482.58)<.7&&Math.abs(x+3371.33)<.7&&Math.abs(height-116.8)<.15)return 'tower';
+    if(Math.abs(z-15495.68)<.7&&Math.abs(x+3370.68)<.7&&Math.abs(height-41.1)<.15)return 'heritage';
+    if(Math.abs(z-16159.12)<.7&&Math.abs(x-1510.75)<.7&&Math.abs(height-6.8)<.15)return 'fireboat';
+    return null;
+  }
+  function peninsulaBuilding(part,emit,strips){
+    const roof=part==='tower'?115:40,ring=hotel[part];
+    const level=(p,h)=>[p[0],h,p[1]];
+    const orientation=Math.sign(ring.slice(1).reduce((sum,p,i)=>sum+ring[i][0]*p[1]-p[0]*ring[i][1],0));
+    const cap=(outline,h,ink)=>strips([outline],q=>emit(q.map(p=>level(p,h)),ink));
+    if(part==='tower'){
+      // The podium already encloses the lower storeys of the 1994 addition.
+      for(let i=1;i<ring.length;i++){
+        const a=ring[i-1],b=ring[i],material=Math.abs(b[0]-a[0])>Math.abs(b[1]-a[1])?5:6;
+        emit([level(a,40),level(b,40),level(b,roof),level(a,roof)],'#b9bab3',material);
+        const length=Math.hypot(b[0]-a[0],b[1]-a[1]);
+        if(length<20)continue;
+        const at=(t,h)=>[a[0]+(b[0]-a[0])*t,h,a[1]+(b[1]-a[1])*t];
+        const nx=orientation*(b[1]-a[1])/length*.18,nz=orientation*(a[0]-b[0])/length*.18;
+        for(let j=1;j<6;j++){
+          const t=j/6;
+          emit([at(t-.009,40),at(t+.009,40),at(t+.009,roof),at(t-.009,roof)].map(([x,h,z])=>[x+nx,h,z+nz]),'#e0ddcd');
+        }
+      }
+    }else{
+      // Shared, projecting cornices follow the outer walls and both sides of
+      // the open forecourt. All distances along a wall are in metres.
+
+      for(let i=1;i<ring.length;i++){
+        const a=ring[i-1],b=ring[i],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+        if(length<.1)continue;
+        const nx=orientation*dz/length,nz=-orientation*dx/length;
+        const at=(s,h,d=0)=>[a[0]+dx*s/length+nx*d,h,a[1]+dz*s/length+nz*d];
+        const panel=(s,end,y,top,d,ink,material=0)=>emit([at(s,y,d),at(end,y,d),at(end,top,d),at(s,top,d)],ink,material);
+        panel(0,length,0,roof,0,'#dfd5bb');
+        for(const h of [8.3,13.2,33.8,38.3]){
+          panel(0,length,h,h+.6,.25,'#b7a68d');
+          emit([at(0,h+.6),at(length,h+.6),at(length,h+.6,.48),at(0,h+.6,.48)],'#f1e9d6');
+        }
+        const bays=Math.max(1,Math.round(length/4.1)),pitch=length/bays;
+        for(let j=0;j<bays;j++){
+          const c=(j+.5)*pitch,w=Math.min(1.13,pitch*.29);
+          for(let h=10;h<36;h+=4.6)panel(c-w,c+w,h,h+2.45,.10,'#597178');
+          const arch=[at(c-w,1.2,.12),at(c+w,1.2,.12)];
+          for(let k=0;k<=8;k++){const ang=k*Math.PI/8;arch.push(at(c+w*Math.cos(ang),5.4+w*Math.sin(ang),.12))}
+          emit(arch,'#626d6a');
+        }
+      }
+      cap(hotel.porch,5.8,'#bfae88');
+      const porch=hotel.porch;
+      for(let i=1;i<porch.length;i++)emit([level(porch[i-1],5.15),level(porch[i],5.15),
+        level(porch[i],5.8),level(porch[i-1],5.8)],'#b5a17d');
+      for(const [x,z] of porch.slice(2,4)){
+        const points=[[-.27,-.27],[.27,-.27],[.27,.27],[-.27,.27]].map(([u,v])=>[x+u,z+v]);
+        for(let i=0;i<4;i++){const a=points[i],b=points[(i+1)%4];emit([level(a,0),level(b,0),level(b,5.15),level(a,5.15)],'#d7c6a5')}
+      }
+    }
+    cap(ring,roof,part==='tower'?'#aaa99e':'#c6bfad');
+    if(part!=='tower')return;
+    for(const key of ['westPad','eastPad']){
+      const outline=hotel[key],pts=outline.slice(0,-1);
+      const cx=pts.reduce((s,p)=>s+p[0],0)/pts.length,cz=pts.reduce((s,p)=>s+p[1],0)/pts.length;
+      for(let i=1;i<outline.length;i++)emit([level(outline[i-1],114.6),level(outline[i],114.6),
+        level(outline[i],117.7),level(outline[i-1],117.7)],'#979e99');
+      cap(outline,117.7,'#647976');
+      for(let i=1;i<outline.length;i++){
+        const a=outline[i-1],b=outline[i],at=(p,r)=>[cx+(p[0]-cx)*r,117.74,cz+(p[1]-cz)*r];
+        emit([at(a,.82),at(b,.82),at(b,.77),at(a,.77)],'#ebe5cd');
+      }
+      const paint=(u,v,U,V)=>emit([[u,v],[U,v],[U,V],[u,V]].map(([x,z])=>[cx+x,117.75,cz+z]),'#efe8cc');
+      paint(-2.8,-3.7,-1.8,3.7);paint(1.8,-3.7,2.8,3.7);paint(-1.8,-.5,1.8,.5);
+    }
+  }
+  function hotelPlan(emit){
+    for(const [key,ink] of [['heritage','#d6cdb9'],['porch','#baa780'],['tower','#bebeb2'],['westPad','#738c84'],['eastPad','#738c84'],['fountain','#6a9eaa']])
+      emit(hotel[key],ink);
+    for(const [cx,cz] of [[-3385,15484],[-3358,15482]]){
+      for(const poly of [[[-3,-4],[-2,-4],[-2,4],[-3,4]],[[2,-4],[3,-4],[3,4],[2,4]],[[-2,-.5],[2,-.5],[2,.5],[-2,.5]]])
+        emit(poly.map(([x,z])=>[cx+x,cz+z]),'#eee6cf');
+    }
+  }
+  // Relative heights in metres; geometry uses the same grid as the park paths.
+  function waterfrontObjects(site,put,prism,bar){
+    const emit=(p,c)=>put(p,c,.111);
+    for(const [type,[ring]] of site.areas){
+      if(type==='event-paving'){
+        // The event layout varies. Show the site margin with openings at the mapped gates.
+        const gates=site.points.filter(([k])=>k==='event-gate').map(([,p])=>p);
+        for(let i=1;i<ring.length;i++){
+          const [x,z]=ring[i-1],[X,Z]=ring[i],length=Math.hypot(X-x,Z-z);
+          const n=Math.ceil(length/4);
+          for(let j=0;j<n;j++){
+            const f=j/n,g=(j+1)/n,m=(f+g)/2,at=(t,h)=>[x+(X-x)*t,h,z+(Z-z)*t];
+            if(gates.some(p=>Math.hypot(p[0]-at(m,0)[0],p[1]-at(m,0)[2])<5.2))continue;
+            const [px,,pz]=at(f,0);
+            prism(px,pz,.18,.18,0,1.24,'#89908b',emit);
+            bar(at(f,1.2),at(g,1.2),.07,'#97a09a',emit);
+          }
+        }
+      }
+      if(type!=='museum-fireboat')continue;
+      const cx=1518,cz=16161;
+      const section=(p,y,s)=>[cx+(p[0]-cx)*s,y,cz+(p[1]-cz)*s];
+      for(let i=1;i<ring.length;i++){
+        const a=ring[i-1],b=ring[i];
+        emit([section(a,.25,.70),section(b,.25,.70),section(b,2.3,.94),section(a,2.3,.94)],'#753f37');
+        emit([section(a,2.3,.94),section(b,2.3,.94),section(b,4.5,1),section(a,4.5,1)],'#b7463a');
+        emit([section(a,4.5,1),section(b,4.5,1),[cx,4.5,cz]],'#b7aba0');
+      }
+      const at=(u,h,v)=>[cx+.98*u-.20*v,h,cz+.20*u+.98*v];
+      function cabin(l,w,y,h,along,ink){
+        const base=[[-l,-w],[l,-w],[l,w],[-l,w]].map(([u,v])=>at(u+along,y,v));
+        const top=base.map(([x,,z])=>[x,h,z]);
+        for(let i=0;i<4;i++){const j=(i+1)%4;emit([base[i],base[j],top[j],top[i]],ink)}
+        emit(top,'#d3c9bb');
+      }
+      cabin(8,2.85,4.5,6.6,-1,'#d3c7b4');cabin(4.7,2.35,6.6,8.3,3,'#667f85');
+      for(const u of [-10,6]){
+        const [x,,z]=at(u,0,0),h=u<0?5.8:9.2;
+        prism(x,z,.65,.65,h-1.3,h,'#b44836',emit);
+        bar([x,h,z],[x+1.5,h+.35,z],.20,'#ba523c',emit);
+      }
+    }
+    for(const [kind,[x,z]] of site.points){
+      if(kind==='event-gate'){
+        for(const offset of [-3.2,3.2]){
+          prism(x+offset,z,1.1,.9,0,.45,'#a7a396',emit);
+          prism(x+offset,z,.24,.24,.45,2.2,'#6c7774',emit);
+        }
+      }else if(kind==='shade-canopy'){
+        const pale='#d2d9cc',r=2.1;
+        prism(x,z,.22,.22,0,2.8,'#829390',emit);
+        for(let i=0;i<8;i++){
+          const a=i*Math.PI/4,b=a+Math.PI/4;
+          emit([[x,3.1,z],[x+r*Math.cos(a),2.5,z+r*Math.sin(a)],[x+r*Math.cos(b),2.5,z+r*Math.sin(b)]],pale);
+        }
+      }else if(kind==='cargo-art-tower'){
+        // Stacked, open slatted frames recall the special landmark at the former cargo quay.
+        for(let tier=0;tier<4;tier++){
+          const y=tier*3.25,offset=(tier%2-.5)*1.4,w=3.6-tier*.23;
+          prism(x+offset,z,2*w+.6,5.7,y,y+.32,'#856750',emit);
+          for(const dx of [-w,w])for(const dz of [-2.55,2.55])
+            prism(x+offset+dx,z+dz,.31,.31,y+.32,y+3.26,'#87654c',emit);
+          for(const dz of [-2.55,2.55])for(let dx=-w+.5;dx<w;dx+=.67)
+            bar([x+dx+offset,y+.32,z+dz],[x+dx+offset+.46,y+3.2,z+dz],.105,'#b18c65',emit);
+          prism(x+offset,z,2*w+.65,5.8,y+3.16,y+3.38,'#946d4c',emit);
+        }
+      }
+    }
+    for(const [kind,path] of site.lines){
+      if(kind==='timber-walk'){
+        let next=0;
+        for(let i=1;i<path.length;i++){
+          const [x,z]=path[i-1],[X,Z]=path[i],length=Math.hypot(X-x,Z-z);
+          if(length<.01)continue;
+          const nx=(z-Z)/length*2.7,nz=(X-x)/length*2.7;
+          for(;next<length;next+=2.4){
+            const f=next/length,cx=x+(X-x)*f,cz=z+(Z-z)*f;
+            bar([cx-nx,0,cz-nz],[cx+nx,0,cz+nz],.055,'#a28462',(p,c)=>put(p,c,.114));
+          }
+          next-=length;
+        }
+        continue;
+      }
+      if(kind!=='board-edge'&&kind!=='quay-rail')continue;
+      const edge=(points,ink)=>put(points,ink,kind==='board-edge'?.018:.117);
+      let nextPost=0;
+      for(let i=1;i<path.length;i++){
+        const [x,z]=path[i-1],[X,Z]=path[i],length=Math.hypot(X-x,Z-z);
+        if(length<.01)continue;
+        if(kind==='board-edge')edge([[x,-.60,z],[X,-.60,Z],[X,0,Z],[x,0,z]],'#85979a');
+        for(const h of [.46,1.14])bar([x,h,z],[X,h,Z],.075,'#9bafae',edge);
+        for(;nextPost<length;nextPost+=4){
+          const f=nextPost/length;
+          prism(x+(X-x)*f,z+(Z-z)*f,.15,.15,0,1.14,'#9bafae',edge);
+        }
+        nextPost-=length;
+      }
+    }
+  }
   function fixtures(key,site,put,prism,bar){
+    if(site.harbourWalk)waterfrontObjects(site,put,prism,bar);
     if(key.startsWith('tamar-')||key.startsWith('central-')||key.startsWith('wan-chai-'))waterfrontFixtures(site,put,prism,bar);
     let lift=.103;
     const emit=(p,c)=>put(p,c,lift);
@@ -336,6 +551,7 @@ const HarbourRecreation=(()=>{
       carry-=length;
     }
   }
-  return {sites,guides,data,styles,lineStyles,fields,fieldFrame,fieldSurface,roofFloor,waterfrontFloor,fixtures,floats};
+  return {sites,guides,data,styles,lineStyles,fields,fieldFrame,fieldSurface,roofFloor,waterfrontFloor,fixtures,floats,
+    mappedBuilding,peninsulaBuilding,hotelPlan};
 })();
 if(typeof module!=='undefined')module.exports=HarbourRecreation;

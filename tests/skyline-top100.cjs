@@ -2,22 +2,24 @@ const {test}=require('node:test');
 const assert=require('node:assert/strict');
 const fs=require('node:fs');
 const path=require('node:path');
-const sites=require('../skyline-sites.json');
+const firstExtension=require('../skyline-sites.json');
+const remaining=require('../skyline-remaining.json');
+const sites=[...firstExtension,...remaining.filter(site=>site.members)];
 const towers=require('../dist/ranked-towers.js');
 const {phrase}=require('../dist/language.js');
 const members=sites.flatMap(site=>site.members);
 
-test('finder covers every listed row through the five-way tie, with one unranked neighbour',()=>{
-  assert.equal(sites.length,86);
-  assert.equal(towers.guide.length+1,106); // Bank of China has a separate registered model.
-  assert.equal(new Set(towers.guide.map(t=>t[1])).size,105);
+test('ranked finder covers the full list and retains the five-way tie and unranked neighbour',()=>{
+  assert.equal(firstExtension.length,86);assert.equal(sites.length,157);
+  assert.equal(towers.guide.length+2,178); // Bank of China and HSBC have their own models.
+  assert.equal(new Set(towers.guide.map(t=>t[1])).size,176);
   assert.deepEqual(sites.filter(s=>s.rank===100).map(s=>s.listed),[
     'Banyan Garden 2','Banyan Garden 6','Banyan Garden 7','The Pacifica 6','The Pacifica 7']);
   assert.deepEqual(sites.filter(s=>s.rank===null).map(s=>s.listed),['39 Conduit Road']);
   assert.equal(sites.filter(s=>s.rank===62).length,5);
-  assert.equal(members.length,118);
-  assert.equal(new Set(members.map(m=>m.uid)).size,118);
-  assert.equal(new Set(members.map(m=>m.centre.join(','))).size,118);
+  assert.equal(members.length,230);
+  assert.equal(new Set(members.map(m=>m.uid)).size,230);
+  assert.equal(new Set(members.map(m=>m.centre.join(','))).size,230);
   for(const site of sites){
     assert.match(site.source,/^https?:\/\//);
     const selected=towers.guide.find(t=>t[1]===site.id);
@@ -31,8 +33,8 @@ test('finder covers every listed row through the five-way tie, with one unranked
   }
 });
 
-test('all 118 exterior meshes share their 2D footprint including courtyards, their roof heights and valid day/night faces',()=>{
-  assert.equal(towers.extended.length,118);
+test('all 230 exterior meshes share their 2D footprint including courtyards, their roof heights and valid day/night faces',()=>{
+  assert.equal(towers.extended.length,230);
   const geometry=new Set();
   for(const m of members){
     const tower=towers.models[m.uid],levels=new Set(),finishes=new Set();
@@ -40,7 +42,7 @@ test('all 118 exterior meshes share their 2D footprint including courtyards, the
     for(const [i,ring] of m.rings.entries())assert.deepEqual(tower.chart[i],[...ring,ring[0]]);
     let triangles=0;
     towers.draw(tower,(points,ink,material,glass)=>{
-      assert.match(ink,/^#[0-9a-f]{6}$/);assert.ok(Number.isInteger(material)&&material>0&&material<64);
+      assert.match(ink,/^#[0-9a-f]{6}$/);assert.ok((Number.isInteger(material)||[61.25,62.25].includes(material))&&material>0&&material<64);
       finishes.add(glass?'windows':'solid');
       for(const pt of points){assert.ok(pt.every(Number.isFinite));levels.add(pt[1])}
       for(let i=1;i<points.length-1;i++){
@@ -87,7 +89,32 @@ test('replacement keys match the actual legacy packet records and leave adjacent
     }
     for(const record of registered)assert.ok(found.has(record),record[0].uid+' missing from '+region);
   }
-  assert.equal(members.filter(m=>!m.registration.length).length,4);
+  assert.equal(members.filter(m=>!m.registration.length).length,10);
+});
+
+test('remaining source rows resolve to physical sites, including the two repeated listings and the native HSBC model',()=>{
+  assert.equal(remaining.length,74);
+  assert.equal(remaining.at(-1).rank,178);
+  const ids=remaining.map(row=>row.id||row.existing);
+  assert.equal(new Set(ids).size,72);
+  const built=remaining.filter(row=>row.members);
+  assert.equal(built.flatMap(s=>s.members).length,112);
+  assert.deepEqual(remaining.filter(r=>r.existing).map(r=>r.existing),
+    ['hsbc-main-building','ranked-manhattan-place','ranked-one-silversea']);
+  const family=id=>built.find(row=>row.family===id).members;
+  assert.deepEqual(family('lippo').map(m=>[m.surveyName,m.height]),
+    [['Lippo Centre Tower 1',186],['Lippo Centre Tower 2',172]]);
+  assert.deepEqual(family('belair').map(m=>m.surveyName),['Bel-Air No.8 Tower 8A','Bel-Air No.8 Tower 8B']);
+  assert.deepEqual(['oceanshores','metroharbour','silversea'].map(id=>family(id).length),[15,10,7]);
+  const jardine=towers.models[family('jardine')[0].uid],axes=new Set();
+  towers.draw(jardine,(_,ink,material)=>{if(material%1)axes.add(material)});
+  assert.deepEqual([...axes].sort(),[61.25,62.25]);
+  assert.equal(jardine.height,178.5);
+  const henderson=towers.models[family('henderson')[0].uid];
+  assert.ok(new Set(henderson.points.map(p=>p[1])).size>30);
+  assert.ok(towers.models[family('sinoplaza')[0].uid].panel);
+  assert.ok(towers.replaces(-3358.625,17216.562500000004,175));
+  assert.ok(!towers.replaces(-3358.625,17216.57,175));
 });
 
 test('sun and moon towers leave an open arch, the sky gardens have two open levels, and estate members retain individual tops',()=>{

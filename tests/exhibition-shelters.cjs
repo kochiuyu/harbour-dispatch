@@ -90,8 +90,10 @@ test('the bauhinia, flagpoles and monument stand in distinct positions on the sa
   for(const kind of ['flower-symbol','petal','flag','paving','railing','harbour-shell'])assert.ok(elements.some(a=>a['data-expo']===kind));
 });
 test('the standalone Explorer embeds the identical sculpture, roof and fleet definitions',()=>{
-  const root=path.join(__dirname,'../dist'),file=fs.readFileSync(path.join(root,'Harbour-Dispatch-Split-Shift.html'),'utf8');
+  const root=path.join(__dirname,'../dist');
+  const readText=name=>fs.readFileSync(path.join(root,name),'utf8').replace(/\r\n/g,'\n');
+  const file=readText('Harbour-Dispatch-Split-Shift.html');
   for(const name of ['exhibition-centre.js','marine-data.js','marine-art.js']){
-    assert.ok(file.includes(fs.readFileSync(path.join(root,name),'utf8').trim()),name);
+    assert.ok(file.includes(readText(name).trim()),name);
   }
 });
