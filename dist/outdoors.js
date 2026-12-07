@@ -29,6 +29,7 @@ const HarbourOutdoors = (() => {
     {name:'Kwun Tong',point:[2136,13603],bearing:35,detail:'The Millennium City buildings rise between Kwun Tong Road and the waterfront.'}
   ];
   const airport=[
+    ...(typeof HarbourAirportPlaces==='undefined'?[]:HarbourAirportPlaces.airport),
     ...(typeof HarbourLantauVenues==='undefined'?[]:[HarbourLantauVenues.cargo]),
     {name:'Hong Kong International Airport',point:[-30000,13300],bearing:12,tilt:35,zoom:1.25,detailZoom:1.05,detail:'Watch aircraft arrive, taxi and take off on the three parallel runways at Chek Lap Kok.'},
     {name:'Terminal 1',point:[-28082,13336],bearing:335,tilt:47,detailZoom:3.2,detail:'Follow the branching passenger concourses west from the broad roof of Terminal 1.'},
@@ -134,6 +135,7 @@ const HarbourOutdoors = (() => {
   const ntTowns=[...westernTowns,...shoreTowns,...extra('New Territories')];
   const cableOverlay=typeof HarbourNgongPingCable==='undefined'?null:HarbourNgongPingCable;
   const outlyingTowns=[...extra('Outlying islands')];
+  if(typeof HarbourAirportPlaces!=='undefined')outlyingTowns.push(HarbourAirportPlaces.citygate);
   if(cableOverlay?.place)outlyingTowns.push(cableOverlay.place);
   const shenzhenTowns=extra('Shenzhen');
   const detailedPlaces=[...districts,...airport,...kowloonTowns,...islandTowns,...ntTowns,...outlyingTowns,...shenzhenTowns];

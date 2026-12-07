@@ -174,6 +174,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   HarbourCivic.applyGrade(data,heights,coast);
   HarbourWanChaiSportsArt.applyGrade(data,heights,coast);
   HarbourKowloonGardens.applyGrade(data,heights,coast);
+  if(typeof HarbourSouthernParks!=='undefined')HarbourSouthernParks.applyGrade(data,heights,coast);
   function gridPoint(col,row){
     const k=row*data.cols+col;
     return {x:data.x0+col*data.step,z:data.z0+row*data.step,y:heights[k],distance:coast[k],k};
@@ -483,7 +484,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       if(height>100*.022&&HarbourRankedTowers.replaces(east,south,height/.022)){
         pos+=indexCount*2;continue;
       }
-      if(HarbourKowloonHeritage.replaces(east,south,height/.022)||
+      if((typeof HarbourAirportPlaces!=='undefined'&&HarbourAirportPlaces.replaces(east,south,height/.022))||
+        HarbourKowloonHeritage.replaces(east,south,height/.022)||
         HarbourWanChaiSportsArt.replaces(east,south,height/.022)||HarbourUrbanParks.isYamenSurveyBlock(east,south,height/.022)){
         pos+=indexCount*2;continue;
       }
@@ -544,7 +546,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         p[2]=.68*p[2]+.32*centre[1]/pointCount;
       }
       const campus=HarbourCampuses.buildingCampus(centre[0]/(.022*pointCount),centre[1]/(.022*pointCount));
-      // Styles 12–17 are illustrative harbour exteriors. They are not measured copies.
+      // Styles 12â€“17 are illustrative harbour exteriors. They are not measured copies.
       const varied={12:['#9aafbc','#c5d0d6'],13:['#c4b5a4','#ddd2c4'],14:['#9aa39c','#cfd4cf'],
         15:['#8d98a1','#d5dde2'],16:['#c4a27a','#d8c3a2'],17:['#e7eef2','#f7f8f6']};
       const wall=varied[style]?varied[style][0]:campus==='cuhk'?'#bba9a8':campus==='science'?'#aac5bc':campus==='cityu'?'#c2a79c':campus==='hkbu'?'#6f8caf':campus==='polyu'?'#b85c68':campus==='lingnan'?'#5f8f62':campus==='eduhk'?'#c19645':walls[style];
@@ -2619,7 +2621,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       highways.drawCrossing?.(false);
       if(map.explorer&&map.labels&&!atPeakTerrace())labelPeaks();
       const heading=(Math.round(Math.atan2(view.s,view.c)/rad)+360)%360;
-      el('pilot-bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+' '+String(heading).padStart(3,'0')+'°';
+      el('pilot-bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+' '+String(heading).padStart(3,'0')+'Â°';
       dirty=false;return;
     }
     if(selected?.sight){

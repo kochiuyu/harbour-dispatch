@@ -344,7 +344,11 @@ const HarbourUrbanParks=(()=>{
       }
       for(const [fill,discs] of colours)element('path',{fill,d:discs.join(''),'fill-rule':'nonzero','fill-opacity':.80},g);
       const overlays=new Map();
+      const skipVertical=park.chartRoof||key==='south-horizons-phase-3-garden';
       const collect=(points,colour)=>{
+        if(skipVertical&&Math.abs(points.reduce((area,p,i)=>{
+          const q=points[(i+1)%points.length];return area+p[0]*q[2]-q[0]*p[2];
+        },0))<.001)return;
         if(!overlays.has(colour))overlays.set(colour,[]);
         overlays.get(colour).push(strokePath(points.map(([x,,z])=>[x,z]))+'Z');
       };
