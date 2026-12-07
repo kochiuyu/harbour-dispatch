@@ -45,7 +45,7 @@ const HarbourRecreation=(()=>{
     ['shek-o-beach',['shek-o-lifeguard-towers','shek-o-barbecue'],
       'https://www.lcsd.gov.hk/en/beach/index/beach-location-hk/beach-address-south.html'],
     ['tamar-park',['tamar-amphitheatre','tamar-floating-platform'],'tp/layout_map.html'],
-    ['central-promenade',['central-culture-plaza','central-promenade-lookouts'],'cwdpc/map.html'],
+    ['central-promenade',['central-culture-plaza','central-promenade-lookouts','outdoor-hong-kong-observation-wheel'],'cwdpc/map.html'],
     ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','central-culture-plaza'],
       'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];

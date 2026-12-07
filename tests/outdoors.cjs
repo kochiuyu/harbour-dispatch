@@ -279,7 +279,7 @@ test('Central and Western promenade finders keep confirmed characters in both sc
     ['Central Section','中環段','中环段',
       '中環段面向海港，旁邊是龍和道。添馬公園就在內陸一側。','中环段面向海港，旁边是龙和道。添马公园就在内陆一侧。'],
     ['Hong Kong Observation Wheel','香港摩天輪','香港摩天轮',
-      '香港摩天輪的場地是中環海濱地圖上的草地和地面輪廓。摩天輪本身不是立體模型。','香港摩天轮的场地是中环海滨地图上的草地和地面轮廓。摩天轮本身不是立体模型。']
+      '這座高60米的摩天輪位於中環九號碼頭旁。在3D地形中，可看到42個車廂隨摩天輪在海濱上方緩緩轉動。','这座高60米的摩天轮位于中环九号码头旁。在3D地形中，可看到42个车厢随摩天轮在海滨上方缓缓转动。']
   ];
   for(const [en,hk,cn,detailHk,detailCn] of labels){
     const place=outdoors.places['outdoor-'+en.toLowerCase().replaceAll(' ','-')];
@@ -291,6 +291,9 @@ test('Central and Western promenade finders keep confirmed characters in both sc
     assert.equal(/[区滨营盘轮环发马]/.test(hk+detailHk),false,en);
     assert.equal(/[區濱營盤輪環發馬]/.test(cn+detailCn),false,en);
   }
+  const wheel=outdoors.places['outdoor-hong-kong-observation-wheel'];
+  assert.ok(wheel.recreationSite&&wheel.lookHeight>20&&wheel.detailZoom>15);
+  assert.ok(Math.hypot((wheel.x-50)*87+4403.5,(wheel.y-50)*58-16599)<1);
   assert.equal(outdoors.places['outdoor-central'].bearing,178);
   assert.equal(outdoors.places['outdoor-admiralty'].bearing,175);
   assert.equal(outdoors.places['outdoor-kennedy-town'].bearing,220);

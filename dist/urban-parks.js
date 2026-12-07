@@ -560,7 +560,7 @@ const HarbourUrbanParks=(()=>{
       stops:p.stops.map(([stop,label])=>[stopId(key,stop),label]),
       page:p.visitor||({victoria:'vp',kowloon:'kp','hong-kong':'hkp','tuen-mun':'tmp'}[key]+'/index.html')}));
     for(const [key,stops,page] of recreation.guides){
-      const name=id=>recreation.sites.find(s=>s.id===id).name;
+      const name=id=>HarbourOutdoors.places[id].name;
       choices.push({key,name:name(key),overview:key,stops:stops.map(id=>[id,name(id)]),page});
     }
     for(const p of choices)parkSelect.append(new Option(p.name,p.key));

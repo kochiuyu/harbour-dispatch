@@ -76,6 +76,7 @@ test('the Wan Chai quay follows both linked walking ways, with open pavilions an
   assert.ok(measure('culture-plaza')>6*measure('plaza-stage'));
   assert.equal(rec.sites.filter(s=>s.id==='central-culture-plaza').length,1);
   assert.ok(rec.guides.find(([id])=>id==='wan-chai-promenade')[1].includes('central-culture-plaza'));
+  assert.ok(rec.guides.find(([id])=>id==='central-promenade')[1].includes('outdoor-hong-kong-observation-wheel'));
 });
 
 test('each recreation destination is translated and all baked facilities reach the chart and 3D renderer',()=>{

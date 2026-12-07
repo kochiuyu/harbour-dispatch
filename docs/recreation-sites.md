@@ -1,6 +1,6 @@
 # Recreation grounds, beaches and waterfronts
 
-The Explorer has seventeen views along the Central and Wan Chai waterfronts and at Tai Hang Tung and Shek O. Each shares a plan between the chart and the 3D renderer. The names and place notes are available in English, Traditional Chinese and Simplified Chinese.
+The Explorer has eighteen views along the Central and Wan Chai waterfronts and at Tai Hang Tung and Shek O. Each shares a plan between the chart and the 3D renderer. The names and place notes are available in English, Traditional Chinese and Simplified Chinese.
 
 | Place | Model and sources |
 | --- | --- |
@@ -18,6 +18,8 @@ The western promenade follows two connected OpenStreetMap walking ways from Tama
 The ferry-pier section uses six mapped shelter roofs on two deck footprints. Timber-lined frames, slatted shade roofs and the light quay railing follow the [Architectural Services Department's photographs](https://www.archsd.gov.hk/archsd/html/report2021/en/case-study-8-wan-chai.html). HarbourChill uses its mapped lawn and paths. The two promenades have separate ground meshes. The chart follows the existing harbour between them.
 
 Culture Plaza (文化廣場) is on the Central Section west of Tamar. Its small performance floor uses pedestrian way 311799390 inside square 326374430. Grass, curved seating terraces and separate paved approaches follow the [LCSD facility photograph](https://www.lcsd.gov.hk/en/parks/cwdpc/facilities.html). Its timber tones and seat dimensions are approximate.
+
+The Hong Kong Observation Wheel is another stop in the Central promenade guide. Its original finder link opens a close view of the wheel beside Central Pier No. 9. The model uses the mapped foundation, a 60 m overall height and 42 gondolas. The support details, lighting and rotation speed are illustrative. [Government attraction guide](https://www.gohk.gov.hk/en/spots/spot_detail.php?spot=Hong+Kong+Observation+Wheel) · [Design drawings, page 9](https://www.districtcouncils.gov.hk/central/doc/2012_2015/en/working_groups_doc/harbourfront/969/20140514-WGCWDH-Paper-5-2014.pdf#page=9)
 
 ## Rebuilding
 

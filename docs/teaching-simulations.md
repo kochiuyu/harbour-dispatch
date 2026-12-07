@@ -16,7 +16,7 @@ The seven original map improvements below are complete. Country-park relief and 
 - Do not frame any mode as the Regulatory Sandbox, Sandbox X, Cap. 448G, or the Our Hong Kong Foundation 2050 projection.
 - Hill-fire and mountain-rescue modes are not official FSD, AFCD, or Government Flying Service practice, and not a regulatory replica.
 - Add no unsourced geography or invented place names. Prefer existing project sources: OpenStreetMap, [MTR open data](https://data.gov.hk/en-data/dataset/mtr-data-routes-fares-barrier-free-facilities), the Lands Department building survey on CSDI, and AFCD public names and areas as labels only.
-- Do not invent official vertiports, helipads, fire breaks, water points, new ferry berths, or a 3D Observation Wheel mesh. The wheel site is a ground outline only.
+- Do not invent official vertiports, helipads, fire breaks, water points, or new ferry berths.
 - Leave Hong Kong–Shenzhen contrast (including the Yantian preview) and extras such as the Ngong Ping cable off this teaching-sim queue, for a later studio, so they are not read as official cross-boundary or tourism operations.
 - The south-island 3D terrain mesh from Ocean Park to Stanley is fixed (pull request #28). Flight labs may use that coast because the mesh is trustworthy, but do not invent official pads. A roofs-and-beaches preview (pull request #21) does not replace that mesh fix and must not be merged unless the owner explicitly says yes to that preview.
 - Traffic, aircraft, and vessel timings stay labelled as simulated.
@@ -108,7 +108,7 @@ The map work that unlocks these simulations is mostly trustworthy 3D geometry, n
 
 2. **Harbour building envelopes and heights — done (pull request #29).** Surveyed 3D envelopes in Central, Admiralty, Wan Chai, Tsim Sha Tsui, West Kowloon, and Kai Tak were audited and tightened for approaches, rooftop-versus-pier landings, siting obstacle height, and over-land routing. No invented official vertiports or helipads.
 
-3. **Harbour waterfront edges — done (pull requests #25 and #26).** Central and Western promenade paths, Tamar Park, the Observation Wheel site as a ground outline, and the Tsim Sha Tsui waterfront around Avenue of Stars. The ferry path stays clear and labelled. No new berths and no 3D wheel.
+3. **Harbour waterfront edges — done (pull requests #25 and #26).** Central and Western promenade paths, Tamar Park, the original Observation Wheel ground survey, and the Tsim Sha Tsui waterfront around Avenue of Stars. The ferry path stays clear and labelled. The Explorer now adds the 60 m wheel and its 42 gondolas at the surveyed site.
 
 4. **Kai Tak and West Kowloon as siting parcels — done (pull request #30).** Parcel shape, land take, and obstacle height are clear enough to compare what-if vertiports. Parks and promenades stay labelled what-if sites only.
 
@@ -133,7 +133,7 @@ These stay off this teaching-sim queue. If the owner later says to commit one, m
 
 ## Deferred map notes
 
-Do not start these unless the owner asks: Shek O village / beach / Big Wave Bay as their own window; Deep, Middle, and South Bay as their own windows; Tai Po leftover cleanup; residual Ma On Shan park chart blocks; unique Shenzhen landmarks and further Shenzhen inland detail; invented metro or bus routes; Airport Express trains only if the owner says yes; Explore UX or Story → Challenge flow; other scenery extras (second cargo ship, invented 3D Observation Wheel or Avenue of Stars statue meshes, moving Ngong Ping cabins, Tai O, Wisdom Path, Pat Sin Leng).
+Do not start these unless the owner asks: Shek O village / beach / Big Wave Bay as their own window; Deep, Middle, and South Bay as their own windows; Tai Po leftover cleanup; residual Ma On Shan park chart blocks; unique Shenzhen landmarks and further Shenzhen inland detail; invented metro or bus routes; Airport Express trains only if the owner says yes; Explore UX or Story → Challenge flow; other scenery extras (second cargo ship, invented Avenue of Stars statue meshes, moving Ngong Ping cabins, Tai O, Wisdom Path, Pat Sin Leng).
 
 ## Build notes
 

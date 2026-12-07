@@ -3,8 +3,7 @@
 The eight waterfront park fills and the Central ferry piers already in
 HarbourMarineData.shores stay as they are. This pass only fills the empty
 shores.paths list and appends Tamar Park (way 138602057) plus the Observation
-Wheel ground (way 323202866) and its footprint (way 323202868). There is no
-3D wheel mesh.
+Wheel ground (way 323202866) and its foundation (way 323202868). This baker handles the ground layer.
 
 Paths are OpenStreetMap footway, path and pedestrian ways in the bbox
 114.122, 22.281, 114.168, 22.292, clipped to about 18 m of those park fills
@@ -39,7 +38,7 @@ MIN_LENGTH = 12
 SKIP_NAME = ("Expo Drive", "Wan Chai", "Convention", "HKCEC", "會議展覽", "灣仔臨時")
 PATH_NOTE = (" Central and Western District Promenade footways, Tamar Park and the "
              "Hong Kong Observation Wheel site follow OpenStreetMap (retrieved 2026-12-05). "
-             "The wheel site is a ground outline, not a 3D model.")
+             "The park and wheel foundation follow mapped ground outlines.")
 
 
 def grid(lon, lat):

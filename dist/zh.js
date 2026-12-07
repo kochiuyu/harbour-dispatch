@@ -618,7 +618,7 @@ const HarbourMessages = [
   ["Mapped paths cross the Western Wholesale Food Market section of the promenade.", "地圖上的小徑穿過海濱長廊西區副食品批發市場段。", "地图上的小路穿过海滨长廊西区副食品批发市场段。"],
   ["Mapped paths cross the Sheung Wan section of the promenade, west of the Central piers.", "地圖上的小徑穿過海濱長廊上環段，位於中環碼頭以西。", "地图上的小路穿过海滨长廊上环段，位于中环码头以西。"],
   ["The Central section faces the harbour beside Lung Wo Road. Tamar Park lies just inland.", "中環段面向海港，旁邊是龍和道。添馬公園就在內陸一側。", "中环段面向海港，旁边是龙和道。添马公园就在内陆一侧。"],
-  ["The Hong Kong Observation Wheel site is a mapped lawn and ground outline on the Central waterfront. The wheel is not a 3D model.", "香港摩天輪的場地是中環海濱地圖上的草地和地面輪廓。摩天輪本身不是立體模型。", "香港摩天轮的场地是中环海滨地图上的草地和地面轮廓。摩天轮本身不是立体模型。"],
+  ["The 60-metre wheel stands beside Central Pier No. 9. Watch its 42 gondolas turn above the waterfront in 3D.", "這座高60米的摩天輪位於中環九號碼頭旁。在3D地形中，可看到42個車廂隨摩天輪在海濱上方緩緩轉動。", "这座高60米的摩天轮位于中环九号码头旁。在3D地形中，可看到42个车厢随摩天轮在海滨上方缓缓转动。"],
   ["The low roofs of the wholesale fish market line the harbour below the taller blocks of Aberdeen.", "香港仔魚類批發市場的矮屋沿海旁排列，後方是較高的大廈。", "香港仔鱼类批发市场的低矮建筑沿海滨排列，后方是较高的楼宇。"],
   ["Airport", "機場", "机场"],
   ["Terminal 1", "一號客運大樓", "1号航站楼"],

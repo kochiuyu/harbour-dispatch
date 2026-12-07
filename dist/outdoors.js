@@ -88,8 +88,8 @@ const HarbourOutdoors = (() => {
       detail:'Mapped paths cross the Sheung Wan section of the promenade, west of the Central piers.'},
     {name:'Central Section',point:[-4002,16849],bearing:168,tilt:46,detailZoom:5,
       detail:'The Central section faces the harbour beside Lung Wo Road. Tamar Park lies just inland.'},
-    {name:'Hong Kong Observation Wheel',point:[-4404,16586],bearing:160,tilt:52,zoom:8,detailZoom:8,
-      detail:'The Hong Kong Observation Wheel site is a mapped lawn and ground outline on the Central waterfront. The wheel is not a 3D model.'},
+    {name:'Hong Kong Observation Wheel',point:[-4403.5,16599],bearing:61,tilt:79,zoom:25,detailZoom:28,lookHeight:28,recreationSite:true,
+      detail:'The 60-metre wheel stands beside Central Pier No. 9. Watch its 42 gondolas turn above the waterfront in 3D.'},
     {name:'Aberdeen',point:[-5460,20700],bearing:15,tilt:53,detailZoom:4,
       detail:'The low roofs of the wholesale fish market line the harbour below the taller blocks of Aberdeen.'}
   ];
@@ -306,6 +306,8 @@ const HarbourOutdoors = (() => {
       places[id]={name:f.name,x:50+f.point[0]/87,y:50+f.point[1]/58,zoom:f.zoom??zoom,
         detailZoom:f.detailZoom??detailZoom,airport:label==='Airport',bearing:f.bearing,tilt:f.tilt,detail:describe(f)};
       if(f.park)places[id].urbanPark=f.park;
+      if(Number.isFinite(f.lookHeight))places[id].lookHeight=f.lookHeight;
+      if(f.recreationSite)places[id].recreationSite=true;
       if(Number.isFinite(f.groundMetres))places[id].groundMetres=f.groundMetres;
       options.push([id,f.name]);
     }
@@ -335,10 +337,7 @@ const HarbourOutdoors = (() => {
   const stadiums=typeof HarbourStadiums==='undefined'?null:HarbourStadiums;
   if(typeof HarbourRecreation!=='undefined'){
     group('Recreation grounds, beaches and waterfronts',HarbourRecreation.sites,12,9,f=>f.detail);
-    for(const site of HarbourRecreation.sites){
-      places[site.id].recreationSite=true;
-      if(site.lookHeight)places[site.id].lookHeight=site.lookHeight;
-    }
+    for(const site of HarbourRecreation.sites)places[site.id].recreationSite=true;
     // Keep old bookmarks to the Central Section centred on the detailed grounds.
     const legacy=places['outdoor-central-section'];
     if(legacy)Object.assign(legacy,{...places['central-promenade'],name:legacy.name,detail:legacy.detail});

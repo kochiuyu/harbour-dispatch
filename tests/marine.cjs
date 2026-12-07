@@ -194,6 +194,29 @@ test('cargo ports keep their ships and add mapped land on both Kwai Tsing shores
   assert.ok(art.yards['kwai-tsing'].cranes.some(([x])=>x<-9000),'a crane sits on the Tsing Yi yard');
 });
 
+test('the wheel chart draws the gondolas at their projected suspension points',()=>{
+  const wheel=art.observationWheel,nodes=[];
+  function element(tag,attrs){
+    const node={tag,attrs,setAttribute(key,value){this.attrs[key]=value}};
+    nodes.push(node);return node;
+  }
+  const draw=art.wheelPlan({},element,wheel);
+  const cabins=nodes.filter(n=>n.attrs['data-wheel-cabin']!==undefined);
+  assert.equal(cabins.length,42);
+  const positions=()=>cabins.map(n=>Number(n.attrs.x)+Number(n.attrs.width)/2);
+  const initial=positions();
+  draw(5);
+  const moved=positions();
+  assert.notDeepEqual(moved,initial);
+  const [deltaCos,sin]=wheel.turn(5);
+  for(const [i,x] of moved.entries()){
+    const a=i*2*Math.PI/wheel.gondolaCount;
+    const expected=wheel.hangerRadius*((1+deltaCos)*Math.cos(a)-sin*Math.sin(a));
+    assert.ok(Math.abs(x-expected)<.006);
+  }
+  draw(5);assert.deepEqual(positions(),moved);
+});
+
 test('Central and Western promenade paths, Tamar Park and the wheel outline stay on the island shore', () => {
   const paths=M.data.shores.paths;
   assert.ok(paths.length>=80&&paths.length<=180, paths.length);
@@ -227,12 +250,12 @@ test('Central and Western promenade paths, Tamar Park and the wheel outline stay
     assert.ok(gap<=20,name+' path '+gap);
   }
   const footprint=parks.find(ring=>ringContains(-4406,16597,ring)&&ringArea(ring)<500);
-  assert.ok(footprint&&footprint.length<=8,'wheel footprint is an outline, not a meshed wheel');
+  assert.ok(footprint&&footprint.length<=8,'wheel foundation retains its mapped corners');
   for(const [,line] of paths)for(const [x,z] of line){
     assert.ok(x>=-8600&&x<=-3600&&z>=15800&&z<=17450,x+','+z);
   }
   assert.match(M.data.shores.source,/Tamar Park/);
-  assert.match(M.data.shores.source,/not a 3D model/);
+  assert.match(M.data.shores.source,/wheel foundation/);
   assert.equal(M.services['sheung-wan'].title,'Sheung Wan ↔ Macau');
   assert.equal(M.data.facilities['sheung-wan'].length,1);
   const {phrase}=require('../dist/language.js');

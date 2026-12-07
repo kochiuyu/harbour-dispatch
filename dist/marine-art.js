@@ -135,12 +135,38 @@ const HarbourMarineArt=(()=>{
     add('path',{d:deckPath(pad.apron),fill:'#b0aaa0'});
     for(const ring of [pad.landing,pad.secondary])add('path',{d:deckPath(ring),fill:'#777970'});
     add('path',{'data-heliport':'markings',d:markings.map(deckPath).join(''),fill:'#fff9e4'});
-    // Promenade footways sit on the park fills. The observation wheel is this outline, not a mesh.
+    // Promenade paths sit above the ground outlines.
     for(const [kind,points] of M.data.shores?.paths||[]){
       if(!Array.isArray(points)||points.length<2||typeof points[0]?.[0]!=='number')continue;
       add('path',{'data-shore':kind,d:path(points),fill:'none',stroke:'#e3d4b3','stroke-width':3.5,
         'stroke-linecap':'round','stroke-linejoin':'round'});
     }
+  }
+  // North-up plan: the wheel stands on edge. The axle crosses the paired rim rails.
+  // Cabin roofs follow the same suspension points and scenery clock as the terrain model.
+  function wheelPlan(svg,element,wheel){
+    const [cx,cz]=wheel.centre,heading=Math.atan2(wheel.axis[1],wheel.axis[0])/radians;
+    const group=element('g',{'data-landmark':'observation-wheel',transform:'translate('+cx+' '+cz+') rotate('+heading+')'},svg);
+    const rect=(x,y,w,h,fill,attrs={})=>element('rect',{x,y,width:w,height:h,fill,...attrs},group);
+    const stroke=(d,ink,width)=>element('path',{d,fill:'none',stroke:ink,'stroke-width':width,'stroke-linejoin':'round'},group);
+    rect(-13,-5.9,26,11.8,'#bfb9b0',{rx:.3});
+    for(const side of [-1,1]){
+      stroke('M-12.2 '+side*5.35+'L0 '+side*2.7+'L12.2 '+side*5.35,'#eff1e9',1.1);
+      for(const end of [-1,1])rect(end*12.2-1,side*5.35-.8,2,1.6,'#8d999d');
+      stroke('M'+(-wheel.radius)+' '+side*1.75+'h'+(2*wheel.radius),'#697e84',.46);
+    }
+    stroke('M0 -4V4','#f1f0df',1.45);
+    const roofs=Array.from({length:wheel.gondolaCount},(_,i)=>
+      rect(0,-1.25,1.8,2.5,'#c94744',{rx:.55,stroke:'#823f40','stroke-width':.18,'data-wheel-cabin':i}));
+    function draw(seconds){
+      const phase=(seconds%wheel.period)/wheel.period;
+      roofs.forEach((roof,i)=>{
+        const along=wheel.hangerRadius*Math.cos(2*Math.PI*(phase+i/wheel.gondolaCount));
+        roof.setAttribute('x',(along-.9).toFixed(2));
+      });
+    }
+    draw(0);
+    return draw;
   }
   function ship(p,scale,{face,block,local}){
     const c=Math.cos(p.heading),s=Math.sin(p.heading),unit=.022*scale,L=p.length,B=p.width;
@@ -268,6 +294,82 @@ const HarbourMarineArt=(()=>{
       block(P,0,-.86,.83,.28,.12,.07,'#55898b');
     }
   }
-  return {chart,ship,terminal,yards,moorings,cargoShips,fleets,shelterBoats};
+  const observationWheel=(()=>{
+    const centre=[-4403.5,16599],length=Math.hypot(9,26),axis=[9/length,26/length];
+    const radius=28.4,hubHeight=31.6,gondolaCount=42,period=360,tau=2*Math.PI;
+    const hangerRadius=radius-.38;
+    const point=(u,h,v)=>[centre[0]+u*axis[0]-v*axis[1],h,centre[1]+u*axis[1]+v*axis[0]];
+    function turn(seconds){
+      const angle=(seconds%period)*tau/period;
+      return [Math.cos(angle)-1,Math.sin(angle)];
+    }
+    function geometry(emit){
+      // Each moving vertex supplies its initial arm from the axle. All vertices
+      // of one cabin use its hanger's arm, so its floor stays level at any angle.
+      const fixed=null,rotor=true,steel='#e3e2da',red='#c82b3b',glass='#6b9aab';
+      const redLight=.24,cabinLight=.25;
+      function beam(a,b,half,ink,material,arm){
+        const d=b.map((n,i)=>n-a[i]),len=Math.hypot(...d);
+        const planar=Math.hypot(d[0],d[1]);
+        const s=planar?[d[1]/planar,-d[0]/planar,0]:[1,0,0];
+        const t=[-d[2]*s[1]/len,d[2]*s[0]/len,(d[0]*s[1]-d[1]*s[0])/len];
+        const ends=[a,b].map(p=>[[1,1],[-1,1],[-1,-1],[1,-1]].map(([i,j])=>
+          p.map((v,k)=>v+half*(i*s[k]+j*t[k]))));
+        for(let i=0;i<4;i++){const j=(i+1)%4;emit([ends[0][i],ends[0][j],ends[1][j],ends[1][i]],ink,material,arm)}
+      }
+      function shell(a,b,ink,material,arm){
+        for(let i=0;i<a.length;i++){const j=(i+1)%a.length;emit([a[i],a[j],b[j],b[i]],ink,material,arm)}
+      }
+      const polar=(angle,r,v)=>[r*Math.cos(angle),hubHeight+r*Math.sin(angle),v];
+      const axleRing=(r,v)=>Array.from({length:24},(_,i)=>polar(i*tau/24,r,v));
+      const hubLeft=axleRing(2.8,-3),hubRight=axleRing(2.8,3);
+      shell(hubLeft,hubRight,steel,0,fixed);
+      emit(hubLeft,red,redLight,fixed);emit(hubRight,red,redLight,fixed);
+      // Splayed pairs leave the boarding lane clear below the wheel.
+      for(const side of [-1,1]){
+        for(const foot of [-1,1]){
+          const low=[foot*12.2,.55,side*5.35],top=[0,hubHeight,side*2.7];
+          beam(low,top,.55,steel,0,fixed);
+          const pad=(u,h,v)=>[low[0]+u,h,low[2]+v];
+          emit([pad(-1,.6,-.8),pad(1,.6,-.8),pad(1,.6,.8),pad(-1,.6,.8)],'#acaaa3',0,fixed);
+        }
+      }
+      const platform=[[-13,-5.9],[13,-5.9],[13,5.9],[-13,5.9]];
+      const deck=h=>platform.map(([u,v])=>[u,h,v]);
+      shell(deck(0),deck(.52),'#8e9092',0,fixed);emit(deck(.52),'#bfb9b0',0,fixed);
+
+      // Joined annular faces keep the rim continuous around both sides.
+      for(const side of [-1,1]){
+        const z=side*1.75;
+        for(let i=0;i<gondolaCount;i++){
+          const a=tau*i/gondolaCount,b=tau*(i+1)/gondolaCount;
+          const section=t=>[polar(t,radius,z-.18),polar(t,radius,z+.18),
+            polar(t,radius-.55,z+.18),polar(t,radius-.55,z-.18)];
+          shell(section(a),section(b),steel,redLight,rotor);
+          if(i%2===0){
+            beam(polar(a,2.2,side*2.35),polar(a,radius-.35,z),.17,steel,redLight,rotor);
+            beam(polar(a,15,z),polar(b+tau/gondolaCount,15,z),.11,steel,0,rotor);
+          }
+        }
+      }
+      const cabinPlan=[[-.73,-1.51],[.73,-1.51],[1.07,-1.08],[1.07,1.08],
+                       [.73,1.51],[-.73,1.51],[-1.07,1.08],[-1.07,-1.08]];
+      for(let i=0;i<gondolaCount;i++){
+        const a=tau*i/gondolaCount,pivot=polar(a,hangerRadius,0),arm=[pivot[0],pivot[1]-hubHeight];
+        const at=(u,h,v)=>[pivot[0]+u,pivot[1]+h,v];
+        beam(at(0,0,-1.75),at(0,0,1.75),.12,steel,0,rotor);
+        beam(at(0,-.57,0),at(0,0,0),.12,'#757e81',0,arm);
+        const ring=(depth,scale)=>cabinPlan.map(([u,v])=>at(u*scale,depth,v*scale));
+        const bottom=ring(-2.53,.78),sill=ring(-1.91,1),eaves=ring(-.72,1),roof=ring(-.52,.83);
+        shell(bottom,sill,red,redLight,arm);emit(bottom,red,0,arm);
+        shell(sill,eaves,glass,cabinLight,arm);
+        shell(eaves,roof,red,redLight,arm);emit(roof,red,redLight,arm);
+        for(const v of [-1.52,1.52])
+          emit([at(-.055,-1.91,v),at(.055,-1.91,v),at(.055,-.72,v),at(-.055,-.72,v)],steel,0,arm);
+      }
+    }
+    return {centre,axis,radius,hubHeight,gondolaCount,period,hangerRadius,point,turn,geometry};
+  })();
+  return {chart,wheelPlan,ship,terminal,yards,moorings,cargoShips,fleets,shelterBoats,observationWheel};
 })();
 if(typeof module!=='undefined')module.exports=HarbourMarineArt;
