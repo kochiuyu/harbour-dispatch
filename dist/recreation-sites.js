@@ -4,6 +4,16 @@ const HarbourRecreation=(()=>{
   'use strict';
   const data=typeof module==='undefined'?HarbourRecreationData:require('./recreation-data.js');
   const sites=[
+    {id:'statue-square-gardens',name:'Statue Square Gardens',point:[-4601,17062],zoom:52,detailZoom:35,bearing:167,tilt:34,lookHeight:2,
+      detail:'Chater Road divides the gardens. The pools and shaded seats in the southern garden surround Sir Thomas Jackson’s statue, facing the Court of Final Appeal.'},
+    {id:'sir-thomas-jackson-statue',name:'Sir Thomas Jackson Statue',point:[-4618.78,17075.077],zoom:85,detailZoom:100,bearing:262,tilt:68,lookHeight:2,
+      detail:'The standing bronze figure faces the Court of Final Appeal from a stone pedestal in the southern garden.'},
+    {id:'the-cenotaph',name:'The Cenotaph',point:[-4524,17006],zoom:75,detailZoom:65,bearing:19,tilt:57,lookHeight:5,
+      detail:'The pale stone memorial stands among four lawns north of Chater Road, east of the square fountain. It was unveiled in 1923.'},
+    {id:'hong-kong-central-library',name:'Hong Kong Central Library',point:[-1540,17178],zoom:36,detailZoom:28,bearing:143,tilt:63,lookHeight:25,
+      detail:'The arched front of the library faces Victoria Park across Causeway Road. Steps lead up to the fountain terrace and its granite globe.'},
+    {id:'causeway-bay-sports-ground',name:'Causeway Bay Sports Ground',point:[-1442,17145],zoom:24,detailZoom:23,bearing:33,tilt:42,lookHeight:1,
+      detail:'The natural-grass pitch is used for football and rugby. A straight five-lane running track follows the sideline beside the library.'},
     {id:'central-harbourfront-event-space',name:'Central Harbourfront Event Space',point:[-4290,16770],zoom:13,detailZoom:10,bearing:157,tilt:47,
       detail:'The open event grounds lie between Lung Wo Road and the harbour promenade. The Observation Wheel stands at the western end.'},
     {id:'peninsula-hong-kong',name:'The Peninsula Hong Kong',point:[-3370,15501],zoom:32,detailZoom:13.4,bearing:12,tilt:62,lookHeight:53,
@@ -60,6 +70,8 @@ const HarbourRecreation=(()=>{
       detail:'HarbourChill’s event lawn and paved paths lie just east of the ferry pier.'}
   ];
   const guides=[
+    ['statue-square-gardens',['sir-thomas-jackson-statue','the-cenotaph','court-of-final-appeal'],'https://fpf.ccidahk.gov.hk/en/location/detail.php?id=1369'],
+    ['hong-kong-central-library',['causeway-bay-sports-ground','outdoor-victoria-park'],'https://www.hkpl.gov.hk/en/about-us/HKCL/intro.html'],
     ['tsim-sha-tsui-waterfront',['outdoor-tsim-sha-tsui-clock-tower','outdoor-avenue-of-stars','peninsula-hong-kong'],'https://www.discoverhongkong.com/eng/place-to-go/travel.guide-tsim-sha-tsui-promenade.html'],
     ['east-coast-park-precinct',['east-coast-boardwalk','quarry-bay-promenade','quarry-bay-fireboat'],'https://www.hfc.org.hk/en/hss/east-coast-park-precinct-north-point'],
     ['kwun-tong-promenade',['kwun-tong-music-fountains'],'https://www.lcsd.gov.hk/en/parks/ktp/'],
@@ -74,6 +86,10 @@ const HarbourRecreation=(()=>{
       'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];
   const styles={
+    'square-paving':['#cfc3b0',.081,0],'library-paving':['#c9baa5',.082,0],'sports-grass':['#93ad7b',.082,0],
+    'square-lawn':['#83a66e',.093,0],'square-planting':['#719369',.094,0],
+    'square-basin':['#77aeb3',.109,0],'pool-crossing':['#c8bba2',.127,0],
+    'square-canopy':['#c3bdaa',.110,0],'memorial-base':['#c7c2ae',.109,0],'sprint-track':['#aa6856',.106,0],
     'event-paving':['#acaaa0',.098,0],forecourt:['#cbbb9f',.090,0],
     'pet-corner':['#9db77e',.100,0],'fountain-bed':['#94b6be',.101,0],
     'museum-fireboat':['#a7463c',.113,0],
@@ -96,7 +112,7 @@ const HarbourRecreation=(()=>{
     'waterside-path':['#dfd5c2',3.3,.119],'paving-joint':['#a79b8f',.28,.105],
     'deck-joint':['#947456',.1,.114],'stage-joint':['#956f61',.09,.118],
     'promenade-route':['#d7c5ae',5.6,.110],'play-path':['#d2c7ac',1.7,.114],
-    'quay-rail':['#99aaa7',.26,.116]};
+    'quay-rail':['#99aaa7',.26,.116],'square-walk':['#dfd4bf',1.7,.116],'square-steps':['#bcb6a7',1.7,.118]};
   const fields=new Set(['grass-football','rugby','gateball']);
   // Interpolate inside the actual four corners so stripes, touchlines and posts agree.
   function fieldFrame(ring){
@@ -476,7 +492,44 @@ const HarbourRecreation=(()=>{
       }
     }
   }
+  function squareFixtures(site,put,prism,bar){
+    const emit=(points,ink)=>put(points,ink,.109);
+    for(const [kind,[ring]] of site.areas){
+      if(kind==='square-basin'){
+        for(let i=1;i<ring.length;i++){
+          const [a,b]=ring.slice(i-1,i+1);
+          bar([a[0],.14,a[1]],[b[0],.14,b[1]],.25,'#aeaa95',emit);
+        }
+        // The rectangular northern fountain is separated from the southern pools by Chater Road.
+        if(ring.every(([,z])=>z<17012)){
+          const [x,z]=ring[0].map((_,k)=>ring.slice(0,4).reduce((s,p)=>s+p[k],0)/4);
+          for(const offset of [-2.2,0,2.2])bar([x+offset,.06,z],[x+offset,offset===0?1.65:.92,z],.085,'#cce2df',emit);
+        }
+      }else if(kind==='square-canopy'){
+        const {at,length,width}=fieldFrame(ring);
+        const half=length/2,side=width/2;
+        // Low concrete shade roofs with open sides and a bench underneath.
+        for(const s of [-1,1]){
+          for(const t of [-1,1]){
+            const [x,,z]=at(s*(half-.6),t*(side-.45));
+            prism(x,z,.32,.32,0,2.75,'#b0a99a',emit);
+          }
+          emit([at(-half,s*side,2.72),at(half,s*side,2.72),at(half,s*side,2.99),at(-half,s*side,2.99)],'#a39f94');
+        }
+        emit([at(-half,-side,2.99),at(half,-side,2.99),at(half,side,2.99),at(-half,side,2.99)],'#ded9ca');
+        emit([at(-half+.9,-.26,.46),at(half-.9,-.26,.46),at(half-.9,.26,.46),at(-half+.9,.26,.46)],'#988970');
+      }
+    }
+    const art=typeof module==='undefined'?HarbourStatueSquareArt:require('./statue-square-art.js');
+    for(const [type] of site.points){
+      const id=type==='jackson-statue'?'sir-thomas-jackson':type;
+      if(!Object.hasOwn(art.sites,id))continue;
+      const {anchor}=art.sites[id];
+      art.draw(id,anchor,(points,ink)=>put(points,ink,.121,anchor));
+    }
+  }
   function fixtures(key,site,put,prism,bar){
+    if(key==='statue-square-gardens'||key==='the-cenotaph')squareFixtures(site,put,prism,bar);
     if(site.harbourWalk)waterfrontObjects(site,put,prism,bar);
     if(key.startsWith('tamar-')||key.startsWith('central-')||key.startsWith('wan-chai-'))waterfrontFixtures(site,put,prism,bar);
     let lift=.103;

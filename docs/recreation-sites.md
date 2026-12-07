@@ -42,6 +42,14 @@ The Central Harbourfront Event Space uses OSM way 304385597 (3.70 ha) and two ma
 
 The Peninsula’s historic wings, tower, entrance canopy, fountain and both rooftop helipads use separate mapped outlines. The 1928 wings open toward Salisbury Road and the 1994 tower stands behind them. The tower's architectural top is 117.7 m. Window bays, cornices and roof markings are simplified. [Hotel factsheet](https://www.peninsula.com/-/media/news-room/2025/phk/hotel-factsheet_en.pdf) · [Skyscraper Center](https://www.skyscrapercenter.com/building/the-peninsula/35525)
 
+## Statue Square and Causeway Road
+
+The two halves of Statue Square follow OSM relation 6970394. Chater Road separates the north fountain from the southern pools, footbridge, shade structures and Sir Thomas Jackson's statue. The Cenotaph occupies its own four-lawn enclosure to the east. The monument and the bronze figure use mapped positions. Stone courses, bronze details, shelter furniture and fountain jets are illustrative. [Statue Square location guide](https://fpf.ccidahk.gov.hk/en/location/detail.php?id=1369) · [Cenotaph monument record](https://www.amo.gov.hk/en/historic-buildings/monuments/hong-kong-island/monuments_102/index.html)
+
+Hong Kong Central Library uses separate Lands Department outlines for its main hall and podium, including the podium cutout. The northwestern façade faces Victoria Park. The arch, glazing, steps and granite globe are schematic. Next door, the Causeway Bay Sports Ground pitch and five-lane straight use OSM ways 563655047 and 563655049. The map depicts the football configuration of the shared grass pitch. [Library introduction](https://www.hkpl.gov.hk/en/about-us/HKCL/intro.html) · [LCSD sports grounds](https://www.lcsd.gov.hk/clpss/en/webApp/Facility/Details.do?ftid=38)
+
+Run `python bake_statue_square.py <hk.osm.pbf>` with the checked-in Island district packet to rebuild these four destinations and the geographic source layer in the map archive.
+
 ## Rebuilding
 
 Run `python bake_recreation_sites.py <hk.osm.pbf> <WorldCover.tif> <buildings.gpkg>` with the project's spatial-data dependencies. It uses the December 2026 Hong Kong OpenStreetMap extract, ESA WorldCover 2021, the Lands Department Building layer, and the checked-in district and coastline packets. The map data archive includes geographic facility outlines under `tai-hang-tung-shek-o.geojson` and `tamar-central-waterfront.geojson`. Run `python build_offline.py` and `python build_simulation_pages.py` to regenerate the hosted and classroom editions.

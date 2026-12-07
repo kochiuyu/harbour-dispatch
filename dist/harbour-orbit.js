@@ -451,6 +451,14 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      const libraryPart=HarbourCentralLibrary.match(east,south,height/.022);
+      if(libraryPart){
+        const floor=terrainHeight(-1526*.022,17198*.022);
+        const rings=HarbourRecreation.data['hong-kong-central-library'].building[libraryPart];
+        HarbourCentralLibrary.draw(libraryPart,rings,(points,ink,material=0)=>
+          face(points.map(([x,h,z])=>[x*.022,floor+h*.022,z*.022]),ink,1,material,material!==0),HarbourOutdoors.strips);
+        pos+=indexCount*2;continue;
+      }
       const civic=HarbourCivic.match(east,south,height/.022);
       if(civic){
         const floor=terrainHeight(east*.022,south*.022);
@@ -2125,7 +2133,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           }
           if(bounds.key==='shek-o-beach')HarbourRecreation.floats(park,(p,ink)=>
             face(p.map(([x,h,z])=>[x*.022,.012+h*.022,z*.022]),ink));
-          art.parkLandmarks(bounds.key,park,(points,ink,lift=.142)=>emit(points,ink,lift));
+          art.parkLandmarks(bounds.key,park,(points,ink,lift=.142,anchor)=>{
+            if(!anchor)return emit(points,ink,lift);
+            const base=floorAt(anchor[0]*.022,anchor[1]*.022)+lift;
+            face(points.map(([x,h,z])=>[x*.022,base+h*.022,z*.022]),ink);
+          });
           for(const tree of park.canopyTrees??park.trees){
             const floor=floorAt(tree[0]*.022,tree[1]*.022);
             art.treeModel(tree,(p,c)=>face(p.map(([x,h,z])=>[x*.022,floor+.082+h*.022,z*.022]),c));

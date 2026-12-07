@@ -346,6 +346,11 @@ const HarbourUrbanParks=(()=>{
       };
       if(key==='peninsula-hong-kong')recreation.hotelPlan((ring,ink)=>
         element('path',{d:strokePath(ring)+'Z',fill:ink,'data-hotel-roof':key},rooftops||g));
+      if(key==='hong-kong-central-library'){
+        const library=typeof module==='undefined'?HarbourCentralLibrary:require('./central-library.js');
+        library.chart(park.building,(rings,fill,part)=>element('path',{
+          d:rings.map(ring=>strokePath(ring)+'Z').join(''),fill,'fill-rule':'evenodd','data-library-roof':part},rooftops||g));
+      }
       parkLandmarks(key,park,collect);
       if(key==='shek-o-beach')recreation.floats(park,collect);
       for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},g);
@@ -575,7 +580,9 @@ const HarbourUrbanParks=(()=>{
       if(!park)return;
       const key=park.key;
       if(last!==key){
-        stopSelect.replaceChildren(new Option('Park overview',park.overview));
+        const cityGroup=key==='hong-kong-central-library'||key==='statue-square-gardens';
+        parkSelect.parentElement.firstChild.textContent=cityGroup?'Area ':'Park ';
+        stopSelect.replaceChildren(new Option(cityGroup?'Area overview':'Park overview',park.overview));
         for(const [stop,label] of park.stops)stopSelect.append(new Option(label,stop));
         last=key;
       }
