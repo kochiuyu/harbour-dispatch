@@ -33,10 +33,32 @@ const HarbourRankedTowers=(()=>{
     hermitage:['#bba89b',61],harbourfront:['#a1b5b3',61],dome:['#b2beba',4],
     louvre:['#586971',4],roof:['#a1aeb4',4],steel:['#adbbbf',4],
     silver:['#ccd5d7',57],stone:['#c5b8a3',4],
+    aqua:['#88aca8',61],slate:['#849298',61],umber:['#a39382',61],
+    ivory:['#c7c7bc',61],mist:['#a1b3bb',61],terra:['#ba9887',61],
+    sage:['#a0b6a7',61],sandglass:['#b1aa96',61],blueglass:['#849fab',12],
+    silverglass:['#a6b4bb',12],roseglass:['#b8a29b',12],bronze:['#958f84',12],
+    copperglass:['#a18b80',61],rosepiers:['#bc9283',4],
+    cream:['#d6d0bc',4],charcoal:['#656f72',4],sand:['#c6b696',4],
+    ochre:['#b9987d',4],gold:['#c5aa70',4],pool:['#72adb5',4],garden:['#719274',4],
     'clock-red':['#e65b64',63],'clock-green':['#5fcd92',63],
     'clock-blue':['#69a8ed',63],'clock-white':['#dde8e9',63]
   };
-  const lookup=new Map(Object.values(models).map(m=>[m.centre.join(','),m]));
+  const lookup=new Map(),registrations=new Set(),extended=[];
+  function registration(x,z,height){
+    return Math.round(x*1000)+','+Math.round(z*1000)+','+Math.round(height*10);
+  }
+  for(const [key,model] of Object.entries(models)){
+    if(model.district!=='ranked'){
+      lookup.set(model.centre.join(','),model);
+      continue;
+    }
+    extended.push(model);
+    if(model.guide)guide.push([key,...model.guide]);
+    for(const location of model.registration)registrations.add(registration(...location));
+  }
+  function replaces(x,z,height){
+    return registrations.has(registration(x,z,height));
+  }
   function match(x,z,wall){
     const m=lookup.get(Math.round(x)+','+Math.round(z));
     return m&&Math.abs(m.survey-wall)<.06?m:null;
@@ -57,6 +79,6 @@ const HarbourRankedTowers=(()=>{
       return m.chart.map(line=>line.map(([x,z],i)=>(i?'L':'M')+(cx+x).toFixed(1)+' '+(cz+z).toFixed(1)).join('')).join('');
     });
   }
-  return {models,guide,match,draw,chart};
+  return {models,guide,extended,match,replaces,draw,chart};
 })();
 if(typeof module!=='undefined')module.exports=HarbourRankedTowers;

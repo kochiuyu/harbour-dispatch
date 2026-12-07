@@ -96,7 +96,7 @@ test('crown profiles and shared festival wall registrations survive changing cam
 
 test('ranked destinations reach twenty entries with distinct roofs and four Harbourside air slots',()=>{
   // BOC is registered separately by the original Central-landmark finder.
-  assert.equal(new Set(towers.guide.map(entry=>entry[1])).size+1,20);
+  assert.equal(new Set(towers.guide.filter(([key])=>towers.models[key].district!=='ranked').map(entry=>entry[1])).size+1,20);
   const m=towers.models;
   assert.ok(m.sorrento1.height>m.sorrento2.height);
   assert.ok(m.hermitage.height>m.hermitageMiddle.height&&m.hermitageMiddle.height>m.hermitageWest.height);

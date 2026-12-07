@@ -450,6 +450,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      if(height>100*.022&&HarbourRankedTowers.replaces(east,south,height/.022)){
+        pos+=indexCount*2;continue;
+      }
       if(HarbourUrbanParks.isYamenSurveyBlock(east,south,height/.022)){
         pos+=indexCount*2;continue;
       }
@@ -2044,6 +2047,53 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         drawBuffer(mesh.buffer,mesh.count);
       }
     }
+    // These survey-registered towers span multiple district and station packets.
+    // Batch by location so selecting an outlying estate also works on a cold start.
+    const rankedTiles=new Map();
+    for(const tower of HarbourRankedTowers.extended){
+      const [x,z]=tower.centre,key=Math.floor(x/500)+','+Math.floor(z/500);
+      if(!rankedTiles.has(key))rankedTiles.set(key,{members:[],left:Infinity,right:-Infinity,
+        north:Infinity,south:-Infinity,bottom:Infinity,top:-Infinity});
+      const tile=rankedTiles.get(key),floor=terrainHeight(x*.022,z*.022);
+      tile.members.push([tower,floor]);
+      for(const line of tower.chart)for(const [dx,dz] of line){
+        tile.left=Math.min(tile.left,(x+dx)*.022);tile.right=Math.max(tile.right,(x+dx)*.022);
+        tile.north=Math.min(tile.north,(z+dz)*.022);tile.south=Math.max(tile.south,(z+dz)*.022);
+      }
+      tile.bottom=Math.min(tile.bottom,floor);tile.top=Math.max(tile.top,floor+tower.height*.022);
+    }
+    for(const tile of rankedTiles.values()){
+      tile.x=(tile.left+tile.right)/2;tile.y=(tile.bottom+tile.top)/2;tile.z=(tile.north+tile.south)/2;
+      tile.radius=Math.hypot(tile.right-tile.x,tile.top-tile.y,tile.south-tile.z)+.08;
+    }
+    function drawRankedTowers(){
+      for(const tile of rankedTiles.values()){
+        if(!visibleTile(tile))continue;
+        if(!tile.buffer){
+          const saved=vertices,panels=[];vertices=[];
+          for(const [tower,floor] of tile.members){
+            HarbourRankedTowers.draw(tower,(points,ink,material,glass)=>{
+              face(points.map(([x,h,z])=>[x*.022,floor+h*.022,z*.022]),ink,1,material,glass);
+            });
+            if(tower.panel&&HarbourStudies.performanceFrame){
+              const [ring,h]=tower.panel,[cx,cz]=tower.centre;
+              const outline=ring.map(([dx,dz])=>[(cx+dx)*.022,floor,(cz+dz)*.022]);
+              const [east,south,height]=tower.registration[0];
+              festivalWall(panels,outline,outline.length,floor+h*.022,h*.022,east,south,height*.022);
+            }
+          }
+          tile.count=vertices.length;tile.buffer=upload(Float32Array.from(vertices));vertices=saved;
+          if(panels.length){tile.panels=upload(Float32Array.from(panels));tile.panelCount=panels.length}
+        }
+        drawBuffer(tile.buffer,tile.count);
+        if(festival&&tile.panels){
+          gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-1);
+          gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);drawBuffer(tile.panels,tile.panelCount);
+          gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.POLYGON_OFFSET_FILL);
+        }
+      }
+    }
     const sightMeshes=new Map();
     const sightBounds=Object.entries(HarbourSights.bounds).map(([id,b])=>{
       const x=(b.left+b.right)*.011,z=(b.top+b.bottom)*.011;
@@ -2288,7 +2338,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawRidge();
       drawRegion();
       drawHighways();
-      drawAirfield();drawHarbourShore();drawPorts();drawNeighbourhoods();drawCityParks();drawSights();drawStudyTrail();
+      drawAirfield();drawHarbourShore();drawPorts();drawNeighbourhoods();drawCityParks();drawRankedTowers();drawSights();drawStudyTrail();
       gl.bindBuffer(gl.ARRAY_BUFFER,mobileBuffer);gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.DYNAMIC_DRAW);
       drawBuffer(mobileBuffer,vertices.length);
       drawBuffer(skyBuffer,21);

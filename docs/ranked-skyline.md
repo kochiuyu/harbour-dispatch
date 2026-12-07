@@ -1,6 +1,18 @@
 # Hong Kong skyline landmarks
 
-The Explorer covers the [Hong Kong list](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Hong_Kong) through rank 20, including both Cullinan towers at rank ten. Each model uses the position and orientation of its existing Lands Department footprint. Its vertical origin is the local ground in the map. The height includes the architectural crown or spire. Ground relief retains the map's existing vertical exaggeration.
+## Coverage and sources
+
+The extension adds 86 finder entries on 118 individual building objects. At the cutoff, Banyan Garden towers 2, 6 and 7 and The Pacifica towers 6 and 7 all reach 191 m. When a ranking row groups an estate, its finder entry takes the camera to its tallest member. All members draw in the chart and the 3D scene. The two Dynasty towers have distinct survey positions despite sharing coordinates in the ranking.
+
+The [site register](../skyline-sites.json) contains the listed name and height, translated finder names, source links, and each building's survey identifier, horizontal outline and model height. Coordinates are in the map's east/south metre grid. Outlines retain the survey's inner courtyards. The exterior models replace 114 matching survey extrusions. The remaining four footprints come from the same full survey and draw independently of their neighbourhood packets. AIRSIDE has an unnamed survey object at the architect's Kai Tak site. [Lands Department Building layer](https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637211194312_35158/MapServer/0) · [AIRSIDE, Snøhetta](https://www.snohetta.com/projects/airside)
+
+The list's whole-metre height is the default. Where only the high point of a group is published, the other members follow the differences between their surveyed roof levels. The LP6 and Le Splendeur groups use published member heights. For The Capitol, the architectural records identify towers 1, 2, 3, 5 and 6 through the Florence, Madrid, Milan, Oslo and Whistler wings. Their model heights are 200, 206, 206, 212.1 and 212.1 m, respectively. The finder follows the linked list's ordering. [Architectural heights](https://www.skyscrapercenter.com/company/2701) · [Wing and block identities](https://www.rvd.gov.hk/doc/tc/nt_201504.pdf#page=415)
+
+The Arch has a raised clubhouse across the Sun and Moon towers, with an open sightline below it. Hopewell Centre has its cylindrical shaft, upper restaurant drum and circular rooftop pool. Hysan Place has two recessed garden levels, and AIRSIDE has narrow vertical fins running up its glazed office tower. Repeated estates use their own surveyed outlines, with exterior colours and roof profiles taken from views of the development. Individual balconies, terrace depths, intermediate levels, pool dimensions and window lighting are approximations. [The Arch, AGC Design](https://www.agcdesign.com.hk/en/projects/details/14/11/) · [Hopewell Centre](https://www.discoverhongkong.com/eng/place-to-go/travel.guide-hopewell-centre.html) · [Hysan Place, KPF](https://www.kpf.com/project/hysan-place) · [AIRSIDE, Snøhetta](https://www.snohetta.com/projects/airside)
+
+## Earlier landmarks
+
+The Explorer covers the Hong Kong list through rank 100. The finder has 105 ranked entries plus 39 Conduit Road, which the table places immediately above the five-way tie at rank 100 with a malformed rank. Both sets of rows printed as rank 62 are included. A grouped estate can contain several surveyed buildings. Each exterior starts at the local ground and includes its architectural crown. Ground relief retains the map's existing vertical exaggeration. [Hong Kong ranking](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Hong_Kong)
 
 | Building | Model height | Reference and identifying feature |
 | --- | ---: | --- |
