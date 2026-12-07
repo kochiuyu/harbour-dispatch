@@ -21,7 +21,7 @@ BASES = {SQUARE: [25607730, 42293434], MEMORIAL: [1047782739],
 WINDOWS = [(114.1586, 22.2803, 114.161, 22.2835), (114.1868, 22.2756, 114.1935, 22.282)]
 
 
-def local_rows(pbf):
+def local_rows(pbf, windows=WINDOWS):
     rows = []
     reader = osmium.FileProcessor(pbf).with_locations().with_filter(
         osmium.filter.EntityFilter(osmium.osm.WAY | osmium.osm.NODE))
@@ -30,7 +30,7 @@ def local_rows(pbf):
         if (node and not len(obj.tags)) or (not node and len(obj.nodes) < 2):
             continue
         loc = obj.location if node else obj.nodes[0].location
-        if any(w < loc.lon < e and s < loc.lat < n for w,s,e,n in WINDOWS):
+        if any(w < loc.lon < e and s < loc.lat < n for w,s,e,n in windows):
             coords = [(loc.lon, loc.lat)] if node else [(n.lon, n.lat) for n in obj.nodes]
             rows.append(dict(id=obj.id, n=node, t=dict(obj.tags), c=coords))
     return rows

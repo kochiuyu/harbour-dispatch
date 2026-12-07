@@ -353,7 +353,7 @@ const HarbourUrbanParks=(()=>{
       }
       parkLandmarks(key,park,collect);
       if(key==='shek-o-beach')recreation.floats(park,collect);
-      for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},g);
+      for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},park.stands&&rooftops?rooftops:g);
     }
   }
   function treeModel(tree,emit){
@@ -575,7 +575,7 @@ const HarbourUrbanParks=(()=>{
     stopSelect.onchange=()=>focus(stopSelect.value);
     let last='';
     return id=>{
-      const park=choices.find(p=>p.overview===id||p.stops.some(([stop])=>stop===id));
+      const park=choices.find(p=>p.overview===id)||choices.find(p=>p.stops.some(([stop])=>stop===id));
       box.hidden=!park;
       if(!park)return;
       const key=park.key;

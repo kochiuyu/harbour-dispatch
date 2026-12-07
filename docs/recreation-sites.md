@@ -50,6 +50,29 @@ Hong Kong Central Library uses separate Lands Department outlines for its main h
 
 Run `python bake_statue_square.py <hk.osm.pbf>` with the checked-in Island district packet to rebuild these four destinations and the geographic source layer in the map archive.
 
+
+## Central, Sheung Wan and Sai Ying Pun
+
+Chater Garden uses the surveyed pond outline and ground-level paths on the former cricket ground. The planted beds follow the outline visible in Lands Department imagery. The plaza stays open on the Jackson Road side. Fountain streams, benches and planting edges are illustrative. At Cheung Kong Park, paths and the small rock cascade sit on the surveyed 11.4 m podium. The shape and drop of the cascade are approximate. [Chater Garden site plan, page 7](https://www.lcsd.gov.hk/en/common/pdf/eoiApp_en1.pdf#page=7) · [Former cricket ground](https://www.amo.gov.hk/en/heritage-trails/cw-trails/central/section-a/central-a6/index.html) · [Cheung Kong Park photographs and description](https://www.timeout.com/hong-kong/attractions/cheung-kong-park)
+
+Both sections of the Hong Kong Zoological and Botanical Gardens follow relation 12955557. The mesh includes the fountain basin and aviaries in the Old Garden and the enclosure footprints in the New Garden. Individual surveyed trees use the LCSD public inventory. The fences, aviary frames and fountain jets are schematic. [Gardens and heritage trail](https://www.hkzbg.gov.hk/en/visitPage.html)
+
+Blake Gardens uses the six mapped court footprints. The small southern court follows LCSD’s volleyball designation. Caine Road Garden has two mapped shelters and play areas on the slope south of Caine Road. Hollywood Road Park has the mapped pond, pavilion location and paths. The King George V Memorial Park in this release is the Hong Kong Island venue on Hospital Road in Sai Ying Pun. [Blake Gardens refurbishment](https://www.info.gov.hk/gia/general/202307/04/P2023070300388.htm) · [Caine Road Garden facilities](https://www.districtcouncils.gov.hk/central/doc/2020_2023/en/committee_meetings_doc/dwfmc/23620/20230112_DWFMC_Paper_1_2023_En.pdf#page=6) · [Hollywood Road Park heritage site](https://www.amo.gov.hk/en/heritage-trails/cw-trails/sheungwan/section-b/b29/index.html) · [King George V Memorial Park](https://fpf.ccidahk.gov.hk/en/location/detail.php?id=622)
+
+## Harbourfront additions
+
+| Destination | Geometry and reference |
+| --- | --- |
+| Wan Chai Temporary Promenade | The camera follows the curved waterfront in front of the convention centre. The mesh uses the seaward part of OSM relation 12910298 and meets the existing Expo Promenade and Golden Bauhinia Square. [Government location guide](https://fpf.ccidahk.gov.hk/en/location/detail.php?id=1151) |
+| HarbourChill | The original ferry-pier bookmark now centres on the lawn. The pink swings and sheltered tables illustrate the site’s furniture. Positions and colours are approximate. [Harbourfront Commission](https://www.hfc.org.hk/en/hss/harbourchill-wan-chai) |
+| Cadogan Street Promenade | Way 1193058435 follows the existing walk from Cadogan Street towards Sai Ning Street. Four mapped shelter points mark its length. [District Council project description, page 35](https://www.districtcouncils.gov.hk/central/doc/2020_2023/en/committee_meetings_minutes/dwfmc/20210610_DWFMC_9_Mins_En.pdf#page=35) |
+| Sun Yat Sen Memorial Park | The circular perimeter, pond, statue position, courts and paths follow OpenStreetMap. The statue is a simplified figure. [LCSD layout, page 10](https://www.lcsd.gov.hk/en/common/pdf/eoiApp_en1.pdf#page=10) |
+| Fung Mat Road Promenade | The waterfront is now part of Sai Ying Pun Harbourfront Park, between Sun Yat Sen Memorial Park and the Western Wholesale Food Market. The mapped park follows way 821891844. The cloud-shaped play surface and furniture show the character of the play area, with approximate positions. [Development Bureau](https://www.devb.gov.hk/en/home/my_blog/index_id_1596.html) |
+| West Kowloon Art Park | The boundary, paths, lawns, groves and small bridges follow way 567801791 and features within it, around Freespace and the waterfront. [West Kowloon Cultural District Authority, page 22](https://webmedia-uat.westk.hk/documents/WKCDA-Annual-Report-2020-21-English_%20The%20Year%20in%20Review.pdf#page=22) |
+
+Rebuild the neighbourhood geometry with `python bake_harbour_gardens.py <hong-kong.osm.pbf> <LCSD-trees.geojson> <WorldCover.tif>`. The tree inventory uses WGS84 coordinates and the LCSD field `Scientific_Name`. In areas with sparse individual records, tree positions represent canopy patches from ESA WorldCover 2021. The source archive includes the clipped geometry in `neighbourhood-gardens.geojson`. [LCSD tree inventory](https://portal.csdi.gov.hk/server/rest/services/common/lcsd_rcd_1730101435734_98947/FeatureServer/0) · [Wan Chai sports venues](wan-chai-sports.md)
+
+
 ## Rebuilding
 
 Run `python bake_recreation_sites.py <hk.osm.pbf> <WorldCover.tif> <buildings.gpkg>` with the project's spatial-data dependencies. It uses the December 2026 Hong Kong OpenStreetMap extract, ESA WorldCover 2021, the Lands Department Building layer, and the checked-in district and coastline packets. The map data archive includes geographic facility outlines under `tai-hang-tung-shek-o.geojson` and `tamar-central-waterfront.geojson`. Run `python build_offline.py` and `python build_simulation_pages.py` to regenerate the hosted and classroom editions.
