@@ -8,10 +8,12 @@ const HarbourRecreation=(()=>{
   const westK=typeof module==='undefined'?HarbourWestKVenues:require('./west-kowloon-venues.js');
   const kowloon=typeof module==='undefined'?HarbourKowloonGardens:require('./kowloon-gardens.js');
   const lantau=typeof module==='undefined'?HarbourLantauVenues:require('./lantau-venues.js');
-  const data={...grounds,...venues,...kowloon.data,...lantau.data};
+  const airportPlaces=typeof module==='undefined'?HarbourAirportPlaces:require('./airport-places.js');
+  const southern=typeof module==='undefined'?HarbourSouthernParks:require('./southern-parks.js');
+  const data={...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data};
   const neighbourhood=typeof module==='undefined'?HarbourNeighbourhoodParks:require('./neighbourhood-parks.js');
   const sites=[
-    ...neighbourhood.sites,...westK.sites,...kowloon.sites,...lantau.golf,
+    ...neighbourhood.sites,...westK.sites,...kowloon.sites,...lantau.golf,...southern.sites,
     {id:'wan-chai-sports-ground',name:'Wan Chai Sports Ground',point:[-2730,17043],zoom:21,detailZoom:17,bearing:264,tilt:39,
       detail:'An eight-lane 400-metre track surrounds the grass infield. The covered stand faces the home straight, with field-event runways at the ends.'},
     {id:'southorn-playground',name:'Southorn Playground',point:[-3328,17521],zoom:31,detailZoom:24,bearing:174,tilt:39,
@@ -105,6 +107,7 @@ const HarbourRecreation=(()=>{
     'cherry-street-park':'https://www.lcsd.gov.hk/en/facilities/facilitieslist/facilities.php?did=17&ftid=30'
   };
   const guides=[
+    ...southern.guides,
     [lantau.golf[0].id,lantau.golf.slice(1).map(site=>site.id),lantau.scorecard],
     ...kowloonGroups.flatMap(([first,near,page])=>{
       const group=[first,...near];
@@ -578,6 +581,12 @@ const HarbourRecreation=(()=>{
   }
   const neighbourhoodMeshes=new Set([...neighbourhood.sites.map(s=>s.id),'wan-chai-pierside']);
   function fixtures(key,site,put,prism,bar){
+    if(Object.hasOwn(airportPlaces.data,key))return airportPlaces.fixtures(key,put);
+    if(Object.hasOwn(southern.data,key)){
+      neighbourhood.fixtures(key,site,put,prism,bar,fieldFrame);
+      kowloon.fixtures(key,site,put,prism,bar,fieldFrame);
+      southern.fixtures(key,site,put,bar);
+    }
     if(key===lantau.cargo.id)return lantau.terminal(put);
     if(Object.hasOwn(kowloon.data,key)){
       neighbourhood.fixtures(key,site,put,prism,bar,fieldFrame);
