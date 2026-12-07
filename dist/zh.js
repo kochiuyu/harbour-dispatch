@@ -1,6 +1,11 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Stadiums","體育場館","体育场馆"],
+  ["Hong Kong Stadium","香港大球場","香港大球场"],
+  ["Kai Tak Stadium","啟德主場館","启德主场馆"],
+  ["Two white arches carry the east and west canopies. The open ends reveal the turf and the South Stand.","兩道白色拱架支撐東、西看台的上蓋。球場兩端露天，可看到草坪和南看台。","两道白色拱架支撑东、西看台的顶篷。球场两端露天，可看到草坪和南看台。"],
+  ["The open retractable roof frames the pitch. The blue-violet shell gives way to the tall glass wall at the harbour-facing South Terrace.","開合頂蓋敞開，可俯瞰草坪。沿藍紫色外牆望向南面，可見面朝維港的南看台玻璃幕牆。","开合顶盖敞开，可俯瞰草坪。沿蓝紫色外墙望向南面，可见面朝维港的南看台玻璃幕墙。"],
   ["Lai Chi Kok Park","荔枝角公園","荔枝角公园"],
   ["Fa Hui Park","花墟公園","花墟公园"],
   ["Lingnan Garden and Moon Pond","嶺南之風及月池","岭南之风及月池"],
