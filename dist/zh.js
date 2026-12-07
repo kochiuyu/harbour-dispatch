@@ -1,6 +1,26 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Central Harbourfront Event Space","中環海濱活動空間","中环海滨活动空间"],
+  ["The Peninsula Hong Kong","香港半島酒店","香港半岛酒店"],
+  ["The open event grounds lie between Lung Wo Road and the harbour promenade. The Observation Wheel stands at the western end.","這片開闊的活動場地位於龍和道與海濱長廊之間，香港摩天輪就在西端。","这片开阔的活动场地位于龙和道与海滨长廊之间，香港摩天轮就在西端。"],
+  ["The original hotel wings face the fountain on Salisbury Road. Behind them rises the 1994 tower, with two circular helipads on its roof.","酒店原有的兩翼面向梳士巴利道的噴泉，後方是1994年落成的大樓，樓頂設有兩個圓形直升機坪。","酒店原有的两翼面向梳士巴利道的喷泉，后方是1994年落成的大楼，楼顶设有两个圆形直升机坪。"],
+  ["Kwun Tong music fountains","觀塘音樂噴泉","观塘音乐喷泉"],
+  ["Six fountain beds sit near the How Ming Street entrance, northwest of the tower on the former cargo quay.","六個噴泉池位於巧明街入口附近，在昔日貨物碼頭的塔形地標西北面。","六个喷泉池位于巧明街入口附近，在昔日货物码头的塔形地标西北面。"],
+  ["Tsim Sha Tsui Promenade","尖沙咀海濱花園","尖沙咀海滨花园"],
+  ["The Clock Tower overlooks two pools beside the Cultural Centre. Follow the waterfront east to Salisbury Garden and the Avenue of Stars.","鐘樓俯瞰文化中心旁的兩個水池。沿海濱向東走，可到梳士巴利花園和星光大道。","钟楼俯瞰文化中心旁的两个水池。沿海滨向东走，可到梳士巴利花园和星光大道。"],
+  ["East Coast Park Precinct","東岸公園主題區","东岸公园主题区"],
+  ["The lawn and shade shelters face the harbour at Fortress Hill. The shore path leads northeast to the East Coast Boardwalk.","炮台山的草坪和遮蔭亭面向維港。沿岸小徑向東北通往東岸板道。","炮台山的草坪和遮荫亭面向维港。沿岸小径向东北通往东岸板道。"],
+  ["East Coast Boardwalk","東岸板道","东岸板道"],
+  ["Follow the deck along the Island Eastern Corridor. The opening spans cross the water, with the North Point promenade linking the two sections.","沿東區走廊旁的板道前行，可見橫跨水面的活動橋。板道東西兩段由北角海濱長廊連接。","沿东区走廊旁的板道前行，可见横跨水面的活动桥。板道东西两段由北角海滨长廊连接。"],
+  ["Quarry Bay Promenade","鰂魚涌海濱花園","鲗鱼涌海滨花园"],
+  ["Follow the timber walk from Hoi Yu Street toward Quarry Bay Park. Farther east, the retired fireboat Alexander Grantham stands in its exhibition gallery.","從海裕街沿木板路向鰂魚涌公園走，再往東便是展示退役滅火輪「葛量洪號」的展覽館。","从海裕街沿木板路向鲗鱼涌公园走，再往东便是展示退役灭火轮“葛量洪号”的展览馆。"],
+  ["Kwun Tong Promenade","觀塘海濱花園","观塘海滨花园"],
+  ["The open-frame tower recalls the former cargo working area. Walk northwest along the waterfront to the fountains and planted terraces.","透空的塔形地標呼應這裏昔日的貨物裝卸區。沿海濱向西北走，可到噴泉和綠化平台。","透空的塔形地标呼应这里昔日的货物装卸区。沿海滨向西北走，可到喷泉和绿化平台。"],
+  ["Central and Western District Promenade – Sheung Wan Section","中西區海濱長廊（上環段）","中西区海滨长廊（上环段）"],
+  ["The waterfront path passes the pet corner on Chung Kong Road, west of Shun Tak Centre.","海濱小徑經過中港道的寵物角，就在信德中心以西。","海滨小径经过中港道的宠物角，就在信德中心以西。"],
+  ["Fireboat Alexander Grantham Exhibition Gallery","葛量洪號滅火輪展覽館","葛量洪号灭火轮展览馆"],
+  ["The retired red fireboat is on permanent display on land in Quarry Bay Park. Look for its wheelhouse and water monitors above the deck.","退役的紅色滅火輪在鰂魚涌公園岸上永久展出。甲板上可見駕駛室和消防水炮。","退役的红色灭火轮在鲗鱼涌公园岸上永久展出。甲板上可见驾驶室和消防水炮。"],
   ["Recreation grounds, beaches and waterfronts","遊樂場、泳灘及海濱","游乐场、泳滩及海滨"],
 
   ["Tamar Amphitheatre","添馬露天劇場","添马露天剧场"],

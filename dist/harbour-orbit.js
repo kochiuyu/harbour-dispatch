@@ -450,6 +450,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      const harbourPart=HarbourRecreation.mappedBuilding(east,south,height/.022);
+      if(harbourPart){
+        if(harbourPart!=='fireboat'){
+          const floor=terrainHeight(-3370*.022,15496*.022);
+          HarbourRecreation.peninsulaBuilding(harbourPart,(points,ink,material=0)=>
+            face(points.map(([x,h,z])=>[x*.022,floor+h*.022,z*.022]),ink,1,material,material!==0),HarbourOutdoors.strips);
+        }
+        pos+=indexCount*2;continue;
+      }
       if(HarbourStadiums.replaces(east,south,height/.022,style)){
         pos+=indexCount*2;continue;
       }

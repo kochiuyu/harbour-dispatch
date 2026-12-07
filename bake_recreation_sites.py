@@ -144,6 +144,8 @@ def make_packet(pbf, tree_cover, survey):
     add_waterfront(pbf, groups, waterfront_archive)
     write_archive(dict(type="FeatureCollection", features=waterfront_archive), "tamar-central-waterfront.geojson",
                   "Tamar Park and the Central Section of the Central and Western District Promenade.")
+    from bake_waterfront_walks import bake as bake_waterfront_walks
+    groups.update(bake_waterfront_walks(pbf))
     for group in groups.values():
         # Projection and clipping can collapse successive survey vertices to the same metre.
         clean_lines = []

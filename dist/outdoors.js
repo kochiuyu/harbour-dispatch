@@ -339,6 +339,8 @@ const HarbourOutdoors = (() => {
     group('Recreation grounds, beaches and waterfronts',HarbourRecreation.sites,12,9,f=>f.detail);
     for(const site of HarbourRecreation.sites)places[site.id].recreationSite=true;
     // Keep old bookmarks to the Central Section centred on the detailed grounds.
+    const sheungWan=places['outdoor-sheung-wan-section'];
+    if(sheungWan)Object.assign(sheungWan,{...places['sheung-wan-promenade'],name:sheungWan.name,detail:sheungWan.detail});
     const legacy=places['outdoor-central-section'];
     if(legacy)Object.assign(legacy,{...places['central-promenade'],name:legacy.name,detail:legacy.detail});
   }

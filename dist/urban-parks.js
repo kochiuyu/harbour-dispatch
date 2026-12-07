@@ -330,7 +330,7 @@ const HarbourUrbanParks=(()=>{
       }
       for(const kind of Object.keys(lineStyles)){
         const lines=kind==='paint'?paints:park.lines.filter(([k])=>k===kind).map(([,p])=>p);
-        if(lines.length)element('path',{d:lines.map(strokePath).join(''),fill:'none',stroke:lineStyles[kind][0],'stroke-width':lineStyles[kind][1],'stroke-linejoin':'round'},g);
+        if(lines.length)element('path',{'data-facility':kind,d:lines.map(strokePath).join(''),fill:'none',stroke:lineStyles[kind][0],'stroke-width':lineStyles[kind][1],'stroke-linejoin':'round'},g);
       }
       const colours=new Map();
       for(const tree of park.canopyTrees??park.trees){
@@ -344,6 +344,8 @@ const HarbourUrbanParks=(()=>{
         if(!overlays.has(colour))overlays.set(colour,[]);
         overlays.get(colour).push(strokePath(points.map(([x,,z])=>[x,z]))+'Z');
       };
+      if(key==='peninsula-hong-kong')recreation.hotelPlan((ring,ink)=>
+        element('path',{d:strokePath(ring)+'Z',fill:ink,'data-hotel-roof':key},rooftops||g));
       parkLandmarks(key,park,collect);
       if(key==='shek-o-beach')recreation.floats(park,collect);
       for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},g);
