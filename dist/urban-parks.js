@@ -278,6 +278,7 @@ const HarbourUrbanParks=(()=>{
         return courtLines('soccer',[...pitch,pitch[0]]);
       });
     }
+    if(kind==='grass-tennis')kind='tennis';
     if(['turf-soccer','hard-soccer','south-ball-courts'].includes(kind))kind='soccer';
     if(!['tennis','soccer','basketball','handball','volleyball','bowls'].includes(kind))return [];
     let dx=0,dz=0,longest=0;
@@ -348,6 +349,10 @@ const HarbourUrbanParks=(()=>{
         if(!overlays.has(colour))overlays.set(colour,[]);
         overlays.get(colour).push(strokePath(points.map(([x,,z])=>[x,z]))+'Z');
       };
+      if(key==='ko-shan-road-park'){
+        const gardens=typeof module==='undefined'?HarbourKowloonGardens:require('./kowloon-gardens.js');
+        gardens.theatreGarden((ps,ink)=>element('path',{d:strokePath(ps.map(([x,,z])=>[x,z]))+'Z',fill:ink},rooftops||g));
+      }
       if(key==='peninsula-hong-kong')recreation.hotelPlan((ring,ink)=>
         element('path',{d:strokePath(ring)+'Z',fill:ink,'data-hotel-roof':key},rooftops||g));
       if(key==='hong-kong-central-library'){
@@ -358,7 +363,8 @@ const HarbourUrbanParks=(()=>{
       // Tunnel portal plans are painted over their carriageways by the highway chart.
       if(!park.approaches)parkLandmarks(key,park,collect);
       if(key==='shek-o-beach')recreation.floats(park,collect);
-      for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},(park.stands||park.terminalSymbol)&&rooftops?rooftops:g);
+      const heritageRoof=key==='signal-hill-garden'||key==='yaumatei-tin-hau-temple';
+      for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},(park.stands||park.terminalSymbol||heritageRoof)&&rooftops?rooftops:g);
     }
   }
   function treeModel(tree,emit){
@@ -588,7 +594,8 @@ const HarbourUrbanParks=(()=>{
       if(!park)return;
       const key=park.key;
       if(last!==key){
-        const cityGroup=key==='hong-kong-central-library'||key==='statue-square-gardens'||key==='western-harbour-crossing';
+        const cityGroup=['hong-kong-central-library','statue-square-gardens','western-harbour-crossing',
+          'club-de-recreio','observatory-meteorological-station','yaumatei-tin-hau-temple'].includes(key);
         parkSelect.parentElement.firstChild.textContent=cityGroup?'Area ':'Park ';
         stopSelect.replaceChildren(new Option(cityGroup?'Area overview':'Park overview',park.overview));
         for(const [stop,label] of park.stops)stopSelect.append(new Option(label,stop));

@@ -173,6 +173,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   }
   HarbourCivic.applyGrade(data,heights,coast);
   HarbourWanChaiSportsArt.applyGrade(data,heights,coast);
+  HarbourKowloonGardens.applyGrade(data,heights,coast);
   function gridPoint(col,row){
     const k=row*data.cols+col;
     return {x:data.x0+col*data.step,z:data.z0+row*data.step,y:heights[k],distance:coast[k],k};
@@ -482,7 +483,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       if(height>100*.022&&HarbourRankedTowers.replaces(east,south,height/.022)){
         pos+=indexCount*2;continue;
       }
-      if(HarbourWanChaiSportsArt.replaces(east,south,height/.022)||HarbourUrbanParks.isYamenSurveyBlock(east,south,height/.022)){
+      if(HarbourKowloonHeritage.replaces(east,south,height/.022)||
+        HarbourWanChaiSportsArt.replaces(east,south,height/.022)||HarbourUrbanParks.isYamenSurveyBlock(east,south,height/.022)){
         pos+=indexCount*2;continue;
       }
       // The surveyed two-ring stand sits over the Victoria Park Centre Court.
@@ -546,6 +548,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const varied={12:['#9aafbc','#c5d0d6'],13:['#c4b5a4','#ddd2c4'],14:['#9aa39c','#cfd4cf'],
         15:['#8d98a1','#d5dde2'],16:['#c4a27a','#d8c3a2'],17:['#e7eef2','#f7f8f6']};
       const wall=varied[style]?varied[style][0]:campus==='cuhk'?'#bba9a8':campus==='science'?'#aac5bc':campus==='cityu'?'#c2a79c':campus==='hkbu'?'#6f8caf':campus==='polyu'?'#b85c68':campus==='lingnan'?'#5f8f62':campus==='eduhk'?'#c19645':walls[style];
+      if(Math.abs(east+1962.75)<.10&&Math.abs(south-13404.57)<.10&&Math.abs(height/.022-16.8)<.05){
+        HarbourKowloonGardens.theatreGarden((ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,y+h*.022,z*.022]),ink));
+      }
       const roof=varied[style]?varied[style][1]:campus==='cuhk'?'#cdc0d0':campus==='science'?'#b0cfc9':campus==='cityu'?'#d8c4b8':campus==='hkbu'?'#c5d3e4':campus==='polyu'?'#e7b7be':campus==='lingnan'?'#c3dcb4':campus==='eduhk'?'#f0d7a2':roofs[style];
       // The integer selects the wall's horizontal axis. Its fraction aligns the
       // repeated 3.6-metre floor bands with this roof, including on hillsides.
