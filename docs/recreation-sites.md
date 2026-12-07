@@ -1,6 +1,6 @@
 # Recreation grounds, beaches and waterfronts
 
-The Explorer has twelve views across four public sites. Each shares a plan between the chart and the 3D renderer. The names and place notes are available in English, Traditional Chinese and Simplified Chinese.
+The Explorer has seventeen views along the Central and Wan Chai waterfronts and at Tai Hang Tung and Shek O. Each shares a plan between the chart and the 3D renderer. The names and place notes are available in English, Traditional Chinese and Simplified Chinese.
 
 | Place | Model and sources |
 | --- | --- |
@@ -10,6 +10,14 @@ The Explorer has twelve views across four public sites. Each shares a plan betwe
 | Central and Western District Promenade – Central Section | Culture Plaza, the pet garden and the lookout terrace use their mapped outlines. Four lookout points and mapped trees are shown separately. The former pump-room roof sets the terrace elevation. [LCSD promenade layout](https://www.lcsd.gov.hk/en/parks/cwdpc/map.html) |
 
 The survey supplies footprints and roof heights. Smaller structures, pitch markings, terrace rails, finishes, seating tiers, trees derived from canopy cover, the descent grade and the beach's wet-sand width are illustrative. The float line represents mapped equipment and carries no information about current swimming conditions.
+
+## Wan Chai and Culture Plaza
+
+The western promenade follows two connected OpenStreetMap walking ways from Tamar to the convention centre. Its footprint, lawns and meandering play path are registered to the Hong Kong Lands Department imagery. The colours and forms of the FunScape pipes and white shade canopies follow the [Development Bureau's site photographs](https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm). Individual mound heights, furniture, canopy dimensions and tree crowns are illustrative.
+
+The ferry-pier section uses six mapped shelter roofs on two deck footprints. Timber-lined frames, slatted shade roofs and the light quay railing follow the [Architectural Services Department's photographs](https://www.archsd.gov.hk/archsd/html/report2021/en/case-study-8-wan-chai.html). HarbourChill uses its mapped lawn and paths. The two promenades have separate ground meshes. The chart follows the existing harbour between them.
+
+Culture Plaza (文化廣場) is on the Central Section west of Tamar. Its small performance floor uses pedestrian way 311799390 inside square 326374430. Grass, curved seating terraces and separate paved approaches follow the [LCSD facility photograph](https://www.lcsd.gov.hk/en/parks/cwdpc/facilities.html). Its timber tones and seat dimensions are approximate.
 
 ## Rebuilding
 

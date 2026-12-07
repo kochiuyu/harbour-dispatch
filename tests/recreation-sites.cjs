@@ -53,6 +53,31 @@ test('podium art and the waterfront descent use the same surface as the surveyed
   assert.ok(promenade.areas.some(([k])=>k==='pet-garden'));
 });
 
+test('the Wan Chai quay follows both linked walking ways, with open pavilions and a separate plaza floor',()=>{
+  const west=rec.data['wan-chai-west'],east=rec.data['wan-chai-pierside'];
+  const ways=west.lines.filter(([kind])=>kind==='promenade-route').map(([,path])=>path);
+  assert.equal(ways.length,2);
+  assert.deepEqual(ways[0].at(-1),ways[1][0]);
+  const length=ways.flatMap(path=>path.slice(1).map(([x,z],i)=>Math.hypot(x-path[i][0],z-path[i][1])))
+    .reduce((s,d)=>s+d,0);
+  assert.ok(length>545&&length<565);
+  assert.ok(west.points.some(([k])=>k==='play-berm'));
+  assert.equal(east.areas.filter(([k])=>k==='picture-frame').length,6);
+  assert.ok(east.lines.some(([k])=>k==='quay-rail'));
+  const gains=new Set();
+  art.parkLandmarks('wan-chai-pierside',east,(p,ink)=>{if(ink==='#a2a9a5')p.forEach(([,h])=>gains.add(h))});
+  assert.ok([...gains].some(h=>h>3.5));
+  const central=rec.data['central-promenade'];
+  const measure=kind=>{
+    const ring=central.areas.find(([k])=>k===kind)[1][0];
+    return Math.abs(ring.slice(1).reduce((s,[x,z],i)=>s+x*ring[i][1]-z*ring[i][0],0))/2;
+  };
+  assert.ok(measure('plaza-stage')>500&&measure('plaza-stage')<550);
+  assert.ok(measure('culture-plaza')>6*measure('plaza-stage'));
+  assert.equal(rec.sites.filter(s=>s.id==='central-culture-plaza').length,1);
+  assert.ok(rec.guides.find(([id])=>id==='wan-chai-promenade')[1].includes('central-culture-plaza'));
+});
+
 test('each recreation destination is translated and all baked facilities reach the chart and 3D renderer',()=>{
   const ground={},roofs={},nodes=[];
   art.chart(ground,(tag,attrs,parent)=>{const n={tag,attrs,parent};nodes.push(n);return n},roofs);
@@ -70,7 +95,7 @@ test('each recreation destination is translated and all baked facilities reach t
     }
     art.parkLandmarks(key,site,p=>assert.ok(p.flat().every(Number.isFinite)));
   }
-  assert.equal(new Set(rec.sites.map(s=>s.id)).size,12);
+  assert.equal(new Set(rec.sites.map(s=>s.id)).size,rec.sites.length);
   for(const site of rec.sites)for(const lang of ['zh-HK','zh-CN']){
     assert.notEqual(phrase(site.name,lang),site.name);
     assert.notEqual(phrase(site.detail,lang),site.detail);

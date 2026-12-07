@@ -24,10 +24,20 @@ const HarbourRecreation=(()=>{
       detail:'A timber platform sits between the two water features on the landscaped podium.'},
     {id:'central-promenade',name:'Central and Western District Promenade – Central Section',point:[-4032,16831],zoom:10,detailZoom:8.5,bearing:166,tilt:45,
       detail:'Follow the harbourfront past Culture Plaza, the viewing platforms and the pet garden.'},
-    {id:'central-culture-plaza',name:'Central waterfront Culture Plaza',point:[-4066,16853],zoom:26,detailZoom:20,bearing:159,tilt:44,
-      detail:'Culture Plaza opens onto the harbour. Paths lead inland toward Tamar Park and east to the viewing platforms.'},
+    {id:'central-culture-plaza',name:'Central waterfront Culture Plaza',point:[-4063,16846],zoom:45,detailZoom:39,bearing:161,tilt:41,
+      detail:'The oval performance space sits inside curved, planted seating terraces. Follow the waterfront east past Tamar toward Wan Chai.'},
     {id:'central-promenade-lookouts',name:'Central promenade viewing platforms',point:[-3909,16836],zoom:29,detailZoom:21,bearing:169,tilt:50,lookHeight:7.7,
-      detail:'Four lookouts project toward Victoria Harbour. The enclosed pet garden lies just inland.'}
+      detail:'Four lookouts project toward Victoria Harbour. The enclosed pet garden lies just inland.'},
+    {id:'wan-chai-promenade',name:'Wan Chai Promenade',point:[-3640,16888],zoom:12,detailZoom:10,bearing:157,tilt:42,
+      detail:'The waterfront walk curves from Tamar toward the convention centre. The play lawns and shaded seats are on the landward side.'},
+    {id:'wan-chai-funscape',name:'Wan Chai FunScape lawn',point:[-3805,16852],zoom:37,detailZoom:31,bearing:176,tilt:46,
+      detail:'Colourful pipe openings are set into low grass mounds beside the cluster of white shade canopies.'},
+    {id:'wan-chai-pier-promenade',name:'Wan Chai Ferry Pier promenade',point:[-3014,16869],zoom:22,detailZoom:16,bearing:162,tilt:45,
+      detail:'Framed shelters and benches face the seawall on the approach to Wan Chai Ferry Pier.'},
+    {id:'wan-chai-picture-frames',name:'Pierside picture-frame pavilions',point:[-3012,16877],zoom:42,detailZoom:36,bearing:167,tilt:46,
+      detail:'Open-sided pavilions frame views of the harbour from two decks near the ferry pier.'},
+    {id:'wan-chai-harbourchill',name:'HarbourChill',point:[-2857,16895],zoom:32,detailZoom:24,bearing:148,tilt:42,
+      detail:'HarbourChill’s event lawn and paved paths lie just east of the ferry pier.'}
   ];
   const guides=[
     ['tai-hang-tung-recreation-ground',['tai-hang-tung-rugby','tai-hang-tung-gateball'],
@@ -35,11 +45,17 @@ const HarbourRecreation=(()=>{
     ['shek-o-beach',['shek-o-lifeguard-towers','shek-o-barbecue'],
       'https://www.lcsd.gov.hk/en/beach/index/beach-location-hk/beach-address-south.html'],
     ['tamar-park',['tamar-amphitheatre','tamar-floating-platform'],'tp/layout_map.html'],
-    ['central-promenade',['central-culture-plaza','central-promenade-lookouts'],'cwdpc/map.html']
+    ['central-promenade',['central-culture-plaza','central-promenade-lookouts'],'cwdpc/map.html'],
+    ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','central-culture-plaza'],
+      'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];
   const styles={
     'park-paving':['#c9c6b8',.073,0],'lookout-terrace':['#d1bc9f',.087,0],
-    'waterfront-lawn':['#86ad73',.093,60],'culture-plaza':['#d4bfa8',.096,0],
+    'culture-plaza':['#c7c0b1',.083,0],'waterfront-lawn':['#86ad73',.093,60],
+    'plaza-stage':['#a07866',.116,0],'pier-paving':['#c1b6a3',.073,0],
+    'harbourchill-paving':['#d0bda5',.080,0],'pier-lawn':['#89a972',.094,0],
+    'pier-grove':['#779170',.095,0],'shore-walk':['#d9c9b2',.106,0],
+    'frame-deck':['#b99974',.113,0],'picture-frame':['#ad9176',.119,0],
     'pet-garden':['#91ae74',.099,0],'tamar-water':['#699e9c',.102,0],
     'floating-deck':['#b8936b',.108,0],amphitheatre:['#d3c4ac',.101,0],
     grounds:['#98aa81',.083,54],sand:['#e6d1a1',.052,0],'wet-sand':['#c8b68e',.061,0],
@@ -49,7 +65,9 @@ const HarbourRecreation=(()=>{
   };
   const lineStyles={stream:['#83abb0',1.4,.07],floatline:['#c9b777',.38,.014],
     'waterside-path':['#dfd5c2',3.3,.119],'paving-joint':['#a79b8f',.28,.105],
-    'deck-joint':['#947456',.1,.114]};
+    'deck-joint':['#947456',.1,.114],'stage-joint':['#956f61',.09,.118],
+    'promenade-route':['#d7c5ae',5.6,.110],'play-path':['#d2c7ac',1.7,.114],
+    'quay-rail':['#99aaa7',.26,.116]};
   const fields=new Set(['grass-football','rugby','gateball']);
   // Interpolate inside the actual four corners so stripes, touchlines and posts agree.
   function fieldFrame(ring){
@@ -115,6 +133,79 @@ const HarbourRecreation=(()=>{
       return ground+(top-ground)*fraction;
     };
   }
+  // The plaza's performance floor is the inner pedestrian way. Seating follows
+  // its curved outline and leaves the south and north approaches open.
+  function plazaSeats(ring,emit){
+    const cx=-4062.5,cz=16846;
+    const at=(p,r,h)=>[cx+(p[0]-cx)*r,h,cz+(p[1]-cz)*r];
+    for(let i=1;i<ring.length;i++){
+      const a=ring[i-1],b=ring[i],dx=(a[0]+b[0])/2-cx,dz=(a[1]+b[1])/2-cz;
+      if((dz>6&&Math.abs(dx-1.5)<2.2)||(dz<-5&&Math.abs(dx+5)<2.2))continue;
+      for(let tier=0;tier<3;tier++){
+        const r=1.02+tier*.135,h=(tier+1)*.34;
+        emit([at(a,r,h-.34),at(b,r,h-.34),at(b,r,h),at(a,r,h)],'#9c9789');
+        emit([at(a,r,h),at(b,r,h),at(b,r+.057,h),at(a,r+.057,h)],'#c9c4af');
+        emit([at(a,r+.057,h),at(b,r+.057,h),at(b,r+.133,h),at(a,r+.133,h)],'#85a064');
+      }
+    }
+  }
+  // Ring sections also let the cut pipe mouths remain visible from overhead.
+  function playLawn(type,x,z,index,emit,prism){
+    const count=16;
+    const rim=(rx,rz,y,rise=0,offset=0,petals=0)=>Array.from({length:count},(_,i)=>{
+      const a=2*Math.PI*i/count,s=Math.sin(a),c=Math.cos(a),lobe=1+petals*Math.cos(3*a);
+      return [x+rx*c*lobe,y+rise*s,z+offset+rz*s*lobe];
+    });
+    function join(a,b,ink){
+      for(let i=0;i<count;i++){const j=(i+1)%count;emit([a[i],a[j],b[j],b[i]],ink)}
+    }
+    if(type==='petal-canopy'){
+      prism(x,z,.28,.28,0,2.9,'#e0ded2',emit);
+      const throat=rim(.2,.2,2.7),edge=rim(2.28,1.95,3.26,.12,0,.13);
+      join(throat,edge,'#dbd7c9');
+      const top=rim(2.28,1.95,3.36,.12,0,.13),crown=rim(.05,.05,3.06);
+      join(edge,top,'#c9c3b4');join(top,crown,'#f6f0dc');
+      return;
+    }
+    const ink=['#dd8b45','#e7bd3f','#cf557c','#4d9fba'][index%4];
+    const outer=rim(3,2.7,0),mound=rim(2.25,1.85,.65,-.27),lip=rim(.86,1.03,.94,-.41,.27);
+    join(outer,mound,'#83a55e');join(mound,lip,'#90ac63');
+    const mouth=rim(.75,.9,.92,-.36,.27),inside=rim(.61,.68,.29,-.15,.01);
+    join(lip,mouth,ink);join(mouth,inside,ink);
+    for(let i=0;i<count;i++)emit([inside[i],inside[(i+1)%count],[x,.21,z]],'#594e43');
+  }
+  function pictureFrame(ring,emit,prism){
+    const points=ring.slice(0,-1);
+    // Use the longest mapped edge for the direction of each separate roof.
+    let max=0,ux=1,uz=0;
+    for(let i=0;i<points.length;i++){
+      const a=points[i],b=points[(i+1)%points.length];
+      const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);
+      if(len>max){max=len;ux=dx/len;uz=dz/len}
+    }
+    const u=points.map(p=>p[0]*ux+p[1]*uz),v=points.map(p=>-p[0]*uz+p[1]*ux);
+    const lo=Math.min(...u),hi=Math.max(...u),near=Math.min(...v),far=Math.max(...v);
+    const w=hi-lo,d=far-near,mid=(lo+hi)/2,side=(far+near)/2;
+    const model=(face,ink)=>emit(face.map(([a,h,b])=>[(mid+a)*ux-(side+b)*uz,h,(mid+a)*uz+(side+b)*ux]),ink);
+    const block=(x,z,W,D,b,t,c)=>prism(x,z,W,D,b,t,c,model);
+    const steel='#718082',liner='#bc956c',h=w>8?3.55:2.95;
+    block(0,0,w,d,0,.22,'#b59674');
+    if(w>8){
+      for(const a of [-1,1])for(const b of [-1,1])block(a*(w/2-.18),b*(d/2-.18),.19,.19,.22,h,steel);
+      for(const b of [-1,1])block(0,b*(d/2-.1),w,.18,h,h+.16,steel);
+      const blades=Math.ceil(w/.47);
+      for(let i=0;i<blades;i++)block(w*((i+.5)/blades-.5),0,.16,d,h+.14,h+.30,'#a2a9a5');
+    }else{
+      for(const a of [-1,1]){
+        block(a*(w/2-.17),0,.34,d,.22,h,'#809096');
+        block(a*(w/2-.37),0,.07,d-.09,.22,h-.22,liner);
+      }
+      block(0,0,w,d,h-.21,h,'#a6afac');
+      block(0,0,w-.52,d-.06,h-.26,h-.21,liner);
+    }
+    block(0,d*.18,w*.72,.60,.43,.58,'#b68f68');
+    for(const a of [-1,1])block(a*w*.24,d*.18,.22,.45,.20,.43,steel);
+  }
   function waterfrontFixtures(site,put,prism,bar){
     function rail(a,b,height,colour,emit){
       const length=Math.hypot(a[0]-b[0],a[1]-b[1]);
@@ -124,7 +215,11 @@ const HarbourRecreation=(()=>{
       for(const h of [height*.42,height])bar([a[0],h,a[1]],[b[0],h,b[1]],.075,colour,emit);
     }
     for(const [kind,[ring]] of site.areas){
-      if(kind==='amphitheatre'){
+      if(kind==='plaza-stage'){
+        plazaSeats(ring,(p,c)=>put(p,c,.116));
+      }else if(kind==='picture-frame'){
+        pictureFrame(ring,(p,c)=>put(p,c,.119),prism);
+      }else if(kind==='amphitheatre'){
         const emit=(p,c)=>put(p,c,.101);
         const cx=-3968.5,cz=17184.3;
         const at=(p,r,h)=>[cx+(p[0]-cx)*r,h,cz+(p[1]-cz)*r];
@@ -148,7 +243,18 @@ const HarbourRecreation=(()=>{
         }
       }
     }
+    for(const [kind,coords] of site.lines){
+      if(kind==='quay-rail'){
+        const emit=(p,c)=>put(p,c,.116);
+        for(let i=1;i<coords.length;i++)rail(coords[i-1],coords[i],1.16,'#a5b5b1',emit);
+      }
+    }
+    let berm=0;
     for(const [kind,[x,z]] of site.points){
+      if(kind==='petal-canopy'||kind==='play-berm'){
+        playLawn(kind,x,z,kind==='play-berm'?berm++:0,(p,c)=>put(p,c,.094),prism);
+        continue;
+      }
       if(kind!=='lookout')continue;
       const emit=(p,c)=>put(p,c,.098);
       const corner=(u,v)=>[x+u-.17*v,z+.17*u+v];
@@ -157,7 +263,7 @@ const HarbourRecreation=(()=>{
     }
   }
   function fixtures(key,site,put,prism,bar){
-    if(key.startsWith('tamar-')||key.startsWith('central-'))waterfrontFixtures(site,put,prism,bar);
+    if(key.startsWith('tamar-')||key.startsWith('central-')||key.startsWith('wan-chai-'))waterfrontFixtures(site,put,prism,bar);
     let lift=.103;
     const emit=(p,c)=>put(p,c,lift);
     const pole=(p,h,r,colour)=>prism(p[0],p[2],r,r,0,h,colour,emit);

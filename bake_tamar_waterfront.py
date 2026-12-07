@@ -12,7 +12,8 @@ from bake_urban_parks import parts
 
 TAMAR, CENTRAL = 138602057, 311799388
 FEATURES = {179445690: "amphitheatre", 457627023: "tamar-water", 918333910: "tamar-water",
-            665105226: "floating-deck", 326374430: "culture-plaza", 311799396: "pet-garden",
+            665105226: "floating-deck", 326374430: "culture-plaza", 311799390: "plaza-stage",
+            311799396: "pet-garden",
             271668777: "lookout-terrace"}
 VIEWPOINTS = {9629340622, 9629340623, 9629340624, 9629340625}
 
@@ -44,17 +45,20 @@ def survey_surfaces():
 
 
 def add_waterfront(pbf, groups, archive):
-    tags = ("leisure", "landuse", "natural", "place", "amenity", "landcover", "highway", "man_made", "tourism")
+    tags = ("leisure", "landuse", "natural", "place", "amenity", "landcover", "highway",
+            "man_made", "tourism", "area:highway", "building", "attraction")
     reader = osmium.FileProcessor(pbf).with_locations().with_filter(
         osmium.filter.EntityFilter(osmium.osm.WAY | osmium.osm.NODE)).with_filter(osmium.filter.KeyFilter(*tags))
     rows = []
     for obj in reader:
         node = obj.is_node()
         loc = obj.location if node else obj.nodes[0].location
-        if not (114.159 < loc.lon < 114.168 and 22.2798 < loc.lat < 22.291):
+        if not (114.159 < loc.lon < 114.181 and 22.2798 < loc.lat < 22.291):
             continue
         coords = [(loc.lon, loc.lat)] if node else [(n.lon, n.lat) for n in obj.nodes]
         rows.append((obj.id, dict(obj.tags), coords))
+    from bake_wan_chai import bake_promenade
+    bake_promenade(rows,groups)
     by_id = {i: coords for i, _, coords in rows}
     if missing := ({TAMAR, CENTRAL} | FEATURES.keys() | VIEWPOINTS) - by_id.keys():
         raise ValueError(f"Missing waterfront features {sorted(missing)}")
@@ -127,8 +131,8 @@ def add_waterfront(pbf, groups, archive):
                     if p.area >= 1:
                         g["areas"].append([kind, [xy(r.coords) for r in [p.exterior,*p.interiors]]])
                         # Represent the paving and board directions inside the measured outline.
-                        if kind in ("culture-plaza", "floating-deck"):
-                            step, stroke = (9, "paving-joint") if kind == "culture-plaza" else (1, "deck-joint")
+                        if kind in ("plaza-stage", "floating-deck"):
+                            step, stroke = (2, "stage-joint") if kind == "plaza-stage" else (1, "deck-joint")
                             x0, z0, x1, z1 = p.bounds
                             for z in range(int(z0)-10, int(z1)+10, step):
                                 joint = LineString([(x0,z),(x1,z+.14*(x1-x0))])
