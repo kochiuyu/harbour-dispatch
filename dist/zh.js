@@ -1,6 +1,18 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Statue Square Gardens","皇后像廣場花園","皇后像广场花园"],
+  ["Sir Thomas Jackson Statue","昃臣爵士銅像","昃臣爵士铜像"],
+  ["The standing bronze figure faces the Court of Final Appeal from a stone pedestal in the southern garden.","這尊銅像立於南面花園的石座上，面向終審法院大樓。","这尊铜像立于南面花园的石座上，面向终审法院大楼。"],
+  ["Area overview","地區全景","地区全景"],
+  ["Area","地區","地区"],
+  ["The Cenotaph","和平紀念碑","和平纪念碑"],
+  ["Hong Kong Central Library","香港中央圖書館","香港中央图书馆"],
+  ["Causeway Bay Sports Ground","銅鑼灣運動場","铜锣湾运动场"],
+  ["Chater Road divides the gardens. The pools and shaded seats in the southern garden surround Sir Thomas Jackson’s statue, facing the Court of Final Appeal.","遮打道將花園分為南北兩部分。南面花園的水池和涼亭環繞昃臣爵士銅像，銅像面向終審法院大樓。","遮打道将花园分为南北两部分。南面花园的水池和凉亭环绕昃臣爵士铜像，铜像面向终审法院大楼。"],
+  ["The pale stone memorial stands among four lawns north of Chater Road, east of the square fountain. It was unveiled in 1923.","淡色石砌的紀念碑於1923年揭幕，位於遮打道以北、廣場噴泉以東，四周有四片草坪。","淡色石砌的纪念碑于1923年揭幕，位于遮打道以北、广场喷泉以东，四周有四片草坪。"],
+  ["The arched front of the library faces Victoria Park across Causeway Road. Steps lead up to the fountain terrace and its granite globe.","圖書館正面的拱門隔着高士威道與維多利亞公園相望。沿階而上，可見平台上的噴泉和花崗岩圓球。","图书馆正面的拱门隔着高士威道与维多利亚公园相望。沿阶而上，可见平台上的喷泉和花岗岩圆球。"],
+  ["The natural-grass pitch is used for football and rugby. A straight five-lane running track follows the sideline beside the library.","天然草地球場可供足球及欖球活動使用。近圖書館的一側設有五線直跑道。","天然草地球场可供足球及橄榄球活动使用。近图书馆的一侧设有五线直跑道。"],
   ["Civic landmarks","公共建築","公共建筑"],
   ["Court of Final Appeal Building","終審法院大樓","终审法院大楼"],
   ["Legislative Council Complex","立法會綜合大樓","立法会综合大楼"],
