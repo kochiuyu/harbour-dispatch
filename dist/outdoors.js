@@ -331,6 +331,11 @@ const HarbourOutdoors = (() => {
     if(region==='Outlying islands')regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
+  const stadiums=typeof HarbourStadiums==='undefined'?null:HarbourStadiums;
+  if(stadiums){
+    group('Stadiums',stadiums.sites,16,12,f=>f.detail);
+    for(const site of stadiums.sites)places[site.id].stadium=site.id;
+  }
   if(cityParks){
     group('Park close-ups',cityParks.places,13,10,f=>f.detail);
     const newParks=Object.entries(cityParks.parks).filter(([,park])=>!places[park.overview]);
@@ -531,6 +536,7 @@ const HarbourOutdoors = (() => {
     if(cityParks)parkLayer=element('g',{id:'city-park-details'},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
     if(cityParks)cityParks.chart(parkLayer,element,element('g',{id:'city-park-roofs'},blocks));
+    if(stadiums)stadiums.chart(element('g',{id:'stadium-plans','pointer-events':'none'},blocks),element);
     const ranked=element('g',{id:'ranked-survey-roofs','pointer-events':'none'},blocks);
     for(const tower of HarbourRankedTowers.extended){
       const [cx,cz]=tower.centre;

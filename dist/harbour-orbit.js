@@ -450,6 +450,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      if(HarbourStadiums.replaces(east,south,height/.022,style)){
+        pos+=indexCount*2;continue;
+      }
       if(height>100*.022&&HarbourRankedTowers.replaces(east,south,height/.022)){
         pos+=indexCount*2;continue;
       }
@@ -1060,6 +1063,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         target=ground(map.x,map.y);
         // Look over the selected roof or hillside, using the active terrain surface.
         target[1]=terrainHeight(target[0],target[2])+.022*(Math.max(0,selected?.lookHeight||selected?.railBuilding?.height||0)+12);
+        if(selected?.stadium&&Math.hypot((map.x-selected.x)*87,(map.y-selected.y)*58)<2){
+          const site=HarbourStadiums.sites.find(s=>s.id===selected.stadium);
+          if(site)target[1]=.022*(HarbourStadiums.floor(site,(x,z)=>terrainHeight(x*.022,z*.022)/.022)+1.7);
+        }
         if(atPeakTerrace()){
           // The terrace is 428 m above sea level. Match the relief scale, then add eye height.
           target[1]=.12+428*.029+1.65*.022;
@@ -1091,9 +1098,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const subject=selected?.airportEvent&&Math.abs(map.x-selected.x)<.001&&Math.abs(map.y-selected.y)<.001&&airportView.subject(watch);
     if(subject){aim[0]=subject.x*.022;aim[2]=subject.z*.022}
     const target=aim.map((n,i)=>n+(craft[i]-n)*follow);
-    const defaultLift=selected?.urbanPark ? .09 : selected?.waterfront ? Math.max(.12,(selected.lookHeight||0)*.022) : 2;
+    const defaultLift=selected?.stadium ? .88 : selected?.urbanPark ? .09 : selected?.waterfront ? Math.max(.12,(selected.lookHeight||0)*.022) : 2;
     target[1]=terrainHeight(target[0],target[2])+(subject?subject.altitude*.022+.15:selected?.sight?selected.lookHeight*.022:defaultLift)+pose.lift*.55*follow;
-    if(!subject&&!selected?.sight&&!selected?.waterfront&&!selected?.urbanPark&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
+    if(!subject&&!selected?.sight&&!selected?.waterfront&&!selected?.urbanPark&&!selected?.stadium&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
     if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0&&(!estuary||FlightView.hongKongOverview(map))){
       const b=FlightView.bounds;
       const across=(b.east-b.west)*scaleX,deep=(b.south-b.north)*scaleZ;
@@ -1106,7 +1113,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       ?[extra[0]*.022,extra[1]*.022,extra[2]*.022,survey[3]]:survey;
     const frame=map.tilt===0?FlightView.terrainFrame(target,distance,Math.PI/2,c,s,W/H,extent)
       :FlightView.horizonFrame(target,distance,c,s,extent,terrainHeight,(90-map.tilt)*rad);
-    return {...frame,f:W*.78,centreY:.52+.05*map.tilt/80};
+    return {...frame,f:W*.78,centreY:selected?.stadium ? .43 : .52+.05*map.tilt/80};
   }
   function project(p){
     const dx=p[0]-view.target[0],dy=p[1]-view.target[1],dz=p[2]-view.target[2];
@@ -2094,6 +2101,24 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         }
       }
     }
+    const stadiumTiles=HarbourStadiums.sites.map(site=>{
+      const [cx,cz]=site.point,x=cx*.022,z=cz*.022;
+      const floor=HarbourStadiums.floor(site,(east,south)=>terrainHeight(east*.022,south*.022)/.022)*.022;
+      return {site,x,z,floor,y:floor+.4,radius:4.3};
+    });
+    function drawStadiums(){
+      for(const tile of stadiumTiles){
+        if(!visibleTile(tile))continue;
+        if(!tile.buffer){
+          const saved=vertices;vertices=[];
+          HarbourStadiums.draw(tile.site,(points,ink,material)=>{
+            face(points.map(([x,h,z])=>[tile.x+x*.022,tile.floor+h*.022,tile.z+z*.022]),ink,1,material);
+          });
+          tile.count=vertices.length;tile.buffer=upload(Float32Array.from(vertices));vertices=saved;
+        }
+        drawBuffer(tile.buffer,tile.count);
+      }
+    }
     const sightMeshes=new Map();
     const sightBounds=Object.entries(HarbourSights.bounds).map(([id,b])=>{
       const x=(b.left+b.right)*.011,z=(b.top+b.bottom)*.011;
@@ -2338,7 +2363,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawRidge();
       drawRegion();
       drawHighways();
-      drawAirfield();drawHarbourShore();drawPorts();drawNeighbourhoods();drawCityParks();drawRankedTowers();drawSights();drawStudyTrail();
+      drawAirfield();drawHarbourShore();drawPorts();drawNeighbourhoods();drawCityParks();drawStadiums();drawRankedTowers();drawSights();drawStudyTrail();
       gl.bindBuffer(gl.ARRAY_BUFFER,mobileBuffer);gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.DYNAMIC_DRAW);
       drawBuffer(mobileBuffer,vertices.length);
       drawBuffer(skyBuffer,21);
