@@ -82,9 +82,11 @@ const HarbourMtr=(()=>{
         root.append(group);
       };
       const routeButton=k=>[routes[k][0],id(k),routes[k][1]];
-      const moving={EAL:'east',TML:'tuen'};
+      const moving={EAL:'east',TML:'tuen',TCL:'tung',AEL:'express'};
       if(!line||moving[line]){
-        const modes=line?[moving[line]]:['east','tuen','light','tram'];
+        const modes=line?[moving[line]]:Object.keys(HarbourRail.lines);
+        const trainId=HarbourTransitGuide.trainIds[moving[line]];
+        if(trainId)row('Watch train',[[HarbourTransitGuide.places[trainId].name,trainId]]);
         row('Watch vehicles',modes.map(mode=>[HarbourRail.lines[mode].name,
           HarbourTransitGuide.id(mode,null,code),HarbourRail.lines[mode].stripe]));
       }

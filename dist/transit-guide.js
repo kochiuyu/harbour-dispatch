@@ -23,9 +23,17 @@ const HarbourTransitGuide=(()=>{
       }
     }
   }
+  const trainIds={tung:'tung-chung-train',express:'airport-express-train'};
+  for(const [mode,key] of Object.entries(trainIds)){
+    const common=places[id(mode)];
+    places[key]={trainMode:mode,x:common.x,y:common.y,zoom:28,detailZoom:28,bearing:0,tilt:62,
+      name:mode==='tung'?'Tung Chung Line train':'Airport Express train',
+      detail:mode==='tung'?'Eight silver cars with five pairs of doors on each side.':'Seven blue passenger cars and a baggage car at the Hong Kong end.'};
+  }
   function init(finder,jump){
     const root=document.getElementById('transit-guide'),overlay=document.getElementById('transit-overlay');
     const main=document.createElement('optgroup');main.label='Moving rail services';
+    for(const key of Object.values(trainIds))main.append(new Option(places[key].name,key));
     for(const mode of modes)main.append(new Option(R.lines[mode].name,id(mode)));
     finder.insertBefore(main,finder.querySelector('optgroup[label="Rail stations"]'));
     const svg=(tag,attrs)=>{
@@ -48,6 +56,10 @@ const HarbourTransitGuide=(()=>{
         for(const [text,key] of options)select.append(new Option(text,key));
         select.value=value;select.onchange=()=>{jump(select.value);root.querySelector('[data-field="'+label+'"]')?.focus({preventScroll:true})};
         root.append(wrap);
+      }
+      if(trainIds[mode]){
+        const key=trainIds[mode],link=document.createElement('button');
+        link.type='button';link.textContent=places[key].name;link.onclick=()=>jump(key);root.append(link);
       }
       picker('Rail system',modes.map(m=>[R.lines[m].name,id(m)]),id(mode));
       picker('Service',[['All services',id(mode)],...keys(mode).map(k=>[k,id(mode,k)])],id(mode,serviceKey));
@@ -136,6 +148,6 @@ const HarbourTransitGuide=(()=>{
     }
     return {show,draw,tick};
   }
-  return {places,init,id,keys};
+  return {places,init,id,keys,trainIds};
 })();
 if(typeof module!=='undefined')module.exports=HarbourTransitGuide;

@@ -9,12 +9,17 @@ from pathlib import Path
 
 import osmium
 from opencc import OpenCC
-from shapely.geometry import LineString, Point
+from shapely.geometry import LineString, Point, Polygon
+from shapely.ops import unary_union
 
 from bake_outdoors import DIST, metres
 from bake_island_spaces import write_archive
 
-HEAVY = {4248592,4248590,4248591,4248589,4250435,4250433,6102298,6102299}
+HEAVY = {4248592,4248590,4248591,4248589,4250435,4250433,6102298,6102299,
+         5317238,5317239,5317704,5317706}
+# Station buildings and platform roofs that intersect this pair of alignments.
+# OSM ways at Airport, Olympic, Lai King, Tsing Yi, Nam Cheong and Sunny Bay.
+STATION_ROOFS = {28069671,41415576,111706734,114437465,295892931,1471720224,1447373590,1526104040}
 LIGHT = {"505","507","610","614","614P","615","615P","705","706","751","751P","761P"}
 
 
@@ -40,7 +45,7 @@ def build(pbf, csv_path):
     for r in osmium.FileProcessor(pbf,osmium.osm.RELATION):
         t=r.tags
         if r.id in HEAVY:
-            mode="east" if t["ref"]=="EAL" else "tuen"
+            mode={"EAL":"east","TML":"tuen","TCL":"tung","AEL":"express"}[t["ref"]]
         elif t.get("route")=="light_rail" and t.get("ref") in LIGHT and r.id!=12619403:
             mode="light"
         elif t.get("route")=="tram" and t.get("brand:en")=="Hong Kong Tramways":
@@ -82,21 +87,65 @@ def build(pbf, csv_path):
     packed=[]
     features=[]
     stream=osmium.FileProcessor(pbf).with_locations().with_filter(osmium.filter.EntityFilter(osmium.osm.WAY))
-    for w in stream.with_filter(osmium.filter.IdFilter(way_ids)):
+    roofs=[]; covered={}; airport_ways={w for r in routes if r['mode'] in ('tung','express') for w in r['ways']}
+    for w in stream.with_filter(osmium.filter.IdFilter(way_ids|STATION_ROOFS)):
         tags=w.tags
         kind=2 if tags.get("tunnel") not in (None,"no") or tags.get("location")=="underground" else int(tags.get("bridge") not in (None,"no"))
         ids=[n.ref for n in w.nodes]
         lonlat=[(n.lon,n.lat) for n in w.nodes]
         points=[metres(p) for p in lonlat]
+        if w.id in STATION_ROOFS:
+            roofs.append(Polygon(points))
+        if w.id not in way_ids:
+            continue
         packed.append([kind,points])
+        if w.id in airport_ways and (tags.get("covered")=="yes" or tags.get("bridge")=="covered"
+                or tags.get("bridge:name:en") in ("Tsing Ma Bridge","Kap Shui Mun Bridge")):
+            covered[len(packed)]=[[0,round(LineString(points).length,2)]]
         geometry[w.id]=(len(packed),ids)
         features.append(dict(type="Feature",properties=dict(osm_way=w.id,railway=tags.get("railway"),structure=kind),
                              geometry=dict(type="LineString",coordinates=lonlat)))
 
+    roof=unary_union(roofs)
+    for w in airport_ways:
+        idx=geometry[w][0]
+        if idx in covered:
+            continue
+        line=LineString(packed[idx-1][1])
+        cross=line.intersection(roof)
+        intervals=[]
+        for part in getattr(cross,"geoms",[cross]):
+            if part.geom_type=="LineString" and part.length>.1:
+                ends=[round(line.project(Point(part.coords[i])),2) for i in (0,-1)]
+                intervals.append(sorted(ends))
+        if intervals:
+            covered[idx]=sorted(intervals)
+
+    def order_chain(ways):
+        # Full airport-line relations are simple chains. A mapper may append
+        # split ways out of order. Join only identical OSM endpoint nodes.
+        touching=defaultdict(list)
+        for w in ways:
+            ids=geometry[w][1]
+            for node in (ids[0],ids[-1]):
+                touching[node].append(w)
+        start=[n for n in (geometry[ways[0]][1][0],geometry[ways[0]][1][-1]) if len(touching[n])==1]
+        if len(start)!=1:
+            raise ValueError(("ambiguous route origin",ways[0]))
+        node=start[0]; ordered=[]; used=set()
+        while len(ordered)<len(ways):
+            options=[w for w in touching[node] if w not in used]
+            if len(options)!=1:
+                raise ValueError(("disconnected or branching route",node,options))
+            w=options[0]; ordered.append(w); used.add(w)
+            ids=geometry[w][1]
+            node=ids[-1] if node==ids[0] else ids[0]
+        return ordered
+
     def expected(r):
         mode=r["mode"]
-        if mode in ("east","tuen"):
-            line=mtr["lines"]["EAL" if mode=="east" else "TML"]
+        if mode in ("east","tuen","tung","express"):
+            line=mtr["lines"][r["ref"]]
             seq=list(line["branches"][int(mode=="east" and "Lok Ma Chau" in (r["origin"],r["dest"]))])
             if r["race"]:
                 seq[seq.index("FOT")]="RAC"
@@ -113,6 +162,8 @@ def build(pbf, csv_path):
 
     for r in routes:
         ways=r.pop("ways")
+        if r["mode"] in ("tung","express"):
+            ways=order_chain(ways)
         if r["mode"]=="light" and r["ref"] in ("705","706"):
             # The OSM loop's first way can start anywhere. The published stop list
             # starts at Tin Shui Wai, so allow it to pass the way-list seam once.
@@ -165,11 +216,11 @@ def build(pbf, csv_path):
         r["stops"]=[[c,round(d,2)] for c,d in schedule]
         r["ways"]=refs
     used={c for r in routes for c,_ in r["stops"]}
-    data=dict(ways=packed,services=routes,stops={c:stops[c] for c in sorted(used)})
+    data=dict(ways=packed,covered=covered,services=routes,stops={c:stops[c] for c in sorted(used)})
     text=json.dumps(data,ensure_ascii=False,separators=(",",":"))
     (DIST/"rail-paths.js").write_bytes(("/* Passenger tracks © OpenStreetMap contributors. MTR station and stop rosters. */\nconst HarbourTrackData="+text+";\nif(typeof module!=='undefined')module.exports=HarbourTrackData;\n").encode())
     write_archive(dict(type="FeatureCollection",features=features),"passenger-rail-tracks.geojson",
-                  "East Rail, Tuen Ma, Light Rail and Hong Kong Tramways passenger route geometry.")
+                  "East Rail, Tuen Ma, Tung Chung, Airport Express, Light Rail and Hong Kong Tramways passenger route geometry.")
     print(len(used),"stop IDs;",len(routes),"directed services;",len(packed),"mapped track ways")
 
 if __name__=="__main__":

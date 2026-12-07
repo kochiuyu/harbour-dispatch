@@ -8,8 +8,33 @@ function createRailView(svg,status,onTick){
   }
   const defs=add('defs',{});
   for(const [key,line] of Object.entries(R.lines)){
-    for(const cab of ['front','rear','middle']){
+    const types=['front','rear','middle'];
+    if(key==='express')types.push('front-baggage','rear-baggage');
+    for(const cab of types){
       const shape=add('g',{id:'rail-'+key+'-'+cab},defs);
+      if(line.stock){
+        const end=cab!=='middle',blue=key==='express',bag=cab.endsWith('-baggage');
+        const stock=add('g',{transform:cab.startsWith('rear')?'scale(-1 1)':'scale(1)'},shape);
+        add('path',{d:end?'M-.49 -.49H.32Q.5 -.46 .5 -.28V.28Q.5 .46 .32 .49H-.49Z':'M-.49 -.49H.49V.49H-.49Z',
+          fill:blue?'#2879ad':'#a9b5b9'},stock);
+        const limit=end?.33:.48,doors=blue&&!bag?2:5;
+        for(const side of [-1,1]){
+          add('rect',{x:-.48,y:side>0?.39:-.49,width:limit+.48,height:.10,fill:blue?'#32aeac':'#ae3545'},stock);
+          const span=(limit+.48)/doors;
+          for(let d=0;d<doors;d++){
+            const x=-.48+d*span;
+            add('rect',{x:x+.012,y:side>0?.31:-.43,width:span-.025,height:.12,fill:bag?'#3c88b4':'#365967'},stock);
+            add('rect',{x:x+span*.49,y:side>0?.33:-.49,width:bag?.023:.015,height:.16,fill:'#88999e'},stock);
+          }
+        }
+        add('rect',{x:-.48,y:-.31,width:limit+.48,height:.62,fill:'#c4cccd'},stock);
+        add('rect',{x:-.27,y:-.17,width:.39,height:.34,rx:.028,fill:'#88999c'},stock);
+        if(end){
+          add('path',{d:'M.33 -.42L.445 -.32Q.48 0 .445 .32L.33 .42Z',fill:'#203b49'},stock);
+          add('path',{d:'M.475 -.22V-.12M.475 .12V.22',stroke:cab.startsWith('front')?'#fff2b5':'#d87570','stroke-width':.025},stock);
+        }
+        continue;
+      }
       add('rect',{x:-.5,y:-.5,width:1,height:1,rx:.1,fill:'#233e4d'},shape);
       add('rect',{x:-.47,y:-.38,width:.94,height:.76,rx:.07,fill:'#f3f3df'},shape);
       add('rect',{x:-.46,y:.18,width:.92,height:.17,fill:line.stripe},shape);
@@ -22,7 +47,7 @@ function createRailView(svg,status,onTick){
     }
   }
   const inks=new Map(),units=[];
-  for(const {mode,kind,points} of R.paths){
+  for(const {mode,kind,points} of R.surfacePaths){
     const key=mode+'/'+kind;if(!inks.has(key))inks.set(key,[]);
     inks.get(key).push('M'+points.map(([x,z])=>x+','+z).join('L'));
   }
@@ -95,9 +120,10 @@ function createRailView(svg,status,onTick){
         const p=R.car(train,run,j);if(!p)continue;
         const node=units[used]||(units[used]=add('use',{}));used++;
         node.removeAttribute('display');
-        node.setAttribute('href','#rail-'+key+'-'+(j===0?'front':j===n-1?'rear':'middle'));
+        node.setAttribute('href','#rail-'+key+'-'+(j===0?'front':j===n-1?'rear':'middle')+(p.baggage?'-baggage':''));
+        const symbolWidth=R.lines[key].stock?Math.max(3.1,width*.42):key==='tram'?width*.7:width;
         node.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.z.toFixed(1)+') rotate('+
-          (p.angle*180/Math.PI).toFixed(1)+') scale('+p.length.toFixed(2)+' '+(key==='tram'?width*.7:width).toFixed(1)+')');
+          (p.angle*180/Math.PI).toFixed(1)+') scale('+p.length.toFixed(2)+' '+symbolWidth.toFixed(1)+')');
       }
     }
     for(let i=used;i<units.length;i++)units[i].setAttribute('display','none');

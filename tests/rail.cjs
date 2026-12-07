@@ -37,7 +37,7 @@ test('bodies clip at mapped tunnel portals and are hidden underground',()=>{
 });
 test('3D passenger tracks are draped decks with a screen-space stroke',()=>{
   const orbit=fs.readFileSync(path.join(__dirname,'../dist/harbour-orbit.js'),'utf8');
-  assert.match(orbit,/const railDeck=\{east:33,tuen:34,light:35,tram:36\}/);
+  assert.match(orbit,/const railDeck=\{east:33,tuen:34,light:35,tram:36,tung:37,express:38\}/);
   assert.match(orbit,/if\(kind===2\|\|!railDeck\[mode\]\)continue/);
   assert.match(orbit,/HarbourRoadMesh\.appendDeck\([\s\S]*railDeck\[mode\]/);
   const stroke=orbit.indexOf('wet>32.5&&wet<40.5');
