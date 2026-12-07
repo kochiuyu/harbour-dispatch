@@ -172,6 +172,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
   }
   HarbourCivic.applyGrade(data,heights,coast);
+  HarbourWanChaiSportsArt.applyGrade(data,heights,coast);
   function gridPoint(col,row){
     const k=row*data.cols+col;
     return {x:data.x0+col*data.step,z:data.z0+row*data.step,y:heights[k],distance:coast[k],k};
@@ -481,7 +482,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       if(height>100*.022&&HarbourRankedTowers.replaces(east,south,height/.022)){
         pos+=indexCount*2;continue;
       }
-      if(HarbourUrbanParks.isYamenSurveyBlock(east,south,height/.022)){
+      if(HarbourWanChaiSportsArt.replaces(east,south,height/.022)||HarbourUrbanParks.isYamenSurveyBlock(east,south,height/.022)){
         pos+=indexCount*2;continue;
       }
       // The surveyed two-ring stand sits over the Victoria Park Centre Court.

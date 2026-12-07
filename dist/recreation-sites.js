@@ -2,8 +2,17 @@
    Coordinates use the shared east/south metre grid. See docs/recreation-sites.md. */
 const HarbourRecreation=(()=>{
   'use strict';
-  const data=typeof module==='undefined'?HarbourRecreationData:require('./recreation-data.js');
+  const grounds=typeof module==='undefined'?HarbourRecreationData:require('./recreation-data.js');
+  const sports=typeof module==='undefined'?HarbourWanChaiSportsArt:require('./wan-chai-sports-art.js');
+  const venues=typeof module==='undefined'?HarbourWanChaiSportsData:require('./wan-chai-sports-data.js');
+  const data={...grounds,...venues};
+  const neighbourhood=typeof module==='undefined'?HarbourNeighbourhoodParks:require('./neighbourhood-parks.js');
   const sites=[
+    ...neighbourhood.sites,
+    {id:'wan-chai-sports-ground',name:'Wan Chai Sports Ground',point:[-2730,17043],zoom:21,detailZoom:17,bearing:264,tilt:39,
+      detail:'An eight-lane 400-metre track surrounds the grass infield. The covered stand faces the home straight, with field-event runways at the ends.'},
+    {id:'southorn-playground',name:'Southorn Playground',point:[-3328,17521],zoom:31,detailZoom:24,bearing:174,tilt:39,
+      detail:'Between Hennessy Road and Johnston Road, a seven-a-side football pitch shares the playground with four basketball courts and a spectator stand.'},
     {id:'statue-square-gardens',name:'Statue Square Gardens',point:[-4601,17062],zoom:52,detailZoom:35,bearing:167,tilt:34,lookHeight:2,
       detail:'Chater Road divides the gardens. The pools and shaded seats in the southern garden surround Sir Thomas Jackson’s statue, facing the Court of Final Appeal.'},
     {id:'sir-thomas-jackson-statue',name:'Sir Thomas Jackson Statue',point:[-4618.78,17075.077],zoom:85,detailZoom:100,bearing:262,tilt:68,lookHeight:2,
@@ -66,11 +75,16 @@ const HarbourRecreation=(()=>{
       detail:'Framed shelters and benches face the seawall on the approach to Wan Chai Ferry Pier.'},
     {id:'wan-chai-picture-frames',name:'Pierside picture-frame pavilions',point:[-3012,16877],zoom:42,detailZoom:36,bearing:167,tilt:46,
       detail:'Open-sided pavilions frame views of the harbour from two decks near the ferry pier.'},
-    {id:'wan-chai-harbourchill',name:'HarbourChill',point:[-2857,16895],zoom:32,detailZoom:24,bearing:148,tilt:42,
-      detail:'HarbourChill’s event lawn and paved paths lie just east of the ferry pier.'}
+    {id:'wan-chai-harbourchill',name:'HarbourChill',point:[-2855,16902],zoom:42,detailZoom:36,bearing:148,tilt:42,
+      detail:'Pink seating, shaded tables and swings share an artificial lawn just east of the ferry pier’s covered walkway.'}
   ];
   const guides=[
-    ['statue-square-gardens',['sir-thomas-jackson-statue','the-cenotaph','court-of-final-appeal'],'https://fpf.ccidahk.gov.hk/en/location/detail.php?id=1369'],
+    ['wan-chai-sports-ground',['southorn-playground'],'https://www.lcsd.gov.hk/clpss/en/webApp/Facility/Details.do?did=15&ftid=38'],
+    ['chater-garden',['cheung-kong-park','statue-square-gardens'],'https://www.amo.gov.hk/en/heritage-trails/cw-trails/central/section-a/central-a6/index.html'],
+    ['zoological-botanical-gardens',['cheung-kong-park'],'https://www.hkzbg.gov.hk/en/visitPage.html'],
+    ['blake-gardens',['caine-road-garden','hollywood-road-park','king-george-v-memorial-park'],'https://www.info.gov.hk/gia/general/202307/04/P2023070300388p.htm'],
+    ['sun-yat-sen-memorial-park',['fung-mat-road-promenade','cadogan-street-promenade'],'https://www.lcsd.gov.hk/en/parks/sysmp/index.html'],
+    ['statue-square-gardens',['sir-thomas-jackson-statue','the-cenotaph','court-of-final-appeal','chater-garden'],'https://fpf.ccidahk.gov.hk/en/location/detail.php?id=1369'],
     ['hong-kong-central-library',['causeway-bay-sports-ground','outdoor-victoria-park'],'https://www.hkpl.gov.hk/en/about-us/HKCL/intro.html'],
     ['tsim-sha-tsui-waterfront',['outdoor-tsim-sha-tsui-clock-tower','outdoor-avenue-of-stars','peninsula-hong-kong'],'https://www.discoverhongkong.com/eng/place-to-go/travel.guide-tsim-sha-tsui-promenade.html'],
     ['east-coast-park-precinct',['east-coast-boardwalk','quarry-bay-promenade','quarry-bay-fireboat'],'https://www.hfc.org.hk/en/hss/east-coast-park-precinct-north-point'],
@@ -82,10 +96,10 @@ const HarbourRecreation=(()=>{
       'https://www.lcsd.gov.hk/en/beach/index/beach-location-hk/beach-address-south.html'],
     ['tamar-park',['tamar-amphitheatre','tamar-floating-platform'],'tp/layout_map.html'],
     ['central-promenade',['central-culture-plaza','central-promenade-lookouts','outdoor-hong-kong-observation-wheel','central-harbourfront-event-space'],'cwdpc/map.html'],
-    ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','central-culture-plaza'],
+    ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','wan-chai-temporary-promenade','central-culture-plaza'],
       'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];
-  const styles={
+  const styles={...neighbourhood.styles,...sports.styles,
     'square-paving':['#cfc3b0',.081,0],'library-paving':['#c9baa5',.082,0],'sports-grass':['#93ad7b',.082,0],
     'square-lawn':['#83a66e',.093,0],'square-planting':['#719369',.094,0],
     'square-basin':['#77aeb3',.109,0],'pool-crossing':['#c8bba2',.127,0],
@@ -106,7 +120,7 @@ const HarbourRecreation=(()=>{
     'mini-golf':['#8faa77',.095,0],'car-park':['#92918a',.086,0],
     'grass-football':['#77a463',.103,0],rugby:['#78a267',.103,0],gateball:['#95ac75',.103,0]
   };
-  const lineStyles={stream:['#83abb0',1.4,.07],floatline:['#c9b777',.38,.014],
+  const lineStyles={...neighbourhood.lineStyles,...sports.lineStyles,stream:['#83abb0',1.4,.07],floatline:['#c9b777',.38,.014],
     'boardwalk-deck':['#c6af8b',8,.016],'walking-lane':['#dcc7a4',3.2,.020],
     'opening-span':['#b7c6c5',8,.018],'board-edge':['#819590',.34,.023],'timber-walk':['#b59a78',5.5,.111],
     'waterside-path':['#dfd5c2',3.3,.119],'paving-joint':['#a79b8f',.28,.105],
@@ -528,7 +542,10 @@ const HarbourRecreation=(()=>{
       art.draw(id,anchor,(points,ink)=>put(points,ink,.121,anchor));
     }
   }
+  const neighbourhoodMeshes=new Set([...neighbourhood.sites.map(s=>s.id),'wan-chai-pierside']);
   function fixtures(key,site,put,prism,bar){
+    if(Object.hasOwn(venues,key))return sports.fixtures(key,site,put,prism,bar);
+    if(neighbourhoodMeshes.has(key))neighbourhood.fixtures(key,site,put,prism,bar,fieldFrame);
     if(key==='statue-square-gardens'||key==='the-cenotaph')squareFixtures(site,put,prism,bar);
     if(site.harbourWalk)waterfrontObjects(site,put,prism,bar);
     if(key.startsWith('tamar-')||key.startsWith('central-')||key.startsWith('wan-chai-'))waterfrontFixtures(site,put,prism,bar);
