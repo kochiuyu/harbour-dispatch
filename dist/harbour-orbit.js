@@ -409,9 +409,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     [-3192,17181,376.8,-.75,-.66], // Central Plaza
     [-2278,17040,127.5,-.37,-.93]  // Sino Plaza
   ];
-  function festivalWall(vertices,base,count,roof,height,east,south){
+  function festivalWall(vertices,base,count,roof,height,east,south,registeredHeight=height){
     if(east<-5200||east>-2150||south<15000||south>17300)return;
-    const site=festivalSites.find(([x,z,h])=>Math.abs(east-x)<2&&Math.abs(south-z)<2&&Math.abs(height/.022-h)<.12);
+    const site=festivalSites.find(([x,z,h])=>Math.abs(east-x)<2&&Math.abs(south-z)<2&&Math.abs(registeredHeight/.022-h)<.12);
     if(!site)return;
     const nx=site[3],nz=site[4],ring=base.slice(0,count);
     const along=ring.map(p=>(p[0]-east*.022)*nz-(p[2]-south*.022)*nx);
@@ -450,6 +450,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      if(height>100*.022&&HarbourRankedTowers.replaces(east,south,height/.022)){
+        pos+=indexCount*2;continue;
+      }
       if(HarbourUrbanParks.isYamenSurveyBlock(east,south,height/.022)){
         pos+=indexCount*2;continue;
       }
@@ -466,6 +469,21 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         HarbourHkgTerminals.draw(terminal,ring,height/.022,(points,ink,material)=>
           face(points.map(([x,h,z])=>[x*.022,floor+h*.022,z*.022]),ink,1,material),HarbourOutdoors.strips);
         pos+=indexCount*2;continue;
+      }
+      if(height>160*.022){
+        const tower=HarbourRankedTowers.match(east,south,height/.022);
+        if(tower){
+          const [cx,cz]=tower.centre,floor=terrainHeight(cx*.022,cz*.022);
+          HarbourRankedTowers.draw(tower,(points,ink,material,glass)=>{
+            face(points.map(([x,h,z])=>[x*.022,floor+h*.022,z*.022]),ink,1,material,glass);
+          });
+          if(festivalVertices&&tower.panel){
+            const [outline,h]=tower.panel;
+            const wall=outline.map(([dx,dz])=>[(cx+dx)*.022,floor,(cz+dz)*.022]);
+            festivalWall(festivalVertices,wall,wall.length,floor+h*.022,h*.022,cx,cz,height);
+          }
+          pos+=indexCount*2;continue;
+        }
       }
       if(style===5||style===15){
         const key=style===5?'boc':'hsbc',site=HarbourCentralTowers.sites[key];
@@ -1209,6 +1227,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         return clamp((area.y-area.x)/width,0.,1.);
       }
       vec3 atNight(vec3 surface){
+        if(wet>62.5&&wet<63.5)return min(vec3(1.),surface*1.3);
         if(wet>56.5&&wet<58.5)
           return wet<57.5?vec3(.89,.93,.98):surface*vec3(.73,.65,.52)+vec3(.10,.07,.04);
         vec3 ambient=surface*vec3(.32,.37,.46)+vec3(.016,.022,.041);
@@ -1234,17 +1253,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           return ambient+vec3(.50,.33,.16)*(.19+.81*pool);
         }
         bool tower=wet>4.5&&wet<6.5;
-        bool glass=wet>11.5&&wet<17.5;
+        bool rankedGlass=wet>60.5&&wet<62.5;
+        bool glass=(wet>11.5&&wet<17.5)||rankedGlass;
         if(!tower&&!glass&&(wet<40.5||wet>53.5))return ambient;
         float axis=floor(wet+.0001),phase=fract(wet);
-        float along=mod(axis,2.)<.5?loc.x:loc.z;
+        float along=rankedGlass?(axis<61.5?loc.x:loc.z):(mod(axis,2.)<.5?loc.x:loc.z);
         bool podium=tower&&wet<4.995;
         if(tower)along=podium?(wet>4.74?loc.z:loc.x):(axis>5.5?loc.z:loc.x);
         vec2 metres=loc.xz/.022;
         float floorHeight=podium?4.8:3.6;
         float height=loc.y/.022, floorPx=floorHeight*.022*pixelFocal/max(dist,.025);
         bool dockside=axis>=45.&&axis<=46.&&distance(metres,vec2(-2964.,15535.))<60.;
-        bool office=glass||(!tower&&axis<=48.)||podium;
+        bool centerOffice=rankedGlass&&distance(metres,vec2(-5127.,16676.))<75.;
+        bool office=centerOffice||(!rankedGlass&&(glass||(!tower&&axis<=48.)||podium));
         float windowWidth=office?3.0:3.8;
         vec2 grid=vec2(along/(.022*windowWidth),height/floorHeight-phase/.45);
         vec2 cell=floor(grid);
@@ -1289,6 +1310,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             float lobby=smoothstep(.15,.21,wallLevel)*(1.-smoothstep(.44,.50,wallLevel));
             city+=vec3(.96,.77,.51)*(.21+.69*mullions)*lobby;
           }
+        }else if(centerOffice){
+          float strip=litBand(height/7.2,.12,3.6/(7.2*max(floorPx,.01)));
+          vec3 neon=.54+.39*cos(height*.021+vec3(0.,2.09,4.19));
+          city+=neon*strip*smoothstep(.25,.62,wallLevel);
         }else if(axis==14.||axis==15.){
           vec2 frame=vec2(along/.022,height)/61.;
           float pixel=3.6/(61.*max(floorPx,.01));
@@ -1411,6 +1436,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             color=col*(.97+.06*mowing);
           }
         }else if(wet>56.5&&wet<58.5){color=col;}
+        else if(wet>60.5&&wet<62.5){
+          float along=mod(floor(wet),2.)<.5?loc.z:loc.x;
+          float floorPx=.022*3.6*pixelFocal/max(dist,.025);
+          float floorlit=litBand(loc.y/(.022*3.6),.73,1./max(.01,floorPx));
+          float mullion=litBand(along/(.022*2.9),.87,1.24/max(.01,floorPx));
+          color=col*(.67+.33*floorlit*mullion);
+        }else if(wet>62.5&&wet<63.5){color=col;}
         else if(wet>53.5){
           color=groundSurface(col,wet>54.5?.55:.84);
         }else if(wet>40.5){
@@ -2015,6 +2047,53 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         drawBuffer(mesh.buffer,mesh.count);
       }
     }
+    // These survey-registered towers span multiple district and station packets.
+    // Batch by location so selecting an outlying estate also works on a cold start.
+    const rankedTiles=new Map();
+    for(const tower of HarbourRankedTowers.extended){
+      const [x,z]=tower.centre,key=Math.floor(x/500)+','+Math.floor(z/500);
+      if(!rankedTiles.has(key))rankedTiles.set(key,{members:[],left:Infinity,right:-Infinity,
+        north:Infinity,south:-Infinity,bottom:Infinity,top:-Infinity});
+      const tile=rankedTiles.get(key),floor=terrainHeight(x*.022,z*.022);
+      tile.members.push([tower,floor]);
+      for(const line of tower.chart)for(const [dx,dz] of line){
+        tile.left=Math.min(tile.left,(x+dx)*.022);tile.right=Math.max(tile.right,(x+dx)*.022);
+        tile.north=Math.min(tile.north,(z+dz)*.022);tile.south=Math.max(tile.south,(z+dz)*.022);
+      }
+      tile.bottom=Math.min(tile.bottom,floor);tile.top=Math.max(tile.top,floor+tower.height*.022);
+    }
+    for(const tile of rankedTiles.values()){
+      tile.x=(tile.left+tile.right)/2;tile.y=(tile.bottom+tile.top)/2;tile.z=(tile.north+tile.south)/2;
+      tile.radius=Math.hypot(tile.right-tile.x,tile.top-tile.y,tile.south-tile.z)+.08;
+    }
+    function drawRankedTowers(){
+      for(const tile of rankedTiles.values()){
+        if(!visibleTile(tile))continue;
+        if(!tile.buffer){
+          const saved=vertices,panels=[];vertices=[];
+          for(const [tower,floor] of tile.members){
+            HarbourRankedTowers.draw(tower,(points,ink,material,glass)=>{
+              face(points.map(([x,h,z])=>[x*.022,floor+h*.022,z*.022]),ink,1,material,glass);
+            });
+            if(tower.panel&&HarbourStudies.performanceFrame){
+              const [ring,h]=tower.panel,[cx,cz]=tower.centre;
+              const outline=ring.map(([dx,dz])=>[(cx+dx)*.022,floor,(cz+dz)*.022]);
+              const [east,south,height]=tower.registration[0];
+              festivalWall(panels,outline,outline.length,floor+h*.022,h*.022,east,south,height*.022);
+            }
+          }
+          tile.count=vertices.length;tile.buffer=upload(Float32Array.from(vertices));vertices=saved;
+          if(panels.length){tile.panels=upload(Float32Array.from(panels));tile.panelCount=panels.length}
+        }
+        drawBuffer(tile.buffer,tile.count);
+        if(festival&&tile.panels){
+          gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(-1,-1);
+          gl.enable(gl.BLEND);gl.blendFunc(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA);
+          gl.depthMask(false);drawBuffer(tile.panels,tile.panelCount);
+          gl.depthMask(true);gl.disable(gl.BLEND);gl.disable(gl.POLYGON_OFFSET_FILL);
+        }
+      }
+    }
     const sightMeshes=new Map();
     const sightBounds=Object.entries(HarbourSights.bounds).map(([id,b])=>{
       const x=(b.left+b.right)*.011,z=(b.top+b.bottom)*.011;
@@ -2259,7 +2338,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawRidge();
       drawRegion();
       drawHighways();
-      drawAirfield();drawHarbourShore();drawPorts();drawNeighbourhoods();drawCityParks();drawSights();drawStudyTrail();
+      drawAirfield();drawHarbourShore();drawPorts();drawNeighbourhoods();drawCityParks();drawRankedTowers();drawSights();drawStudyTrail();
       gl.bindBuffer(gl.ARRAY_BUFFER,mobileBuffer);gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.DYNAMIC_DRAW);
       drawBuffer(mobileBuffer,vertices.length);
       drawBuffer(skyBuffer,21);

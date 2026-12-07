@@ -94,9 +94,20 @@
     for(const [id,name,site,detailZoom,bearing,detail] of towers){
       const [east,south]=site.centre;
       places[id]={name,x:50+east/87,y:50+south/58,zoom:8,detailZoom,bearing,tilt:56,lookHeight:site.roof,detail};
-      skylineGroup.append(new Option(name,id));
+      if(id==='hsbc-main-building')skylineGroup.append(new Option(name,id));
     }
     $('place-select').prepend(skylineGroup);
+    const rankedGroup=document.createElement('optgroup');
+    rankedGroup.label='Tallest buildings in Hong Kong';
+    for(const [key,id,name,zoom,bearing] of HarbourRankedTowers.guide){
+      const {centre:[x,z],height}=HarbourRankedTowers.models[key];
+      places[id]={name,x:50+x/87,y:50+z/58,zoom:8,detailZoom:zoom,
+        bearing,tilt:56,lookHeight:height,detail:''};
+      rankedGroup.append(new Option(name,id));
+    }
+    // Keep the existing deep link, with one selectable option for the tower.
+    rankedGroup.insertBefore(new Option('Bank of China Tower','bank-of-china-tower'),rankedGroup.children[3]);
+    $('place-select').prepend(rankedGroup);
     const tower=HarbourSights.places['the-peak-tower'];
     // Stand at the harbour-facing edge of Sky Terrace 428, just beyond the modelled parapet.
     places[peakViewId]={name:'Victoria Harbour from The Peak',x:tower.x+7/87,y:tower.y-17/58,

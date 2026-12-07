@@ -287,6 +287,12 @@ const HarbourOutdoors = (() => {
         lines.setAttribute('d',HarbourCentralTowers.chart(key));
         layer.appendChild(lines);
       }
+      for(const d of HarbourRankedTowers.chart(survey.name)){
+        const lines=document.createElementNS(ns,'path');
+        lines.setAttribute('class','central-roof-outline ranked-roof');
+        lines.setAttribute('d',d);
+        layer.appendChild(lines);
+      }
       // A late-arriving podium can extend underneath a tower in another packet.
       districtLayer.prepend(podiums);districtLayer.appendChild(layer);
       survey.podiums=podiums;survey.layer=layer;
@@ -525,6 +531,14 @@ const HarbourOutdoors = (() => {
     if(cityParks)parkLayer=element('g',{id:'city-park-details'},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
     if(cityParks)cityParks.chart(parkLayer,element,element('g',{id:'city-park-roofs'},blocks));
+    const ranked=element('g',{id:'ranked-survey-roofs','pointer-events':'none'},blocks);
+    for(const tower of HarbourRankedTowers.extended){
+      const [cx,cz]=tower.centre;
+      const lines=tower.chart.map(ring=>'M'+ring.map(([x,z])=>(cx+x)+' '+(cz+z)).join('L')+'Z');
+      element('path',{d:lines.slice(0,tower.rings).join(''),fill:'#c8c5ba','fill-rule':'evenodd',
+        stroke:'#777f7e','stroke-width':1.4},ranked);
+      element('path',{d:lines.slice(tower.rings).join(''),fill:'none',stroke:'#727d7e','stroke-width':1},ranked);
+    }
     if(typeof CampusGeometry!=='undefined'){
       // These campuses sit outside the Tolo #campus-ground viewBox, so their colour is painted here.
       const tint=element('g',{id:'campus-tint'},blocks);
