@@ -5,7 +5,8 @@ const HarbourUrbanParks=(()=>{
   const recreation=typeof module==='undefined'?HarbourRecreation:require('./recreation-sites.js');
   const terminals=typeof module==='undefined'?HarbourTsingYiTerminals:require('./tsing-yi-terminals.js');
   const crossing=typeof module==='undefined'?HarbourWesternCrossing:require('./western-harbour-crossing.js');
-  const scenery={...data,...recreation.data,...terminals.data,...crossing.scenery};
+  const tunnels=typeof module==='undefined'?HarbourTunnelGuide:require('./tunnel-guide.js');
+  const scenery={...data,...recreation.data,...terminals.data,...crossing.scenery,...tunnels.scenery};
   const parks={
     victoria:{name:'Victoria Park',overview:'outdoor-victoria-park',point:[-1617,16921],bearing:332,
       note:'Six hard-surface football pitches run diagonally past the Central Lawn. The tennis courts and model boat pool lie to the north and west.',
@@ -314,6 +315,7 @@ const HarbourUrbanParks=(()=>{
   function areas(park){return park.areas.slice().sort(([a],[b])=>order.indexOf(a)-order.indexOf(b))}
   function chart(parent,element,rooftops){
     for(const [key,park] of Object.entries(scenery)){
+      if(Object.hasOwn(tunnels.scenery,key))continue; // Painted in the road layer.
       const g=element('g',{'data-urban-park':key,stroke:'none','fill-rule':'evenodd'},park.roof&&rooftops?rooftops:parent);
       const paints=[];
       for(const [kind,rings] of areas(park)){
@@ -549,6 +551,7 @@ const HarbourUrbanParks=(()=>{
     }
   }
   function parkLandmarks(key,park,emit){
+    if(Object.hasOwn(tunnels.scenery,key))return tunnels.fixtures(key,park,emit);
     if(Object.hasOwn(crossing.scenery,key))return crossing.fixtures(key,park,emit);
     if(park.terminalSymbol)return terminals.fixtures(park,emit);
     if(recreation.data[key])return recreation.fixtures(key,park,emit,prism,bar);

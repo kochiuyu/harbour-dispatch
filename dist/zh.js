@@ -1024,7 +1024,7 @@ const HarbourMessages = [
   ["Mapped lane counts", "地圖所載行車線數目", "地图标注的车道数"],
   ["Official route diagram", "運輸署幹線圖", "运输署干线图"],
   ["Dashed lines mark tunnels. Double edges mark bridges.", "虛線表示隧道，雙邊線表示橋樑。", "虚线表示隧道，双边线表示桥梁。"],
-  ["Dotted sections show the Route 6 connection scheduled for 6 December 2026.", "點線表示六號幹線預定於2026年12月6日通車的連接段。", "点线表示六号干线预定于2026年12月6日通车的连接段。"],
+  ["Dotted sections show the Route 6 connection that opened on 6 December 2026.", "點線表示六號幹線於2026年12月6日通車的連接段。", "点线表示六号干线于2026年12月6日通车的连接段。"],
   ["Route 1", "一號幹線", "一号干线"], ["Route 2", "二號幹線", "二号干线"],
   ["Route 3", "三號幹線", "三号干线"], ["Route 4", "四號幹線", "四号干线"],
   ["Route 5", "五號幹線", "五号干线"], ["Route 6", "六號幹線", "六号干线"],

@@ -2628,7 +2628,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(selected?.crossingOverview&&!map.onboard){
       const h=scene.clientHeight;
       const signature=['terrain',...view.target,view.c,view.s,view.sp,view.distance,view.centreY,W,H,cssWidth,h].join();
-      highways.drawCrossing(true,signature,cssWidth,h,([east,south])=>{
+      highways.drawCrossing(selected.crossingOverview,signature,cssWidth,h,([east,south])=>{
         const x=east*.022,z=south*.022;
         const [sx,sy,depth]=project([x,terrainHeight(x,z)+.14,z]);
         return depth>1?[sx*cssWidth/W,sy*h/H]:null;
