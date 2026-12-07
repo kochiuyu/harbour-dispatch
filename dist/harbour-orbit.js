@@ -173,6 +173,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   }
   HarbourCivic.applyGrade(data,heights,coast);
   HarbourWanChaiSportsArt.applyGrade(data,heights,coast);
+  HarbourKowloonGardens.applyGrade(data,heights,coast);
   function gridPoint(col,row){
     const k=row*data.cols+col;
     return {x:data.x0+col*data.step,z:data.z0+row*data.step,y:heights[k],distance:coast[k],k};
@@ -482,7 +483,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       if(height>100*.022&&HarbourRankedTowers.replaces(east,south,height/.022)){
         pos+=indexCount*2;continue;
       }
-      if(HarbourWanChaiSportsArt.replaces(east,south,height/.022)||HarbourUrbanParks.isYamenSurveyBlock(east,south,height/.022)){
+      if(HarbourKowloonHeritage.replaces(east,south,height/.022)||
+        HarbourWanChaiSportsArt.replaces(east,south,height/.022)||HarbourUrbanParks.isYamenSurveyBlock(east,south,height/.022)){
         pos+=indexCount*2;continue;
       }
       // The surveyed two-ring stand sits over the Victoria Park Centre Court.
@@ -546,6 +548,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const varied={12:['#9aafbc','#c5d0d6'],13:['#c4b5a4','#ddd2c4'],14:['#9aa39c','#cfd4cf'],
         15:['#8d98a1','#d5dde2'],16:['#c4a27a','#d8c3a2'],17:['#e7eef2','#f7f8f6']};
       const wall=varied[style]?varied[style][0]:campus==='cuhk'?'#bba9a8':campus==='science'?'#aac5bc':campus==='cityu'?'#c2a79c':campus==='hkbu'?'#6f8caf':campus==='polyu'?'#b85c68':campus==='lingnan'?'#5f8f62':campus==='eduhk'?'#c19645':walls[style];
+      if(Math.abs(east+1962.75)<.10&&Math.abs(south-13404.57)<.10&&Math.abs(height/.022-16.8)<.05){
+        HarbourKowloonGardens.theatreGarden((ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,y+h*.022,z*.022]),ink));
+      }
       const roof=varied[style]?varied[style][1]:campus==='cuhk'?'#cdc0d0':campus==='science'?'#b0cfc9':campus==='cityu'?'#d8c4b8':campus==='hkbu'?'#c5d3e4':campus==='polyu'?'#e7b7be':campus==='lingnan'?'#c3dcb4':campus==='eduhk'?'#f0d7a2':roofs[style];
       // The integer selects the wall's horizontal axis. Its fraction aligns the
       // repeated 3.6-metre floor bands with this roof, including on hillsides.
@@ -590,9 +595,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   // wider than the painted stroke so the shader can hold the line at about
   // two pixels; it discards the surplus. A small lift bias keeps parallel
   // ways from fighting where their decks overlap.
-  const railDeck={east:33,tuen:34,light:35,tram:36};
-  const railWidth={east:42,tuen:42,light:34,tram:28};
-  for(const {mode,kind,points} of HarbourRail.paths){
+  const railDeck={east:33,tuen:34,light:35,tram:36,tung:37,express:38};
+  const railWidth={east:42,tuen:42,light:34,tram:28,tung:42,express:42};
+  for(const {mode,kind,points} of HarbourRail.surfacePaths){
     if(kind===2||!railDeck[mode])continue;
     const shaped=points.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);
     const bias=(Math.abs(points[0][0]|0)%5)*.0012;
@@ -723,10 +728,14 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
   }
   const trainMeshes=new Map();
-  function coachMesh(line,cab){
-    const key=line.name+cab;
+  function coachMesh(line,cab,baggage){
+    const key=line.name+cab+(baggage?'baggage':'');
     if(trainMeshes.has(key))return trainMeshes.get(key);
     const mobile=vertices;vertices=[];
+    if(line.stock){
+      HarbourRail.cafCoach(line.stock,cab,baggage,face);
+      const mesh=Float32Array.from(vertices);vertices=mobile;trainMeshes.set(key,mesh);return mesh;
+    }
     const P=local(0,0,0);
     // Normalized length and width allow each coach to clip at the tunnel portal.
     block(P,0,0,0,1,.98,.28,'#53636b',line.stripe);
@@ -1008,13 +1017,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         const [sx,sy,depth]=project([x,y,z]);
         if(depth<1||sx< -12||sx>W+12||sy< -12||sy>H+12)continue;
         const c=Math.cos(p.angle),s=Math.sin(p.angle),length=p.length*.022;
-        const width=train.plan.key==='tram'?clamp(2*depth/pixelRatio,.055,.19):
+        const width=line.stock?clamp(2.1*depth/pixelRatio,3.1*.022,.16):train.plan.key==='tram'?clamp(2*depth/pixelRatio,.055,.19):
           clamp((1.5+map.zoom*.35)*depth/pixelRatio,.1,.48);
         const slope=(terrainHeight(x+.23*c,z+.23*s)-terrainHeight(x-.23*c,z-.23*s))/.46;
-        const mesh=coachMesh(line,i===0?1:i===line.cars-1?-1:0);
+        const mesh=coachMesh(line,p.cab,p.baggage),height=width*(line.stock?3.7/3.1:.7);
         for(let j=0;j<mesh.length;j+=7){
           const u=mesh[j]*length,w=mesh[j+2]*width;
-          vertices.push(x+u*c-w*s,y+mesh[j+1]*width*.7+u*slope,z+u*s+w*c,mesh[j+3],mesh[j+4],mesh[j+5],0);
+          vertices.push(x+u*c-w*s,y+mesh[j+1]*height+u*slope,z+u*s+w*c,mesh[j+3],mesh[j+4],mesh[j+5],0);
         }
       }
     }
@@ -1122,11 +1131,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const a=yaw*rad,c=Math.cos(a),s=Math.sin(a),aim=ground(map.x,map.y),craft=ground(pose.x,pose.y);
     const follow=track*clamp(Math.max(0,map.zoom-1)*1.8+(pose.zoom-1)*1.9,0,.99);
     const subject=selected?.airportEvent&&Math.abs(map.x-selected.x)<.001&&Math.abs(map.y-selected.y)<.001&&airportView.subject(watch);
+    const train=selected?.trainSubject?.(watch);
+    if(train){aim[0]=train.x*.022;aim[2]=train.z*.022}
     if(subject){aim[0]=subject.x*.022;aim[2]=subject.z*.022}
     const target=aim.map((n,i)=>n+(craft[i]-n)*follow);
-    const defaultLift=selected?.stadium ? .88 : (selected?.urbanPark||selected?.recreationSite) ? .09+(selected.lookHeight||0)*.022 : selected?.waterfront ? Math.max(.12,(selected.lookHeight||0)*.022) : 2;
+    const defaultLift=train ? .14+train.lift*.029 : selected?.stadium ? .88 : (selected?.urbanPark||selected?.recreationSite) ? .09+(selected.lookHeight||0)*.022 : selected?.waterfront ? Math.max(.12,(selected.lookHeight||0)*.022) : 2;
     target[1]=terrainHeight(target[0],target[2])+(subject?subject.altitude*.022+.15:selected?.sight?selected.lookHeight*.022:defaultLift)+pose.lift*.55*follow;
-    if(!subject&&!selected?.sight&&!selected?.waterfront&&!selected?.urbanPark&&!selected?.recreationSite&&!selected?.stadium&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
+    if(!subject&&!train&&!selected?.sight&&!selected?.waterfront&&!selected?.urbanPark&&!selected?.recreationSite&&!selected?.stadium&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
     if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0&&(!estuary||FlightView.hongKongOverview(map))){
       const b=FlightView.bounds;
       const across=(b.east-b.west)*scaleX,deep=(b.south-b.north)*scaleZ;
@@ -1180,7 +1191,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       uniform sampler2D surfaceMap; uniform vec4 extent;
       uniform sampler2D northernMap; uniform vec4 harbourFrame;
       uniform sampler2D detailMap; uniform vec4 detailFrame;
-      uniform vec4 airportPhotoFrame;
+      uniform vec4 regionalPhotoFrame;
       uniform sampler2D streetMap; uniform vec4 streetExtent; uniform float pixelFocal; uniform float hazeOffset;
       uniform sampler2D campusAtlas; uniform sampler2D woodland;
       uniform vec4 cuhkFrame; uniform vec4 scienceFrame; uniform float photoAmount;
@@ -1240,7 +1251,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         return mix(base,daylight,photoAmount*strength*smoothstep(0.,.12,edge)*land);
       }
       vec3 campusDetail(vec3 base,float strength){
-        if(photoAmount<=0.||airportPhotoFrame.z>0.)return base;
+        if(photoAmount<=0.||regionalPhotoFrame.z>0.)return base;
         return campusPhoto(campusPhoto(base,cuhkFrame,0.,strength),scienceFrame,1.,strength);
       }
       vec3 groundSurface(vec3 base,float strength){
@@ -1566,10 +1577,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           float aa=.72;
           if(xPx>body+aa)discard;
           float rim=smoothstep(body-aa,body+aa,xPx);
-          vec3 ink=wet>35.5?vec3(.149,.471,.345):wet>34.5?vec3(.725,.325,.196):wet>33.5?vec3(.671,.353,.282):vec3(.196,.545,.745);
+          vec3 ink=wet>37.5?vec3(.086,.549,.549):wet>36.5?vec3(.933,.588,.114):wet>35.5?vec3(.149,.471,.345):wet>34.5?vec3(.725,.325,.196):wet>33.5?vec3(.671,.353,.282):vec3(.196,.545,.745);
           color=mix(ink,ink*vec3(.42,.5,.56),rim);
           if(body>3.2){
-            float gap=min((wet>35.5?.5:.75)*pxPerM,body*.42);
+            float gap=min((wet>35.5&&wet<36.5?.5:.75)*pxPerM,body*.42);
             float rw=max(.55,.11*pxPerM);
             float rails=max(1.-smoothstep(0.,aa,abs(xPx-gap)-rw),1.-smoothstep(0.,aa,abs(xPx+gap)-rw));
             color=mix(color,vec3(.86,.88,.84),rails*.85);
@@ -1673,13 +1684,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           // Carry the existing canopy texture across green land-cover tones.
           // Blend continuously across the chart and keep roads above the texture.
           color=groundSurface(color,wet>2.12?.62:.86);
-          if(airportPhotoFrame.z>0.){
-            vec2 uv=(loc.xz-airportPhotoFrame.xy)/airportPhotoFrame.zw;
-            vec2 border=min(uv,1.-uv)*airportPhotoFrame.zw;
+          if(regionalPhotoFrame.z>0.){
+            vec2 uv=(loc.xz-regionalPhotoFrame.xy)/regionalPhotoFrame.zw;
+            vec2 border=min(uv,1.-uv)*regionalPhotoFrame.zw;
             float edge=min(border.x,border.y);
             if(edge>0.){
-              vec3 observed=texture2D(campusAtlas,uv).rgb;
-              color=mix(color,observed*.90+vec3(.07),.96*smoothstep(0.,1.32,edge));
+              vec4 observed=texture2D(campusAtlas,uv);
+              color=mix(color,observed.rgb*.90+vec3(.07),observed.a*.96*smoothstep(0.,1.32,edge));
             }
           }
           float vegetation=smoothstep(.012,.095,color.g-color.r)*smoothstep(.012,.075,color.g-color.b);
@@ -1792,14 +1803,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       else gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,1,1,0,gl.RGB,gl.UNSIGNED_BYTE,new Uint8Array([128,128,128]));
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,wrap);
       gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,wrap);
-      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-      gl.generateMipmap(gl.TEXTURE_2D);
+      const powerOfTwo=n=>n>0&&(n&(n-1))===0;
+      const mipmaps=!image||(powerOfTwo(image.width)&&powerOfTwo(image.height));
+      gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,mipmaps?gl.LINEAR_MIPMAP_LINEAR:gl.LINEAR);
+      if(mipmaps)gl.generateMipmap(gl.TEXTURE_2D);
       gl.uniform1i(gl.getUniformLocation(program,name),unit);
       return texture;
     }
     const campusTexture=detailTexture(2,'campusAtlas',photos,gl.CLAMP_TO_EDGE);
-    const updateAirportPhoto=HarbourGroundDetail.airportPhoto(gl,program,campusTexture,image=>{
-      const texture=detailTexture(2,'campusAtlas',fitTexture(image),gl.CLAMP_TO_EDGE);
+    const updateRegionalPhoto=HarbourGroundDetail.regionalPhoto(gl,program,campusTexture,image=>{
+      const texture=detailTexture(2,'campusAtlas',fitTexture(image),gl.CLAMP_TO_EDGE,gl.RGBA);
       if(anisotropy)gl.texParameterf(gl.TEXTURE_2D,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,
         Math.min(4,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
       return texture;
@@ -2448,7 +2461,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform3f(uniforms.lens,view.distance,2*view.f/W,2*view.f/H);gl.uniform1f(uniforms.clock,watch%4096);
       gl.uniform1f(uniforms.pixelFocal,view.f*cssWidth/W);
       updateGroundDetail(view.target,!!map.onboard||map.zoom>=1);
-      updateAirportPhoto(view.target,!!map.onboard||map.zoom>=1);
+      updateRegionalPhoto(view.target,!!map.onboard||map.zoom>=1);
       gl.uniform2f(uniforms.viewport,W,H);
       if(night)updateReflection();
       else if(mirror){

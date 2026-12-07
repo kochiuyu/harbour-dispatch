@@ -102,35 +102,35 @@ const HarbourGroundDetail = (() => {
       else clear();
     };
   }
-  // The airport and Tolo Harbour campuses cannot share a close camera view.
-  // Switch their sampler locally to stay within WebGL 1's eight texture units.
-  function airportPhoto(gl,program,campusTexture,upload,redraw){
-    const tag=document.getElementById('airport-ground-photo');
-    if(!tag)return ()=>{};
-    const metres=tag.dataset.frame.split(',').map(Number);
-    const [west,north,width,height]=metres;
-    const uniform=gl.getUniformLocation(program,'airportPhotoFrame');
-    let ready=null,pending=false,texture=null,active=false,retryAfter=0;
+  // These geographically separate images can share the campus atlas sampler on WebGL 1.
+  function regionalPhoto(gl,program,campusTexture,upload,redraw){
+    const photos=['airport-ground-photo','tsing-yi-satellite','discovery-bay-golf-photo'].map(id=>document.getElementById(id))
+      .filter(tag=>tag?.dataset.frame).map(tag=>({
+        src:tag.dataset.src,frame:tag.dataset.frame.split(',').map(Number),retry:0
+      }));
+    const uniform=gl.getUniformLocation(program,'regionalPhotoFrame');
+    let active=null;
     return (target,close)=>{
-      const x=target[0]/.022,z=target[2]/.022;
-      const near=close&&x>=west-300&&x<=west+width+300&&z>=north-300&&z<=north+height+300;
-      if(near&&!texture&&!ready&&!pending&&Date.now()>=retryAfter){
-        pending=true;
-        const photo=new Image();
-        photo.src=tag.dataset.src;
-        photo.decode().then(()=>{ready=photo;redraw()})
-          .catch(()=>{retryAfter=Date.now()+30000}).finally(()=>{pending=false});
+      const east=target[0]/.022,south=target[2]/.022;
+      const next=close&&photos.find(({frame:[x,z,width,height]})=>
+        east>=x-300&&east<=x+width+300&&south>=z-300&&south<=z+height+300);
+      if(next&&!next.texture&&!next.image&&!next.loading&&Date.now()>=next.retry){
+        next.loading=true;
+        const image=new Image();
+        image.src=next.src;
+        image.decode().then(()=>{next.image=image;redraw()})
+          .catch(()=>{next.retry=Date.now()+30000}).finally(()=>{next.loading=false});
       }
-      if(near&&ready&&!texture){texture=upload(ready);ready=null}
-      const show=near&&!!texture;
-      if(show===active)return;
+      if(next?.image){next.texture=upload(next.image);next.image=null}
+      const show=next?.texture?next:null;
+      if(active===show)return;
       active=show;
       gl.activeTexture(gl.TEXTURE2);
-      gl.bindTexture(gl.TEXTURE_2D,show?texture:campusTexture);
-      if(show)gl.uniform4fv(uniform,metres.map(v=>v*.022));
+      gl.bindTexture(gl.TEXTURE_2D,show?show.texture:campusTexture);
+      if(show)gl.uniform4fv(uniform,show.frame.map(v=>v*.022));
       else gl.uniform4f(uniform,0,0,0,0);
     };
   }
-  return {create,windowAt,airportPhoto};
+  return {create,windowAt,regionalPhoto,airportPhoto:regionalPhoto};
 })();
 if(typeof module!=='undefined')module.exports=HarbourGroundDetail;

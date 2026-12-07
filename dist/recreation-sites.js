@@ -6,10 +6,12 @@ const HarbourRecreation=(()=>{
   const sports=typeof module==='undefined'?HarbourWanChaiSportsArt:require('./wan-chai-sports-art.js');
   const venues=typeof module==='undefined'?HarbourWanChaiSportsData:require('./wan-chai-sports-data.js');
   const westK=typeof module==='undefined'?HarbourWestKVenues:require('./west-kowloon-venues.js');
-  const data={...grounds,...venues};
+  const kowloon=typeof module==='undefined'?HarbourKowloonGardens:require('./kowloon-gardens.js');
+  const lantau=typeof module==='undefined'?HarbourLantauVenues:require('./lantau-venues.js');
+  const data={...grounds,...venues,...kowloon.data,...lantau.data};
   const neighbourhood=typeof module==='undefined'?HarbourNeighbourhoodParks:require('./neighbourhood-parks.js');
   const sites=[
-    ...neighbourhood.sites,...westK.sites,
+    ...neighbourhood.sites,...westK.sites,...kowloon.sites,...lantau.golf,
     {id:'wan-chai-sports-ground',name:'Wan Chai Sports Ground',point:[-2730,17043],zoom:21,detailZoom:17,bearing:264,tilt:39,
       detail:'An eight-lane 400-metre track surrounds the grass infield. The covered stand faces the home straight, with field-event runways at the ends.'},
     {id:'southorn-playground',name:'Southorn Playground',point:[-3328,17521],zoom:31,detailZoom:24,bearing:174,tilt:39,
@@ -87,7 +89,28 @@ const HarbourRecreation=(()=>{
     {id:'western-crossing-island-portal',name:'Western Harbour Crossing – Sai Ying Pun portal',point:[-6303,16149],zoom:45,detailZoom:40,bearing:107,tilt:58,
       detail:'At Sai Ying Pun the two tunnel mouths meet the open approach on the Hong Kong Island shore.'}
   ];
+  const kowloonGroups=[
+    ['signal-hill-garden',['urban-council-centenary-garden-west','mody-road-garden','salisbury-road-garden','hong-tat-path-garden'],'https://www.museums.gov.hk/en/web/portal/tst.html'],
+    ['hutchison-park',['tai-wan-shan-park-childrens-playground','ko-shan-road-park'],'https://fpf.ccidahk.gov.hk/en/location/detail.php?id=298'],
+    ['ho-man-tin-park',['chung-yee-street-garden','ho-man-tin-east-service-reservoir-playground','sheung-shing-street-park'],'https://www.lcsd.gov.hk/clpss/en/webApp/Facility/Details.do?ftid=26'],
+    ['kings-park-recreation-ground',['club-de-recreio','yau-ma-tei-service-reservoir-rest-garden','observatory-meteorological-station','yaumatei-tin-hau-temple','cherry-street-park'],'https://www.lcsd.gov.hk/clpss/en/webApp/Facility/Details.do?did=17&ftid=42'],
+  ];
+  const kowloonPages={
+    'signal-hill-garden':'https://www.amo.gov.hk/en/historic-buildings/monuments/kowloon/monuments_109/index.html',
+    'club-de-recreio':'https://www.clubderecreio.org/public/tennis',
+    'ko-shan-road-park':'https://www.lcsd.gov.hk/en/kst/kstnw/interestpoints.html',
+    'yau-ma-tei-service-reservoir-rest-garden':'https://fpf.ccidahk.gov.hk/en/location/detail.php?id=1793',
+    'observatory-meteorological-station':'https://www.weather.gov.hk/en/wxinfo/aws/100_Upper_Air/kings-park-past-and-present.html',
+    'yaumatei-tin-hau-temple':'https://www.amo.gov.hk/en/historic-buildings/monuments/kowloon/index.html',
+    'cherry-street-park':'https://www.lcsd.gov.hk/en/facilities/facilitieslist/facilities.php?did=17&ftid=30'
+  };
   const guides=[
+    [lantau.golf[0].id,lantau.golf.slice(1).map(site=>site.id),lantau.scorecard],
+    ...kowloonGroups.flatMap(([first,near,page])=>{
+      const group=[first,...near];
+      return group.map(id=>[id,group.filter(other=>other!==id),kowloonPages[id]||
+        (id===first||first==='signal-hill-garden'?page:'https://www.lcsd.gov.hk/clpss/en/webApp/PhoneAddress.do')]);
+    }),
     ['western-harbour-crossing',['western-crossing-kowloon-portal','western-crossing-island-portal'],'https://www.td.gov.hk/en/transport_in_hong_kong/tunnels_and_bridges_n/location_map/index.html'],
     ['west-kowloon-art-park',['west-kowloon-wonderland','west-kowloon-dog-park','western-harbour-crossing'],'https://www.westk.hk/en/art-park'],
     ['wan-chai-sports-ground',['southorn-playground'],'https://www.lcsd.gov.hk/clpss/en/webApp/Facility/Details.do?did=15&ftid=38'],
@@ -110,7 +133,7 @@ const HarbourRecreation=(()=>{
     ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','wan-chai-temporary-promenade','central-culture-plaza'],
       'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];
-  const styles={...westK.styles,...neighbourhood.styles,...sports.styles,
+  const styles={'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
     'square-paving':['#cfc3b0',.081,0],'library-paving':['#c9baa5',.082,0],'sports-grass':['#93ad7b',.082,0],
     'square-lawn':['#83a66e',.093,0],'square-planting':['#719369',.094,0],
     'square-basin':['#77aeb3',.109,0],'pool-crossing':['#c8bba2',.127,0],
@@ -131,7 +154,7 @@ const HarbourRecreation=(()=>{
     'mini-golf':['#8faa77',.095,0],'car-park':['#92918a',.086,0],
     'grass-football':['#77a463',.103,0],rugby:['#78a267',.103,0],gateball:['#95ac75',.103,0]
   };
-  const lineStyles={...neighbourhood.lineStyles,...sports.lineStyles,stream:['#83abb0',1.4,.07],floatline:['#c9b777',.38,.014],
+  const lineStyles={...kowloon.lineStyles,...neighbourhood.lineStyles,...sports.lineStyles,stream:['#83abb0',1.4,.07],floatline:['#c9b777',.38,.014],
     'boardwalk-deck':['#c6af8b',8,.016],'walking-lane':['#dcc7a4',3.2,.020],
     'opening-span':['#b7c6c5',8,.018],'board-edge':['#819590',.34,.023],'timber-walk':['#b59a78',5.5,.111],
     'waterside-path':['#dfd5c2',3.3,.119],'paving-joint':['#a79b8f',.28,.105],
@@ -555,6 +578,12 @@ const HarbourRecreation=(()=>{
   }
   const neighbourhoodMeshes=new Set([...neighbourhood.sites.map(s=>s.id),'wan-chai-pierside']);
   function fixtures(key,site,put,prism,bar){
+    if(key===lantau.cargo.id)return lantau.terminal(put);
+    if(Object.hasOwn(kowloon.data,key)){
+      neighbourhood.fixtures(key,site,put,prism,bar,fieldFrame);
+      kowloon.fixtures(key,site,put,prism,bar,fieldFrame);
+      return;
+    }
     if(key==='west-kowloon-wonderland'||key==='west-kowloon-dog-park')return westK.fixtures(key,site,put,prism,bar);
     if(Object.hasOwn(venues,key))return sports.fixtures(key,site,put,prism,bar);
     if(neighbourhoodMeshes.has(key))neighbourhood.fixtures(key,site,put,prism,bar,fieldFrame);

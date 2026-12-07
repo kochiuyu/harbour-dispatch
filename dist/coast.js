@@ -43,6 +43,13 @@ const HarbourCoast=(()=>{
         href:document.getElementById('shore-assets').dataset[key],'clip-path':'url(#coast-'+key+'-clip)'},parent);
       image.setAttribute('aria-hidden','true');
     }
+    for(const id of ['tsing-yi-satellite','discovery-bay-golf-photo']){
+      const photo=document.getElementById(id);
+      if(!photo?.dataset.frame)continue;
+      const [x,y,width,height]=photo.dataset.frame.split(',').map(Number);
+      el('image',{id:id+'-chart',x,y,width,height,href:photo.dataset.src,
+        preserveAspectRatio:'none','clip-path':'url(#coast-land-clip)','aria-hidden':'true'},parent);
+    }
     for(const {road,path} of bridgePaths()){
       const d='M'+path.map(([x,z])=>x+' '+z).join('L');
       el('path',{d,fill:'none',stroke:'#b5a687','stroke-width':HarbourHighways.width(road),'stroke-linecap':'round'},parent);

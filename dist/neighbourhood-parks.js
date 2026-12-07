@@ -129,7 +129,7 @@ const HarbourNeighbourhoodParks=(()=>{
           for(const [x,z] of pts)beam([x,h,z],[cx,h+1.5,cz],.07,'#81918b');
         }
       }
-      if(kind==='garden-shelter'){
+      if(kind==='garden-shelter'&&key!=='hutchison-park'){
         const pts=ring.slice(0,-1),x=pts.reduce((s,p)=>s+p[0],0)/pts.length,z=pts.reduce((s,p)=>s+p[1],0)/pts.length;
         canopy(x,z,Math.max(1.8,...pts.map(p=>Math.hypot(p[0]-x,p[1]-z))),'#b4a697');
       }

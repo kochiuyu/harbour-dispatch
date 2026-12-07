@@ -45,7 +45,8 @@
   const marineView=createMarineView(scene,$('place-select'),focusPlace);
   const sightGuide=createSightGuide(scene,$('place-select'),focusPlace);
   const mapObjects={draw(seconds){airportView.draw(seconds);marineView.draw(seconds);sightGuide.draw(seconds)}};
-  const railView=createRailView($('rail-traffic'),$('rail-status'),transit.tick);
+  let tickTrainView=()=>{};
+  const railView=createRailView($('rail-traffic'),$('rail-status'),seconds=>{transit.tick(seconds);tickTrainView(seconds)});
   const scenery=HarbourTraffic.attach(scene,$('road-traffic'),$('scenery-motion'),reducedMotion,railView,mapObjects,!lessonMap);
   const campuses=createCampusGuide(scene);
   HarbourOutdoors.init($('outdoor-map'),$('place-select'),HarbourSights.labels);
@@ -129,8 +130,16 @@
     HarbourWhatIf.init({scene, select:$('place-select'), places, remember:!lessonMap, onChange:()=>paintMap()});
     HarbourStudies.init(places,focusPlace,()=>{paintMap();marineView.draw(scenery.time())},()=>chooseDisplay('3d'),livePier);
   }
-  let selectedPlace=null;
-  const closeMapDetail=()=>!!(selectedPlace?.urbanPark||selectedPlace?.stadium||selectedPlace?.recreationSite);
+  let selectedPlace=null,lastTrainPaint=-Infinity;
+  tickTrainView=seconds=>{
+    if(!selectedPlace?.trainSubject||map.onboard||seconds-lastTrainPaint<(in3D?1:.08))return;
+    const subject=selectedPlace.trainSubject(seconds);
+    if(!subject)return;
+    lastTrainPaint=seconds;
+    selectedPlace.x=map.x=50+subject.x/87;selectedPlace.y=map.y=50+subject.z/58;
+    paintMap();
+  };
+  const closeMapDetail=()=>!!(selectedPlace?.urbanPark||selectedPlace?.stadium||selectedPlace?.recreationSite||selectedPlace?.trainMode);
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
   let frameView;
   let in3D=false,orbit=null,requestId=0,pendingTerrain=null;
@@ -419,6 +428,17 @@
     if(map.onboard||(selectedPlace?.terrace&&!orbit&&key!==peakViewId))chooseDisplay('3d',false);
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
+    if(selectedPlace.trainMode){
+      const mode=selectedPlace.trainMode;
+      let current;
+      const trainSubject=seconds=>(current=HarbourRail.watchTrain(mode,seconds,current?.train));
+      const p=trainSubject(scenery.time());
+      if(p){
+        const bearing=((p.angle*180/Math.PI+270)%180)-90;
+        selectedPlace={...selectedPlace,x:50+p.x/87,y:50+p.z/58,bearing,trainSubject};
+      }
+      lastTrainPaint=scenery.time();
+    }
     if(selectedPlace.whatIf)HarbourWhatIf.setEnabled(true,false);
     HarbourStudies.select(selectedPlace);
     if(selectedPlace.study)$('place-select').value='study-'+selectedPlace.study+'-0';
@@ -467,7 +487,7 @@
     const marker=$('place-marker');
     const markerLabel=marker.querySelector('span');
     markerLabel.textContent=selectedPlace.name;
-    marker.hidden=!!(selectedPlace.tunnelGuide||selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.waterfront||selectedPlace.airportEvent||selectedPlace.whatIf);
+    marker.hidden=!!(selectedPlace.trainMode||selectedPlace.tunnelGuide||selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.waterfront||selectedPlace.airportEvent||selectedPlace.whatIf);
     $('place-note').textContent=selectedPlace.detail;showPlaceHeight();
     $('place-note').hidden=!!(selectedPlace.campus||selectedPlace.sight)||!$('place-note').textContent;
     const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);
@@ -512,6 +532,7 @@
   }
   function panMap(dx,dy,reveal=true){
     if(!dx&&!dy)return;
+    if(selectedPlace?.trainSubject)delete selectedPlace.trainSubject;
     exploreHere();
     // A fitted chart has no pan range. Give the first drag room to move.
     if(reveal&&map.zoom===FlightView.overviewZoom)adjustMap(1);

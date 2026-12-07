@@ -675,3 +675,5 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 #fit-routes { padding:5px 9px;min-height:32px;background:#244e44;color:#f7f8ec;border:1px solid #79998a;border-radius:5px;font-size:.84rem }
 #fit-routes:hover:enabled { background:#326558 }
 .report-figures { grid-template-columns:repeat(3,minmax(0,1fr));margin:10px 0;padding-block:10px;border-block:1px solid var(--line) }
+
+.chart-key .landsd-photo-credit{display:inline-flex;align-items:center;gap:.3rem}.landsd-photo-credit img{width:20px;height:20px;object-fit:contain}

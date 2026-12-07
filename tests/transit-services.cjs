@@ -38,7 +38,7 @@ test('Light Rail routes and six paired Island tram routes have selectable stops'
 });
 
 test('every directed service follows connected ways and stops at increasing track distances', () => {
-  assert.equal(rail.services.length, 42);
+  assert.equal(rail.services.length, 46);
   for (const s of rail.services) {
     let last = null, previousDistance = -1;
     for (const ref of s.ways) {
