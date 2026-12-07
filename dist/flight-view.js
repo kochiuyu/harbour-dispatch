@@ -6,8 +6,9 @@ const FlightView = (() => {
   const zoomStops = [overviewZoom,.15,.2,.25,.35,.5,.65,.8,1,1.25,1.5,1.75,2,2.25,2.5,2.75,3,3.25,3.5,3.75,4,5,6,8];
   const terrainStops = [...zoomStops,10];
   const landmarkStops=[...terrainStops,12,14,16,20,28,40,56,70];
-  function nextZoom(zoom,step,terrain=false,landmark=false) {
-    const stops=terrain?(landmark?landmarkStops:terrainStops):zoomStops;
+  const parkChartStops=[...zoomStops,10,12,16,20,28,40];
+  function nextZoom(zoom,step,terrain=false,landmark=false,parkChart=false) {
+    const stops=terrain?(landmark?landmarkStops:terrainStops):(parkChart?parkChartStops:zoomStops);
     return step>0 ? stops.find(value=>value>zoom) ?? stops.at(-1)
                   : stops.findLast(value=>value<zoom) ?? overviewZoom;
   }
@@ -225,6 +226,6 @@ const FlightView = (() => {
     const cp=1/Math.hypot(1,slope);
     return {c,s,target,distance:reach/cp,sp:slope*cp,cp};
   }
-  return {base, bends, bounds, overviewZoom, maxChartZoom:zoomStops.at(-1), maxTerrainZoom:terrainStops.at(-1), maxLandmarkZoom:landmarkStops.at(-1), nextZoom, timeline, onboardPlayback, sample, groundPoint, routeHeading, camera, navigationBounds, hongKongOverview, mapCamera, panBy, terrainFrame, horizonFrame};
+  return {base, bends, bounds, overviewZoom, maxChartZoom:zoomStops.at(-1), maxParkChartZoom:parkChartStops.at(-1), maxTerrainZoom:terrainStops.at(-1), maxLandmarkZoom:landmarkStops.at(-1), nextZoom, timeline, onboardPlayback, sample, groundPoint, routeHeading, camera, navigationBounds, hongKongOverview, mapCamera, panBy, terrainFrame, horizonFrame};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FlightView;

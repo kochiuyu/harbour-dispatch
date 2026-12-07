@@ -150,7 +150,7 @@ const HarbourOutdoors = (() => {
   const skylineDistricts=new Set(['cbd','kowloon','island','yuen-long','tuen-mun','tsuen-wan','tseung-kwan-o']);
   const skylineSurveys=surveys.filter(survey=>skylineDistricts.has(survey.name));
   const extensionFrame=territory.surveys?.find(survey=>survey.groundBounds)?.groundBounds;
-  let districtLayer,extensionGrid;
+  let districtLayer,parkLayer,extensionGrid;
   function decodeGround(packet){
     const {frame,cols,rows,step}=packet;
     const heights=new Float32Array(cols*rows);
@@ -260,7 +260,7 @@ const HarbourOutdoors = (() => {
     ground.setAttribute('class','public-spaces');
     ground.setAttribute('data-district',name);
     paintSpaces(ground,[...spaces.areas,...spaces.paths]);
-    districtLayer.before(ground);
+    (parkLayer||districtLayer).before(ground);
   }
   function drawDistrictChart(){
     const ns='http://www.w3.org/2000/svg';
@@ -298,6 +298,7 @@ const HarbourOutdoors = (() => {
       const id=f.id||key(f.name);
       places[id]={name:f.name,x:50+f.point[0]/87,y:50+f.point[1]/58,zoom:f.zoom??zoom,
         detailZoom:f.detailZoom??detailZoom,airport:label==='Airport',bearing:f.bearing,tilt:f.tilt,detail:describe(f)};
+      if(f.park)places[id].urbanPark=f.park;
       if(Number.isFinite(f.groundMetres))places[id].groundMetres=f.groundMetres;
       options.push([id,f.name]);
     }
@@ -309,6 +310,7 @@ const HarbourOutdoors = (() => {
     'New Territories':'The New Territories stretch from Tuen Mun in the west to the sheltered bays of Sai Kung in the east.',
     'Outlying islands':'Lantau, Cheung Chau and Lamma lie west of Hong Kong Island. Po Toi lies to its southeast and Tung Ping Chau is in Mirs Bay.'
   };
+  const cityParks=typeof HarbourUrbanParks!=='undefined'?HarbourUrbanParks:null;
   const b=FlightView.bounds;
   places['hong-kong']={name:'All Hong Kong',overview:true,x:(b.west+b.east)/2,y:(b.north+b.south)/2,
     zoom:FlightView.overviewZoom,detailZoom:FlightView.overviewZoom,
@@ -322,6 +324,18 @@ const HarbourOutdoors = (() => {
     if(region==='New Territories')regional.push(...ntTowns.map(p=>({zoom:6,...p})));
     if(region==='Outlying islands')regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
+  }
+  if(cityParks){
+    group('Park close-ups',cityParks.places,13,10,f=>f.detail);
+    const newParks=Object.entries(cityParks.parks).filter(([,park])=>!places[park.overview]);
+    if(newParks.length)group('City parks',newParks.map(([key,park])=>({
+      id:park.overview,name:park.name,point:park.point,park:key,detail:park.note
+    })),8,7,f=>f.detail);
+    for(const [parkKey,park] of Object.entries(cityParks.parks)){
+      const p=places[park.overview];
+      if(p)Object.assign(p,{urbanPark:parkKey,x:50+park.point[0]/87,y:50+park.point[1]/58,detail:park.note,
+        bearing:park.bearing,zoom:park.overviewZoom??8,detailZoom:park.overviewDetailZoom??7,tilt:30});
+    }
   }
   if(shenzhenTowns.length)group('Shenzhen',shenzhenTowns.map(p=>({zoom:6,...p})),6,4.6,p=>p.detail);
   if(cableOverlay&&cableOverlay.tungChungDetail&&places['outdoor-tung-chung'])
@@ -508,7 +522,9 @@ const HarbourOutdoors = (() => {
     HarbourMarineArt.chart(element('g',{id:'marine-shore'},north));
     const blocks=element('g',{class:'northern-blocks'},north);
     for(const [style,d] of HarbourNorth.buildings)element('path',{class:style,d},blocks);
+    if(cityParks)parkLayer=element('g',{id:'city-park-details'},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
+    if(cityParks)cityParks.chart(parkLayer,element,element('g',{id:'city-park-roofs'},blocks));
     if(typeof CampusGeometry!=='undefined'){
       // These campuses sit outside the Tolo #campus-ground viewBox, so their colour is painted here.
       const tint=element('g',{id:'campus-tint'},blocks);
