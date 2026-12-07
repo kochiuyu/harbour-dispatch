@@ -1,0 +1,13 @@
+# The court and the Legislative Council
+
+The Court of Final Appeal Building stands at 8 Jackson Road, facing Statue Square, Central. This was the Legislative Council chamber from 1985 to 2011. The present Legislative Council Complex is a separate destination at Tamar. [Court of Final Appeal history](https://www.hkcfa.hk/en/visiting/cfa_building/CFAB/index.html) · [Legislative Council](https://www.legco.gov.hk/en/about-legco/history-art-and-architecture.html)
+
+The models replace two existing Lands Department building blocks inside the CBD tile. The rooftop chart and terrain use the same local metre coordinates. The surrounding government offices and Tamar's surveyed podium keep their own geometry.
+
+- **Court.** The footprint follows [OpenStreetMap way 42293414](https://www.openstreetmap.org/way/42293414). Ways 1047782740–1047782746 locate the roof wings, drum, dome and lantern. The west pediment, statue of Themis, arcades, upper colonnade and contrast between the dark pitched roofs and pale granite follow the official exterior photograph. Columns, statue and stone mouldings are simplified. [Antiquities and Monuments Office](https://www.amo.gov.hk/en/historic-buildings/monuments/hong-kong-island/monuments_26/index.html) · [Brand Hong Kong photograph](https://www.brandhk.gov.hk/images/default-source/about-brandhk/court-of-final-appeal-%282024%29.jpg)
+- **LegCo.** The curved Low Block and rectangular High Block follow [way 107353970](https://www.openstreetmap.org/way/107353970) and [way 101959375](https://www.openstreetmap.org/way/101959375). The 79 m roof height and the eastern edge of the infill use the Lands Department's updated combined outline. The four added upper floors are part of the completed 2025 extension. The triangular infill height, garden edges, ribs and skylight are approximate. [Expansion history](https://www.legco.gov.hk/en/education/understand/knowledge_of_legco.html) · [LegCo roof garden photograph, p. 11](https://www.greening.gov.hk/filemanager/greening/en/content_50/Tamar_Project_Development.pdf#page=11)
+
+The original 100 m grid crossed the west arcade above its first floor. In two local rectangles, 36 existing ground vertices now use the Lands Department's 5 m digital terrain model, bilinearly sampled in HK1980 coordinates and rounded to the nearest decimetre. Both building floors and the drawn ground use those vertices. The survey gives 5 mPD at the court and 6 mPD at the Tamar focus. [Digital Terrain Model](https://data.gov.hk/en-data/dataset/hk-landsd-openmap-5m-grid-dtm)
+
+The exterior plan data are derived from © OpenStreetMap contributors, available under the [Open Database License](https://www.openstreetmap.org/copyright). Geometry and colours are baked into the standalone map.
+

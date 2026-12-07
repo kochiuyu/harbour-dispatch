@@ -1,6 +1,11 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Civic landmarks","公共建築","公共建筑"],
+  ["Court of Final Appeal Building","終審法院大樓","终审法院大楼"],
+  ["Legislative Council Complex","立法會綜合大樓","立法会综合大楼"],
+  ["The dome rises above two tiled roofs. On the Statue Square side, Themis stands above the columns. The Legislative Council met here from 1985 to 2011.","圓頂聳立在兩座瓦頂之間。面向皇后像廣場的一側，正義女神像矗立在石柱上方。立法機關於1985年至2011年間在這裏開會。","圆顶耸立在两座瓦顶之间。面向皇后像广场的一侧，正义女神像矗立在石柱上方。立法机关于1985年至2011年间在这里开会。"],
+  ["The round end of the Chamber Block faces the harbour at Tamar. Behind it, the High Block gained four storeys in the expansion completed in 2025.","在添馬，會議廳大樓的圓弧形一端面向海港。後方的高座在2025年完成的擴建工程中加建了四層。","在添马，会议厅大楼的圆弧形一端面向海港。后方的高座在2025年完成的扩建工程中加建了四层。"],
   ["Central Harbourfront Event Space","中環海濱活動空間","中环海滨活动空间"],
   ["The Peninsula Hong Kong","香港半島酒店","香港半岛酒店"],
   ["The open event grounds lie between Lung Wo Road and the harbour promenade. The Observation Wheel stands at the western end.","這片開闊的活動場地位於龍和道與海濱長廊之間，香港摩天輪就在西端。","这片开阔的活动场地位于龙和道与海滨长廊之间，香港摩天轮就在西端。"],

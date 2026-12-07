@@ -171,6 +171,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       heights[k]=.12+.029*metres*clamp(coast[k]/32,0,1);
     }
   }
+  HarbourCivic.applyGrade(data,heights,coast);
   function gridPoint(col,row){
     const k=row*data.cols+col;
     return {x:data.x0+col*data.step,z:data.z0+row*data.step,y:heights[k],distance:coast[k],k};
@@ -450,6 +451,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      const civic=HarbourCivic.match(east,south,height/.022);
+      if(civic){
+        const floor=terrainHeight(east*.022,south*.022);
+        HarbourCivic.draw(civic,(points,ink,material=0)=>
+          face(points.map(([x,h,z])=>[x*.022,floor+h*.022,z*.022]),ink,1,material,material!==0),HarbourOutdoors.strips);
+        pos+=indexCount*2;continue;
+      }
       const harbourPart=HarbourRecreation.mappedBuilding(east,south,height/.022);
       if(harbourPart){
         if(harbourPart!=='fireboat'){
