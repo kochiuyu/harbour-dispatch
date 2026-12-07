@@ -12,7 +12,7 @@ The Arch has a raised clubhouse across the Sun and Moon towers, with an open sig
 
 ## Earlier landmarks
 
-The Explorer covers the Hong Kong list through rank 100. The finder has 105 ranked entries plus 39 Conduit Road, which the table places immediately above the five-way tie at rank 100 with a malformed rank. Both sets of rows printed as rank 62 are included. A grouped estate can contain several surveyed buildings. Each exterior starts at the local ground and includes its architectural crown. Ground relief retains the map's existing vertical exaggeration. [Hong Kong ranking](https://en.wikipedia.org/wiki/List_of_tallest_buildings_in_Hong_Kong)
+The Explorer covers the Hong Kong list through rank 100. The finder has 105 ranked entries plus 39 Conduit Road, which the table places immediately above the five-way tie at rank 100 with a malformed rank. Both sets of rows printed as rank 62 are included. A grouped estate can contain several surveyed buildings. Each exterior starts at the local ground and includes its architectural crown. Ground relief retains the map's existing vertical exaggeration. [Hong Kong ranking used for this edition](https://en.wikipedia.org/w/index.php?title=List_of_tallest_buildings_in_Hong_Kong&oldid=1389451638)
 
 | Building | Model height | Reference and identifying feature |
 | --- | ---: | --- |
