@@ -20,14 +20,19 @@ const HarbourFestival = (() => {
     {dry:[14,14,3,5,60,4],wet:[9,8,5,18,57,3]}
   ];
   const readings={clear:{wind:16,visibility:7},mist:{wind:13,visibility:1.2},wind:{wind:36,visibility:5}};
-  function create(code,length,random=Math.random) {
-    if(!Object.hasOwn(wetYears,code)||![1,2,3].includes(length)) throw new RangeError('Unknown festival or booking length');
+  function shuffleThree(random) {
     const order=[0,1,2];
     for(let i=order.length-1;i>0;i--){
       const j=Math.floor(random()*(i+1));
       [order[i],order[j]]=[order[j],order[i]];
     }
-    return {code,length,year:years[Math.floor(random()*years.length)],order,records:[]};
+    return order;
+  }
+  function create(code,length,random=Math.random) {
+    if(!Object.hasOwn(wetYears,code)||![1,2,3].includes(length)) throw new RangeError('Unknown festival or booking length');
+    const order=shuffleThree(random);
+    const year=years[Math.floor(random()*years.length)];
+    return {code,length,year,order,programs:shuffleThree(random),records:[]};
   }
   function outlook(series) {
     const day=series.records.length;
@@ -55,6 +60,7 @@ const HarbourFestival = (() => {
     const weather={run:{...readings[pairs[i][0]]},delay:{...readings[pairs[i][1]]}};
     const result=decide(action,weather);
     result.festival=series.code;
+    result.program=series.programs?.[forecast.day] ?? forecast.day;
     const expected={cancel:ledger('cancel',0).net};
     for(const slot of ['run','delay'])expected[slot]=Math.round(ledger(slot,0).net+terms.fee*forecast.slots[slot].clear/100);
     const possible={run:decide('run',weather).status,delay:decide('delay',weather).status};
