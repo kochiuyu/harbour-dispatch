@@ -1248,6 +1248,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         vec2 area=floor(ends)*duty+min(fract(ends),vec2(duty));
         return clamp((area.y-area.x)/width,0.,1.);
       }
+      // Jardine House has round windows punched into the light metal skin.
+      // Use its survey bearing to keep bays evenly spaced on the two wall axes.
+      bool jardineWall(){return wet>61.1&&wet<62.4&&abs(fract(wet)-.25)<.02;}
+      vec2 jardineBays(){
+        vec2 axis=wet<62.?vec2(.862,.507):vec2(-.507,.862);
+        return vec2(dot(loc.xz/.022,axis)/3.55,loc.y/(.022*3.45));
+      }
+      float portholeMask(vec2 bays){
+        float px=.022*3.5*pixelFocal/max(dist,.025);
+        float radius=length(fract(bays)-.5);
+        float edge=min(.24,.65/max(px,.02));
+        return mix(.23,1.-smoothstep(.27-edge,.27+edge,radius),smoothstep(1.,3.4,px));
+      }
       vec3 atNight(vec3 surface){
         if(wet>62.5&&wet<63.5)return min(vec3(1.),surface*1.3);
         if(wet>56.5&&wet<58.5)
@@ -1256,6 +1269,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         // Red rim and spoke LEDs, with a softer interior light in the glazed cabins.
         if(wet>.235&&wet<.245)return vec3(.97,.12,.17)*(.72+.28*surface.r);
         if(wet>.245&&wet<.255)return vec3(.56,.62,.61)+ambient*.2;
+        if(jardineWall()){
+          vec2 bays=jardineBays();
+          float on=smoothstep(.38,.60,windowHash(floor(bays)));
+          return mix(ambient*.67,mix(vec3(.05,.08,.12),vec3(.88,.73,.52),on),portholeMask(bays));
+        }
         // Terminal curtain walls and rooflights transmit light after dark.
         if(wet>.205&&wet<.215){
           // Long glazed halls have occupied floors, framing and unlit service
@@ -1461,6 +1479,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             color=col*(.97+.06*mowing);
           }
         }else if(wet>56.5&&wet<58.5){color=col;}
+        else if(jardineWall()){color=mix(col,vec3(.20,.32,.39),portholeMask(jardineBays()));}
         else if(wet>60.5&&wet<62.5){
           float along=mod(floor(wet),2.)<.5?loc.z:loc.x;
           float floorPx=.022*3.6*pixelFocal/max(dist,.025);

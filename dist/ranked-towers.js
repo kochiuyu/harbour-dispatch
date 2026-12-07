@@ -38,14 +38,17 @@ const HarbourRankedTowers=(()=>{
     sage:['#a0b6a7',61],sandglass:['#b1aa96',61],blueglass:['#849fab',12],
     silverglass:['#a6b4bb',12],roseglass:['#b8a29b',12],bronze:['#958f84',12],
     copperglass:['#a18b80',61],rosepiers:['#bc9283',4],
+    porthole:['#d9d9d2',61.25],
     cream:['#d6d0bc',4],charcoal:['#656f72',4],sand:['#c6b696',4],
     ochre:['#b9987d',4],gold:['#c5aa70',4],pool:['#72adb5',4],garden:['#719274',4],
     'clock-red':['#e65b64',63],'clock-green':['#5fcd92',63],
     'clock-blue':['#69a8ed',63],'clock-white':['#dde8e9',63]
   };
-  const lookup=new Map(),registrations=new Set(),extended=[];
+  const lookup=new Map(),registrations=new Map(),extended=[];
   function registration(x,z,height){
-    return Math.round(x*1000)+','+Math.round(z*1000)+','+Math.round(height*10);
+    // Packet centroids pass through a world-space scale before lookup.
+    // The offset keeps exact half-metre centroids in a stable bucket.
+    return Math.round(x+.00001)+','+Math.round(z+.00001)+','+Math.round(height*10);
   }
   for(const [key,model] of Object.entries(models)){
     if(model.district!=='ranked'){
@@ -54,10 +57,15 @@ const HarbourRankedTowers=(()=>{
     }
     extended.push(model);
     if(model.guide)guide.push([key,...model.guide]);
-    for(const location of model.registration)registrations.add(registration(...location));
+    for(const location of model.registration){
+      const key=registration(...location);
+      if(!registrations.has(key))registrations.set(key,[]);
+      registrations.get(key).push(location);
+    }
   }
   function replaces(x,z,height){
-    return registrations.has(registration(x,z,height));
+    const candidates=registrations.get(registration(x,z,height));
+    return !!candidates&&candidates.some(([east,south])=>Math.abs(east-x)<.00051&&Math.abs(south-z)<.00051);
   }
   function match(x,z,wall){
     const m=lookup.get(Math.round(x)+','+Math.round(z));

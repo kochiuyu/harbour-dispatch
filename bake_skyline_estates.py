@@ -4,6 +4,7 @@ import math
 from pathlib import Path
 
 from shapely import constrained_delaunay_triangles
+from shapely.affinity import translate
 from shapely.geometry import LineString, Polygon
 
 from bake_ranked_skyline import Mesh, linear_frame, ring, smaller, sorrento
@@ -27,6 +28,15 @@ ESTATES = {
     "manhattan": ("sage", "steel", "slope"), "wings": ("slate", "sand", "terrace"),
     "conduit": ("mist", "cream", "blade"), "banyan": ("sage", "sand", "step"),
     "pacifica": ("sage", "cream", "terrace"),
+    "cullinanwest": ("slate", "steel", "terrace"), "festivalcity": ("umber", "cream", "step"),
+    "clearwater": ("sage", "sand", "blade"), "manhattanheights": ("aqua", "charcoal", "step"),
+    "oceanpointe": ("mist", "cream", "step"), "cadogan": ("umber", "cream", "blade"),
+    "branksome": ("slate", "cream", "blade"), "silversea": ("aqua", "cream", "blade"),
+    "liberte": ("sandglass", "ochre", "step"), "shamwan": ("sage", "cream", "step"),
+    "belair": ("mist", "sand", "terrace"), "oakhill": ("mist", "sand", "blade"),
+    "alassio": ("slate", "cream", "terrace"), "oceanshores": ("sage", "cream", "step"),
+    "harbourgreen": ("sage", "steel", "step"), "metroharbour": ("sandglass", "ochre", "step"),
+    "homantin": ("mist", "cream", "blade"),
 }
 OFFICES = {
     "taikoo": ("blueglass", "steel", "flat"), "cosco": ("blueglass", "sand", "pyramid"),
@@ -37,6 +47,13 @@ OFFICES = {
     "uaf": ("mist", "cream", "plant"), "conrad": ("blueglass", "cream", "vault"),
     "queensway": ("silverglass", "steel", "flat"), "wharf": ("bronze", "cream", "plant"),
     "times": ("roseglass", "sand", "rounded"),
+    "centrium": ("blueglass", "steel", "rounded"), "exchange": ("roseglass", "steel", "rounded"),
+    "oxford": ("silverglass", "steel", "flat"), "galleria": ("silverglass", "cream", "pyramid"),
+    "millennium": ("blueglass", "charcoal", "flat"), "entertainment": ("bronze", "sand", "plant"),
+    "sinoplaza": ("silverglass", "steel", "pyramid"), "threepacific": ("blueglass", "steel", "rounded"),
+    "convention": ("silverglass", "steel", "flat"), "aiatower": ("blueglass", "steel", "rounded"),
+    "chinaresources": ("silverglass", "steel", "flutes"), "onekowloon": ("blueglass", "steel", "flat"),
+    "midtown": ("silverglass", "steel", "plant"),
 }
 
 
@@ -117,7 +134,7 @@ def office(mesh,p,h,family):
     crown={"flat":3,"flutes":4,"pyramid":23,"frame":12,"fins":17,"rounded":10,"plant":9,"vault":13}[profile]
     eave=h-crown
     walls(mesh,p,0,eave,wall)
-    if family == "oneifc":
+    if family in ("oneifc", "sinoplaza"):
         mesh.panel = [ring(p),eave]
     spacing = 3.9 if profile=="flutes" else 17
     facade_ribs(mesh,p,trim,3,eave,spacing,.30 if profile=="flutes" else .68)
@@ -125,7 +142,8 @@ def office(mesh,p,h,family):
     ledge(mesh,p,core,eave)
     if profile=="pyramid":
         top=smaller(core,.12)
-        mesh.shell(core,top,eave,h,"gold");mesh.cap(top,h,"gold");mesh.outline(top)
+        roof_finish="gold" if family=="cosco" else "steel"
+        mesh.shell(core,top,eave,h,roof_finish);mesh.cap(top,h,roof_finish);mesh.outline(top)
     elif profile in ("fins","frame"):
         inner=inset(core,2.1)
         walls(mesh,inner,eave,h-6,wall);mesh.cap(inner,h-6)
@@ -251,8 +269,133 @@ def renderable_faces(mesh):
     return faces
 
 
+def henderson(mesh,p,h):
+    # Curved petals enclose three stacked volumes above an open pedestrian level.
+    plate=p.buffer(-3).buffer(3,quad_segs=3).simplify(.4)
+    core=inset(plate,6)
+    walls(mesh,core,0,11,"louvre")
+    pt,w,d=linear_frame(plate)
+    for u in (-.53,.53):
+        for v in (-.46,.46):
+            x,z=pt(u*w,v*d)
+            mesh.member((x,0,z),(x,11,z),1.35,"steel")
+    mesh.cap(plate,11)
+    lower=smaller(plate,.84)
+    mesh.shell(lower,plate,11,26,"silverglass")
+    # Angular variation shifts the shoulder and the crown down one side, so
+    # the glass volumes do not become concentric horizontal drums.
+    cx,cz=plate.centroid.coords[0]
+    def level(i,r,y,flow):
+        x,z=ring(plate)[i]
+        phase=math.atan2(z-cz,x-cx)
+        return (cx+(x-cx)*r,y+flow*math.sin(phase+.6),cz+(z-cz)*r)
+    sections=[(1,26,0),(.97,64,7),(.89,68,7),(1,77,6),(1,115,9),
+              (.91,119,9),(.99,130,6),(.98,h-22,0)]
+    for a,b in zip(sections,sections[1:]):
+        for i in range(len(ring(plate))):
+            j=(i+1)%len(ring(plate))
+            mesh.face([level(i,*a),level(j,*a),level(j,*b),level(i,*b)],"blueglass")
+    crown=smaller(plate,.98)
+    for r0,r1,y0,y1 in [(.98,.91,h-22,h-13),(.91,.71,h-13,h-5),(.71,.40,h-5,h)]:
+        mesh.shell(smaller(plate,r0),smaller(plate,r1),y0,y1,"silverglass")
+    top=smaller(plate,.40);mesh.cap(top,h);mesh.outline(crown);mesh.outline(top)
+
+
+def lippo(mesh,p,h):
+    # Outboard bays embrace alternating sides of the octagonal shaft. The
+    # inset waist and the underside of every bay remain visible on an orbit.
+    core=smaller(p,.78)
+    walls(mesh,core,0,h-4,"blueglass");mesh.cap(core,h-4)
+    perimeter=ring(p);inner=ring(core)
+    for group,(lo,hi) in enumerate([(.16,.39),(.43,.66),(.70,.92)]):
+        for i in range(group%2,len(perimeter),2):
+            j=(i+1)%len(perimeter)
+            region=Polygon([inner[i],inner[j],perimeter[j],perimeter[i]])
+            if region.area<.5:continue
+            walls(mesh,region,lo*h,hi*h,"blueglass")
+            mesh.cap(region,lo*h,"steel");mesh.cap(region,hi*h,"steel");mesh.outline(region)
+    pent=inset(core,2)
+    walls(mesh,pent,h-4,h,"blueglass");mesh.cap(pent,h);mesh.outline(pent)
+
+
+def standard_chartered(mesh,p,h):
+    # Keep the south spine and successively recess the harbour-facing ends.
+    left,north,right,south=p.bounds;current=p;low=0
+    for end,cut in [(.52,.13),(.66,.27),(.78,.41),(.89,.56),(.97,.64)]:
+        boundary=north+(south-north)*cut
+        clip=Polygon([(left-1,boundary),(right+1,boundary),(right+1,south+1),(left-1,south+1)])
+        upper=p.intersection(clip)
+        walls(mesh,current,low,h*end,"bronze")
+        facade_ribs(mesh,current,"sand",low,h*end,9,.5)
+        ledge(mesh,current,upper,h*end);current=upper;low=h*end
+    walls(mesh,current,low,h,"sand");mesh.cap(current,h)
+
+
+def landmark_east(mesh,p,h):
+    # Linked sloping glass volumes share the mapped outline at their widest.
+    pt,w,_=linear_frame(p);x,z=pt(0,0);ax,az=pt(1,0)
+    for sign,low,high in [(-1,0,h*.48),(1,h*.48,h)]:
+        a=smaller(p,.88)
+        a=translate(a,(ax-x)*sign*w*.065,(az-z)*sign*w*.065)
+        bottom,top=(a,p) if low==0 else (p,a)
+        mesh.shell(bottom,top,low,high,"blueglass")
+        for (bx,bz),(tx,tz) in zip(ring(bottom),ring(top)):
+            mesh.member((bx,low,bz),(tx,high,tz),.45,"steel")
+        if high==h:
+            mesh.cap(top,h);mesh.outline(top)
+
+
+def sail_roof(mesh,p,h):
+    pt,w,_=linear_frame(p);x,z=pt(0,0);ax,az=pt(1,0)
+    def height(a,b):
+        u=((a-x)*(ax-x)+(b-z)*(az-z))/w
+        return h-12*(1-u)/2
+    walls(mesh,p,0,h-14,"blueglass")
+    for a,b in zip(ring(p),ring(p)[1:]+ring(p)[:1]):
+        mesh.face([(a[0],h-14,a[1]),(b[0],h-14,b[1]),(b[0],height(*b),b[1]),(a[0],height(*a),a[1])],"blueglass")
+    for tri in constrained_delaunay_triangles(p).geoms:
+        mesh.face([(a,height(a,b),b) for a,b in ring(tri)],"roof")
+    mesh.outline(inset(p,2))
+
+
+def jardine(mesh,p,h):
+    # Portholes are shaded on the actual walls in both lighting modes.
+    walls(mesh,p,0,h-3,"porthole")
+    roof=inset(p,1.1);ledge(mesh,p,roof,h-3)
+    walls(mesh,roof,h-3,h,"steel");mesh.cap(roof,h)
+
+
+def banded_office(mesh,p,h):
+    for lo,hi,finish in [(0,.36,"blueglass"),(.36,.385,"louvre"),(.385,.72,"blueglass"),
+                         (.72,.74,"louvre"),(.74,.985,"blueglass"),(.985,1,"steel")]:
+        walls(mesh,p,h*lo,h*hi,finish)
+    mesh.cap(p,h)
+    mesh.outline(inset(p,1.4))
+
+
+def westpoint(mesh,p,h):
+    _,w,d=linear_frame(p);eave=h-16
+    walls(mesh,p,0,eave,"silverglass");facade_ribs(mesh,p,"steel",2,eave,9,.5)
+    r=min(w*.7,d*.72,p.centroid.distance(p.boundary)*.75)
+    disk=p.centroid.buffer(r,quad_segs=5)
+    mesh.cap(p.difference(disk),eave);walls(mesh,disk,eave,h-r,"blueglass")
+    prev=disk;y=h-r
+    for a in [.35,.7,1.05,1.35,1.54]:
+        top=smaller(disk,math.cos(a));new=h-r+r*math.sin(a)
+        mesh.shell(prev,top,y,new,"steel");prev=top;y=new
+    mesh.cap(prev,h);mesh.outline(disk)
+
+
+LANDMARKS={"henderson":henderson,"lippo":lippo,"standardchartered":standard_chartered,
+           "landmarkeast":landmark_east,"aiacentral":sail_roof,"jardine":jardine,
+           "immigration":banded_office,"revenue":banded_office,"manhattanplace":banded_office,"westpoint":westpoint}
+
+
 def models_from_register():
-    data=json.loads(Path(__file__).with_name("skyline-sites.json").read_bytes())
+    root=Path(__file__).resolve().parent
+    data=json.loads((root/"skyline-sites.json").read_bytes())
+    # Three source rows point to models already represented in the finder.
+    data.extend(row for row in json.loads((root/"skyline-remaining.json").read_bytes()) if "members" in row)
     models={}
     for site in data:
         members=site["members"]
@@ -270,6 +413,8 @@ def models_from_register():
                 hysan(mesh,p,h)
             elif family=="sorrento":
                 sorrento(mesh,p,h)
+            elif family in LANDMARKS:
+                LANDMARKS[family](mesh,p,h)
             elif family in OFFICES:
                 office(mesh,p,h,family)
             else:
