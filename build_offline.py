@@ -68,7 +68,7 @@ for key, digest in json.loads(surface_index)["tiles"].items():
 html = html.replace("<!-- offline-ground-tiles -->", "\n".join(surface_tags))
 html = html.replace('<script src="ground-detail.js"></script>', "<script>\n" +
                     (dist / "ground-detail.js").read_text(encoding="utf-8") + "\n</script>")
-for name in ("sights-data.js", "sights.js", "sight-art.js", "estuary-map.js", "ngong-ping-cable.js", "sight-view.js", "coast-data.js", "coast.js", "marine-data.js", "exhibition-centre.js", "stadiums.js", "central-towers.js", "ranked-tower-data.js", "ranked-towers.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "hkg-terminals.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "territory-detail.js", "urban-park-data.js", "urban-parks.js", "outdoors.js", "road-mesh.js", "study-data.js", "teaching-studies.js", "what-if.js", "harbour-orbit.js", "play.js"):
+for name in ("sights-data.js", "sights.js", "sight-art.js", "estuary-map.js", "ngong-ping-cable.js", "sight-view.js", "coast-data.js", "coast.js", "marine-data.js", "exhibition-centre.js", "stadiums.js", "central-towers.js", "ranked-tower-data.js", "ranked-towers.js", "marine.js", "marine-art.js", "marine-view.js", "airport-data.js", "airport.js", "hkg-terminals.js", "airport-view.js", "regional-traffic.js", "highway-data.js", "highways.js", "station-areas.js", "mtr-data.js", "mtr-guide.js", "zh.js", "language.js", "model.js", "flight-view.js", "highway-paths.js", "rail-paths.js", "rail.js", "transit-guide.js", "rail-view.js", "traffic.js", "landmark-data.js", "campuses.js", "outdoor-data.js", "north-data.js", "territory-detail.js", "urban-park-data.js", "recreation-data.js", "recreation-sites.js", "urban-parks.js", "outdoors.js", "road-mesh.js", "study-data.js", "teaching-studies.js", "what-if.js", "harbour-orbit.js", "play.js"):
     code = (dist / name).read_text(encoding="utf-8")
     html = html.replace(f'<script src="{name}"></script>', f"<script>\n{code}\n</script>")
 # The hosted chart loads terrain only when 3D is selected. Embed the same
@@ -83,7 +83,7 @@ for region in ("cbd", "airport", "kowloon", "island", "yuen-long", "tuen-mun", "
                "shenzhen-yantian", "shenzhen-meisha", "repulse-bay",
                "yat-tung", "sai-sha", "discovery-bay", "mui-wo", "mai-po", "eduhk",
                "wetland-park", "lung-fu-shan", "pok-fu-lam", "aberdeen-country-park",
-               "tai-tam-quarry-bay", "tai-tam", "shek-o",
+               "tai-tam-quarry-bay", "tai-tam", "shek-o", "shek-o-beach",
                "lion-rock", "kam-shan", "shing-mun", "tai-mo-shan",
                "tai-lam", "lam-tsuen",
                "sai-kung-west-wan-tsai", "ma-on-shan", "sai-kung-east", "sai-kung-west",

@@ -13,6 +13,8 @@ function createMarineView(scene,finder,jump){
     const n=document.createElementNS(ns,type);
     for(const [k,v] of Object.entries(props))n.setAttribute(k,v);parent.append(n);return n;
   }
+  const wheel=HarbourMarineArt.observationWheel;
+  const drawWheel=HarbourMarineArt.wheelPlan(svg,el,wheel);
   const defs=el('defs',{},svg),group=document.createElement('optgroup');
   group.label='Harbour traffic';
   for(const [key,name] of Object.entries(M.ports))group.append(new Option(name,'marine-'+key));
@@ -104,6 +106,8 @@ function createMarineView(scene,finder,jump){
     if(!frame)return;
     const {x,y,scale,halfEast,halfSouth,pixelsPerMetre}=frame,cx=(x-50)*87,cz=(y-50)*58;
     const metres=1/pixelsPerMetre,radius=Math.hypot(halfEast,halfSouth)+250;
+    if(wheel.radius*pixelsPerMetre>2&&Math.abs(cx-wheel.centre[0])<=halfEast+wheel.radius&&
+      Math.abs(cz-wheel.centre[1])<=halfSouth+wheel.radius)drawWheel(seconds);
     for(const r of all){
       const p=state(r,seconds),{g,wake,hull}=nodes.get(r.key);board(p);
       const visible=p.opacity>.01&&scale>.20&&Math.hypot(p.x-cx,p.z-cz)<radius;

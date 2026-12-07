@@ -124,6 +124,7 @@
     HarbourStudies.init(places,focusPlace,()=>{paintMap();marineView.draw(scenery.time())},()=>chooseDisplay('3d'),livePier);
   }
   let selectedPlace=null;
+  const closeMapDetail=()=>!!(selectedPlace?.urbanPark||selectedPlace?.stadium||selectedPlace?.recreationSite);
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
   let frameView;
   let in3D=false,orbit=null,requestId=0,pendingTerrain=null;
@@ -153,7 +154,7 @@
     map.onboard=first&&on?gimbal:null;
     scene.dataset.onboard=String(!!map.onboard);
     if(!on){
-      map.zoom=Math.min(map.zoom,(selectedPlace?.urbanPark||selectedPlace?.stadium)?FlightView.maxParkChartZoom:FlightView.maxChartZoom);map.angle=0;
+      map.zoom=Math.min(map.zoom,closeMapDetail()?FlightView.maxParkChartZoom:FlightView.maxChartZoom);map.angle=0;
       if(cameraDialog.open)cameraDialog.close();
     }
     $('view-3d').setAttribute('aria-pressed',String(on&&!first));$('view-2d').setAttribute('aria-pressed',String(!on));
@@ -335,16 +336,16 @@
     $('map-zoom').textContent=Math.round(zoom*100)+'%';
     $('map-angle').textContent=heading+'°';
     $('map-out').disabled=map.onboard?zoom<=1:zoom<=FlightView.overviewZoom;
-    $('map-in').disabled=map.onboard?zoom>=3:zoom===FlightView.nextZoom(zoom,1,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront||selectedPlace?.urbanPark||selectedPlace?.stadium,!!(selectedPlace?.urbanPark||selectedPlace?.stadium));
+    $('map-in').disabled=map.onboard?zoom>=3:zoom===FlightView.nextZoom(zoom,1,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront||closeMapDetail(),closeMapDetail());
     $('map-feedback').textContent='Zoom '+Math.round(zoom*100)+' percent.'+(map.onboard?' First person.':in3D?' Heading '+heading+' degrees. Tilt '+tilt+' degrees.':'');
   }
   function adjustMap(zoomStep){
     if(map.onboard){zoomLens(gimbal.zoom+.25*zoomStep);return}
-    map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront||selectedPlace?.urbanPark||selectedPlace?.stadium,!!(selectedPlace?.urbanPark||selectedPlace?.stadium));
+    map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront||closeMapDetail(),closeMapDetail());
     updateMap();
   }
   function limitZoom(value){
-    return Math.max(FlightView.overviewZoom,Math.min(in3D?(showStage||selectedPlace?.sight||selectedPlace?.urbanPark||selectedPlace?.stadium?FlightView.maxLandmarkZoom:FlightView.maxTerrainZoom):((selectedPlace?.urbanPark||selectedPlace?.stadium)?FlightView.maxParkChartZoom:FlightView.maxChartZoom),value));
+    return Math.max(FlightView.overviewZoom,Math.min(in3D?(showStage||selectedPlace?.sight||closeMapDetail()?FlightView.maxLandmarkZoom:FlightView.maxTerrainZoom):(closeMapDetail()?FlightView.maxParkChartZoom:FlightView.maxChartZoom),value));
   }
   function exploreHere(){
     if(map.onboard)chooseDisplay('3d');
