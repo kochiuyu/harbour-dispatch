@@ -73,6 +73,7 @@ const HarbourHighways=(()=>{
       if(kind==='bridge')svg('path',{d,class:'road-rim','stroke-width':Number(w)+3},layer);
       svg('path',{d,class:'road-'+kind+' road-class-'+rank,'stroke-width':w},layer);
     }
+    if(typeof HarbourWesternCrossing!=='undefined')HarbourWesternCrossing.chart(layer);
   }
   function init(finder,jump){
     const guide=document.getElementById('highway-guide'),overlay=document.getElementById('highway-overlay');

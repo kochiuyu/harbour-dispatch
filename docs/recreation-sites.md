@@ -73,6 +73,16 @@ Blake Gardens uses the six mapped court footprints. The small southern court fol
 Rebuild the neighbourhood geometry with `python bake_harbour_gardens.py <hong-kong.osm.pbf> <LCSD-trees.geojson> <WorldCover.tif>`. The tree inventory uses WGS84 coordinates and the LCSD field `Scientific_Name`. In areas with sparse individual records, tree positions represent canopy patches from ESA WorldCover 2021. The source archive includes the clipped geometry in `neighbourhood-gardens.geojson`. [LCSD tree inventory](https://portal.csdi.gov.hk/server/rest/services/common/lcsd_rcd_1730101435734_98947/FeatureServer/0) · [Wan Chai sports venues](wan-chai-sports.md)
 
 
+## Wonderland, WestK Pet Club and Tsing Yi oil terminals
+
+Wonderland’s event ground uses OpenStreetMap way 1058420040. The roofed stage, screens, trusses and seating blocks illustrate one concert setup. Their placement and dimensions can change between events. The venue is beside the Hong Kong Palace Museum. [Operator’s venue page](https://yiuwing.odoo.com/en/appointment/1) · [WestK annual report, page 97](https://webmedia.westkowloon.hk/documents/wkcda-2023-24-annual-report-business-review_en.pdf#page=97)
+
+WestK Pet Club occupies two enclosures near West Gate. Way 640754024 marks the Lawn Zone and way 1262589444 marks the narrower Runway Zone. The two areas and the gap between them follow the mapped boundaries. Agility equipment and painted markings are illustrative. Tree positions along the pedestrian approach are approximate and refer to the Lands Department aerial imagery. To regenerate the outlines, run `python bake_west_kowloon_venues.py <hong-kong.osm.pbf>`. The source archive includes `west-kowloon-venues.geojson`. [Harbourfront Commission, page 14](https://www.hfc.org.hk/filemanager/files/TFK_20251208_item4_ppt.pdf#page=14) · [WestK access guide, page 22](https://webmedia.westkowloon.hk/documents/Art-Park-Access-Guide-202601-SC-tagged.pdf#page=22)
+
+The Tsing Yi finder groups Sinopec Hong Kong Oil Terminal, Shell Tsing Yi Oil Terminal, Chevron Tsing Yi Oil Terminal and the East and West ExxonMobil terminals. Generalised coastal viewpoints and a uniform three-tank symbol identify these five named oil terminals in both map views. [Lands Department Tsing Yi map](https://www.landsd.gov.hk/doc/en/mapping/ehkg/digital_map_files/GEOPDF/NTW422_TsingYi.pdf) · [Government west-coast study, pages 13 and 19](https://www.hkmpdb.gov.hk/document/AS01.pdf) · [Marine Department port facilities](https://marsec.mardep.gov.hk/en/portfac.html)
+
+The Western Harbour Crossing overview traces the mapped alignment below the harbour and links to each portal. [Transport Department tunnel guide](https://www.td.gov.hk/en/transport_in_hong_kong/tunnels_and_bridges_n/location_map/index.html)
+
 ## Rebuilding
 
 Run `python bake_recreation_sites.py <hk.osm.pbf> <WorldCover.tif> <buildings.gpkg>` with the project's spatial-data dependencies. It uses the December 2026 Hong Kong OpenStreetMap extract, ESA WorldCover 2021, the Lands Department Building layer, and the checked-in district and coastline packets. The map data archive includes geographic facility outlines under `tai-hang-tung-shek-o.geojson` and `tamar-central-waterfront.geojson`. Run `python build_offline.py` and `python build_simulation_pages.py` to regenerate the hosted and classroom editions.

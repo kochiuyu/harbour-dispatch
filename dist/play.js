@@ -51,6 +51,7 @@
   HarbourOutdoors.init($('outdoor-map'),$('place-select'),HarbourSights.labels);
   const mtr=HarbourMtr.init($('place-select'),focusPlace);
   const highways=HarbourHighways.init($('place-select'),focusPlace);
+  highways.drawCrossing=HarbourWesternCrossing.overlay($('western-crossing-overlay'));
   const places={
     ...Object.fromEntries(Object.entries(HarbourAirport.events).map(([key,event])=>[
       'airport-'+key,{airport:true,airportEvent:key,name:event.name,x:50+event.point[0]/87,y:50+event.point[1]/58,
@@ -288,6 +289,9 @@
     if(selectedPlace?.sight)sightGuide.layout(w,h,project);
     if(!scenery.playing())sightGuide.draw(scenery.time());
     if(!scenery.playing())marineView.draw(scenery.time());
+    if(selectedPlace?.crossingOverview){
+      highways.drawCrossing(true,['chart',x,y,scale,map.angle,w,h].join(),w,h,([east,south])=>project(east,south));
+    }else highways.drawCrossing(false);
     if(selectedPlace?.transit||selectedPlace?.rail||selectedPlace?.highway){
       const guide=selectedPlace.transit?transit:selectedPlace.rail?mtr:highways;
       guide.draw(['chart',x,y,scale,map.angle,w,h,document.documentElement.lang].join(),w,h,([east,south])=>project(east,south));

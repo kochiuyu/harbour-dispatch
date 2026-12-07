@@ -339,12 +339,18 @@ const HarbourOutdoors = (() => {
   const stadiums=typeof HarbourStadiums==='undefined'?null:HarbourStadiums;
   if(typeof HarbourRecreation!=='undefined'){
     group('Recreation grounds, beaches and waterfronts',HarbourRecreation.sites,12,9,f=>f.detail);
-    for(const site of HarbourRecreation.sites)places[site.id].recreationSite=true;
+    group('Harbour crossings',HarbourRecreation.crossingSites,5,5,f=>f.detail);
+    for(const site of [...HarbourRecreation.sites,...HarbourRecreation.crossingSites])places[site.id].recreationSite=true;
+    places['western-harbour-crossing'].crossingOverview=true;
     // Keep old bookmarks to the Central Section centred on the detailed grounds.
     const sheungWan=places['outdoor-sheung-wan-section'];
     if(sheungWan)Object.assign(sheungWan,{...places['sheung-wan-promenade'],name:sheungWan.name,detail:sheungWan.detail});
     const legacy=places['outdoor-central-section'];
     if(legacy)Object.assign(legacy,{...places['central-promenade'],name:legacy.name,detail:legacy.detail});
+  }
+  if(typeof HarbourTsingYiTerminals!=='undefined'){
+    group('Tsing Yi oil terminals',HarbourTsingYiTerminals.sites,5,4.8,f=>f.detail);
+    for(const site of HarbourTsingYiTerminals.sites)places[site.id].recreationSite=true;
   }
   if(stadiums){
     group('Stadiums',stadiums.sites,16,12,f=>f.detail);
