@@ -2603,6 +2603,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     });
     if(map.explorer)labelHarbourSkyline();
     if(map.onboard){
+      highways.drawCrossing?.(false);
       if(map.explorer&&map.labels&&!atPeakTerrace())labelPeaks();
       const heading=(Math.round(Math.atan2(view.s,view.c)/rad)+360)%360;
       el('pilot-bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+' '+String(heading).padStart(3,'0')+'°';
@@ -2624,6 +2625,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       return d>.5&&d<=view.distance+115?[px*cssWidth/W,py*scene.clientHeight/H]:null;
     },Boolean(cableVisible));
     if(!map.explorer||map.labels)labelPeaks();
+    if(selected?.crossingOverview&&!map.onboard){
+      const h=scene.clientHeight;
+      const signature=['terrain',...view.target,view.c,view.s,view.sp,view.distance,view.centreY,W,H,cssWidth,h].join();
+      highways.drawCrossing(selected.crossingOverview,signature,cssWidth,h,([east,south])=>{
+        const x=east*.022,z=south*.022;
+        const [sx,sy,depth]=project([x,terrainHeight(x,z)+.14,z]);
+        return depth>1?[sx*cssWidth/W,sy*h/H]:null;
+      });
+    }else highways.drawCrossing?.(false);
     if(selected?.transit||selected?.rail||selected?.highway){
       const cssHeight=scene.clientHeight;
       const signature=['terrain',...view.target,view.c,view.s,view.sp,view.distance,view.centreY,W,H,cssWidth,cssHeight,document.documentElement.lang].join();

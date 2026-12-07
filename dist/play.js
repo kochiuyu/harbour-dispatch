@@ -51,6 +51,13 @@
   HarbourOutdoors.init($('outdoor-map'),$('place-select'),HarbourSights.labels);
   const mtr=HarbourMtr.init($('place-select'),focusPlace);
   const highways=HarbourHighways.init($('place-select'),focusPlace);
+  const tunnelGuide=HarbourTunnelGuide.init($('place-select'),$('tunnel-guide'),$('tunnel-stop'),$('tunnel-source'),focusPlace);
+  const westernOverlay=HarbourWesternCrossing.overlay($('western-crossing-overlay'));
+  const tunnelOverlay=HarbourTunnelGuide.overlay($('tunnel-overlay'));
+  highways.drawCrossing=(guide,...frame)=>{
+    westernOverlay(guide===true,...frame);
+    tunnelOverlay(typeof guide==='string'?guide:null,...frame);
+  };
   const places={
     ...Object.fromEntries(Object.entries(HarbourAirport.events).map(([key,event])=>[
       'airport-'+key,{airport:true,airportEvent:key,name:event.name,x:50+event.point[0]/87,y:50+event.point[1]/58,
@@ -59,6 +66,7 @@
     ...HarbourMarine.places,
     ...HarbourTransitGuide.places,
     ...HarbourHighways.places,
+    ...HarbourTunnelGuide.places,
     ...HarbourMtr.places,
     ...HarbourOutdoors.places,
     ...HarbourCampuses.places,
@@ -288,6 +296,9 @@
     if(selectedPlace?.sight)sightGuide.layout(w,h,project);
     if(!scenery.playing())sightGuide.draw(scenery.time());
     if(!scenery.playing())marineView.draw(scenery.time());
+    if(selectedPlace?.crossingOverview){
+      highways.drawCrossing(selectedPlace.crossingOverview,['chart',x,y,scale,map.angle,w,h].join(),w,h,([east,south])=>project(east,south));
+    }else highways.drawCrossing(false);
     if(selectedPlace?.transit||selectedPlace?.rail||selectedPlace?.highway){
       const guide=selectedPlace.transit?transit:selectedPlace.rail?mtr:highways;
       guide.draw(['chart',x,y,scale,map.angle,w,h,document.documentElement.lang].join(),w,h,([east,south])=>project(east,south));
@@ -379,7 +390,7 @@
   }
   function clearPlace(){
     HarbourStudies.select(null);
-    parkGuide(null);sightGuide.select(null);airportView.select(null,scenery.time());marineView.select(null,scenery.time());
+    tunnelGuide(null);parkGuide(null);sightGuide.select(null);airportView.select(null,scenery.time());marineView.select(null,scenery.time());
     HarbourRail.select(null);transit.show(null);
     mtr.show(null);
     highways.show(null);
@@ -411,7 +422,7 @@
     if(selectedPlace.whatIf)HarbourWhatIf.setEnabled(true,false);
     HarbourStudies.select(selectedPlace);
     if(selectedPlace.study)$('place-select').value='study-'+selectedPlace.study+'-0';
-    parkGuide(key);sightGuide.select(selectedPlace);
+    parkGuide(key);tunnelGuide(key);sightGuide.select(selectedPlace);
     if(selectedPlace.sight)$('place-select').value=selectedPlace.sight;
     airportView.select(selectedPlace,scenery.time());marineView.select(selectedPlace,scenery.time());
     if(selectedPlace.airport){
@@ -456,7 +467,7 @@
     const marker=$('place-marker');
     const markerLabel=marker.querySelector('span');
     markerLabel.textContent=selectedPlace.name;
-    marker.hidden=!!(selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.waterfront||selectedPlace.airportEvent||selectedPlace.whatIf);
+    marker.hidden=!!(selectedPlace.tunnelGuide||selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.waterfront||selectedPlace.airportEvent||selectedPlace.whatIf);
     $('place-note').textContent=selectedPlace.detail;showPlaceHeight();
     $('place-note').hidden=!!(selectedPlace.campus||selectedPlace.sight)||!$('place-note').textContent;
     const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);

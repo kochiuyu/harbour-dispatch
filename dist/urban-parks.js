@@ -3,7 +3,10 @@ const HarbourUrbanParks=(()=>{
   'use strict';
   const data=typeof module==='undefined'?HarbourUrbanParkData:require('./urban-park-data.js');
   const recreation=typeof module==='undefined'?HarbourRecreation:require('./recreation-sites.js');
-  const scenery={...data,...recreation.data};
+  const terminals=typeof module==='undefined'?HarbourTsingYiTerminals:require('./tsing-yi-terminals.js');
+  const crossing=typeof module==='undefined'?HarbourWesternCrossing:require('./western-harbour-crossing.js');
+  const tunnels=typeof module==='undefined'?HarbourTunnelGuide:require('./tunnel-guide.js');
+  const scenery={...data,...recreation.data,...terminals.data,...crossing.scenery,...tunnels.scenery};
   const parks={
     victoria:{name:'Victoria Park',overview:'outdoor-victoria-park',point:[-1617,16921],bearing:332,
       note:'Six hard-surface football pitches run diagonally past the Central Lawn. The tennis courts and model boat pool lie to the north and west.',
@@ -312,6 +315,7 @@ const HarbourUrbanParks=(()=>{
   function areas(park){return park.areas.slice().sort(([a],[b])=>order.indexOf(a)-order.indexOf(b))}
   function chart(parent,element,rooftops){
     for(const [key,park] of Object.entries(scenery)){
+      if(Object.hasOwn(tunnels.scenery,key))continue; // Painted in the road layer.
       const g=element('g',{'data-urban-park':key,stroke:'none','fill-rule':'evenodd'},park.roof&&rooftops?rooftops:parent);
       const paints=[];
       for(const [kind,rings] of areas(park)){
@@ -351,9 +355,10 @@ const HarbourUrbanParks=(()=>{
         library.chart(park.building,(rings,fill,part)=>element('path',{
           d:rings.map(ring=>strokePath(ring)+'Z').join(''),fill,'fill-rule':'evenodd','data-library-roof':part},rooftops||g));
       }
-      parkLandmarks(key,park,collect);
+      // Tunnel portal plans are painted over their carriageways by the highway chart.
+      if(!park.approaches)parkLandmarks(key,park,collect);
       if(key==='shek-o-beach')recreation.floats(park,collect);
-      for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},park.stands&&rooftops?rooftops:g);
+      for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},(park.stands||park.terminalSymbol)&&rooftops?rooftops:g);
     }
   }
   function treeModel(tree,emit){
@@ -546,6 +551,9 @@ const HarbourUrbanParks=(()=>{
     }
   }
   function parkLandmarks(key,park,emit){
+    if(Object.hasOwn(tunnels.scenery,key))return tunnels.fixtures(key,park,emit);
+    if(Object.hasOwn(crossing.scenery,key))return crossing.fixtures(key,park,emit);
+    if(park.terminalSymbol)return terminals.fixtures(park,emit);
     if(recreation.data[key])return recreation.fixtures(key,park,emit,prism,bar);
     for(const [kind,[x,z]] of park.points)if(kind==='statue')queenStatue(x,z,emit);
     if(key==='kowloon'){
@@ -580,7 +588,7 @@ const HarbourUrbanParks=(()=>{
       if(!park)return;
       const key=park.key;
       if(last!==key){
-        const cityGroup=key==='hong-kong-central-library'||key==='statue-square-gardens';
+        const cityGroup=key==='hong-kong-central-library'||key==='statue-square-gardens'||key==='western-harbour-crossing';
         parkSelect.parentElement.firstChild.textContent=cityGroup?'Area ':'Park ';
         stopSelect.replaceChildren(new Option(cityGroup?'Area overview':'Park overview',park.overview));
         for(const [stop,label] of park.stops)stopSelect.append(new Option(label,stop));

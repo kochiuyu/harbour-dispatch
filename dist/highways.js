@@ -73,6 +73,8 @@ const HarbourHighways=(()=>{
       if(kind==='bridge')svg('path',{d,class:'road-rim','stroke-width':Number(w)+3},layer);
       svg('path',{d,class:'road-'+kind+' road-class-'+rank,'stroke-width':w},layer);
     }
+    if(typeof HarbourTunnelGuide!=='undefined')HarbourTunnelGuide.chart(layer);
+    if(typeof HarbourWesternCrossing!=='undefined')HarbourWesternCrossing.chart(layer);
   }
   function init(finder,jump){
     const guide=document.getElementById('highway-guide'),overlay=document.getElementById('highway-overlay');
@@ -153,7 +155,7 @@ const HarbourHighways=(()=>{
       key.textContent='Dashed lines mark tunnels. Double edges mark bridges.';guide.append(key);
       if(route===6||route===null){
         const note=document.createElement('small');
-        note.textContent='Dotted sections show the Route 6 connection scheduled for 6 December 2026.';guide.append(note);
+        note.textContent='Dotted sections show the Route 6 connection that opened on 6 December 2026.';guide.append(note);
       }
       if(route!==allRoads){
         const official=document.createElement('a');official.target='_blank';official.rel='noopener';official.textContent='Official route diagram';

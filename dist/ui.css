@@ -419,8 +419,8 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 #highway-chart .road-rim{stroke:#766b55}
 #highway-chart .road-tunnel{stroke:#82776b;stroke-dasharray:14 13;opacity:.72}
 #highway-chart .road-scheduled{stroke:#866d76;stroke-dasharray:2 18}
-#highway-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
-.scene[data-onboard=true] #highway-overlay{display:none}
+#tunnel-overlay,#western-crossing-overlay,#highway-overlay{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:hidden}
+.scene[data-onboard=true] #tunnel-overlay,.scene[data-onboard=true] #western-crossing-overlay,.scene[data-onboard=true] #highway-overlay{display:none}
 .scene[data-highways=true] .terrain-peak,.scene[data-highways=true] .north-symbol:not(.area-name){display:none}
 #highway-overlay path.guide-road,#highway-overlay .guide-bridge-rim{fill:none;stroke-width:2.5;stroke-linejoin:round;stroke-linecap:round}
 #highway-overlay .guide-bridge-rim{stroke:#f5e3ae;stroke-width:5}
@@ -561,10 +561,10 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 .place-finder:has(#sights-open) label{grid-column:1}
 .place-finder:has(#sights-open) select{grid-column:2/-1;width:100%;max-width:100%}
 .place-finder:has(#sights-open) button{padding:6px 3px;white-space:normal;line-height:1.25}
-#urban-park-guide:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;background:#eef2e8;color:#213e34;padding:9px 12px}
-#urban-park-guide label{display:flex;align-items:center;gap:7px;font-weight:650}
-#urban-park-guide select{font:inherit;font-size:.9rem;max-width:100%;min-width:0;padding:4px 6px}
-#urban-park-guide a{color:#265e54;font-size:.85rem}
+#tunnel-guide:not([hidden]),#urban-park-guide:not([hidden]){display:flex;align-items:center;flex-wrap:wrap;gap:8px 16px;background:#eef2e8;color:#213e34;padding:9px 12px}
+#tunnel-guide label:not([hidden]),#urban-park-guide label{display:flex;align-items:center;gap:7px;font-weight:650}
+#tunnel-guide select,#urban-park-guide select{font:inherit;font-size:.9rem;max-width:100%;min-width:0;padding:4px 6px}
+#tunnel-guide a,#urban-park-guide a{color:#265e54;font-size:.85rem}
 @media(max-width:520px){.place-finder:has(#sights-open){grid-template-columns:repeat(2,minmax(0,1fr))}#parks-open{grid-column:1/-1}#urban-park-guide label{width:100%}#urban-park-guide select{flex:1}}
 #sight-guide{background:#f3f3e8;color:#253d35;border:1px solid #c3cbb9;border-radius:6px;padding:10px 12px;margin:6px 0}
 .sight-pickers{display:flex;flex-wrap:wrap;gap:5px 12px}

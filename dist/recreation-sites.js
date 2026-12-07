@@ -5,10 +5,11 @@ const HarbourRecreation=(()=>{
   const grounds=typeof module==='undefined'?HarbourRecreationData:require('./recreation-data.js');
   const sports=typeof module==='undefined'?HarbourWanChaiSportsArt:require('./wan-chai-sports-art.js');
   const venues=typeof module==='undefined'?HarbourWanChaiSportsData:require('./wan-chai-sports-data.js');
+  const westK=typeof module==='undefined'?HarbourWestKVenues:require('./west-kowloon-venues.js');
   const data={...grounds,...venues};
   const neighbourhood=typeof module==='undefined'?HarbourNeighbourhoodParks:require('./neighbourhood-parks.js');
   const sites=[
-    ...neighbourhood.sites,
+    ...neighbourhood.sites,...westK.sites,
     {id:'wan-chai-sports-ground',name:'Wan Chai Sports Ground',point:[-2730,17043],zoom:21,detailZoom:17,bearing:264,tilt:39,
       detail:'An eight-lane 400-metre track surrounds the grass infield. The covered stand faces the home straight, with field-event runways at the ends.'},
     {id:'southorn-playground',name:'Southorn Playground',point:[-3328,17521],zoom:31,detailZoom:24,bearing:174,tilt:39,
@@ -78,7 +79,17 @@ const HarbourRecreation=(()=>{
     {id:'wan-chai-harbourchill',name:'HarbourChill',point:[-2855,16902],zoom:42,detailZoom:36,bearing:148,tilt:42,
       detail:'Pink seating, shaded tables and swings share an artificial lawn just east of the ferry pier’s covered walkway.'}
   ];
+  const crossingSites=[
+    {id:'western-harbour-crossing',name:'Western Harbour Crossing',point:[-5615,15505],zoom:2.5,detailZoom:2.15,bearing:335,tilt:28,
+      detail:'The dashed line follows the two-kilometre road tunnel under Victoria Harbour. Three lanes in each direction link Sai Ying Pun and West Kowloon.'},
+    {id:'western-crossing-kowloon-portal',name:'Western Harbour Crossing – West Kowloon portal',point:[-4927,14840.5],zoom:45,detailZoom:40,bearing:220,tilt:62,
+      detail:'The West Kowloon approach runs beside the cultural district. Its two carriageways enter separate tunnel openings.'},
+    {id:'western-crossing-island-portal',name:'Western Harbour Crossing – Sai Ying Pun portal',point:[-6303,16149],zoom:45,detailZoom:40,bearing:107,tilt:58,
+      detail:'At Sai Ying Pun the two tunnel mouths meet the open approach on the Hong Kong Island shore.'}
+  ];
   const guides=[
+    ['western-harbour-crossing',['western-crossing-kowloon-portal','western-crossing-island-portal'],'https://www.td.gov.hk/en/transport_in_hong_kong/tunnels_and_bridges_n/location_map/index.html'],
+    ['west-kowloon-art-park',['west-kowloon-wonderland','west-kowloon-dog-park','western-harbour-crossing'],'https://www.westk.hk/en/art-park'],
     ['wan-chai-sports-ground',['southorn-playground'],'https://www.lcsd.gov.hk/clpss/en/webApp/Facility/Details.do?did=15&ftid=38'],
     ['chater-garden',['cheung-kong-park','statue-square-gardens'],'https://www.amo.gov.hk/en/heritage-trails/cw-trails/central/section-a/central-a6/index.html'],
     ['zoological-botanical-gardens',['cheung-kong-park'],'https://www.hkzbg.gov.hk/en/visitPage.html'],
@@ -99,7 +110,7 @@ const HarbourRecreation=(()=>{
     ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','wan-chai-temporary-promenade','central-culture-plaza'],
       'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];
-  const styles={...neighbourhood.styles,...sports.styles,
+  const styles={...westK.styles,...neighbourhood.styles,...sports.styles,
     'square-paving':['#cfc3b0',.081,0],'library-paving':['#c9baa5',.082,0],'sports-grass':['#93ad7b',.082,0],
     'square-lawn':['#83a66e',.093,0],'square-planting':['#719369',.094,0],
     'square-basin':['#77aeb3',.109,0],'pool-crossing':['#c8bba2',.127,0],
@@ -544,6 +555,7 @@ const HarbourRecreation=(()=>{
   }
   const neighbourhoodMeshes=new Set([...neighbourhood.sites.map(s=>s.id),'wan-chai-pierside']);
   function fixtures(key,site,put,prism,bar){
+    if(key==='west-kowloon-wonderland'||key==='west-kowloon-dog-park')return westK.fixtures(key,site,put,prism,bar);
     if(Object.hasOwn(venues,key))return sports.fixtures(key,site,put,prism,bar);
     if(neighbourhoodMeshes.has(key))neighbourhood.fixtures(key,site,put,prism,bar,fieldFrame);
     if(key==='statue-square-gardens'||key==='the-cenotaph')squareFixtures(site,put,prism,bar);
@@ -621,7 +633,7 @@ const HarbourRecreation=(()=>{
       carry-=length;
     }
   }
-  return {sites,guides,data,styles,lineStyles,fields,fieldFrame,fieldSurface,roofFloor,waterfrontFloor,fixtures,floats,
+  return {sites,crossingSites,guides,data,styles,lineStyles,fields,fieldFrame,fieldSurface,roofFloor,waterfrontFloor,fixtures,floats,
     mappedBuilding,peninsulaBuilding,hotelPlan};
 })();
 if(typeof module!=='undefined')module.exports=HarbourRecreation;

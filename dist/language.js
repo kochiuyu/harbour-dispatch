@@ -22,7 +22,9 @@ const HarbourLanguage = (() => {
   for(const {en,hk,cn} of Object.values(network.stations)){
     exact.set(en.toLowerCase(),{'zh-HK':hk,'zh-CN':cn});
   }
-  for(const [source,hk,cn] of messages){
+  const tunnelMessages=typeof module!=='undefined'&&module.exports?require('./tunnel-guide.js').messages:
+    (typeof HarbourTunnelGuide==='undefined'?[]:HarbourTunnelGuide.messages);
+  for(const [source,hk,cn] of [...messages,...tunnelMessages]){
     const translations={'zh-HK':hk,'zh-CN':cn};
     if(!source.includes('{')){exact.set(source.toLowerCase(),translations);continue}
     const fields=[];
