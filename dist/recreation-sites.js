@@ -14,6 +14,7 @@ const HarbourRecreation=(()=>{
   const taiFuTai=typeof module==='undefined'?HarbourTaiFuTai:require('./tai-fu-tai.js');
   const greenHub=typeof module==='undefined'?HarbourGreenHub:require('./green-hub.js');
   const luiSengChun=typeof module==='undefined'?HarbourLuiSengChun:require('./lui-seng-chun.js');
+  const riviera=typeof module==='undefined'?HarbourRivieraPark:require('./riviera-park.js');
   const pagoda='ping-shan-tsui-sing-lau-pagoda';
   // Lands Department Building object 269296, 4.3 to 17.0 mPD. Surveyed
   // lower hexagon in local metres. Upper brickwork and eaves are illustrative.
@@ -30,11 +31,11 @@ const HarbourRecreation=(()=>{
     {id:pagoda,name:'Tsui Sing Lau Pagoda',point:pagodaPoint,zoom:40,detailZoom:140,bearing:30,tilt:72,lookHeight:5,
       detail:'This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'}
   ];
-  const data={...luiSengChun.data,...greenHub.data,...taiFuTai.data,...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
+  const data={...riviera.data,...luiSengChun.data,...greenHub.data,...taiFuTai.data,...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
     [pagoda]:{bounds:[-20424,-1518,-20416,-1509],areas:[['pagoda-footprint',[[...pagodaRing,pagodaRing[0]]]]],lines:[],points:[],trees:[],chartRoof:true}};
   const neighbourhood=typeof module==='undefined'?HarbourNeighbourhoodParks:require('./neighbourhood-parks.js');
   const sites=[
-    ...neighbourhood.sites,...westK.sites,...kowloon.sites,...lantau.golf,...southern.sites,...laiChiWo.sites,
+    riviera.site,...neighbourhood.sites,...westK.sites,...kowloon.sites,...lantau.golf,...southern.sites,...laiChiWo.sites,
     {id:'wan-chai-sports-ground',name:'Wan Chai Sports Ground',point:[-2730,17043],zoom:21,detailZoom:17,bearing:264,tilt:39,
       detail:'An eight-lane 400-metre track surrounds the grass infield. The covered stand faces the home straight, with field-event runways at the ends.'},
     {id:'southorn-playground',name:'Southorn Playground',point:[-3328,17521],zoom:31,detailZoom:24,bearing:174,tilt:39,
@@ -128,6 +129,7 @@ const HarbourRecreation=(()=>{
     'cherry-street-park':'https://www.lcsd.gov.hk/en/facilities/facilitieslist/facilities.php?did=17&ftid=30'
   };
   const guides=[
+    [riviera.id,[],riviera.source],
     ...southern.guides,
     [pagoda,[],'https://www.amo.gov.hk/en/heritage-trails/ping-shan-heritage-trail/tsui-sing-lau-pagoda/index.html'],
     ...laiChiWo.guides,
@@ -162,7 +164,7 @@ const HarbourRecreation=(()=>{
     ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','wan-chai-temporary-promenade','central-culture-plaza'],
       'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];
-  const styles={...luiSengChun.styles,...greenHub.styles,...taiFuTai.styles,...laiChiWo.styles,'pagoda-footprint':['#817f70',.01,0],'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
+  const styles={...riviera.styles,...luiSengChun.styles,...greenHub.styles,...taiFuTai.styles,...laiChiWo.styles,'pagoda-footprint':['#817f70',.01,0],'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
     'square-paving':['#cfc3b0',.081,0],'library-paving':['#c9baa5',.082,0],'sports-grass':['#93ad7b',.082,0],
     'square-lawn':['#83a66e',.093,0],'square-planting':['#719369',.094,0],
     'square-basin':['#77aeb3',.109,0],'pool-crossing':['#c8bba2',.127,0],

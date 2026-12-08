@@ -317,9 +317,13 @@ const HarbourUrbanParks=(()=>{
     for(const [key,park] of Object.entries(scenery)){
       if(Object.hasOwn(tunnels.scenery,key))continue; // Painted in the road layer.
       const g=element('g',{'data-urban-park':key,stroke:'none','fill-rule':'evenodd'},park.roof&&rooftops?rooftops:parent);
+      if(park.chartBoundary)element('path',{d:strokePath(park.chartBoundary),fill:'none',
+        stroke:'#50745b','stroke-opacity':.75,'stroke-width':1.8,'stroke-dasharray':'8 5',
+        'clip-path':'url(#coast-land-clip)','data-park-boundary':key},g);
       const paints=[];
       for(const [kind,rings] of areas(park)){
-        element('path',{d:rings.map(r=>strokePath(r)+'Z').join(''),fill:styles[kind][0],'data-facility':kind},g);
+        element('path',{d:rings.map(r=>strokePath(r)+'Z').join(''),fill:styles[kind][0],'data-facility':kind,
+          ...(park.chartAreaStroke?{stroke:park.chartAreaStroke,'stroke-width':.8,'stroke-linejoin':'round'}:{})},g);
         const roofs=kind.startsWith('yamen-')||['rc-stand','rc-hall','lingnan-pavilion','stone-boat'].includes(kind);
         const facesByInk=new Map();
         parkStructure(kind,rings[0],(face,ink)=>{
