@@ -5286,6 +5286,8 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Blake Pier at Stanley","赤柱卜公碼頭","赤柱卜公码头"],
+  ["The historic canopy stands beside Murray House. Its outline appears only in 2D; the 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","這座歷史上蓋位於美利樓旁，輪廓只在 2D 顯示；3D 維持原有畫面。上蓋輪廓資料：© 香港特區政府地政總署，由空間數據共享平台提供。","这座历史悠久的上盖位于美利楼旁，轮廓只在 2D 显示；3D 保持原有画面。上盖轮廓数据：© 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Hong Kong Film Archive","香港電影資料館","香港电影资料馆"],
   ["The five-storey Film Archive stands on the Sai Wan Ho waterfront. The pale cladding and angular blue-grey corner glazing are stylised. Footprint and height © Hong Kong SAR Government, Lands Department, via CSDI.","樓高五層的香港電影資料館坐落於西灣河海旁。圖中的淺色外牆和轉角藍灰色玻璃為示意。建築輪廓及高度資料 © 香港特別行政區政府地政總署，由空間數據共享平台（CSDI）提供。","楼高五层的香港电影资料馆坐落于西湾河海旁。图中的浅色外墙和转角蓝灰色玻璃为示意。建筑轮廓及高度数据 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["North District Park · Artificial Lake","北區公園人工湖","北区公园人工湖"],
@@ -11174,6 +11176,29 @@ const HarbourFilmArchiveData={"oid":83873,"building":1103123037,"csuid":"4092316
 if(typeof module!=='undefined')module.exports=HarbourFilmArchiveData;
 
 </script><script>
+/* Chart-only canopy on the original Stanley pier deck.
+   Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.
+   https://portal.csdi.gov.hk/csdi-webpage/doc/TNC */
+const HarbourBlakePier=(()=>{
+  'use strict';
+  const id='blake-pier-at-stanley';
+  const oid=229353;
+  const ring=[[591.2924,24137.8336],[582.6564,24121.0122],[592.3610,24116.0042],
+    [601.1529,24132.6939],[609.5666,24148.8385],[599.6119,24154.0263]];
+  const site={id,name:'Blake Pier at Stanley',point:[595.92,24134.72],zoom:35,detailZoom:12,bearing:210,tilt:46,chartOnly:true,
+    detail:'The historic canopy stands beside Murray House. Its outline appears only in 2D; the 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.'};
+  const source='https://fpf.ccidahk.gov.hk/en/location/detail.php?id=1484';
+  function chart(parent,element){
+    const d='M'+ring.map(p=>p.join(',')).join('L')+'Z';
+    return element('path',{d,fill:'#586563',stroke:'#3c514c','stroke-width':.48,'stroke-linejoin':'round',
+      'pointer-events':'none','data-chart-only':id,'data-roof-id':oid},parent);
+  }
+  return {id,oid,ring,site,source,chart};
+})();
+if(typeof module!=='undefined')module.exports=HarbourBlakePier;
+
+</script>
+<script>
 /* Exterior-only, roof-height-bounded depiction of the Hong Kong Film Archive. */
 const HarbourFilmArchive=(()=>{
   'use strict';
@@ -11271,6 +11296,7 @@ const HarbourRecreation=(()=>{
   const greenHub=typeof module==='undefined'?HarbourGreenHub:require('./green-hub.js');
   const luiSengChun=typeof module==='undefined'?HarbourLuiSengChun:require('./lui-seng-chun.js');
   const riviera=typeof module==='undefined'?HarbourRivieraPark:require('./riviera-park.js');
+  const blake=typeof module==='undefined'?HarbourBlakePier:require('./blake-pier.js');
   const filmArchive=typeof module==='undefined'?HarbourFilmArchive:require('./film-archive.js');
   const pagoda='ping-shan-tsui-sing-lau-pagoda';
   // Lands Department Building object 269296, 4.3 to 17.0 mPD. Surveyed
@@ -11282,7 +11308,7 @@ const HarbourRecreation=(()=>{
   const pagodaPlanRing=(scale)=>pagodaRing.map(([x,z])=>[
     pagodaPoint[0]+(x-pagodaPoint[0])*scale,pagodaPoint[1]+(z-pagodaPoint[1])*scale]);
   const heritageSites=[
-    filmArchive.site,
+    blake.site,filmArchive.site,
     greenHub.place,
     luiSengChun.site,
     taiFuTai.site,
@@ -11387,6 +11413,7 @@ const HarbourRecreation=(()=>{
     'cherry-street-park':'https://www.lcsd.gov.hk/en/facilities/facilitieslist/facilities.php?did=17&ftid=30'
   };
   const guides=[
+    [blake.id,[],blake.source],
     [filmArchive.id,[],filmArchive.source],
     [riviera.id,[],riviera.source],
     ...southern.guides,
@@ -13012,6 +13039,7 @@ const HarbourOutdoors = (() => {
     'New Territories':'The New Territories stretch from Tuen Mun in the west to the sheltered bays of Sai Kung in the east.',
     'Outlying islands':'Lantau, Cheung Chau and Lamma lie west of Hong Kong Island. Po Toi lies to its southeast and Tung Ping Chau is in Mirs Bay.'
   };
+  const blake=typeof HarbourBlakePier!=='undefined'?HarbourBlakePier:null;
   const cityParks=typeof HarbourUrbanParks!=='undefined'?HarbourUrbanParks:null;
   const b=FlightView.bounds;
   places['hong-kong']={name:'All Hong Kong',overview:true,x:(b.west+b.east)/2,y:(b.north+b.south)/2,
@@ -13251,6 +13279,7 @@ const HarbourOutdoors = (() => {
     if(cityParks)parkLayer=element('g',{id:'city-park-details'},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
     if(cityParks)cityParks.chart(parkLayer,element,element('g',{id:'city-park-roofs'},blocks));
+    if(blake)blake.chart(element('g',{id:'blake-pier-roof'},blocks),element);
     if(lake)lake.chart(parkLayer||blocks,element);
     if(civic)civic.chart(element,element('g',{id:'civic-roofs','pointer-events':'none'},blocks));
     if(stadiums)stadiums.chart(element('g',{id:'stadium-plans','pointer-events':'none'},blocks),element);
@@ -17459,9 +17488,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   }
   function applyPlaceDisplay(previous){
     if(selectedPlace?.chartOnly&&previous!==selectedPlace){
-      chartOnlyReturn=in3D||requestedDisplay==='3d'||requestedDisplay==='first'?'3d':null;
+      const from3D=in3D||requestedDisplay==='3d'||requestedDisplay==='first';
+      // Carry the saved return mode across adjacent 2D-only bookmarks.
+      if(from3D||!previous?.chartOnly)chartOnlyReturn=from3D?'3d':null;
       // Initialize chart CSS on deep links and invalidate any pending 3D load.
-      if(chartOnlyReturn||scene.dataset.orbit!=='false')chooseDisplay('2d',false);
+      if(from3D||scene.dataset.orbit!=='false')chooseDisplay('2d',false);
     }else if(previous?.chartOnly&&!selectedPlace?.chartOnly){
       const mode=chartOnlyReturn;chartOnlyReturn=null;
       if(mode&&!in3D)chooseDisplay(mode,false);

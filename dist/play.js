@@ -431,9 +431,11 @@
   }
   function applyPlaceDisplay(previous){
     if(selectedPlace?.chartOnly&&previous!==selectedPlace){
-      chartOnlyReturn=in3D||requestedDisplay==='3d'||requestedDisplay==='first'?'3d':null;
+      const from3D=in3D||requestedDisplay==='3d'||requestedDisplay==='first';
+      // Carry the saved return mode across adjacent 2D-only bookmarks.
+      if(from3D||!previous?.chartOnly)chartOnlyReturn=from3D?'3d':null;
       // Initialize chart CSS on deep links and invalidate any pending 3D load.
-      if(chartOnlyReturn||scene.dataset.orbit!=='false')chooseDisplay('2d',false);
+      if(from3D||scene.dataset.orbit!=='false')chooseDisplay('2d',false);
     }else if(previous?.chartOnly&&!selectedPlace?.chartOnly){
       const mode=chartOnlyReturn;chartOnlyReturn=null;
       if(mode&&!in3D)chooseDisplay(mode,false);
