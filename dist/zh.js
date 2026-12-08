@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Nam Shan Viewing Point","南山觀景台","南山观景台"],
+  ["AFCD identifies Mui Wo and Pui O Bay as views from this hill. The 2D marker shows the mapped viewpoint, not a recreation of the view.","漁農自然護理署指出，從這座山崗可遠眺梅窩和貝澳灣。2D 地圖只標示觀景台的位置，並不重現現場景觀。","据渔农自然护理署介绍，从这座山岗可远眺梅窝和贝澳湾。2D 地图仅标出观景台的位置，不还原现场景观。"],
   ["Tung Chung East Promenade","東涌東海濱長廊","东涌东海滨长廊"],
   ["The mapped waterfront boundary appears only in 2D. The 3D view keeps the existing terrain and shoreline. Promenade outline © OpenStreetMap contributors.","海濱長廊邊界只在 2D 地圖顯示；3D 沿用現有地形及海岸線。長廊邊界資料：© OpenStreetMap 貢獻者。","海滨长廊边界仅在 2D 地图中显示；3D 保留现有地形和海岸线。长廊边界数据：© OpenStreetMap 贡献者。"],
   ["Tung Chung Community Liaison Centre","東涌社區聯絡中心","东涌社区联络中心"],

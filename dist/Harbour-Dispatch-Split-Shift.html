@@ -59,6 +59,9 @@ h1, h2, h3, p { margin: 0 }
 [data-page="explorer"] .scene:not([data-place-labels="on"]) :is(.north-symbol,.summit-symbol,.terrain-peak,.skyline-name,
   #place-marker,#campus-labels,#sight-labels,.cable-pin,#airliner-marker,.what-if-label,
   .route-shield,.exit-badge,.mtr-exit,svg text) { display:none!important }
+/* A point-only bookmark keeps its chart pin, without turning all place names on. */
+[data-page="explorer"] .scene[data-north-place="nam-shan-viewing-point"][data-orbit="false"] #place-marker:not([hidden]) { display:block!important }
+[data-page="explorer"] .scene[data-north-place="nam-shan-viewing-point"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
 .scene[data-place-labels="on"][data-onboard=true]:not([data-north-place="peak-harbour-panorama"]) .terrain-peak:not([hidden]) { display:block }
 .skyline-name { position:absolute; z-index:4; pointer-events:none; transform:translate(-50%,-100%);
   padding:2px 6px; background:#102233e8; color:#fff6db; border:1px solid #b8b6a3;
@@ -5286,6 +5289,8 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Nam Shan Viewing Point","南山觀景台","南山观景台"],
+  ["AFCD identifies Mui Wo and Pui O Bay as views from this hill. The 2D marker shows the mapped viewpoint, not a recreation of the view.","漁農自然護理署指出，從這座山崗可遠眺梅窩和貝澳灣。2D 地圖只標示觀景台的位置，並不重現現場景觀。","据渔农自然护理署介绍，从这座山岗可远眺梅窝和贝澳湾。2D 地图仅标出观景台的位置，不还原现场景观。"],
   ["Tung Chung East Promenade","東涌東海濱長廊","东涌东海滨长廊"],
   ["The mapped waterfront boundary appears only in 2D. The 3D view keeps the existing terrain and shoreline. Promenade outline © OpenStreetMap contributors.","海濱長廊邊界只在 2D 地圖顯示；3D 沿用現有地形及海岸線。長廊邊界資料：© OpenStreetMap 貢獻者。","海滨长廊边界仅在 2D 地图中显示；3D 保留现有地形和海岸线。长廊边界数据：© OpenStreetMap 贡献者。"],
   ["Tung Chung Community Liaison Centre","東涌社區聯絡中心","东涌社区联络中心"],
@@ -12834,6 +12839,22 @@ const HarbourNorthDistrictLake=(()=>{
 if(typeof module!=='undefined')module.exports=HarbourNorthDistrictLake;
 
 </script><script>
+/* AFCD Viewing Points record OID 8, LS/VW/001, public CSDI. */
+const HarbourNamShan=(()=>{
+  'use strict';
+  const source='https://portal.csdi.gov.hk/server/rest/services/common/afcd_rcd_1635142967951_6079/FeatureServer/0/query?objectIds=8&returnGeometry=true&outSR=4326&outFields=FAC_ID,FACILITY_NAME_EN,FACILITY_NAME_TC&f=geojson';
+  const directions='https://www.afcd.gov.hk/english/country/cou_vis/cou_vis_cam/cou_vis_cam_cam/cou_vis_cam_27_NamShan.html';
+  const wgs84=[113.98807313565567,22.255073671364944];
+  const place={
+    id:'nam-shan-viewing-point',name:'Nam Shan Viewing Point',point:[-22306.09,19934.13],zoom:3.45,detailZoom:3.45,
+    chartOnly:true,
+    detail:'AFCD identifies Mui Wo and Pui O Bay as views from this hill. The 2D marker shows the mapped viewpoint, not a recreation of the view.'
+  };
+  return {place,source,directions,wgs84};
+})();
+if(typeof module!=='undefined')module.exports=HarbourNamShan;
+
+</script><script>
 /* Cartographic details shared by the north-up chart and the relief model. */
 const HarbourOutdoors = (() => {
   'use strict';
@@ -13185,7 +13206,10 @@ const HarbourOutdoors = (() => {
     if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));
     if(region==='Hong Kong Island')regional.push(...islandTowns.map(p=>({zoom:6,...p})));
     if(region==='New Territories')regional.push(...ntTowns.map(p=>({zoom:6,...p})));
-    if(region==='Outlying islands')regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
+    if(region==='Outlying islands'){
+      regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
+      if(typeof HarbourNamShan!=='undefined')regional.push(HarbourNamShan.place);
+    }
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
   const civic=typeof HarbourCivic==='undefined'?null:HarbourCivic;
