@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Tsuen Wan Riviera Park","荃灣海濱公園","荃湾海滨公园"],
+  ["This waterfront park beside Riviera Gardens is separate from Tsuen Wan Park. Find the natural-turf pitch, four tennis courts and the mapped full-size basketball court. Surface colours are illustrative; outlines © OpenStreetMap contributors (ODbL).","這座海濱公園位於海濱花園旁，與荃灣公園是兩個不同的場地。地圖標出天然草地球場、四個網球場和有地圖紀錄的標準籃球場。場地顏色為示意；輪廓 © OpenStreetMap 貢獻者（ODbL）。","这座海滨公园位于海滨花园旁，与荃湾公园是两个不同的场地。地图标出天然草地球场、四个网球场和有地图记录的标准篮球场。场地颜色为示意；轮廓 © OpenStreetMap 贡献者（ODbL）。"],
   ["Lui Seng Chun","雷生春","雷生春"],
   ["This four-storey tong lau curves around the corner of Lai Chi Kok Road and Tong Mi Road. Look for the granite arcade, stacked verandahs and rounded cornices. Façade details are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","雷生春是一座四層唐樓，弧形外牆順着荔枝角道與塘尾道的街角伸展。留意花崗石柱支撐的騎樓、逐層排列的露台，以及圓弧形簷口。立面細節為示意。建築輪廓及高度 © 香港特別行政區政府地政總署，經空間數據共享平台（CSDI）提供。","雷生春是一座四层唐楼，弧形外墙顺着荔枝角道与塘尾道的街角延伸。留意花岗石柱支撑的骑楼、逐层排列的阳台，以及圆弧形檐口。立面细节为示意。建筑轮廓及高度 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["Old Tai Po Police Station (Green Hub)","舊大埔警署（綠匯學苑）","旧大埔警署（绿汇学苑）"],
