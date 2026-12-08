@@ -335,6 +335,7 @@ const HarbourOutdoors = (() => {
     'New Territories':'The New Territories stretch from Tuen Mun in the west to the sheltered bays of Sai Kung in the east.',
     'Outlying islands':'Lantau, Cheung Chau and Lamma lie west of Hong Kong Island. Po Toi lies to its southeast and Tung Ping Chau is in Mirs Bay.'
   };
+  const tungEast=typeof HarbourTungEast!=='undefined'?HarbourTungEast:null;
   const blake=typeof HarbourBlakePier!=='undefined'?HarbourBlakePier:null;
   const cityParks=typeof HarbourUrbanParks!=='undefined'?HarbourUrbanParks:null;
   const b=FlightView.bounds;
@@ -574,6 +575,7 @@ const HarbourOutdoors = (() => {
     for(const [style,d] of HarbourNorth.buildings)element('path',{class:style,d},blocks);
     if(cityParks)parkLayer=element('g',{id:'city-park-details'},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
+    if(tungEast)tungEast.chart(element('g',{id:'tung-chung-east-outline'},blocks),element);
     if(cityParks)cityParks.chart(parkLayer,element,element('g',{id:'city-park-roofs'},blocks));
     if(blake)blake.chart(element('g',{id:'blake-pier-roof'},blocks),element);
     if(lake)lake.chart(parkLayer||blocks,element);
