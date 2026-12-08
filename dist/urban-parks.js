@@ -373,6 +373,8 @@ const HarbourUrbanParks=(()=>{
         for(const {oid,rings,fill} of park.chartRoofPlan)element('path',{
           d:rings.map(r=>strokePath(r)+'Z').join(''),fill,'fill-rule':'evenodd',
           'data-roof-plan':key,'data-roof-id':oid},rooftops||g);
+        // Preserve any chart fixture that is not part of a roof outline (e.g. the village gate).
+        park.chartRoofFixtures?.(collect);
       }else if(!recreation.chartLandmark(key,(ring,fill)=>element('path',{
         d:strokePath(ring)+'Z',fill,'data-park-detail':'landmark'},rooftops||g))&&!park.approaches){
         parkLandmarks(key,park,collect);

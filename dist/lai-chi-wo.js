@@ -16,9 +16,15 @@ const HarbourLaiChiWo=(()=>{
   const walls=[[[5699.98,-10153.22],[5696.90,-10137.99]],[[5695.88,-10133.59],[5691.60,-10117.08]]];
   const styles={'lai-chi-wo-footprint':['#635f52',.003,0]};
   const lineStyles={'lai-chi-wo-wall':['#6f6b56',.64,.009]};
+  // Paint full surveyed house outlines bottom to top; mesh faces remain 3D only.
+  const planRing=ring=>ring.map(([x,z])=>[x,z]);
+  const roofTints=['#a0a79b','#aeb5a7','#a5ada7'];
+  const chartRoofPlan=rows.filter(([id])=>id!==gate[0]).sort((a,b)=>a[2]-b[2]||a[0]-b[0])
+    .map(([oid,,,ring])=>({oid,rings:[planRing(ring)],fill:roofTints[oid%roofTints.length]}));
   const data={[village]:{bounds:[5637,-10160,5704,-10112],areas:rows.map(([, , ,ring])=>{
-    const plan=ring.map(([x,z])=>[x,z]);return ['lai-chi-wo-footprint',[[...plan,plan[0]]]];
-  }),lines:walls.map(line=>['lai-chi-wo-wall',line]),points:[],trees:[],chartRoof:true}};
+    const plan=planRing(ring);return ['lai-chi-wo-footprint',[[...plan,plan[0]]]];
+  }),lines:walls.map(line=>['lai-chi-wo-wall',line]),points:[],trees:[],chartRoof:true,
+    chartRoofPlan,chartRoofFixtures:gateAndWalls}};
   // LandsD 5 m DTM points sampled on four-by-four EXISTING Explorer vertices.
   const grade=[[61,44,15,9],[27,12,6,4],[15,7,5,3],[5,5,7,6]];
   function applyGrade(grid,heights,coast){
@@ -45,6 +51,9 @@ const HarbourLaiChiWo=(()=>{
       const palettes=[['#696d64','#565d57'],['#778078','#5c6961'],['#646a68','#555d5a']];
       for(const [side,polygon] of faces)add(polygon.map(point),palettes[id%3][side]);
     }
+    gateAndWalls(put);
+  }
+  function gateAndWalls(put){
     const add=(face,ink)=>put(face,ink,.009,anchor);
     for(const [a,b] of walls){
       const dx=b[0]-a[0],dz=b[1]-a[1],len=Math.hypot(dx,dz);

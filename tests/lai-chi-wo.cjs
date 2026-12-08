@@ -47,3 +47,33 @@ test('both bookmarks are translated and the build registers the same source modu
   for(const file of ['dist/index.html','build_offline.py'])for(const asset of assets)
     assert.ok(read(file).includes(asset),file);
 });
+
+test('the Lai Chi Wo chart paints surveyed house outlines, higher overlaps last, without mesh seams',()=>{
+  const roof={},plans=[],shapes=[];
+  parks.chart({},(tag,attrs,parent)=>{
+    if(attrs['data-roof-plan']===site.village)plans.push({attrs,parent});
+    if(parent===roof&&attrs['data-park-detail']==='landmark')shapes.push(attrs);
+    return {};
+  },roof);
+  const ordered=data.filter(([id])=>id!==334424).sort((a,b)=>a[2]-b[2]||a[0]-b[0]);
+  assert.equal(plans.length,26);
+  assert.deepEqual(plans.map(({attrs})=>attrs['data-roof-id']),ordered.map(row=>row[0]));
+  for(const [i,{attrs,parent}] of plans.entries()){
+    const ring=ordered[i][3];
+    assert.equal(parent,roof);
+    assert.equal(attrs['fill-rule'],'evenodd');
+    assert.equal(attrs.d,'M'+ring.map(([x,z])=>[x.toFixed(1),z.toFixed(1)].join(',')).join('L')+'Z');
+  }
+  // This point is inside both surveyed 67950 (16.4 mPD) and 67948 (16.5 mPD).
+  const inside=(ring,x,z)=>ring.reduce((hit,[a,b],i)=>{
+    const [c,d]=ring[(i+1)%ring.length];
+    return (b>z)!==(d>z)&&x<a+(z-b)*(c-a)/(d-b)?!hit:hit;
+  },false);
+  const ids=plans.map(({attrs})=>attrs['data-roof-id']);
+  for(const id of [67950,67948])
+    assert.ok(inside(data.find(r=>r[0]===id)[3],5651.8068,-10122.1770),String(id));
+  assert.ok(ids.indexOf(67950)<ids.indexOf(67948),'higher surveyed roof covers lower roof at overlap');
+  assert.ok(!shapes.some(a=>a.d.includes('5651.')&&['#696d64','#565d57','#778078','#5c6961','#646a68','#555d5a'].includes(a.fill)),
+    'house meshes must not also paint over the clean SVG plans');
+  assert.ok(shapes.some(a=>a.fill==='#53635c'&&a.d.includes('569')),'retain the traditional gate roof');
+});
