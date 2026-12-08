@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Old Tai Po Market Railway Station","舊大埔墟火車站","旧大埔墟火车站"],
+  ["The 1913 building housed the former Tai Po Market railway station and is now part of the Hong Kong Railway Museum. The 2D outline is surveyed; the 3D tiled roofs and exterior details are illustrative. Outline and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","這座建於 1913 年的舊火車站，現為香港鐵路博物館的一部分。2D 採用實測輪廓；3D 的瓦頂及外觀細節為示意。輪廓及高度資料 © 香港特區政府地政總署，由空間數據共享平台提供。","这座建于 1913 年的旧火车站，现为香港铁路博物馆的一部分。2D 采用实测轮廓；3D 的瓦顶及外观细节为示意。轮廓及高度数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["CIC Zero Carbon Park","建造業零碳天地","建造业零碳天地"],
   ["The 2D map highlights the surveyed outline of the main building in Kowloon Bay, not the whole park. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出九龍灣建造業零碳天地的主樓實測輪廓，並非整個園區。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出九龙湾建造业零碳天地的主楼实测轮廓，并非整个园区。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Yuen Long Theatre","元朗劇院","元朗剧院"],

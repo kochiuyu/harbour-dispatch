@@ -366,6 +366,7 @@ const HarbourOutdoors = (() => {
     if(region==='New Territories'){
       regional.push(...ntTowns.map(p=>({zoom:6,...p})));
       if(typeof HarbourYuenLongTheatre!=='undefined')regional.push(HarbourYuenLongTheatre.place);
+      if(typeof HarbourOldTaiPoRailwayStation!=='undefined')regional.push(HarbourOldTaiPoRailwayStation.place);
     }
     if(region==='Outlying islands'){
       regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
@@ -761,11 +762,14 @@ const HarbourOutdoors = (() => {
         ink.setAttribute('class',style);svg.appendChild(ink);
       }
     }
-    for(const [style,d] of HarbourOutdoorData.buildings){
+    const stationChart=typeof HarbourOldTaiPoRailwayStation!=='undefined'
+      ?HarbourOldTaiPoRailwayStation.replaceChart(HarbourOutdoorData.buildings):null;
+    for(const [style,d] of stationChart?.paths??HarbourOutdoorData.buildings){
       const path=document.createElementNS(ns,'path');
       path.setAttribute('class',style);
       path.setAttribute('d',typeof HarbourGreenHub==='undefined'?d:HarbourGreenHub.withoutLegacyChart(style,d));svg.appendChild(path);
     }
+    if(stationChart?.matched)HarbourOldTaiPoRailwayStation.drawChart(svg,document);
   }
   return {init,places,labels,layoutLabels,terrain,strips,airportGround,buildPublicSpaces,drawBuildings,loadDistrictsNear,drawDistrictChart,
     surveys,loadSkylineAhead,extensionFrame,decodeGround,get extensionGrid(){return extensionGrid},pathLift:spaceStyles.path.lift,

@@ -434,7 +434,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         vertices.push(ring[k][0],y,ring[k][2],(along[k]-middle)/size,(y-cy)/size,size,-3);
     }
   }
-  function cityBlocks(encoded,sight=false,festivalVertices=null,libraryFacade=false){
+  function cityBlocks(encoded,sight=false,festivalVertices=null,libraryFacade=false,oldTaiPoStation=false){
     // Static walls and triangulated roofs share the terrain's metre grid.
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
     const words=new DataView(bytes.buffer);let pos=0;
@@ -455,6 +455,12 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      if(oldTaiPoStation&&HarbourOldTaiPoRailwayStation.matches(style,height/.022,lengths,base)){
+        // Use the ground mesh's vertical datum and scale, not its horizontal .022 scale.
+        HarbourOldTaiPoRailwayStation.draw((points,ink)=>face(points.map(([x,h,z])=>[x*.022,.12+h*.029,z*.022]),ink),
+          (x,z)=>(terrainHeight(x*.022,z*.022)-.12)/.029,HarbourOutdoors.strips);
+        pos+=indexCount*2;continue;
+      }
       if(HarbourTstClock.matches(east,south,height/.022)){
         const [x,z]=HarbourTstClock.centre,floor=terrainHeight(x*.022,z*.022);
         HarbourTstClock.draw((points,ink)=>face(points.map(([e,h,s])=>[e*.022,floor+h*.022,s*.022]),ink));
@@ -2025,7 +2031,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         const mobile=vertices;vertices=[];
         const panels=HarbourStudies.performanceFrame?[]:null;
         cityBlocks(tile[layer],false,panels,typeof HarbourPingShanLibrary!=='undefined'&&
-          HarbourPingShanLibrary.applies(district,layer,tile));
+          HarbourPingShanLibrary.applies(district,layer,tile),typeof HarbourOldTaiPoRailwayStation!=='undefined'&&
+          taiPoStationTiles.has(tile)&&HarbourOldTaiPoRailwayStation.applies(tile,layer));
         mesh={buffer:gl.createBuffer(),count:vertices.length};
         gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
         gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.STATIC_DRAW);
@@ -2050,6 +2057,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         radius:Math.hypot((right-left)*.011,height/2,(bottom-top)*.011)};
     }
     const taiPoTiles=(data.taiPo||[]).map(tile=>typeof HarbourGreenHub==='undefined'?tile:HarbourGreenHub.withoutLegacyTile(tile));
+    const taiPoStationTiles=new WeakSet(taiPoTiles);
     const surveyedTiles=[...(data.shaTin||[]),...(data.northernBuildings||[]),...taiPoTiles,...(data.taiMeiTuk||[]),...(data.pakShekKok||[]),...(data.maOnShan||[])].map(tileBounds);
     const districtBounds=new WeakMap();
     const activeStationPackets=new Set();

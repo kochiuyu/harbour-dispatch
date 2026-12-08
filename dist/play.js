@@ -441,6 +441,11 @@
       if(mode&&!in3D)chooseDisplay(mode,false);
     }
   }
+  function focusLinkedPlace(key){
+    const buildings=query.getAll('building'),exits=query.getAll('exit');
+    const validSelection=buildings.length+exits.length===1;
+    focusPlace(key,validSelection?exits[0]:null,validSelection?buildings[0]:null);
+  }
   function focusPlace(key,exitRef,buildingName){
     if(livePier&&key!==targetPlace)return;
     if(lessonMap && places[key]?.study!==places[targetPlace].study)return;
@@ -474,25 +479,25 @@
     if(selectedPlace.airportEvent)$('place-select').value='outdoor-hong-kong-international-airport';
     if(selectedPlace.transit)$('place-select').value=HarbourTransitGuide.id(selectedPlace.mode);
     if(selectedPlace.highway)$('place-select').value=HarbourHighways.routeId(selectedPlace.route);
-    if(buildingName&&selectedPlace.railStop){
-      const building=HarbourStationAreas.landmarks[selectedPlace.railStop].find(b=>b.en===buildingName);
-      if(building){
-        const [x,z]=building.point;
-        const museumView=typeof HarbourSamTungUk==='undefined'?null:HarbourSamTungUk.viewFor(selectedPlace.railStop,building);
-        selectedPlace={...selectedPlace,x:50+x/87,y:50+z/58,railBuilding:building,name:building.en,
-          zoom:8,detailZoom:8,detail:'',station:null,...museumView};
-      }
-    }else if(exitRef&&selectedPlace.railStop){
-      const exits=HarbourMtr.stations[selectedPlace.railStop].exits.filter(e=>e[0]===exitRef);
-      if(exits.length){
-        const x=exits.reduce((sum,e)=>sum+e[1],0)/exits.length,z=exits.reduce((sum,e)=>sum+e[2],0)/exits.length;
-        selectedPlace={...selectedPlace,x:50+x/87,y:50+z/58,railExit:exitRef,zoom:8,detailZoom:10,
-          name:selectedPlace.name+' · Exit '+exitRef};
-      }
+    const railStop=selectedPlace.railStop;
+    // Use the canonical station picker values, never translated labels.
+    const building=railStop&&buildingName&&!exitRef
+      ?HarbourStationAreas.landmarks[railStop]?.find(b=>b.en===buildingName):null;
+    const exits=railStop&&exitRef&&!buildingName
+      ?HarbourMtr.stations[railStop]?.exits.filter(e=>e[0]===exitRef)||[]:[];
+    if(building){
+      const [x,z]=building.point;
+      const museumView=typeof HarbourSamTungUk==='undefined'?null:HarbourSamTungUk.viewFor(railStop,building);
+      selectedPlace={...selectedPlace,x:50+x/87,y:50+z/58,railBuilding:building,name:building.en,
+        zoom:8,detailZoom:8,detail:'',station:null,...museumView};
+    }else if(exits.length){
+      const x=exits.reduce((sum,e)=>sum+e[1],0)/exits.length,z=exits.reduce((sum,e)=>sum+e[2],0)/exits.length;
+      selectedPlace={...selectedPlace,x:50+x/87,y:50+z/58,railExit:exitRef,zoom:8,detailZoom:10,
+        name:selectedPlace.name+' · Exit '+exitRef};
     }
     const stationLine=selectedPlace.mode||({EAL:'east',TML:'tuen'})[selectedPlace.railLine];
     const code=selectedPlace.transitStop||selectedPlace.railStop;
-    if(!buildingName&&!exitRef&&code&&(stationLine==='east'||stationLine==='tuen'))
+    if(!building&&!exits.length&&code&&(stationLine==='east'||stationLine==='tuen'))
       selectedPlace={...selectedPlace,station:HarbourRail.stops[code][0]};
     HarbourRail.select(selectedPlace);transit.show(selectedPlace);
     mtr.show(selectedPlace);
@@ -502,6 +507,10 @@
       const url=new URL(location.href);
       if(key==='hong-kong')url.searchParams.delete('place');
       else url.searchParams.set('place',key);
+      url.searchParams.delete('building');
+      url.searchParams.delete('exit');
+      if(building)url.searchParams.set('building',building.en);
+      else if(exits.length)url.searchParams.set('exit',exitRef);
       try{history.replaceState(history.state,'',url)}catch{}
     }
     campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null,stationLine);
@@ -1323,7 +1332,7 @@
     const select=$('place-select');
     select.querySelector('option[value=""]').remove();
     select.querySelector('option[value="picnic"]').remove();
-    focusPlace(Object.hasOwn(places,targetPlace)?targetPlace:'hong-kong');
+    focusLinkedPlace(Object.hasOwn(places,targetPlace)?targetPlace:'hong-kong');
     startMap();
     return;
   }
@@ -1406,7 +1415,7 @@
   mapFollow=Number(book.camera==='follow');updateMap();
   showCameraChoice();load();save();render();
   const openPlace=targetPlace&&Object.hasOwn(places,targetPlace);
-  if(openPlace){$('explore-hong-kong').open=true;focusPlace(targetPlace)}
+  if(openPlace){$('explore-hong-kong').open=true;focusLinkedPlace(targetPlace)}
   startMap();
   function startMap(){
     let preferred;
