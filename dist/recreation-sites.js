@@ -10,10 +10,25 @@ const HarbourRecreation=(()=>{
   const lantau=typeof module==='undefined'?HarbourLantauVenues:require('./lantau-venues.js');
   const airportPlaces=typeof module==='undefined'?HarbourAirportPlaces:require('./airport-places.js');
   const southern=typeof module==='undefined'?HarbourSouthernParks:require('./southern-parks.js');
-  const data={...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data};
+  const laiChiWo=typeof module==='undefined'?HarbourLaiChiWo:require('./lai-chi-wo.js');
+  const pagoda='ping-shan-tsui-sing-lau-pagoda';
+  // Lands Department Building object 269296, 4.3 to 17.0 mPD. Surveyed
+  // lower hexagon in local metres. Upper brickwork and eaves are illustrative.
+  const pagodaRing=[[-20420.14,-1510.67],[-20417.76,-1511.98],[-20417.75,-1515.10],
+    [-20420.27,-1516.29],[-20422.72,-1514.95],[-20422.71,-1511.88]];
+  const pagodaPoint=[-20420.23,-1513.48];
+  const pagodaTiers=[[.23,4.4,1,'door'],[4.98,8.26,.81,'arch'],[8.78,12.02,.65,'round']];
+  const pagodaPlanRing=(scale)=>pagodaRing.map(([x,z])=>[
+    pagodaPoint[0]+(x-pagodaPoint[0])*scale,pagodaPoint[1]+(z-pagodaPoint[1])*scale]);
+  const heritageSites=[
+    {id:pagoda,name:'Tsui Sing Lau Pagoda',point:pagodaPoint,zoom:40,detailZoom:140,bearing:30,tilt:72,lookHeight:5,
+      detail:'This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'}
+  ];
+  const data={...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
+    [pagoda]:{bounds:[-20424,-1518,-20416,-1509],areas:[['pagoda-footprint',[[...pagodaRing,pagodaRing[0]]]]],lines:[],points:[],trees:[],chartRoof:true}};
   const neighbourhood=typeof module==='undefined'?HarbourNeighbourhoodParks:require('./neighbourhood-parks.js');
   const sites=[
-    ...neighbourhood.sites,...westK.sites,...kowloon.sites,...lantau.golf,...southern.sites,
+    ...neighbourhood.sites,...westK.sites,...kowloon.sites,...lantau.golf,...southern.sites,...laiChiWo.sites,
     {id:'wan-chai-sports-ground',name:'Wan Chai Sports Ground',point:[-2730,17043],zoom:21,detailZoom:17,bearing:264,tilt:39,
       detail:'An eight-lane 400-metre track surrounds the grass infield. The covered stand faces the home straight, with field-event runways at the ends.'},
     {id:'southorn-playground',name:'Southorn Playground',point:[-3328,17521],zoom:31,detailZoom:24,bearing:174,tilt:39,
@@ -108,6 +123,8 @@ const HarbourRecreation=(()=>{
   };
   const guides=[
     ...southern.guides,
+    [pagoda,[],'https://www.amo.gov.hk/en/heritage-trails/ping-shan-heritage-trail/tsui-sing-lau-pagoda/index.html'],
+    ...laiChiWo.guides,
     [lantau.golf[0].id,lantau.golf.slice(1).map(site=>site.id),lantau.scorecard],
     ...kowloonGroups.flatMap(([first,near,page])=>{
       const group=[first,...near];
@@ -136,7 +153,7 @@ const HarbourRecreation=(()=>{
     ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','wan-chai-temporary-promenade','central-culture-plaza'],
       'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];
-  const styles={'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
+  const styles={...laiChiWo.styles,'pagoda-footprint':['#817f70',.01,0],'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
     'square-paving':['#cfc3b0',.081,0],'library-paving':['#c9baa5',.082,0],'sports-grass':['#93ad7b',.082,0],
     'square-lawn':['#83a66e',.093,0],'square-planting':['#719369',.094,0],
     'square-basin':['#77aeb3',.109,0],'pool-crossing':['#c8bba2',.127,0],
@@ -157,7 +174,7 @@ const HarbourRecreation=(()=>{
     'mini-golf':['#8faa77',.095,0],'car-park':['#92918a',.086,0],
     'grass-football':['#77a463',.103,0],rugby:['#78a267',.103,0],gateball:['#95ac75',.103,0]
   };
-  const lineStyles={...kowloon.lineStyles,...neighbourhood.lineStyles,...sports.lineStyles,stream:['#83abb0',1.4,.07],floatline:['#c9b777',.38,.014],
+  const lineStyles={...laiChiWo.lineStyles,...kowloon.lineStyles,...neighbourhood.lineStyles,...sports.lineStyles,stream:['#83abb0',1.4,.07],floatline:['#c9b777',.38,.014],
     'boardwalk-deck':['#c6af8b',8,.016],'walking-lane':['#dcc7a4',3.2,.020],
     'opening-span':['#b7c6c5',8,.018],'board-edge':['#819590',.34,.023],'timber-walk':['#b59a78',5.5,.111],
     'waterside-path':['#dfd5c2',3.3,.119],'paving-joint':['#a79b8f',.28,.105],
@@ -579,8 +596,67 @@ const HarbourRecreation=(()=>{
       art.draw(id,anchor,(points,ink)=>put(points,ink,.121,anchor));
     }
   }
+  function drawPagoda(put){
+    const emit=(face,ink)=>put(face,ink,.012,pagodaPoint);
+    const ring=(height,scale)=>pagodaPlanRing(scale).map(([x,z])=>[x,height,z]);
+    const band=(y0,y1,s0,s1,inks)=>{
+      const a=ring(y0,s0),b=ring(y1,s1);
+      for(let i=0;i<6;i++){
+        const j=(i+1)%6;
+        emit([a[i],a[j],b[j],b[i]],inks[i%inks.length]);
+      }
+    };
+    const roof=['#667774','#4f6260','#576863'];
+    const bricks=['#a8a394','#98988c','#b4ad9c'];
+    band(0,.23,1,1,['#938b7f']);
+    for(const [base,h,s,door] of pagodaTiers){
+      band(base,h,s,s,bricks);
+      band(h-.34,h-.18,s,s*1.12,['#b3b1a4']);
+      band(h-.18,h,s*1.12,s*1.22,['#878a80']);
+      // A short repeating brick tooth exposes the stepped eave in elevation.
+      for(let edge=0;edge<6;edge++){
+        const next=(edge+1)%6;
+        const top=ring(h-.13,s*1.198),bottom=ring(h-.31,s*1.075);
+        const at=(pts,t)=>pts[edge].map((p,k)=>p+(pts[next][k]-p)*t);
+        for(let j=0;j<8;j++){
+          const t=j/8;
+          emit([at(top,t),at(top,t+.08),at(bottom,t+.055),at(bottom,t+.025)],'#d3c9b3');
+        }
+      }
+      // Inclined roofs meet the next storey and remain readable in plan.
+      band(h,h+.58,s*1.24,s*.79,roof);
+      // Interpret the facade shown in the AMO photograph, not an interior.
+      const front=(u,y,offset)=>{
+        const [x,,z]=ring(y,s)[5], [a,,b]=ring(y,s)[0];
+        const dx=a-x,dz=b-z,l=Math.hypot(dx,dz);
+        return [x+dx*u-dz/l*offset,y,z+dz*u+dx/l*offset];
+      };
+      const rim=door==='door'?[[.27,base],[.73,base],[.73,base+2.32],[.27,base+2.32]]:
+        door==='arch'?[[.28,base+.51],[.72,base+.51],[.72,base+1.6],[.66,base+1.91],[.5,base+2.05],[.34,base+1.91],[.28,base+1.6]]:
+        Array.from({length:10},(_,i)=>[.5+.19*Math.cos(i*Math.PI/5),base+1.4+.42*Math.sin(i*Math.PI/5)]);
+      const centerY=door==='door'?base+1.16:base+1.4;
+      emit(rim.map(([u,y])=>front(u,y,.04)),door==='door'?'#c2ad85':'#9c4f41');
+      emit(rim.map(([u,y])=>front(.5+(u-.5)*.72,centerY+(y-centerY)*.79,.05)),'#414a45');
+    }
+    emit(ring(12.60,.65*.79),'#526561');
+    band(12.60,12.70,.33,.33,['#566660']);
+    emit(ring(12.70,.33),'#667975');
+  }
+
+  function chartLandmark(key,emit){
+    if(key!==pagoda)return false;
+    // Clean, nested rooflines at 2D finder scale; use the same surveyed hexagon.
+    for(const [i,[,,size]] of pagodaTiers.entries()){
+      emit(pagodaPlanRing(size*1.24),'#434e4a');
+      emit(pagodaPlanRing(size*1.12),['#a6a69b','#74807a','#96a29a'][i]);
+    }
+    return true;
+  }
+
   const neighbourhoodMeshes=new Set([...neighbourhood.sites.map(s=>s.id),'wan-chai-pierside']);
   function fixtures(key,site,put,prism,bar){
+    if(key===pagoda)return drawPagoda(put);
+    if(key===laiChiWo.village)return laiChiWo.fixtures(put);
     if(Object.hasOwn(airportPlaces.data,key))return airportPlaces.fixtures(key,put);
     if(Object.hasOwn(southern.data,key)){
       neighbourhood.fixtures(key,site,put,prism,bar,fieldFrame);
@@ -671,7 +747,7 @@ const HarbourRecreation=(()=>{
       carry-=length;
     }
   }
-  return {sites,crossingSites,guides,data,styles,lineStyles,fields,fieldFrame,fieldSurface,roofFloor,waterfrontFloor,fixtures,floats,
+  return {sites,heritageSites,crossingSites,guides,data,chartLandmark,styles,lineStyles,fields,fieldFrame,fieldSurface,roofFloor,waterfrontFloor,fixtures,floats,
     mappedBuilding,peninsulaBuilding,hotelPlan};
 })();
 if(typeof module!=='undefined')module.exports=HarbourRecreation;

@@ -342,7 +342,8 @@ const HarbourOutdoors = (() => {
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
   const civic=typeof HarbourCivic==='undefined'?null:HarbourCivic;
-  if(civic)group('Civic landmarks',civic.sites.map(site=>({...site,recreationSite:true})),24,16,f=>f.detail);
+  if(civic)group('Civic landmarks',[...civic.sites,...(typeof HarbourRecreation==='undefined'?[]:HarbourRecreation.heritageSites)]
+    .map(site=>({...site,recreationSite:true})),24,16,f=>f.detail);
   const stadiums=typeof HarbourStadiums==='undefined'?null:HarbourStadiums;
   if(typeof HarbourRecreation!=='undefined'){
     group('Recreation grounds, beaches and waterfronts',HarbourRecreation.sites,12,9,f=>f.detail);

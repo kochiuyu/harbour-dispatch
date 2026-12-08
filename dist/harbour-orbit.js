@@ -175,6 +175,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   HarbourWanChaiSportsArt.applyGrade(data,heights,coast);
   HarbourKowloonGardens.applyGrade(data,heights,coast);
   if(typeof HarbourSouthernParks!=='undefined')HarbourSouthernParks.applyGrade(data,heights,coast);
+  HarbourLaiChiWo.applyGrade(data,heights,coast);
   function gridPoint(col,row){
     const k=row*data.cols+col;
     return {x:data.x0+col*data.step,z:data.z0+row*data.step,y:heights[k],distance:coast[k],k};

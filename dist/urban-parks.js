@@ -373,7 +373,12 @@ const HarbourUrbanParks=(()=>{
         for(const {oid,rings,fill} of park.chartRoofPlan)element('path',{
           d:rings.map(r=>strokePath(r)+'Z').join(''),fill,'fill-rule':'evenodd',
           'data-roof-plan':key,'data-roof-id':oid},rooftops||g);
-      }else if(!park.approaches)parkLandmarks(key,park,collect);
+        // Preserve any chart fixture that is not part of a roof outline (e.g. the village gate).
+        park.chartRoofFixtures?.(collect);
+      }else if(!recreation.chartLandmark(key,(ring,fill)=>element('path',{
+        d:strokePath(ring)+'Z',fill,'data-park-detail':'landmark'},rooftops||g))&&!park.approaches){
+        parkLandmarks(key,park,collect);
+      }
       if(key==='shek-o-beach')recreation.floats(park,collect);
       const heritageRoof=key==='signal-hill-garden'||key==='yaumatei-tin-hau-temple';
       for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},(park.stands||park.chartRoof||heritageRoof)&&rooftops?rooftops:g);
