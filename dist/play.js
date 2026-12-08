@@ -478,8 +478,9 @@
       const building=HarbourStationAreas.landmarks[selectedPlace.railStop].find(b=>b.en===buildingName);
       if(building){
         const [x,z]=building.point;
+        const museumView=typeof HarbourSamTungUk==='undefined'?null:HarbourSamTungUk.viewFor(selectedPlace.railStop,building);
         selectedPlace={...selectedPlace,x:50+x/87,y:50+z/58,railBuilding:building,name:building.en,
-          zoom:8,detailZoom:8,detail:'',station:null};
+          zoom:8,detailZoom:8,detail:'',station:null,...museumView};
       }
     }else if(exitRef&&selectedPlace.railStop){
       const exits=HarbourMtr.stations[selectedPlace.railStop].exits.filter(e=>e[0]===exitRef);

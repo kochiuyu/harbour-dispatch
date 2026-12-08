@@ -205,6 +205,7 @@ const HarbourOutdoors = (() => {
       if(packet.ground)extensionGrid=decodeGround(packet.ground);
       if(survey.name==='station-9-9'&&typeof HarbourGreenHub!=='undefined')packet=HarbourGreenHub.withoutGeneric(packet);
       if(survey.name==='station-10-13'&&typeof HarbourFilmArchive!=='undefined')packet=HarbourFilmArchive.withoutGeneric(packet);
+      if(survey.name==='tsuen-wan'&&typeof HarbourSamTungUk!=='undefined')packet=HarbourSamTungUk.replaceGeneric(packet);
       if(survey.name==='discovery-bay'&&packet.spaces&&typeof HarbourLantauVenues!=='undefined'){
         // The clipped aerial photograph supplies the course surface in both renderers.
         packet.spaces.areas=packet.spaces.areas.filter(([kind,rings])=>!HarbourLantauVenues.isGolfSurface(kind,rings));
@@ -303,6 +304,11 @@ const HarbourOutdoors = (() => {
         lines.setAttribute('d',d);
         layer.appendChild(lines);
       }
+      if(survey.data.samTungUk)HarbourSamTungUk.chart(layer,(tag,attributes,parent)=>{
+        const node=document.createElementNS(ns,tag);
+        for(const [k,v] of Object.entries(attributes))node.setAttribute(k,v);
+        parent.appendChild(node);
+      });
       // A late-arriving podium can extend underneath a tower in another packet.
       districtLayer.prepend(podiums);districtLayer.appendChild(layer);
       survey.podiums=podiums;survey.layer=layer;
