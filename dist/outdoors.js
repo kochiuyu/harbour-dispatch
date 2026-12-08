@@ -542,7 +542,7 @@ const HarbourOutdoors = (() => {
     railChart.setAttribute('viewBox',north.getAttribute('viewBox'));
     airChart.setAttribute('viewBox',north.getAttribute('viewBox'));
     marineChart.setAttribute('viewBox',north.getAttribute('viewBox'));
-    HarbourCoast.chart(element('g',{id:'mapped-coast'},north));
+    const updateChartSurface=HarbourCoast.chart(element('g',{id:'mapped-coast'},north));
     const airfield=HarbourAirport.data;
     const airportPath=(cls,lines)=>element('path',{class:cls,d:lines.map(pathD).join('')},north);
     for(const kind of ['grass','apron']){
@@ -623,6 +623,7 @@ const HarbourOutdoors = (() => {
       element('path',{d:'M0 -4.8 L4.8 3.7 H-4.8 Z'},symbol);
       element('text',{x:8,y:3},symbol).textContent=name;
     }
+    return updateChartSurface;
   }
 
   // Even-odd scan conversion splits concave footprints and holes into convex

@@ -125,6 +125,12 @@ const FlightView = (() => {
   function hongKongOverview(map){
     return map.zoom===overviewZoom && map.angle===0 && map.x===(bounds.west+bounds.east)/2 && map.y===(bounds.north+bounds.south)/2;
   }
+  function drawingBufferSize(width,height,dpr,maxWidth,maxHeight){
+    // Limit extra samples, while keeping one pixel per CSS pixel on large displays.
+    const extra=Math.max(1,Math.sqrt(3500000/(width*height)));
+    const ratio=Math.min(Math.max(1,dpr),2,extra,maxWidth/width,maxHeight/height);
+    return [Math.max(1,Math.round(width*ratio)),Math.max(1,Math.round(height*ratio))];
+  }
   function mapCamera(pose, follow, map, width, height=1,extensionFrame) {
     const aspect=width/height;
     // The 100 × 100 dispatch coordinates span 8,700 × 5,800 ground metres.
@@ -226,6 +232,6 @@ const FlightView = (() => {
     const cp=1/Math.hypot(1,slope);
     return {c,s,target,distance:reach/cp,sp:slope*cp,cp};
   }
-  return {base, bends, bounds, overviewZoom, maxChartZoom:zoomStops.at(-1), maxParkChartZoom:parkChartStops.at(-1), maxTerrainZoom:terrainStops.at(-1), maxLandmarkZoom:landmarkStops.at(-1), nextZoom, timeline, onboardPlayback, sample, groundPoint, routeHeading, camera, navigationBounds, hongKongOverview, mapCamera, panBy, terrainFrame, horizonFrame};
+  return {drawingBufferSize,base, bends, bounds, overviewZoom, maxChartZoom:zoomStops.at(-1), maxParkChartZoom:parkChartStops.at(-1), maxTerrainZoom:terrainStops.at(-1), maxLandmarkZoom:landmarkStops.at(-1), nextZoom, timeline, onboardPlayback, sample, groundPoint, routeHeading, camera, navigationBounds, hongKongOverview, mapCamera, panBy, terrainFrame, horizonFrame};
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = FlightView;

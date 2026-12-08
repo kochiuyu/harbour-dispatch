@@ -1085,6 +1085,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   let map,pose,track=0,keys=['ma'];
   let selected=null;
   let yaw=0,watch=0,prev=0,lastDraw=0,frame=0,visible=true,dirty=true,active=false;
+  const viewport=gl&&gl.getParameter(gl.MAX_VIEWPORT_DIMS);
+  const maxBuffer=gl&&gl.getParameter(gl.MAX_RENDERBUFFER_SIZE);
   let W=450,H=300,cssWidth=450,view;
   const reduce=matchMedia('(prefers-reduced-motion: reduce)');
   const moving=scenery.playing;
@@ -1761,6 +1763,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     gl.attachShader(program,shader(gl.VERTEX_SHADER,vertex));gl.attachShader(program,shader(gl.FRAGMENT_SHADER,fragment));
     gl.linkProgram(program);if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(program));
     gl.useProgram(program);
+    const anisotropy=gl.getExtension('EXT_texture_filter_anisotropic');
+    const groundSamples=anisotropy&&Math.min(8,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT));
+    function filterGround(){
+      if(anisotropy)gl.texParameterf(gl.TEXTURE_2D,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,groundSamples);
+    }
     const texture=gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D,texture);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGB,gl.RGB,gl.UNSIGNED_BYTE,surface);
@@ -1768,6 +1775,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     gl.generateMipmap(gl.TEXTURE_2D);
+    filterGround();
     gl.uniform1i(gl.getUniformLocation(program,'surfaceMap'),0);
     gl.uniform4f(gl.getUniformLocation(program,'extent'),data.x0,data.z0,data.width,data.depth);
     const extra=HarbourOutdoors.extensionFrame;
@@ -1792,9 +1800,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
     gl.generateMipmap(gl.TEXTURE_2D);
-    const anisotropy=gl.getExtension('EXT_texture_filter_anisotropic');
-    if(anisotropy)gl.texParameterf(gl.TEXTURE_2D,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,
-      Math.min(4,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+    filterGround();
     gl.uniform1i(gl.getUniformLocation(program,'streetMap'),1);
     gl.uniform4fv(gl.getUniformLocation(program,'streetExtent'),data.roads.extent);
     function detailTexture(unit,name,image,wrap,format=gl.RGB){
@@ -1813,10 +1819,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       return texture;
     }
     const campusTexture=detailTexture(2,'campusAtlas',photos,gl.CLAMP_TO_EDGE);
+    filterGround();
     const updateRegionalPhoto=HarbourGroundDetail.regionalPhoto(gl,program,campusTexture,image=>{
       const texture=detailTexture(2,'campusAtlas',fitTexture(image),gl.CLAMP_TO_EDGE,gl.RGBA);
-      if(anisotropy)gl.texParameterf(gl.TEXTURE_2D,anisotropy.TEXTURE_MAX_ANISOTROPY_EXT,
-        Math.min(4,gl.getParameter(anisotropy.MAX_TEXTURE_MAX_ANISOTROPY_EXT)));
+      filterGround();
       return texture;
     },sync);
     detailTexture(3,'woodland',canopy,gl.REPEAT,gl.LUMINANCE);
@@ -1824,6 +1830,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const daySky=detailTexture(5,'cloudDome',sky,gl.REPEAT);
     gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
     detailTexture(6,'northernMap',fitTexture(northern),gl.CLAMP_TO_EDGE);
+    filterGround();
     const updateGroundDetail=HarbourGroundDetail.create(gl,program,sync);
     gl.uniform1f(gl.getUniformLocation(program,'cloudAmount'),sky?1:0);
     gl.uniform4fv(gl.getUniformLocation(program,'shadeFrame'),shade?data.cityShade.extent:[1e6,1e6,1,1]);
@@ -2694,9 +2701,17 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(!active)return;
     sightLayoutKey='';
     cssWidth=Math.max(1,scene.clientWidth);
-    W=Math.max(2,Math.round(gl?scene.clientWidth*Math.min(devicePixelRatio||1,1.75):Math.min(680,scene.clientWidth*1.25)));
-    H=Math.max(2,Math.round(scene.clientHeight*W/Math.max(1,scene.clientWidth)));
-    canvas.width=W;canvas.height=H;dirty=true;draw();schedule();
+    const cssHeight=Math.max(1,scene.clientHeight);
+    if(gl){
+      [W,H]=FlightView.drawingBufferSize(cssWidth,cssHeight,window.devicePixelRatio||1,
+        Math.min(viewport[0],maxBuffer),Math.min(viewport[1],maxBuffer));
+    }else{
+      W=Math.max(2,Math.round(Math.min(680,cssWidth*1.25)));
+      H=Math.max(2,Math.round(cssHeight*W/cssWidth));
+    }
+    if(canvas.width!==W)canvas.width=W;
+    if(canvas.height!==H)canvas.height=H;
+    dirty=true;draw();schedule();
   }
 
   scene.addEventListener('scenerychange',sync);
