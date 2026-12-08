@@ -85,7 +85,10 @@ test('each recreation destination is translated and all baked facilities reach t
   for(const [key,site] of Object.entries(rec.data)){
     const g=nodes.find(n=>n.attrs['data-urban-park']===key);
     assert.equal(g.parent,site.roof?roofs:ground);
-    assert.ok(nodes.some(n=>n.parent===g&&n.attrs['data-facility']));
+    // A roof-only footprint needs one surveyed chart outline, not a duplicate facility slab.
+    if(!site.areas.length&&site.chartRoofPlan?.length){
+      assert.equal(nodes.filter(n=>n.parent===roofs&&n.attrs['data-roof-plan']===key).length,site.chartRoofPlan.length);
+    }else assert.ok(nodes.some(n=>n.parent===g&&n.attrs['data-facility']));
     for(const [kind,rings] of site.areas){
       assert.ok(art.styles[kind],kind);
       art.parkStructure(kind,rings[0],p=>assert.ok(p.flat().every(Number.isFinite)));

@@ -5286,6 +5286,10 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Tung Chung East Promenade","東涌東海濱長廊","东涌东海滨长廊"],
+  ["The mapped waterfront boundary appears only in 2D. The 3D view keeps the existing terrain and shoreline. Promenade outline © OpenStreetMap contributors.","海濱長廊邊界只在 2D 地圖顯示；3D 沿用現有地形及海岸線。長廊邊界資料：© OpenStreetMap 貢獻者。","海滨长廊边界仅在 2D 地图中显示；3D 保留现有地形和海岸线。长廊边界数据：© OpenStreetMap 贡献者。"],
+  ["Tung Chung Community Liaison Centre","東涌社區聯絡中心","东涌社区联络中心"],
+  ["The low purple centre sits beside the promenade. Its exterior is simplified. Footprint and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","海濱長廊旁的紫色矮樓是社區聯絡中心，外觀已簡化。建築輪廓及高度資料：© 香港特區政府地政總署，經空間數據共享平台提供。","海滨长廊旁的紫色低层建筑是社区联络中心，外观作了简化。建筑轮廓及高度数据：© 香港特区政府地政总署，经空间数据共享平台提供。"],
   ["Blake Pier at Stanley","赤柱卜公碼頭","赤柱卜公码头"],
   ["The historic canopy stands beside Murray House. Its outline appears only in 2D; the 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","這座歷史上蓋位於美利樓旁，輪廓只在 2D 顯示；3D 維持原有畫面。上蓋輪廓資料：© 香港特區政府地政總署，由空間數據共享平台提供。","这座历史悠久的上盖位于美利楼旁，轮廓只在 2D 显示；3D 保持原有画面。上盖轮廓数据：© 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Hong Kong Film Archive","香港電影資料館","香港电影资料馆"],
@@ -11176,6 +11180,51 @@ const HarbourFilmArchiveData={"oid":83873,"building":1103123037,"csuid":"4092316
 if(typeof module!=='undefined')module.exports=HarbourFilmArchiveData;
 
 </script><script>
+/* Tung Chung East: mapped promenade boundary and one survey-bound CLC envelope.
+   Boundary © OpenStreetMap contributors (ODbL 1.0).
+   Building survey © Hong Kong SAR Government, Lands Department, via CSDI. */
+const HarbourTungEast=(()=>{
+  'use strict';
+  const promenade='tung-chung-east-promenade',centre='tung-chung-community-liaison-centre';
+  const boundary=[[-27099.943,15619.627],[-26849.898,15587.913],[-26791.782,15530.077],
+    [-26785.577,15535.645],[-26767.623,15554.077],[-26772.247,15558.842],[-26810.867,15597.109],
+    [-26807.424,15623.524],[-26914.213,15636.083],[-26923.138,15637.165],[-26947.329,15640.273],
+    [-26947.971,15635.422],[-27089.061,15652.566],[-27091.171,15637.436],[-27159.166,15646.067],
+    [-27159.814,15639.023],[-27099.149,15625.951],[-27099.943,15619.627]];
+  const survey={oid:331009,id:1810096955,base:5.7,top:12.9,revision:'2023-12-27',
+    ring:[[-26869.314,15629.175],[-26912.818,15634.509],[-26915.667,15611.591],
+          [-26844.752,15602.863],[-26842.785,15618.919],[-26870.075,15622.362]],
+    triangles:[[1,2,5],[1,5,0],[4,5,3],[3,5,2]]};
+  const site={id:promenade,name:'Tung Chung East Promenade',point:[-26963,15596],zoom:17,detailZoom:5.7,bearing:356,tilt:42,chartOnly:true,
+    detail:'The mapped waterfront boundary appears only in 2D. The 3D view keeps the existing terrain and shoreline. Promenade outline © OpenStreetMap contributors.'};
+  const clc={id:centre,name:'Tung Chung Community Liaison Centre',point:[-26881.75,15617.99],zoom:35,detailZoom:47,bearing:168,tilt:63,lookHeight:3.9,
+    detail:'The low purple centre sits beside the promenade. Its exterior is simplified. Footprint and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.'};
+  const base='https://sslo.cedd.gov.hk/en/clc-and-promenades/tung-chung/';
+  const guides=[[promenade,[centre],base+'tung-chung-east-promenade/index.html'],
+    [centre,[promenade],base+'tung-chung-clc/index.html']];
+  const data={[centre]:{bounds:[-26916,15602,-26842,15635],areas:[],lines:[],points:[],trees:[],chartRoof:true,
+    chartRoofPlan:[{oid:survey.oid,rings:[survey.ring],fill:'#865d99'}]}};
+  function chart(parent,element){
+    return element('path',{
+      d:'M'+boundary.slice(0,-1).map(v=>v.join(',')).join('L')+'Z',fill:'#547e69','fill-opacity':.39,
+      stroke:'#395f55','stroke-width':1.8,'stroke-linejoin':'round','pointer-events':'none','data-chart-only':promenade},parent);
+  }
+  function draw(put){
+    const roof=survey.top-survey.base,ring=survey.ring,at=([x,z],h)=>[x,h,z];
+    const face=(p,paint)=>put(p,paint,0,clc.point);
+    // A level silhouette, not a fenestration or access plan. Leave terrain in place.
+    for(let i=0;i<ring.length;i++){
+      const a=ring[i],b=ring[(i+1)%ring.length];
+      face([at(a,-.70),at(b,-.70),at(b,roof),at(a,roof)],i===2?'#80578f':'#745083');
+    }
+    for(const t of survey.triangles)face(t.map(i=>at(ring[i],roof)),'#8a6b92');
+  }
+  return {site,clc,boundary,survey,guides,data,chart,draw};
+})();
+if(typeof module!=='undefined')module.exports=HarbourTungEast;
+
+</script>
+<script>
 /* Chart-only canopy on the original Stanley pier deck.
    Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.
    https://portal.csdi.gov.hk/csdi-webpage/doc/TNC */
@@ -11370,6 +11419,7 @@ const HarbourRecreation=(()=>{
   const greenHub=typeof module==='undefined'?HarbourGreenHub:require('./green-hub.js');
   const luiSengChun=typeof module==='undefined'?HarbourLuiSengChun:require('./lui-seng-chun.js');
   const riviera=typeof module==='undefined'?HarbourRivieraPark:require('./riviera-park.js');
+  const tungEast=typeof module==='undefined'?HarbourTungEast:require('./tung-chung-east.js');
   const blake=typeof module==='undefined'?HarbourBlakePier:require('./blake-pier.js');
   const filmArchive=typeof module==='undefined'?HarbourFilmArchive:require('./film-archive.js');
   const pagoda='ping-shan-tsui-sing-lau-pagoda';
@@ -11389,11 +11439,11 @@ const HarbourRecreation=(()=>{
     {id:pagoda,name:'Tsui Sing Lau Pagoda',point:pagodaPoint,zoom:40,detailZoom:140,bearing:30,tilt:72,lookHeight:5,
       detail:'This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'}
   ];
-  const data={...filmArchive.data,...riviera.data,...luiSengChun.data,...greenHub.data,...taiFuTai.data,...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
+  const data={...tungEast.data,...filmArchive.data,...riviera.data,...luiSengChun.data,...greenHub.data,...taiFuTai.data,...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
     [pagoda]:{bounds:[-20424,-1518,-20416,-1509],areas:[['pagoda-footprint',[[...pagodaRing,pagodaRing[0]]]]],lines:[],points:[],trees:[],chartRoof:true}};
   const neighbourhood=typeof module==='undefined'?HarbourNeighbourhoodParks:require('./neighbourhood-parks.js');
   const sites=[
-    riviera.site,...neighbourhood.sites,...westK.sites,...kowloon.sites,...lantau.golf,...southern.sites,...laiChiWo.sites,
+    tungEast.site,tungEast.clc,riviera.site,...neighbourhood.sites,...westK.sites,...kowloon.sites,...lantau.golf,...southern.sites,...laiChiWo.sites,
     {id:'wan-chai-sports-ground',name:'Wan Chai Sports Ground',point:[-2730,17043],zoom:21,detailZoom:17,bearing:264,tilt:39,
       detail:'An eight-lane 400-metre track surrounds the grass infield. The covered stand faces the home straight, with field-event runways at the ends.'},
     {id:'southorn-playground',name:'Southorn Playground',point:[-3328,17521],zoom:31,detailZoom:24,bearing:174,tilt:39,
@@ -11487,6 +11537,7 @@ const HarbourRecreation=(()=>{
     'cherry-street-park':'https://www.lcsd.gov.hk/en/facilities/facilitieslist/facilities.php?did=17&ftid=30'
   };
   const guides=[
+    ...tungEast.guides,
     [blake.id,[],blake.source],
     [filmArchive.id,[],filmArchive.source],
     [riviera.id,[],riviera.source],
@@ -12026,6 +12077,7 @@ const HarbourRecreation=(()=>{
 
   const neighbourhoodMeshes=new Set([...neighbourhood.sites.map(s=>s.id),'wan-chai-pierside']);
   function fixtures(key,site,put,prism,bar){
+    if(key===tungEast.clc.id)return tungEast.draw(put);
     if(key===filmArchive.id)return filmArchive.draw(put);
     if(key===pagoda)return drawPagoda(put);
     if(key===greenHub.id)return greenHub.draw(put);
@@ -13119,6 +13171,7 @@ const HarbourOutdoors = (() => {
     'New Territories':'The New Territories stretch from Tuen Mun in the west to the sheltered bays of Sai Kung in the east.',
     'Outlying islands':'Lantau, Cheung Chau and Lamma lie west of Hong Kong Island. Po Toi lies to its southeast and Tung Ping Chau is in Mirs Bay.'
   };
+  const tungEast=typeof HarbourTungEast!=='undefined'?HarbourTungEast:null;
   const blake=typeof HarbourBlakePier!=='undefined'?HarbourBlakePier:null;
   const cityParks=typeof HarbourUrbanParks!=='undefined'?HarbourUrbanParks:null;
   const b=FlightView.bounds;
@@ -13358,6 +13411,7 @@ const HarbourOutdoors = (() => {
     for(const [style,d] of HarbourNorth.buildings)element('path',{class:style,d},blocks);
     if(cityParks)parkLayer=element('g',{id:'city-park-details'},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
+    if(tungEast)tungEast.chart(element('g',{id:'tung-chung-east-outline'},blocks),element);
     if(cityParks)cityParks.chart(parkLayer,element,element('g',{id:'city-park-roofs'},blocks));
     if(blake)blake.chart(element('g',{id:'blake-pier-roof'},blocks),element);
     if(lake)lake.chart(parkLayer||blocks,element);

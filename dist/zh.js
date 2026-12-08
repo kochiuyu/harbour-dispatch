@@ -1,6 +1,10 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Tung Chung East Promenade","東涌東海濱長廊","东涌东海滨长廊"],
+  ["The mapped waterfront boundary appears only in 2D. The 3D view keeps the existing terrain and shoreline. Promenade outline © OpenStreetMap contributors.","海濱長廊邊界只在 2D 地圖顯示；3D 沿用現有地形及海岸線。長廊邊界資料：© OpenStreetMap 貢獻者。","海滨长廊边界仅在 2D 地图中显示；3D 保留现有地形和海岸线。长廊边界数据：© OpenStreetMap 贡献者。"],
+  ["Tung Chung Community Liaison Centre","東涌社區聯絡中心","东涌社区联络中心"],
+  ["The low purple centre sits beside the promenade. Its exterior is simplified. Footprint and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","海濱長廊旁的紫色矮樓是社區聯絡中心，外觀已簡化。建築輪廓及高度資料：© 香港特區政府地政總署，經空間數據共享平台提供。","海滨长廊旁的紫色低层建筑是社区联络中心，外观作了简化。建筑轮廓及高度数据：© 香港特区政府地政总署，经空间数据共享平台提供。"],
   ["Blake Pier at Stanley","赤柱卜公碼頭","赤柱卜公码头"],
   ["The historic canopy stands beside Murray House. Its outline appears only in 2D; the 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","這座歷史上蓋位於美利樓旁，輪廓只在 2D 顯示；3D 維持原有畫面。上蓋輪廓資料：© 香港特區政府地政總署，由空間數據共享平台提供。","这座历史悠久的上盖位于美利楼旁，轮廓只在 2D 显示；3D 保持原有画面。上盖轮廓数据：© 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Hong Kong Film Archive","香港電影資料館","香港电影资料馆"],
