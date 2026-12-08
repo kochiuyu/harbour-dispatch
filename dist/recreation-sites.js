@@ -10,6 +10,7 @@ const HarbourRecreation=(()=>{
   const lantau=typeof module==='undefined'?HarbourLantauVenues:require('./lantau-venues.js');
   const airportPlaces=typeof module==='undefined'?HarbourAirportPlaces:require('./airport-places.js');
   const southern=typeof module==='undefined'?HarbourSouthernParks:require('./southern-parks.js');
+  const laiChiWo=typeof module==='undefined'?HarbourLaiChiWo:require('./lai-chi-wo.js');
   const pagoda='ping-shan-tsui-sing-lau-pagoda';
   // Lands Department Building object 269296, 4.3 to 17.0 mPD. Surveyed
   // lower hexagon in local metres. Upper brickwork and eaves are illustrative.
@@ -23,11 +24,11 @@ const HarbourRecreation=(()=>{
     {id:pagoda,name:'Tsui Sing Lau Pagoda',point:pagodaPoint,zoom:40,detailZoom:140,bearing:30,tilt:72,lookHeight:5,
       detail:'This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'}
   ];
-  const data={...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
+  const data={...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
     [pagoda]:{bounds:[-20424,-1518,-20416,-1509],areas:[['pagoda-footprint',[[...pagodaRing,pagodaRing[0]]]]],lines:[],points:[],trees:[],chartRoof:true}};
   const neighbourhood=typeof module==='undefined'?HarbourNeighbourhoodParks:require('./neighbourhood-parks.js');
   const sites=[
-    ...neighbourhood.sites,...westK.sites,...kowloon.sites,...lantau.golf,...southern.sites,
+    ...neighbourhood.sites,...westK.sites,...kowloon.sites,...lantau.golf,...southern.sites,...laiChiWo.sites,
     {id:'wan-chai-sports-ground',name:'Wan Chai Sports Ground',point:[-2730,17043],zoom:21,detailZoom:17,bearing:264,tilt:39,
       detail:'An eight-lane 400-metre track surrounds the grass infield. The covered stand faces the home straight, with field-event runways at the ends.'},
     {id:'southorn-playground',name:'Southorn Playground',point:[-3328,17521],zoom:31,detailZoom:24,bearing:174,tilt:39,
@@ -123,6 +124,7 @@ const HarbourRecreation=(()=>{
   const guides=[
     ...southern.guides,
     [pagoda,[],'https://www.amo.gov.hk/en/heritage-trails/ping-shan-heritage-trail/tsui-sing-lau-pagoda/index.html'],
+    ...laiChiWo.guides,
     [lantau.golf[0].id,lantau.golf.slice(1).map(site=>site.id),lantau.scorecard],
     ...kowloonGroups.flatMap(([first,near,page])=>{
       const group=[first,...near];
@@ -151,7 +153,7 @@ const HarbourRecreation=(()=>{
     ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','wan-chai-temporary-promenade','central-culture-plaza'],
       'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];
-  const styles={'pagoda-footprint':['#817f70',.01,0],'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
+  const styles={...laiChiWo.styles,'pagoda-footprint':['#817f70',.01,0],'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
     'square-paving':['#cfc3b0',.081,0],'library-paving':['#c9baa5',.082,0],'sports-grass':['#93ad7b',.082,0],
     'square-lawn':['#83a66e',.093,0],'square-planting':['#719369',.094,0],
     'square-basin':['#77aeb3',.109,0],'pool-crossing':['#c8bba2',.127,0],
@@ -172,7 +174,7 @@ const HarbourRecreation=(()=>{
     'mini-golf':['#8faa77',.095,0],'car-park':['#92918a',.086,0],
     'grass-football':['#77a463',.103,0],rugby:['#78a267',.103,0],gateball:['#95ac75',.103,0]
   };
-  const lineStyles={...kowloon.lineStyles,...neighbourhood.lineStyles,...sports.lineStyles,stream:['#83abb0',1.4,.07],floatline:['#c9b777',.38,.014],
+  const lineStyles={...laiChiWo.lineStyles,...kowloon.lineStyles,...neighbourhood.lineStyles,...sports.lineStyles,stream:['#83abb0',1.4,.07],floatline:['#c9b777',.38,.014],
     'boardwalk-deck':['#c6af8b',8,.016],'walking-lane':['#dcc7a4',3.2,.020],
     'opening-span':['#b7c6c5',8,.018],'board-edge':['#819590',.34,.023],'timber-walk':['#b59a78',5.5,.111],
     'waterside-path':['#dfd5c2',3.3,.119],'paving-joint':['#a79b8f',.28,.105],
@@ -654,6 +656,7 @@ const HarbourRecreation=(()=>{
   const neighbourhoodMeshes=new Set([...neighbourhood.sites.map(s=>s.id),'wan-chai-pierside']);
   function fixtures(key,site,put,prism,bar){
     if(key===pagoda)return drawPagoda(put);
+    if(key===laiChiWo.village)return laiChiWo.fixtures(put);
     if(Object.hasOwn(airportPlaces.data,key))return airportPlaces.fixtures(key,put);
     if(Object.hasOwn(southern.data,key)){
       neighbourhood.fixtures(key,site,put,prism,bar,fieldFrame);
