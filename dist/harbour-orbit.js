@@ -434,7 +434,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         vertices.push(ring[k][0],y,ring[k][2],(along[k]-middle)/size,(y-cy)/size,size,-3);
     }
   }
-  function cityBlocks(encoded,sight=false,festivalVertices=null){
+  function cityBlocks(encoded,sight=false,festivalVertices=null,libraryFacade=false){
     // Static walls and triangulated roofs share the terrain's metre grid.
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
     const words=new DataView(bytes.buffer);let pos=0;
@@ -568,6 +568,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const floorPhase=.45*((y/(.022*3.6))%1);
       const frontage=frontageAt(centre[0]/(pointCount*.022),centre[1]/(pointCount*.022),height/.022);
       if(festivalVertices)festivalWall(festivalVertices,base,lengths[0],y,height,centre[0]/(pointCount*.022),centre[1]/(pointCount*.022));
+      const pingShan=libraryFacade&&HarbourPingShanLibrary.matches(style,height/.022,lengths,base);
       let start=0;
       for(const length of lengths){
         for(let i=0;i<length;i++){
@@ -580,7 +581,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           if(style===3)material=4.55+(runsNorth?.22:0)+floorPhase*.35;
           if(style===1||style===9)material=0;
           if(style===8)material=21;
-          if(style!==16)face([base[j],base[k],top[k],top[j]],wall,1,material+128*frontage,true);
+          if(pingShan)HarbourPingShanLibrary.wall(base[j],base[k],y,i,(points,ink)=>{
+            // Render the panel material in the wall's existing plane, not on top of another face.
+            face(points,ink||wall,1,ink?57:material+128*frontage,!ink);
+          });
+          else if(style!==16)face([base[j],base[k],top[k],top[j]],wall,1,material+128*frontage,true);
         }
         start+=length;
       }
@@ -2008,7 +2013,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         if(tile.mesh.count)drawBuffer(tile.mesh.buffer,tile.mesh.count);
       }
     }
-    function drawBuildings(tile,layer){
+    function drawBuildings(tile,layer,district){
       if(!tile[layer])return;
       let layers=neighbourhoodBuffers.get(tile);
       if(!layers){layers={};neighbourhoodBuffers.set(tile,layers)}
@@ -2019,7 +2024,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       if(!mesh){
         const mobile=vertices;vertices=[];
         const panels=HarbourStudies.performanceFrame?[]:null;
-        cityBlocks(tile[layer],false,panels);
+        cityBlocks(tile[layer],false,panels,typeof HarbourPingShanLibrary!=='undefined'&&
+          HarbourPingShanLibrary.applies(district,layer,tile));
         mesh={buffer:gl.createBuffer(),count:vertices.length};
         gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
         gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.STATIC_DRAW);
@@ -2071,12 +2077,12 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       return depth+radius>0 && Math.abs(across)<=depth*side+radius*Math.hypot(1,side)
         && down<=depth*lower+radius*Math.hypot(1,lower) && -down<=depth*upper+radius*Math.hypot(1,upper);
     }
-    function drawSurvey(tiles,skylineOnly=false){
+    function drawSurvey(tiles,skylineOnly=false,district){
       const reach=map.onboard?75:Math.min(80,view.distance*1.6)+12;
       const close=!skylineOnly&&(!!map.onboard||map.zoom>=2);
       for(const bounds of tiles){
         if(!visibleTile(bounds))continue;
-        drawBuildings(bounds.tile,'skyline');
+        drawBuildings(bounds.tile,'skyline',district);
         if(close&&Math.hypot(bounds.x-view.target[0],bounds.z-view.target[2])<reach+bounds.radius)
           drawBuildings(bounds.tile,'detail');
       }
@@ -2335,7 +2341,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         if(survey.stationArea)activeStationPackets.add(survey);
         if(survey.near&&survey.data.spaces)drawPublicSpaces(survey.data.spaces,survey.data.ground&&HarbourOutdoors.extensionGrid);
         if(!districtBounds.has(survey.data))districtBounds.set(survey.data,survey.data.tiles.map(tileBounds));
-        drawSurvey(districtBounds.get(survey.data),survey.skylineOnly);
+        drawSurvey(districtBounds.get(survey.data),survey.skylineOnly,survey.name);
         if(survey.data.samTungUk&&!survey.skylineOnly&&(map.onboard||map.zoom>=2))drawSamTungUk();
       }
       if(!map.onboard&&map.zoom<2)return;
