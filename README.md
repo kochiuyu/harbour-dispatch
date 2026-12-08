@@ -40,6 +40,8 @@ The [Highways guide](https://kochiuyu.github.io/harbour-dispatch/dist/?place=hig
 
 ### Landmark guide
 
+[Yuen Long Theatre](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=yuen-long-theatre#scene) highlights the [surveyed main building outline](docs/yuen-long-theatre.md) on the 2D map. The 3D terrain is unchanged.
+
 [Cheung Chau Yuk Hui Temple (Pak Tai Temple)](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=cheung-chau-yuk-hui-temple#scene) highlights the [surveyed building outlines](docs/cheung-chau-yuk-hui-temple.md) on the 2D map. The 3D terrain is unchanged.
 
 Visit the [Hong Kong Observation Wheel](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=outdoor-hong-kong-observation-wheel#scene) near Central Pier No. 9. Choose **3D terrain** for a close view of its moving gondolas, or follow the waterfront east to [Culture Plaza](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=central-culture-plaza#scene) and [Wan Chai Promenade](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=wan-chai-promenade#scene).

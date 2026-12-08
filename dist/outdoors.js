@@ -289,7 +289,9 @@ const HarbourOutdoors = (() => {
       layer.setAttribute('data-survey',survey.name);
       const temple=survey.name==='cheung-chau'&&typeof HarbourYukHuiTemple!=='undefined'
         ?HarbourYukHuiTemple.replace(survey.data.chart):null;
-      for(const [style,d] of temple?.chart??survey.data.chart){
+      const theatre=survey.name==='yuen-long'&&typeof HarbourYuenLongTheatre!=='undefined'
+        ?HarbourYuenLongTheatre.replace(survey.data.chart):null;
+      for(const [style,d] of theatre?.chart??temple?.chart??survey.data.chart){
         const path=document.createElementNS(ns,'path');
         path.setAttribute('class',style);path.setAttribute('d',HarbourLuiSengChun.chart(survey.name,style,d));
         (style==='shatin-podium'||style==='harbour-podium'?podiums:layer).appendChild(path);
@@ -307,6 +309,7 @@ const HarbourOutdoors = (() => {
         layer.appendChild(lines);
       }
       if(temple?.temple)HarbourYukHuiTemple.draw(layer,chartElement);
+      if(theatre?.theatre)HarbourYuenLongTheatre.draw(layer,chartElement);
       if(survey.data.samTungUk)HarbourSamTungUk.chart(layer,chartElement);
       function chartElement(tag,attributes,parent){
         const node=document.createElementNS(ns,tag);
@@ -353,7 +356,10 @@ const HarbourOutdoors = (() => {
     const regional=features.filter(p=>!districtNames.has(p.name));
     if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));
     if(region==='Hong Kong Island')regional.push(...islandTowns.map(p=>({zoom:6,...p})));
-    if(region==='New Territories')regional.push(...ntTowns.map(p=>({zoom:6,...p})));
+    if(region==='New Territories'){
+      regional.push(...ntTowns.map(p=>({zoom:6,...p})));
+      if(typeof HarbourYuenLongTheatre!=='undefined')regional.push(HarbourYuenLongTheatre.place);
+    }
     if(region==='Outlying islands'){
       regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
       if(typeof HarbourNamShan!=='undefined')regional.push(HarbourNamShan.place);
