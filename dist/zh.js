@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Cheung Chau Yuk Hui Temple (Pak Tai Temple)","長洲玉虛宮（北帝廟）","长洲玉虚宫（北帝庙）"],
+  ["The 2D map highlights the surveyed outlines of Cheung Chau’s Pak Tai Temple. The 3D view is unchanged. Outlines © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出長洲北帝廟的實測建築輪廓；3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出长洲北帝庙的实测建筑轮廓；3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Nam Shan Viewing Point","南山觀景台","南山观景台"],
   ["AFCD identifies Mui Wo and Pui O Bay as views from this hill. The 2D marker shows the mapped viewpoint, not a recreation of the view.","漁農自然護理署指出，從這座山崗可遠眺梅窩和貝澳灣。2D 地圖只標示觀景台的位置，並不重現現場景觀。","据渔农自然护理署介绍，从这座山岗可远眺梅窝和贝澳湾。2D 地图仅标出观景台的位置，不还原现场景观。"],
   ["Tung Chung East Promenade","東涌東海濱長廊","东涌东海滨长廊"],

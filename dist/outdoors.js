@@ -287,7 +287,9 @@ const HarbourOutdoors = (() => {
       if(survey.data.spaces)drawPublicChart(survey.data.spaces,survey.name);
       const layer=document.createElementNS(ns,'g'),podiums=document.createElementNS(ns,'g');
       layer.setAttribute('data-survey',survey.name);
-      for(const [style,d] of survey.data.chart){
+      const temple=survey.name==='cheung-chau'&&typeof HarbourYukHuiTemple!=='undefined'
+        ?HarbourYukHuiTemple.replace(survey.data.chart):null;
+      for(const [style,d] of temple?.chart??survey.data.chart){
         const path=document.createElementNS(ns,'path');
         path.setAttribute('class',style);path.setAttribute('d',HarbourLuiSengChun.chart(survey.name,style,d));
         (style==='shatin-podium'||style==='harbour-podium'?podiums:layer).appendChild(path);
@@ -304,11 +306,14 @@ const HarbourOutdoors = (() => {
         lines.setAttribute('d',d);
         layer.appendChild(lines);
       }
-      if(survey.data.samTungUk)HarbourSamTungUk.chart(layer,(tag,attributes,parent)=>{
+      if(temple?.temple)HarbourYukHuiTemple.draw(layer,chartElement);
+      if(survey.data.samTungUk)HarbourSamTungUk.chart(layer,chartElement);
+      function chartElement(tag,attributes,parent){
         const node=document.createElementNS(ns,tag);
         for(const [k,v] of Object.entries(attributes))node.setAttribute(k,v);
         parent.appendChild(node);
-      });
+        return node;
+      }
       // A late-arriving podium can extend underneath a tower in another packet.
       districtLayer.prepend(podiums);districtLayer.appendChild(layer);
       survey.podiums=podiums;survey.layer=layer;
@@ -352,6 +357,7 @@ const HarbourOutdoors = (() => {
     if(region==='Outlying islands'){
       regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
       if(typeof HarbourNamShan!=='undefined')regional.push(HarbourNamShan.place);
+      if(typeof HarbourYukHuiTemple!=='undefined')regional.push(HarbourYukHuiTemple.place);
     }
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
