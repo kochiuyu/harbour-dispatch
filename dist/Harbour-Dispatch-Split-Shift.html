@@ -5289,6 +5289,8 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Cheung Chau Yuk Hui Temple (Pak Tai Temple)","長洲玉虛宮（北帝廟）","长洲玉虚宫（北帝庙）"],
+  ["The 2D map highlights the surveyed outlines of Cheung Chau’s Pak Tai Temple. The 3D view is unchanged. Outlines © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出長洲北帝廟的實測建築輪廓；3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出长洲北帝庙的实测建筑轮廓；3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Nam Shan Viewing Point","南山觀景台","南山观景台"],
   ["AFCD identifies Mui Wo and Pui O Bay as views from this hill. The 2D marker shows the mapped viewpoint, not a recreation of the view.","漁農自然護理署指出，從這座山崗可遠眺梅窩和貝澳灣。2D 地圖只標示觀景台的位置，並不重現現場景觀。","据渔农自然护理署介绍，从这座山岗可远眺梅窝和贝澳湾。2D 地图仅标出观景台的位置，不还原现场景观。"],
   ["Tung Chung East Promenade","東涌東海濱長廊","东涌东海滨长廊"],
@@ -12855,6 +12857,50 @@ const HarbourNamShan=(()=>{
 if(typeof module!=='undefined')module.exports=HarbourNamShan;
 
 </script><script>
+/* Chart-only, survey-based exterior footprints. No terrain or 3D geometry. */
+const HarbourYukHuiTemple=(()=>{
+  'use strict';
+  const source='https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637211194312_35158/FeatureServer/0/query?objectIds=107750%2C191734%2C202070%2C205887%2C208202%2C295239%2C295241&outFields=OBJECTID%2CBuildingID%2CBuildingCSUID%2CDateStamp%2CBaseHeight%2CTopHeight%2CShape__Area&outSR=4326&returnGeometry=true&f=geojson';
+  // EPSG:4326 source rings in the chart's local east/south metres (bake_outdoors.grid).
+  const footprints=[
+    {id:107750,ring:[[-18210.02,24678.37],[-18204.36,24675.53],[-18206.57,24670.98],[-18212.33,24673.81]]},
+    {id:191734,ring:[[-18200.58,24673.65],[-18195.21,24671.01],[-18197.52,24666.42],[-18202.87,24669.11]]},
+    {id:202070,ring:[[-18212.86,24672.72],[-18198.13,24665.25],[-18202.29,24656.93],[-18217.04,24664.37]]},
+    {id:205887,ring:[[-18219.89,24658.64],[-18217.69,24663.05],[-18212.21,24660.31],[-18214.39,24655.87]]},
+    {id:208202,ring:[[-18210.38,24653.92],[-18208.25,24658.33],[-18202.93,24655.66],[-18205.18,24651.20]]},
+    {id:295239,ring:[[-18199.71,24679.16],[-18194.96,24676.79],[-18196.48,24673.73],[-18201.23,24676.10]]},
+    {id:295241,ring:[[-18205.83,24682.20],[-18201.02,24679.81],[-18202.57,24676.77],[-18207.35,24679.14]]}
+  ];
+  const place={
+    id:'cheung-chau-yuk-hui-temple',
+    name:'Cheung Chau Yuk Hui Temple (Pak Tai Temple)',
+    point:[-18207.58,24664.82],zoom:40,detailZoom:40,chartOnly:true,recreationSite:true,
+    detail:'The 2D map highlights the surveyed outlines of Cheung Chau’s Pak Tai Temple. The 3D view is unchanged. Outlines © Hong Kong SAR Government, Lands Department, via the CSDI Portal.'
+  };
+  const legacy='M-18198,24665l-4,-8 -15,7 4,9z';
+  function replace(paths){
+    // Match the exact original subpath once, never mask adjacent buildings.
+    // If the source packet changes, retain the original geometry.
+    let hits=0;
+    const chart=paths.map(([style,d])=>[style,style==='shatin-low'?d.replace(/M[^Mz]*z/g,subpath=>{
+      if(subpath!==legacy)return subpath;
+      hits++;return '';
+    }):d]);
+    return hits===1?{chart,temple:true}:{chart:paths,temple:false};
+  }
+  function draw(layer,element){
+    const group=element('g',{'data-model':place.id,'pointer-events':'none'},layer);
+    for(const {id,ring} of footprints)element('path',{
+      'data-survey-id':id,d:'M'+ring.map(p=>p.join(',')).join('L')+'Z',
+      fill:id===202070?'#f5c778':'#f0dcb6',stroke:'#764829',
+      'stroke-width':.48
+    },group);
+  }
+  return {place,footprints,source,replace,draw};
+})();
+if(typeof module!=='undefined')module.exports=HarbourYukHuiTemple;
+
+</script><script>
 /* Cartographic details shared by the north-up chart and the relief model. */
 const HarbourOutdoors = (() => {
   'use strict';
@@ -13144,7 +13190,9 @@ const HarbourOutdoors = (() => {
       if(survey.data.spaces)drawPublicChart(survey.data.spaces,survey.name);
       const layer=document.createElementNS(ns,'g'),podiums=document.createElementNS(ns,'g');
       layer.setAttribute('data-survey',survey.name);
-      for(const [style,d] of survey.data.chart){
+      const temple=survey.name==='cheung-chau'&&typeof HarbourYukHuiTemple!=='undefined'
+        ?HarbourYukHuiTemple.replace(survey.data.chart):null;
+      for(const [style,d] of temple?.chart??survey.data.chart){
         const path=document.createElementNS(ns,'path');
         path.setAttribute('class',style);path.setAttribute('d',HarbourLuiSengChun.chart(survey.name,style,d));
         (style==='shatin-podium'||style==='harbour-podium'?podiums:layer).appendChild(path);
@@ -13161,11 +13209,14 @@ const HarbourOutdoors = (() => {
         lines.setAttribute('d',d);
         layer.appendChild(lines);
       }
-      if(survey.data.samTungUk)HarbourSamTungUk.chart(layer,(tag,attributes,parent)=>{
+      if(temple?.temple)HarbourYukHuiTemple.draw(layer,chartElement);
+      if(survey.data.samTungUk)HarbourSamTungUk.chart(layer,chartElement);
+      function chartElement(tag,attributes,parent){
         const node=document.createElementNS(ns,tag);
         for(const [k,v] of Object.entries(attributes))node.setAttribute(k,v);
         parent.appendChild(node);
-      });
+        return node;
+      }
       // A late-arriving podium can extend underneath a tower in another packet.
       districtLayer.prepend(podiums);districtLayer.appendChild(layer);
       survey.podiums=podiums;survey.layer=layer;
@@ -13209,6 +13260,7 @@ const HarbourOutdoors = (() => {
     if(region==='Outlying islands'){
       regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
       if(typeof HarbourNamShan!=='undefined')regional.push(HarbourNamShan.place);
+      if(typeof HarbourYukHuiTemple!=='undefined')regional.push(HarbourYukHuiTemple.place);
     }
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }

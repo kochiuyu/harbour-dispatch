@@ -40,6 +40,8 @@ The [Highways guide](https://kochiuyu.github.io/harbour-dispatch/dist/?place=hig
 
 ### Landmark guide
 
+[Cheung Chau Yuk Hui Temple (Pak Tai Temple)](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=cheung-chau-yuk-hui-temple#scene) highlights the [surveyed building outlines](docs/cheung-chau-yuk-hui-temple.md) on the 2D map. The 3D terrain is unchanged.
+
 Visit the [Hong Kong Observation Wheel](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=outdoor-hong-kong-observation-wheel#scene) near Central Pier No. 9. Choose **3D terrain** for a close view of its moving gondolas, or follow the waterfront east to [Culture Plaza](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=central-culture-plaza#scene) and [Wan Chai Promenade](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=wan-chai-promenade#scene).
 
 Choose **Landmarks**, then **Look closer** to explore 38 places across nine destinations. Open [HKUST’s Red Bird Sundial](https://kochiuyu.github.io/harbour-dispatch/dist/?place=hkust-sundial#scene), [Disneyland’s castle](https://kochiuyu.github.io/harbour-dispatch/dist/?place=disneyland-castle#scene) or [Ocean Park’s cable cars](https://kochiuyu.github.io/harbour-dispatch/dist/?place=ocean-park#scene). The guide also covers Ngong Ping, The Peak, and Chi Lin Nunnery with Nan Lian Garden. The chart and terrain share the mapped paths and surveyed building outlines. Sculptures, roofs and cable car cabins are illustrative. **Pause scenery** holds the cabins in both views.
