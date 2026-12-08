@@ -5286,6 +5286,8 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Tai Fu Tai Mansion","大夫第","大夫第"],
+  ["In San Tin, two halls frame an open courtyard at Tai Fu Tai Mansion. Look for the recessed entrance, granite base and tiled roofs. The layout details are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","新田大夫第的前廳與正廳之間設有露天天井。留意凹斗式正門、花崗石牆基和瓦頂。格局細節為示意。建築輪廓及高度 © 香港特別行政區政府地政總署，經空間數據共享平台（CSDI）提供。","新田大夫第的前厅与正厅之间设有露天天井。留意凹斗式正门、花岗石墙基和瓦顶。格局细节为示意。建筑轮廓及高度 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["Tsui Sing Lau Pagoda","聚星樓","聚星楼"],
   ["This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.","屏山文物徑上的聚星樓高約十三米，是一座三層六角形青磚塔。留意各層的鋸齒形磚簷；上層細節為示意。底層輪廓及高度資料 © 香港特別行政區政府地政總署，由空間數據共享平台（CSDI）提供。","屏山文物径上的聚星楼高约十三米，是一座三层六角形青砖塔。留意各层的锯齿形砖檐；上层细节为示意。底层轮廓及高度数据 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["Lai Chi Wo","荔枝窩","荔枝窝"],
@@ -10813,6 +10815,90 @@ const HarbourLaiChiWo=(()=>{
 if(typeof module!=='undefined')module.exports=HarbourLaiChiWo;
 
 </script><script>
+/* Tai Fu Tai: measured perimeter, with illustrated roof and courtyard details.
+   © Hong Kong SAR Government, Lands Department, via the CSDI Portal.
+   https://portal.csdi.gov.hk/csdi-webpage/doc/TNC */
+const HarbourTaiFuTai=(()=>{
+  'use strict';
+  const id='tai-fu-tai-mansion',origin=[-13181.77,-7141.61];
+  const survey={oid:27571,base:5,top:11,ring:[
+    [-13190.92,-7152.97],[-13194.65,-7133.35],[-13190.53,-7132.58],[-13190.54,-7132.51],
+    [-13187.82,-7132.01],[-13187.54,-7133.53],[-13172.12,-7130.66],[-13168.74,-7148.85]]};
+  const site={id,name:'Tai Fu Tai Mansion',point:origin,zoom:40,detailZoom:99,bearing:28,tilt:49,lookHeight:.6,
+    detail:'In San Tin, two halls frame an open courtyard at Tai Fu Tai Mansion. Look for the recessed entrance, granite base and tiled roofs. The layout details are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.'};
+  const source='https://www.amo.gov.hk/en/historic-buildings/monuments/new-territories/monuments_32/index.html';
+  const co=.983181914443856,si=.182628921889481;
+  const xy=(u,v)=>[origin[0]+u*co-v*si,origin[1]+u*si+v*co];
+  const rect=(l,t,r,b)=>[xy(l,t),xy(r,t),xy(r,b),xy(l,b)];
+  const close=ring=>[...ring,ring[0]];
+  // Relative arrangement follows AMO's interpretation. These are not surveyed room sizes.
+  const halls=[[-6.40,-9.16,7.15,-3.25,3.88,5.62,'main-hall'],
+    [-6.40,2.85,7.15,8.82,3.73,5.42,'entrance-hall']];
+  const wings=[[-6.40,-3.25,-2.43,2.85,3.45,4.68,'west-side-chamber'],
+    [2.55,-3.25,7.15,2.85,3.52,4.91,'east-side-chamber'],
+    [-10.85,-9.15,-7.15,-4.05,2.82,3.99,'west-annex-rear'],
+    [-10.85,-3.85,-7.15,1.40,2.84,4.06,'west-annex-middle'],
+    [-10.85,1.62,-7.15,10.19,2.87,4.08,'west-annex-front'],
+    [7.32,-9.16,11.19,-3.86,3.08,4.35,'east-parlour'],
+    [7.32,2.34,11.19,8.77,3.01,4.26,'east-annex']];
+  const courts=[[-2.43,-3.25,2.55,2.85,'central-courtyard'],[7.32,-3.86,11.19,2.34,'east-courtyard']];
+  const art=(oid,ring,fill)=>({oid,rings:[close(ring)],fill});
+  const roofPlan=[art('survey-envelope',survey.ring,'#b1a99a')];
+  for(const [l,t,r,b,key] of courts)roofPlan.push(art(key,rect(l,t,r,b),'#d9c9af'));
+  for(const [l,t,r,b,,,key] of [...halls,...wings]){
+    const m=(t+b)/2;
+    roofPlan.push(art(key,rect(l,t,r,b),'#354440'),
+      art(key+'-near',rect(l+.11,m,r-.11,b-.11),'#74837b'),
+      art(key+'-far',rect(l+.11,t+.11,r-.11,m),'#536662'),
+      art(key+'-ridge',rect(l+.11,m-.09,r-.11,m+.09),'#959485'));
+  }
+  const styles={'tai-fu-tai-envelope':['#afa897',.005,0]};
+  const data={[id]:{bounds:[-13196,-7154,-13167,-7128],
+    areas:[['tai-fu-tai-envelope',[close(survey.ring)]]],lines:[],points:[],trees:[],chartRoofPlan:roofPlan}};
+  function fixtures(put){
+    const face=(points,ink)=>put(points.map(([u,h,v])=>{
+      const [x,z]=xy(u,v);return [x,h,z];
+    }),ink,.011,origin);
+    const front=(a,b,v,lo,hi,ink)=>face([[a,lo,v],[b,lo,v],[b,hi,v],[a,hi,v]],ink);
+    function walls(l,t,r,b,e){
+      const q=[[l,t],[r,t],[r,b],[l,b]];
+      for(let i=0;i<q.length;i++){
+        const [u,v]=q[i],[x,z]=q[(i+1)%q.length];
+        const band=(a,b,ink)=>face([[u,a,v],[x,a,z],[x,b,z],[u,b,v]],ink);
+        band(-.65,.46,'#b1a894');band(.46,e,'#879591');
+      }
+    }
+    function roof(l,t,r,b,e,p,isHall){
+      const m=(t+b)/2,turn=isHall?.28:.10,segments=[[l,turn],[l+.45,0],[r-.45,0],[r,turn]];
+      for(const [v,ink] of [[t,'#526762'],[b,'#6a7971']]){
+        const h=(x,raise,f)=>[x,e+(p-e)*(1-Math.pow(1-f,1.21))+raise*(.4+.6*f),m+(v-m)*(1-f)];
+        for(let i=1;i<segments.length;i++){
+          const [a,y]=segments[i-1],[b,z]=segments[i];
+          for(let j=0;j<4;j++)face([h(a,y,j/4),h(b,z,j/4),h(b,z,(j+1)/4),h(a,y,(j+1)/4)],ink);
+          face([[a,p+y,m-.11],[b,p+z,m-.11],[b,p+z,m+.11],[a,p+y,m+.11]],isHall?'#ada688':'#859082');
+        }
+      }
+      for(const x of [l,r])face([[x,e,t],[x,p+turn,m],[x,e,b]],'#82918b');
+    }
+    for(const [l,t,r,b,e,p,key] of [...halls,...wings]){
+      if(key==='entrance-hall'){
+        // Three facade bays with a sheltered, recessed entrance in the middle.
+        walls(l,t,-1.42,b,e);walls(1.48,t,r,b,e);
+        front(-1.42,1.48,b-.46,-.65,e,'#546761');
+        for(const [a,z] of [[-1.43,-.91],[.94,1.49]])front(a,z,b+.018,0,2.62,'#c8c0af');
+        front(-1.44,1.49,b+.018,2.59,2.84,'#c8c0af');
+        front(-.81,.86,b+.029,3.06,3.35,'#854f48');
+        for(const [a,z] of [[l+.45,-1.77],[1.73,r-.42]])front(a,z,b+.023,3.10,3.40,'#d6c9ad');
+      }else walls(l,t,r,b,e);
+      roof(l,t,r,b,e,p,key.endsWith('-hall'));
+    }
+    for(const [l,t,r,b] of courts)face([[l,.09,t],[r,.09,t],[r,.09,b],[l,.09,b]],'#c8bca6');
+  }
+  return {site,source,survey,data,styles,fixtures};
+})();
+if(typeof module!=='undefined')module.exports=HarbourTaiFuTai;
+
+</script><script>
 /* Native map geometry for Tai Hang Tung Recreation Ground and Shek O Beach.
    Coordinates use the shared east/south metre grid. See docs/recreation-sites.md. */
 const HarbourRecreation=(()=>{
@@ -10826,6 +10912,7 @@ const HarbourRecreation=(()=>{
   const airportPlaces=typeof module==='undefined'?HarbourAirportPlaces:require('./airport-places.js');
   const southern=typeof module==='undefined'?HarbourSouthernParks:require('./southern-parks.js');
   const laiChiWo=typeof module==='undefined'?HarbourLaiChiWo:require('./lai-chi-wo.js');
+  const taiFuTai=typeof module==='undefined'?HarbourTaiFuTai:require('./tai-fu-tai.js');
   const pagoda='ping-shan-tsui-sing-lau-pagoda';
   // Lands Department Building object 269296, 4.3 to 17.0 mPD. Surveyed
   // lower hexagon in local metres. Upper brickwork and eaves are illustrative.
@@ -10836,10 +10923,11 @@ const HarbourRecreation=(()=>{
   const pagodaPlanRing=(scale)=>pagodaRing.map(([x,z])=>[
     pagodaPoint[0]+(x-pagodaPoint[0])*scale,pagodaPoint[1]+(z-pagodaPoint[1])*scale]);
   const heritageSites=[
+    taiFuTai.site,
     {id:pagoda,name:'Tsui Sing Lau Pagoda',point:pagodaPoint,zoom:40,detailZoom:140,bearing:30,tilt:72,lookHeight:5,
       detail:'This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'}
   ];
-  const data={...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
+  const data={...taiFuTai.data,...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
     [pagoda]:{bounds:[-20424,-1518,-20416,-1509],areas:[['pagoda-footprint',[[...pagodaRing,pagodaRing[0]]]]],lines:[],points:[],trees:[],chartRoof:true}};
   const neighbourhood=typeof module==='undefined'?HarbourNeighbourhoodParks:require('./neighbourhood-parks.js');
   const sites=[
@@ -10940,6 +11028,7 @@ const HarbourRecreation=(()=>{
     ...southern.guides,
     [pagoda,[],'https://www.amo.gov.hk/en/heritage-trails/ping-shan-heritage-trail/tsui-sing-lau-pagoda/index.html'],
     ...laiChiWo.guides,
+    [taiFuTai.site.id,[],taiFuTai.source],
     [lantau.golf[0].id,lantau.golf.slice(1).map(site=>site.id),lantau.scorecard],
     ...kowloonGroups.flatMap(([first,near,page])=>{
       const group=[first,...near];
@@ -10968,7 +11057,7 @@ const HarbourRecreation=(()=>{
     ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','wan-chai-temporary-promenade','central-culture-plaza'],
       'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];
-  const styles={...laiChiWo.styles,'pagoda-footprint':['#817f70',.01,0],'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
+  const styles={...taiFuTai.styles,...laiChiWo.styles,'pagoda-footprint':['#817f70',.01,0],'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
     'square-paving':['#cfc3b0',.081,0],'library-paving':['#c9baa5',.082,0],'sports-grass':['#93ad7b',.082,0],
     'square-lawn':['#83a66e',.093,0],'square-planting':['#719369',.094,0],
     'square-basin':['#77aeb3',.109,0],'pool-crossing':['#c8bba2',.127,0],
@@ -11472,6 +11561,7 @@ const HarbourRecreation=(()=>{
   function fixtures(key,site,put,prism,bar){
     if(key===pagoda)return drawPagoda(put);
     if(key===laiChiWo.village)return laiChiWo.fixtures(put);
+    if(key===taiFuTai.site.id)return taiFuTai.fixtures(put);
     if(Object.hasOwn(airportPlaces.data,key))return airportPlaces.fixtures(key,put);
     if(Object.hasOwn(southern.data,key)){
       neighbourhood.fixtures(key,site,put,prism,bar,fieldFrame);

@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Tai Fu Tai Mansion","大夫第","大夫第"],
+  ["In San Tin, two halls frame an open courtyard at Tai Fu Tai Mansion. Look for the recessed entrance, granite base and tiled roofs. The layout details are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","新田大夫第的前廳與正廳之間設有露天天井。留意凹斗式正門、花崗石牆基和瓦頂。格局細節為示意。建築輪廓及高度 © 香港特別行政區政府地政總署，經空間數據共享平台（CSDI）提供。","新田大夫第的前厅与正厅之间设有露天天井。留意凹斗式正门、花岗石墙基和瓦顶。格局细节为示意。建筑轮廓及高度 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["Tsui Sing Lau Pagoda","聚星樓","聚星楼"],
   ["This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.","屏山文物徑上的聚星樓高約十三米，是一座三層六角形青磚塔。留意各層的鋸齒形磚簷；上層細節為示意。底層輪廓及高度資料 © 香港特別行政區政府地政總署，由空間數據共享平台（CSDI）提供。","屏山文物径上的聚星楼高约十三米，是一座三层六角形青砖塔。留意各层的锯齿形砖檐；上层细节为示意。底层轮廓及高度数据 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["Lai Chi Wo","荔枝窩","荔枝窝"],
