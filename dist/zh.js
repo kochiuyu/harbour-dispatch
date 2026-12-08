@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Old Tai Po Police Station (Green Hub)","舊大埔警署（綠匯學苑）","旧大埔警署（绿汇学苑）"],
+  ["Three single-storey blocks and a lawn make up the former police station, now the Green Hub. Look for the pitched roofs and covered verandahs of the main block. Roof profiles and exterior details are illustrative. Footprints and heights © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.","舊大埔警署現為綠匯學苑，院內三幢單層建築由一片草坪連繫。留意主樓的斜屋頂和有蓋遊廊。屋頂形態及外觀細節為示意。建築輪廓及高度資料 © 香港特別行政區政府地政總署，由空間數據共享平台（CSDI）提供。","旧大埔警署现为绿汇学苑，院内三座单层建筑由一片草坪相连。留意主楼的坡屋顶和带顶游廊。屋顶形态及外观细节为示意。建筑轮廓及高度数据 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["Tai Fu Tai Mansion","大夫第","大夫第"],
   ["In San Tin, two halls frame an open courtyard at Tai Fu Tai Mansion. Look for the recessed entrance, granite base and tiled roofs. The layout details are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","新田大夫第的前廳與正廳之間設有露天天井。留意凹斗式正門、花崗石牆基和瓦頂。格局細節為示意。建築輪廓及高度 © 香港特別行政區政府地政總署，經空間數據共享平台（CSDI）提供。","新田大夫第的前厅与正厅之间设有露天天井。留意凹斗式正门、花岗石墙基和瓦顶。格局细节为示意。建筑轮廓及高度 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["Tsui Sing Lau Pagoda","聚星樓","聚星楼"],

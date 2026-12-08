@@ -203,6 +203,7 @@ const HarbourOutdoors = (() => {
       }
       if(!Array.isArray(packet.tiles)||!Array.isArray(packet.chart))throw Error('Incomplete building data');
       if(packet.ground)extensionGrid=decodeGround(packet.ground);
+      if(survey.name==='station-9-9'&&typeof HarbourGreenHub!=='undefined')packet=HarbourGreenHub.withoutGeneric(packet);
       if(survey.name==='discovery-bay'&&packet.spaces&&typeof HarbourLantauVenues!=='undefined'){
         // The clipped aerial photograph supplies the course surface in both renderers.
         packet.spaces.areas=packet.spaces.areas.filter(([kind,rings])=>!HarbourLantauVenues.isGolfSurface(kind,rings));
@@ -726,7 +727,8 @@ const HarbourOutdoors = (() => {
     }
     for(const [style,d] of HarbourOutdoorData.buildings){
       const path=document.createElementNS(ns,'path');
-      path.setAttribute('class',style);path.setAttribute('d',d);svg.appendChild(path);
+      path.setAttribute('class',style);
+      path.setAttribute('d',typeof HarbourGreenHub==='undefined'?d:HarbourGreenHub.withoutLegacyChart(style,d));svg.appendChild(path);
     }
   }
   return {init,places,labels,layoutLabels,terrain,strips,airportGround,buildPublicSpaces,drawBuildings,loadDistrictsNear,drawDistrictChart,

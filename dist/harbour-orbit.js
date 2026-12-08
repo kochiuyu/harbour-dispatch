@@ -2040,7 +2040,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       return {tile,x:(left+right)*.011,y:height/2,z:(top+bottom)*.011,
         radius:Math.hypot((right-left)*.011,height/2,(bottom-top)*.011)};
     }
-    const surveyedTiles=[...(data.shaTin||[]),...(data.northernBuildings||[]),...(data.taiPo||[]),...(data.taiMeiTuk||[]),...(data.pakShekKok||[]),...(data.maOnShan||[])].map(tileBounds);
+    const taiPoTiles=(data.taiPo||[]).map(tile=>typeof HarbourGreenHub==='undefined'?tile:HarbourGreenHub.withoutLegacyTile(tile));
+    const surveyedTiles=[...(data.shaTin||[]),...(data.northernBuildings||[]),...taiPoTiles,...(data.taiMeiTuk||[]),...(data.pakShekKok||[]),...(data.maOnShan||[])].map(tileBounds);
     const districtBounds=new WeakMap();
     const activeStationPackets=new Set();
     const spaceCaches=[new WeakMap(),new WeakMap()];

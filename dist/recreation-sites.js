@@ -12,6 +12,7 @@ const HarbourRecreation=(()=>{
   const southern=typeof module==='undefined'?HarbourSouthernParks:require('./southern-parks.js');
   const laiChiWo=typeof module==='undefined'?HarbourLaiChiWo:require('./lai-chi-wo.js');
   const taiFuTai=typeof module==='undefined'?HarbourTaiFuTai:require('./tai-fu-tai.js');
+  const greenHub=typeof module==='undefined'?HarbourGreenHub:require('./green-hub.js');
   const pagoda='ping-shan-tsui-sing-lau-pagoda';
   // Lands Department Building object 269296, 4.3 to 17.0 mPD. Surveyed
   // lower hexagon in local metres. Upper brickwork and eaves are illustrative.
@@ -22,11 +23,12 @@ const HarbourRecreation=(()=>{
   const pagodaPlanRing=(scale)=>pagodaRing.map(([x,z])=>[
     pagodaPoint[0]+(x-pagodaPoint[0])*scale,pagodaPoint[1]+(z-pagodaPoint[1])*scale]);
   const heritageSites=[
+    greenHub.place,
     taiFuTai.site,
     {id:pagoda,name:'Tsui Sing Lau Pagoda',point:pagodaPoint,zoom:40,detailZoom:140,bearing:30,tilt:72,lookHeight:5,
       detail:'This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'}
   ];
-  const data={...taiFuTai.data,...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
+  const data={...greenHub.data,...taiFuTai.data,...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
     [pagoda]:{bounds:[-20424,-1518,-20416,-1509],areas:[['pagoda-footprint',[[...pagodaRing,pagodaRing[0]]]]],lines:[],points:[],trees:[],chartRoof:true}};
   const neighbourhood=typeof module==='undefined'?HarbourNeighbourhoodParks:require('./neighbourhood-parks.js');
   const sites=[
@@ -127,6 +129,7 @@ const HarbourRecreation=(()=>{
     ...southern.guides,
     [pagoda,[],'https://www.amo.gov.hk/en/heritage-trails/ping-shan-heritage-trail/tsui-sing-lau-pagoda/index.html'],
     ...laiChiWo.guides,
+    [greenHub.id,[],greenHub.source],
     [taiFuTai.site.id,[],taiFuTai.source],
     [lantau.golf[0].id,lantau.golf.slice(1).map(site=>site.id),lantau.scorecard],
     ...kowloonGroups.flatMap(([first,near,page])=>{
@@ -156,7 +159,7 @@ const HarbourRecreation=(()=>{
     ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','wan-chai-temporary-promenade','central-culture-plaza'],
       'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];
-  const styles={...taiFuTai.styles,...laiChiWo.styles,'pagoda-footprint':['#817f70',.01,0],'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
+  const styles={...greenHub.styles,...taiFuTai.styles,...laiChiWo.styles,'pagoda-footprint':['#817f70',.01,0],'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
     'square-paving':['#cfc3b0',.081,0],'library-paving':['#c9baa5',.082,0],'sports-grass':['#93ad7b',.082,0],
     'square-lawn':['#83a66e',.093,0],'square-planting':['#719369',.094,0],
     'square-basin':['#77aeb3',.109,0],'pool-crossing':['#c8bba2',.127,0],
@@ -659,6 +662,7 @@ const HarbourRecreation=(()=>{
   const neighbourhoodMeshes=new Set([...neighbourhood.sites.map(s=>s.id),'wan-chai-pierside']);
   function fixtures(key,site,put,prism,bar){
     if(key===pagoda)return drawPagoda(put);
+    if(key===greenHub.id)return greenHub.draw(put);
     if(key===laiChiWo.village)return laiChiWo.fixtures(put);
     if(key===taiFuTai.site.id)return taiFuTai.fixtures(put);
     if(Object.hasOwn(airportPlaces.data,key))return airportPlaces.fixtures(key,put);

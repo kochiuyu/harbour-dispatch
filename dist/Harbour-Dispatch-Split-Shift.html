@@ -5286,6 +5286,8 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Old Tai Po Police Station (Green Hub)","舊大埔警署（綠匯學苑）","旧大埔警署（绿汇学苑）"],
+  ["Three single-storey blocks and a lawn make up the former police station, now the Green Hub. Look for the pitched roofs and covered verandahs of the main block. Roof profiles and exterior details are illustrative. Footprints and heights © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.","舊大埔警署現為綠匯學苑，院內三幢單層建築由一片草坪連繫。留意主樓的斜屋頂和有蓋遊廊。屋頂形態及外觀細節為示意。建築輪廓及高度資料 © 香港特別行政區政府地政總署，由空間數據共享平台（CSDI）提供。","旧大埔警署现为绿汇学苑，院内三座单层建筑由一片草坪相连。留意主楼的坡屋顶和带顶游廊。屋顶形态及外观细节为示意。建筑轮廓及高度数据 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["Tai Fu Tai Mansion","大夫第","大夫第"],
   ["In San Tin, two halls frame an open courtyard at Tai Fu Tai Mansion. Look for the recessed entrance, granite base and tiled roofs. The layout details are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","新田大夫第的前廳與正廳之間設有露天天井。留意凹斗式正門、花崗石牆基和瓦頂。格局細節為示意。建築輪廓及高度 © 香港特別行政區政府地政總署，經空間數據共享平台（CSDI）提供。","新田大夫第的前厅与正厅之间设有露天天井。留意凹斗式正门、花岗石墙基和瓦顶。格局细节为示意。建筑轮廓及高度 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["Tsui Sing Lau Pagoda","聚星樓","聚星楼"],
@@ -10899,6 +10901,107 @@ const HarbourTaiFuTai=(()=>{
 if(typeof module!=='undefined')module.exports=HarbourTaiFuTai;
 
 </script><script>
+/* Building © Hong Kong SAR Government, Lands Department, via the CSDI Portal.
+   https://portal.csdi.gov.hk/csdi-webpage/doc/TNC */
+const HarbourGreenHubData=[{"oid":47501,"base":27.9,"top":35,"outline":[[-3557.57,-1281.6],[-3585.69,-1273.34],[-3585.04,-1271.13],[-3582.43,-1271.89],[-3581.44,-1268.5],[-3572.57,-1271.1],[-3570.55,-1264.22],[-3565.09,-1265.83],[-3565.56,-1267.43],[-3564.6,-1267.71],[-3564.46,-1267.25],[-3561.81,-1268.03],[-3560.45,-1263.4],[-3561.59,-1263.07],[-3563.1,-1262.63],[-3562.3,-1259.9],[-3559.64,-1260.68],[-3559.11,-1258.86],[-3561.19,-1258.25],[-3560.32,-1255.29],[-3562.77,-1254.57],[-3561.65,-1250.74],[-3562.07,-1250.61],[-3561.55,-1248.86],[-3567.48,-1247.12],[-3568.51,-1250.64],[-3578.19,-1247.8],[-3576.01,-1240.39],[-3547.89,-1248.65],[-3549.54,-1254.29],[-3551.83,-1253.62],[-3558.21,-1275.32],[-3555.92,-1275.99]],"wall":[[-3557.57,4.75,-1281.6],[-3562.58,5.922,-1280.13],[-3565.74,5.923,-1279.2],[-3585.69,5.931,-1273.34],[-3585.04,6.848,-1271.13],[-3582.43,6.85,-1271.89],[-3582.25,7.1,-1271.29],[-3581.44,5.944,-1268.5],[-3572.57,5.945,-1271.1],[-3570.55,4.75,-1264.22],[-3565.09,4.75,-1265.83],[-3565.56,4.75,-1267.43],[-3564.6,4.936,-1267.71],[-3564.46,4.938,-1267.25],[-3562.42,5.786,-1267.85],[-3561.81,6.039,-1268.03],[-3560.45,6.041,-1263.4],[-3561.06,5.786,-1263.22],[-3561.59,5.568,-1263.07],[-3563.1,4.941,-1262.63],[-3562.3,4.942,-1259.9],[-3560.27,5.786,-1260.5],[-3559.64,6.046,-1260.68],[-3559.11,6.045,-1258.86],[-3559.73,5.786,-1258.68],[-3561.19,5.181,-1258.25],[-3560.32,5.183,-1255.29],[-3562.77,4.75,-1254.57],[-3561.65,6.147,-1250.74],[-3562.07,6.15,-1250.61],[-3561.55,6.877,-1248.86],[-3567.48,6.879,-1247.12],[-3568.51,5.418,-1250.64],[-3578.19,5.42,-1247.8],[-3577.0,7.1,-1243.75],[-3576.01,5.703,-1240.39],[-3556.09,5.711,-1246.24],[-3552.93,5.712,-1247.17],[-3547.89,4.75,-1248.65],[-3548.87,5.008,-1251.99],[-3549.54,5.008,-1254.29],[-3551.83,5.959,-1253.62],[-3558.21,5.969,-1275.32],[-3555.92,5.019,-1275.99],[-3556.73,5.021,-1278.76]],"roof":[[[-3557.57,4.75,-1281.6],[-3562.58,5.922,-1280.13],[-3561.74,7.1,-1277.29]],[[-3561.74,7.1,-1277.29],[-3556.73,5.021,-1278.76],[-3557.57,4.75,-1281.6]],[[-3561.74,7.1,-1277.29],[-3565.74,5.923,-1279.2],[-3564.91,7.1,-1276.36]],[[-3565.74,5.923,-1279.2],[-3561.74,7.1,-1277.29],[-3562.58,5.922,-1280.13]],[[-3582.43,6.85,-1271.89],[-3585.69,5.931,-1273.34],[-3585.04,6.848,-1271.13]],[[-3582.43,6.85,-1271.89],[-3582.25,7.1,-1271.29],[-3564.91,7.1,-1276.36]],[[-3585.69,5.931,-1273.34],[-3582.43,6.85,-1271.89],[-3565.74,5.923,-1279.2]],[[-3582.43,6.85,-1271.89],[-3564.91,7.1,-1276.36],[-3565.74,5.923,-1279.2]],[[-3582.25,7.1,-1271.29],[-3581.44,5.944,-1268.5],[-3572.57,5.945,-1271.1]],[[-3565.56,4.75,-1267.43],[-3570.55,4.75,-1264.22],[-3565.09,4.75,-1265.83]],[[-3564.6,4.936,-1267.71],[-3564.46,4.938,-1267.25],[-3562.42,5.786,-1267.85]],[[-3564.91,7.1,-1276.36],[-3582.25,7.1,-1271.29],[-3572.57,5.945,-1271.1]],[[-3570.55,4.75,-1264.22],[-3565.56,4.75,-1267.43],[-3572.57,5.945,-1271.1]],[[-3564.6,4.936,-1267.71],[-3562.42,5.786,-1267.85],[-3564.91,7.1,-1276.36]],[[-3564.91,7.1,-1276.36],[-3572.57,5.945,-1271.1],[-3565.56,4.75,-1267.43]],[[-3565.56,4.75,-1267.43],[-3564.6,4.936,-1267.71],[-3564.91,7.1,-1276.36]],[[-3560.45,6.041,-1263.4],[-3561.06,5.786,-1263.22],[-3560.27,5.786,-1260.5]],[[-3559.11,6.045,-1258.86],[-3559.73,5.786,-1258.68],[-3557.07,7.1,-1249.59]],[[-3560.45,6.041,-1263.4],[-3553.91,7.1,-1250.51],[-3561.74,7.1,-1277.29]],[[-3561.81,6.039,-1268.03],[-3564.91,7.1,-1276.36],[-3562.42,5.786,-1267.85]],[[-3560.45,6.041,-1263.4],[-3560.27,5.786,-1260.5],[-3559.64,6.046,-1260.68]],[[-3553.91,7.1,-1250.51],[-3559.11,6.045,-1258.86],[-3557.07,7.1,-1249.59]],[[-3564.91,7.1,-1276.36],[-3561.81,6.039,-1268.03],[-3561.74,7.1,-1277.29]],[[-3553.91,7.1,-1250.51],[-3560.45,6.041,-1263.4],[-3559.64,6.046,-1260.68]],[[-3553.91,7.1,-1250.51],[-3559.64,6.046,-1260.68],[-3559.11,6.045,-1258.86]],[[-3560.45,6.041,-1263.4],[-3561.74,7.1,-1277.29],[-3561.81,6.039,-1268.03]],[[-3562.3,4.942,-1259.9],[-3561.59,5.568,-1263.07],[-3563.1,4.941,-1262.63]],[[-3561.59,5.568,-1263.07],[-3562.3,4.942,-1259.9],[-3560.27,5.786,-1260.5]],[[-3561.59,5.568,-1263.07],[-3560.27,5.786,-1260.5],[-3561.06,5.786,-1263.22]],[[-3559.73,5.786,-1258.68],[-3561.19,5.181,-1258.25],[-3560.32,5.183,-1255.29]],[[-3560.32,5.183,-1255.29],[-3562.77,4.75,-1254.57],[-3561.65,6.147,-1250.74]],[[-3561.65,6.147,-1250.74],[-3562.07,6.15,-1250.61],[-3561.55,6.877,-1248.86]],[[-3567.48,6.879,-1247.12],[-3568.51,5.418,-1250.64],[-3578.19,5.42,-1247.8]],[[-3557.07,7.1,-1249.59],[-3559.73,5.786,-1258.68],[-3560.32,5.183,-1255.29]],[[-3557.07,7.1,-1249.59],[-3561.65,6.147,-1250.74],[-3561.55,6.877,-1248.86]],[[-3567.48,6.879,-1247.12],[-3578.19,5.42,-1247.8],[-3577.0,7.1,-1243.75]],[[-3561.65,6.147,-1250.74],[-3557.07,7.1,-1249.59],[-3560.32,5.183,-1255.29]],[[-3557.07,7.1,-1249.59],[-3567.48,6.879,-1247.12],[-3577.0,7.1,-1243.75]],[[-3567.48,6.879,-1247.12],[-3557.07,7.1,-1249.59],[-3561.55,6.877,-1248.86]],[[-3551.83,5.959,-1253.62],[-3548.87,5.008,-1251.99],[-3549.54,5.008,-1254.29]],[[-3558.21,5.969,-1275.32],[-3555.92,5.019,-1275.99],[-3556.73,5.021,-1278.76]],[[-3548.87,5.008,-1251.99],[-3551.83,5.959,-1253.62],[-3553.91,7.1,-1250.51]],[[-3558.21,5.969,-1275.32],[-3556.73,5.021,-1278.76],[-3561.74,7.1,-1277.29]],[[-3558.21,5.969,-1275.32],[-3553.91,7.1,-1250.51],[-3551.83,5.959,-1253.62]],[[-3553.91,7.1,-1250.51],[-3558.21,5.969,-1275.32],[-3561.74,7.1,-1277.29]],[[-3557.07,7.1,-1249.59],[-3576.01,5.703,-1240.39],[-3556.09,5.711,-1246.24]],[[-3576.01,5.703,-1240.39],[-3557.07,7.1,-1249.59],[-3577.0,7.1,-1243.75]],[[-3557.07,7.1,-1249.59],[-3552.93,5.712,-1247.17],[-3553.91,7.1,-1250.51]],[[-3552.93,5.712,-1247.17],[-3557.07,7.1,-1249.59],[-3556.09,5.711,-1246.24]],[[-3553.91,7.1,-1250.51],[-3547.89,4.75,-1248.65],[-3548.87,5.008,-1251.99]],[[-3547.89,4.75,-1248.65],[-3553.91,7.1,-1250.51],[-3552.93,5.712,-1247.17]]],"anchor":[-3558.73,-1262.42]},{"oid":47570,"base":28.7,"top":34.3,"outline":[[-3591.42,-1258.46],[-3594.08,-1267.51],[-3611.84,-1262.3],[-3610.48,-1257.68],[-3609.17,-1253.24]],"wall":[[-3591.42,3.809,-1258.46],[-3592.75,5.6,-1262.97],[-3594.08,3.8,-1267.51],[-3611.84,3.804,-1262.3],[-3610.51,5.6,-1257.77],[-3610.48,5.562,-1257.68],[-3609.17,3.8,-1253.24]],"roof":[[[-3610.48,5.562,-1257.68],[-3592.75,5.6,-1262.97],[-3610.51,5.6,-1257.77]],[[-3591.42,3.809,-1258.46],[-3610.48,5.562,-1257.68],[-3609.17,3.8,-1253.24]],[[-3610.48,5.562,-1257.68],[-3591.42,3.809,-1258.46],[-3592.75,5.6,-1262.97]],[[-3610.51,5.6,-1257.77],[-3594.08,3.8,-1267.51],[-3611.84,3.804,-1262.3]],[[-3594.08,3.8,-1267.51],[-3610.51,5.6,-1257.77],[-3592.75,5.6,-1262.97]]],"anchor":[-3602.28,-1262.59]},{"oid":48229,"base":28,"top":32.9,"outline":[[-3587.08,-1272.93],[-3590.9,-1271.81],[-3589.98,-1268.63],[-3591.64,-1268.14],[-3590.53,-1264.36],[-3588.85,-1264.86],[-3581.21,-1238.86],[-3577.4,-1239.98]],"wall":[[-3587.08,3.615,-1272.93],[-3589.81,4.9,-1272.13],[-3590.9,4.387,-1271.81],[-3589.98,4.382,-1268.63],[-3591.64,3.6,-1268.14],[-3590.53,3.602,-1264.36],[-3588.85,4.393,-1264.86],[-3581.21,4.406,-1238.86],[-3580.16,4.9,-1239.17],[-3577.4,3.6,-1239.98]],"roof":[[[-3577.4,3.6,-1239.98],[-3589.81,4.9,-1272.13],[-3580.16,4.9,-1239.17]],[[-3589.81,4.9,-1272.13],[-3577.4,3.6,-1239.98],[-3587.08,3.615,-1272.93]],[[-3589.81,4.9,-1272.13],[-3590.9,4.387,-1271.81],[-3589.98,4.382,-1268.63]],[[-3589.98,4.382,-1268.63],[-3591.64,3.6,-1268.14],[-3590.53,3.602,-1264.36]],[[-3588.85,4.393,-1264.86],[-3581.21,4.406,-1238.86],[-3580.16,4.9,-1239.17]],[[-3588.85,4.393,-1264.86],[-3589.81,4.9,-1272.13],[-3589.98,4.382,-1268.63]],[[-3589.98,4.382,-1268.63],[-3590.53,3.602,-1264.36],[-3588.85,4.393,-1264.86]],[[-3589.81,4.9,-1272.13],[-3588.85,4.393,-1264.86],[-3580.16,4.9,-1239.17]]],"anchor":[-3583.12,-1252.42]}];
+if(typeof module!=='undefined')module.exports=HarbourGreenHubData;
+
+</script><script>
+/* Exterior-only model of Old Tai Po Police Station (Green Hub). */
+const HarbourGreenHub=(()=>{
+  'use strict';
+  const buildings=typeof module==='undefined'?HarbourGreenHubData:require('./green-hub-data.js');
+  const id='old-tai-po-police-station';
+  const place={id,name:'Old Tai Po Police Station (Green Hub)',point:[-3579,-1259],zoom:36,detailZoom:45,
+    bearing:322,tilt:59,lookHeight:2.5,
+    detail:'Three single-storey blocks and a lawn make up the former police station, now the Green Hub. Look for the pitched roofs and covered verandahs of the main block. Roof profiles and exterior details are illustrative. Footprints and heights © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'};
+  const source='https://www.amo.gov.hk/en/historic-buildings/monuments/new-territories/monuments_128/index.html';
+  const bounds=[-3612,-1282,-3547,-1238];
+  const fills={47501:'#abb1a9',47570:'#bcbdb0',48229:'#b7b7ab'};
+  const chartRoofPlan=[...buildings].sort((a,b)=>a.top-b.top).map(({oid,outline})=>({oid,rings:[outline],fill:fills[oid]}));
+  const styles={'green-hub-footprint':['#a4a491',.003,0]};
+  const areas=buildings.map(({outline})=>['green-hub-footprint',[[...outline,outline[0]]]]);
+  const data={[id]:{bounds,areas,lines:[],points:[],trees:[],chartRoof:true,chartRoofPlan}};
+  function draw(put){
+    for(const {oid,wall,roof,outline,anchor} of buildings){
+      const main=oid===47501;
+      const emit=(face,ink)=>put(face,ink,.012,anchor);
+      const at=([x, ,z],y)=>[x,y,z];
+      wall.forEach((a,i)=>{
+        const b=wall[(i+1)%wall.length];
+        emit([at(a,-.55),at(b,-.55),at(b,.40),at(a,.40)],'#b2a88e');
+        emit([at(a,.40),at(b,.40),at(b,b[1]-.10),at(a,a[1]-.10)],main?'#e6d4a7':'#ded1af');
+        emit([at(a,a[1]-.10),at(b,b[1]-.10),b,a],'#77766a');
+      });
+      for(const tri of roof)emit(tri,main?'#687672':'#727c75');
+      if(!main)continue;
+      // The appraisal shows verandahs on the east and south. Posts are
+      // indicative, drawn on the exterior face; no internal rooms are modelled.
+      for(const [ai,bi] of [[27,28],[30,31]]){
+        const a=outline[ai],b=outline[bi],dx=b[0]-a[0],dz=b[1]-a[1],length=Math.hypot(dx,dz);
+        const point=(t,y,o)=>[a[0]+t*dx-dz*o/length,y,a[1]+t*dz+dx*o/length];
+        const band=(a,b,l,h,offset,ink)=>emit([point(a,l,offset),point(b,l,offset),point(b,h,offset),point(a,h,offset)],ink);
+        const bays=Math.round(length/2.7);
+        for(let i=0;i<bays;i++){
+          const t=i/bays, end=(i+1)/bays;
+          band(t+.007,end-.008,.85,2.90,.04,'#696b55');
+          band(t+.007,end-.008,.86,1.45,.06,'#a8a98d');
+          band(t-.005,t+.006,.41,3.20,.08,'#e8d7ac');
+        }
+        band(.992,1,.41,3.20,.08,'#e8d7ac');
+        band(0,1,3.16,3.38,.06,'#e6d8b4');
+      }
+    }
+  }
+  // Existing station-9-9 encodes these exact two generalized roofs. Full
+  // integer rings and heights, rather than a radius, identify replacements.
+  const generic=new Map([
+    ['M-3586,-1273l1,2 3,-1 1,4 8,-3 2,7 6,-2 0,-2 3,0 2,5 -3,0 1,3 2,-1 1,2 -2,1 1,3 -3,0 1,6 -5,2 -2,-4 -9,3 2,8 28,-9 -2,-5 -2,0 -6,-21 2,-1 -2,-6z',162],
+    ['M-3591,-1272l1,3 -2,1 1,4 2,-1 8,26 4,-1 -10,-33z',151]
+  ]);
+  // OID 47570 has a second legacy source: the baked Tai Po chart and terrain
+  // tile use the same four rounded corners (one collinear point was dropped).
+  const legacyPath='M-3594,-1268l-18,6 3,9 18,-5z';
+  const legacy=new Map([[legacyPath,171]]);
+  function strip(encoded, fingerprints, matched){
+    if(!encoded)return encoded;
+    const raw=atob(encoded),v=new DataView(Uint8Array.from(raw,c=>c.charCodeAt(0)).buffer);
+    const keep=[];
+    for(let start=0;start<raw.length;){
+      const h=v.getUint16(start,true),rings=v.getUint16(start+4,true),n=v.getUint16(start+6,true),k=v.getUint16(start+8,true);
+      const end=start+10+2*rings+4*n+2*k;
+      let discard=false;
+      if(rings===1&&((h===162&&n===28)||(h===151&&n===8)||(h===171&&n===4))){
+        const p=start+12,pts=Array.from({length:n},(_,i)=>[v.getInt16(p+4*i,true),v.getInt16(p+4*i+2,true)]);
+        const d='M'+pts[0].join(',')+'l'+pts.slice(1).map(([x,z],i)=>[x-pts[i][0],z-pts[i][1]].join(',')).join(' ')+'z';
+        if(fingerprints.get(d)===h){matched?.add(d); discard=true;}
+      }
+      if(!discard)keep.push(raw.slice(start,end));
+      start=end;
+    }
+    return btoa(keep.join(''));
+  }
+  function withoutGeneric(packet){
+    const matched=new Set();
+    const tiles=packet.tiles.map(tile=>{
+      const fields=Object.keys(tile).filter(key=>key==='skyline'||key==='detail');
+      return fields.length?{...tile,...Object.fromEntries(fields.map(key=>[key,strip(tile[key],generic,matched)]))}:tile;
+    });
+    const chart=packet.chart.map(([type,d])=>[type,(d.match(/M[^M]+/g)||[]).filter(path=>type!=='shatin-low'||!matched.has(path)).join('')]);
+    return {...packet,tiles,chart};
+  }
+  function withoutLegacyTile(tile){
+    if(tile.bounds.slice(0,4).join(',')!=='-3771,-1577,-2998,-745')return tile;
+    return {...tile,detail:strip(tile.detail,legacy)};
+  }
+  function withoutLegacyChart(style,d){
+    return style==='shatin-low'?d.replace(legacyPath,''):d;
+  }
+  return {id,place,source,buildings,data,styles,draw,withoutGeneric,withoutLegacyTile,withoutLegacyChart};
+})();
+if(typeof module!=='undefined')module.exports=HarbourGreenHub;
+
+</script><script>
 /* Native map geometry for Tai Hang Tung Recreation Ground and Shek O Beach.
    Coordinates use the shared east/south metre grid. See docs/recreation-sites.md. */
 const HarbourRecreation=(()=>{
@@ -10913,6 +11016,7 @@ const HarbourRecreation=(()=>{
   const southern=typeof module==='undefined'?HarbourSouthernParks:require('./southern-parks.js');
   const laiChiWo=typeof module==='undefined'?HarbourLaiChiWo:require('./lai-chi-wo.js');
   const taiFuTai=typeof module==='undefined'?HarbourTaiFuTai:require('./tai-fu-tai.js');
+  const greenHub=typeof module==='undefined'?HarbourGreenHub:require('./green-hub.js');
   const pagoda='ping-shan-tsui-sing-lau-pagoda';
   // Lands Department Building object 269296, 4.3 to 17.0 mPD. Surveyed
   // lower hexagon in local metres. Upper brickwork and eaves are illustrative.
@@ -10923,11 +11027,12 @@ const HarbourRecreation=(()=>{
   const pagodaPlanRing=(scale)=>pagodaRing.map(([x,z])=>[
     pagodaPoint[0]+(x-pagodaPoint[0])*scale,pagodaPoint[1]+(z-pagodaPoint[1])*scale]);
   const heritageSites=[
+    greenHub.place,
     taiFuTai.site,
     {id:pagoda,name:'Tsui Sing Lau Pagoda',point:pagodaPoint,zoom:40,detailZoom:140,bearing:30,tilt:72,lookHeight:5,
       detail:'This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'}
   ];
-  const data={...taiFuTai.data,...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
+  const data={...greenHub.data,...taiFuTai.data,...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
     [pagoda]:{bounds:[-20424,-1518,-20416,-1509],areas:[['pagoda-footprint',[[...pagodaRing,pagodaRing[0]]]]],lines:[],points:[],trees:[],chartRoof:true}};
   const neighbourhood=typeof module==='undefined'?HarbourNeighbourhoodParks:require('./neighbourhood-parks.js');
   const sites=[
@@ -11028,6 +11133,7 @@ const HarbourRecreation=(()=>{
     ...southern.guides,
     [pagoda,[],'https://www.amo.gov.hk/en/heritage-trails/ping-shan-heritage-trail/tsui-sing-lau-pagoda/index.html'],
     ...laiChiWo.guides,
+    [greenHub.id,[],greenHub.source],
     [taiFuTai.site.id,[],taiFuTai.source],
     [lantau.golf[0].id,lantau.golf.slice(1).map(site=>site.id),lantau.scorecard],
     ...kowloonGroups.flatMap(([first,near,page])=>{
@@ -11057,7 +11163,7 @@ const HarbourRecreation=(()=>{
     ['wan-chai-promenade',['wan-chai-funscape','wan-chai-pier-promenade','wan-chai-picture-frames','wan-chai-harbourchill','wan-chai-temporary-promenade','central-culture-plaza'],
       'https://www.info.gov.hk/gia/general/202105/07/P2021050700254.htm']
   ];
-  const styles={...taiFuTai.styles,...laiChiWo.styles,'pagoda-footprint':['#817f70',.01,0],'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
+  const styles={...greenHub.styles,...taiFuTai.styles,...laiChiWo.styles,'pagoda-footprint':['#817f70',.01,0],'grass-tennis':['#80a360',.103,0],...westK.styles,...neighbourhood.styles,...sports.styles,
     'square-paving':['#cfc3b0',.081,0],'library-paving':['#c9baa5',.082,0],'sports-grass':['#93ad7b',.082,0],
     'square-lawn':['#83a66e',.093,0],'square-planting':['#719369',.094,0],
     'square-basin':['#77aeb3',.109,0],'pool-crossing':['#c8bba2',.127,0],
@@ -11560,6 +11666,7 @@ const HarbourRecreation=(()=>{
   const neighbourhoodMeshes=new Set([...neighbourhood.sites.map(s=>s.id),'wan-chai-pierside']);
   function fixtures(key,site,put,prism,bar){
     if(key===pagoda)return drawPagoda(put);
+    if(key===greenHub.id)return greenHub.draw(put);
     if(key===laiChiWo.village)return laiChiWo.fixtures(put);
     if(key===taiFuTai.site.id)return taiFuTai.fixtures(put);
     if(Object.hasOwn(airportPlaces.data,key))return airportPlaces.fixtures(key,put);
@@ -12492,6 +12599,7 @@ const HarbourOutdoors = (() => {
       }
       if(!Array.isArray(packet.tiles)||!Array.isArray(packet.chart))throw Error('Incomplete building data');
       if(packet.ground)extensionGrid=decodeGround(packet.ground);
+      if(survey.name==='station-9-9'&&typeof HarbourGreenHub!=='undefined')packet=HarbourGreenHub.withoutGeneric(packet);
       if(survey.name==='discovery-bay'&&packet.spaces&&typeof HarbourLantauVenues!=='undefined'){
         // The clipped aerial photograph supplies the course surface in both renderers.
         packet.spaces.areas=packet.spaces.areas.filter(([kind,rings])=>!HarbourLantauVenues.isGolfSurface(kind,rings));
@@ -13015,7 +13123,8 @@ const HarbourOutdoors = (() => {
     }
     for(const [style,d] of HarbourOutdoorData.buildings){
       const path=document.createElementNS(ns,'path');
-      path.setAttribute('class',style);path.setAttribute('d',d);svg.appendChild(path);
+      path.setAttribute('class',style);
+      path.setAttribute('d',typeof HarbourGreenHub==='undefined'?d:HarbourGreenHub.withoutLegacyChart(style,d));svg.appendChild(path);
     }
   }
   return {init,places,labels,layoutLabels,terrain,strips,airportGround,buildPublicSpaces,drawBuildings,loadDistrictsNear,drawDistrictChart,
@@ -15900,7 +16009,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       return {tile,x:(left+right)*.011,y:height/2,z:(top+bottom)*.011,
         radius:Math.hypot((right-left)*.011,height/2,(bottom-top)*.011)};
     }
-    const surveyedTiles=[...(data.shaTin||[]),...(data.northernBuildings||[]),...(data.taiPo||[]),...(data.taiMeiTuk||[]),...(data.pakShekKok||[]),...(data.maOnShan||[])].map(tileBounds);
+    const taiPoTiles=(data.taiPo||[]).map(tile=>typeof HarbourGreenHub==='undefined'?tile:HarbourGreenHub.withoutLegacyTile(tile));
+    const surveyedTiles=[...(data.shaTin||[]),...(data.northernBuildings||[]),...taiPoTiles,...(data.taiMeiTuk||[]),...(data.pakShekKok||[]),...(data.maOnShan||[])].map(tileBounds);
     const districtBounds=new WeakMap();
     const activeStationPackets=new Set();
     const spaceCaches=[new WeakMap(),new WeakMap()];
