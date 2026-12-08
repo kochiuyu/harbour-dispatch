@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["North District Park · Artificial Lake","北區公園人工湖","北区公园人工湖"],
+  ["The artificial lake outline appears only in 2D. The 3D view keeps the existing terrain. Outline © OpenStreetMap contributors.","人工湖輪廓只在 2D 顯示；3D 沿用現有地形。輪廓 © OpenStreetMap 貢獻者。","人工湖轮廓只在 2D 显示；3D 沿用现有地形。轮廓 © OpenStreetMap 贡献者。"],
   ["Tsuen Wan Riviera Park","荃灣海濱公園","荃湾海滨公园"],
   ["This waterfront park beside Riviera Gardens is separate from Tsuen Wan Park. Find the natural-turf pitch, four tennis courts and the mapped full-size basketball court. Surface colours are illustrative; outlines © OpenStreetMap contributors (ODbL).","這座海濱公園位於海濱花園旁，與荃灣公園是兩個不同的場地。地圖標出天然草地球場、四個網球場和有地圖紀錄的標準籃球場。場地顏色為示意；輪廓 © OpenStreetMap 貢獻者（ODbL）。","这座海滨公园位于海滨花园旁，与荃湾公园是两个不同的场地。地图标出天然草地球场、四个网球场和有地图记录的标准篮球场。场地颜色为示意；轮廓 © OpenStreetMap 贡献者（ODbL）。"],
   ["Lui Seng Chun","雷生春","雷生春"],

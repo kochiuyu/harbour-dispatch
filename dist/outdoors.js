@@ -316,6 +316,7 @@ const HarbourOutdoors = (() => {
       if(f.park)places[id].urbanPark=f.park;
       if(Number.isFinite(f.lookHeight))places[id].lookHeight=f.lookHeight;
       if(f.recreationSite)places[id].recreationSite=true;
+      if(f.chartOnly)places[id].chartOnly=true;
       if(Number.isFinite(f.groundMetres))places[id].groundMetres=f.groundMetres;
       options.push([id,f.name]);
     }
@@ -381,7 +382,8 @@ const HarbourOutdoors = (() => {
   if(cableOverlay&&cableOverlay.tungChungDetail&&places['outdoor-tung-chung'])
     places['outdoor-tung-chung'].detail=cableOverlay.tungChungDetail;
   if(territory.notes)Object.assign(northNotes,territory.notes);
-  group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);
+  const lake=typeof HarbourNorthDistrictLake==='undefined'?null:HarbourNorthDistrictLake;
+  group('Northern New Territories',[...HarbourNorth.places,...(lake?[lake.place]:[])],3,3.5,f=>f===lake?.place?f.detail:northNotes[f.name]);
   const bx=HarbourNorth.boundary.map(p=>p[0]),bz=HarbourNorth.boundary.map(p=>p[1]);
   places.boundary={name:'Shenzhen boundary',overview:true,x:50+(Math.min(...bx)+Math.max(...bx))/174,
     y:50+(Math.min(...bz)+Math.max(...bz))/116,zoom:.35,detailZoom:.35,
@@ -565,6 +567,7 @@ const HarbourOutdoors = (() => {
     if(cityParks)parkLayer=element('g',{id:'city-park-details'},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
     if(cityParks)cityParks.chart(parkLayer,element,element('g',{id:'city-park-roofs'},blocks));
+    if(lake)lake.chart(parkLayer||blocks,element);
     if(civic)civic.chart(element,element('g',{id:'civic-roofs','pointer-events':'none'},blocks));
     if(stadiums)stadiums.chart(element('g',{id:'stadium-plans','pointer-events':'none'},blocks),element);
     const ranked=element('g',{id:'ranked-survey-roofs','pointer-events':'none'},blocks);
