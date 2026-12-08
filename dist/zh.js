@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Lui Seng Chun","雷生春","雷生春"],
+  ["This four-storey tong lau curves around the corner of Lai Chi Kok Road and Tong Mi Road. Look for the granite arcade, stacked verandahs and rounded cornices. Façade details are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","雷生春是一座四層唐樓，弧形外牆順着荔枝角道與塘尾道的街角伸展。留意花崗石柱支撐的騎樓、逐層排列的露台，以及圓弧形簷口。立面細節為示意。建築輪廓及高度 © 香港特別行政區政府地政總署，經空間數據共享平台（CSDI）提供。","雷生春是一座四层唐楼，弧形外墙顺着荔枝角道与塘尾道的街角延伸。留意花岗石柱支撑的骑楼、逐层排列的阳台，以及圆弧形檐口。立面细节为示意。建筑轮廓及高度 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["Old Tai Po Police Station (Green Hub)","舊大埔警署（綠匯學苑）","旧大埔警署（绿汇学苑）"],
   ["Three single-storey blocks and a lawn make up the former police station, now the Green Hub. Look for the pitched roofs and covered verandahs of the main block. Roof profiles and exterior details are illustrative. Footprints and heights © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.","舊大埔警署現為綠匯學苑，院內三幢單層建築由一片草坪連繫。留意主樓的斜屋頂和有蓋遊廊。屋頂形態及外觀細節為示意。建築輪廓及高度資料 © 香港特別行政區政府地政總署，由空間數據共享平台（CSDI）提供。","旧大埔警署现为绿汇学苑，院内三座单层建筑由一片草坪相连。留意主楼的坡屋顶和带顶游廊。屋顶形态及外观细节为示意。建筑轮廓及高度数据 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["Tai Fu Tai Mansion","大夫第","大夫第"],

@@ -460,6 +460,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         HarbourTstClock.draw((points,ink)=>face(points.map(([e,h,s])=>[e*.022,floor+h*.022,s*.022]),ink));
         pos+=indexCount*2;continue;
       }
+      if(HarbourLuiSengChun.replaces(east,south,height/.022,base)){
+        pos+=indexCount*2;continue;
+      }
       const libraryPart=HarbourCentralLibrary.match(east,south,height/.022);
       if(libraryPart){
         const floor=terrainHeight(-1526*.022,17198*.022);
