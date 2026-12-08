@@ -43,6 +43,8 @@ const HarbourCoast=(()=>{
         href:document.getElementById('shore-assets').dataset[key],'clip-path':'url(#coast-'+key+'-clip)'},parent);
       image.setAttribute('aria-hidden','true');
     }
+    const detail=HarbourGroundDetail.chart(el('g',{id:'chart-ground-detail',
+      'clip-path':'url(#coast-land-clip)','pointer-events':'none','aria-hidden':'true'},parent));
     for(const id of ['tsing-yi-satellite','discovery-bay-golf-photo']){
       const photo=document.getElementById(id);
       if(!photo?.dataset.frame)continue;
@@ -54,6 +56,7 @@ const HarbourCoast=(()=>{
       const d='M'+path.map(([x,z])=>x+' '+z).join('L');
       el('path',{d,fill:'none',stroke:'#b5a687','stroke-width':HarbourHighways.width(road),'stroke-linecap':'round'},parent);
     }
+    return detail;
   }
   function terrain(packet){
     const bytes=decode(packet),v=new DataView(bytes.buffer);

@@ -49,7 +49,7 @@
   const railView=createRailView($('rail-traffic'),$('rail-status'),seconds=>{transit.tick(seconds);tickTrainView(seconds)});
   const scenery=HarbourTraffic.attach(scene,$('road-traffic'),$('scenery-motion'),reducedMotion,railView,mapObjects,!lessonMap);
   const campuses=createCampusGuide(scene);
-  HarbourOutdoors.init($('outdoor-map'),$('place-select'),HarbourSights.labels);
+  const updateChartSurface=HarbourOutdoors.init($('outdoor-map'),$('place-select'),HarbourSights.labels);
   const mtr=HarbourMtr.init($('place-select'),focusPlace);
   const highways=HarbourHighways.init($('place-select'),focusPlace);
   const tunnelGuide=HarbourTunnelGuide.init($('place-select'),$('tunnel-guide'),$('tunnel-stop'),$('tunnel-source'),focusPlace);
@@ -165,6 +165,7 @@
     }
     if(in3D&&!on)terrainHeading=map.angle;
     if(!in3D&&on)map.angle=terrainHeading;
+    if(on)updateChartSurface(null);
     in3D=on;scene.dataset.orbit=String(on);
     map.onboard=first&&on?gimbal:null;
     scene.dataset.onboard=String(!!map.onboard);
@@ -299,6 +300,7 @@
     const w=Math.max(1,scene.clientWidth),h=Math.max(1,scene.clientHeight);
     frameView=FlightView.mapCamera(mapPose,mapFollow,map,w,h,HarbourOutdoors.extensionFrame);
     const {x,y,scale,worldWidth,worldHeight,project,pixelsPerMetre,halfEast,halfSouth}=frameView;
+    updateChartSurface(frameView);
     if(airTaxi)airTaxi.chart(frameView);
     airportView.setChart(frameView);marineView.setChart(frameView);sightGuide.setChart(frameView);
     sightGuide.layoutCable(w,h,project);
