@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Blake Pier at Stanley","赤柱卜公碼頭","赤柱卜公码头"],
+  ["The historic canopy stands beside Murray House. Its outline appears only in 2D; the 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","這座歷史上蓋位於美利樓旁，輪廓只在 2D 顯示；3D 維持原有畫面。上蓋輪廓資料：© 香港特區政府地政總署，由空間數據共享平台提供。","这座历史悠久的上盖位于美利楼旁，轮廓只在 2D 显示；3D 保持原有画面。上盖轮廓数据：© 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Hong Kong Film Archive","香港電影資料館","香港电影资料馆"],
   ["The five-storey Film Archive stands on the Sai Wan Ho waterfront. The pale cladding and angular blue-grey corner glazing are stylised. Footprint and height © Hong Kong SAR Government, Lands Department, via CSDI.","樓高五層的香港電影資料館坐落於西灣河海旁。圖中的淺色外牆和轉角藍灰色玻璃為示意。建築輪廓及高度資料 © 香港特別行政區政府地政總署，由空間數據共享平台（CSDI）提供。","楼高五层的香港电影资料馆坐落于西湾河海旁。图中的浅色外墙和转角蓝灰色玻璃为示意。建筑轮廓及高度数据 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["North District Park · Artificial Lake","北區公園人工湖","北区公园人工湖"],

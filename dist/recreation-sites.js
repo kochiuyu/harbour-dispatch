@@ -15,6 +15,7 @@ const HarbourRecreation=(()=>{
   const greenHub=typeof module==='undefined'?HarbourGreenHub:require('./green-hub.js');
   const luiSengChun=typeof module==='undefined'?HarbourLuiSengChun:require('./lui-seng-chun.js');
   const riviera=typeof module==='undefined'?HarbourRivieraPark:require('./riviera-park.js');
+  const blake=typeof module==='undefined'?HarbourBlakePier:require('./blake-pier.js');
   const filmArchive=typeof module==='undefined'?HarbourFilmArchive:require('./film-archive.js');
   const pagoda='ping-shan-tsui-sing-lau-pagoda';
   // Lands Department Building object 269296, 4.3 to 17.0 mPD. Surveyed
@@ -26,7 +27,7 @@ const HarbourRecreation=(()=>{
   const pagodaPlanRing=(scale)=>pagodaRing.map(([x,z])=>[
     pagodaPoint[0]+(x-pagodaPoint[0])*scale,pagodaPoint[1]+(z-pagodaPoint[1])*scale]);
   const heritageSites=[
-    filmArchive.site,
+    blake.site,filmArchive.site,
     greenHub.place,
     luiSengChun.site,
     taiFuTai.site,
@@ -131,6 +132,7 @@ const HarbourRecreation=(()=>{
     'cherry-street-park':'https://www.lcsd.gov.hk/en/facilities/facilitieslist/facilities.php?did=17&ftid=30'
   };
   const guides=[
+    [blake.id,[],blake.source],
     [filmArchive.id,[],filmArchive.source],
     [riviera.id,[],riviera.source],
     ...southern.guides,
