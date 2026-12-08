@@ -356,6 +356,10 @@ const HarbourUrbanParks=(()=>{
         const gardens=typeof module==='undefined'?HarbourKowloonGardens:require('./kowloon-gardens.js');
         gardens.theatreGarden((ps,ink)=>element('path',{d:strokePath(ps.map(([x,,z])=>[x,z]))+'Z',fill:ink},rooftops||g));
       }
+      if(key==='tsim-sha-tsui-waterfront'){
+        const clock=typeof module==='undefined'?HarbourTstClock:require('./tst-clock-tower.js');
+        clock.plan((ring,fill)=>element('path',{d:strokePath(ring)+'Z',fill,'data-landmark':'tst-clock-tower'},rooftops||g));
+      }
       if(key==='peninsula-hong-kong')recreation.hotelPlan((ring,ink)=>
         element('path',{d:strokePath(ring)+'Z',fill:ink,'data-hotel-roof':key},rooftops||g));
       if(key==='hong-kong-central-library'){
@@ -364,7 +368,12 @@ const HarbourUrbanParks=(()=>{
           d:rings.map(ring=>strokePath(ring)+'Z').join(''),fill,'fill-rule':'evenodd','data-library-roof':part},rooftops||g));
       }
       // Tunnel portal plans are painted over their carriageways by the highway chart.
-      if(!park.approaches)parkLandmarks(key,park,collect);
+      if(park.chartRoofPlan){
+        // A chart needs one outline per surveyed roof, not one per GL triangle.
+        for(const {oid,rings,fill} of park.chartRoofPlan)element('path',{
+          d:rings.map(r=>strokePath(r)+'Z').join(''),fill,'fill-rule':'evenodd',
+          'data-roof-plan':key,'data-roof-id':oid},rooftops||g);
+      }else if(!park.approaches)parkLandmarks(key,park,collect);
       if(key==='shek-o-beach')recreation.floats(park,collect);
       const heritageRoof=key==='signal-hill-garden'||key==='yaumatei-tin-hau-temple';
       for(const [fill,paths] of overlays)element('path',{d:paths.join(''),fill,'fill-rule':'nonzero','data-park-detail':'landmark'},(park.stands||park.chartRoof||heritageRoof)&&rooftops?rooftops:g);

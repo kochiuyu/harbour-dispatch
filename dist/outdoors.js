@@ -47,7 +47,7 @@ const HarbourOutdoors = (() => {
     {name:'Yau Ma Tei',point:[-3636,13598],bearing:125,detail:'Yau Ma Tei Theatre sits among the low blocks of the fruit market, west of Nathan Road.'},
     {name:'Avenue of Stars',point:[-2934,15594],bearing:30,tilt:48,detailZoom:5.4,
       detail:'A mapped pedestrian path follows the Avenue of Stars along the Tsim Sha Tsui waterfront.'},
-    {name:'Tsim Sha Tsui Clock Tower',point:[-3602,15681],bearing:20,tilt:52,detailZoom:6.2,
+    {name:'Tsim Sha Tsui Clock Tower',point:[-3600.425,15681.295],bearing:341,tilt:76,zoom:60,detailZoom:43,lookHeight:23,recreationSite:true,
       detail:'The Tsim Sha Tsui Clock Tower stands beside the Star Ferry pier.'},
     {name:'Hong Kong Cultural Centre',point:[-3536,15662],bearing:24,tilt:48,detailZoom:4.8,
       detail:'The Hong Kong Cultural Centre faces Victoria Harbour from the Tsim Sha Tsui waterfront.'},

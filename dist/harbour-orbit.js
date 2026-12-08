@@ -454,6 +454,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      if(HarbourTstClock.matches(east,south,height/.022)){
+        const [x,z]=HarbourTstClock.centre,floor=terrainHeight(x*.022,z*.022);
+        HarbourTstClock.draw((points,ink)=>face(points.map(([e,h,s])=>[e*.022,floor+h*.022,s*.022]),ink));
+        pos+=indexCount*2;continue;
+      }
       const libraryPart=HarbourCentralLibrary.match(east,south,height/.022);
       if(libraryPart){
         const floor=terrainHeight(-1526*.022,17198*.022);
