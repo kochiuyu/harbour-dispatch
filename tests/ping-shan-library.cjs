@@ -87,14 +87,33 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
   assert.equal(hash('dist/yuen-long-buildings.json'),'a403c3088495c4c35d2aa644c8592513afd201b5965b475fd13e9c369da9a752');
   assert.equal(hash('dist/terrain-data.json'),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
   assert.equal(hash('dist/ground-detail/3-3.webp'),'29916007f69bdeb7186a9b27ea0e3ce8bb0750e57a63bca49e7023c8e71c9427');
-  for(const [file,digest] of Object.entries({"dist/station-areas.js": "bfd3c5d7061e229a453c789034e15e805a7400cbd62f3cefcebec5b002736818", "dist/play.js": "8cf828ec4ead6837707bbfe764dcd2f15e38f8b002fa30b70136e3844a68492c", "dist/mtr-guide.js": "81a1196a80634c775c78e0b63903db4fa19b7de147f1e749e51c32a31bf7565a", "dist/ui.css": "af612ef92c75cac3e634aa1dcfa6667747bd0bbb9dad3fd7e2c47a90a2b43ee7"}))assert.equal(hash(file),digest);
-  // Scope the prior release guard to all remaining bytes after undoing just this one 2D addition.
+  for(const [file,digest] of Object.entries({"dist/station-areas.js": "bfd3c5d7061e229a453c789034e15e805a7400cbd62f3cefcebec5b002736818", "dist/mtr-guide.js": "81a1196a80634c775c78e0b63903db4fa19b7de147f1e749e51c32a31bf7565a", "dist/ui.css": "af612ef92c75cac3e634aa1dcfa6667747bd0bbb9dad3fd7e2c47a90a2b43ee7"}))assert.equal(hash(file),digest);
+  // Scope the prior release guard to all remaining bytes after undoing the exact unrelated chart and localization additions.
   const restore=(text,added,original)=>{
     assert.equal(text.split(added).length,2);
     return text.replace(added,original);
   };
   const digest=text=>createHash('sha256').update(text,'utf8').digest('hex');
+  // Share links may change their URL handling, but not the close-up's camera or survey data.
+  assert.equal(hash('dist/mtr-data.js'),'49b4c8f96106a0a60fe6f973ac4843a4c4c70ae1249201a888db34c61c0c9e76');
+  assert.equal(hash('dist/ping-shan-library.js'),'6ab62cfc8f32803c01dccd46a27f16b22726bd117aed89bb587c86a9552bc083');
+  const play=load('dist/play.js').toString();
+  const zoomBlock=play.split('    const zoom=in3D?(selectedPlace.detailZoom||');
+  assert.equal(zoomBlock.length,2);
+  const heading=zoomBlock[1].split('    if(showStage){')[0];
+  assert.equal(digest('    const zoom=in3D?(selectedPlace.detailZoom||'+heading),'86b3587a3865207e9125bc4f18851856c1ea0dd3833c1dea930264941943f8ec');
   let outdoors=load('dist/outdoors.js').toString();
+  outdoors=restore(outdoors,`      if(typeof HarbourYuenLongTheatre!=='undefined')regional.push(HarbourYuenLongTheatre.place);
+      if(typeof HarbourOldTaiPoRailwayStation!=='undefined')regional.push(HarbourOldTaiPoRailwayStation.place);`,`      if(typeof HarbourYuenLongTheatre!=='undefined')regional.push(HarbourYuenLongTheatre.place);`);
+  outdoors=restore(outdoors,`    const stationChart=typeof HarbourOldTaiPoRailwayStation!=='undefined'
+      ?HarbourOldTaiPoRailwayStation.replaceChart(HarbourOutdoorData.buildings):null;
+    for(const [style,d] of stationChart?.paths??HarbourOutdoorData.buildings){`,`    for(const [style,d] of HarbourOutdoorData.buildings){`);
+  outdoors=restore(outdoors,`path.setAttribute('d',typeof HarbourGreenHub==='undefined'?d:HarbourGreenHub.withoutLegacyChart(style,d));svg.appendChild(path);
+    }
+    if(stationChart?.matched)HarbourOldTaiPoRailwayStation.drawChart(svg,document);
+  }`,`path.setAttribute('d',typeof HarbourGreenHub==='undefined'?d:HarbourGreenHub.withoutLegacyChart(style,d));svg.appendChild(path);
+    }
+  }`);
   outdoors=restore(outdoors,`      const zeroCarbon=survey.name==='cbd'&&typeof HarbourZeroCarbonPark!=='undefined'
         ?HarbourZeroCarbonPark.replace(survey.data.chart):null;
       // Paint the main outline before the untouched adjoining podium path.
@@ -105,7 +124,12 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
       if(typeof HarbourZeroCarbonPark!=='undefined')regional.push(HarbourZeroCarbonPark.place);
     }`,`    if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));`);
   assert.equal(digest(outdoors),'ba27d347057c2938638eae9bc4c4308abc0f703f19cb7e353b4f60e5f2d41cb6');
-  const zh=restore(load('dist/zh.js').toString(),`const HarbourMessages = [
+  let zh=restore(load('dist/zh.js').toString(),`const HarbourMessages = [
+  ["Old Tai Po Market Railway Station","舊大埔墟火車站","旧大埔墟火车站"],
+  ["The 1913 building housed the former Tai Po Market railway station and is now part of the Hong Kong Railway Museum. The 2D outline is surveyed; the 3D tiled roofs and exterior details are illustrative. Outline and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","這座建於 1913 年的舊火車站，現為香港鐵路博物館的一部分。2D 採用實測輪廓；3D 的瓦頂及外觀細節為示意。輪廓及高度資料 © 香港特區政府地政總署，由空間數據共享平台提供。","这座建于 1913 年的旧火车站，现为香港铁路博物馆的一部分。2D 采用实测轮廓；3D 的瓦顶及外观细节为示意。轮廓及高度数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
+`,`const HarbourMessages = [
+`);
+  zh=restore(zh,`const HarbourMessages = [
   ["CIC Zero Carbon Park","建造業零碳天地","建造业零碳天地"],
   ["The 2D map highlights the surveyed outline of the main building in Kowloon Bay, not the whole park. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出九龍灣建造業零碳天地的主樓實測輪廓，並非整個園區。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出九龙湾建造业零碳天地的主楼实测轮廓，并非整个园区。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
 `,`const HarbourMessages = [

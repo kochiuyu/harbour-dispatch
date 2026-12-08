@@ -23,7 +23,8 @@ test('the first session keeps territory explorers behind Explore Hong Kong', () 
   assert.ok(before.includes('id="camera-follow" aria-pressed="true"'));
   assert.ok(before.includes('>Follow drone<'));
   assert.ok(!before.includes('id="place-select"'));
-  assert.match(play, /if\(openPlace\)\{\$\('explore-hong-kong'\)\.open=true;focusPlace\(targetPlace\)\}/);
+  assert.match(play, /if\(openPlace\)\{\$\('explore-hong-kong'\)\.open=true;focusLinkedPlace\(targetPlace\)\}/);
+  assert.match(play, /focusLinkedPlace\(Object\.hasOwn\(places,targetPlace\)\?targetPlace:'hong-kong'\)/);
 });
 
 test('Explore Hong Kong copy is translated for Hong Kong and mainland Chinese', () => {

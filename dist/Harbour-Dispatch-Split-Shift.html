@@ -5289,6 +5289,8 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Old Tai Po Market Railway Station","舊大埔墟火車站","旧大埔墟火车站"],
+  ["The 1913 building housed the former Tai Po Market railway station and is now part of the Hong Kong Railway Museum. The 2D outline is surveyed; the 3D tiled roofs and exterior details are illustrative. Outline and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","這座建於 1913 年的舊火車站，現為香港鐵路博物館的一部分。2D 採用實測輪廓；3D 的瓦頂及外觀細節為示意。輪廓及高度資料 © 香港特區政府地政總署，由空間數據共享平台提供。","这座建于 1913 年的旧火车站，现为香港铁路博物馆的一部分。2D 采用实测轮廓；3D 的瓦顶及外观细节为示意。轮廓及高度数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["CIC Zero Carbon Park","建造業零碳天地","建造业零碳天地"],
   ["The 2D map highlights the surveyed outline of the main building in Kowloon Bay, not the whole park. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出九龍灣建造業零碳天地的主樓實測輪廓，並非整個園區。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出九龙湾建造业零碳天地的主楼实测轮廓，并非整个园区。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Yuen Long Theatre","元朗劇院","元朗剧院"],
@@ -12989,6 +12991,133 @@ const HarbourZeroCarbonPark=(()=>{
 if(typeof module!=='undefined')module.exports=HarbourZeroCarbonPark;
 
 </script><script>
+/* Old Tai Po Market Railway Station.
+   Exterior references only: https://www.amo.gov.hk/en/historic-buildings/monuments/new-territories/monuments_29/index.html
+   The monument plan covers more than this one LandsD building; no museum boundary, track or interior is modelled. */
+const HarbourOldTaiPoRailwayStation=(()=>{
+  'use strict';
+  const oid=100207,baseHeight=12.4,topHeight=20;
+  const source='https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637211194312_35158/FeatureServer/0/query?objectIds=100207&outSR=4326&returnGeometry=true&outFields=OBJECTID%2CBuildingNameEN%2CBuildingNameTC%2CBuildingCSUID%2CBaseHeight%2CTopHeight%2CDateStamp%2CShape__Area&f=geojson';
+  // The single LandsD ring, projected by bake_outdoors.grid, local east/south metres.
+  const outline=[
+    [-4133.706,-1361.588],[-4125.146,-1368.34],[-4128.52,-1372.675],[-4127.727,-1373.333],
+    [-4131.304,-1377.669],[-4131.993,-1377.189],[-4135.368,-1381.27],[-4143.928,-1374.596],
+    [-4140.707,-1370.387],[-4141.678,-1369.527],[-4138.101,-1365.114],[-4137.105,-1365.797]
+  ];
+  const place={
+    id:'old-tai-po-market-railway-station',name:'Old Tai Po Market Railway Station',
+    point:[-4134.590,-1371.411],zoom:40,detailZoom:70,bearing:64,tilt:54,lookHeight:2.4,recreationSite:true,
+    detail:'The 1913 building housed the former Tai Po Market railway station and is now part of the Hong Kong Railway Museum. The 2D outline is surveyed; the 3D tiled roofs and exterior details are illustrative. Outline and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.'
+  };
+  const legacy='M-4125,-1368l-6,-10 -1,1 -3,-4 -9,6 2,5 8,8z';
+  const oldRing=[[-4125,-1368],[-4131,-1378],[-4132,-1377],[-4135,-1381],[-4144,-1375],[-4142,-1370],[-4134,-1362]];
+  const m=.022;
+  function applies(tile,layer){
+    if(layer!=='detail'||tile.bounds.length!==5)return false;
+    return tile.bounds.every((v,i)=>v===[-4509,-1517,-3737,-702,3][i]);
+  }
+  function matches(style,height,lengths,ring){
+    return style===0&&Math.abs(height-7.6)<1e-8&&lengths.length===1&&lengths[0]===7&&ring.length===7&&
+      oldRing.every(([x,z],i)=>Math.abs(ring[i][0]-x*m)<1e-8&&Math.abs(ring[i][2]-z*m)<1e-8);
+  }
+  function replaceChart(buildings){
+    let count=0;
+    const paths=buildings.map(([style,d])=>{
+      if(style!=='shatin-low')return [style,d];
+      const pieces=d.split(legacy);
+      count+=pieces.length-1;return [style,pieces.join('')];
+    });
+    return count===1?{paths,matched:true}:{paths:buildings,matched:false};
+  }
+  function drawChart(parent,document){
+    const path=document.createElementNS('http://www.w3.org/2000/svg','path');
+    for(const [k,v] of Object.entries({'data-model':place.id,'data-survey-id':oid,
+      'd':'M'+outline.map(p=>p.join(',')).join('L')+'Z',
+      'fill':'#bfd9d1','stroke':'#245950','stroke-width':.63,'pointer-events':'none'}))path.setAttribute(k,v);
+    parent.appendChild(path);
+  }
+
+  // Illustrative roof sectors in station axes: u runs along the wings;
+  // v points from the historic track-side elevation to the rear. Use the
+  // first surveyed end edge for orientation, not synthetic rotated bounds.
+  const [ox,oz]=place.point;
+  const span=Math.hypot(outline[1][0]-outline[0][0],outline[1][1]-outline[0][1]);
+  const bx=(outline[1][0]-outline[0][0])/span,bz=(outline[1][1]-outline[0][1])/span;
+  const into=([x,z])=>[-bz*(x-ox)+bx*(z-oz),bx*(x-ox)+bz*(z-oz)];
+  const scene=([u,v],h)=>[ox-bz*u+bx*v,h,oz+bx*u+bz*v];
+  const plan=outline.map(into),cuts=[-2.93,2.81];
+  const central=u=>u>cuts[0]&&u<cuts[1];
+  const roof=(v,mid)=>{
+    const peak=mid?topHeight:18.48,eave=mid?17.19:15.88;
+    return eave+(peak-eave)*Math.max(0,1-Math.abs(v)/(mid?6.70:5.58));
+  };
+  const wallFloor=(point,groundAt)=>{
+    const [x,,z]=scene(point,0);
+    // Keep the walls in contact even where the existing ground is slightly
+    // lower than the measured base. Any buried wall is naturally occluded.
+    return Math.min(baseHeight,groundAt(x,z))-.05;
+  };
+  const mix=(a,b,f)=>a.map((v,i)=>v+(b[i]-v)*f);
+  function breaks(a,b,values,k){
+    return values.map(c=>(c-a[k])/(b[k]-a[k])).filter(t=>t>1e-8&&t<1-1e-8);
+  }
+  function clip(poly,axis,at,side){
+    const result=[];
+    poly.forEach((a,i)=>{
+      const b=poly[(i+1)%poly.length],av=(a[axis]-at)*side,bv=(b[axis]-at)*side;
+      if(av>=0)result.push(a);
+      if(av*bv<0)result.push(mix(a,b,av/(av-bv)));
+    });
+    return result;
+  }
+  function draw(emit,groundAt,strips){
+    const face=(pts,t,ink)=>emit(pts.map(p=>scene(p,t(p))),ink);
+    const wall=(a,b,low,high,ink)=>emit([scene(a,low(a)),scene(b,low(b)),scene(b,high(b)),scene(a,high(a))],ink);
+    plan.forEach((a,i)=>{
+      const b=plan[(i+1)%plan.length],split=[0,...breaks(a,b,cuts,0),...breaks(a,b,[0],1),1].sort((x,y)=>x-y);
+      for(let j=1;j<split.length;j++){
+        const p=mix(a,b,split[j-1]),q=mix(a,b,split[j]);
+        const mid=central((p[0]+q[0])/2),top=v=>roof(v[1],mid);
+        const foot=v=>wallFloor(v,groundAt);
+        wall(p,q,foot,()=>13.88,'#d2c2a2');
+        wall(p,q,()=>13.88,v=>top(v)-.38,'#d4d9d5');
+        if(mid&&p[1]<-6.25&&q[1]<-6.25){
+          wall(p,q,v=>top(v)-.38,v=>top(v)-.21,'#925650');
+          wall(p,q,v=>top(v)-.21,top,'#3f625b');
+        }else wall(p,q,v=>top(v)-.38,top,'#626d67');
+      }
+    });
+    const ring=[...plan,plan[0]];
+    strips([ring],quad=>{
+      // Split the ring on the roof planes before giving each sector its pitch.
+      const sectors=[clip(quad,0,cuts[0],-1),clip(clip(quad,0,cuts[0],1),0,cuts[1],-1),clip(quad,0,cuts[1],1)];
+      for(let i=0;i<3;i++){
+        const mid=i===1,limit=mid?.24:.20;
+        for(const [v0,v1,ink] of [[-20,-limit,mid?'#525c5a':'#616966'],[-limit,0,mid?'#416963':'#495655'],
+          [0,limit,mid?'#3d5e58':'#465451'],[limit,20,mid?'#59635e':'#68716c']]){
+          const poly=clip(clip(sectors[i],1,v0,1),1,v1,-1);
+          if(poly.length>=3)face(poly,v=>roof(v[1],mid),ink);
+        }
+      }
+    });
+    // Close the exposed step between the taller central bay and the wing roofs.
+    for(const u of cuts){
+      const touches=plan.flatMap((a,i)=>{
+        const b=plan[(i+1)%plan.length],at=(u-a[0])/(b[0]-a[0]);
+        return at>=0&&at<1?[mix(a,b,at)[1]]:[];
+      }).sort((a,b)=>a-b);
+      for(let i=1;i<touches.length;i+=2){
+        const bands=[touches[i-1],...[0].filter(v=>v>touches[i-1]&&v<touches[i]),touches[i]];
+        for(let j=1;j<bands.length;j++)
+          wall([u,bands[j-1]],[u,bands[j]],p=>roof(p[1],false),p=>roof(p[1],true),'#c7ceca');
+      }
+    }
+  }
+  return {place,oid,source,outline,baseHeight,topHeight,applies,matches,replaceChart,drawChart,draw};
+})();
+if(typeof module!=='undefined')module.exports=HarbourOldTaiPoRailwayStation;
+
+</script><script>
 /* Cartographic details shared by the north-up chart and the relief model. */
 const HarbourOutdoors = (() => {
   'use strict';
@@ -13357,6 +13486,7 @@ const HarbourOutdoors = (() => {
     if(region==='New Territories'){
       regional.push(...ntTowns.map(p=>({zoom:6,...p})));
       if(typeof HarbourYuenLongTheatre!=='undefined')regional.push(HarbourYuenLongTheatre.place);
+      if(typeof HarbourOldTaiPoRailwayStation!=='undefined')regional.push(HarbourOldTaiPoRailwayStation.place);
     }
     if(region==='Outlying islands'){
       regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
@@ -13752,11 +13882,14 @@ const HarbourOutdoors = (() => {
         ink.setAttribute('class',style);svg.appendChild(ink);
       }
     }
-    for(const [style,d] of HarbourOutdoorData.buildings){
+    const stationChart=typeof HarbourOldTaiPoRailwayStation!=='undefined'
+      ?HarbourOldTaiPoRailwayStation.replaceChart(HarbourOutdoorData.buildings):null;
+    for(const [style,d] of stationChart?.paths??HarbourOutdoorData.buildings){
       const path=document.createElementNS(ns,'path');
       path.setAttribute('class',style);
       path.setAttribute('d',typeof HarbourGreenHub==='undefined'?d:HarbourGreenHub.withoutLegacyChart(style,d));svg.appendChild(path);
     }
+    if(stationChart?.matched)HarbourOldTaiPoRailwayStation.drawChart(svg,document);
   }
   return {init,places,labels,layoutLabels,terrain,strips,airportGround,buildPublicSpaces,drawBuildings,loadDistrictsNear,drawDistrictChart,
     surveys,loadSkylineAhead,extensionFrame,decodeGround,get extensionGrid(){return extensionGrid},pathLift:spaceStyles.path.lift,
@@ -15099,7 +15232,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         vertices.push(ring[k][0],y,ring[k][2],(along[k]-middle)/size,(y-cy)/size,size,-3);
     }
   }
-  function cityBlocks(encoded,sight=false,festivalVertices=null,libraryFacade=false){
+  function cityBlocks(encoded,sight=false,festivalVertices=null,libraryFacade=false,oldTaiPoStation=false){
     // Static walls and triangulated roofs share the terrain's metre grid.
     const bytes=Uint8Array.from(atob(encoded),c=>c.charCodeAt(0));
     const words=new DataView(bytes.buffer);let pos=0;
@@ -15120,6 +15253,12 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      if(oldTaiPoStation&&HarbourOldTaiPoRailwayStation.matches(style,height/.022,lengths,base)){
+        // Use the ground mesh's vertical datum and scale, not its horizontal .022 scale.
+        HarbourOldTaiPoRailwayStation.draw((points,ink)=>face(points.map(([x,h,z])=>[x*.022,.12+h*.029,z*.022]),ink),
+          (x,z)=>(terrainHeight(x*.022,z*.022)-.12)/.029,HarbourOutdoors.strips);
+        pos+=indexCount*2;continue;
+      }
       if(HarbourTstClock.matches(east,south,height/.022)){
         const [x,z]=HarbourTstClock.centre,floor=terrainHeight(x*.022,z*.022);
         HarbourTstClock.draw((points,ink)=>face(points.map(([e,h,s])=>[e*.022,floor+h*.022,s*.022]),ink));
@@ -16690,7 +16829,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         const mobile=vertices;vertices=[];
         const panels=HarbourStudies.performanceFrame?[]:null;
         cityBlocks(tile[layer],false,panels,typeof HarbourPingShanLibrary!=='undefined'&&
-          HarbourPingShanLibrary.applies(district,layer,tile));
+          HarbourPingShanLibrary.applies(district,layer,tile),typeof HarbourOldTaiPoRailwayStation!=='undefined'&&
+          taiPoStationTiles.has(tile)&&HarbourOldTaiPoRailwayStation.applies(tile,layer));
         mesh={buffer:gl.createBuffer(),count:vertices.length};
         gl.bindBuffer(gl.ARRAY_BUFFER,mesh.buffer);
         gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.STATIC_DRAW);
@@ -16715,6 +16855,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         radius:Math.hypot((right-left)*.011,height/2,(bottom-top)*.011)};
     }
     const taiPoTiles=(data.taiPo||[]).map(tile=>typeof HarbourGreenHub==='undefined'?tile:HarbourGreenHub.withoutLegacyTile(tile));
+    const taiPoStationTiles=new WeakSet(taiPoTiles);
     const surveyedTiles=[...(data.shaTin||[]),...(data.northernBuildings||[]),...taiPoTiles,...(data.taiMeiTuk||[]),...(data.pakShekKok||[]),...(data.maOnShan||[])].map(tileBounds);
     const districtBounds=new WeakMap();
     const activeStationPackets=new Set();
@@ -17897,6 +18038,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       if(mode&&!in3D)chooseDisplay(mode,false);
     }
   }
+  function focusLinkedPlace(key){
+    const buildings=query.getAll('building'),exits=query.getAll('exit');
+    const validSelection=buildings.length+exits.length===1;
+    focusPlace(key,validSelection?exits[0]:null,validSelection?buildings[0]:null);
+  }
   function focusPlace(key,exitRef,buildingName){
     if(livePier&&key!==targetPlace)return;
     if(lessonMap && places[key]?.study!==places[targetPlace].study)return;
@@ -17930,25 +18076,25 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(selectedPlace.airportEvent)$('place-select').value='outdoor-hong-kong-international-airport';
     if(selectedPlace.transit)$('place-select').value=HarbourTransitGuide.id(selectedPlace.mode);
     if(selectedPlace.highway)$('place-select').value=HarbourHighways.routeId(selectedPlace.route);
-    if(buildingName&&selectedPlace.railStop){
-      const building=HarbourStationAreas.landmarks[selectedPlace.railStop].find(b=>b.en===buildingName);
-      if(building){
-        const [x,z]=building.point;
-        const museumView=typeof HarbourSamTungUk==='undefined'?null:HarbourSamTungUk.viewFor(selectedPlace.railStop,building);
-        selectedPlace={...selectedPlace,x:50+x/87,y:50+z/58,railBuilding:building,name:building.en,
-          zoom:8,detailZoom:8,detail:'',station:null,...museumView};
-      }
-    }else if(exitRef&&selectedPlace.railStop){
-      const exits=HarbourMtr.stations[selectedPlace.railStop].exits.filter(e=>e[0]===exitRef);
-      if(exits.length){
-        const x=exits.reduce((sum,e)=>sum+e[1],0)/exits.length,z=exits.reduce((sum,e)=>sum+e[2],0)/exits.length;
-        selectedPlace={...selectedPlace,x:50+x/87,y:50+z/58,railExit:exitRef,zoom:8,detailZoom:10,
-          name:selectedPlace.name+' · Exit '+exitRef};
-      }
+    const railStop=selectedPlace.railStop;
+    // Use the canonical station picker values, never translated labels.
+    const building=railStop&&buildingName&&!exitRef
+      ?HarbourStationAreas.landmarks[railStop]?.find(b=>b.en===buildingName):null;
+    const exits=railStop&&exitRef&&!buildingName
+      ?HarbourMtr.stations[railStop]?.exits.filter(e=>e[0]===exitRef)||[]:[];
+    if(building){
+      const [x,z]=building.point;
+      const museumView=typeof HarbourSamTungUk==='undefined'?null:HarbourSamTungUk.viewFor(railStop,building);
+      selectedPlace={...selectedPlace,x:50+x/87,y:50+z/58,railBuilding:building,name:building.en,
+        zoom:8,detailZoom:8,detail:'',station:null,...museumView};
+    }else if(exits.length){
+      const x=exits.reduce((sum,e)=>sum+e[1],0)/exits.length,z=exits.reduce((sum,e)=>sum+e[2],0)/exits.length;
+      selectedPlace={...selectedPlace,x:50+x/87,y:50+z/58,railExit:exitRef,zoom:8,detailZoom:10,
+        name:selectedPlace.name+' · Exit '+exitRef};
     }
     const stationLine=selectedPlace.mode||({EAL:'east',TML:'tuen'})[selectedPlace.railLine];
     const code=selectedPlace.transitStop||selectedPlace.railStop;
-    if(!buildingName&&!exitRef&&code&&(stationLine==='east'||stationLine==='tuen'))
+    if(!building&&!exits.length&&code&&(stationLine==='east'||stationLine==='tuen'))
       selectedPlace={...selectedPlace,station:HarbourRail.stops[code][0]};
     HarbourRail.select(selectedPlace);transit.show(selectedPlace);
     mtr.show(selectedPlace);
@@ -17958,6 +18104,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const url=new URL(location.href);
       if(key==='hong-kong')url.searchParams.delete('place');
       else url.searchParams.set('place',key);
+      url.searchParams.delete('building');
+      url.searchParams.delete('exit');
+      if(building)url.searchParams.set('building',building.en);
+      else if(exits.length)url.searchParams.set('exit',exitRef);
       try{history.replaceState(history.state,'',url)}catch{}
     }
     campuses.select(selectedPlace);scenery.selectStation(selectedPlace.station||null,stationLine);
@@ -18779,7 +18929,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const select=$('place-select');
     select.querySelector('option[value=""]').remove();
     select.querySelector('option[value="picnic"]').remove();
-    focusPlace(Object.hasOwn(places,targetPlace)?targetPlace:'hong-kong');
+    focusLinkedPlace(Object.hasOwn(places,targetPlace)?targetPlace:'hong-kong');
     startMap();
     return;
   }
@@ -18862,7 +19012,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   mapFollow=Number(book.camera==='follow');updateMap();
   showCameraChoice();load();save();render();
   const openPlace=targetPlace&&Object.hasOwn(places,targetPlace);
-  if(openPlace){$('explore-hong-kong').open=true;focusPlace(targetPlace)}
+  if(openPlace){$('explore-hong-kong').open=true;focusLinkedPlace(targetPlace)}
   startMap();
   function startMap(){
     let preferred;
