@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Hong Kong Film Archive","香港電影資料館","香港电影资料馆"],
+  ["The five-storey Film Archive stands on the Sai Wan Ho waterfront. The pale cladding and angular blue-grey corner glazing are stylised. Footprint and height © Hong Kong SAR Government, Lands Department, via CSDI.","樓高五層的香港電影資料館坐落於西灣河海旁。圖中的淺色外牆和轉角藍灰色玻璃為示意。建築輪廓及高度資料 © 香港特別行政區政府地政總署，由空間數據共享平台（CSDI）提供。","楼高五层的香港电影资料馆坐落于西湾河海旁。图中的浅色外墙和转角蓝灰色玻璃为示意。建筑轮廓及高度数据 © 香港特别行政区政府地政总署，由空间数据共享平台（CSDI）提供。"],
   ["North District Park · Artificial Lake","北區公園人工湖","北区公园人工湖"],
   ["The artificial lake outline appears only in 2D. The 3D view keeps the existing terrain. Outline © OpenStreetMap contributors.","人工湖輪廓只在 2D 顯示；3D 沿用現有地形。輪廓 © OpenStreetMap 貢獻者。","人工湖轮廓只在 2D 显示；3D 沿用现有地形。轮廓 © OpenStreetMap 贡献者。"],
   ["Tsuen Wan Riviera Park","荃灣海濱公園","荃湾海滨公园"],
