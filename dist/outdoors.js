@@ -291,7 +291,11 @@ const HarbourOutdoors = (() => {
         ?HarbourYukHuiTemple.replace(survey.data.chart):null;
       const theatre=survey.name==='yuen-long'&&typeof HarbourYuenLongTheatre!=='undefined'
         ?HarbourYuenLongTheatre.replace(survey.data.chart):null;
-      for(const [style,d] of theatre?.chart??temple?.chart??survey.data.chart){
+      const zeroCarbon=survey.name==='cbd'&&typeof HarbourZeroCarbonPark!=='undefined'
+        ?HarbourZeroCarbonPark.replace(survey.data.chart):null;
+      // Paint the main outline before the untouched adjoining podium path.
+      if(zeroCarbon?.park)HarbourZeroCarbonPark.draw(podiums,chartElement);
+      for(const [style,d] of zeroCarbon?.chart??theatre?.chart??temple?.chart??survey.data.chart){
         const path=document.createElementNS(ns,'path');
         path.setAttribute('class',style);path.setAttribute('d',HarbourLuiSengChun.chart(survey.name,style,d));
         (style==='shatin-podium'||style==='harbour-podium'?podiums:layer).appendChild(path);
@@ -354,7 +358,10 @@ const HarbourOutdoors = (() => {
   group('Airport',airport,6,3.5,f=>f.detail);
   for(const [region,features] of Object.entries(HarbourNorth.regions)){
     const regional=features.filter(p=>!districtNames.has(p.name));
-    if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));
+    if(region==='Kowloon'){
+      regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));
+      if(typeof HarbourZeroCarbonPark!=='undefined')regional.push(HarbourZeroCarbonPark.place);
+    }
     if(region==='Hong Kong Island')regional.push(...islandTowns.map(p=>({zoom:6,...p})));
     if(region==='New Territories'){
       regional.push(...ntTowns.map(p=>({zoom:6,...p})));
