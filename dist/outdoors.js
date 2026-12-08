@@ -287,7 +287,7 @@ const HarbourOutdoors = (() => {
       layer.setAttribute('data-survey',survey.name);
       for(const [style,d] of survey.data.chart){
         const path=document.createElementNS(ns,'path');
-        path.setAttribute('class',style);path.setAttribute('d',d);
+        path.setAttribute('class',style);path.setAttribute('d',HarbourLuiSengChun.chart(survey.name,style,d));
         (style==='shatin-podium'||style==='harbour-podium'?podiums:layer).appendChild(path);
       }
       if(survey.name==='cbd')for(const key of ['boc','hsbc']){
