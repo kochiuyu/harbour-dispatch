@@ -1,0 +1,93 @@
+const assert=require('node:assert/strict');
+const {test}=require('node:test');
+const {readFileSync}=require('node:fs');
+const {resolve}=require('node:path');
+const {createHash}=require('node:crypto');
+const site=require('../dist/ping-shan-library.js');
+const district=require('../dist/yuen-long-buildings.json');
+const station=JSON.parse(readFileSync(resolve(__dirname,'../dist/station-areas.js'),'utf8').split('const HarbourStationAreas=')[1].split(';\n')[0]);
+const load=p=>readFileSync(resolve(__dirname,'..',p));
+const hash=p=>createHash('sha256').update(load(p)).digest('hex');
+const meter=.022;
+function* blocks(encoded){
+  const bytes=Buffer.from(encoded,'base64');
+  let off=0;
+  const word=()=>{const n=bytes.readInt16LE(off);off+=2;return n};
+  while(off<bytes.length){
+    const height=word()/10,style=word(),n=word(),p=word(),ix=word();
+    const lengths=Array.from({length:n},word);
+    const points=Array.from({length:p},()=>[word()*meter,.29,word()*meter]);
+    const faces=Array.from({length:ix},word);
+    yield {style,height,lengths,points,faces};
+  }
+}
+test('Tin Shui Wai library finish is tied to the only exact high-block record, never its podium or sports wing',()=>{
+  const tile=district.tiles[12], high=[...blocks(tile.skyline)][12];
+  assert.equal(high.height,31.9);
+  assert.equal(high.points.length,19);
+  assert.equal(site.applies('yuen-long','skyline',tile),true);
+  assert.equal(site.applies('yuen-long','detail',tile),false);
+  assert.equal(site.applies('station-4-9','skyline',tile),false);
+  assert.equal(site.applies('yuen-long','skyline',district.tiles[11]),false);
+  const match=b=>site.matches(b.style,b.height,b.lengths,b.points);
+  assert.equal(match(high),true);
+  assert.equal(match({...high,height:31.8}),false);
+  assert.equal(match({...high,style:1}),false);
+  const changed=[...high.points];changed[8]=[changed[8][0]+meter,...changed[8].slice(1)];
+  assert.equal(match({...high,points:changed}),false);
+  const details=[...blocks(tile.detail)];
+  assert.equal(details[7].height,5.6);
+  assert.equal(details[0].height,22.3);
+  assert.equal(match(details[7]),false);
+  assert.equal(match(details[0]),false);
+  const theatre=[...blocks(district.tiles[24].skyline)][5];
+  assert.equal(theatre.height,29.7);
+  assert.equal(match(theatre),false);
+  assert.equal(site.applies('yuen-long','skyline',district.tiles[24]),false);
+  const matches=district.tiles.flatMap(t=>['skyline','detail'].flatMap(k=>[...blocks(t[k])].filter(match)));
+  assert.deepEqual(matches,[high]);
+});
+test('each decorated wall partitions the original plane including the unchanged lower band; no duplicate faces',()=>{
+  const high=[...blocks(district.tiles[12].skyline)][12];
+  const pigments=new Set();let screened=0;const yRoof=1.032;
+  for(const [i,point] of high.points.entries()){
+    const a=[point[0],.255+i*.001,point[2]];
+    const end=high.points[(i+1)%high.points.length],b=[end[0],.285-i*.001,end[2]];
+    const vx=b[0]-a[0],vz=b[2]-a[2],dd=vx*vx+vz*vz;
+    const coords=([x,y,z])=>{
+      const u=((x-a[0])*vx+(z-a[2])*vz)/dd;
+      const low=a[1]+(b[1]-a[1])*u;
+      assert.ok(Math.abs((x-a[0])*vz-(z-a[2])*vx)<1e-9,'panels stay in the existing wall plane');
+      return [u,(y-low)/(yRoof-low)];
+    };
+    const cells=[];
+    site.wall(a,b,yRoof,i,(ps,ink)=>{
+      assert.equal(ps.length,4);
+      const uv=ps.map(coords);
+      assert.ok(uv.flat().every(v=>v>-1e-8&&v<1+1e-8));
+      const [[l,bottom],,[r,top]]=uv;
+      assert.ok(r>l&&top>bottom);
+      cells.push([l,bottom,r,top]);
+      if(ink){pigments.add(ink);assert.ok(bottom>=.30-1e-8);}
+      else{
+        assert.ok(Math.abs(bottom)<1e-8&&Math.abs(top-.30)<1e-8);
+      }
+    });
+    assert.ok(Math.abs(cells.reduce((s,[l,b,r,t])=>s+(r-l)*(t-b),0)-1)<1e-8);
+    for(const [j,[l,b,r,t]] of cells.entries()) for(const [e,n,w,s] of cells.slice(j+1))
+      assert.ok(Math.min(r,w)-Math.max(l,e)<1e-8||Math.min(t,s)-Math.max(b,n)<1e-8);
+    if(cells.length>2)screened++;
+  }
+  assert.equal(screened,7);
+  assert.ok(pigments.size>=6);
+});
+test('station finder, 2D scripts, roof packet, terrain and ground colour are untouched',()=>{
+  const found=station.landmarks.TIS[0];
+  assert.deepEqual(found,{en:'PING SHAN TIN SHUI WAI LIBRARY',hk:'屏山天水圍圖書館',cn:'屏山天水围图书馆',point:[-20567,-1376],height:6});
+  assert.equal(hash('dist/yuen-long-buildings.json'),'a403c3088495c4c35d2aa644c8592513afd201b5965b475fd13e9c369da9a752');
+  assert.equal(hash('dist/terrain-data.json'),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
+  assert.equal(hash('dist/ground-detail/3-3.webp'),'29916007f69bdeb7186a9b27ea0e3ce8bb0750e57a63bca49e7023c8e71c9427');
+  for(const [file,digest] of Object.entries({"dist/station-areas.js": "bfd3c5d7061e229a453c789034e15e805a7400cbd62f3cefcebec5b002736818", "dist/play.js": "8cf828ec4ead6837707bbfe764dcd2f15e38f8b002fa30b70136e3844a68492c", "dist/mtr-guide.js": "81a1196a80634c775c78e0b63903db4fa19b7de147f1e749e51c32a31bf7565a", "dist/outdoors.js": "ba27d347057c2938638eae9bc4c4308abc0f703f19cb7e353b4f60e5f2d41cb6", "dist/zh.js": "ca016cd30215a78828cff11e7a707a631943c342417efcef235e5c487c11a075", "dist/ui.css": "af612ef92c75cac3e634aa1dcfa6667747bd0bbb9dad3fd7e2c47a90a2b43ee7"}))assert.equal(hash(file),digest);
+  assert.match(load('dist/explore.html').toString(),/ping-shan-library\.js\?v=[0-9a-f]{12}/);
+  assert.match(load('build_offline.py').toString(),/ping-shan-library\.js/);
+});
