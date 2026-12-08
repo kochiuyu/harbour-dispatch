@@ -1,0 +1,34 @@
+const {test}=require('node:test');
+const assert=require('node:assert/strict');
+const fs=require('node:fs');
+const {resolve}=require('node:path');
+const {createHash}=require('node:crypto');
+const point=require('../dist/nam-shan.js');
+const {phrase}=require('../dist/language.js');
+const load=p=>fs.readFileSync(resolve(__dirname,'..',p));
+const hash=p=>createHash('sha256').update(load(p)).digest('hex');
+test('one source-backed Nam Shan chart point, named and described in all languages',()=>{
+  const {place,source,directions,wgs84}=point;
+  assert.deepEqual(wgs84,[113.98807313565567,22.255073671364944]);
+  assert.deepEqual(place.point,[-22306.09,19934.13]);
+  assert.equal(place.id,'nam-shan-viewing-point');
+  assert.equal(place.chartOnly,true);
+  assert.doesNotMatch(JSON.stringify(place),/bearing|lookHeight|terrace|groundMetres/);
+  assert.equal(new URL(source).searchParams.get('objectIds'),'8');
+  assert.equal(new URL(directions).hostname,'www.afcd.gov.hk');
+  assert.equal(phrase(place.name,'zh-HK'),'南山觀景台');
+  assert.equal(phrase(place.name,'zh-CN'),'南山观景台');
+  assert.match(place.detail,/Mui Wo and Pui O Bay.*not a recreation of the view/);
+  assert.match(phrase(place.detail,'zh-HK'),/梅窩和貝澳灣.*並不重現現場景觀/);
+  assert.match(phrase(place.detail,'zh-CN'),/梅窝和贝澳湾.*不还原现场景观/);
+});
+test('the point is in the outlying group, wired offline, and never supplies camera or terrain input',()=>{
+  assert.match(load('dist/outdoors.js').toString(),/region==='Outlying islands'\)\{[\s\S]{0,250}regional\.push\(HarbourNamShan\.place\)/);
+  assert.match(load('dist/index.html').toString(),/nam-shan\.js/);
+  assert.match(load('build_offline.py').toString(),/nam-shan\.js/);
+  assert.match(load('dist/ui.css').toString(),/data-north-place="nam-shan-viewing-point"\]\[data-orbit="false"\] #place-marker/);
+  assert.doesNotMatch(load('dist/harbour-orbit.js').toString(),/NamShan|nam-shan-viewing-point/);
+  assert.doesNotMatch(load('dist/play.js').toString(),/NamShan|nam-shan-viewing-point/);
+  assert.equal(hash('dist/ground-detail/3-7.webp').slice(0,12),'49eb2a3449ef');
+  assert.equal(hash('dist/terrain-data.json').slice(0,12),'5614bade31fa');
+});

@@ -349,7 +349,10 @@ const HarbourOutdoors = (() => {
     if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));
     if(region==='Hong Kong Island')regional.push(...islandTowns.map(p=>({zoom:6,...p})));
     if(region==='New Territories')regional.push(...ntTowns.map(p=>({zoom:6,...p})));
-    if(region==='Outlying islands')regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
+    if(region==='Outlying islands'){
+      regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
+      if(typeof HarbourNamShan!=='undefined')regional.push(HarbourNamShan.place);
+    }
     group(region,regional,1.25,1.25,p=>p.detail||regionNotes[region]);
   }
   const civic=typeof HarbourCivic==='undefined'?null:HarbourCivic;

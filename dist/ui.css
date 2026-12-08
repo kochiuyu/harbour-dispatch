@@ -57,6 +57,9 @@ h1, h2, h3, p { margin: 0 }
 [data-page="explorer"] .scene:not([data-place-labels="on"]) :is(.north-symbol,.summit-symbol,.terrain-peak,.skyline-name,
   #place-marker,#campus-labels,#sight-labels,.cable-pin,#airliner-marker,.what-if-label,
   .route-shield,.exit-badge,.mtr-exit,svg text) { display:none!important }
+/* A point-only bookmark keeps its chart pin, without turning all place names on. */
+[data-page="explorer"] .scene[data-north-place="nam-shan-viewing-point"][data-orbit="false"] #place-marker:not([hidden]) { display:block!important }
+[data-page="explorer"] .scene[data-north-place="nam-shan-viewing-point"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
 .scene[data-place-labels="on"][data-onboard=true]:not([data-north-place="peak-harbour-panorama"]) .terrain-peak:not([hidden]) { display:block }
 .skyline-name { position:absolute; z-index:4; pointer-events:none; transform:translate(-50%,-100%);
   padding:2px 6px; background:#102233e8; color:#fff6db; border:1px solid #b8b6a3;
