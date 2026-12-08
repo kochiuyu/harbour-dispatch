@@ -37,6 +37,11 @@ const HarbourAirportPlaces=(()=>{
       areas:group.filter(b=>b.base<1).map(b=>['event-paving',b.rings.map(r=>[...r,r[0]])]),
       lines:[],points:[],trees:[],chartRoof:true};
   }
+  // Lands Department Building rings and measured top levels, not facade triangles.
+  // A small height tint distinguishes the tower from the podium in plan; it is
+  // a map symbol, not a claim about the real roof finish.
+  data[citygate.id].chartRoofPlan=[...blocks[citygate.id]].sort((a,b)=>a.top-b.top)
+    .map(({oid,rings,top})=>({oid,rings,fill:top<30?'#d0cdc0':top<40?'#c2c2b5':top<55?'#afb8ac':'#91a69e'}));
   for(const [key,terminal] of Object.entries(aat.terminals)){
     const ring=terminal.ring,x=ring.map(p=>p[0]),z=ring.map(p=>p[1]);
     data[key]={bounds:[Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z)],

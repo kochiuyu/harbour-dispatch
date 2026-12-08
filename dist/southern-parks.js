@@ -6,7 +6,7 @@ const HarbourSouthernParks=(()=>{
   const sites=[
     {id:'ap-lei-chau-park',name:'Ap Lei Chau Park',point:[-4805,21060],zoom:20,detailZoom:18,bearing:15,tilt:39,
       detail:'The football pitch and two basketball courts sit behind Main Street. A childrenâ€™s play area shares the park.'},
-    {id:'ap-lei-chau-wind-tower-park',name:'Ap Lei Chau Wind Tower Park',point:[-5539,21015],zoom:18,detailZoom:22,bearing:202,tilt:46,
+    {id:'ap-lei-chau-wind-tower-park',name:'Ap Lei Chau Wind Tower Park',point:[-5554,21011],zoom:30,detailZoom:46,bearing:224,tilt:57,lookHeight:7,
       detail:'A steel tower shaped like a fishing junk overlooks Aberdeen Typhoon Shelter. The promenade continues east towards the exhibition gallery.'},
     {id:'cyberport-waterfront-park',name:'Cyberport Waterfront Park',point:[-7573,19675],zoom:10,detailZoom:9,bearing:40,tilt:39,
       detail:'The long waterfront lawn faces the East Lamma Channel at Telegraph Bay. Follow the shore between the water and the Cyberport and Bel-Air buildings.'},
@@ -41,12 +41,26 @@ const HarbourSouthernParks=(()=>{
         bar(p(t,side,0),p(t,side,height(t)),.23,'#768581',emit);
         if(i<6)bar(p(t,side,.5),p(t+1/6,side,height(t+1/6)),.12,'#6a7a7a',emit);
       }
+      // The park photographs show broad louvred screens, not a wireframe.
+      // A tilted slat has a face in elevation AND a narrow edge in plan.
+      // Blade width, inclination and the warm finish are illustrative.
       for(let h=.9;h<23;h+=.65){
         for(let i=0;i<12;i++){
           const a=i/12,b=(i+1)/12,first=Math.max(a,Math.pow(Math.max(0,(h-3.4)/20),1/.79));
-          if(first<b)bar(p(first,side,h),p(b,side,h),.085,'#aba795',emit);
+          if(first>=b)continue;
+          const slat=(t,y,outset)=>{
+            const q=p(t,side,y);
+            return [q[0]+side*.82*outset,y,q[2]-side*.57*outset];
+          };
+          emit([slat(first,h,0),slat(b,h,0),slat(b,h+.33,.16),slat(first,h+.33,.16)],
+            side===1?'#a08773':'#8d7568');
         }
       }
+    }
+    // A continuous top edge holds the tapered profile together at finder scale.
+    for(const side of [-1,1])for(let i=0;i<12;i++){
+      const a=i/12,b=(i+1)/12;
+      emit([p(a,side,height(a)-.32),p(b,side,height(b)-.32),p(b,side,height(b)),p(a,side,height(a))],'#786a62');
     }
     for(const h of [3.6,7.2])for(let i=4;i<6;i++){
       const a=i/6,b=(i+1)/6;
