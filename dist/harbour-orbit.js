@@ -1148,9 +1148,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(train){aim[0]=train.x*.022;aim[2]=train.z*.022}
     if(subject){aim[0]=subject.x*.022;aim[2]=subject.z*.022}
     const target=aim.map((n,i)=>n+(craft[i]-n)*follow);
-    const defaultLift=train ? .14+train.lift*.029 : selected?.stadium ? .88 : (selected?.urbanPark||selected?.recreationSite) ? .09+(selected.lookHeight||0)*.022 : selected?.waterfront ? Math.max(.12,(selected.lookHeight||0)*.022) : 2;
+    const defaultLift=train ? .14+train.lift*.029 : selected?.stadium ? .88 : (selected?.urbanPark||selected?.recreationSite||selected?.museumExterior) ? .09+(selected.lookHeight||0)*.022 : selected?.waterfront ? Math.max(.12,(selected.lookHeight||0)*.022) : 2;
     target[1]=terrainHeight(target[0],target[2])+(subject?subject.altitude*.022+.15:selected?.sight?selected.lookHeight*.022:defaultLift)+pose.lift*.55*follow;
-    if(!subject&&!train&&!selected?.sight&&!selected?.waterfront&&!selected?.urbanPark&&!selected?.recreationSite&&!selected?.stadium&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
+    if(!subject&&!train&&!selected?.sight&&!selected?.waterfront&&!selected?.urbanPark&&!selected?.recreationSite&&!selected?.museumExterior&&!selected?.stadium&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
     if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0&&(!estuary||FlightView.hongKongOverview(map))){
       const b=FlightView.bounds;
       const across=(b.east-b.west)*scaleX,deep=(b.south-b.north)*scaleZ;
@@ -2300,6 +2300,22 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       drawBuffer(airfieldMesh.buffer,airfieldMesh.count);
     }
+    let museumMesh;
+    function drawSamTungUk(){
+      const m=HarbourSamTungUk,[l,t,r,b]=m.bounds,[e,n]=m.point;
+      const x=e*.022,z=n*.022,y=terrainHeight(x,z);
+      if(!visibleTile({x,z,y:y+.08,radius:Math.hypot(r-l,b-t)*.011+.15}))return;
+      if(!museumMesh){
+        const saved=vertices;
+        vertices=[];
+        m.draw((points,ink)=>face(points.map(([px,h,pz])=>[px*.022,y+h*.022,pz*.022]),ink));
+        museumMesh={buffer:gl.createBuffer(),count:vertices.length};
+        gl.bindBuffer(gl.ARRAY_BUFFER,museumMesh.buffer);
+        gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.STATIC_DRAW);
+        vertices=saved;
+      }
+      drawBuffer(museumMesh.buffer,museumMesh.count);
+    }
     function drawNeighbourhoods(){
       if((map.onboard||map.zoom>=1)&&view.cp>.45)
         HarbourOutdoors.loadSkylineAhead(view.target[0]/.022,view.target[2]/.022,
@@ -2320,6 +2336,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         if(survey.near&&survey.data.spaces)drawPublicSpaces(survey.data.spaces,survey.data.ground&&HarbourOutdoors.extensionGrid);
         if(!districtBounds.has(survey.data))districtBounds.set(survey.data,survey.data.tiles.map(tileBounds));
         drawSurvey(districtBounds.get(survey.data),survey.skylineOnly);
+        if(survey.data.samTungUk&&!survey.skylineOnly&&(map.onboard||map.zoom>=2))drawSamTungUk();
       }
       if(!map.onboard&&map.zoom<2)return;
       const reach=map.onboard?75:Math.min(80,view.distance*1.6)+12;
