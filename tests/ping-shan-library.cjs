@@ -81,13 +81,36 @@ test('each decorated wall partitions the original plane including the unchanged 
   assert.equal(screened,7);
   assert.ok(pigments.size>=6);
 });
-test('station finder, 2D scripts, roof packet, terrain and ground colour are untouched',()=>{
+test('station finder, unrelated 2D code, roof packet, terrain and ground colour are untouched',()=>{
   const found=station.landmarks.TIS[0];
   assert.deepEqual(found,{en:'PING SHAN TIN SHUI WAI LIBRARY',hk:'屏山天水圍圖書館',cn:'屏山天水围图书馆',point:[-20567,-1376],height:6});
   assert.equal(hash('dist/yuen-long-buildings.json'),'a403c3088495c4c35d2aa644c8592513afd201b5965b475fd13e9c369da9a752');
   assert.equal(hash('dist/terrain-data.json'),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
   assert.equal(hash('dist/ground-detail/3-3.webp'),'29916007f69bdeb7186a9b27ea0e3ce8bb0750e57a63bca49e7023c8e71c9427');
-  for(const [file,digest] of Object.entries({"dist/station-areas.js": "bfd3c5d7061e229a453c789034e15e805a7400cbd62f3cefcebec5b002736818", "dist/play.js": "8cf828ec4ead6837707bbfe764dcd2f15e38f8b002fa30b70136e3844a68492c", "dist/mtr-guide.js": "81a1196a80634c775c78e0b63903db4fa19b7de147f1e749e51c32a31bf7565a", "dist/outdoors.js": "ba27d347057c2938638eae9bc4c4308abc0f703f19cb7e353b4f60e5f2d41cb6", "dist/zh.js": "ca016cd30215a78828cff11e7a707a631943c342417efcef235e5c487c11a075", "dist/ui.css": "af612ef92c75cac3e634aa1dcfa6667747bd0bbb9dad3fd7e2c47a90a2b43ee7"}))assert.equal(hash(file),digest);
+  for(const [file,digest] of Object.entries({"dist/station-areas.js": "bfd3c5d7061e229a453c789034e15e805a7400cbd62f3cefcebec5b002736818", "dist/play.js": "8cf828ec4ead6837707bbfe764dcd2f15e38f8b002fa30b70136e3844a68492c", "dist/mtr-guide.js": "81a1196a80634c775c78e0b63903db4fa19b7de147f1e749e51c32a31bf7565a", "dist/ui.css": "af612ef92c75cac3e634aa1dcfa6667747bd0bbb9dad3fd7e2c47a90a2b43ee7"}))assert.equal(hash(file),digest);
+  // Scope the prior release guard to all remaining bytes after undoing just this one 2D addition.
+  const restore=(text,added,original)=>{
+    assert.equal(text.split(added).length,2);
+    return text.replace(added,original);
+  };
+  const digest=text=>createHash('sha256').update(text,'utf8').digest('hex');
+  let outdoors=load('dist/outdoors.js').toString();
+  outdoors=restore(outdoors,`      const zeroCarbon=survey.name==='cbd'&&typeof HarbourZeroCarbonPark!=='undefined'
+        ?HarbourZeroCarbonPark.replace(survey.data.chart):null;
+      // Paint the main outline before the untouched adjoining podium path.
+      if(zeroCarbon?.park)HarbourZeroCarbonPark.draw(podiums,chartElement);
+      for(const [style,d] of zeroCarbon?.chart??theatre?.chart??temple?.chart??survey.data.chart){`,`      for(const [style,d] of theatre?.chart??temple?.chart??survey.data.chart){`);
+  outdoors=restore(outdoors,`    if(region==='Kowloon'){
+      regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));
+      if(typeof HarbourZeroCarbonPark!=='undefined')regional.push(HarbourZeroCarbonPark.place);
+    }`,`    if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));`);
+  assert.equal(digest(outdoors),'ba27d347057c2938638eae9bc4c4308abc0f703f19cb7e353b4f60e5f2d41cb6');
+  const zh=restore(load('dist/zh.js').toString(),`const HarbourMessages = [
+  ["CIC Zero Carbon Park","建造業零碳天地","建造业零碳天地"],
+  ["The 2D map highlights the surveyed outline of the main building in Kowloon Bay, not the whole park. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出九龍灣建造業零碳天地的主樓實測輪廓，並非整個園區。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出九龙湾建造业零碳天地的主楼实测轮廓，并非整个园区。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
+`,`const HarbourMessages = [
+`);
+  assert.equal(digest(zh),'ca016cd30215a78828cff11e7a707a631943c342417efcef235e5c487c11a075');
   assert.match(load('dist/explore.html').toString(),/ping-shan-library\.js\?v=[0-9a-f]{12}/);
   assert.match(load('build_offline.py').toString(),/ping-shan-library\.js/);
 });

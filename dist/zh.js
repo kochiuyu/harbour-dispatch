@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["CIC Zero Carbon Park","建造業零碳天地","建造业零碳天地"],
+  ["The 2D map highlights the surveyed outline of the main building in Kowloon Bay, not the whole park. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出九龍灣建造業零碳天地的主樓實測輪廓，並非整個園區。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出九龙湾建造业零碳天地的主楼实测轮廓，并非整个园区。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Yuen Long Theatre","元朗劇院","元朗剧院"],
   ["The 2D map highlights the surveyed outline of Yuen Long Theatre’s main building beside Yuen Long Park. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出元朗公園旁元朗劇院主樓的實測輪廓；3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出元朗公园旁元朗剧院主楼的实测轮廓；3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Cheung Chau Yuk Hui Temple (Pak Tai Temple)","長洲玉虛宮（北帝廟）","长洲玉虚宫（北帝庙）"],

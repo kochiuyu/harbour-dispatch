@@ -40,6 +40,8 @@ The [Highways guide](https://kochiuyu.github.io/harbour-dispatch/dist/?place=hig
 
 ### Landmark guide
 
+[CIC Zero Carbon Park](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=cic-zero-carbon-park#scene) highlights the [surveyed main building outline](docs/cic-zero-carbon-park.md) in Kowloon Bay. The 3D view is unchanged.
+
 [Yuen Long Theatre](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=yuen-long-theatre#scene) highlights the [surveyed main building outline](docs/yuen-long-theatre.md) on the 2D map. The 3D terrain is unchanged.
 
 [Cheung Chau Yuk Hui Temple (Pak Tai Temple)](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=cheung-chau-yuk-hui-temple#scene) highlights the [surveyed building outlines](docs/cheung-chau-yuk-hui-temple.md) on the 2D map. The 3D terrain is unchanged.
