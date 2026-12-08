@@ -143,6 +143,7 @@
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
   let frameView;
   let in3D=false,orbit=null,requestId=0,pendingTerrain=null;
+  let requestedDisplay=null,chartOnlyReturn=null;
   let dragTool=showStage?'orbit':'pan',terrainHeading=0;
   let showPreset=null,showViewpoint=null,freeView=false;
   const stage=$('map-stage'),cameraDialog=$('camera-dialog');
@@ -159,6 +160,7 @@
     scene.setAttribute('aria-label',selectedPlace&&!map.onboard?viewName+' · '+selectedPlace.name:viewName+' from Hong Kong Science Park to '+stops);
   }
   function display3D(on,note,first=false){
+    requestedDisplay=null;
     if(in3D!==on&&selectedPlace?.bearing!==undefined&&map.x===selectedPlace.x&&map.y===selectedPlace.y
       &&map.zoom===(in3D?selectedPlace.detailZoom:selectedPlace.zoom)){
       map.zoom=on?selectedPlace.detailZoom:selectedPlace.zoom;
@@ -203,6 +205,8 @@
   }
   async function chooseDisplay(value,remember=true,automatic=false){
     const id=++requestId;
+    requestedDisplay=value;
+    if(remember&&selectedPlace?.chartOnly)chartOnlyReturn=null;
     if(remember&&!lessonMap)try{localStorage.setItem(preferenceKey,value)}catch{}
     if(value==='2d'){display3D(false);return}
     if(orbit){display3D(true,null,value==='first');return}
@@ -400,6 +404,7 @@
     mapFollow=0;setCamera('wide');updateMap();
   }
   function clearPlace(){
+    const previous=selectedPlace;
     HarbourStudies.select(null);
     tunnelGuide(null);parkGuide(null);sightGuide.select(null);airportView.select(null,scenery.time());marineView.select(null,scenery.time());
     HarbourRail.select(null);transit.show(null);
@@ -408,7 +413,7 @@
     delete scene.dataset.northPlace;
     selectedPlace=null;$('place-select').value='';campuses.select(null);scenery.selectStation(null);scene.dataset.station='false';scene.dataset.stationEdge='false';
     $('place-marker').hidden=true;$('place-note').hidden=true;
-    describeMap();
+    applyPlaceDisplay(previous);describeMap();
   }
   function positionPlace(){
     const marker=$('place-marker');
@@ -424,12 +429,24 @@
     elevation.textContent='≈ '+metres+' m';
     $('place-note').textContent=selectedPlace.detail+' The ground at the marker is about '+metres+' m above sea level.';
   }
+  function applyPlaceDisplay(previous){
+    if(selectedPlace?.chartOnly&&previous!==selectedPlace){
+      chartOnlyReturn=in3D||requestedDisplay==='3d'||requestedDisplay==='first'?'3d':null;
+      // Initialize chart CSS on deep links and invalidate any pending 3D load.
+      if(chartOnlyReturn||scene.dataset.orbit!=='false')chooseDisplay('2d',false);
+    }else if(previous?.chartOnly&&!selectedPlace?.chartOnly){
+      const mode=chartOnlyReturn;chartOnlyReturn=null;
+      if(mode&&!in3D)chooseDisplay(mode,false);
+    }
+  }
   function focusPlace(key,exitRef,buildingName){
     if(livePier&&key!==targetPlace)return;
     if(lessonMap && places[key]?.study!==places[targetPlace].study)return;
-    if(map.onboard||(selectedPlace?.terrace&&!orbit&&key!==peakViewId))chooseDisplay('3d',false);
+    const previous=selectedPlace;
+    if(!places[key]?.chartOnly&&(map.onboard||(selectedPlace?.terrace&&!orbit&&key!==peakViewId)))chooseDisplay('3d',false);
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
+    applyPlaceDisplay(previous);
     if(selectedPlace.trainMode){
       const mode=selectedPlace.trainMode;
       let current;
@@ -1419,7 +1436,11 @@
         orbit?.invalidate();
       });
       chooseDisplay('3d',false,false);
-    }else if(!selectedPlace?.terrace)chooseDisplay(preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
+    }else if(!selectedPlace?.terrace){
+      const mode=preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d';
+      if(selectedPlace?.chartOnly)chartOnlyReturn=mode==='3d'?'3d':null;
+      else chooseDisplay(mode,false,!preferred);
+    }
     HarbourLanguage.init();
     if(lessonMap){
       $('what-if-note').textContent='This map shows illustrative classroom scenarios. Aircraft paths and sites are hypothetical.';

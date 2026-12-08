@@ -5286,6 +5286,8 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["North District Park · Artificial Lake","北區公園人工湖","北区公园人工湖"],
+  ["The artificial lake outline appears only in 2D. The 3D view keeps the existing terrain. Outline © OpenStreetMap contributors.","人工湖輪廓只在 2D 顯示；3D 沿用現有地形。輪廓 © OpenStreetMap 貢獻者。","人工湖轮廓只在 2D 显示；3D 沿用现有地形。轮廓 © OpenStreetMap 贡献者。"],
   ["Tsuen Wan Riviera Park","荃灣海濱公園","荃湾海滨公园"],
   ["This waterfront park beside Riviera Gardens is separate from Tsuen Wan Park. Find the natural-turf pitch, four tennis courts and the mapped full-size basketball court. Surface colours are illustrative; outlines © OpenStreetMap contributors (ODbL).","這座海濱公園位於海濱花園旁，與荃灣公園是兩個不同的場地。地圖標出天然草地球場、四個網球場和有地圖紀錄的標準籃球場。場地顏色為示意；輪廓 © OpenStreetMap 貢獻者（ODbL）。","这座海滨公园位于海滨花园旁，与荃湾公园是两个不同的场地。地图标出天然草地球场、四个网球场和有地图记录的标准篮球场。场地颜色为示意；轮廓 © OpenStreetMap 贡献者（ODbL）。"],
   ["Lui Seng Chun","雷生春","雷生春"],
@@ -12566,6 +12568,27 @@ const HarbourUrbanParks=(()=>{
 if(typeof module!=='undefined')module.exports=HarbourUrbanParks;
 
 </script><script>
+/* One chart-only shoreline from OSM way 722553663, v4, 2021-07-04.
+   © OpenStreetMap contributors, ODbL: https://www.openstreetmap.org/copyright */
+const HarbourNorthDistrictLake=(()=>{
+  'use strict';
+  const id='north-district-park-artificial-lake';
+  const ring=[[-7320.78,-6985.53],[-7318.38,-6986.25],[-7315.97,-6983.26],[-7313.94,-6979.92],[-7311.46,-6972.49],[-7304.99,-6974.72],[-7304.9,-6978.97],[-7304.81,-6983.86],[-7309.85,-6986.49],[-7313.45,-6990.55],[-7315.61,-6992.71],[-7314.17,-6999.75],[-7310.93,-7002.02],[-7309.97,-7006.56],[-7304.07,-7006.56],[-7299.03,-7004.41],[-7299.03,-7001.3],[-7296.87,-6999.5],[-7293.15,-6999.02],[-7287.02,-7001.54],[-7284.02,-7002.13],[-7285.69,-7003.92],[-7285.58,-7006.19],[-7282.69,-7008.35],[-7278.6,-7008.22],[-7275.6,-7012.04],[-7275.0,-7015.98],[-7275.84,-7020.28],[-7274.64,-7020.88],[-7274.28,-7024.22],[-7265.98,-7042.14],[-7268.62,-7042.86],[-7274.15,-7046.33],[-7280.76,-7045.01],[-7285.08,-7047.16],[-7290.37,-7046.81],[-7292.29,-7050.98],[-7294.33,-7056.84],[-7292.05,-7057.2],[-7292.41,-7059.59],[-7293.97,-7063.41],[-7290.37,-7069.14],[-7288.8,-7073.09],[-7292.52,-7075.47],[-7293.72,-7077.63],[-7298.16,-7079.3],[-7296.36,-7084.07],[-7297.44,-7085.62],[-7303.93,-7084.08],[-7308.98,-7081.69],[-7308.98,-7079.18],[-7310.18,-7076.79],[-7310.06,-7073.32],[-7312.83,-7070.7],[-7314.27,-7069.38],[-7315.48,-7063.42],[-7315.48,-7059.24],[-7314.03,-7056.01],[-7315.12,-7051.95],[-7318.96,-7050.87],[-7319.21,-7047.41],[-7322.81,-7044.18],[-7326.41,-7041.56],[-7331.09,-7038.81],[-7335.06,-7040.37],[-7335.79,-7037.14],[-7339.03,-7035.83],[-7339.63,-7030.1],[-7334.58,-7028.18],[-7331.1,-7028.43],[-7329.42,-7025.56],[-7324.74,-7022.81],[-7331.46,-7015.16],[-7333.39,-7009.55],[-7331.46,-7003.7],[-7332.67,-7003.22],[-7334.0,-6999.76],[-7337.83,-7000.36],[-7336.16,-6995.94],[-7330.63,-6996.53],[-7330.03,-6992.35],[-7326.66,-6989.48],[-7320.66,-6987.57],[-7320.78,-6985.53]];
+  const place={id,name:'North District Park · Artificial Lake',point:[-7304.50,-7029.75],
+    zoom:22,detailZoom:9,bearing:0,tilt:48,recreationSite:true,chartOnly:true,
+    detail:'The artificial lake outline appears only in 2D. The 3D view keeps the existing terrain. Outline © OpenStreetMap contributors.'};
+  function chart(parent,element){
+    // This is an SVG chart annotation. It is intentionally never injected into
+    // the terrain, harbour water, park scenery, routes, or travel data.
+    const d='M'+ring.slice(0,-1).map(p=>p.map(v=>v.toFixed(2)).join(',')).join('L')+'Z';
+    return element('path',{d,fill:'#6da7ad',stroke:'#376f79','stroke-width':1.15,
+      'stroke-linejoin':'round','pointer-events':'none','data-chart-only':id},parent);
+  }
+  return {place,ring,chart};
+})();
+if(typeof module!=='undefined')module.exports=HarbourNorthDistrictLake;
+
+</script><script>
 /* Cartographic details shared by the north-up chart and the relief model. */
 const HarbourOutdoors = (() => {
   'use strict';
@@ -12884,6 +12907,7 @@ const HarbourOutdoors = (() => {
       if(f.park)places[id].urbanPark=f.park;
       if(Number.isFinite(f.lookHeight))places[id].lookHeight=f.lookHeight;
       if(f.recreationSite)places[id].recreationSite=true;
+      if(f.chartOnly)places[id].chartOnly=true;
       if(Number.isFinite(f.groundMetres))places[id].groundMetres=f.groundMetres;
       options.push([id,f.name]);
     }
@@ -12949,7 +12973,8 @@ const HarbourOutdoors = (() => {
   if(cableOverlay&&cableOverlay.tungChungDetail&&places['outdoor-tung-chung'])
     places['outdoor-tung-chung'].detail=cableOverlay.tungChungDetail;
   if(territory.notes)Object.assign(northNotes,territory.notes);
-  group('Northern New Territories',HarbourNorth.places,3,3.5,f=>northNotes[f.name]);
+  const lake=typeof HarbourNorthDistrictLake==='undefined'?null:HarbourNorthDistrictLake;
+  group('Northern New Territories',[...HarbourNorth.places,...(lake?[lake.place]:[])],3,3.5,f=>f===lake?.place?f.detail:northNotes[f.name]);
   const bx=HarbourNorth.boundary.map(p=>p[0]),bz=HarbourNorth.boundary.map(p=>p[1]);
   places.boundary={name:'Shenzhen boundary',overview:true,x:50+(Math.min(...bx)+Math.max(...bx))/174,
     y:50+(Math.min(...bz)+Math.max(...bz))/116,zoom:.35,detailZoom:.35,
@@ -13133,6 +13158,7 @@ const HarbourOutdoors = (() => {
     if(cityParks)parkLayer=element('g',{id:'city-park-details'},blocks);
     districtLayer=element('g',{id:'district-buildings'},blocks);
     if(cityParks)cityParks.chart(parkLayer,element,element('g',{id:'city-park-roofs'},blocks));
+    if(lake)lake.chart(parkLayer||blocks,element);
     if(civic)civic.chart(element,element('g',{id:'civic-roofs','pointer-events':'none'},blocks));
     if(stadiums)stadiums.chart(element('g',{id:'stadium-plans','pointer-events':'none'},blocks),element);
     const ranked=element('g',{id:'ranked-survey-roofs','pointer-events':'none'},blocks);
@@ -17052,6 +17078,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
   let frameView;
   let in3D=false,orbit=null,requestId=0,pendingTerrain=null;
+  let requestedDisplay=null,chartOnlyReturn=null;
   let dragTool=showStage?'orbit':'pan',terrainHeading=0;
   let showPreset=null,showViewpoint=null,freeView=false;
   const stage=$('map-stage'),cameraDialog=$('camera-dialog');
@@ -17068,6 +17095,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     scene.setAttribute('aria-label',selectedPlace&&!map.onboard?viewName+' · '+selectedPlace.name:viewName+' from Hong Kong Science Park to '+stops);
   }
   function display3D(on,note,first=false){
+    requestedDisplay=null;
     if(in3D!==on&&selectedPlace?.bearing!==undefined&&map.x===selectedPlace.x&&map.y===selectedPlace.y
       &&map.zoom===(in3D?selectedPlace.detailZoom:selectedPlace.zoom)){
       map.zoom=on?selectedPlace.detailZoom:selectedPlace.zoom;
@@ -17112,6 +17140,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   }
   async function chooseDisplay(value,remember=true,automatic=false){
     const id=++requestId;
+    requestedDisplay=value;
+    if(remember&&selectedPlace?.chartOnly)chartOnlyReturn=null;
     if(remember&&!lessonMap)try{localStorage.setItem(preferenceKey,value)}catch{}
     if(value==='2d'){display3D(false);return}
     if(orbit){display3D(true,null,value==='first');return}
@@ -17309,6 +17339,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     mapFollow=0;setCamera('wide');updateMap();
   }
   function clearPlace(){
+    const previous=selectedPlace;
     HarbourStudies.select(null);
     tunnelGuide(null);parkGuide(null);sightGuide.select(null);airportView.select(null,scenery.time());marineView.select(null,scenery.time());
     HarbourRail.select(null);transit.show(null);
@@ -17317,7 +17348,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     delete scene.dataset.northPlace;
     selectedPlace=null;$('place-select').value='';campuses.select(null);scenery.selectStation(null);scene.dataset.station='false';scene.dataset.stationEdge='false';
     $('place-marker').hidden=true;$('place-note').hidden=true;
-    describeMap();
+    applyPlaceDisplay(previous);describeMap();
   }
   function positionPlace(){
     const marker=$('place-marker');
@@ -17333,12 +17364,24 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     elevation.textContent='≈ '+metres+' m';
     $('place-note').textContent=selectedPlace.detail+' The ground at the marker is about '+metres+' m above sea level.';
   }
+  function applyPlaceDisplay(previous){
+    if(selectedPlace?.chartOnly&&previous!==selectedPlace){
+      chartOnlyReturn=in3D||requestedDisplay==='3d'||requestedDisplay==='first'?'3d':null;
+      // Initialize chart CSS on deep links and invalidate any pending 3D load.
+      if(chartOnlyReturn||scene.dataset.orbit!=='false')chooseDisplay('2d',false);
+    }else if(previous?.chartOnly&&!selectedPlace?.chartOnly){
+      const mode=chartOnlyReturn;chartOnlyReturn=null;
+      if(mode&&!in3D)chooseDisplay(mode,false);
+    }
+  }
   function focusPlace(key,exitRef,buildingName){
     if(livePier&&key!==targetPlace)return;
     if(lessonMap && places[key]?.study!==places[targetPlace].study)return;
-    if(map.onboard||(selectedPlace?.terrace&&!orbit&&key!==peakViewId))chooseDisplay('3d',false);
+    const previous=selectedPlace;
+    if(!places[key]?.chartOnly&&(map.onboard||(selectedPlace?.terrace&&!orbit&&key!==peakViewId)))chooseDisplay('3d',false);
     $('place-select').value=key;selectedPlace=places[key]||null;
     if(!selectedPlace){resetMap();return}
+    applyPlaceDisplay(previous);
     if(selectedPlace.trainMode){
       const mode=selectedPlace.trainMode;
       let current;
@@ -18328,7 +18371,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         orbit?.invalidate();
       });
       chooseDisplay('3d',false,false);
-    }else if(!selectedPlace?.terrace)chooseDisplay(preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d',false,!preferred);
+    }else if(!selectedPlace?.terrace){
+      const mode=preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d';
+      if(selectedPlace?.chartOnly)chartOnlyReturn=mode==='3d'?'3d':null;
+      else chooseDisplay(mode,false,!preferred);
+    }
     HarbourLanguage.init();
     if(lessonMap){
       $('what-if-note').textContent='This map shows illustrative classroom scenarios. Aircraft paths and sites are hypothetical.';
