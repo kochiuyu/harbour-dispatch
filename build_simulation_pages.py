@@ -183,12 +183,15 @@ def build():
             for name in ("fare-shift.js", "pricing.js"):
                 extra_head += f'<script defer src="{asset(name, PAGES / slug)}"></script>'
             case_picker = (
+                '<details class="scenario-fold" id="fare-scenario" open><summary>'
+                '<span id="fare-scenario-name">Hong Kong → Shenzhen</span>'
+                '<span id="fare-scenario-meta">Three-morning profit challenge</span></summary>'
                 f'<fieldset class="pricing-cases"><legend>{localized(("Choose a case", "選擇個案", "选择案例"))}</legend>'
                 '<div class="pricing-case-buttons">'
                 '<button type="button" data-case-route="SZX" aria-controls="airport-market" aria-pressed="true">'
                 f'{localized(("Hong Kong → Shenzhen", "香港 → 深圳", "香港 → 深圳"))}</button>'
                 '<button type="button" data-case-route="MFM" aria-controls="airport-market" aria-pressed="false">'
-                f'{localized(("Hong Kong → Macau", "香港 → 澳門", "香港 → 澳门"))}</button></div></fieldset>'
+                f'{localized(("Hong Kong → Macau", "香港 → 澳門", "香港 → 澳门"))}</button></div></fieldset></details>'
             )
             workspace = (f'{market}<p class="pricing-links"><a data-nav href="planner.html">{localized(planner_title)}</a>'
                          f' {tutorial_link}</p>')

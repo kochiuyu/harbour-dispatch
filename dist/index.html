@@ -1,5 +1,5 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102a2a"><title>Harbour Dispatch · Route training</title><link rel="stylesheet" href="ui.css?v=c2c6f89d9f4f"></head>
+<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><meta name="theme-color" content="#102a2a"><title>Harbour Dispatch · Route training</title><link rel="stylesheet" href="ui.css?v=7830fe9eafe6"></head>
 <body>
 <header class="mast"><div class="mast-in"><div class="brand"><span class="brand-icon" aria-hidden="true">◈</span> Harbour Dispatch</div><span class="area">TOLO HARBOUR <span>/</span> HONG KONG</span>
   <a id="simulation-directory" href="simulations/index.html">Teaching simulations</a>
@@ -16,11 +16,15 @@
 <!-- dispatch-only -->
 <section class="dispatch-intro" aria-labelledby="dispatch-title">
   <h1 id="dispatch-title">Science Park drone dispatch</h1>
-  <div class="shift-picker" role="group" aria-label="Choose a shift">
-    <div id="level" class="shift-levels"></div>
-    <button type="button" id="challenge-mode"><strong>Profit challenge</strong><span>Variable order book</span></button>
-  </div>
-  <div class="shift-brief"><div><h2 id="mission" tabindex="-1"></h2><p id="brief"></p></div>
+  <details class="scenario-fold" id="scenario-fold" open>
+    <summary><span id="scenario-name">Ma On Shan</span><span id="scenario-meta">Easy</span></summary>
+    <div class="shift-picker" role="group" aria-label="Choose a shift">
+      <div id="level" class="shift-levels"></div>
+      <button type="button" id="challenge-mode"><strong>Profit challenge</strong><span>Variable order book</span></button>
+    </div>
+  </details>
+  <div class="shift-brief">
+    <details class="brief-fold" open><summary><h2 id="mission" tabindex="-1"></h2></summary><p id="brief"></p></details>
     <div class="shift-links"><div id="book-tools" hidden><strong id="book-code"></strong><button type="button" id="new-book">Deal new orders</button><button type="button" id="story-mode">Resume story mode</button></div><a id="mode-guide" href="#win-title">How to win &amp; walkthrough</a></div>
   </div>
 </section>
@@ -227,8 +231,9 @@
 </section>
 </div>
 <!-- dispatch-only -->
-<section class="win-guide" aria-labelledby="win-title">
-  <div class="win-heading"><h2 id="win-title" tabindex="-1">How to win</h2><span id="campaign"></span></div>
+<details class="win-guide phone-more" open>
+  <summary class="win-heading"><h2 id="win-title" tabindex="-1">How to win</h2><span id="campaign"></span></summary>
+  <div class="phone-more-body">
   <p id="win-intro">Earn all three stars on each route to win the game.</p>
   <ul class="goals" id="goals" aria-label="Targets for this shift"></ul>
   <details id="walkthrough" class="walkthrough">
@@ -242,9 +247,10 @@
       <p class="walk-result" id="walk-result"></p>
     </details>
   </details>
-</section>
-<div class="lower"><section class="section-card"><div class="panel-title"><h2 id="book-title" tabindex="-1">Order book</h2><small id="close-time"></small></div><div class="manifest-wrap"><table><thead><tr><th>Order</th><th>Shore</th><th>Fare</th><th>Packed</th><th>Due</th><th>Status</th></tr></thead><tbody id="orders"></tbody></table></div></section>
-<section class="section-card"><div class="panel-title"><h2>Shift record</h2><small id="best"></small></div><details class="more" id="history-panel"><summary>Flight log <span id="flight-count"></span></summary><div id="history"></div></details></section></div>
+  </div>
+</details>
+<div class="lower"><details class="section-card phone-more" open><summary class="panel-title"><h2 id="book-title" tabindex="-1">Order book</h2><small id="close-time"></small></summary><div class="manifest-wrap phone-more-body"><table><thead><tr><th>Order</th><th>Shore</th><th>Fare</th><th>Packed</th><th>Due</th><th>Status</th></tr></thead><tbody id="orders"></tbody></table></div></details>
+<details class="section-card phone-more" open><summary class="panel-title"><h2>Shift record</h2><small id="best"></small></summary><details class="more phone-more-body" id="history-panel"><summary>Flight log <span id="flight-count"></span></summary><div id="history"></div></details></details></div>
 <details class="info"><summary>Route data &amp; game rules</summary><div id="rules"></div><p>Hong Kong’s Transport and Logistics Bureau lists drone delivery trials between Science Park and both waterfronts. Both views use mapped shorelines and terrain. The pads represent the waterfront destinations. Building footprints are mapped. Flight paths are illustrative. Flight and handling times, pickup slots, orders, fares and costs are game assumptions.</p><p><a href="https://www.tlb.gov.hk/eng/highlights/transport/List_of_project_implemented_%28by_end_of_Mar_2026%29_EN_rev.pdf" target="_blank" rel="noopener">Tai Po route record · March 2026</a> · <a href="https://www.tlb.gov.hk/eng/highlights/transport/List_of_project_implemented_%28as_of_end_of_15_Sep_2025%29_EN.pdf" target="_blank" rel="noopener">Ma On Shan route record · September 2025</a></p></details>
 <!-- /dispatch-only -->
 <details class="info map-sources"><summary>Map sources &amp; scale</summary><p>The regional airport map extends west across the Pearl River estuary to Macau and north to Shenzhen Bao’an. Regional terrain is sampled every 100 metres. Runways, taxiways, aprons and terminal footprints follow OpenStreetMap. Unrecorded widths and building heights are illustrative. <a href="https://download.geofabrik.de/asia/china/guangdong.html">Geofabrik Guangdong</a> · <a href="https://ourairports.com/data/">OurAirports</a></p><p>The Hong Kong overview covers 78.3 km east to west and 52.2 km north to south. The 3D view uses the same ground positions, with relief exaggerated 1.3× to make the ridges easier to read. Most terrain uses a 100-metre grid. Close views of Lion Rock use a 25-metre grid. The map extends north along the Meisha coast on a 50-metre grid. The flight markers are enlarged for play.</p><p>Terrain and B50K land cover © Hong Kong SAR Government, Lands Department. Road detail is drawn from the Transport Department road network via the HK Traffic Sign Map. The original 5-metre terrain dataset was processed by Hong Kong Sandbox and resampled for this game. The detailed coastline follows OpenStreetMap. The underlying chart also uses Paul Chu’s Hong Kong district outlines. The game places each pad on the mapped coast near its destination.</p>
@@ -357,4 +363,4 @@ SOFTWARE.</p></details></details>
 <script src="rail-paths.js?v=98e3dfa2d442"></script><script src="zh.js?v=51e4543dee1e"></script><script src="tunnel-guide-data.js?v=49d0ed93782c"></script><script src="tunnel-guide.js?v=e529a9774e11"></script><script src="language.js?v=0399437e0252"></script>
 <script src="model.js?v=9e613c5b75e1"></script><script src="flight-view.js?v=83a21fae49b1"></script><script src="highway-paths.js?v=c75904f8d705"></script><script src="rail.js?v=1bbf03ea6bf7"></script><script src="transit-guide.js?v=543d18d7ed87"></script><script src="rail-view.js?v=95b3f4b98938"></script><script src="traffic.js?v=3617aa87f13b"></script><script src="landmark-data.js?v=97b378a1caf4"></script><script src="campuses.js?v=98ff933c0f23"></script><script src="outdoor-data.js?v=87d6c3822bef"></script><script src="north-data.js?v=ca19c413f850"></script><script src="territory-detail.js?v=39537028e3be"></script><script src="urban-park-data.js?v=42461607c849"></script><script src="recreation-data.js?v=6fc2d28cc62e"></script><script src="western-harbour-crossing.js?v=67adff420ca4"></script><script src="tst-clock-tower.js?v=f128e5c933cf"></script><script src="kowloon-heritage.js?v=c77502076c84"></script><script src="kowloon-garden-data.js?v=541467b50c17"></script><script src="kowloon-gardens.js?v=9240a395a970"></script><script src="west-kowloon-venues.js?v=da6e2bf91542"></script><script src="tsing-yi-terminals.js?v=c08b38636500"></script><script src="neighbourhood-parks.js?v=a93d4fb2e50a"></script><script src="wan-chai-sports-data.js?v=f5d30d23adbc"></script><script src="wan-chai-sports-art.js?v=a5fd5e51baef"></script><script src="lantau-venues.js?v=0228051fa13a"></script><script src="asia-airfreight.js?v=ea73a68020c5"></script><script src="airport-exterior-data.js?v=9966a87be382"></script><script src="airport-places.js?v=c9d4604f4b93"></script><script src="southern-park-data.js?v=eee1651fc89f"></script><script src="southern-parks.js?v=9dd8ff9d70f3"></script><script src="lai-chi-wo-data.js?v=6e95b4ff5edb"></script><script src="lai-chi-wo.js?v=e158d37eac70"></script><script src="tai-fu-tai.js?v=f0847858ee5f"></script><script src="green-hub-data.js?v=e43e0532ca1a"></script><script src="green-hub.js?v=faf015a21fe7"></script><script src="lui-seng-chun.js?v=6ba6ed755865"></script><script src="riviera-park-data.js?v=e26269c3da5a"></script><script src="riviera-park.js?v=3d90c9adca94"></script><script src="film-archive-data.js?v=e4ce0c66c948"></script><script src="tung-chung-east.js?v=3f95f3dca571"></script>
 <script src="blake-pier.js?v=5720b91fc8d1"></script>
-<script src="film-archive.js?v=826564053a90"></script><script src="sam-tung-uk-data.js?v=cbcdea0d645b"></script><script src="sam-tung-uk.js?v=2ac5c2542f8d"></script><script src="recreation-sites.js?v=5c3a361ed181"></script><script src="urban-parks.js?v=fddb74b0db36"></script><script src="north-district-lake.js?v=90aa7671515e"></script><script src="nam-shan.js?v=a03d7ff2d980"></script><script src="yuk-hui-temple.js?v=c4a139c328dc"></script><script src="yuen-long-theatre.js?v=fcbe872ab5d0"></script><script src="zero-carbon-park.js?v=8e4832c0132e"></script><script src="old-tai-po-railway-station.js?v=bfff168fd0ee"></script><script src="city-hall-low-block.js?v=60afc749a176"></script><script src="stone-houses.js?v=3f6905d14772"></script><script src="sheung-yiu-museum.js?v=ab2655a5ae64"></script><script src="tang-chung-ling-ancestral-hall.js?v=51a8c1c15a7a"></script><script src="outdoors.js?v=541c976a8636"></script><script src="road-mesh.js?v=a58e166353ff"></script><script src="study-data.js?v=4847ac6c6501"></script><script src="teaching-studies.js?v=d7defc18a3f6"></script><script src="what-if.js?v=70d113d76486"></script><script src="ping-shan-library.js?v=6ab62cfc8f32"></script><script src="harbour-orbit.js?v=7deb35cb606c"></script><script src="play.js?v=cfea82f6a873"></script></body></html>
+<script src="film-archive.js?v=826564053a90"></script><script src="sam-tung-uk-data.js?v=cbcdea0d645b"></script><script src="sam-tung-uk.js?v=2ac5c2542f8d"></script><script src="recreation-sites.js?v=5c3a361ed181"></script><script src="urban-parks.js?v=fddb74b0db36"></script><script src="north-district-lake.js?v=90aa7671515e"></script><script src="nam-shan.js?v=a03d7ff2d980"></script><script src="yuk-hui-temple.js?v=c4a139c328dc"></script><script src="yuen-long-theatre.js?v=fcbe872ab5d0"></script><script src="zero-carbon-park.js?v=8e4832c0132e"></script><script src="old-tai-po-railway-station.js?v=bfff168fd0ee"></script><script src="city-hall-low-block.js?v=60afc749a176"></script><script src="stone-houses.js?v=3f6905d14772"></script><script src="sheung-yiu-museum.js?v=ab2655a5ae64"></script><script src="tang-chung-ling-ancestral-hall.js?v=51a8c1c15a7a"></script><script src="outdoors.js?v=541c976a8636"></script><script src="road-mesh.js?v=a58e166353ff"></script><script src="study-data.js?v=4847ac6c6501"></script><script src="teaching-studies.js?v=d7defc18a3f6"></script><script src="what-if.js?v=70d113d76486"></script><script src="ping-shan-library.js?v=6ab62cfc8f32"></script><script src="harbour-orbit.js?v=7deb35cb606c"></script><script src="play.js?v=be92865ea2f4"></script></body></html>
