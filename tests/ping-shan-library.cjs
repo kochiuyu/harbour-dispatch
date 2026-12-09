@@ -103,6 +103,20 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
   const heading=zoomBlock[1].split('    if(showStage){')[0];
   assert.equal(digest('    const zoom=in3D?(selectedPlace.detailZoom||'+heading),'86b3587a3865207e9125bc4f18851856c1ea0dd3833c1dea930264941943f8ec');
   let outdoors=load('dist/outdoors.js').toString();
+  outdoors=restore(outdoors,`      if(cityHall?.matched)HarbourCityHallLowBlock.draw(layer,chartElement);
+      const stoneHouses=survey.name==='kowloon'&&typeof HarbourStoneHouses!=='undefined'
+        ?HarbourStoneHouses.replace(survey.data.chart):null;
+      if(stoneHouses?.matched)HarbourStoneHouses.draw(layer,chartElement);
+      // Paint the main outline before the untouched adjoining podium path.
+      if(zeroCarbon?.park)HarbourZeroCarbonPark.draw(podiums,chartElement);
+      for(const [style,d] of stoneHouses?.chart??cityHall?.chart??zeroCarbon?.chart??theatre?.chart??temple?.chart??survey.data.chart){`,`      if(cityHall?.matched)HarbourCityHallLowBlock.draw(layer,chartElement);
+      // Paint the main outline before the untouched adjoining podium path.
+      if(zeroCarbon?.park)HarbourZeroCarbonPark.draw(podiums,chartElement);
+      for(const [style,d] of cityHall?.chart??zeroCarbon?.chart??theatre?.chart??temple?.chart??survey.data.chart){`);
+  outdoors=restore(outdoors,`      if(typeof HarbourZeroCarbonPark!=='undefined')regional.push(HarbourZeroCarbonPark.place);
+      if(typeof HarbourStoneHouses!=='undefined')regional.push(HarbourStoneHouses.place);
+    }`,`      if(typeof HarbourZeroCarbonPark!=='undefined')regional.push(HarbourZeroCarbonPark.place);
+    }`);
   outdoors=restore(outdoors,`      const cityHall=survey.name==='cbd'&&typeof HarbourCityHallLowBlock!=='undefined'
         ?HarbourCityHallLowBlock.replace(zeroCarbon?.chart??survey.data.chart):null;
       if(cityHall?.matched)HarbourCityHallLowBlock.draw(layer,chartElement);
@@ -137,6 +151,11 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
     }`,`    if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));`);
   assert.equal(digest(outdoors),'ba27d347057c2938638eae9bc4c4308abc0f703f19cb7e353b4f60e5f2d41cb6');
   let zh=restore(load('dist/zh.js').toString(),`const HarbourMessages = [
+  ["Stone Houses Family Garden","石屋家園","石屋家园"],
+  ["The 2D map highlights one surveyed outline for the row of five historic stone houses. It does not show the whole garden or later additions. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖以一個實測輪廓標出相連的五間舊石屋，不包括整個園區或後期增建部分。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图以一个实测轮廓标出相连的五间旧石屋，不包括整个园区或后来增建的部分。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
+`,`const HarbourMessages = [
+`);
+  zh=restore(zh,`const HarbourMessages = [
   ["Hong Kong City Hall (Low Block)","香港大會堂（低座）","香港大会堂（低座）"],
   ["The 2D map highlights the surveyed outline of the main Low Block at Edinburgh Place. It does not include the adjoining passage, High Block or Memorial Garden. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出愛丁堡廣場大會堂低座主樓的實測輪廓，不包括相連的通道、高座或紀念花園。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出爱丁堡广场大会堂低座主楼的实测轮廓，不包括相连的通道、高座或纪念花园。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
 `,`const HarbourMessages = [
