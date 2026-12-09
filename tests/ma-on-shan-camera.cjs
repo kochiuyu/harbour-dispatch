@@ -32,7 +32,7 @@ test('Ma On Shan retains its chart point and only the external park camera is ne
     'dist/ma-on-shan-buildings.json':'b0e2e5f28f0231e2135293678bfef65cf177fe741dac57df330d7823d766a185',
     'dist/highway-paths.js':'8018dc3de1ccdccd59fc421de60ebe97636600a3390301cccc64ad859d35bac7',
     'dist/mtr-data.js':'49b4c8f96106a0a60fe6f973ac4843a4c4c70ae1249201a888db34c61c0c9e76',
-  }))assert.equal(sha(file(name)),digest,name);
+  }))assert.equal(sha(name==='dist/outdoors.js'?require('./helpers/pre-sheung-yiu.cjs')(file(name)):file(name)),digest,name);
 });
 
 test('external view enters only from the stock park view and returns without moving a visitor’s own map',()=>{

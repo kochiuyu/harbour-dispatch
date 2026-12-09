@@ -61,8 +61,17 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
     'dist/outdoors.js':'4505da13c57a2a57f682dd97b0b8199212e52cd270987f84db600cd18b1acdb3',
     'dist/play.js':'cfea82f6a87358dbc30e8326aeb028a301b560953df4766556a68af9b810b3e9',
     'dist/blake-pier.js':'5720b91fc8d168cb1b17d0b49cb49bd8c07400f9ddb910ba64a2220a49a46019',
-  }))assert.equal(digest(file(source)),expected,source);
-  const recreation=file('dist/recreation-sites.js').toString();
+  }))assert.equal(digest(source==='dist/outdoors.js'?require('./helpers/pre-sheung-yiu.cjs')(file(source)):file(source)),expected,source);
+  // Ignore exactly the separately tested Law Uk bookmark when reconstructing the previous release.
+  const lawUk=`    // Law Uk: existing Chai Wan station survey; heritage plan identifies the historic house, not the whole site.
+    // https://www.amo.gov.hk/filemanager/amo/common/form/plan/plan_38.pdf | LandsD Building OID 75346.
+    {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],
+      zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
+      detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
+`;
+  const source=file('dist/recreation-sites.js').toString();
+  assert.equal(source.split(lawUk).length,2);
+  const recreation=source.replace(lawUk,'');
   const original=recreation.replace(/    blake\.site,\n    \/\/ Chart bookmark only; retain both stock Stanley packet rings \(LandsD 262132\)\.\n    \/\/ Building history:[^\n]*\n    \{id:'old-stanley-police-station'[^\n]*\n      zoom:40,[^\n]*\n      detail:'[^\n]+'\},\n    filmArchive\.site,/,'    blake.site,filmArchive.site,');
   assert.notEqual(recreation,original);
   assert.equal(digest(original),'1fafa686a090cc077018360fb837829e8c1eec6ccb698b232c2daf1b18a7a33b');

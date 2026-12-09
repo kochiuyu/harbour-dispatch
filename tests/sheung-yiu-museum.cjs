@@ -1,0 +1,33 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {createHash}=require('node:crypto'),{readFileSync}=require('node:fs');
+const {resolve}=require('node:path');
+const site=require('../dist/sheung-yiu-museum.js'),{phrase}=require('../dist/language.js');
+const read=p=>readFileSync(resolve(__dirname,'..',p),'utf8');
+test('Sheung Yiu is a single measured museum-building ring, not a site boundary or multiple inferred houses',()=>{
+  assert.equal(site.oid,57532);
+  assert.equal(new URL(site.source).searchParams.get('objectIds'),'57532');
+  assert.equal(site.outline.length,14);
+  assert.equal(new Set(site.outline.map(p=>p.join(','))).size,14);
+  assert.equal(createHash('sha256').update(JSON.stringify(site.outline)).digest('hex'),'c3cfaf5bc3e50980b51290517de66d058afe046bb437585ec2394f59a885ebdc');
+  const twice=site.outline.reduce((a,[x,z],i)=>{const [b,c]=site.outline[(i+1)%14];return a+x*c-z*b},0);
+  assert.ok(Math.abs(Math.abs(twice/2)-297.294)<.15);
+  const nodes=[];site.draw(null,(tag,attrs,par)=>{nodes.push([tag,attrs,par]);return tag});
+  assert.equal(nodes.length,2);assert.equal(nodes[0][1]['data-model'],site.place.id);
+  assert.equal(nodes[1][1]['data-survey-id'],57532);assert.equal(nodes[1][2],'g');
+  assert.equal(nodes[1][1].d,'M'+site.outline.map(p=>p.join(',')).join('L')+'Z');
+});
+test('new trilingual New Territories bookmark starts in 2D without a model or camera override',()=>{
+  assert.equal(site.place.id,'sheung-yiu-folk-museum');assert.equal(site.place.chartOnly,true);
+  assert.deepEqual(site.place.point,[12033.66,4711.31]);assert.equal(site.place.zoom,40);
+  assert.doesNotMatch(JSON.stringify(site.place),/bearing|lookHeight|groundMetres/);
+  assert.equal(phrase(site.place.name,'zh-HK'),'上窰民俗文物館');assert.equal(phrase(site.place.name,'zh-CN'),'上窑民俗文物馆');
+  for(const lang of ['zh-HK','zh-CN'])assert.notEqual(phrase(site.place.detail,lang),site.place.detail);
+  assert.ok(read('dist/outdoors.js').split("if(region==='New Territories'){")[1].split("if(region==='Outlying islands'){")[0].includes('regional.push(HarbourSheungYiu.place)'));
+  assert.match(read('dist/explore.html'),/sheung-yiu-museum\.js\?v=[0-9a-f]{12}/);
+  assert.match(read('build_offline.py'),/"sheung-yiu-museum\.js"/);
+  assert.equal(phrase('CSDI terms of use','zh-HK'),'空間數據共享平台使用條款');
+  assert.equal(phrase('CSDI terms of use','zh-CN'),'空间数据共享平台使用条款');
+  assert.ok(read('dist/explore.html').includes("via the CSDI Portal. Tower and podium outlines are simplified for display.<span aria-hidden=\"true\"> · </span><a href=\"https://portal.csdi.gov.hk/csdi-webpage/doc/TNC\">CSDI terms of use</a>"));
+  assert.doesNotMatch(read('dist/harbour-orbit.js'),/SheungYiu|sheung-yiu-folk-museum/);
+});

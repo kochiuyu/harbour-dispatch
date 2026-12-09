@@ -377,6 +377,7 @@ const HarbourOutdoors = (() => {
       regional.push(...ntTowns.map(p=>({zoom:6,...p})));
       if(typeof HarbourYuenLongTheatre!=='undefined')regional.push(HarbourYuenLongTheatre.place);
       if(typeof HarbourOldTaiPoRailwayStation!=='undefined')regional.push(HarbourOldTaiPoRailwayStation.place);
+      if(typeof HarbourSheungYiu!=='undefined')regional.push(HarbourSheungYiu.place);
     }
     if(region==='Outlying islands'){
       regional.push(...outlyingTowns.map(p=>({zoom:6,...p})));
@@ -612,6 +613,7 @@ const HarbourOutdoors = (() => {
     if(cityParks)cityParks.chart(parkLayer,element,element('g',{id:'city-park-roofs'},blocks));
     if(blake)blake.chart(element('g',{id:'blake-pier-roof'},blocks),element);
     if(lake)lake.chart(parkLayer||blocks,element);
+    if(typeof HarbourSheungYiu!=='undefined')HarbourSheungYiu.draw(blocks,element);
     if(civic)civic.chart(element,element('g',{id:'civic-roofs','pointer-events':'none'},blocks));
     if(stadiums)stadiums.chart(element('g',{id:'stadium-plans','pointer-events':'none'},blocks),element);
     const ranked=element('g',{id:'ranked-survey-roofs','pointer-events':'none'},blocks);
