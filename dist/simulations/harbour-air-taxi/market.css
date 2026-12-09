@@ -304,6 +304,37 @@ main:has(.fare-page-heading) { padding-top:clamp(12px,2vw,24px); }
   #airport-market[data-airborne="true"] .pricing-phone-sheet :is(.pricing-decision, #pricing-score, .phone-assumptions) {
     display: none;
   }
+  /* After landing, the fare panel is not the next action, and the replay line belongs on the map only on a wide screen. */
+  #airport-market:is([data-airborne="true"], [data-landed="true"]) .pricing-decision,
+  #airport-market[data-airborne="true"] #pricing-score,
+  #airport-market[data-landed="true"]:not([data-airborne="true"]) :is(#pricing-radio, #pricing-controls) {
+    display: none;
+  }
+  .pricing-desk #pricing-radio:empty { display: none; }
+  .pricing-phone-sheet #pricing-score h2 { margin: 0; }
+  .pricing-phone-sheet .flight-figures { margin: 4px 0; padding-block: 4px; gap: 16px; }
+  .pricing-phone-sheet .flight-figures dd { font-size: 1.25rem; }
+  .pricing-phone-sheet .pricing-report p { margin: 2px 0; font-size: .78rem; line-height: 1.25; }
+  .pricing-phone-sheet #result-actions { margin: 4px 0; flex-direction: column; }
+  .pricing-phone-sheet #result-actions button,
+  .pricing-phone-sheet #shift-replay {
+    width: 100%; min-height: 40px; text-align: center;
+  }
+  .pricing-phone-sheet #shift-settlement h3 { margin: 6px 0 2px; font-size: .82rem; }
+  .pricing-phone-sheet #shift-settlement :is(th, td) { padding: 2px 4px; font-size: .78rem; }
+  .pricing-phone-sheet #shift-policy div { padding: 2px 4px; }
+  #airport-market[data-landed="true"] .pricing-phone-sheet #pricing-score {
+    display: flex; flex-direction: column;
+  }
+  #airport-market[data-landed="true"] .pricing-phone-sheet #pricing-score > h2 { order: 1; }
+  #airport-market[data-landed="true"] .pricing-phone-sheet .flight-figures { order: 2; }
+  #airport-market[data-landed="true"] .pricing-phone-sheet #result-actions { order: 3; }
+  #airport-market[data-landed="true"] .pricing-phone-sheet #pricing-math { order: 4; }
+  #airport-market[data-landed="true"] .pricing-phone-sheet #pricing-passengers { order: 5; }
+  #airport-market[data-landed="true"] .pricing-phone-sheet #shift-settlement { order: 6; }
+  /* The three-morning record replaces the last-flight sentences, so the phone debrief keeps both buttons and a readable map. */
+  .pricing-phone-sheet:has(#result-actions[data-final="true"]) :is(#pricing-math, #pricing-passengers, #pricing-score > h2, .flight-figures),
+  .pricing-phone-sheet:has(#result-actions[data-final="true"]) .phone-assumptions { display: none; }
   .pricing-phone-sheet #pricing-controls { padding: 0; border: 0; background: transparent; }
   .pricing-phone-sheet #pricing-controls > div { display: flex; gap: 6px; }
   .pricing-phone-sheet #pricing-controls button {

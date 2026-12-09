@@ -357,48 +357,55 @@
     const links = document.querySelector('.pricing-links');
     const heading = document.querySelector('.fare-page-heading');
     if (!desk || !mapCard || !decision || !report || !controls || !radio || !lead || !note || !links || !heading) return;
-    const key = (narrowDesk.matches ? 'phone:' : 'desk:') + (root.dataset.airborne === 'true' ? 'fly' : 'ground');
-    if (key === phoneSheetKey) return;
-    phoneSheetKey = key;
-    let sheet = root.querySelector('.pricing-phone-sheet');
-    let fold = document.getElementById('phone-assumptions');
+    // Fare, flight, and the landed result are different sheets. Treating "not flying"
+    // as one state left the replay line and the fare panel in the result sheet.
+    const phase = !narrowDesk.matches ? 'desk'
+      : root.dataset.airborne === 'true' ? 'fly'
+      : root.dataset.landed === 'true' ? 'result' : 'fare';
+    if (phase === phoneSheetKey) return;
+    heading.after(lead);
+    mapCard.append(controls, radio);
+    desk.insertBefore(decision, mapCard);
+    mapCard.after(report);
+    // Park these before the sheet is rebuilt. Leaving them in a detached fold
+    // made every later update bail out, so the result stayed stacked on the flight sheet.
+    root.append(note);
+    if (links.parentElement !== root.parentElement) root.after(links);
     const mapRoot = document.querySelector('#airport-map .airport-market-map');
     const legend = mapRoot?.querySelector('.amm-legend');
     const credits = mapRoot?.querySelector('.amm-credits');
-    if (narrowDesk.matches) {
-      if (!sheet) {
-        sheet = document.createElement('div');
-        sheet.className = 'pricing-phone-sheet';
-        desk.append(sheet);
-      }
-      if (!fold) {
-        fold = document.createElement('details');
-        fold.id = 'phone-assumptions';
-        fold.className = 'phone-assumptions';
-        const summary = document.createElement('summary');
-        summary.id = 'phone-assumptions-label';
-        fold.append(summary);
-      }
-      fold.querySelector('summary').textContent = text('assumptionsFold');
-      fold.append(note, links);
-      const flying = root.dataset.airborne === 'true';
-      const order = flying ? [radio, controls, fold] : [decision, report, fold];
-      for (const node of order) if (node) sheet.append(node);
-      if (credits && legend && !credits.contains(legend)) {
-        credits.open = false;
-        credits.append(legend);
-      }
-    } else if (sheet || fold) {
-      heading.after(lead);
-      mapCard.append(controls, radio);
-      desk.insertBefore(decision, mapCard);
-      mapCard.after(report);
-      root.append(note);
-      root.after(links);
+    let sheet = root.querySelector('.pricing-phone-sheet');
+    let fold = document.getElementById('phone-assumptions');
+    if (phase === 'desk') {
       if (legend && credits?.contains(legend)) mapRoot.querySelector('.amm-status')?.after(legend);
       fold?.remove();
       sheet?.remove();
+      phoneSheetKey = phase;
+      return;
     }
+    if (!sheet) {
+      sheet = document.createElement('div');
+      sheet.className = 'pricing-phone-sheet';
+      desk.append(sheet);
+    }
+    if (!fold) {
+      fold = document.createElement('details');
+      fold.id = 'phone-assumptions';
+      fold.className = 'phone-assumptions';
+      const summary = document.createElement('summary');
+      summary.id = 'phone-assumptions-label';
+      fold.append(summary);
+    }
+    fold.querySelector('summary').textContent = text('assumptionsFold');
+    fold.append(note, links);
+    if (phase === 'fly') sheet.replaceChildren(radio, controls, fold);
+    else if (phase === 'result') sheet.replaceChildren(report, fold);
+    else sheet.replaceChildren(decision, fold);
+    if (credits && legend && !credits.contains(legend)) {
+      credits.open = false;
+      credits.append(legend);
+    }
+    phoneSheetKey = phase;
   }
   placeExerciseControl();
   syncFareFold();
