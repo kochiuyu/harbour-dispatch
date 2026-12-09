@@ -617,7 +617,12 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 
 /* Dispatch decisions and the flight map share a desk at larger widths. */
 .dispatch-intro { padding:clamp(16px,2.7vw,32px) 0 16px }
-.dispatch-intro h1 { font:650 clamp(1.85rem,3vw,2.85rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:0 0 14px }
+.dispatch-heading { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 14px }
+.dispatch-intro h1 { flex:1 1 12rem;font:650 clamp(1.85rem,3vw,2.85rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:0 }
+.detail-switch { display:inline-flex;flex:none;gap:3px;padding:3px;border:1px solid #aebdac;border-radius:8px;background:var(--card) }
+.detail-switch button { min-height:42px;min-width:5.6rem;padding:6px 14px;border:1px solid transparent;border-radius:5px;background:transparent;font-weight:720 }
+.detail-switch button[aria-pressed=true] { background:var(--deep);color:#fff }
+.detail-switch button:hover:enabled { border-color:var(--green) }
 .shift-picker,.shift-levels { display:grid;gap:5px;min-width:0 }
 .shift-picker { grid-template-columns:minmax(0,3fr) minmax(0,1fr);max-width:54rem }
 .shift-levels { grid-template-columns:repeat(3,minmax(0,1fr)) }
@@ -678,7 +683,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 @media(max-width:520px){
   .shift-picker { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .shift-levels { display:contents }
-  .dispatch-intro { padding:13px 0 10px }.dispatch-intro h1 { margin-bottom:8px }
+  .dispatch-intro { padding:13px 0 10px }.dispatch-heading { margin-bottom:8px }
   .shift-brief { margin-top:10px }.shift-brief p { font-size:.9rem }
   #routes { gap:6px }#routes .move { padding:9px;gap:6px }
   #routes .move-head { display:grid }#routes .move-head strong { font-size:1rem }
@@ -718,7 +723,9 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
   html:not([data-page=explorer]):not(.lesson-map) .language-picker { grid-column: 2; grid-row: 1 }
   html:not([data-page=explorer]):not(.lesson-map) #simulation-directory { grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: .78rem }
   html:not([data-page=explorer]):not(.lesson-map) .dispatch-intro { padding: 8px 0 4px }
-  html:not([data-page=explorer]):not(.lesson-map) .dispatch-intro h1 { font-size: 1.28rem; margin: 0 0 6px; line-height: 1.15 }
+  html:not([data-page=explorer]):not(.lesson-map) .dispatch-heading { margin-bottom: 6px }
+  html:not([data-page=explorer]):not(.lesson-map) .dispatch-intro h1 { font-size: 1.28rem; margin: 0; line-height: 1.15 }
+  html:not([data-page=explorer]):not(.lesson-map) .detail-switch button { min-height: 44px; padding-inline: 16px }
   html:not([data-page=explorer]):not(.lesson-map) .scenario-fold > summary {
     display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 5px 10px;
     border-radius: 7px; background: var(--deep); color: #fff; cursor: pointer;
@@ -800,3 +807,29 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
   html:not([data-page=explorer]):not(.lesson-map) .lower { gap: 8px }
   html:not([data-page=explorer]):not(.lesson-map) .info { padding-bottom: 10px }
 }
+
+/* Simple desk hides study and map-exploration material. Expert adds no rules, so that view stays the current page. */
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) :is(
+  #dispatch-tools,
+  #park-plans,
+  #pickup-board,
+  #explore-hong-kong,
+  #campus-guide,
+  #campus-labels,
+  #study-panel,
+  #what-if-note,
+  #what-if-layer,
+  .what-if-label,
+  .place-note,
+  #platform-panel,
+  #rail-status,
+  #history-panel,
+  .info,
+  #camera-controls-toggle,
+  #drag-tools,
+  #orbit-tools,
+  #map-pan-hint
+) { display: none !important }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .chart-key > span { display: none !important }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .map-view-row > :not(#flight-controls) { display: none !important }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .map-view-row:not(:has(#flight-controls:not([hidden]))) { display: none }

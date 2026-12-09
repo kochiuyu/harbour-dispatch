@@ -110,7 +110,7 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }
 `,'');
-  assert.equal(digest(ui),'af612ef92c75cac3e634aa1dcfa6667747bd0bbb9dad3fd7e2c47a90a2b43ee7');
+  assert.equal(digest(ui),'c4c8e9bf8109b96fc049f8cd5f24a9727368ecd4c0edab28bef572514f0b38ae');
   // Share links may change their URL handling, but not the close-up's camera or survey data.
   assert.equal(hash('dist/mtr-data.js'),'49b4c8f96106a0a60fe6f973ac4843a4c4c70ae1249201a888db34c61c0c9e76');
   assert.equal(hash('dist/ping-shan-library.js'),'6ab62cfc8f32803c01dccd46a27f16b22726bd117aed89bb587c86a9552bc083');
@@ -201,7 +201,7 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
   ["The 2D map highlights the surveyed outline of the main building in Kowloon Bay, not the whole park. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出九龍灣建造業零碳天地的主樓實測輪廓，並非整個園區。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出九龙湾建造业零碳天地的主楼实测轮廓，并非整个园区。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
 `,`const HarbourMessages = [
 `);
-  assert.equal(digest(zh),'ca016cd30215a78828cff11e7a707a631943c342417efcef235e5c487c11a075');
+  assert.equal(digest(zh),'20bdc8e4ee53601708916e1fc8bcd180d14bdb5804a6739114f1d73472e734a7');
   assert.match(load('dist/explore.html').toString(),/ping-shan-library\.js\?v=[0-9a-f]{12}/);
   assert.match(load('build_offline.py').toString(),/ping-shan-library\.js/);
 });
