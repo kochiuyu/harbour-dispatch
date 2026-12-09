@@ -120,8 +120,8 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }
 `,'');
-  // Retain the approved phone-teaching styles in the prior-release guard.
-  assert.equal(digest(ui),'fd8e011e7f47b3721dbf59ce93de5378cd8cc629a21c8e9c68981c69eadf3a8c');
+  // The reconstructed sheet includes the phone status-row layout. Update this digest when that layout changes on purpose.
+  assert.equal(digest(ui),'6db197d1ea8dc5fdfab37bc088869b88e1f94e586f92446da8686c77d79236b4');
   // Share links may change their URL handling, but not the close-up's camera or survey data.
   assert.equal(hash('dist/mtr-data.js'),'49b4c8f96106a0a60fe6f973ac4843a4c4c70ae1249201a888db34c61c0c9e76');
   assert.equal(hash('dist/ping-shan-library.js'),'6ab62cfc8f32803c01dccd46a27f16b22726bd117aed89bb587c86a9552bc083');

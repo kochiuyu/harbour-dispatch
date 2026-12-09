@@ -11,7 +11,8 @@ test('Shek O changes only the external 3D camera, not the chart, trails or terra
   assert.deepEqual([park.point,park.bearing,park.tilt,park.detailZoom,park.groundMetres],[[4647,23980],195,73,4.4,290]);
   assert.deepEqual(park.orbitView,{point:[3700,21800],zoom:7,bearing:70,tilt:66});
   assert.equal(digest(require('./helpers/pre-shek-o-frame.cjs')(read('dist/territory-detail.js'))),'fa991bf4ae2aa0106b3e298ed677f796c0d537a6a36271cf1e4322aafb989c67');
-  assert.equal(digest(require('./helpers/pre-shek-o-frame.cjs').runtime(read('dist/play.js'))),'be92865ea2f49624166e81fc490c6babbbab3f05502bac607f21f195c05cd6d0');
+  // After removing the Shek O camera edit, the dispatch script is the phone Simple coast release.
+  assert.equal(digest(require('./helpers/pre-shek-o-frame.cjs').runtime(read('dist/play.js'))),'5feacb8cbc948f2271baa1847f9f4c3d534b9719c0a9c6aa25a5c67e5b7962e6');
   assert.equal(digest(read('dist/terrain-data.json')),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
   assert.match(read('bake_detail.py').toString(),/bearing=195, detail_zoom=4\.4,\n[^\n]+\n\s+orbit_view=dict\(point=\[3700, 21800\], zoom=7, bearing=70, tilt=66\)/);
 });
