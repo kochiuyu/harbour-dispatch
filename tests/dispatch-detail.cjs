@@ -9,7 +9,7 @@ const index = fs.readFileSync(path.join(root, 'dist/index.html'), 'utf8');
 const css = fs.readFileSync(path.join(root, 'dist/ui.css'), 'utf8');
 const dispatch = index.slice(index.indexOf('<!-- dispatch-only -->'), index.indexOf('<!-- /dispatch-only -->'));
 
-test('the dispatch desk offers Simple and Expert without changing other pages', () => {
+test('the dispatch desk offers Simple and Expert without changing unrelated pages', () => {
   assert.match(dispatch, /id="detail-simple"[^>]*>Simple</);
   assert.match(dispatch, /id="detail-expert"[^>]*>Expert</);
   assert.match(dispatch, /aria-label="Detail level"/);
@@ -20,9 +20,21 @@ test('the dispatch desk offers Simple and Expert without changing other pages', 
   const explore = fs.readFileSync(path.join(root, 'dist/explore.html'), 'utf8');
   assert.doesNotMatch(explore, /id="detail-simple"|id="detail-expert"|harbour\.dispatch\.detail|data-detail/);
   assert.match(explore, /data-page="explorer"/);
-  for (const page of ['dist/simulations/index.html', 'dist/simulations/harbour-air-taxi/index.html', 'dist/simulations/harbour-light-show/index.html']) {
+  const menu = fs.readFileSync(path.join(root, 'dist/simulations/index.html'), 'utf8');
+  assert.doesNotMatch(menu, /detail-simple|detail-expert|data-detail/);
+  // Air taxi and the light show keep their own switches. They do not share the dispatch key.
+  for (const [page, key] of [
+    ['dist/simulations/harbour-air-taxi/index.html', 'harbour.air-taxi.detail'],
+    ['dist/simulations/harbour-light-show/index.html', 'harbour.light-show.detail']
+  ]) {
     const html = fs.readFileSync(path.join(root, page), 'utf8');
-    assert.doesNotMatch(html, /detail-simple|detail-expert|data-detail/);
+    assert.match(html, /id="detail-simple"/);
+    assert.match(html, /id="detail-expert"/);
+    assert.match(html, /data-detail="simple"/);
+    assert.doesNotMatch(html, /harbour\.dispatch\.detail/);
+    if (page.endsWith('harbour-light-show/index.html')) {
+      assert.match(fs.readFileSync(path.join(root, 'dist/simulations/harbour-light-show/performance.js'), 'utf8'), new RegExp(key.replace(/\./g, '\\.')));
+    }
   }
 });
 

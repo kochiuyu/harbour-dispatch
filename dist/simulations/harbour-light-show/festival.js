@@ -169,8 +169,10 @@ const HarbourFestival = (() => {
       ${decisionButtons(t,money)}
       <details class="forecast-details"><summary>${t.forecastDetails}</summary>
       <p>${rule}</p><p>${w.prices}</p>
+      <p>${t.history(f.rainy,f.sample)}</p>
+      <p class="forecast-source"><a href="${link}" target="_blank" rel="noopener">${t.source}</a></p>
       <label class="festival-reason">${t.reason}<input type="text" maxlength="180" data-reason value="${clean(session.reason)}"></label>
-      <details class="festival-method"><summary>${t.method}</summary><p>${t.history(f.rainy,f.sample)} ${t.explain} <a href="${link}" target="_blank" rel="noopener">${t.source}</a></p></details></details>`;
+      <details class="festival-method"><summary>${t.method}</summary><p>${t.explain}</p></details></details>`;
   }
   function report(series,record,t,w,money){
     const r=record.result, last=series.records.length===series.length;

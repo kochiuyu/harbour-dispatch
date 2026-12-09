@@ -94,15 +94,24 @@ SUITE = DIST / "Harbour-Dispatch-Classroom.zip"
 DOWNLOAD = f'<a class="class-download" href="../{SUITE.name}" download><span aria-hidden="true">↓</span> {localized(("Download classroom ZIP", "下載離線教學套件（ZIP）", "下载离线教学包（ZIP）"))}</a>'
 
 
-def page(title, content, lesson=False, extra_head="", landing=False):
+DETAIL_SWITCH = (
+    '<div class="detail-switch" role="group" id="detail-switch" aria-label="Detail level">'
+    f'<button type="button" id="detail-simple" aria-pressed="true">{localized(("Simple", "簡易", "简易"))}</button>'
+    f'<button type="button" id="detail-expert" aria-pressed="false">{localized(("Expert", "專家", "专家"))}</button></div>'
+)
+
+
+def page(title, content, lesson=False, extra_head="", landing=False, detail_switch=False):
     prefix = "../" if lesson else ""
     directory = f'<a data-nav href="../index.html">← {localized(DIRECTORY)}</a>' if lesson else ""
+    switch = DETAIL_SWITCH if detail_switch else ""
+    root = '<html lang="en" data-detail="simple">' if detail_switch else '<html lang="en">'
     return f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+{root}<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102e2c"><title>{escape(title[0])} · Harbour Dispatch</title>
 <link rel="stylesheet" href="{prefix}{asset('pages.css')}"><script defer src="{prefix}{asset('pages.js')}"></script>{extra_head}</head>
 <body{' class="landing"' if landing else ''}><header><div class="bar"><a data-nav class="brand" href="{prefix}index.html">Harbour Dispatch</a>{directory}
-<label>{localized(LANGUAGE)} <select id="language"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></label></div></header>
+<label>{localized(LANGUAGE)} <select id="language"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></label>{switch}</div></header>
 <main>{content}</main></body></html>
 """
 
@@ -188,7 +197,7 @@ def build():
 <p class="lead">{localized(prompt)}</p>{workspace}{footer}"""
         dest = PAGES / slug / "index.html"
         dest.parent.mkdir(parents=True, exist_ok=True)
-        dest.write_bytes(page(title, content, lesson=True, extra_head=extra_head).encode())
+        dest.write_bytes(page(title, content, lesson=True, extra_head=extra_head, detail_switch=show or taxi).encode())
     explore_copy = ("Follow a ferry across Victoria Harbour or look out from The Peak. Explore freely in 2D, 3D or first person.",
                     "跟隨渡輪橫過維港，或從山頂眺望兩岸。以平面、立體或第一身視角自由探索。",
                     "跟随渡轮横过维港，或从山顶眺望两岸。以平面、立体或第一人称视角自由探索。")
@@ -216,10 +225,10 @@ def weather_preview(path):
     scripts = "\n".join(f"<script>{p.read_text(encoding='utf-8')}</script>"
                         for p in (PAGES / "pages.js", folder / "economics.js", folder / "festival.js", folder / "performance.js"))
     html = f"""<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-detail="simple"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <title>{escape(title[0])}</title><style>{css}</style></head><body>
 <header><div class="bar"><span class="brand">Harbour Dispatch</span><label>{localized(LANGUAGE)}
-<select id="language"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></label></div></header>
+<select id="language"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></label>{DETAIL_SWITCH}</div></header>
 <main><span class="status">{localized(PLAYABLE)}</span><h1>{localized(title)}</h1><p class="lead">{localized(prompt)}</p>
 {show_workspace()}</main>
 <script type="application/json" id="offline-show-map">{map_data}</script>{scripts}</body></html>"""

@@ -305,7 +305,7 @@ const HarbourPerformance = (() => {
     scenarioFold.open = !showPhone.matches;
     scenarioFold.append(scenarioSummary, casePicker);
     host.before(scenarioFold);
-    showPhone.addEventListener('change', () => { scenarioFold.open = !showPhone.matches; });
+    showPhone.addEventListener('change', () => { scenarioFold.open = !showPhone.matches; syncPhoneDetail(); });
     scenarioFold.addEventListener('toggle', () => {
       if (!showPhone.matches && !scenarioFold.open) scenarioFold.open = true;
     });
@@ -497,6 +497,7 @@ const HarbourPerformance = (() => {
         <button type="button" data-camera="zoomOut" aria-label="${w.zoomOut}">−</button><button type="button" data-camera="zoomIn" aria-label="${w.zoomIn}">+</button>
         <button type="button" data-camera="reset">${w.reset}</button></div>
         <p id="show-navigation-hint">${w.moveHint}</p>` : '';
+      syncPhoneDetail();
     }
     function render(focus) {
       const w = words(), t = festivalWords(), r = session.result;
@@ -533,6 +534,7 @@ const HarbourPerformance = (() => {
         $('.result-slot').innerHTML = resultPanel(w);
       }
       $('.weather-desk').querySelectorAll('details').forEach(d=>{ d.open = opened.includes(d.className); });
+      syncPhoneDetail();
       paint(true);
       if (focus) $(focus)?.focus();
     }
@@ -592,7 +594,7 @@ const HarbourPerformance = (() => {
         if (!session.result.end || window.matchMedia('(prefers-reduced-motion: reduce)').matches) reveal();
         else {
           start();
-          if (window.matchMedia('(max-width:820px)').matches) $('.map-card').scrollIntoView({block:'nearest'});
+          if (window.matchMedia('(max-width:820px)').matches && !showPhone.matches) $('.map-card').scrollIntoView({block:'nearest'});
         }
       } else if (button.dataset.control === 'skip') {
         reveal();
@@ -637,6 +639,34 @@ const HarbourPerformance = (() => {
       if (document.hidden && playing) { stop(); render(); }
     });
     language.addEventListener('change', () => render());
+    const detailKey = 'harbour.light-show.detail';
+    const simpleBtn = document.getElementById('detail-simple');
+    const expertBtn = document.getElementById('detail-expert');
+    function syncPhoneDetail() {
+      const labels = {en:'Detail level','zh-HK':'詳細程度','zh-CN':'详细程度'};
+      const group = document.getElementById('detail-switch');
+      if (group) group.setAttribute('aria-label', labels[language.value] || labels.en);
+      if (!(showPhone.matches && document.documentElement.dataset.detail === 'expert')) return;
+      for (const node of host.querySelectorAll('.forecast-details, .outcome-details, .weather-rules')) node.open = true;
+      const cameras = $('.view-settings');
+      if (cameras && !cameras.hidden) cameras.open = true;
+    }
+    function applyDetail(next, store) {
+      const chosen = next === 'expert' ? 'expert' : 'simple';
+      document.documentElement.dataset.detail = chosen;
+      if (simpleBtn) simpleBtn.setAttribute('aria-pressed', String(chosen === 'simple'));
+      if (expertBtn) expertBtn.setAttribute('aria-pressed', String(chosen === 'expert'));
+      syncPhoneDetail();
+      if (store) { try { localStorage.setItem(detailKey, chosen); } catch {} }
+    }
+    let savedDetail = 'simple';
+    try {
+      const stored = localStorage.getItem(detailKey);
+      if (stored === 'simple' || stored === 'expert') savedDetail = stored;
+    } catch {}
+    applyDetail(savedDetail, false);
+    simpleBtn?.addEventListener('click', () => applyDetail('simple', true));
+    expertBtn?.addEventListener('click', () => applyDetail('expert', true));
     selectNight();
     render();
     const embedded = document.getElementById('offline-show-map');
