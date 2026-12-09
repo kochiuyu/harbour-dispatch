@@ -95,7 +95,10 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
   };
   const digest=text=>createHash('sha256').update(text,'utf8').digest('hex');
   const preTang=require('./helpers/pre-tang-chung-ling.cjs');
-  const noOilUi=restore(preTang.ui(load('dist/ui.css')),`/* Oil Street is closely packed; keep the full name in the Finder instead of covering any roof. */
+  const noMuseumUi=restore(preTang.ui(load('dist/ui.css')),`/* Keep both Central pier outlines clear; the selected museum name remains in the Finder. */
+[data-page="explorer"] .scene[data-north-place="hong-kong-maritime-museum"][data-orbit="false"] #place-marker { display:none }
+`,'');
+  const noOilUi=restore(noMuseumUi,`/* Oil Street is closely packed; keep the full name in the Finder instead of covering any roof. */
 [data-page="explorer"] .scene[data-north-place="oil-street-art-space"][data-orbit="false"] #place-marker { display:none }
 `,'');
   const lawUkUi=restore(noOilUi,`/* Law Uk: keep both annotations opt-in; the historic house is smaller than a normal marker on phones. */
@@ -164,7 +167,10 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
       if(typeof HarbourZeroCarbonPark!=='undefined')regional.push(HarbourZeroCarbonPark.place);
     }`,`    if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));`);
   assert.equal(digest(outdoors),'ba27d347057c2938638eae9bc4c4308abc0f703f19cb7e353b4f60e5f2d41cb6');
-  const noOilZh=restore(preTang.zh(load('dist/zh.js')),`  ["Oi! Oil Street Art Space (Former Clubhouse)","油街實現：舊會所","油街实现：旧会所"],
+  const noMuseumZh=restore(preTang.zh(load('dist/zh.js')),`  ["Hong Kong Maritime Museum","香港海事博物館","香港海事博物馆"],
+  ["The museum is at Central Pier No. 8, next to the Star Ferry pier (No. 7). This 2D view uses the existing mapped outline of Pier No. 8.","博物館位於中環八號碼頭，毗鄰天星小輪的七號碼頭。這個 2D 近景沿用八號碼頭的原有地圖輪廓。","博物馆位于中环八号码头，毗邻天星小轮的七号码头。这个 2D 近景沿用八号码头的原有地图轮廓。"],
+`,'');
+  const noOilZh=restore(noMuseumZh,`  ["Oi! Oil Street Art Space (Former Clubhouse)","油街實現：舊會所","油街实现：旧会所"],
   ["This 2D view centres on the red-brick former yacht clubhouse at Oi! Oil Street Art Space. The neighbouring annexes and newer buildings are not part of the clubhouse.","這個 2D 近景以油街實現的紅磚建築為中心。這幢建築原是遊艇會會所，不包括旁邊的附樓和較新的建築。","这个 2D 近景以油街实现的红砖建筑为中心。这栋建筑原是游艇会会所，不包括旁边的附楼和较新的建筑。"],
 `,'');
   const lawUkZh=restore(noOilZh,`  ["Law Uk Folk Museum","羅屋民俗館","罗屋民俗馆"],
