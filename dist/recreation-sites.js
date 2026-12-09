@@ -69,6 +69,11 @@ const HarbourRecreation=(()=>{
     {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
+    // Main block only: LandsD Building 181560, original CBD survey. No new map geometry.
+    // https://www.amo.gov.hk/en/heritage-trails/cw-trails/sheungwan/section-b/b20/index.html | https://www.hkmms.org.hk/en/visit-us/hours-location/
+    {id:'hong-kong-museum-of-medical-sciences',name:'Hong Kong Museum of Medical Sciences',point:[-5756.10,16802.68],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The main building of the Old Pathological Institute at 2 Caine Lane now houses the museum. This 2D view centres on its surveyed outline, not the neighbouring buildings.'},
     {id:pagoda,name:'Tsui Sing Lau Pagoda',point:pagodaPoint,zoom:40,detailZoom:140,bearing:30,tilt:72,lookHeight:5,
       detail:'This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'}
   ];
