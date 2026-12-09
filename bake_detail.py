@@ -3324,6 +3324,13 @@ def build(cache, only=None, pbf=None):
                 base = (f"Surveyed roofs stand beside the wetland and ponds of {english}. The mapped outline is about 52.7 ha. The AFCD special-area label is 61 ha.",
                         f"測量所得的屋頂位於{traditional}的濕地和池塘旁。地圖輪廓約 52.7 公頃。漁農自然護理署的特別地區標示為 61 公頃。",
                         f"测绘屋顶位于{simplified}的湿地和池塘旁。地图轮廓约 52.7 公顷。渔农自然护理署的特别地区标示为 61 公顷。")
+            elif area["id"] == "kiu-tsui":
+                # AFCD: the tombolo connects Sharp Island and Kiu Tau only at low tide.
+                # https://www.afcd.gov.hk/english/country/cou_vis/cou_vis_cou/cou_vis_cou_kt/cou_vis_cou_kt.html
+                # Educational context only; no tide forecast or route status from this dataset.
+                base = ("The tombolo between Sharp Island and Kiu Tau is exposed only at low tide. This map does not show live tide or crossing conditions.",
+                        "連接橋咀洲與橋頭的連島沙洲只在低潮時露出水面。本地圖不顯示即時潮汐或通行情況。",
+                        "连接桥咀洲与桥头的连岛沙洲只在低潮时露出水面。本地图不显示实时潮汐或通行情况。")
             elif area.get("light_reserve") and count == 0:
                 base = (f"Mapped paths cross {english}.",
                         f"地圖上的小徑穿過{traditional}。",
