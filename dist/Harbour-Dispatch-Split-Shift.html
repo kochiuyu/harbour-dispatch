@@ -5289,6 +5289,8 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Hong Kong City Hall (Low Block)","香港大會堂（低座）","香港大会堂（低座）"],
+  ["The 2D map highlights the surveyed outline of the main Low Block at Edinburgh Place. It does not include the adjoining passage, High Block or Memorial Garden. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出愛丁堡廣場大會堂低座主樓的實測輪廓，不包括相連的通道、高座或紀念花園。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出爱丁堡广场大会堂低座主楼的实测轮廓，不包括相连的通道、高座或纪念花园。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Old Tai Po Market Railway Station","舊大埔墟火車站","旧大埔墟火车站"],
   ["The 1913 building housed the former Tai Po Market railway station and is now part of the Hong Kong Railway Museum. The 2D outline is surveyed; the 3D tiled roofs and exterior details are illustrative. Outline and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","這座建於 1913 年的舊火車站，現為香港鐵路博物館的一部分。2D 採用實測輪廓；3D 的瓦頂及外觀細節為示意。輪廓及高度資料 © 香港特區政府地政總署，由空間數據共享平台提供。","这座建于 1913 年的旧火车站，现为香港铁路博物馆的一部分。2D 采用实测轮廓；3D 的瓦顶及外观细节为示意。轮廓及高度数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["CIC Zero Carbon Park","建造業零碳天地","建造业零碳天地"],
@@ -13118,6 +13120,49 @@ const HarbourOldTaiPoRailwayStation=(()=>{
 if(typeof module!=='undefined')module.exports=HarbourOldTaiPoRailwayStation;
 
 </script><script>
+/* Hong Kong City Hall Low Block. Main surveyed outline only; no 3D changes.
+   The AMO monument boundary includes more than this building:
+   https://www.amo.gov.hk/en/historic-buildings/monuments/hong-kong-island/monuments_132/index.html */
+const HarbourCityHallLowBlock=(()=>{
+  'use strict';
+  const oid=186550;
+  const source='https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637211194312_35158/FeatureServer/0/query?objectIds=186550&outSR=4326&returnGeometry=true&outFields=OBJECTID%2CBuildingNameEN%2CBuildingNameTC%2CBuildingCSUID%2CBaseHeight%2CTopHeight%2CDateStamp%2CShape__Area&f=geojson';
+  // The single LandsD ring in local chart metres (east, south).
+  const outline=[
+    [-4395.09,16933.32],[-4393.74,16933.69],[-4388.83,16935.06],[-4368.43,16940.75],
+    [-4367.62,16940.97],[-4366.76,16941.21],[-4359.84,16943.14],[-4358.97,16943.38],
+    [-4358.11,16943.62],[-4347.17,16946.67],[-4341.38,16926.06],[-4339.14,16918.01],
+    [-4339.13,16918],[-4381.02,16906.27],[-4380.53,16904.6],[-4430.32,16890.63],
+    [-4430.91,16892.7],[-4431.79,16895.76],[-4433.16,16900.52],[-4438.88,16920.49],
+    [-4436.54,16921.09],[-4445.85,16954.21],[-4444.68,16954.56],[-4445.1,16956.28],
+    [-4418.58,16963.79],[-4417.56,16964.1],[-4417.01,16962.21],[-4416.79,16961.47],
+    [-4415.74,16957.89],[-4415.51,16957.1],[-4414.44,16953.46],[-4411.93,16954.18],
+    [-4407.44,16955.49],[-4407.1,16954.32],[-4402.33,16937.84],[-4400.58,16931.79]
+  ];
+  const place={
+    id:'hong-kong-city-hall-low-block',name:'Hong Kong City Hall (Low Block)',point:[-4399.90,16926.01],
+    zoom:28,detailZoom:28,chartOnly:true,recreationSite:true,
+    detail:'The 2D map highlights the surveyed outline of the main Low Block at Edinburgh Place. It does not include the adjoining passage, High Block or Memorial Garden. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.'
+  };
+  const legacy='M-4347,16947l8,-29 -91,-27 -9,29 2,1 -9,33 1,2 27,8 4,-11 7,2 6,-23z';
+  function replace(paths){
+    let hits=0;
+    const chart=paths.map(([style,d])=>[style,style==='shatin-low'?d.replace(/M[^Mz]*z/g,part=>{
+      if(part!==legacy)return part;
+      hits++;return '';
+    }):d]);
+    return hits===1?{chart,matched:true}:{chart:paths,matched:false};
+  }
+  function draw(parent,create){
+    const g=create('g',{'data-model':place.id,'pointer-events':'none'},parent);
+    create('path',{'data-survey-id':oid,d:'M'+outline.map(p=>p.join(',')).join('L')+'Z',
+      fill:'#edc59b',stroke:'#70462b','stroke-width':.66},g);
+  }
+  return {place,oid,source,outline,replace,draw};
+})();
+if(typeof module!=='undefined')module.exports=HarbourCityHallLowBlock;
+
+</script><script>
 /* Cartographic details shared by the north-up chart and the relief model. */
 const HarbourOutdoors = (() => {
   'use strict';
@@ -13413,9 +13458,12 @@ const HarbourOutdoors = (() => {
         ?HarbourYuenLongTheatre.replace(survey.data.chart):null;
       const zeroCarbon=survey.name==='cbd'&&typeof HarbourZeroCarbonPark!=='undefined'
         ?HarbourZeroCarbonPark.replace(survey.data.chart):null;
+      const cityHall=survey.name==='cbd'&&typeof HarbourCityHallLowBlock!=='undefined'
+        ?HarbourCityHallLowBlock.replace(zeroCarbon?.chart??survey.data.chart):null;
+      if(cityHall?.matched)HarbourCityHallLowBlock.draw(layer,chartElement);
       // Paint the main outline before the untouched adjoining podium path.
       if(zeroCarbon?.park)HarbourZeroCarbonPark.draw(podiums,chartElement);
-      for(const [style,d] of zeroCarbon?.chart??theatre?.chart??temple?.chart??survey.data.chart){
+      for(const [style,d] of cityHall?.chart??zeroCarbon?.chart??theatre?.chart??temple?.chart??survey.data.chart){
         const path=document.createElementNS(ns,'path');
         path.setAttribute('class',style);path.setAttribute('d',HarbourLuiSengChun.chart(survey.name,style,d));
         (style==='shatin-podium'||style==='harbour-podium'?podiums:layer).appendChild(path);
@@ -13482,7 +13530,10 @@ const HarbourOutdoors = (() => {
       regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));
       if(typeof HarbourZeroCarbonPark!=='undefined')regional.push(HarbourZeroCarbonPark.place);
     }
-    if(region==='Hong Kong Island')regional.push(...islandTowns.map(p=>({zoom:6,...p})));
+    if(region==='Hong Kong Island'){
+      regional.push(...islandTowns.map(p=>({zoom:6,...p})));
+      if(typeof HarbourCityHallLowBlock!=='undefined')regional.push(HarbourCityHallLowBlock.place);
+    }
     if(region==='New Territories'){
       regional.push(...ntTowns.map(p=>({zoom:6,...p})));
       if(typeof HarbourYuenLongTheatre!=='undefined')regional.push(HarbourYuenLongTheatre.place);
