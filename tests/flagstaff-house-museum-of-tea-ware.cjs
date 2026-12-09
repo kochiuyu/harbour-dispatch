@@ -1,0 +1,31 @@
+'use strict';
+const test=require('node:test'),assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs'),{resolve}=require('node:path');
+const rec=require('../dist/recreation-sites.js'), rows=require('../dist/zh.js');
+const id='flagstaff-house-museum-of-tea-ware';
+const [site]=rec.heritageSites.filter(s=>s.id===id);
+const stock='M-4315,17409l3,-15 -12,-2 2,-9 2,0 0,2 9,1 1,-6 -9,-2 0,2 -2,-1 3,-14 3,0 4,-19 -29,-6 -4,20 23,4 -5,27 -4,0 -3,14z';
+test('Flagstaff House is searchable in all three locales and remains chart only',()=>{
+  assert.equal(rec.heritageSites.filter(s=>s.id===id).length,1);
+  assert.deepEqual([site.point,site.zoom,site.detailZoom,site.bearing,site.tilt,site.chartOnly],[[-4327,17353],40,5,15,47,true]);
+  assert.equal(Object.hasOwn(rec.data,id),false,'Use the existing surveyed roof unchanged.');
+  assert.deepEqual(rows.filter(r=>r[0]===site.name),[['Flagstaff House Museum of Tea Ware','茶具文物館','茶具文物馆']]);
+  const [copy]=rows.filter(r=>r[0]===site.detail);
+  assert.match(copy[0],/separate K\.S\. Lo Gallery/);
+  assert.match(copy[1],/旗杆屋.*羅桂祥茶藝館/);
+  assert.match(copy[2],/旗杆屋.*罗桂祥茶艺馆/);
+});
+test('camera is within the single stock main roof and only its optional 2D label moves',()=>{
+  const chart=require('../dist/cbd-buildings.json').chart;
+  assert.equal(chart.reduce((n,[,path])=>n+path.split(stock).length-1,0),1);
+  assert.ok(chart.some(([kind,path])=>kind==='shatin-low'&&path.includes(stock)));
+  const pairs=stock.match(/-?\d+,-?\d+/g).map(p=>p.split(',').map(Number));
+  const ring=pairs.reduce((a,[x,y])=>[...a,a.length?[a.at(-1)[0]+x,a.at(-1)[1]+y]:[x,y]],[]);
+  const [x,y]=site.point;
+  assert.ok(ring.reduce((yes,[a,b],i)=>{const [c,d]=ring[(i+1)%ring.length];return (b>y)!==(d>y) && x<a+(y-b)*(c-a)/(d-b)?!yes:yes},false));
+  const css=readFileSync(resolve(__dirname,'../dist/ui.css'),'utf8');
+  const rules=css.split('\n').filter(l=>l.includes('data-north-place="'+id+'"'));
+  assert.equal(rules.length,2);
+  for(const rule of rules) assert.ok(rule.includes('[data-orbit="false"][data-place-labels="on"] #place-marker '));
+  assert.match(rules[0],/#place-marker i \{ display:none \}/);
+});

@@ -62,7 +62,8 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
     // Keep the approved phone-teaching release's exact dispatch script.
     'dist/play.js':'be92865ea2f49624166e81fc490c6babbbab3f05502bac607f21f195c05cd6d0',
     'dist/blake-pier.js':'5720b91fc8d168cb1b17d0b49cb49bd8c07400f9ddb910ba64a2220a49a46019',
-  }))assert.equal(digest(source==='dist/outdoors.js'?require('./helpers/pre-sheung-yiu.cjs')(file(source)):file(source)),expected,source);
+  }))assert.equal(digest(source==='dist/outdoors.js'?require('./helpers/pre-sheung-yiu.cjs')(file(source)):
+    source==='dist/play.js'?require('./helpers/pre-shek-o-frame.cjs').runtime(file(source)):file(source)),expected,source);
   // Ignore exactly the separately tested Law Uk bookmark when reconstructing the previous release.
   const lawUk=`    // Law Uk: existing Chai Wan station survey; heritage plan identifies the historic house, not the whole site.
     // https://www.amo.gov.hk/filemanager/amo/common/form/plan/plan_38.pdf | LandsD Building OID 75346.
@@ -70,7 +71,7 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
 `;
-  const withMedical=file('dist/recreation-sites.js').toString();
+  const withMedical=require('./helpers/pre-tea-ware-closeup.cjs').restore('dist/recreation-sites.js',file('dist/recreation-sites.js'));
   const medical="    // Main block only: LandsD Building 181560, original CBD survey. No new map geometry.\n    // https://www.amo.gov.hk/en/heritage-trails/cw-trails/sheungwan/section-b/b20/index.html | https://www.hkmms.org.hk/en/visit-us/hours-location/\n    {id:'hong-kong-museum-of-medical-sciences',name:'Hong Kong Museum of Medical Sciences',point:[-5756.10,16802.68],\n      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,\n      detail:'The main building of the Old Pathological Institute at 2 Caine Lane now houses the museum. This 2D view centres on its surveyed outline, not the neighbouring buildings.'},\n";
   assert.equal(withMedical.split(medical).length,2);
   const withMei=withMedical.replace(medical,'');
