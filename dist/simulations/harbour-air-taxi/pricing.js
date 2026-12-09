@@ -310,8 +310,10 @@
     get('pricing-map-title').textContent = text('mapTitle');
     get('map-route').textContent = 'HKG → ' + route;
     get('pricing-note').textContent = text('pricingAssumptions');
-    const assumptionsLabel = document.getElementById('phone-assumptions-label');
-    if (assumptionsLabel) assumptionsLabel.textContent = text('assumptionsFold');
+    const detailSwitch = document.getElementById('detail-switch');
+    if (detailSwitch) detailSwitch.setAttribute('aria-label', text('detailLevel'));
+    const replay = get('result-replay');
+    if (replay) replay.textContent = text('replayFlight');
     get('pricing-skip').textContent = text('skipFlight');
     renderShift();
     renderReport();
@@ -345,6 +347,50 @@
     fareScenario.open = !narrowDesk.matches;
   }
   let phoneSheetKey = '';
+  function lessonPieces() {
+    return {
+      cost: get('pricing-cost'),
+      demand: get('pricing-demand'),
+      odds: get('odds-label'),
+      math: get('pricing-math'),
+      passengers: get('pricing-passengers'),
+      settlement: get('shift-settlement'),
+      note: get('pricing-note'),
+      links: document.querySelector('.pricing-links')
+    };
+  }
+  function restoreLessonPieces() {
+    const piece = lessonPieces();
+    const flightTitle = get('pricing-flight');
+    const forecast = root.querySelector('.pricing-forecast');
+    const fareOptions = root.querySelector('.fare-options');
+    const report = get('pricing-score');
+    if (flightTitle && piece.cost) flightTitle.after(piece.cost);
+    if (forecast && piece.demand) forecast.append(piece.demand);
+    if (fareOptions && piece.odds) fareOptions.before(piece.odds);
+    if (report && piece.math) report.append(piece.math);
+    if (report && piece.passengers) report.append(piece.passengers);
+    if (report && piece.settlement) report.append(piece.settlement);
+    if (piece.note) root.append(piece.note);
+    if (piece.links && piece.links.parentElement !== root.parentElement) root.after(piece.links);
+  }
+  function expertDetail() {
+    let detail = document.getElementById('phone-expert-detail');
+    if (!detail) {
+      detail = document.createElement('details');
+      detail.id = 'phone-expert-detail';
+      detail.className = 'phone-expert-detail';
+      const summary = document.createElement('summary');
+      summary.id = 'phone-expert-detail-label';
+      detail.append(summary);
+      const replay = document.createElement('button');
+      replay.id = 'result-replay';
+      replay.type = 'button';
+      replay.addEventListener('click', () => { if (timer) { pause(); renderPlayback(); } else play(); });
+      detail.append(replay);
+    }
+    return detail;
+  }
   function placePhoneSheet() {
     const desk = root.querySelector('.pricing-desk');
     const mapCard = root.querySelector('.market-map-card');
@@ -362,25 +408,25 @@
     const phase = !narrowDesk.matches ? 'desk'
       : root.dataset.airborne === 'true' ? 'fly'
       : root.dataset.landed === 'true' ? 'result' : 'fare';
-    if (phase === phoneSheetKey) return;
+    const finalResult = get('result-actions')?.dataset.final === 'true';
+    const key = phase + ':' + (document.documentElement.lang || 'en') + ':' + (finalResult ? 'final' : 'open');
+    if (key === phoneSheetKey) return;
     heading.after(lead);
     mapCard.append(controls, radio);
     desk.insertBefore(decision, mapCard);
     mapCard.after(report);
-    // Park these before the sheet is rebuilt. Leaving them in a detached fold
-    // made every later update bail out, so the result stayed stacked on the flight sheet.
-    root.append(note);
-    if (links.parentElement !== root.parentElement) root.after(links);
+    restoreLessonPieces();
     const mapRoot = document.querySelector('#airport-map .airport-market-map');
     const legend = mapRoot?.querySelector('.amm-legend');
     const credits = mapRoot?.querySelector('.amm-credits');
     let sheet = root.querySelector('.pricing-phone-sheet');
-    let fold = document.getElementById('phone-assumptions');
+    const oldFold = document.getElementById('phone-assumptions');
     if (phase === 'desk') {
       if (legend && credits?.contains(legend)) mapRoot.querySelector('.amm-status')?.after(legend);
-      fold?.remove();
+      oldFold?.remove();
+      document.getElementById('phone-expert-detail')?.remove();
       sheet?.remove();
-      phoneSheetKey = phase;
+      phoneSheetKey = key;
       return;
     }
     if (!sheet) {
@@ -388,24 +434,33 @@
       sheet.className = 'pricing-phone-sheet';
       desk.append(sheet);
     }
-    if (!fold) {
-      fold = document.createElement('details');
-      fold.id = 'phone-assumptions';
-      fold.className = 'phone-assumptions';
-      const summary = document.createElement('summary');
-      summary.id = 'phone-assumptions-label';
-      fold.append(summary);
+    oldFold?.remove();
+    const detail = expertDetail();
+    const piece = lessonPieces();
+    const summary = detail.querySelector('summary');
+    const replay = get('result-replay');
+    if (phase === 'result' && finalResult) {
+      summary.textContent = text('recordDetail');
+      detail.append(summary, piece.math, piece.passengers, replay, piece.settlement, piece.note, piece.links);
+    } else if (phase === 'result') {
+      summary.textContent = text('morningDetail');
+      detail.append(summary, piece.math, piece.passengers, replay, piece.note, piece.links);
+    } else if (phase === 'fly') {
+      summary.textContent = text('flightDetail');
+      detail.append(summary, piece.note, piece.links);
+    } else {
+      summary.textContent = text('fareDetail');
+      detail.append(summary, piece.cost, piece.demand, piece.odds, piece.note, piece.links);
     }
-    fold.querySelector('summary').textContent = text('assumptionsFold');
-    fold.append(note, links);
-    if (phase === 'fly') sheet.replaceChildren(radio, controls, fold);
-    else if (phase === 'result') sheet.replaceChildren(report, fold);
-    else sheet.replaceChildren(decision, fold);
+    if (replay) replay.textContent = text('replayFlight');
+    if (phase === 'fly') sheet.replaceChildren(radio, controls, detail);
+    else if (phase === 'result') sheet.replaceChildren(report, detail);
+    else sheet.replaceChildren(decision, detail);
     if (credits && legend && !credits.contains(legend)) {
       credits.open = false;
       credits.append(legend);
     }
-    phoneSheetKey = phase;
+    phoneSheetKey = key;
   }
   placeExerciseControl();
   syncFareFold();
@@ -508,6 +563,25 @@
   get('language').addEventListener('change', render);
   window.addEventListener('pagehide', pause);
   window.addEventListener('pageshow', renderPlayback);
+  const detailKey = 'harbour.air-taxi.detail';
+  const simpleBtn = get('detail-simple'), expertBtn = get('detail-expert');
+  function applyDetail(next, store) {
+    const chosen = next === 'expert' ? 'expert' : 'simple';
+    document.documentElement.dataset.detail = chosen;
+    if (simpleBtn) simpleBtn.setAttribute('aria-pressed', String(chosen === 'simple'));
+    if (expertBtn) expertBtn.setAttribute('aria-pressed', String(chosen === 'expert'));
+    const group = document.getElementById('detail-switch');
+    if (group) group.setAttribute('aria-label', text('detailLevel'));
+    if (store) { try { localStorage.setItem(detailKey, chosen); } catch {} }
+  }
+  let savedDetail = 'simple';
+  try {
+    const stored = localStorage.getItem(detailKey);
+    if (stored === 'simple' || stored === 'expert') savedDetail = stored;
+  } catch {}
+  applyDetail(savedDetail, false);
+  simpleBtn?.addEventListener('click', () => applyDetail('simple', true));
+  expertBtn?.addEventListener('click', () => applyDetail('expert', true));
   loadMorning();
   save();
   render();

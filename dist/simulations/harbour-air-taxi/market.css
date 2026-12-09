@@ -34,6 +34,12 @@ main:has(.fare-page-heading) { padding-top:clamp(12px,2vw,24px); }
 .pricing-case-buttons button[aria-pressed=true] { background:#174a43; color:#fff; }
 .pricing-case-buttons button:hover { border-color:#55785f; }
 .pricing-case-buttons button:focus-visible,.pricing-desk :is(button,summary):focus-visible { outline:3px solid #ae650f; outline-offset:2px; }
+/* Same information-density control as drone dispatch. Simple is the minimum needed to play. */
+.bar .detail-switch { display:inline-flex; flex:none; align-items:center; gap:0; margin-left:8px; padding:2px; border:1px solid #d7e3d6; border-radius:8px; background:transparent }
+.bar .detail-switch button { min-height:0; height:30px; padding:0 10px; border:0; border-radius:6px; background:transparent; color:#f6f8ec; font-size:.85rem; font-weight:650; cursor:pointer; white-space:nowrap }
+.bar .detail-switch button[aria-pressed=true] { background:#1f7a68; color:#fff }
+.bar .detail-switch button:hover:enabled { border-color:transparent }
+html[data-detail="simple"] :is(#pricing-cost, #pricing-demand, #odds-label, #pricing-math, #pricing-passengers, #phone-expert-detail) { display:none !important }
 
 .pricing-shift-bar { display:flex; align-items:center; flex-wrap:wrap; gap:8px 22px; min-height:58px; padding:8px 16px; background:#e8eee7; border-block:1px solid #c5d1c7; }
 .pricing-shift-bar label { display:flex; align-items:center; gap:8px; min-width:0; font-size:.9rem; color:#314f46; }
@@ -236,15 +242,23 @@ main:has(.fare-page-heading) { padding-top:clamp(12px,2vw,24px); }
   }
   body:has(.fare-page-heading) header { flex: none; }
   body:has(.fare-page-heading) .bar {
-    display: flex; flex-wrap: nowrap; align-items: center; min-height: 40px; height: 40px; padding: 0 8px; gap: 6px;
+    display: flex; flex-wrap: nowrap; align-items: center; min-height: 40px; height: 40px; padding: 0 8px; gap: 4px;
+    overflow: hidden;
   }
-  body:has(.fare-page-heading) .bar .brand { grid-area: auto; font-size: .92rem; white-space: nowrap; }
-  body:has(.fare-page-heading) .bar label { grid-area: auto; margin-left: auto; font-size: 0; }
-  body:has(.fare-page-heading) .bar label select { font-size: .85rem; }
+  body:has(.fare-page-heading) .bar .brand {
+    grid-area: auto; flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+    font-size: .8rem; white-space: nowrap;
+  }
+  body:has(.fare-page-heading) .bar label { grid-area: auto; margin-left: auto; font-size: 0; flex: 0 1 auto; min-width: 0; }
+  body:has(.fare-page-heading) .bar label select { font-size: .75rem; max-width: 5.6rem; padding: 0 2px; }
   body:has(.fare-page-heading) .bar a:nth-child(2) {
-    grid-area: auto; order: 0; width: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
-    font-size: .78rem;
+    display: inline-grid; place-items: center; order: 0; flex: none; width: 34px; height: 34px;
+    border: 1px solid #d7e3d6; border-radius: 8px; color: #fff9dd; text-decoration: none;
+    font-size: 0; line-height: 0; overflow: hidden;
   }
+  body:has(.fare-page-heading) .bar a:nth-child(2)::before { content: "←"; font-size: 1.05rem; line-height: 1; }
+  body:has(.fare-page-heading) .bar .detail-switch { margin-left: 2px; height: 34px; }
+  body:has(.fare-page-heading) .bar .detail-switch button { height: 28px; padding: 0 7px; font-size: .75rem; }
   main:has(.fare-page-heading) {
     flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
     width: 100%; padding: 0;
@@ -332,9 +346,15 @@ main:has(.fare-page-heading) { padding-top:clamp(12px,2vw,24px); }
   #airport-market[data-landed="true"] .pricing-phone-sheet #pricing-math { order: 4; }
   #airport-market[data-landed="true"] .pricing-phone-sheet #pricing-passengers { order: 5; }
   #airport-market[data-landed="true"] .pricing-phone-sheet #shift-settlement { order: 6; }
-  /* The three-morning record replaces the last-flight sentences, so the phone debrief keeps both buttons and a readable map. */
-  .pricing-phone-sheet:has(#result-actions[data-final="true"]) :is(#pricing-math, #pricing-passengers, #pricing-score > h2, .flight-figures),
-  .pricing-phone-sheet:has(#result-actions[data-final="true"]) .phone-assumptions { display: none; }
+  .phone-expert-detail:not([open]) > :not(summary) { display: none !important; }
+  .phone-expert-detail { margin-top: 4px; font-size: .78rem; line-height: 1.3; }
+  .phone-expert-detail summary { cursor: pointer; min-height: 28px; }
+  .phone-expert-detail[open] { max-height: 7.5rem; overflow: auto; }
+  .phone-expert-detail :is(#result-replay, #shift-replay) {
+    width: 100%; min-height: 40px; margin-top: 6px; text-align: center;
+    color: white; background: #174a43; border: 1px solid #174a43; border-radius: 6px; font-weight: 650;
+  }
+  #airport-market:is(:not([data-landed="true"]), [data-airborne="true"]) #result-replay { display: none; }
   .pricing-phone-sheet #pricing-controls { padding: 0; border: 0; background: transparent; }
   .pricing-phone-sheet #pricing-controls > div { display: flex; gap: 6px; }
   .pricing-phone-sheet #pricing-controls button {
