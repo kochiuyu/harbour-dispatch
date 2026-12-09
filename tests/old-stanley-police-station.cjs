@@ -70,7 +70,10 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
 `;
-  const withMei=file('dist/recreation-sites.js').toString();
+  const withMedical=file('dist/recreation-sites.js').toString();
+  const medical="    // Main block only: LandsD Building 181560, original CBD survey. No new map geometry.\n    // https://www.amo.gov.hk/en/heritage-trails/cw-trails/sheungwan/section-b/b20/index.html | https://www.hkmms.org.hk/en/visit-us/hours-location/\n    {id:'hong-kong-museum-of-medical-sciences',name:'Hong Kong Museum of Medical Sciences',point:[-5756.10,16802.68],\n      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,\n      detail:'The main building of the Old Pathological Institute at 2 Caine Lane now houses the museum. This 2D view centres on its surveyed outline, not the neighbouring buildings.'},\n";
+  assert.equal(withMedical.split(medical).length,2);
+  const withMei=withMedical.replace(medical,'');
   const mei=`    // Original Block 41 only (LandsD Building OID 61207); the adjoining building is separate.
     // https://www.heritage.gov.hk/en/about-us/revitalisation-scheme/mei-ho-house/index.html
     {id:'mei-ho-house',name:'Mei Ho House',point:[-4202.6859845456975,11205.770183852917],

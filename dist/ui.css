@@ -73,6 +73,9 @@ h1, h2, h3, p { margin: 0 }
 [data-page="explorer"] .scene[data-north-place="hong-kong-maritime-museum"][data-orbit="false"] #place-marker { display:none }
 /* Oil Street is closely packed; keep the full name in the Finder instead of covering any roof. */
 [data-page="explorer"] .scene[data-north-place="oil-street-art-space"][data-orbit="false"] #place-marker { display:none }
+/* Medical museum: keep the surveyed roof clear when the optional name is shown. */
+[data-page="explorer"] .scene[data-north-place="hong-kong-museum-of-medical-sciences"][data-orbit="false"][data-place-labels="on"] #place-marker i { display:none }
+[data-page="explorer"] .scene[data-north-place="hong-kong-museum-of-medical-sciences"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(36px,6vw,84px) }
 /* Law Uk: keep both annotations opt-in; the historic house is smaller than a normal marker on phones. */
 [data-page="explorer"] .scene[data-north-place="law-uk-folk-museum"][data-orbit="false"][data-place-labels="on"] #place-marker i { width:5px;height:5px;left:-2.5px;top:-2.5px;border:1px solid #ffdd78;box-shadow:0 0 0 1px #533c26 }
 [data-page="explorer"] .scene[data-north-place="law-uk-folk-museum"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }

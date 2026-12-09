@@ -135,6 +135,8 @@ const HarbourMessages = [
   ["Water runs over rocks into a small pool in the podium garden beside Cheung Kong Center and St John’s Cathedral.","長江集團中心和聖約翰座堂旁的平台花園內，流水沿山石匯入小池。","长江集团中心和圣约翰座堂旁的平台花园内，流水沿山石汇入小池。"],
   ["Hong Kong Zoological and Botanical Gardens","香港動植物公園","香港动植物公园"],
   ["The fountain terrace and aviaries occupy the Old Garden. Across Albany Road, winding paths lead between the New Garden’s enclosures.","舊公園內設有噴水池花園和鳥舍。雅賓利道另一邊的新公園有小徑穿梭於獸舍之間。","旧公园内设有喷水池花园和鸟舍。雅宾利道另一边的新公园有小径穿梭于兽舍之间。"],
+  ["Hong Kong Museum of Medical Sciences","香港醫學博物館","香港医学博物馆"],
+  ["The main building of the Old Pathological Institute at 2 Caine Lane now houses the museum. This 2D view centres on its surveyed outline, not the neighbouring buildings.","上環堅巷二號的舊病理學院主樓，現為香港醫學博物館。這個 2D 近景以主樓的實測輪廓為中心，不包括旁邊的建築。","上环坚巷二号的旧病理学院主楼，现为香港医学博物馆。这个 2D 近景以主楼的实测轮廓为中心，不包括旁边的建筑。"],
   ["Blake Gardens","卜公花園","卜公花园"],
   ["Six courts fit between the hillside paths in Tai Ping Shan. Look for three basketball courts, two football pitches and the volleyball court.","太平山區的山坡步道之間設有六個球場，包括三個籃球場、兩個足球場和一個排球場。","太平山区的山坡步道之间设有六个球场，包括三个篮球场、两个足球场和一个排球场。"],
   ["Caine Road Garden","堅道花園","坚道花园"],
