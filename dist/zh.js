@@ -4,6 +4,8 @@ const HarbourMessages = [
   ["Sheung Yiu Folk Museum","上窰民俗文物館","上窑民俗文物馆"],
   ["The 2D outline traces the connected row of former Hakka village houses, not the whole museum site or the nearby lime kiln. Outline © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.","2D 地圖勾勒出上窰村一列相連客家村屋的外形，並非整個文物館的範圍，也不包括附近的灰窰。輪廓資料 © 香港特別行政區政府地政總署，經空間數據共享平台提供。","2D 地图勾勒出上窑村一排相连客家村屋的外形，并非整个文物馆的范围，也不包括附近的灰窑。轮廓数据 © 香港特别行政区政府地政总署，经空间数据共享平台提供。"],
   ["CSDI terms of use","空間數據共享平台使用條款","空间数据共享平台使用条款"],
+  ["Tang Chung Ling Ancestral Hall","松嶺鄧公祠","松岭邓公祠"],
+  ["The 2D map shows two building footprints surveyed at the ancestral hall in Lung Yeuk Tau, Fanling. They do not show how the halls, courtyards and annex are laid out. Outline © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.","2D 地圖標出粉嶺龍躍頭松嶺鄧公祠的兩個實測建築輪廓，並非祠堂各進、庭院及附屬建築的平面圖。輪廓資料 © 香港特別行政區政府地政總署，經空間數據共享平台提供。","2D 地图标出粉岭龙跃头松岭邓公祠的两个实测建筑轮廓，并非祠堂各进、庭院及附属建筑的平面图。轮廓数据 © 香港特别行政区政府地政总署，经空间数据共享平台提供。"],
   ["Law Uk Folk Museum","羅屋民俗館","罗屋民俗馆"],
   ["The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.","圖中央是柴灣的客家古屋羅屋。2D 地圖上可見屋身輪廓的凹位；南面另一幢建築不屬於古屋。","图中央是柴湾的客家古屋罗屋。2D 地图上可以看到屋身轮廓的凹口；南面另一栋建筑不属于古屋。"],
   ["Old Stanley Police Station","舊赤柱警署","旧赤柱警署"],
