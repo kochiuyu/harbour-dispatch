@@ -81,6 +81,58 @@
     }};
   }
 
+  // The estuary name is drawn at a surveyed point. On a phone that point can sit
+  // under the aircraft, under the mode buttons, or past the stage edge, so the
+  // glyphs are slid until the whole label is inside the stage and clear of both.
+  function fitWaterLabel(box, stage, blocker, panel) {
+    const margin=8, width=box.width, height=box.height;
+    const limit=(value,size,span)=>{
+      const max=span-margin-size;
+      return max<margin?margin:Math.min(Math.max(value,margin),max);
+    };
+    const gap=(px,py)=>blocker?(()=>{
+      const nx=Math.max(px,Math.min(blocker.x,px+width));
+      const ny=Math.max(py,Math.min(blocker.y,py+height));
+      return Math.hypot(nx-blocker.x,ny-blocker.y);
+    })():Infinity;
+    const clearPanel=(px,py)=>!panel||px+width<=panel.x||px>=panel.x+panel.w||py+height<=panel.y||py>=panel.y+panel.h;
+    let x=limit(box.x,width,stage.w), y=limit(box.y,height,stage.h);
+    if (blocker&&gap(x,y)<blocker.r) {
+      const options=[
+        [blocker.x-blocker.r-6-width,y],
+        [x,blocker.y-blocker.r-6-height],
+        [blocker.x+blocker.r+6,y],
+        [x,blocker.y+blocker.r+6]
+      ];
+      let best=null,bestGap=-1,bestShift=Infinity;
+      for (const [nx,ny] of options) {
+        const tx=limit(nx,width,stage.w), ty=limit(ny,height,stage.h);
+        const clearance=gap(tx,ty), shift=(tx-box.x)**2+(ty-box.y)**2;
+        if (clearance>bestGap+.01||(Math.abs(clearance-bestGap)<=.01&&shift<bestShift)) {
+          bestGap=clearance;bestShift=shift;best=[tx,ty];
+        }
+      }
+      x=best[0];y=best[1];
+    }
+    if (!clearPanel(x,y)) {
+      const options=[
+        [panel.x-6-width,y],
+        [x,panel.y+panel.h+6],
+        [x,panel.y-6-height],
+        [panel.x+panel.w+6,y]
+      ];
+      let best=null,bestShift=Infinity,bestClear=false;
+      for (const [nx,ny] of options) {
+        const tx=limit(nx,width,stage.w), ty=limit(ny,height,stage.h);
+        const clear=clearPanel(tx,ty)&&( !blocker||gap(tx,ty)>=blocker.r);
+        const shift=(tx-box.x)**2+(ty-box.y)**2;
+        if (clear&&(!bestClear||shift<bestShift)) { bestClear=true;bestShift=shift;best=[tx,ty]; }
+      }
+      if (best) { x=best[0];y=best[1]; }
+    }
+    return {x,y};
+  }
+
   // Rasterize the textured elevation triangles only when the camera or size changes.
   // The lesson clock redraws the SVG aircraft and routes independently.
   function drawTerrain(ctx,grid,cam,w,h,ratio) {
@@ -225,7 +277,7 @@
       const state=flightAt(minute,legs),locale=index();
       layer.setAttribute('viewBox','0 0 '+w+' '+h);layer.replaceChildren();
       const estuary=cam.project(-50700,10000);
-      svg('text',{x:estuary[0],y:estuary[1],'class':'amm-water','text-anchor':'middle'},layer,t('water'));
+      const water=svg('text',{x:estuary[0],y:estuary[1],'class':'amm-water','text-anchor':'middle'},layer,t('water'));
       // All selected legs are visible, even before departure; repeated tracks share one stroke.
       const routes=new Map();
       if (previewRoute) routes.set('preview',{from:'HKG',to:previewRoute});
@@ -261,6 +313,16 @@
       } else {
         const a=airports[state.at];pos=cam.project(a.x,a.z,elevation(grid,a.x,a.z));
       }
+      const waterBox=water.getBBox();
+      const tools=root.querySelector('.amm-tools').getBoundingClientRect();
+      const stageBox=stage.getBoundingClientRect();
+      const panel=tools.bottom>stageBox.top&&tools.top<stageBox.bottom&&tools.left<stageBox.right&&tools.right>stageBox.left
+        ?{x:tools.left-stageBox.left,y:tools.top-stageBox.top,w:tools.width,h:tools.height}:null;
+      const fitted=fitWaterLabel(
+        {x:waterBox.x,y:waterBox.y,width:waterBox.width,height:waterBox.height},
+        {w,h},{x:pos[0],y:pos[1],r:24},panel);
+      water.setAttribute('x',estuary[0]+(fitted.x-waterBox.x));
+      water.setAttribute('y',estuary[1]+(fitted.y-waterBox.y));
       const craft=svg('g',{'data-plane':'1',transform:'translate('+pos[0]+' '+pos[1]+')'},layer);
       svg('path',{d:'M14 0Q10 -3 4 -2.5L-2 -11 -5 -11 -4 -2.5 -9 -2 -12 -5 -14 -5 -12 0 -14 5 -12 5 -9 2 -4 2.5 -5 11 -2 11 4 2.5Q10 3 14 0Z',
         transform:'rotate('+heading+')','class':'amm-plane'},craft);
@@ -322,5 +384,5 @@
     return api;
   }
   if (typeof window!=='undefined') window.AirportMarketMap={mount};
-  if (typeof module!=='undefined'&&module.exports) module.exports={mount,airports,schedule,flightAt,pointOnLeg,camera,elevation,drawTerrain};
+  if (typeof module!=='undefined'&&module.exports) module.exports={mount,airports,schedule,flightAt,pointOnLeg,camera,elevation,drawTerrain,fitWaterLabel};
 })();

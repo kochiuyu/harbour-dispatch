@@ -55,6 +55,46 @@ test('offline region covers all three airports and contains estuary water and mo
   assert.ok(Math.abs(km(map.airports.HKG,map.airports.MFM)-37.83)<.1);
 });
 
+test('the estuary label stays on the phone stage and clear of the aircraft',()=>{
+  const english={width:150,height:16}, chinese={width:42,height:16};
+  const cases=[
+    {name:'short Shenzhen before a fare',w:390,h:190,pair:['HKG','SZX'],label:english},
+    {name:'tall Shenzhen in flight',w:390,h:520,pair:['HKG','SZX'],label:english,along:.4},
+    {name:'short Traditional Chinese',w:390,h:190,pair:['HKG','SZX'],label:chinese},
+    {name:'tall Simplified Chinese',w:390,h:520,pair:['HKG','SZX'],label:chinese,along:.4},
+    {name:'short Macau',w:390,h:190,pair:['HKG','MFM'],label:english},
+    {name:'tall Macau',w:390,h:520,pair:['HKG','MFM'],label:english,along:.45}
+  ];
+  for (const c of cases) {
+    const cam=map.camera(c.w,c.h,{mode:'2d',angle:0},c.pair);
+    const [ex,ey]=cam.project(-50700,10000);
+    const box={x:ex-c.label.width/2,y:ey-c.label.height,width:c.label.width,height:c.label.height};
+    const place=c.along==null
+      ? map.airports.HKG
+      : map.pointOnLeg({from:'HKG',to:c.pair[1],load:2},c.along,grid);
+    const [px,py]=cam.project(place.x,place.z,place.h||0);
+    const fitted=map.fitWaterLabel(box,{w:c.w,h:c.h},{x:px,y:py,r:24});
+    assert.ok(fitted.x>=8,c.name+' left '+fitted.x.toFixed(1));
+    assert.ok(fitted.x+c.label.width<=c.w-8,c.name+' right '+(fitted.x+c.label.width).toFixed(1));
+    assert.ok(fitted.y>=8&&fitted.y+c.label.height<=c.h-8,c.name+' vertical');
+    const nx=Math.max(fitted.x,Math.min(px,fitted.x+c.label.width));
+    const ny=Math.max(fitted.y,Math.min(py,fitted.y+c.label.height));
+    assert.ok(Math.hypot(nx-px,ny-py)>=23.5,c.name+' aircraft gap');
+    for (const code of c.pair) {
+      const [x,y]=cam.project(map.airports[code].x,map.airports[code].z);
+      assert.ok(x>8&&x<c.w-8&&y>8&&y<c.h-8,code+' stays framed on '+c.name);
+    }
+  }
+  const cam=map.camera(341,180,{mode:'2d',angle:0},['HKG','MFM']);
+  const [ex,ey]=cam.project(-50700,10000);
+  const box={x:ex-75,y:ey-16,width:150,height:16};
+  const [px,py]=cam.project(map.airports.HKG.x,map.airports.HKG.z);
+  const panel={x:160,y:8,w:170,h:42};
+  const fitted=map.fitWaterLabel(box,{w:341,h:180},{x:px,y:py,r:24},panel);
+  assert.ok(fitted.x>=8&&fitted.x+150<=341-8,'Macau label stays inside the short stage');
+  assert.ok(fitted.x+150<=panel.x||fitted.y>=panel.y+panel.h||fitted.y+16<=panel.y,'Macau label stays clear of the mode row');
+});
+
 test('a trip pair frames those two airports and the default camera still frames all three',()=>{
   const pair=map.camera(390,280,{mode:'2d',angle:0},['HKG','SZX']);
   for (const code of ['HKG','SZX']) {
