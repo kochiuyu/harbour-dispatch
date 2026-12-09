@@ -947,17 +947,26 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
   }
 }
 @media (max-width: 700px) {
-  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .mast-in { padding-inline: 8px; gap: 6px }
-  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .brand {
-    flex: 0 0 auto; overflow: visible; text-overflow: clip; font-size: .84rem;
+  /* The brand yields space so Simple and Expert stay inside the bar. The language control uses leftover room and cannot paint over either word or the back control. */
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .mast { overflow: hidden }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .mast-in {
+    padding-inline: 8px; gap: 4px; min-width: 0; max-width: 100%;
   }
-  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch { margin-left: 6px }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .brand {
+    flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .language-picker {
+    flex: 1 1 5.6rem; width: auto; min-width: 5.6rem; max-width: 10.5rem; margin-left: 0; overflow: hidden;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch {
+    flex: 0 0 auto; margin-left: 4px;
+  }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch button {
-    padding: 0 7px; font-size: .78rem;
+    padding: 0 7px; font-size: .78rem; white-space: nowrap;
   }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .language-picker select,
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map):lang(zh-CN) .language-picker select {
-    max-width: 5rem; font-size: .78rem; padding: 0 6px;
+    width: 100%; max-width: 100%; min-width: 0; font-size: .78rem; padding: 0 4px;
   }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #simulation-directory {
     flex: 0 0 auto; display: inline-grid; place-items: center; width: 34px; height: 34px;
@@ -983,25 +992,42 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
     .monitor > .panel-title, .dispatch-route-strip, .chart-key
   ) { display: none !important }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .map-controls {
-    position: absolute; z-index: 4; top: 108px; right: 8px; left: auto; width: auto;
+    position: absolute; z-index: 4; top: auto; bottom: calc(46dvh + 16px); right: 8px; left: auto; width: auto;
     flex-direction: row; align-items: center; gap: 2px; padding: 2px 4px; border: 0; border-radius: 8px;
   }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #map-expand,
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .map-controls .map-adjust span { display: none }
+  /* The score line used to share one band with the challenge book tools once the shift list is closed. Keep both in normal flow so they stack instead of painting on each other. */
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .dispatch-intro {
-    position: absolute; z-index: 6; top: 6px; left: 8px; right: 8px; padding: 0;
+    position: relative; z-index: 6; top: auto; left: auto; right: auto; width: auto;
+    margin: 6px 8px 0; padding: 0;
+    max-height: calc(100dvh - 51px - 46dvh - 8rem); overflow: auto;
   }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .scenario-fold > summary {
     min-height: 34px; padding: 2px 8px;
   }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .shift-brief:has(#book-tools:not([hidden])) {
+    display: flex; flex-wrap: wrap; align-items: center; width: 100%; margin-top: 4px;
+    padding: 4px 8px; border-radius: 8px; background: #fffef7f2; box-shadow: 0 1px 6px #102e2a33;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .shift-links,
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #book-tools {
+    width: 100%; min-width: 0; justify-content: flex-start; flex-wrap: wrap; gap: 4px 8px; text-align: start;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #book-code,
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #new-book,
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #story-mode {
+    flex: 0 0 auto; max-width: 100%; white-space: nowrap;
+  }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats {
-    position: absolute; z-index: 5; top: 46px; left: 8px; right: 8px; margin: 0;
-    flex-wrap: wrap; gap: 1px 8px; padding: 3px 8px; overflow: hidden;
+    position: relative; z-index: 6; top: auto; left: auto; right: auto; width: auto;
+    margin: 4px 8px 0; flex-wrap: wrap; align-items: baseline; gap: 2px 10px; padding: 4px 8px; overflow: visible;
     background: #fffef7f2; box-shadow: 0 1px 6px #102e2a33;
   }
-  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats div,
-  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats strong { flex-wrap: nowrap; white-space: nowrap }
-  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats strong { font-size: .84rem }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats div {
+    flex: 0 1 auto; max-width: 100%; flex-wrap: wrap; white-space: normal;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats strong { font-size: .84rem; white-space: nowrap }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats div > span {
     font-size: .75rem; white-space: nowrap;
   }
@@ -1016,6 +1042,6 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #routes .move { padding: 6px; gap: 2px }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .replay { padding: 2px 6px }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #flight-controls {
-    position: absolute; z-index: 5; top: 96px; right: 8px;
+    position: absolute; z-index: 5; top: auto; bottom: calc(46dvh + 58px); right: 8px;
   }
 }
