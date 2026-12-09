@@ -95,7 +95,16 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
   };
   const digest=text=>createHash('sha256').update(text,'utf8').digest('hex');
   const preTang=require('./helpers/pre-tang-chung-ling.cjs');
-  const noMuseumUi=restore(preTang.ui(load('dist/ui.css')),`/* Keep both Central pier outlines clear; the selected museum name remains in the Finder. */
+  const noMeiUi=restore(preTang.ui(load('dist/ui.css')),`/* The selected pin would cover the link between the two wings of Mei Ho House. */
+[data-page="explorer"] .scene[data-north-place="mei-ho-house"][data-orbit="false"] #place-marker { display:none }
+`,'');
+  const noLeiUi=restore(noMeiUi,`/* Keep the small notched exhibition-hall footprint visible with either label setting. */
+[data-page="explorer"] .scene[data-north-place="lei-cheng-uk-han-tomb-museum-exhibition-hall"][data-orbit="false"] #place-marker { display:none }
+`,'');
+  const noJaoUi=restore(noLeiUi,`/* Leave the two stock exhibition-hall outlines unobscured in the Low Zone close-up. */
+[data-page="explorer"] .scene[data-north-place="jao-tsung-i-academy-low-zone"][data-orbit="false"] #place-marker { display:none }
+`,'');
+  const noMuseumUi=restore(noJaoUi,`/* Keep both Central pier outlines clear; the selected museum name remains in the Finder. */
 [data-page="explorer"] .scene[data-north-place="hong-kong-maritime-museum"][data-orbit="false"] #place-marker { display:none }
 `,'');
   const noOilUi=restore(noMuseumUi,`/* Oil Street is closely packed; keep the full name in the Finder instead of covering any roof. */
@@ -110,7 +119,8 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }
 `,'');
-  assert.equal(digest(ui),'af612ef92c75cac3e634aa1dcfa6667747bd0bbb9dad3fd7e2c47a90a2b43ee7');
+  // Retain the approved phone-teaching styles in the prior-release guard.
+  assert.equal(digest(ui),'34d5dab1e9c595da979673aa653194408d3ef24b0327cc093776c6aac0ac8a3f');
   // Share links may change their URL handling, but not the close-up's camera or survey data.
   assert.equal(hash('dist/mtr-data.js'),'49b4c8f96106a0a60fe6f973ac4843a4c4c70ae1249201a888db34c61c0c9e76');
   assert.equal(hash('dist/ping-shan-library.js'),'6ab62cfc8f32803c01dccd46a27f16b22726bd117aed89bb587c86a9552bc083');
@@ -167,7 +177,16 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
       if(typeof HarbourZeroCarbonPark!=='undefined')regional.push(HarbourZeroCarbonPark.place);
     }`,`    if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));`);
   assert.equal(digest(outdoors),'ba27d347057c2938638eae9bc4c4308abc0f703f19cb7e353b4f60e5f2d41cb6');
-  const noMuseumZh=restore(preTang.zh(load('dist/zh.js')),`  ["Hong Kong Maritime Museum","香港海事博物館","香港海事博物馆"],
+  const noMeiZh=restore(preTang.zh(load('dist/zh.js')),`  ["Mei Ho House","美荷樓","美荷楼"],
+  ["Two parallel wings meet at a central link, giving Mei Ho House its H-shaped outline.","圖中央的美荷樓呈 H 字形：兩排平行的樓翼在中段相連。","图中央的美荷楼呈 H 形：两排平行的楼翼在中部相连。"],
+`,'');
+  const noLeiZh=restore(noMeiZh,`  ["Lei Cheng Uk Han Tomb Museum (Exhibition Hall)","李鄭屋漢墓博物館（展覽廳）","李郑屋汉墓博物馆（展览厅）"],
+  ["The notched outline at the centre is the museum’s modern exhibition hall. The ancient tomb and its protective canopy are separate from this building.","近景中央有凹位的建築是博物館的現代展覽廳。古墓及其保護上蓋不在這幢建築的範圍內。","近景中央带有凹口的建筑是博物馆的现代展览厅。古墓及其保护顶棚不在这栋建筑的范围内。"],
+`,'');
+  const noJaoZh=restore(noLeiZh,`  ["Jao Tsung-I Academy (Low Zone)","饒宗頤文化館（下區）","饶宗颐文化馆（下区）"],
+  ["The longer building on the Castle Peak Road side is The Gallery (Block P). Across the courtyard is the shorter Heritage Hall (Block Q).","靠青山道一側、較長的建築是藝術館（P 座），隔着庭院、較短的一幢是保育館（Q 座）。","靠近青山道、较长的建筑是艺术馆（P 座），庭院另一侧较短的是保育馆（Q 座）。"],
+`,'');
+  const noMuseumZh=restore(noJaoZh,`  ["Hong Kong Maritime Museum","香港海事博物館","香港海事博物馆"],
   ["The museum is at Central Pier No. 8, next to the Star Ferry pier (No. 7). This 2D view uses the existing mapped outline of Pier No. 8.","博物館位於中環八號碼頭，毗鄰天星小輪的七號碼頭。這個 2D 近景沿用八號碼頭的原有地圖輪廓。","博物馆位于中环八号码头，毗邻天星小轮的七号码头。这个 2D 近景沿用八号码头的原有地图轮廓。"],
 `,'');
   const noOilZh=restore(noMuseumZh,`  ["Oi! Oil Street Art Space (Former Clubhouse)","油街實現：舊會所","油街实现：旧会所"],

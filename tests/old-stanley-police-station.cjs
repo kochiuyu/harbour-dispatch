@@ -59,7 +59,8 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
     'dist/outdoor-data.js':'87d6c3822bef54c1641ae9bb2635014cfe384ec1e3c4bd930ad7912630c9aa31',
     'dist/terrain-data.json':'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c',
     'dist/outdoors.js':'4505da13c57a2a57f682dd97b0b8199212e52cd270987f84db600cd18b1acdb3',
-    'dist/play.js':'cfea82f6a87358dbc30e8326aeb028a301b560953df4766556a68af9b810b3e9',
+    // Keep the approved phone-teaching release's exact dispatch script.
+    'dist/play.js':'be92865ea2f49624166e81fc490c6babbbab3f05502bac607f21f195c05cd6d0',
     'dist/blake-pier.js':'5720b91fc8d168cb1b17d0b49cb49bd8c07400f9ddb910ba64a2220a49a46019',
   }))assert.equal(digest(source==='dist/outdoors.js'?require('./helpers/pre-sheung-yiu.cjs')(file(source)):file(source)),expected,source);
   // Ignore exactly the separately tested Law Uk bookmark when reconstructing the previous release.
@@ -69,7 +70,32 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
 `;
-  const withMuseum=file('dist/recreation-sites.js').toString();
+  const withMei=file('dist/recreation-sites.js').toString();
+  const mei=`    // Original Block 41 only (LandsD Building OID 61207); the adjoining building is separate.
+    // https://www.heritage.gov.hk/en/about-us/revitalisation-scheme/mei-ho-house/index.html
+    {id:'mei-ho-house',name:'Mei Ho House',point:[-4202.6859845456975,11205.770183852917],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'Two parallel wings meet at a central link, giving Mei Ho House its H-shaped outline.'},
+`;
+  assert.equal(withMei.split(mei).length,2);
+  const withLei=withMei.replace(mei,'');
+  const lei=`    // Modern exhibition hall only, not the tomb or its protective canopy. LandsD Building OID 252259.
+    // https://hk.history.museum/en/web/mh/about-us/lei-cheng-uk-han-tomb-museum.html
+    {id:'lei-cheng-uk-han-tomb-museum-exhibition-hall',name:'Lei Cheng Uk Han Tomb Museum (Exhibition Hall)',point:[-4579.5,10775.5],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The notched outline at the centre is the museum’s modern exhibition hall. The ancient tomb and its protective canopy are separate from this building.'},
+`;
+  assert.equal(withLei.split(lei).length,2);
+  const withJao=withLei.replace(lei,'');
+  const jao=`    // Existing Mei Foo station chart, two Low Zone exhibition halls only (P and Q).
+    // Operator map: https://www.jtia.hk/_files/ugd/8fc01b_db9600aedd9b4e2f882c78b8bdba4fa6.pdf#page=1
+    // Government GeoAddresses: The Gallery 3267122093T20050430; Heritage Hall 3268422098T20050430.
+    {id:'jao-tsung-i-academy-low-zone',name:'Jao Tsung-I Academy (Low Zone)',point:[-6436,10770],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The longer building on the Castle Peak Road side is The Gallery (Block P). Across the courtyard is the shorter Heritage Hall (Block Q).'},
+`;
+  assert.equal(withJao.split(jao).length,2);
+  const withMuseum=withJao.replace(jao,'');
   const museum=`    // Existing LandsD CBD survey, OID 212890: Central Pier No. 8, not a plan of the museum interior.
     // Museum location: https://www.hkmaritimemuseum.org/plan-your-visit
     {id:'hong-kong-maritime-museum',name:'Hong Kong Maritime Museum',point:[-4369,16441],

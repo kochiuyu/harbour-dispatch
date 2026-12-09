@@ -63,6 +63,12 @@ h1, h2, h3, p { margin: 0 }
 /* The surveyed row is narrow: keep the optional name above it instead of masking it with a pin. */
 [data-page="explorer"] .scene[data-north-place="sheung-yiu-folk-museum"][data-orbit="false"] #place-marker i { display:none }
 [data-page="explorer"] .scene[data-north-place="sheung-yiu-folk-museum"][data-orbit="false"] #place-marker span { bottom:clamp(50px,9vw,110px) }
+/* The selected pin would cover the link between the two wings of Mei Ho House. */
+[data-page="explorer"] .scene[data-north-place="mei-ho-house"][data-orbit="false"] #place-marker { display:none }
+/* Keep the small notched exhibition-hall footprint visible with either label setting. */
+[data-page="explorer"] .scene[data-north-place="lei-cheng-uk-han-tomb-museum-exhibition-hall"][data-orbit="false"] #place-marker { display:none }
+/* Leave the two stock exhibition-hall outlines unobscured in the Low Zone close-up. */
+[data-page="explorer"] .scene[data-north-place="jao-tsung-i-academy-low-zone"][data-orbit="false"] #place-marker { display:none }
 /* Keep both Central pier outlines clear; the selected museum name remains in the Finder. */
 [data-page="explorer"] .scene[data-north-place="hong-kong-maritime-museum"][data-orbit="false"] #place-marker { display:none }
 /* Oil Street is closely packed; keep the full name in the Finder instead of covering any roof. */
