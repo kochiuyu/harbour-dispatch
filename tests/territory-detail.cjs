@@ -1119,7 +1119,8 @@ test('Clear Water Bay, Plover Cove, Kiu Tsui and Robin\'s Nest are reserve fills
   assert.equal(outdoors.places['outdoor-plover-cove-country-park-(extension)'].name,'Plover Cove Country Park (Extension)');
   assert.equal(outdoors.places['outdoor-robin\'s-nest-country-park'].name,'Robin\'s Nest Country Park');
   assert.equal(phrase(outdoors.places['outdoor-clear-water-bay-country-park'].detail,'zh-HK').includes('清水灣郊野公園'),true);
-  assert.equal(phrase(outdoors.places['outdoor-kiu-tsui-country-park'].detail,'zh-HK').includes('橋咀郊野公園'),true);
+  assert.equal(phrase(outdoors.places['outdoor-kiu-tsui-country-park'].name,'zh-HK'),'橋咀郊野公園');
+  assert.match(phrase(outdoors.places['outdoor-kiu-tsui-country-park'].detail,'zh-HK'),/連島沙洲只在低潮時露出水面/);
   assert.equal(phrase(outdoors.places['outdoor-plover-cove-country-park'].detail,'zh-HK').includes('船灣郊野公園'),true);
   assert.equal(phrase(outdoors.places['outdoor-plover-cove-country-park-(extension)'].detail,'zh-HK').includes('船灣郊野公園（擴建部分）'),true);
   assert.equal(phrase(outdoors.places['outdoor-robin\'s-nest-country-park'].detail,'zh-HK').includes('紅花嶺郊野公園'),true);

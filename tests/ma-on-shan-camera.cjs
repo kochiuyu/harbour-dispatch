@@ -17,7 +17,7 @@ test('Ma On Shan retains its chart point and only the external park camera is ne
   assert.deepEqual({point:park.point,bearing:park.bearing,tilt:park.tilt,detailZoom:park.detailZoom,groundMetres:park.groundMetres},
     {point:[7549,3419],bearing:30,tilt:73,detailZoom:4.2,groundMetres:100});
   assert.deepEqual(park.orbitView,{point:[4900,4500],zoom:2.35,bearing:351,tilt:64});
-  const manifest=file('dist/territory-detail.js').toString();
+  const manifest=require('./helpers/pre-kiu-tsui-tide-note.cjs').registry(file('dist/territory-detail.js'));
   const added=','+JSON.stringify({orbitView:park.orbitView}).slice(1,-1);
   assert.equal(manifest.split(added).length,2);
   // The independent Tai Mo Shan preset is the only permitted later registry change.

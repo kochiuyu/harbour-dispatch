@@ -14,7 +14,7 @@ test('Tai Mo Shan summit gets breathing room without changing terrain or the 2D 
     {point:[-10080,3335],bearing:60,tilt:76,detailZoom:4.2,groundMetres:490});
   assert.equal(places.find(p=>p.name==='Shing Mun Country Park').tilt,80);
   assert.equal(places.find(p=>p.name==='Tai Lam Country Park').tilt,73);
-  const raw=load('dist/territory-detail.js').toString();
+  const raw=require('./helpers/pre-kiu-tsui-tide-note.cjs').registry(load('dist/territory-detail.js'));
   const pose=/("name":"Tai Mo Shan Country Park"[^{}]*?"tilt":)76(?=,)/g;
   assert.equal([...raw.matchAll(pose)].length,1);
   assert.equal(hash(raw.replace(pose,(_,prefix)=>prefix+'73')),
