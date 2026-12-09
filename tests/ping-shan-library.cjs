@@ -95,7 +95,10 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
   };
   const digest=text=>createHash('sha256').update(text,'utf8').digest('hex');
   const preTang=require('./helpers/pre-tang-chung-ling.cjs');
-  const lawUkUi=restore(preTang.ui(load('dist/ui.css')),`/* Law Uk: keep both annotations opt-in; the historic house is smaller than a normal marker on phones. */
+  const noOilUi=restore(preTang.ui(load('dist/ui.css')),`/* Oil Street is closely packed; keep the full name in the Finder instead of covering any roof. */
+[data-page="explorer"] .scene[data-north-place="oil-street-art-space"][data-orbit="false"] #place-marker { display:none }
+`,'');
+  const lawUkUi=restore(noOilUi,`/* Law Uk: keep both annotations opt-in; the historic house is smaller than a normal marker on phones. */
 [data-page="explorer"] .scene[data-north-place="law-uk-folk-museum"][data-orbit="false"][data-place-labels="on"] #place-marker i { width:5px;height:5px;left:-2.5px;top:-2.5px;border:1px solid #ffdd78;box-shadow:0 0 0 1px #533c26 }
 [data-page="explorer"] .scene[data-north-place="law-uk-folk-museum"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }
 `,'');
@@ -161,7 +164,10 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
       if(typeof HarbourZeroCarbonPark!=='undefined')regional.push(HarbourZeroCarbonPark.place);
     }`,`    if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));`);
   assert.equal(digest(outdoors),'ba27d347057c2938638eae9bc4c4308abc0f703f19cb7e353b4f60e5f2d41cb6');
-  const lawUkZh=restore(preTang.zh(load('dist/zh.js')),`  ["Law Uk Folk Museum","羅屋民俗館","罗屋民俗馆"],
+  const noOilZh=restore(preTang.zh(load('dist/zh.js')),`  ["Oi! Oil Street Art Space (Former Clubhouse)","油街實現：舊會所","油街实现：旧会所"],
+  ["This 2D view centres on the red-brick former yacht clubhouse at Oi! Oil Street Art Space. The neighbouring annexes and newer buildings are not part of the clubhouse.","這個 2D 近景以油街實現的紅磚建築為中心。這幢建築原是遊艇會會所，不包括旁邊的附樓和較新的建築。","这个 2D 近景以油街实现的红砖建筑为中心。这栋建筑原是游艇会会所，不包括旁边的附楼和较新的建筑。"],
+`,'');
+  const lawUkZh=restore(noOilZh,`  ["Law Uk Folk Museum","羅屋民俗館","罗屋民俗馆"],
   ["The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.","圖中央是柴灣的客家古屋羅屋。2D 地圖上可見屋身輪廓的凹位；南面另一幢建築不屬於古屋。","图中央是柴湾的客家古屋罗屋。2D 地图上可以看到屋身轮廓的凹口；南面另一栋建筑不属于古屋。"],
 `,'');
   let zh=restore(restore(lawUkZh,"  [\"Sheung Yiu Folk Museum\",\"上窰民俗文物館\",\"上窑民俗文物馆\"],\n  [\"The 2D outline traces the connected row of former Hakka village houses, not the whole museum site or the nearby lime kiln. Outline © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.\",\"2D 地圖勾勒出上窰村一列相連客家村屋的外形，並非整個文物館的範圍，也不包括附近的灰窰。輪廓資料 © 香港特別行政區政府地政總署，經空間數據共享平台提供。\",\"2D 地图勾勒出上窑村一排相连客家村屋的外形，并非整个文物馆的范围，也不包括附近的灰窑。轮廓数据 © 香港特别行政区政府地政总署，经空间数据共享平台提供。\"],\n  [\"CSDI terms of use\",\"空間數據共享平台使用條款\",\"空间数据共享平台使用条款\"],\n",''),`const HarbourMessages = [

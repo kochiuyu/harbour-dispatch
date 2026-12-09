@@ -69,7 +69,15 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
 `;
-  const source=file('dist/recreation-sites.js').toString();
+  const withOil=file('dist/recreation-sites.js').toString();
+  const oil=`    // Existing LandsD island survey, OID 257064; the former clubhouse is not the whole arts venue.
+    // Heritage assessment figure 3: https://www.amo.gov.hk/filemanager/amo/common/form/AAB_20_2011-12_v2.pdf#page=13
+    {id:'oil-street-art-space',name:'Oi! Oil Street Art Space (Former Clubhouse)',point:[-1177.74,16208.57],
+      zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
+      detail:'This 2D view centres on the red-brick former yacht clubhouse at Oi! Oil Street Art Space. The neighbouring annexes and newer buildings are not part of the clubhouse.'},
+`;
+  assert.equal(withOil.split(oil).length,2);
+  const source=withOil.replace(oil,'');
   assert.equal(source.split(lawUk).length,2);
   const recreation=source.replace(lawUk,'');
   const original=recreation.replace(/    blake\.site,\n    \/\/ Chart bookmark only; retain both stock Stanley packet rings \(LandsD 262132\)\.\n    \/\/ Building history:[^\n]*\n    \{id:'old-stanley-police-station'[^\n]*\n      zoom:40,[^\n]*\n      detail:'[^\n]+'\},\n    filmArchive\.site,/,'    blake.site,filmArchive.site,');
