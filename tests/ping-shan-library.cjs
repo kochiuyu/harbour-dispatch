@@ -110,7 +110,7 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }
 `,'');
-  assert.equal(digest(ui),'847f91ea13cf587e38b94409850e079e15ffacb117d6e792ac7c559090048ba5');
+  assert.equal(digest(ui),'7dad069b82399847281ca2cea378224b2b50aa28f7be6df7583e2d0e2399c11f');
   // Share links may change their URL handling, but not the close-up's camera or survey data.
   assert.equal(hash('dist/mtr-data.js'),'49b4c8f96106a0a60fe6f973ac4843a4c4c70ae1249201a888db34c61c0c9e76');
   assert.equal(hash('dist/ping-shan-library.js'),'6ab62cfc8f32803c01dccd46a27f16b22726bd117aed89bb587c86a9552bc083');
