@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Hong Kong City Hall (Low Block)","香港大會堂（低座）","香港大会堂（低座）"],
+  ["The 2D map highlights the surveyed outline of the main Low Block at Edinburgh Place. It does not include the adjoining passage, High Block or Memorial Garden. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出愛丁堡廣場大會堂低座主樓的實測輪廓，不包括相連的通道、高座或紀念花園。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出爱丁堡广场大会堂低座主楼的实测轮廓，不包括相连的通道、高座或纪念花园。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Old Tai Po Market Railway Station","舊大埔墟火車站","旧大埔墟火车站"],
   ["The 1913 building housed the former Tai Po Market railway station and is now part of the Hong Kong Railway Museum. The 2D outline is surveyed; the 3D tiled roofs and exterior details are illustrative. Outline and height © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","這座建於 1913 年的舊火車站，現為香港鐵路博物館的一部分。2D 採用實測輪廓；3D 的瓦頂及外觀細節為示意。輪廓及高度資料 © 香港特區政府地政總署，由空間數據共享平台提供。","这座建于 1913 年的旧火车站，现为香港铁路博物馆的一部分。2D 采用实测轮廓；3D 的瓦顶及外观细节为示意。轮廓及高度数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["CIC Zero Carbon Park","建造業零碳天地","建造业零碳天地"],
