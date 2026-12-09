@@ -383,7 +383,7 @@ AREAS = (
          afcd_ha=339),
     dict(id="shing-mun", bboxes=("114.1245,22.3756,114.1685,22.4173",), min_area=40, min_roofs=0,
          named=True, relation_place=7927905, outline_relation=7927905,
-         group="New Territories", bearing=330, detail_zoom=4.2,
+         group="New Territories", bearing=330, detail_zoom=4.2, camera_tilt=80,
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True, clip_paths=("tsuen-wan",),
          window_clamp={"min_x": -8209},
@@ -3338,7 +3338,8 @@ def build(cache, only=None, pbf=None):
                                tilt=48, detailZoom=area.get("detail_zoom", 5.2), detail=detail[0],
                                hk=detail[1], cn=detail[2]))
             if area.get("civic_profile") == "country":
-                places[-1].update(tilt=73, groundMetres=park_marker_metres(terrain, elevation_cells, node_point))
+                places[-1].update(tilt=area.get("camera_tilt", 73),
+                                  groundMetres=park_marker_metres(terrain, elevation_cells, node_point))
             extra_points.append(node_point)
             if mapped.get("corners"):
                 extra_points.extend(mapped["corners"])

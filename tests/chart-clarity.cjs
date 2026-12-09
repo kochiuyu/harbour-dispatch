@@ -79,3 +79,19 @@ test('the land-clipped chart texture sits below the two local photos and every b
   assert.equal(parent.children[3].props['clip-path'],'url(#coast-land-clip)');
   assert.equal(parent.children[3].props['pointer-events'],'none');
 });
+
+test('Shing Mun uses the shallower orbit without moving or zooming its surveyed bookmark',()=>{
+  const registry=fs.readFileSync(path.join(dist,'territory-detail.js'),'utf8');
+  const places=vm.runInNewContext(registry+'\nHarbourTerritoryDetail.places');
+  const shingMun=places.find(place=>place.name==='Shing Mun Country Park');
+  assert.deepEqual([...shingMun.point],[-6367,5568]);
+  assert.equal(shingMun.bearing,330);
+  assert.equal(shingMun.detailZoom,4.2);
+  assert.equal(shingMun.groundMetres,200);
+  assert.equal(shingMun.tilt,80);
+  assert.equal(places.find(place=>place.name==='Tai Lam Country Park').tilt,73);
+  const baker=fs.readFileSync(path.join(__dirname,'../bake_detail.py'),'utf8');
+  const shingMunConfig=baker.match(/dict\(id="shing-mun",[\s\S]*?afcd_ha=1400\)/)?.[0];
+  assert.match(shingMunConfig,/camera_tilt=80\b/);
+  assert.ok(baker.includes('tilt=area.get("camera_tilt", 73)'));
+});
