@@ -1,7 +1,7 @@
 // These two 2D-only hooks post-date the pinned pre-Sheung Yiu checks. Keep all other bytes protected.
 const assert=require('node:assert/strict');
 function previousChart(bytes){
-  let src=bytes.toString();
+  let src=require('./pre-tang-chung-ling.cjs').outdoors(bytes);
   for(const hook of ["      if(typeof HarbourSheungYiu!=='undefined')regional.push(HarbourSheungYiu.place);\n","    if(typeof HarbourSheungYiu!=='undefined')HarbourSheungYiu.draw(blocks,element);\n"]){
     assert.equal(src.split(hook).length,2);src=src.replace(hook,'');
   }
