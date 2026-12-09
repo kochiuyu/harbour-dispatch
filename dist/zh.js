@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Old Stanley Police Station","舊赤柱警署","旧赤柱警署"],
+  ["Built in 1859, the former police station is a declared monument. This 2D close-up uses the existing mapped building outline and shows the gap inside it.","舊赤柱警署建於 1859 年，是香港法定古蹟。這個 2D 近景保留原有的建築輪廓和中央留白。","旧赤柱警署建于 1859 年，是香港法定古迹。这个 2D 近景保留原有的建筑轮廓和中央留白。"],
   ["Stone Houses Family Garden","石屋家園","石屋家园"],
   ["The 2D map highlights one surveyed outline for the row of five historic stone houses. It does not show the whole garden or later additions. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖以一個實測輪廓標出相連的五間舊石屋，不包括整個園區或後期增建部分。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图以一个实测轮廓标出相连的五间旧石屋，不包括整个园区或后来增建的部分。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Hong Kong City Hall (Low Block)","香港大會堂（低座）","香港大会堂（低座）"],

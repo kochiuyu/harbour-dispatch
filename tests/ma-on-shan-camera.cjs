@@ -20,7 +20,10 @@ test('Ma On Shan retains its chart point and only the external park camera is ne
   const manifest=file('dist/territory-detail.js').toString();
   const added=','+JSON.stringify({orbitView:park.orbitView}).slice(1,-1);
   assert.equal(manifest.split(added).length,2);
-  assert.equal(sha(manifest.replace(added,'')),'e76d2bb3b72010bafb13bc55845256bcad8199096d3ef7c4eda711c2c0c5a456');
+  // The independent Tai Mo Shan preset is the only permitted later registry change.
+  const beforeTaiMoShan=manifest.replace(/("name":"Tai Mo Shan Country Park"[^{}]*?"tilt":)76(?=,)/,
+    (_,prefix)=>prefix+'73');
+  assert.equal(sha(beforeTaiMoShan.replace(added,'')),'e76d2bb3b72010bafb13bc55845256bcad8199096d3ef7c4eda711c2c0c5a456');
   for(const [name,digest] of Object.entries({
     'dist/terrain-data.json':'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c',
     'dist/outdoor-data.js':'87d6c3822bef54c1641ae9bb2635014cfe384ec1e3c4bd930ad7912630c9aa31',

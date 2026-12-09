@@ -87,13 +87,19 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
   assert.equal(hash('dist/yuen-long-buildings.json'),'a403c3088495c4c35d2aa644c8592513afd201b5965b475fd13e9c369da9a752');
   assert.equal(hash('dist/terrain-data.json'),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
   assert.equal(hash('dist/ground-detail/3-3.webp'),'29916007f69bdeb7186a9b27ea0e3ce8bb0750e57a63bca49e7023c8e71c9427');
-  for(const [file,digest] of Object.entries({"dist/station-areas.js": "bfd3c5d7061e229a453c789034e15e805a7400cbd62f3cefcebec5b002736818", "dist/mtr-guide.js": "81a1196a80634c775c78e0b63903db4fa19b7de147f1e749e51c32a31bf7565a", "dist/ui.css": "af612ef92c75cac3e634aa1dcfa6667747bd0bbb9dad3fd7e2c47a90a2b43ee7"}))assert.equal(hash(file),digest);
+  for(const [file,digest] of Object.entries({"dist/station-areas.js": "bfd3c5d7061e229a453c789034e15e805a7400cbd62f3cefcebec5b002736818", "dist/mtr-guide.js": "81a1196a80634c775c78e0b63903db4fa19b7de147f1e749e51c32a31bf7565a"}))assert.equal(hash(file),digest);
   // Scope the prior release guard to all remaining bytes after undoing the exact unrelated chart and localization additions.
   const restore=(text,added,original)=>{
     assert.equal(text.split(added).length,2);
     return text.replace(added,original);
   };
   const digest=text=>createHash('sha256').update(text,'utf8').digest('hex');
+  const ui=restore(load('dist/ui.css').toString(),`/* Keep the selected historic-building pin visible without enabling other labels. */
+[data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker:not([hidden]) { display:block!important }
+[data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
+[data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }
+`,'');
+  assert.equal(digest(ui),'af612ef92c75cac3e634aa1dcfa6667747bd0bbb9dad3fd7e2c47a90a2b43ee7');
   // Share links may change their URL handling, but not the close-up's camera or survey data.
   assert.equal(hash('dist/mtr-data.js'),'49b4c8f96106a0a60fe6f973ac4843a4c4c70ae1249201a888db34c61c0c9e76');
   assert.equal(hash('dist/ping-shan-library.js'),'6ab62cfc8f32803c01dccd46a27f16b22726bd117aed89bb587c86a9552bc083');
@@ -151,6 +157,11 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
     }`,`    if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));`);
   assert.equal(digest(outdoors),'ba27d347057c2938638eae9bc4c4308abc0f703f19cb7e353b4f60e5f2d41cb6');
   let zh=restore(load('dist/zh.js').toString(),`const HarbourMessages = [
+  ["Old Stanley Police Station","舊赤柱警署","旧赤柱警署"],
+  ["Built in 1859, the former police station is a declared monument. This 2D close-up uses the existing mapped building outline and shows the gap inside it.","舊赤柱警署建於 1859 年，是香港法定古蹟。這個 2D 近景保留原有的建築輪廓和中央留白。","旧赤柱警署建于 1859 年，是香港法定古迹。这个 2D 近景保留原有的建筑轮廓和中央留白。"],
+`,`const HarbourMessages = [
+`);
+  zh=restore(zh,`const HarbourMessages = [
   ["Stone Houses Family Garden","石屋家園","石屋家园"],
   ["The 2D map highlights one surveyed outline for the row of five historic stone houses. It does not show the whole garden or later additions. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖以一個實測輪廓標出相連的五間舊石屋，不包括整個園區或後期增建部分。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图以一个实测轮廓标出相连的五间旧石屋，不包括整个园区或后来增建的部分。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
 `,`const HarbourMessages = [
