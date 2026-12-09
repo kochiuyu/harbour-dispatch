@@ -47,27 +47,6 @@ h1, h2, h3, p { margin: 0 }
 .lesson-map #flight-console .monitor { border:0; border-radius:0 }
 .lesson-map #map-stage .scene { aspect-ratio:2; max-height:440px; min-height:240px }
 .lesson-map #map-stage .scene:has(#air-taxi-overlay) { width:100%; min-height:180px }
-@media (max-width: 700px) {
-  html.lesson-map:has(#air-taxi-overlay) body {
-    display: flex; flex-direction: column; height: 100dvh; height: 100svh; overflow: hidden;
-  }
-  html.lesson-map:has(#air-taxi-overlay) main,
-  html.lesson-map:has(#air-taxi-overlay) #flight-console,
-  html.lesson-map:has(#air-taxi-overlay) .monitor,
-  html.lesson-map:has(#air-taxi-overlay) #map-stage {
-    flex: 1; min-height: 0; height: auto; max-height: none; display: flex; flex-direction: column;
-  }
-  html.lesson-map:has(#air-taxi-overlay) #map-stage .scene,
-  html.lesson-map:has(#air-taxi-overlay) #map-stage .scene:has(#air-taxi-overlay) {
-    flex: 1 1 auto; width: 100%; min-height: 140px; height: auto; max-height: none; aspect-ratio: auto;
-  }
-  html.lesson-map:has(#air-taxi-overlay) .map-view-row {
-    flex-wrap: nowrap; gap: 4px; padding: 4px 8px; overflow: hidden;
-  }
-  html.lesson-map:has(#air-taxi-overlay) .map-controls { flex-wrap: nowrap; gap: 4px; padding: 4px 8px; }
-  html.lesson-map:has(#air-taxi-overlay) #map-pan-hint { display: none; }
-  html.lesson-map:has(#air-taxi-overlay) #what-if-note { padding: 4px 8px; font-size: .72rem; line-height: 1.3; }
-}
 .lesson-map #study-panel { padding:clamp(14px,2.2vw,26px) }
 .lesson-map #study-panel figure { max-width:660px }
 .explorer-heading { display:none }

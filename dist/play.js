@@ -41,7 +41,6 @@
   }
   let phoneCoastLock=true, phoneCoastSize='';
   let phoneFlightLock=true, phoneFlightSize='';
-  let airTaxiPierLock=true, airTaxiPierSize='';
   const gimbal={yaw:0,pitch:4,zoom:1};
   const scene=$('scene'),world=$('flight-world');
   const airTaxi=livePier?HarbourStudies.createAirTaxiMap(scene,redrawAirTaxis,reducedMotion):null;
@@ -397,7 +396,7 @@
     $('map-feedback').textContent='Zoom '+Math.round(zoom*100)+' percent.'+(map.onboard?' First person.':in3D?' Heading '+heading+' degrees. Tilt '+tilt+' degrees.':'');
   }
   function adjustMap(zoomStep){
-    phoneCoastLock=false;phoneFlightLock=false;airTaxiPierLock=false;
+    phoneCoastLock=false;phoneFlightLock=false;
     if(map.onboard){zoomLens(gimbal.zoom+.25*zoomStep);return}
     map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront||closeMapDetail(),closeMapDetail());
     updateMap();
@@ -413,7 +412,7 @@
     mapFollow=0;setCamera('wide');
   }
   function zoomBy(ratio,point){
-    phoneCoastLock=false;phoneFlightLock=false;airTaxiPierLock=false;
+    phoneCoastLock=false;phoneFlightLock=false;
     if(map.onboard){zoomLens(gimbal.zoom*ratio);return}
     exploreHere();
     const zoom=limitZoom(map.zoom*ratio);
@@ -437,22 +436,6 @@
     const span=Math.max((x1-x0)*87,(y1-y0)*58*width/height);
     const frameMetres=8700*width/Math.min(width,height*1.5);
     return {x:(x0+x1)/2,y:(y0+y1)/2,width,height,zoom:limitZoom(.58*frameMetres/span)};
-  }
-  function frameAirTaxiPiers(){
-    if(!airTaxiPierLock||!livePier||!matchMedia('(max-width:700px)').matches)return;
-    const rows=HarbourStudyData.routes&&HarbourStudyData.routes.pier&&HarbourStudyData.routes.pier.rows;
-    if(!rows||rows.length<2)return;
-    const width=Math.max(1,scene.clientWidth),height=scene.clientHeight;
-    if(height<40){requestAnimationFrame(frameAirTaxiPiers);return}
-    const size=width+'x'+height;
-    if(size===airTaxiPierSize)return;
-    airTaxiPierSize=size;
-    const points=[rows[0],rows.at(-1)].map(row=>[50+row[0]/87,50+row[1]/58]);
-    const frame=phoneRouteFrame(points);
-    terrainHeading=0;mapFollow=0;
-    // Leave a margin so the Central and Tsim Sha Tsui labels sit inside the phone chart.
-    Object.assign(map,{x:frame.x,y:frame.y,angle:0,zoom:limitZoom(frame.zoom*0.68)});
-    updateMap();
   }
   function framePhoneCoast(){
     if(!phoneCoastLock||!phoneSimpleDesk()||flying||map.onboard)return;
@@ -482,10 +465,7 @@
     updateMap();
   }
   function resetMap(){
-    if(lessonMap){
-      if(livePier){airTaxiPierLock=true;airTaxiPierSize='';}
-      focusPlace(scene.dataset.northPlace||targetPlace);return}
-
+    if(lessonMap){focusPlace(scene.dataset.northPlace||targetPlace);return}
     if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:selectedPlace?.terrace?5:4,zoom:1});updateMap();return}
     if(explorer){focusPlace('hong-kong');return}
     clearPlace();
@@ -631,7 +611,6 @@
     const parkFrame=stockParkOrbit(in3D&&!map.onboard);
     if(parkFrame){Object.assign(map,parkFrame);terrainHeading=parkFrame.angle}
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
-    if(livePier)frameAirTaxiPiers();
     if(explorer&&selectedPlace.terrace){
       setExplorerNight(true);
       Object.assign(gimbal,{yaw:0,pitch:5,zoom:1});
@@ -662,7 +641,7 @@
   }
   function panMap(dx,dy,reveal=true){
     if(!dx&&!dy)return;
-    phoneCoastLock=false;phoneFlightLock=false;airTaxiPierLock=false;
+    phoneCoastLock=false;phoneFlightLock=false;
     if(selectedPlace?.trainSubject)delete selectedPlace.trainSubject;
     exploreHere();
     // A fitted chart has no pan range. Give the first drag room to move.
@@ -818,7 +797,7 @@
   }
   scene.addEventListener('keydown',mapKey);
   document.querySelector('.map-controls').addEventListener('keydown',mapKey);
-  if('ResizeObserver' in window)new ResizeObserver(()=>{framePhoneCoast();framePhoneFlight();frameAirTaxiPiers();paintMap()}).observe(scene);
+  if('ResizeObserver' in window)new ResizeObserver(()=>{framePhoneCoast();framePhoneFlight();paintMap()}).observe(scene);
   $('language').addEventListener('change',()=>requestAnimationFrame(paintMap));
   function load(){
     if(mode==='challenge'&&!book.challenge)dealBook();

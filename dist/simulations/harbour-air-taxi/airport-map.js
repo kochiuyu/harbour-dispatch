@@ -245,7 +245,8 @@
         const [x,y]=cam.project(a.x,a.z,elevation(grid,a.x,a.z));
         const g=svg('g',{transform:'translate('+x+' '+y+')','data-airport':code},layer);
         svg('circle',{r:5,'class':'amm-port'},g);
-        const label=code+' · '+a.city[locale],left=x+16+label.length*7.4>w-4;
+        const reserve=frameCodes?96:4;
+        const label=code+' · '+a.city[locale],left=x+16+label.length*7.4>w-reserve;
         svg('text',{x:left?-11:11,y:16,'text-anchor':left?'end':'start','class':'amm-airport-name'},g,label);
       }
       let pos,heading=-45;

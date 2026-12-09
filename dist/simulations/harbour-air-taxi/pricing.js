@@ -1,11 +1,5 @@
 (() => {
   'use strict';
-  const address = new URL(location.href);
-  if (['dispatch', 'study-flight-0', 'study-parcel-2'].includes(address.searchParams.get('map'))) {
-    location.replace(new URL('tutorial.html' + address.search + address.hash, address));
-    return;
-  }
-
   const low = 800;
   const high = 1000;
   const storageKey = 'harbour.air-taxi.booking-mornings.v1';
@@ -316,6 +310,8 @@
     get('pricing-map-title').textContent = text('mapTitle');
     get('map-route').textContent = 'HKG → ' + route;
     get('pricing-note').textContent = text('pricingAssumptions');
+    const assumptionsLabel = document.getElementById('phone-assumptions-label');
+    if (assumptionsLabel) assumptionsLabel.textContent = text('assumptionsFold');
     get('pricing-skip').textContent = text('skipFlight');
     renderShift();
     renderReport();
@@ -365,25 +361,43 @@
     if (key === phoneSheetKey) return;
     phoneSheetKey = key;
     let sheet = root.querySelector('.pricing-phone-sheet');
+    let fold = document.getElementById('phone-assumptions');
+    const mapRoot = document.querySelector('#airport-map .airport-market-map');
+    const legend = mapRoot?.querySelector('.amm-legend');
+    const credits = mapRoot?.querySelector('.amm-credits');
     if (narrowDesk.matches) {
       if (!sheet) {
         sheet = document.createElement('div');
         sheet.className = 'pricing-phone-sheet';
         desk.append(sheet);
       }
+      if (!fold) {
+        fold = document.createElement('details');
+        fold.id = 'phone-assumptions';
+        fold.className = 'phone-assumptions';
+        const summary = document.createElement('summary');
+        summary.id = 'phone-assumptions-label';
+        fold.append(summary);
+      }
+      fold.querySelector('summary').textContent = text('assumptionsFold');
+      fold.append(note, links);
       const flying = root.dataset.airborne === 'true';
-      const order = flying
-        ? [radio, controls, decision, report, lead, note, links]
-        : [decision, report, lead, controls, radio, note, links];
-      for (const node of order) sheet.append(node);
-    } else if (sheet) {
+      const order = flying ? [radio, controls, fold] : [decision, report, fold];
+      for (const node of order) if (node) sheet.append(node);
+      if (credits && legend && !credits.contains(legend)) {
+        credits.open = false;
+        credits.append(legend);
+      }
+    } else if (sheet || fold) {
       heading.after(lead);
       mapCard.append(controls, radio);
       desk.insertBefore(decision, mapCard);
       mapCard.after(report);
       root.append(note);
       root.after(links);
-      sheet.remove();
+      if (legend && credits?.contains(legend)) mapRoot.querySelector('.amm-status')?.after(legend);
+      fold?.remove();
+      sheet?.remove();
     }
   }
   placeExerciseControl();

@@ -64,6 +64,7 @@ const MarketWords = {
   startOver:['Try a new morning','試試另一個早上','试试另一个早上'],
   profitAt:['Operating profit at {fare} per seat','每位 {fare} 的營運利潤','每位 {fare} 的营运利润'],
   fareMath:['{sold} of {seats} seats sold. {sold} × {fare} − {cost} = {profit}.','售出 {sold}／{seats} 個座位。{sold} × {fare} − {cost} = {profit}。','售出 {sold}／{seats} 个座位。{sold} × {fare} − {cost} = {profit}。'],
+  assumptionsFold:['Classroom assumptions','課堂假設','课堂假设'],
   pricingAssumptions:['Booking chances, fares and costs are classroom assumptions. Each new morning draws a fresh passenger budget.','訂位機會、票價及成本均為課堂假設。每個新早上都會重新抽取乘客預算。','订座概率、票价及成本均为课堂假设。每个新早上都会重新抽取乘客预算。'],
   solo:['Shenzhen route','深圳航線','深圳航线'], network:['Add Macau · share one aircraft','加入澳門，共用一架飛機','加入澳门，共用一架飞机'],
   scenario:['Market','市場','市场'], offer:['Set your offer','設定票價與班次','设定票价与班次'],

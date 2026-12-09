@@ -2,11 +2,6 @@
   'use strict';
   const root = document.getElementById('airport-market');
   if (!root) return;
-  const address = new URL(location.href);
-  if (['dispatch','study-flight-0','study-parcel-2'].includes(address.searchParams.get('map'))) {
-    location.replace(new URL('tutorial.html'+address.search+address.hash,address));
-    return;
-  }
   const model = AirportMarket;
   const find = selector => root.querySelector(selector);
   const el = (tag, text) => {

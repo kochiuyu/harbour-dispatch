@@ -23,23 +23,20 @@ test('the directory has nine distinct destinations and each lesson links to its 
       for (const copy of [heading, prompt]) assert.ok(copy.includes('data-copy="'+lang+'"'), file);
     }
     const taxi = file.startsWith('harbour-air-taxi/');
-    const study = taxi ? read('harbour-air-taxi/tutorial.html') : html;
     if (taxi) {
       const cases = html.slice(html.indexOf('</h1>'), html.indexOf('<p class="lead">'));
       assert.deepEqual([...cases.matchAll(/data-case-route="(\w+)"/g)].map(match => match[1]), ['SZX', 'MFM']);
       for (const button of cases.matchAll(/<button[^>]*>(.*?)<\/button>/g)) {
         for (const lang of labels) assert.ok(button[1].includes('data-copy="'+lang+'"'));
       }
-      assert.match(html, /data-nav href="tutorial.html"/);
+      assert.doesNotMatch(html, /tutorial\.html/);
       assert.match(html, /data-nav href="planner.html"/);
       const planner = read('harbour-air-taxi/planner.html');
       assert.match(planner, /src="market-desk\.js\?v=/);
       assert.match(planner, /data-nav href="index.html"/);
-      assert.match(study, /data-nav href="index.html"/);
-      assert.match(study, /id="shift-console"/);
-      assert.match(study, /data-initial="dispatch"/);
-      assert.match(study, /src="shift\.js\?v=/);
-      assert.match(study, /src="exercise\.js\?v=/);
+      assert.doesNotMatch(planner, /tutorial\.html/);
+      assert.equal(fs.existsSync(path.join(directory, 'harbour-air-taxi/tutorial.html')), false);
+      continue;
     }
     if (file.startsWith('harbour-light-show/')) {
       assert.match(html, /data-stage-src="\.\.\/\.\.\/index.html\?showStage=1"/);
@@ -53,10 +50,10 @@ test('the directory has nine distinct destinations and each lesson links to its 
       assert.ok(html.includes('class="locator-show" transform="translate('+show.centre.join(' ')+')"'));
       continue;
     }
-    const ids = [...study.matchAll(/data-(?:initial|place)="study-([a-z]+)-(\d+)"/g)];
+    const ids = [...html.matchAll(/data-(?:initial|place)="study-([a-z]+)-(\d+)"/g)];
     assert.ok(ids.length > 0);
     for (const [, kind, index] of ids) assert.ok(modes.find(mode => mode.key === kind)?.options[Number(index)], file);
-    assert.match(study, /id="full-map" href="\.\.\/\.\.\/index.html\?place=study-/);
+    assert.match(html, /id="full-map" href="\.\.\/\.\.\/index.html\?place=study-/);
   }
   assert.equal(headings.size, lessons.length);
 });
