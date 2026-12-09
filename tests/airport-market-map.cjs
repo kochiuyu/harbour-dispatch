@@ -55,6 +55,21 @@ test('offline region covers all three airports and contains estuary water and mo
   assert.ok(Math.abs(km(map.airports.HKG,map.airports.MFM)-37.83)<.1);
 });
 
+test('a trip pair frames those two airports and the default camera still frames all three',()=>{
+  const pair=map.camera(390,280,{mode:'2d',angle:0},['HKG','SZX']);
+  for (const code of ['HKG','SZX']) {
+    const [x,y]=pair.project(map.airports[code].x,map.airports[code].z);
+    assert.ok(x>24&&x<366&&y>28&&y<252,code+' '+x.toFixed(1)+','+y.toFixed(1));
+  }
+  const macau=pair.project(map.airports.MFM.x,map.airports.MFM.z);
+  assert.ok(macau[0]<0||macau[0]>390||macau[1]<0||macau[1]>280,'Macau stays outside a Shenzhen trip frame');
+  const all=map.camera(390,280,{mode:'2d',angle:0});
+  for (const code of ['HKG','SZX','MFM']) {
+    const [x,y]=all.project(map.airports[code].x,map.airports[code].z);
+    assert.ok(x>12&&x<378&&y>16&&y<264,code);
+  }
+});
+
 test('chart preserves equal metre scales and oblique projections respond to orbit and real elevation',()=>{
   for(const [w,h] of [[300,280],[760,440],[1100,440]]){
     const flat=map.camera(w,h,{mode:'2d',angle:30});

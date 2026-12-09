@@ -355,6 +355,42 @@
       }
     });
     document.getElementById('language').addEventListener('change', render);
+    const phoneLesson = window.matchMedia('(max-width: 700px)');
+    const live = host.querySelector('#taxi-live');
+    const desk = live.querySelector('#shift-console');
+    const footer = host.nextElementSibling;
+    let lessonSheetKey = '';
+    function placeLessonSheet() {
+      const goal = live.querySelector('[data-word="goal"]');
+      const decision = live.querySelector('.shift-decision');
+      const record = live.querySelector('#shift-record');
+      const planner = host.querySelector('.taxi-planner');
+      const board = desk.querySelector('.shift-board');
+      if (!goal || !decision || !record || !board) return;
+      const key = phoneLesson.matches ? 'phone' : 'desk';
+      if (key === lessonSheetKey) return;
+      lessonSheetKey = key;
+      let sheet = live.querySelector('.taxi-phone-sheet');
+      if (phoneLesson.matches) {
+        if (!sheet) {
+          sheet = document.createElement('div');
+          sheet.className = 'taxi-phone-sheet';
+          live.append(sheet);
+        }
+        sheet.append(decision, goal, record);
+        if (planner) sheet.append(planner);
+        if (footer) sheet.append(footer);
+      } else if (sheet) {
+        board.after(goal);
+        desk.append(decision);
+        live.append(record);
+        if (planner) host.append(planner);
+        if (footer) host.after(footer);
+        sheet.remove();
+      }
+    }
+    placeLessonSheet();
+    phoneLesson.addEventListener('change', placeLessonSheet);
     render();
   }
 

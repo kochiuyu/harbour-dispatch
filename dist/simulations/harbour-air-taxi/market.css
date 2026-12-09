@@ -236,6 +236,71 @@ main:has(.fare-page-heading) { padding-top:clamp(12px,2vw,24px); }
   .fare-options button { min-height: 0; padding: 8px }
   .fare-options strong { font-size: 1.35rem }
   #shift-call-panel { margin-top: 8px }
-  .pricing-desk .airport-market-map .amm-stage { height: 180px }
-  #pricing-note { margin-top: 8px }
+  body:has(.fare-page-heading) {
+    display: flex; flex-direction: column; height: 100dvh; height: 100svh; overflow: hidden;
+  }
+  body:has(.fare-page-heading) header { flex: none; }
+  body:has(.fare-page-heading) .bar {
+    display: flex; flex-wrap: nowrap; align-items: center; min-height: 44px; padding: 4px 10px; gap: 8px;
+  }
+  body:has(.fare-page-heading) .bar .brand { grid-area: auto; font-size: .95rem; white-space: nowrap; }
+  body:has(.fare-page-heading) .bar label { grid-area: auto; margin-left: auto; }
+  body:has(.fare-page-heading) .bar a:nth-child(2) {
+    grid-area: auto; order: 0; width: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  main:has(.fare-page-heading) {
+    flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+    width: 100%; padding: 6px 0 0;
+  }
+  .fare-page-heading { flex: none; margin: 0 8px 4px; }
+  .fare-page-heading h1 { font-size: 1.05rem; line-height: 1.15; }
+  #airport-market {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+  }
+  .pricing-shift-bar, #shift-goal { flex: none; margin-inline: 8px; }
+  .pricing-desk {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 0;
+  }
+  .pricing-desk .market-map-card {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 0;
+  }
+  .pricing-desk .market-map-card > #airport-map,
+  .pricing-desk .airport-market-map {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; border: 0; border-radius: 0;
+  }
+  .pricing-desk .airport-market-map .amm-stage { flex: 1 1 auto; height: auto; min-height: 120px; }
+  .pricing-desk .amm-tools { padding: 6px 8px; }
+  .pricing-desk .amm-status,
+  .pricing-desk .amm-legend,
+  .pricing-desk .amm-credits { padding-block: 4px; }
+  .pricing-phone-sheet {
+    flex: none; max-height: 40dvh; overflow: auto; margin: 0;
+    padding: 8px 8px 6px; background: #fffef7f5; border-top: 1px solid #c9d5cb;
+  }
+  .pricing-phone-sheet .fare-options button { min-height: 0; padding: 6px 8px; }
+  .pricing-phone-sheet .fare-options strong { font-size: 1.25rem; }
+  .pricing-phone-sheet #shift-call { min-height: 36px; }
+  #airport-market[data-airborne="true"] .pricing-phone-sheet { max-height: 22dvh; padding-top: 4px; }
+  #airport-market[data-airborne="true"] .pricing-phone-sheet :is(.pricing-forecast, #shift-brief, #shift-call-panel, #pricing-cost) {
+    display: none;
+  }
+  #airport-market[data-airborne="true"] .pricing-phone-sheet .pricing-offer { padding: 6px 0 0; }
+  #airport-market[data-airborne="true"] .pricing-phone-sheet .pricing-offer h2 { font-size: 1rem; }
+  #airport-market[data-airborne="true"] .pricing-phone-sheet .fare-options button { min-height: 0; padding: 6px 8px; }
+  #airport-market[data-airborne="true"] .pricing-phone-sheet .fare-options strong { font-size: 1.15rem; }
+  .pricing-phone-sheet .pricing-offer { box-shadow: none; }
+  .pricing-phone-sheet #pricing-controls { padding: 0 0 6px; border: 0; background: transparent; }
+  .pricing-phone-sheet #pricing-controls > div { display: flex; gap: 6px; }
+  .pricing-phone-sheet #pricing-controls button {
+    flex: 1 1 0; min-height: 40px; padding: 6px 8px; text-align: center; font-weight: 650;
+    background: #183f37; color: #fffde8; border: 1px solid #668376; border-radius: 6px;
+  }
+  .pricing-phone-sheet #pricing-controls button:hover:enabled { background: #315b50; }
+  .pricing-phone-sheet #pricing-radio { margin: 0 0 6px; padding: 0; background: transparent; }
+  .pricing-phone-sheet #pricing-note { margin: 4px 0 0; font-size: .75rem; }
+  #airport-market[data-airborne="true"] .pricing-phone-sheet #pricing-controls {
+    position: sticky; top: 0; z-index: 1; background: #fffef8; padding-top: 2px;
+  }
+  .pricing-phone-sheet .pricing-links { margin: 6px 0 0; gap: 4px 12px; font-size: .85rem; }
+  .pricing-phone-sheet .lead { margin: 4px 0 8px; font-size: .86rem; }
 }

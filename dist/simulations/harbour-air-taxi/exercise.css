@@ -108,3 +108,60 @@ main:has(.shift-layout) { width: min(1400px,100%); }
 .taxi-planner > summary { font-weight: 700; cursor: pointer }
 #taxi-planner { padding-top: 16px }
 #lesson-exercise + .section-title { margin-bottom: 12px }
+@media (max-width: 700px) {
+  body:has(#taxi-live) {
+    display: flex; flex-direction: column; height: 100dvh; height: 100svh; overflow: hidden;
+  }
+  body:has(#taxi-live) header { flex: none; }
+  body:has(#taxi-live) .bar {
+    flex-wrap: nowrap; align-items: center; min-height: 44px; padding-block: 4px; gap: 8px;
+  }
+  body:has(#taxi-live) .bar .brand { white-space: nowrap; font-size: .95rem; }
+  body:has(#taxi-live) .bar > a:nth-child(2) {
+    order: 0; width: auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap;
+  }
+  body:has(#taxi-live) .bar label { font-size: 0; margin-left: auto; }
+  body:has(#taxi-live) .bar select { font-size: .85rem; }
+  main:has(#taxi-live) {
+    flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+    width: 100%; padding: 6px 8px 0;
+  }
+  main:has(#taxi-live) > a { flex: none; font-size: .82rem; }
+  main:has(#taxi-live) > h1 { flex: none; font-size: 1.12rem; line-height: 1.15; margin: 0 0 4px; max-width: none; }
+  #lesson-exercise {
+    flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+    padding: 0; border: 0; background: transparent;
+  }
+  #taxi-live {
+    flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column; gap: 4px;
+  }
+  body:has(#taxi-live) .shift-layout {
+    flex: 1; min-height: 0; display: flex; flex-direction: column; gap: 4px; grid-template-columns: none;
+  }
+  body:has(#taxi-live) #shift-console { display: block; }
+  body:has(#taxi-live) .shift-geography {
+    display: flex; flex-direction: column; flex: 1; min-height: 0; grid-row: auto;
+  }
+  body:has(#taxi-live) .shift-geography .switches {
+    flex: none; grid-row: auto; margin: 0; flex-wrap: nowrap; overflow-x: auto;
+  }
+  body:has(#taxi-live) .shift-geography .switches button { white-space: nowrap; }
+  body:has(#taxi-live) .shift-geography iframe {
+    flex: 1; min-height: 0; height: auto !important; grid-row: auto; border-radius: 8px;
+  }
+  body:has(#taxi-live) .shift-decision { grid-row: auto; }
+  .shift-board { padding: 8px 10px; }
+  .shift-head { padding-bottom: 6px; }
+  .shift-head h2 { font-size: 1.05rem; }
+  .shift-head strong { font-size: 1.2rem; }
+  #shift-fleet { margin-top: 4px; }
+  .taxi-phone-sheet {
+    flex: none; max-height: 32dvh; overflow: auto; margin: 0; padding: 8px;
+    border-radius: 10px 10px 0 0; background: #fffef7f5; border: 1px solid #c4d0c5; border-bottom: 0;
+  }
+  .taxi-phone-sheet .shift-decision { padding: 8px 10px; }
+  .taxi-phone-sheet [data-word="goal"] { margin: 8px 0 0; font-size: .86rem; }
+  .taxi-phone-sheet .taxi-results { margin: 8px 0; padding-block: 8px; }
+  .taxi-phone-sheet .taxi-planner { margin-top: 10px; }
+  .taxi-phone-sheet .full { margin-top: 8px; }
+}

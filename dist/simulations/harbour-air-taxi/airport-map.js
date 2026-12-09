@@ -62,14 +62,16 @@
     const x=a.x+dx*t-dz*bend, z=a.z+dz*t+dx*bend;
     return {x,z,h:elevation(grid,x,z)+760*arc};
   }
-  function camera(w,h,view) {
+  function camera(w,h,view,pair) {
     const oblique=view.mode==='3d', yaw=(oblique?view.angle:0)*rad, tilt=(oblique?49:0)*rad;
     const c=Math.cos(yaw),s=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
-    const anchor={x:-46508,z:4421};
+    // An optional pair frames one trip. The default anchor still fits every airport.
+    const focused=Array.isArray(pair)&&pair.length===2&&pair.every(known)?pair.map(code=>airports[code]):null;
+    const anchor=focused?{x:(focused[0].x+focused[1].x)/2,z:(focused[0].z+focused[1].z)/2}:{x:-46508,z:4421};
     const local=(x,z)=>[c*(x-anchor.x)+s*(z-anchor.z),-s*(x-anchor.x)+c*(z-anchor.z)];
-    const points=Object.values(airports).map(a=>local(a.x,a.z));
-    const halfX=Math.max(...points.map(p=>Math.abs(p[0])))+8500;
-    const halfY=Math.max(...points.map(p=>Math.abs(p[1])*ct))+6500;
+    const points=(focused||Object.values(airports)).map(a=>local(a.x,a.z));
+    const halfX=Math.max(...points.map(p=>Math.abs(p[0])))+(focused?14000:8500);
+    const halfY=Math.max(...points.map(p=>Math.abs(p[1])*ct))+(focused?11000:6500);
     const scale=Math.min(w/(2*halfX),h/(2*halfY));
     return {scale, project(x,z,alt=0) {
       const [u,v]=local(x,z);
@@ -170,7 +172,7 @@
     const description=el('p','amm-sr',root);
     const legend=el('div','amm-legend',root),details=el('details','amm-credits',root);
     const summary=el('summary','',details),references=el('div','',details);
-    let lang='en',minute=0,legs=[],previewRoute=null,grid=null,failed=false,disposed=false,lastState='',mapKey='';
+    let lang='en',minute=0,legs=[],previewRoute=null,frameCodes=null,grid=null,failed=false,disposed=false,lastState='',mapKey='';
     const t=(key,vars={})=>words[key][index()].replace(/\{(\w+)\}/g,(_,k)=>vars[k]);
     const index=()=>lang==='zh-HK'?1:lang==='zh-CN'?2:0;
     function changeView(mode) { if (view.mode!==mode) {view.mode=mode;render()} }
@@ -201,11 +203,11 @@
       if (disposed) return;
       const w=stage.clientWidth,h=stage.clientHeight;
       if (!w||!h) return;
-      const cam=camera(w,h,view),is3d=view.mode==='3d';
+      const cam=camera(w,h,view,frameCodes),is3d=view.mode==='3d';
       buttons.chart.setAttribute('aria-pressed',String(!is3d));buttons.relief.setAttribute('aria-pressed',String(is3d));
       orbit.hidden=!is3d;root.dataset.view=view.mode;
       const ratio=Math.min(window.devicePixelRatio||1,1.5,1280/w);
-      const key=[w,h,ratio,view.mode,is3d?view.angle:0].join('/');
+      const key=[w,h,ratio,view.mode,is3d?view.angle:0,frameCodes?frameCodes.join('/'):'all'].join('/');
       if (grid&&key!==mapKey) {
         canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
         const ctx=canvas.getContext('2d');
@@ -287,10 +289,16 @@
       const language=['en','zh-HK','zh-CN'].includes(input.lang)?input.lang:'en';
       const time=minutes(input.minute),next=schedule(input.legs);
       const proposed=!next.length && ['SZX','MFM'].includes(input.previewRoute) ? input.previewRoute : null;
-      const signature=JSON.stringify([language,time,next,proposed]);
+      const ends=new Set();
+      if (input.framePair===true) {
+        if (proposed) { ends.add('HKG'); ends.add(proposed); }
+        for (const leg of next) { ends.add(leg.from); ends.add(leg.to); }
+      }
+      const framed=input.framePair===true && ends.size===2 ? [...ends] : null;
+      const signature=JSON.stringify([language,time,next,proposed,framed]);
       if (lastState===signature) return;
       const translate=!lastState||lang!==language;
-      lang=language;minute=time;legs=next;previewRoute=proposed;lastState=signature;
+      lang=language;minute=time;legs=next;previewRoute=proposed;frameCodes=framed;lastState=signature;
       if (translate) text();
       const names=Object.entries(airports).map(([code,a])=>code+' · '+a.name[index()]);
       const selected=legs.map(l=>l.from+' → '+l.to+' · '+clock(l.departure)+'–'+clock(l.arrival)+' · '+
