@@ -60,6 +60,12 @@ h1, h2, h3, p { margin: 0 }
 /* A point-only bookmark keeps its chart pin, without turning all place names on. */
 [data-page="explorer"] .scene[data-north-place="nam-shan-viewing-point"][data-orbit="false"] #place-marker:not([hidden]) { display:block!important }
 [data-page="explorer"] .scene[data-north-place="nam-shan-viewing-point"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
+/* The surveyed row is narrow: keep the optional name above it instead of masking it with a pin. */
+[data-page="explorer"] .scene[data-north-place="sheung-yiu-folk-museum"][data-orbit="false"] #place-marker i { display:none }
+[data-page="explorer"] .scene[data-north-place="sheung-yiu-folk-museum"][data-orbit="false"] #place-marker span { bottom:clamp(50px,9vw,110px) }
+/* Law Uk: keep both annotations opt-in; the historic house is smaller than a normal marker on phones. */
+[data-page="explorer"] .scene[data-north-place="law-uk-folk-museum"][data-orbit="false"][data-place-labels="on"] #place-marker i { width:5px;height:5px;left:-2.5px;top:-2.5px;border:1px solid #ffdd78;box-shadow:0 0 0 1px #533c26 }
+[data-page="explorer"] .scene[data-north-place="law-uk-folk-museum"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }
 /* Keep the selected historic-building pin visible without enabling other labels. */
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker:not([hidden]) { display:block!important }
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }

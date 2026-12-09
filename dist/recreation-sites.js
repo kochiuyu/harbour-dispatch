@@ -38,6 +38,11 @@ const HarbourRecreation=(()=>{
     greenHub.place,
     luiSengChun.site,
     taiFuTai.site,
+    // Law Uk: existing Chai Wan station survey; heritage plan identifies the historic house, not the whole site.
+    // https://www.amo.gov.hk/filemanager/amo/common/form/plan/plan_38.pdf | LandsD Building OID 75346.
+    {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],
+      zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
+      detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
     {id:pagoda,name:'Tsui Sing Lau Pagoda',point:pagodaPoint,zoom:40,detailZoom:140,bearing:30,tilt:72,lookHeight:5,
       detail:'This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'}
   ];

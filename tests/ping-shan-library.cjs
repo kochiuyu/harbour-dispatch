@@ -94,7 +94,11 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
     return text.replace(added,original);
   };
   const digest=text=>createHash('sha256').update(text,'utf8').digest('hex');
-  const ui=restore(load('dist/ui.css').toString(),`/* Keep the selected historic-building pin visible without enabling other labels. */
+  const lawUkUi=restore(load('dist/ui.css').toString(),`/* Law Uk: keep both annotations opt-in; the historic house is smaller than a normal marker on phones. */
+[data-page="explorer"] .scene[data-north-place="law-uk-folk-museum"][data-orbit="false"][data-place-labels="on"] #place-marker i { width:5px;height:5px;left:-2.5px;top:-2.5px;border:1px solid #ffdd78;box-shadow:0 0 0 1px #533c26 }
+[data-page="explorer"] .scene[data-north-place="law-uk-folk-museum"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }
+`,'');
+  const ui=restore(restore(lawUkUi,"/* The surveyed row is narrow: keep the optional name above it instead of masking it with a pin. */\n[data-page=\"explorer\"] .scene[data-north-place=\"sheung-yiu-folk-museum\"][data-orbit=\"false\"] #place-marker i { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"sheung-yiu-folk-museum\"][data-orbit=\"false\"] #place-marker span { bottom:clamp(50px,9vw,110px) }\n",''),`/* Keep the selected historic-building pin visible without enabling other labels. */
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker:not([hidden]) { display:block!important }
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }
@@ -108,7 +112,7 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
   assert.equal(zoomBlock.length,2);
   const heading=zoomBlock[1].split('    if(showStage){')[0];
   assert.equal(digest('    const zoom=in3D?(selectedPlace.detailZoom||'+heading),'86b3587a3865207e9125bc4f18851856c1ea0dd3833c1dea930264941943f8ec');
-  let outdoors=load('dist/outdoors.js').toString();
+  let outdoors=require('./helpers/pre-sheung-yiu.cjs')(load('dist/outdoors.js'));
   outdoors=restore(outdoors,`      if(cityHall?.matched)HarbourCityHallLowBlock.draw(layer,chartElement);
       const stoneHouses=survey.name==='kowloon'&&typeof HarbourStoneHouses!=='undefined'
         ?HarbourStoneHouses.replace(survey.data.chart):null;
@@ -156,7 +160,10 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
       if(typeof HarbourZeroCarbonPark!=='undefined')regional.push(HarbourZeroCarbonPark.place);
     }`,`    if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));`);
   assert.equal(digest(outdoors),'ba27d347057c2938638eae9bc4c4308abc0f703f19cb7e353b4f60e5f2d41cb6');
-  let zh=restore(load('dist/zh.js').toString(),`const HarbourMessages = [
+  const lawUkZh=restore(load('dist/zh.js').toString(),`  ["Law Uk Folk Museum","羅屋民俗館","罗屋民俗馆"],
+  ["The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.","圖中央是柴灣的客家古屋羅屋。2D 地圖上可見屋身輪廓的凹位；南面另一幢建築不屬於古屋。","图中央是柴湾的客家古屋罗屋。2D 地图上可以看到屋身轮廓的凹口；南面另一栋建筑不属于古屋。"],
+`,'');
+  let zh=restore(restore(lawUkZh,"  [\"Sheung Yiu Folk Museum\",\"上窰民俗文物館\",\"上窑民俗文物馆\"],\n  [\"The 2D outline traces the connected row of former Hakka village houses, not the whole museum site or the nearby lime kiln. Outline © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.\",\"2D 地圖勾勒出上窰村一列相連客家村屋的外形，並非整個文物館的範圍，也不包括附近的灰窰。輪廓資料 © 香港特別行政區政府地政總署，經空間數據共享平台提供。\",\"2D 地图勾勒出上窑村一排相连客家村屋的外形，并非整个文物馆的范围，也不包括附近的灰窑。轮廓数据 © 香港特别行政区政府地政总署，经空间数据共享平台提供。\"],\n  [\"CSDI terms of use\",\"空間數據共享平台使用條款\",\"空间数据共享平台使用条款\"],\n",''),`const HarbourMessages = [
   ["Old Stanley Police Station","舊赤柱警署","旧赤柱警署"],
   ["Built in 1859, the former police station is a declared monument. This 2D close-up uses the existing mapped building outline and shows the gap inside it.","舊赤柱警署建於 1859 年，是香港法定古蹟。這個 2D 近景保留原有的建築輪廓和中央留白。","旧赤柱警署建于 1859 年，是香港法定古迹。这个 2D 近景保留原有的建筑轮廓和中央留白。"],
 `,`const HarbourMessages = [
