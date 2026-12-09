@@ -510,6 +510,8 @@ AREAS = (
     dict(id="clear-water-bay", bboxes=("114.2740,22.2615,114.3165,22.3145",), min_area=40, min_roofs=0,
          named=True, relation_place=9527962, outline_relation=9527962,
          group="New Territories", bearing=15, detail_zoom=4.4,
+         # External 3D only: frame High Junk Peak and Tai Leng Tung together.
+         orbit_view=dict(point=[9200, 15750], zoom=3.3, bearing=15, tilt=73),
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("tseung-kwan-o",),

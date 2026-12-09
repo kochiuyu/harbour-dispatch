@@ -73,6 +73,9 @@ h1, h2, h3, p { margin: 0 }
 [data-page="explorer"] .scene[data-north-place="hong-kong-maritime-museum"][data-orbit="false"] #place-marker { display:none }
 /* Oil Street is closely packed; keep the full name in the Finder instead of covering any roof. */
 [data-page="explorer"] .scene[data-north-place="oil-street-art-space"][data-orbit="false"] #place-marker { display:none }
+/* Ping Shan Tang hall: keep the existing survey roof clear under the optional label. */
+[data-page="explorer"] .scene[data-north-place="ping-shan-tang-ancestral-hall"][data-orbit="false"][data-place-labels="on"] #place-marker i { display:none }
+[data-page="explorer"] .scene[data-north-place="ping-shan-tang-ancestral-hall"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(36px,6vw,76px) }
 /* Flagstaff House: put the optional label above the surveyed roof. */
 [data-page="explorer"] .scene[data-north-place="flagstaff-house-museum-of-tea-ware"][data-orbit="false"][data-place-labels="on"] #place-marker i { display:none }
 [data-page="explorer"] .scene[data-north-place="flagstaff-house-museum-of-tea-ware"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(60px,8vw,105px) }
