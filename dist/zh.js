@@ -1721,6 +1721,9 @@ const HarbourMessages = [
   ["Five adjoining traditional buildings face the public square on Temple Street, with Tin Hau Temple in the middle.","五座相連的傳統建築面向廟街榕樹頭廣場，天后廟居中。","五座相连的传统建筑面向庙街榕树头广场，天后庙居中。"],
   ["Cherry Street Park","櫻桃街公園","樱桃街公园"],
   ["This long park runs from the tennis courts in the north past the basketball courts to a seven-a-side football pitch in the south.","這座狹長公園從北面的網球場延伸，經過籃球場，直達南面的七人足球場。","这座狭长公园从北面的网球场延伸，经过篮球场，直达南面的七人足球场。"],
+  ["Detail level","詳細程度","详细程度"],
+  ["Simple","簡易","简易"],
+  ["Expert","專家","专家"],
   ["Sheung Shing Street Park","常盛街公園","常盛街公园"],
   ["A winding footpath links the play terrace and wooded slopes in the narrow park beside Princess Margaret Road.","曲折的小徑連接兒童遊樂平台與林蔭斜坡，這片狹長公園位於公主道旁。","曲折的小径连接儿童游乐平台与林荫斜坡，这片狭长公园位于公主道旁。"],
 ];

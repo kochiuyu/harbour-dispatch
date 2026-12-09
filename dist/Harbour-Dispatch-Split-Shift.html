@@ -628,7 +628,12 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 
 /* Dispatch decisions and the flight map share a desk at larger widths. */
 .dispatch-intro { padding:clamp(16px,2.7vw,32px) 0 16px }
-.dispatch-intro h1 { font:650 clamp(1.85rem,3vw,2.85rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:0 0 14px }
+.dispatch-heading { display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:8px 16px;margin:0 0 14px }
+.dispatch-intro h1 { flex:1 1 12rem;font:650 clamp(1.85rem,3vw,2.85rem)/1.1 Georgia,serif;letter-spacing:-.035em;margin:0 }
+.detail-switch { display:inline-flex;flex:none;gap:2px;padding:2px;border:1px solid #aebdac;border-radius:6px;background:var(--card) }
+.detail-switch button { min-height:32px;min-width:0;padding:2px 10px;border:1px solid transparent;border-radius:4px;background:transparent;font-size:.82rem;font-weight:700 }
+.detail-switch button[aria-pressed=true] { background:var(--deep);color:#fff }
+.detail-switch button:hover:enabled { border-color:var(--green) }
 .shift-picker,.shift-levels { display:grid;gap:5px;min-width:0 }
 .shift-picker { grid-template-columns:minmax(0,3fr) minmax(0,1fr);max-width:54rem }
 .shift-levels { grid-template-columns:repeat(3,minmax(0,1fr)) }
@@ -689,7 +694,7 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 @media(max-width:520px){
   .shift-picker { grid-template-columns:repeat(2,minmax(0,1fr)) }
   .shift-levels { display:contents }
-  .dispatch-intro { padding:13px 0 10px }.dispatch-intro h1 { margin-bottom:8px }
+  .dispatch-intro { padding:13px 0 10px }.dispatch-heading { margin-bottom:8px }
   .shift-brief { margin-top:10px }.shift-brief p { font-size:.9rem }
   #routes { gap:6px }#routes .move { padding:9px;gap:6px }
   #routes .move-head { display:grid }#routes .move-head strong { font-size:1rem }
@@ -729,7 +734,11 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
   html:not([data-page=explorer]):not(.lesson-map) .language-picker { grid-column: 2; grid-row: 1 }
   html:not([data-page=explorer]):not(.lesson-map) #simulation-directory { grid-column: 1 / -1; grid-row: 2; margin: 0; font-size: .78rem }
   html:not([data-page=explorer]):not(.lesson-map) .dispatch-intro { padding: 8px 0 4px }
-  html:not([data-page=explorer]):not(.lesson-map) .dispatch-intro h1 { font-size: 1.28rem; margin: 0 0 6px; line-height: 1.15 }
+  html:not([data-page=explorer]):not(.lesson-map) .dispatch-heading {
+    flex-wrap: nowrap; align-items: center; gap: 8px; margin-bottom: 6px;
+  }
+  html:not([data-page=explorer]):not(.lesson-map) .dispatch-intro h1 { font-size: 1.2rem; margin: 0; line-height: 1.15 }
+  html:not([data-page=explorer]):not(.lesson-map) .detail-switch button { min-height: 36px; padding: 4px 10px; font-size: .84rem }
   html:not([data-page=explorer]):not(.lesson-map) .scenario-fold > summary {
     display: flex; align-items: center; gap: 8px; min-height: 42px; padding: 5px 10px;
     border-radius: 7px; background: var(--deep); color: #fff; cursor: pointer;
@@ -812,6 +821,207 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
   html:not([data-page=explorer]):not(.lesson-map) .info { padding-bottom: 10px }
 }
 
+/* Simple desk hides study material and the extra shift panels. Expert adds no rules, so that view stays the current page. */
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) :is(
+  #dispatch-tools,
+  #park-plans,
+  #pickup-board,
+  #packing-board,
+  .brief-fold,
+  #mode-guide,
+  .radio,
+  .win-guide,
+  .lower,
+  .monitor > .panel-title .camera-switch,
+  #fit-routes,
+  #explore-hong-kong,
+  #campus-guide,
+  #campus-labels,
+  #study-panel,
+  #what-if-note,
+  #what-if-layer,
+  .what-if-label,
+  .place-note,
+  #platform-panel,
+  #rail-status,
+  #history-panel,
+  .info,
+  #camera-controls-toggle,
+  #drag-tools,
+  #orbit-tools,
+  #map-pan-hint
+) { display: none !important }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .shift-brief { display: none }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .shift-brief:has(#book-tools:not([hidden])) { display: flex }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 14px;
+  margin-bottom: 8px; padding: 5px 10px; overflow: visible;
+  background: var(--card); color: var(--ink);
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats div {
+  display: flex; flex-wrap: wrap; align-items: baseline; gap: 3px 6px;
+  padding: 0; background: transparent; color: var(--ink);
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats div:nth-child(3),
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats small { display: none }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats strong {
+  font: 650 .95rem/1.2 system-ui, sans-serif; color: var(--ink);
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats #profit { color: #145b4c }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats div > span {
+  font-size: .84rem; line-height: 1.3; color: #3d6254;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .chart-key > span { display: none !important }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .map-view-row > :not(#flight-controls) { display: none !important }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .map-view-row:not(:has(#flight-controls:not([hidden]))) { display: none }
+/* Simple move cards keep the action, load, profit, on-time count and late warning. */
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #routes .move :is(.decision-timing, .load-list) { display: none }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #routes .dispatch-figures .dispatch-fact:nth-child(n+3) { display: none }
+/* Simple fits one screen: one top bar, and on a phone the map fills the page under the controls. */
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) { --simple-bar: 40px }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) body {
+  display: flex; flex-direction: column; height: 100vh; height: 100dvh; overflow: hidden;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .mast { position: relative; z-index: 6; flex: none }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .mast-in {
+  display: flex; flex-wrap: nowrap; align-items: center; gap: 8px;
+  width: min(1360px, 100%); min-height: 48px; height: 48px; padding-block: 0;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .brand {
+  flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
+  font-size: 1.05rem; white-space: nowrap;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .area { display: none }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #simulation-directory {
+  order: 0; grid-column: auto; grid-row: auto; margin: 0; min-width: 0;
+  font-size: .78rem; white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .language-picker {
+  flex: 0 0 auto; flex-direction: row; margin-left: auto; position: static;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .language-picker span {
+  position: absolute; width: 1px; height: 1px; overflow: hidden; clip-path: inset(50%);
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .language-picker select,
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map):lang(zh-CN) .language-picker select {
+  height: 34px; min-height: 34px; max-width: none; padding: 0 8px;
+  border: 1px solid #d7e3d6; border-radius: 8px; background: transparent; color: #f6f8ec; font-size: .9rem;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch {
+  position: static; top: auto; right: auto; z-index: auto; margin-left: 4px; flex: 0 0 auto;
+  align-self: center; height: 34px; gap: 0; padding: 2px; border: 1px solid #d7e3d6; border-radius: 8px;
+  background: transparent;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch button {
+  min-height: 0; height: 28px; padding: 0 12px; border-radius: 6px; border-color: transparent;
+  background: transparent; color: #f6f8ec; font-size: .9rem; font-weight: 650;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch button[aria-pressed=true] {
+  background: #1f7a68; color: #fff;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch button:hover:enabled {
+  border-color: transparent;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .dispatch-intro h1 { display: none }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .dispatch-heading {
+  height: 0; margin: 0; overflow: visible;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
+  flex: 1; min-height: 0; height: auto; overflow: hidden;
+}
+@media (min-width: 701px) {
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
+    display: flex; flex-direction: column; padding-top: 8px; padding-bottom: 8px;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .language-picker select,
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map):lang(zh-CN) .language-picker select {
+    max-width: 11rem; min-height: 30px;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .dispatch-intro { flex: none; padding: 0 0 6px }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats { flex: none; margin-bottom: 6px }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console { flex: 1; min-height: 0; height: auto }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .monitor,
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #map-stage {
+    min-height: 0; height: 100%; display: flex; flex-direction: column;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .scene {
+    flex: 1; min-height: 0; height: auto; max-height: none; aspect-ratio: auto;
+  }
+}
+@media (max-width: 700px) {
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .mast-in { padding-inline: 8px; gap: 6px }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .brand {
+    flex: 0 0 auto; overflow: visible; text-overflow: clip; font-size: .84rem;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch { margin-left: 6px }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch button {
+    padding: 0 7px; font-size: .78rem;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .language-picker select,
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map):lang(zh-CN) .language-picker select {
+    max-width: 5rem; font-size: .78rem; padding: 0 6px;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #simulation-directory {
+    flex: 0 0 auto; display: inline-grid; place-items: center; width: 34px; height: 34px;
+    border: 1px solid #d7e3d6; border-radius: 8px; color: #fff9dd; text-decoration: none;
+    font-size: 0; line-height: 0;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #simulation-directory::before {
+    content: "←"; font-size: 1.05rem; line-height: 1;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
+    width: 100%; max-width: none; margin: 0; padding: 0; position: relative;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console {
+    position: absolute; inset: 0; display: block; height: auto; margin: 0; gap: 0;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .monitor,
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #map-stage,
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .scene {
+    position: absolute; inset: 0; width: 100%; height: 100%; max-height: none;
+    aspect-ratio: auto; border: 0; border-radius: 0;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) :is(
+    .monitor > .panel-title, .dispatch-route-strip, .chart-key
+  ) { display: none !important }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .map-controls {
+    position: absolute; z-index: 4; top: 108px; right: 8px; left: auto; width: auto;
+    flex-direction: row; align-items: center; gap: 2px; padding: 2px 4px; border: 0; border-radius: 8px;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #map-expand,
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .map-controls .map-adjust span { display: none }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .dispatch-intro {
+    position: absolute; z-index: 6; top: 6px; left: 8px; right: 8px; padding: 0;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .scenario-fold > summary {
+    min-height: 34px; padding: 2px 8px;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats {
+    position: absolute; z-index: 5; top: 46px; left: 8px; right: 8px; margin: 0;
+    flex-wrap: wrap; gap: 1px 8px; padding: 3px 8px; overflow: hidden;
+    background: #fffef7f2; box-shadow: 0 1px 6px #102e2a33;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats div,
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats strong { flex-wrap: nowrap; white-space: nowrap }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats strong { font-size: .84rem }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .stats div > span {
+    font-size: .75rem; white-space: nowrap;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .desk {
+    position: absolute; z-index: 5; left: 8px; right: 8px; bottom: 8px; width: auto;
+    max-height: 46dvh; overflow: auto; border-radius: 10px; background: #fffef7f5;
+    box-shadow: 0 6px 18px #102e2a66;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .desk .panel-title { padding: 4px 8px }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #routes:not(:empty) { padding: 4px 6px 0 }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #routes { gap: 5px }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #routes .move { padding: 6px; gap: 2px }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .replay { padding: 2px 6px }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #flight-controls {
+    position: absolute; z-index: 5; top: 96px; right: 8px;
+  }
+}
+
 </style></head>
 <body>
 <header class="mast"><div class="mast-in"><div class="brand"><span class="brand-icon" aria-hidden="true">◈</span> Harbour Dispatch</div><span class="area">TOLO HARBOUR <span>/</span> HONG KONG</span>
@@ -828,7 +1038,44 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 <h1 class="explorer-heading">Hong Kong Map Explorer</h1>
 <!-- dispatch-only -->
 <section class="dispatch-intro" aria-labelledby="dispatch-title">
-  <h1 id="dispatch-title">Science Park drone dispatch</h1>
+  <div class="dispatch-heading">
+    <h1 id="dispatch-title">Science Park drone dispatch</h1>
+    <div class="detail-switch" role="group" aria-label="Detail level">
+      <button type="button" id="detail-simple" aria-pressed="true">Simple</button>
+      <button type="button" id="detail-expert" aria-pressed="false">Expert</button>
+    </div>
+  </div>
+  <script>
+  (function(){
+    var search=location.search||'';
+    if(/[?&](?:explore|lessonMap|showStage)=1(?:&|$)/.test(search))return;
+    var root=document.documentElement;
+    if(root.dataset.page==='explorer'||root.classList.contains('lesson-map')||root.hasAttribute('data-show-stage'))return;
+    var key='harbour.dispatch.detail',mode='simple',saved;
+    try{saved=localStorage.getItem(key);if(saved==='simple'||saved==='expert')mode=saved}catch(e){}
+    function placeSwitch(mode){
+      var sw=document.querySelector('.detail-switch');
+      var bar=document.querySelector('.mast-in');
+      var heading=document.querySelector('.dispatch-heading');
+      if(!sw||!bar||!heading)return;
+      if(mode==='simple')bar.appendChild(sw);
+      else heading.appendChild(sw);
+    }
+    function apply(next,store){
+      mode=next==='expert'?'expert':'simple';
+      root.dataset.detail=mode;
+      placeSwitch(mode);
+      var simpleBtn=document.getElementById('detail-simple'),expertBtn=document.getElementById('detail-expert');
+      if(simpleBtn)simpleBtn.setAttribute('aria-pressed',mode==='simple'?'true':'false');
+      if(expertBtn)expertBtn.setAttribute('aria-pressed',mode==='expert'?'true':'false');
+      if(store){try{localStorage.setItem(key,mode)}catch(e){}}
+    }
+    apply(mode,false);
+    var simpleBtn=document.getElementById('detail-simple'),expertBtn=document.getElementById('detail-expert');
+    if(simpleBtn)simpleBtn.onclick=function(){apply('simple',true)};
+    if(expertBtn)expertBtn.onclick=function(){apply('expert',true)};
+  })();
+  </script>
   <details class="scenario-fold" id="scenario-fold" open>
     <summary><span id="scenario-name">Ma On Shan</span><span id="scenario-meta">Easy</span></summary>
     <div class="shift-picker" role="group" aria-label="Choose a shift">
@@ -7144,6 +7391,9 @@ const HarbourMessages = [
   ["Five adjoining traditional buildings face the public square on Temple Street, with Tin Hau Temple in the middle.","五座相連的傳統建築面向廟街榕樹頭廣場，天后廟居中。","五座相连的传统建筑面向庙街榕树头广场，天后庙居中。"],
   ["Cherry Street Park","櫻桃街公園","樱桃街公园"],
   ["This long park runs from the tennis courts in the north past the basketball courts to a seven-a-side football pitch in the south.","這座狹長公園從北面的網球場延伸，經過籃球場，直達南面的七人足球場。","这座狭长公园从北面的网球场延伸，经过篮球场，直达南面的七人足球场。"],
+  ["Detail level","詳細程度","详细程度"],
+  ["Simple","簡易","简易"],
+  ["Expert","專家","专家"],
   ["Sheung Shing Street Park","常盛街公園","常盛街公园"],
   ["A winding footpath links the play terrace and wooded slopes in the narrow park beside Princess Margaret Road.","曲折的小徑連接兒童遊樂平台與林蔭斜坡，這片狹長公園位於公主道旁。","曲折的小径连接儿童游乐平台与林荫斜坡，这片狭长公园位于公主道旁。"],
 ];
@@ -19403,7 +19653,6 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const fold=target?.closest('details.phone-more');
     if(fold)fold.open=true;
   });
-
   $('walkthrough').ontoggle=()=>{if(!$('walkthrough').open)$('solution').open=false};
   $('solution').ontoggle=()=>{if($('solution').open)showWalkthrough()};
   $('score').addEventListener('click',e=>{
