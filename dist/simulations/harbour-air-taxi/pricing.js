@@ -374,22 +374,37 @@
     if (piece.note) root.append(piece.note);
     if (piece.links && piece.links.parentElement !== root.parentElement) root.after(piece.links);
   }
+  let resultReplay;
+  function replayButton() {
+    if (!resultReplay) {
+      resultReplay = document.createElement('button');
+      resultReplay.id = 'result-replay';
+      resultReplay.type = 'button';
+      resultReplay.addEventListener('click', () => { if (timer) { pause(); renderPlayback(); } else play(); });
+    }
+    return resultReplay;
+  }
   function expertDetail() {
     let detail = document.getElementById('phone-expert-detail');
     if (!detail) {
-      detail = document.createElement('details');
+      detail = document.createElement('div');
       detail.id = 'phone-expert-detail';
       detail.className = 'phone-expert-detail';
-      const summary = document.createElement('summary');
-      summary.id = 'phone-expert-detail-label';
-      detail.append(summary);
-      const replay = document.createElement('button');
-      replay.id = 'result-replay';
-      replay.type = 'button';
-      replay.addEventListener('click', () => { if (timer) { pause(); renderPlayback(); } else play(); });
-      detail.append(replay);
     }
     return detail;
+  }
+  function recordFold() {
+    let record = document.getElementById('phone-record');
+    if (!record) {
+      record = document.createElement('details');
+      record.id = 'phone-record';
+      record.className = 'phone-record';
+      const summary = document.createElement('summary');
+      summary.id = 'phone-record-label';
+      record.append(summary);
+    }
+    record.querySelector('summary').textContent = text('recordDetail');
+    return record;
   }
   function placePhoneSheet() {
     const desk = root.querySelector('.pricing-desk');
@@ -437,25 +452,24 @@
     oldFold?.remove();
     const detail = expertDetail();
     const piece = lessonPieces();
-    const summary = detail.querySelector('summary');
-    const replay = get('result-replay');
+    const replay = replayButton();
+    replay.textContent = text('replayFlight');
     if (phase === 'result' && finalResult) {
-      summary.textContent = text('recordDetail');
-      detail.append(summary, piece.math, piece.passengers, replay, piece.settlement, piece.note, piece.links);
+      const record = recordFold();
+      record.replaceChildren(record.querySelector('summary'), piece.settlement);
+      detail.replaceChildren(piece.math, piece.passengers, replay, piece.note, piece.links, record);
     } else if (phase === 'result') {
-      summary.textContent = text('morningDetail');
-      detail.append(summary, piece.math, piece.passengers, replay, piece.note, piece.links);
+      detail.replaceChildren(piece.math, piece.passengers, replay, piece.note, piece.links);
     } else if (phase === 'fly') {
-      summary.textContent = text('flightDetail');
-      detail.append(summary, piece.note, piece.links);
+      detail.replaceChildren(piece.note);
     } else {
-      summary.textContent = text('fareDetail');
-      detail.append(summary, piece.cost, piece.demand, piece.odds, piece.note, piece.links);
+      detail.replaceChildren(piece.cost, piece.demand);
     }
-    if (replay) replay.textContent = text('replayFlight');
     if (phase === 'fly') sheet.replaceChildren(radio, controls, detail);
-    else if (phase === 'result') sheet.replaceChildren(report, detail);
-    else sheet.replaceChildren(decision, detail);
+    else if (phase === 'result') {
+      report.append(detail);
+      sheet.replaceChildren(report);
+    } else sheet.replaceChildren(decision, detail);
     if (credits && legend && !credits.contains(legend)) {
       credits.open = false;
       credits.append(legend);

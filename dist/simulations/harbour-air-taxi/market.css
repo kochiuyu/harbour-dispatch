@@ -268,7 +268,7 @@ html[data-detail="simple"] :is(#pricing-cost, #pricing-demand, #odds-label, #pri
   }
   .pricing-shift-bar { flex: none; margin: 0; min-height: 0; padding: 3px 10px; }
   .pricing-desk {
-    display: flex; flex-direction: column; flex: 1; min-height: 0; gap: 0;
+    display: flex; flex-direction: column; align-items: stretch; flex: 1; min-height: 0; gap: 0; width: 100%;
   }
   .pricing-desk .market-map-card {
     flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 0; border-left: 0; border-right: 0;
@@ -329,7 +329,12 @@ html[data-detail="simple"] :is(#pricing-cost, #pricing-demand, #odds-label, #pri
   .pricing-phone-sheet .flight-figures { margin: 4px 0; padding-block: 4px; gap: 16px; }
   .pricing-phone-sheet .flight-figures dd { font-size: 1.25rem; }
   .pricing-phone-sheet .pricing-report p { margin: 2px 0; font-size: .78rem; line-height: 1.25; }
-  .pricing-phone-sheet #result-actions { margin: 4px 0; flex-direction: column; }
+  .pricing-phone-sheet,
+  .pricing-phone-sheet #pricing-score,
+  .pricing-phone-sheet #result-actions,
+  .pricing-phone-sheet .phone-expert-detail { width: 100%; max-width: 100%; align-self: stretch; }
+  .pricing-phone-sheet .phone-expert-detail { order: 7; }
+  .pricing-phone-sheet #result-actions { margin: 4px 0; flex-direction: column; align-items: stretch; }
   .pricing-phone-sheet #result-actions button,
   .pricing-phone-sheet #shift-replay {
     width: 100%; min-height: 40px; text-align: center;
@@ -346,14 +351,20 @@ html[data-detail="simple"] :is(#pricing-cost, #pricing-demand, #odds-label, #pri
   #airport-market[data-landed="true"] .pricing-phone-sheet #pricing-math { order: 4; }
   #airport-market[data-landed="true"] .pricing-phone-sheet #pricing-passengers { order: 5; }
   #airport-market[data-landed="true"] .pricing-phone-sheet #shift-settlement { order: 6; }
-  .phone-expert-detail:not([open]) > :not(summary) { display: none !important; }
-  .phone-expert-detail { margin-top: 4px; font-size: .78rem; line-height: 1.3; }
-  .phone-expert-detail summary { cursor: pointer; min-height: 28px; }
-  .phone-expert-detail[open] { max-height: 7.5rem; overflow: auto; }
+  main:has(.fare-page-heading) > .pricing-links,
+  #airport-market > #pricing-note { display: none; }
+  .pricing-phone-sheet:has(#phone-expert-detail) .flight-figures { margin: 2px 0; padding-block: 2px; }
+  .pricing-phone-sheet:has(#phone-expert-detail) .flight-figures dd { font-size: 1.1rem; }
+  .phone-expert-detail { margin-top: 2px; font-size: .75rem; line-height: 1.25; }
+  .phone-expert-detail p { margin: 1px 0; }
+  .phone-expert-detail .pricing-links { margin: 2px 0 0; font-size: .75rem; }
   .phone-expert-detail :is(#result-replay, #shift-replay) {
-    width: 100%; min-height: 40px; margin-top: 6px; text-align: center;
+    width: 100%; min-height: 36px; margin-top: 4px; padding: 4px 8px; text-align: center;
     color: white; background: #174a43; border: 1px solid #174a43; border-radius: 6px; font-weight: 650;
   }
+  .phone-record { margin-top: 4px; }
+  .phone-record summary { cursor: pointer; }
+  .phone-record:not([open]) > :not(summary) { display: none !important; }
   #airport-market:is(:not([data-landed="true"]), [data-airborne="true"]) #result-replay { display: none; }
   .pricing-phone-sheet #pricing-controls { padding: 0; border: 0; background: transparent; }
   .pricing-phone-sheet #pricing-controls > div { display: flex; gap: 6px; }
