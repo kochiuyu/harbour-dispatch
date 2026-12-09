@@ -1,0 +1,33 @@
+'use strict';
+const test=require('node:test'), assert=require('node:assert/strict');
+const {readFileSync}=require('node:fs'),{resolve}=require('node:path');
+const rec=require('../dist/recreation-sites.js'), rows=require('../dist/zh.js');
+const id='hong-kong-museum-of-medical-sciences';
+const [site]=rec.heritageSites.filter(s=>s.id===id);
+test('the medical museum is a trilingual chart-only stop, distinct from Blake Gardens',()=>{
+  assert.equal(rec.heritageSites.filter(s=>s.id===id).length,1);
+  assert.deepEqual([site.point,site.zoom,site.detailZoom,site.bearing,site.tilt,site.chartOnly],[[-5756.10,16802.68],40,5,15,47,true]);
+  assert.equal(Object.hasOwn(rec.data,id),false,'Keep the stock geometry.');
+  assert.deepEqual(rows.filter(r=>r[0]===site.name),[['Hong Kong Museum of Medical Sciences','香港醫學博物館','香港医学博物馆']]);
+  const copy=rows.filter(r=>r[0]===site.detail);assert.equal(copy.length,1);
+  assert.match(copy[0][0],/Old Pathological Institute at 2 Caine Lane/);
+  assert.match(copy[0][1],/堅巷二號的舊病理學院主樓/);assert.match(copy[0][2],/坚巷二号的旧病理学院主楼/);
+  const park=rec.sites.find(s=>s.id==='blake-gardens');
+  assert.deepEqual([park.point,park.zoom,park.detailZoom,park.bearing,park.tilt],[[-5814,16705],26,24,125,37]);
+});
+test('the camera is inside the one stock main-block roof; only its own optional 2D marker is adjusted',()=>{
+  const raw='M-5743,16806l-17,-16 -9,9 7,6 -1,1 4,4 1,-1 6,6z';
+  const chart=require('../dist/cbd-buildings.json').chart;
+  assert.equal(chart.reduce((n,[,d])=>n+d.split(raw).length-1,0),1);
+  assert.ok(chart.some(([k,d])=>k==='shatin-low'&&d.includes(raw)));
+  const pairs=raw.match(/-?\d+,-?\d+/g).map(p=>p.split(',').map(Number));
+  const ring=pairs.reduce((a,[x,y])=>[...a,a.length?[a.at(-1)[0]+x,a.at(-1)[1]+y]:[x,y]],[]);
+  const [x,y]=site.point;
+  const inside=ring.reduce((yes,[a,b],i)=>{const [c,d]=ring[(i+1)%ring.length];return (b>y)!==(d>y) && x<a+(y-b)*(c-a)/(d-b)?!yes:yes},false);
+  assert.ok(inside);
+  const css=readFileSync(resolve(__dirname,'../dist/ui.css'),'utf8');
+  const scoped=css.split('\n').filter(l=>l.includes('data-north-place="'+id+'"'));
+  assert.equal(scoped.length,2);for(const l of scoped) assert.ok(l.includes('[data-orbit="false"][data-place-labels="on"] #place-marker '));
+  assert.match(scoped[0],/#place-marker i \{ display:none \}/);
+  assert.match(scoped[1],/#place-marker span \{ bottom:clamp\(/);
+});

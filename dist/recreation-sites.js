@@ -45,6 +45,22 @@ const HarbourRecreation=(()=>{
     {id:'hong-kong-maritime-museum',name:'Hong Kong Maritime Museum',point:[-4369,16441],
       zoom:24,detailZoom:7,bearing:12,tilt:50,chartOnly:true,
       detail:'The museum is at Central Pier No. 8, next to the Star Ferry pier (No. 7). This 2D view uses the existing mapped outline of Pier No. 8.'},
+    // Original Block 41 only (LandsD Building OID 61207); the adjoining building is separate.
+    // https://www.heritage.gov.hk/en/about-us/revitalisation-scheme/mei-ho-house/index.html
+    {id:'mei-ho-house',name:'Mei Ho House',point:[-4202.6859845456975,11205.770183852917],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'Two parallel wings meet at a central link, giving Mei Ho House its H-shaped outline.'},
+    // Modern exhibition hall only, not the tomb or its protective canopy. LandsD Building OID 252259.
+    // https://hk.history.museum/en/web/mh/about-us/lei-cheng-uk-han-tomb-museum.html
+    {id:'lei-cheng-uk-han-tomb-museum-exhibition-hall',name:'Lei Cheng Uk Han Tomb Museum (Exhibition Hall)',point:[-4579.5,10775.5],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The notched outline at the centre is the museum’s modern exhibition hall. The ancient tomb and its protective canopy are separate from this building.'},
+    // Existing Mei Foo station chart, two Low Zone exhibition halls only (P and Q).
+    // Operator map: https://www.jtia.hk/_files/ugd/8fc01b_db9600aedd9b4e2f882c78b8bdba4fa6.pdf#page=1
+    // Government GeoAddresses: The Gallery 3267122093T20050430; Heritage Hall 3268422098T20050430.
+    {id:'jao-tsung-i-academy-low-zone',name:'Jao Tsung-I Academy (Low Zone)',point:[-6436,10770],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The longer building on the Castle Peak Road side is The Gallery (Block P). Across the courtyard is the shorter Heritage Hall (Block Q).'},
     greenHub.place,
     luiSengChun.site,
     taiFuTai.site,
@@ -53,6 +69,11 @@ const HarbourRecreation=(()=>{
     {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
+    // Main block only: LandsD Building 181560, original CBD survey. No new map geometry.
+    // https://www.amo.gov.hk/en/heritage-trails/cw-trails/sheungwan/section-b/b20/index.html | https://www.hkmms.org.hk/en/visit-us/hours-location/
+    {id:'hong-kong-museum-of-medical-sciences',name:'Hong Kong Museum of Medical Sciences',point:[-5756.10,16802.68],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The main building of the Old Pathological Institute at 2 Caine Lane now houses the museum. This 2D view centres on its surveyed outline, not the neighbouring buildings.'},
     {id:pagoda,name:'Tsui Sing Lau Pagoda',point:pagodaPoint,zoom:40,detailZoom:140,bearing:30,tilt:72,lookHeight:5,
       detail:'This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'}
   ];

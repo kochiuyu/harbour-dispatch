@@ -65,10 +65,19 @@ h1, h2, h3, p { margin: 0 }
 /* The surveyed row is narrow: keep the optional name above it instead of masking it with a pin. */
 [data-page="explorer"] .scene[data-north-place="sheung-yiu-folk-museum"][data-orbit="false"] #place-marker i { display:none }
 [data-page="explorer"] .scene[data-north-place="sheung-yiu-folk-museum"][data-orbit="false"] #place-marker span { bottom:clamp(50px,9vw,110px) }
+/* The selected pin would cover the link between the two wings of Mei Ho House. */
+[data-page="explorer"] .scene[data-north-place="mei-ho-house"][data-orbit="false"] #place-marker { display:none }
+/* Keep the small notched exhibition-hall footprint visible with either label setting. */
+[data-page="explorer"] .scene[data-north-place="lei-cheng-uk-han-tomb-museum-exhibition-hall"][data-orbit="false"] #place-marker { display:none }
+/* Leave the two stock exhibition-hall outlines unobscured in the Low Zone close-up. */
+[data-page="explorer"] .scene[data-north-place="jao-tsung-i-academy-low-zone"][data-orbit="false"] #place-marker { display:none }
 /* Keep both Central pier outlines clear; the selected museum name remains in the Finder. */
 [data-page="explorer"] .scene[data-north-place="hong-kong-maritime-museum"][data-orbit="false"] #place-marker { display:none }
 /* Oil Street is closely packed; keep the full name in the Finder instead of covering any roof. */
 [data-page="explorer"] .scene[data-north-place="oil-street-art-space"][data-orbit="false"] #place-marker { display:none }
+/* Medical museum: keep the surveyed roof clear when the optional name is shown. */
+[data-page="explorer"] .scene[data-north-place="hong-kong-museum-of-medical-sciences"][data-orbit="false"][data-place-labels="on"] #place-marker i { display:none }
+[data-page="explorer"] .scene[data-north-place="hong-kong-museum-of-medical-sciences"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(36px,6vw,84px) }
 /* Law Uk: keep both annotations opt-in; the historic house is smaller than a normal marker on phones. */
 [data-page="explorer"] .scene[data-north-place="law-uk-folk-museum"][data-orbit="false"][data-place-labels="on"] #place-marker i { width:5px;height:5px;left:-2.5px;top:-2.5px;border:1px solid #ffdd78;box-shadow:0 0 0 1px #533c26 }
 [data-page="explorer"] .scene[data-north-place="law-uk-folk-museum"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }
@@ -876,8 +885,7 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) body {
 html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .mast { position: relative; z-index: 6; flex: none }
 html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .mast-in {
   display: flex; flex-wrap: nowrap; align-items: center; gap: 8px;
-  width: min(1360px, 100%); min-height: var(--simple-bar); height: var(--simple-bar);
-  padding-block: 0; padding-right: 150px;
+  width: min(1360px, 100%); min-height: 48px; height: 48px; padding-block: 0;
 }
 html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .brand {
   flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis;
@@ -896,14 +904,27 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .languag
 }
 html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .language-picker select,
 html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map):lang(zh-CN) .language-picker select {
-  max-width: 6.8rem; min-height: 30px; padding: 2px 4px; font-size: .75rem;
+  height: 34px; min-height: 34px; max-width: none; padding: 0 8px;
+  border: 1px solid #d7e3d6; border-radius: 8px; background: transparent; color: #f6f8ec; font-size: .9rem;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch {
+  position: static; top: auto; right: auto; z-index: auto; margin-left: 4px; flex: 0 0 auto;
+  align-self: center; height: 34px; gap: 0; padding: 2px; border: 1px solid #d7e3d6; border-radius: 8px;
+  background: transparent;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch button {
+  min-height: 0; height: 28px; padding: 0 12px; border-radius: 6px; border-color: transparent;
+  background: transparent; color: #f6f8ec; font-size: .9rem; font-weight: 650;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch button[aria-pressed=true] {
+  background: #1f7a68; color: #fff;
+}
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch button:hover:enabled {
+  border-color: transparent;
 }
 html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .dispatch-intro h1 { display: none }
 html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .dispatch-heading {
   height: 0; margin: 0; overflow: visible;
-}
-html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch {
-  position: fixed; top: 4px; right: 8px; z-index: 8;
 }
 html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
   flex: 1; min-height: 0; height: auto; overflow: hidden;
@@ -928,20 +949,21 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
   }
 }
 @media (max-width: 700px) {
-  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .mast-in { padding-inline: 8px 132px; gap: 6px }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .mast-in { padding-inline: 8px; gap: 6px }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .brand {
-    flex: 0 0 auto; overflow: visible; font-size: .88rem;
+    flex: 0 0 auto; overflow: visible; text-overflow: clip; font-size: .84rem;
   }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch { margin-left: 6px }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .detail-switch button {
-    min-height: 32px; padding: 2px 8px; font-size: .78rem;
+    padding: 0 7px; font-size: .78rem;
   }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .language-picker select,
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map):lang(zh-CN) .language-picker select {
-    max-width: 4.8rem;
+    max-width: 5rem; font-size: .78rem; padding: 0 6px;
   }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #simulation-directory {
-    flex: 0 0 auto; display: inline-grid; place-items: center; width: 34px; height: 30px;
-    border: 1px solid #739387; border-radius: 4px; color: #fff9dd; text-decoration: none;
+    flex: 0 0 auto; display: inline-grid; place-items: center; width: 34px; height: 34px;
+    border: 1px solid #d7e3d6; border-radius: 8px; color: #fff9dd; text-decoration: none;
     font-size: 0; line-height: 0;
   }
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #simulation-directory::before {
@@ -1031,9 +1053,18 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
     if(root.dataset.page==='explorer'||root.classList.contains('lesson-map')||root.hasAttribute('data-show-stage'))return;
     var key='harbour.dispatch.detail',mode='simple',saved;
     try{saved=localStorage.getItem(key);if(saved==='simple'||saved==='expert')mode=saved}catch(e){}
+    function placeSwitch(mode){
+      var sw=document.querySelector('.detail-switch');
+      var bar=document.querySelector('.mast-in');
+      var heading=document.querySelector('.dispatch-heading');
+      if(!sw||!bar||!heading)return;
+      if(mode==='simple')bar.appendChild(sw);
+      else heading.appendChild(sw);
+    }
     function apply(next,store){
       mode=next==='expert'?'expert':'simple';
       root.dataset.detail=mode;
+      placeSwitch(mode);
       var simpleBtn=document.getElementById('detail-simple'),expertBtn=document.getElementById('detail-expert');
       if(simpleBtn)simpleBtn.setAttribute('aria-pressed',mode==='simple'?'true':'false');
       if(expertBtn)expertBtn.setAttribute('aria-pressed',mode==='expert'?'true':'false');
@@ -5640,6 +5671,12 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Mei Ho House","美荷樓","美荷楼"],
+  ["Two parallel wings meet at a central link, giving Mei Ho House its H-shaped outline.","圖中央的美荷樓呈 H 字形：兩排平行的樓翼在中段相連。","图中央的美荷楼呈 H 形：两排平行的楼翼在中部相连。"],
+  ["Lei Cheng Uk Han Tomb Museum (Exhibition Hall)","李鄭屋漢墓博物館（展覽廳）","李郑屋汉墓博物馆（展览厅）"],
+  ["The notched outline at the centre is the museum’s modern exhibition hall. The ancient tomb and its protective canopy are separate from this building.","近景中央有凹位的建築是博物館的現代展覽廳。古墓及其保護上蓋不在這幢建築的範圍內。","近景中央带有凹口的建筑是博物馆的现代展览厅。古墓及其保护顶棚不在这栋建筑的范围内。"],
+  ["Jao Tsung-I Academy (Low Zone)","饒宗頤文化館（下區）","饶宗颐文化馆（下区）"],
+  ["The longer building on the Castle Peak Road side is The Gallery (Block P). Across the courtyard is the shorter Heritage Hall (Block Q).","靠青山道一側、較長的建築是藝術館（P 座），隔着庭院、較短的一幢是保育館（Q 座）。","靠近青山道、较长的建筑是艺术馆（P 座），庭院另一侧较短的是保育馆（Q 座）。"],
   ["Hong Kong Maritime Museum","香港海事博物館","香港海事博物馆"],
   ["The museum is at Central Pier No. 8, next to the Star Ferry pier (No. 7). This 2D view uses the existing mapped outline of Pier No. 8.","博物館位於中環八號碼頭，毗鄰天星小輪的七號碼頭。這個 2D 近景沿用八號碼頭的原有地圖輪廓。","博物馆位于中环八号码头，毗邻天星小轮的七号码头。这个 2D 近景沿用八号码头的原有地图轮廓。"],
   ["Oi! Oil Street Art Space (Former Clubhouse)","油街實現：舊會所","油街实现：旧会所"],
@@ -5768,6 +5805,8 @@ const HarbourMessages = [
   ["Water runs over rocks into a small pool in the podium garden beside Cheung Kong Center and St John’s Cathedral.","長江集團中心和聖約翰座堂旁的平台花園內，流水沿山石匯入小池。","长江集团中心和圣约翰座堂旁的平台花园内，流水沿山石汇入小池。"],
   ["Hong Kong Zoological and Botanical Gardens","香港動植物公園","香港动植物公园"],
   ["The fountain terrace and aviaries occupy the Old Garden. Across Albany Road, winding paths lead between the New Garden’s enclosures.","舊公園內設有噴水池花園和鳥舍。雅賓利道另一邊的新公園有小徑穿梭於獸舍之間。","旧公园内设有喷水池花园和鸟舍。雅宾利道另一边的新公园有小径穿梭于兽舍之间。"],
+  ["Hong Kong Museum of Medical Sciences","香港醫學博物館","香港医学博物馆"],
+  ["The main building of the Old Pathological Institute at 2 Caine Lane now houses the museum. This 2D view centres on its surveyed outline, not the neighbouring buildings.","上環堅巷二號的舊病理學院主樓，現為香港醫學博物館。這個 2D 近景以主樓的實測輪廓為中心，不包括旁邊的建築。","上环坚巷二号的旧病理学院主楼，现为香港医学博物馆。这个 2D 近景以主楼的实测轮廓为中心，不包括旁边的建筑。"],
   ["Blake Gardens","卜公花園","卜公花园"],
   ["Six courts fit between the hillside paths in Tai Ping Shan. Look for three basketball courts, two football pitches and the volleyball court.","太平山區的山坡步道之間設有六個球場，包括三個籃球場、兩個足球場和一個排球場。","太平山区的山坡步道之间设有六个球场，包括三个篮球场、两个足球场和一个排球场。"],
   ["Caine Road Garden","堅道花園","坚道花园"],
@@ -11833,6 +11872,22 @@ const HarbourRecreation=(()=>{
     {id:'hong-kong-maritime-museum',name:'Hong Kong Maritime Museum',point:[-4369,16441],
       zoom:24,detailZoom:7,bearing:12,tilt:50,chartOnly:true,
       detail:'The museum is at Central Pier No. 8, next to the Star Ferry pier (No. 7). This 2D view uses the existing mapped outline of Pier No. 8.'},
+    // Original Block 41 only (LandsD Building OID 61207); the adjoining building is separate.
+    // https://www.heritage.gov.hk/en/about-us/revitalisation-scheme/mei-ho-house/index.html
+    {id:'mei-ho-house',name:'Mei Ho House',point:[-4202.6859845456975,11205.770183852917],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'Two parallel wings meet at a central link, giving Mei Ho House its H-shaped outline.'},
+    // Modern exhibition hall only, not the tomb or its protective canopy. LandsD Building OID 252259.
+    // https://hk.history.museum/en/web/mh/about-us/lei-cheng-uk-han-tomb-museum.html
+    {id:'lei-cheng-uk-han-tomb-museum-exhibition-hall',name:'Lei Cheng Uk Han Tomb Museum (Exhibition Hall)',point:[-4579.5,10775.5],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The notched outline at the centre is the museum’s modern exhibition hall. The ancient tomb and its protective canopy are separate from this building.'},
+    // Existing Mei Foo station chart, two Low Zone exhibition halls only (P and Q).
+    // Operator map: https://www.jtia.hk/_files/ugd/8fc01b_db9600aedd9b4e2f882c78b8bdba4fa6.pdf#page=1
+    // Government GeoAddresses: The Gallery 3267122093T20050430; Heritage Hall 3268422098T20050430.
+    {id:'jao-tsung-i-academy-low-zone',name:'Jao Tsung-I Academy (Low Zone)',point:[-6436,10770],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The longer building on the Castle Peak Road side is The Gallery (Block P). Across the courtyard is the shorter Heritage Hall (Block Q).'},
     greenHub.place,
     luiSengChun.site,
     taiFuTai.site,
@@ -11841,6 +11896,11 @@ const HarbourRecreation=(()=>{
     {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
+    // Main block only: LandsD Building 181560, original CBD survey. No new map geometry.
+    // https://www.amo.gov.hk/en/heritage-trails/cw-trails/sheungwan/section-b/b20/index.html | https://www.hkmms.org.hk/en/visit-us/hours-location/
+    {id:'hong-kong-museum-of-medical-sciences',name:'Hong Kong Museum of Medical Sciences',point:[-5756.10,16802.68],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The main building of the Old Pathological Institute at 2 Caine Lane now houses the museum. This 2D view centres on its surveyed outline, not the neighbouring buildings.'},
     {id:pagoda,name:'Tsui Sing Lau Pagoda',point:pagodaPoint,zoom:40,detailZoom:140,bearing:30,tilt:72,lookHeight:5,
       detail:'This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'}
   ];

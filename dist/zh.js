@@ -1,6 +1,12 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Mei Ho House","美荷樓","美荷楼"],
+  ["Two parallel wings meet at a central link, giving Mei Ho House its H-shaped outline.","圖中央的美荷樓呈 H 字形：兩排平行的樓翼在中段相連。","图中央的美荷楼呈 H 形：两排平行的楼翼在中部相连。"],
+  ["Lei Cheng Uk Han Tomb Museum (Exhibition Hall)","李鄭屋漢墓博物館（展覽廳）","李郑屋汉墓博物馆（展览厅）"],
+  ["The notched outline at the centre is the museum’s modern exhibition hall. The ancient tomb and its protective canopy are separate from this building.","近景中央有凹位的建築是博物館的現代展覽廳。古墓及其保護上蓋不在這幢建築的範圍內。","近景中央带有凹口的建筑是博物馆的现代展览厅。古墓及其保护顶棚不在这栋建筑的范围内。"],
+  ["Jao Tsung-I Academy (Low Zone)","饒宗頤文化館（下區）","饶宗颐文化馆（下区）"],
+  ["The longer building on the Castle Peak Road side is The Gallery (Block P). Across the courtyard is the shorter Heritage Hall (Block Q).","靠青山道一側、較長的建築是藝術館（P 座），隔着庭院、較短的一幢是保育館（Q 座）。","靠近青山道、较长的建筑是艺术馆（P 座），庭院另一侧较短的是保育馆（Q 座）。"],
   ["Hong Kong Maritime Museum","香港海事博物館","香港海事博物馆"],
   ["The museum is at Central Pier No. 8, next to the Star Ferry pier (No. 7). This 2D view uses the existing mapped outline of Pier No. 8.","博物館位於中環八號碼頭，毗鄰天星小輪的七號碼頭。這個 2D 近景沿用八號碼頭的原有地圖輪廓。","博物馆位于中环八号码头，毗邻天星小轮的七号码头。这个 2D 近景沿用八号码头的原有地图轮廓。"],
   ["Oi! Oil Street Art Space (Former Clubhouse)","油街實現：舊會所","油街实现：旧会所"],
@@ -129,6 +135,8 @@ const HarbourMessages = [
   ["Water runs over rocks into a small pool in the podium garden beside Cheung Kong Center and St John’s Cathedral.","長江集團中心和聖約翰座堂旁的平台花園內，流水沿山石匯入小池。","长江集团中心和圣约翰座堂旁的平台花园内，流水沿山石汇入小池。"],
   ["Hong Kong Zoological and Botanical Gardens","香港動植物公園","香港动植物公园"],
   ["The fountain terrace and aviaries occupy the Old Garden. Across Albany Road, winding paths lead between the New Garden’s enclosures.","舊公園內設有噴水池花園和鳥舍。雅賓利道另一邊的新公園有小徑穿梭於獸舍之間。","旧公园内设有喷水池花园和鸟舍。雅宾利道另一边的新公园有小径穿梭于兽舍之间。"],
+  ["Hong Kong Museum of Medical Sciences","香港醫學博物館","香港医学博物馆"],
+  ["The main building of the Old Pathological Institute at 2 Caine Lane now houses the museum. This 2D view centres on its surveyed outline, not the neighbouring buildings.","上環堅巷二號的舊病理學院主樓，現為香港醫學博物館。這個 2D 近景以主樓的實測輪廓為中心，不包括旁邊的建築。","上环坚巷二号的旧病理学院主楼，现为香港医学博物馆。这个 2D 近景以主楼的实测轮廓为中心，不包括旁边的建筑。"],
   ["Blake Gardens","卜公花園","卜公花园"],
   ["Six courts fit between the hillside paths in Tai Ping Shan. Look for three basketball courts, two football pitches and the volleyball court.","太平山區的山坡步道之間設有六個球場，包括三個籃球場、兩個足球場和一個排球場。","太平山区的山坡步道之间设有六个球场，包括三个篮球场、两个足球场和一个排球场。"],
   ["Caine Road Garden","堅道花園","坚道花园"],
