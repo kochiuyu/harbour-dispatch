@@ -158,3 +158,36 @@ main:has(#performance) .lead { margin:5px 0 12px; font-size:1rem }
   .performance-heading { gap:0 8px }
   .weather-desk { padding:13px }
 }
+
+/* Phone: one control names the current show. Desktop keeps the four case buttons. */
+.scenario-fold > summary { display: none; list-style: none }
+.scenario-fold > summary::-webkit-details-marker { display: none }
+.scenario-fold > summary::marker { content: "" }
+@media (min-width: 701px) {
+  #show-scenario { margin: 0 }
+  #show-scenario > summary { display: none }
+}
+@media (max-width: 700px) {
+  main:has(#performance) { padding-top: 8px }
+  main:has(#performance) h1 { font-size: 1.35rem }
+  main:has(#performance) .lead { margin: 2px 0 8px; font-size: .92rem }
+  #show-scenario > summary {
+    display: flex; align-items: center; gap: 8px; width: 100%; min-height: 42px; margin: 0 0 8px; padding: 5px 10px;
+    border-radius: 7px; background: #174a43; color: #fff; cursor: pointer; font-weight: 650;
+  }
+  #show-scenario > summary::after {
+    content: ""; width: 8px; height: 8px; flex: none; margin-left: auto; border: solid currentColor;
+    border-width: 0 2px 2px 0; transform: translateY(-2px) rotate(45deg);
+  }
+  #show-scenario[open] > summary::after { transform: translateY(2px) rotate(-135deg) }
+  #show-scenario[open] > .show-cases { margin-bottom: 8px }
+  .performance-heading { min-height: 0; padding: 6px 10px }
+  .weather-desk { padding: 10px }
+  .weather-desk > p.festival-brief { margin: 2px 0 6px; font-size: .9rem }
+  .forecast-compare th, .forecast-compare td { padding: 3px 4px }
+  .forecast-compare thead th { font-size: .72rem }
+  .decision-title { margin-top: 8px; font-size: 1.05rem }
+  .weather-desk > p.choice-fee { margin-bottom: 6px }
+  #performance .decision-list button { min-height: 64px; padding: 6px }
+  .performance-stage { min-height: 0 }
+}

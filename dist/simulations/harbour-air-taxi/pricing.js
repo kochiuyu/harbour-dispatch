@@ -12,7 +12,7 @@
   const root = document.getElementById('airport-market');
   root.innerHTML = `
     <div class="pricing-shift-bar">
-      <label><span id="pricing-mode-label"></span> <select id="pricing-mode"><option value="shift"></option><option value="practice"></option></select></label>
+      <label class="exercise-picker"><span id="pricing-mode-label"></span> <select id="pricing-mode"><option value="shift"></option><option value="practice"></option></select></label>
       <div id="shift-standing">
         <div class="shift-progress"><span id="shift-day"></span><span class="morning-track" aria-hidden="true"><i></i><i></i><i></i></span></div>
         <div class="shift-balance"><span id="shift-total-label"></span> <strong id="shift-total"></strong></div>
@@ -318,7 +318,40 @@
     renderShift();
     renderReport();
     renderPlayback();
+    syncFareScenario();
   }
+  const fareScenario = document.getElementById('fare-scenario');
+  const exercisePicker = document.querySelector('.exercise-picker');
+  const shiftBar = document.querySelector('.pricing-shift-bar');
+  const narrowDesk = window.matchMedia('(max-width: 700px)');
+  function placeExerciseControl() {
+    if (!fareScenario || !exercisePicker || !shiftBar) return;
+    if (narrowDesk.matches) fareScenario.append(exercisePicker);
+    else shiftBar.prepend(exercisePicker);
+  }
+  function syncFareScenario() {
+    const name = document.getElementById('fare-scenario-name');
+    const meta = document.getElementById('fare-scenario-meta');
+    if (!name || !meta) return;
+    const current = [...caseButtons].find(button => button.getAttribute('aria-pressed') === 'true');
+    const lang = document.documentElement.lang || 'en';
+    const label = current?.querySelector('[data-copy="' + lang + '"]');
+    name.textContent = label ? label.textContent : (current ? current.textContent : name.textContent);
+    meta.textContent = get('pricing-mode').selectedOptions[0]?.textContent || meta.textContent;
+  }
+  function collapseFareScenario() {
+    if (fareScenario && narrowDesk.matches) fareScenario.open = false;
+  }
+  function syncFareFold() {
+    if (!fareScenario) return;
+    fareScenario.open = !narrowDesk.matches;
+  }
+  placeExerciseControl();
+  syncFareFold();
+  narrowDesk.addEventListener('change', () => { placeExerciseControl(); syncFareFold(); });
+  fareScenario?.addEventListener('toggle', () => {
+    if (!narrowDesk.matches && !fareScenario.open) fareScenario.open = true;
+  });
   function finish() {
     pause();
     const result = outcomes[currentRound().last];
@@ -372,6 +405,7 @@
     loadMorning();
     save();
     render();
+    collapseFareScenario();
   });
   get('pricing-next').addEventListener('click', () => {
     const other = rounds[route].last === low ? high : low;
@@ -386,6 +420,7 @@
       loadMorning();
       save();
       render();
+      collapseFareScenario();
     });
   }
   function beginMorning(replay) {

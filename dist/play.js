@@ -973,6 +973,14 @@
       return '<li class="'+(status==='Next pickup'?'upcoming':'')+'"><strong>'+H.time(slot)+'</strong><span>Leave by '+H.time(leave)+'</span><small>'+status+'</small></li>';
     }).join('');
   }
+  function showScenario(){
+    const fold=$('scenario-fold');
+    if(!fold)return;
+    const challenge=mode==='challenge',level=H.levels[mode];
+    $('scenario-name').textContent=challenge?'Profit challenge':level.shore;
+    $('scenario-meta').textContent=challenge?'Variable order book':level.difficulty;
+    fold.dataset.won=String(!challenge&&book.best[mode]?.stars===3);
+  }
   function render(){
     const level=H.levels[mode],challenge=mode==='challenge';
     $('story-mode').setAttribute('aria-pressed',String(!challenge));
@@ -991,6 +999,7 @@
     $('restart').textContent=challenge?'Replay this book':'Replay shift';
     $('mission').textContent=level.name;
     $('brief').textContent=level.brief;
+    showScenario();
     showWalkthrough();
     for(const button of $('level').querySelectorAll('button')){
       button.disabled=flying;button.setAttribute('aria-pressed',String(button.dataset.level===mode));
@@ -1273,6 +1282,18 @@
     startMap();
     return;
   }
+  const phoneDesk=window.matchMedia('(max-width:700px)');
+  function syncDeskFolds(){
+    for(const fold of document.querySelectorAll('.scenario-fold,.brief-fold,.phone-more')){
+      if(phoneDesk.matches){if(!fold.dataset.keepOpen)fold.open=false}
+      else fold.open=true;
+    }
+  }
+  syncDeskFolds();
+  phoneDesk.addEventListener('change',syncDeskFolds);
+  for(const fold of document.querySelectorAll('.scenario-fold,.brief-fold,.phone-more')){
+    fold.addEventListener('toggle',()=>{if(!phoneDesk.matches&&!fold.open)fold.open=true});
+  }
   $('routes').addEventListener('click',e=>{const b=e.target.closest('button[data-route]');if(b&&!b.disabled) choose(b.dataset.route)});
   $('skip').onclick=stopFlight;
   $('ground-skip').onclick=()=>{if(ground)finishGround()};
@@ -1333,6 +1354,15 @@
     return '<button type="button" data-level="'+key+'"><strong>'+level.shore+'</strong><span>'+level.difficulty+'</span></button>';
   }).join('');
   $('level').addEventListener('click',e=>{const b=e.target.closest('button[data-level]');if(b)selectLevel(b.dataset.level)});
+  $('scenario-fold').addEventListener('click',event=>{
+    if(!event.target.closest('#scenario-fold .shift-picker button'))return;
+    if(window.matchMedia('(max-width:700px)').matches)$('scenario-fold').open=false;
+  });
+  $('mode-guide').addEventListener('click',()=>{
+    const target=document.getElementById($('mode-guide').getAttribute('href').slice(1));
+    const fold=target?.closest('details.phone-more');
+    if(fold)fold.open=true;
+  });
   $('walkthrough').ontoggle=()=>{if(!$('walkthrough').open)$('solution').open=false};
   $('solution').ontoggle=()=>{if($('solution').open)showWalkthrough()};
   $('score').addEventListener('click',e=>{

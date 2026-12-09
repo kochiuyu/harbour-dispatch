@@ -296,7 +296,19 @@ const HarbourPerformance = (() => {
     casePicker.className = 'show-cases';
     casePicker.innerHTML = `<legend></legend><div class="show-case-buttons">${[...festival.codes,'practice'].map(code=>
       `<button type="button" data-show-case="${code}" aria-controls="performance"></button>`).join('')}</div>`;
-    host.before(casePicker);
+    const scenarioFold = document.createElement('details');
+    scenarioFold.className = 'scenario-fold';
+    scenarioFold.id = 'show-scenario';
+    const scenarioSummary = document.createElement('summary');
+    scenarioSummary.innerHTML = '<span class="scenario-name"></span>';
+    const showPhone = window.matchMedia('(max-width: 700px)');
+    scenarioFold.open = !showPhone.matches;
+    scenarioFold.append(scenarioSummary, casePicker);
+    host.before(scenarioFold);
+    showPhone.addEventListener('change', () => { scenarioFold.open = !showPhone.matches; });
+    scenarioFold.addEventListener('toggle', () => {
+      if (!showPhone.matches && !scenarioFold.open) scenarioFold.open = true;
+    });
     const caseButtons = casePicker.querySelectorAll('[data-show-case]');
     // Keep the map attached while the decision panel and translations update.
     host.innerHTML = `<div class="performance-grid"><section class="weather-panel" aria-labelledby="performance-title">
@@ -497,6 +509,8 @@ const HarbourPerformance = (() => {
         button.textContent = button.dataset.showCase === 'practice' ? t.practice : t.events[i];
         button.setAttribute('aria-pressed', String(button.dataset.showCase === activeCase));
       });
+      scenarioSummary.querySelector('.scenario-name').textContent =
+        [...caseButtons].find(button => button.getAttribute('aria-pressed') === 'true')?.textContent || '';
       $('#performance-title').textContent = festive ? festival.heading(booking,round.outlook,t) : t.practice;
       $('.festival-controls').innerHTML = festive ? festival.controls(booking,t) :
         `<label>${w.scenario} <select data-night>${w.titles.map((title,i)=>`<option value="${i}"${i===night?' selected':''}>${title}</option>`).join('')}</select></label>`;
@@ -543,6 +557,7 @@ const HarbourPerformance = (() => {
       }
       selectNight();
       render();
+      if (window.matchMedia('(max-width: 700px)').matches) scenarioFold.open = false;
     });
     host.addEventListener('click', event => {
       const button = event.target.closest('button');
