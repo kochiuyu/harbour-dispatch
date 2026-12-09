@@ -65,6 +65,8 @@ h1, h2, h3, p { margin: 0 }
 /* The surveyed row is narrow: keep the optional name above it instead of masking it with a pin. */
 [data-page="explorer"] .scene[data-north-place="sheung-yiu-folk-museum"][data-orbit="false"] #place-marker i { display:none }
 [data-page="explorer"] .scene[data-north-place="sheung-yiu-folk-museum"][data-orbit="false"] #place-marker span { bottom:clamp(50px,9vw,110px) }
+/* Leave the two stock exhibition-hall outlines unobscured in the Low Zone close-up. */
+[data-page="explorer"] .scene[data-north-place="jao-tsung-i-academy-low-zone"][data-orbit="false"] #place-marker { display:none }
 /* Keep both Central pier outlines clear; the selected museum name remains in the Finder. */
 [data-page="explorer"] .scene[data-north-place="hong-kong-maritime-museum"][data-orbit="false"] #place-marker { display:none }
 /* Oil Street is closely packed; keep the full name in the Finder instead of covering any roof. */
@@ -5415,6 +5417,8 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Jao Tsung-I Academy (Low Zone)","饒宗頤文化館（下區）","饶宗颐文化馆（下区）"],
+  ["The longer building on the Castle Peak Road side is The Gallery (Block P). Across the courtyard is the shorter Heritage Hall (Block Q).","靠青山道一側、較長的建築是藝術館（P 座），隔着庭院、較短的一幢是保育館（Q 座）。","靠近青山道、较长的建筑是艺术馆（P 座），庭院另一侧较短的是保育馆（Q 座）。"],
   ["Hong Kong Maritime Museum","香港海事博物館","香港海事博物馆"],
   ["The museum is at Central Pier No. 8, next to the Star Ferry pier (No. 7). This 2D view uses the existing mapped outline of Pier No. 8.","博物館位於中環八號碼頭，毗鄰天星小輪的七號碼頭。這個 2D 近景沿用八號碼頭的原有地圖輪廓。","博物馆位于中环八号码头，毗邻天星小轮的七号码头。这个 2D 近景沿用八号码头的原有地图轮廓。"],
   ["Oi! Oil Street Art Space (Former Clubhouse)","油街實現：舊會所","油街实现：旧会所"],
@@ -11605,6 +11609,12 @@ const HarbourRecreation=(()=>{
     {id:'hong-kong-maritime-museum',name:'Hong Kong Maritime Museum',point:[-4369,16441],
       zoom:24,detailZoom:7,bearing:12,tilt:50,chartOnly:true,
       detail:'The museum is at Central Pier No. 8, next to the Star Ferry pier (No. 7). This 2D view uses the existing mapped outline of Pier No. 8.'},
+    // Existing Mei Foo station chart, two Low Zone exhibition halls only (P and Q).
+    // Operator map: https://www.jtia.hk/_files/ugd/8fc01b_db9600aedd9b4e2f882c78b8bdba4fa6.pdf#page=1
+    // Government GeoAddresses: The Gallery 3267122093T20050430; Heritage Hall 3268422098T20050430.
+    {id:'jao-tsung-i-academy-low-zone',name:'Jao Tsung-I Academy (Low Zone)',point:[-6436,10770],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The longer building on the Castle Peak Road side is The Gallery (Block P). Across the courtyard is the shorter Heritage Hall (Block Q).'},
     greenHub.place,
     luiSengChun.site,
     taiFuTai.site,
