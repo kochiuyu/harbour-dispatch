@@ -323,6 +323,8 @@ AREAS = (
     dict(id="aberdeen-country-park", bboxes=("114.1500,22.2504,114.1888,22.2695",), min_area=40, min_roofs=0,
          named=True, relation_place=7932947, outline_relation=7932947,
          group="Hong Kong Island", bearing=345, detail_zoom=4.3,
+         # External 3D composition only: keep Mount Cameron and Tin Wan Shan in view.
+         orbit_view=dict(point=[-3810, 19860], zoom=4.3, bearing=345, tilt=73),
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          clip_paths=("peak",), avoid_label=("peak",), exclude_ground=("ocean-park",), afcd_ha=423),
     # Remaining Hong Kong Island country parks. AFCD hectares (1 March 2024) are
