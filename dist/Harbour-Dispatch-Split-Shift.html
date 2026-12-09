@@ -835,6 +835,9 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) :is(
 html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .chart-key > span { display: none !important }
 html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .map-view-row > :not(#flight-controls) { display: none !important }
 html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .map-view-row:not(:has(#flight-controls:not([hidden]))) { display: none }
+/* Simple move cards keep the action, load, profit, on-time count and late warning. */
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #routes .move :is(.decision-timing, .load-list) { display: none }
+html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #routes .dispatch-figures .dispatch-fact:nth-child(n+3) { display: none }
 
 </style></head>
 <body>

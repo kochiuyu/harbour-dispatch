@@ -33,6 +33,9 @@ test('Simple mode hides study material on the dispatch page only', () => {
     assert.ok(rule.includes(selector), selector);
   }
   assert.match(rule, /\.map-view-row > :not\(#flight-controls\)/);
+  assert.match(rule, /#routes \.move :is\(\.decision-timing, \.load-list\)/);
+  assert.match(rule, /#routes \.dispatch-figures \.dispatch-fact:nth-child\(n\+3\)/);
+  assert.doesNotMatch(rule, /queue-warning|move-head|move-tag/);
   assert.match(css, /html:not\(\[data-page=explorer\]\):not\(\.lesson-map\) \.scenario-fold > summary/);
   assert.match(css, /html:not\(\[data-page=explorer\]\):not\(\.lesson-map\) \.phone-more > summary/);
   assert.doesNotMatch(css, /html\[data-detail="expert"\]/);
