@@ -28,7 +28,13 @@ const HarbourRecreation=(()=>{
   const pagodaPlanRing=(scale)=>pagodaRing.map(([x,z])=>[
     pagodaPoint[0]+(x-pagodaPoint[0])*scale,pagodaPoint[1]+(z-pagodaPoint[1])*scale]);
   const heritageSites=[
-    blake.site,filmArchive.site,
+    blake.site,
+    // Chart bookmark only; retain both stock Stanley packet rings (LandsD 262132).
+    // Building history: https://www.amo.gov.hk/en/historic-buildings/monuments/hong-kong-island/monuments_25/index.html
+    {id:'old-stanley-police-station',name:'Old Stanley Police Station',point:[891.29,24020.14],
+      zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
+      detail:'Built in 1859, the former police station is a declared monument. This 2D close-up uses the existing mapped building outline and shows the gap inside it.'},
+    filmArchive.site,
     greenHub.place,
     luiSengChun.site,
     taiFuTai.site,

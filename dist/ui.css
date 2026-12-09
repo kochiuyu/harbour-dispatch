@@ -60,6 +60,10 @@ h1, h2, h3, p { margin: 0 }
 /* A point-only bookmark keeps its chart pin, without turning all place names on. */
 [data-page="explorer"] .scene[data-north-place="nam-shan-viewing-point"][data-orbit="false"] #place-marker:not([hidden]) { display:block!important }
 [data-page="explorer"] .scene[data-north-place="nam-shan-viewing-point"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
+/* Keep the selected historic-building pin visible without enabling other labels. */
+[data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker:not([hidden]) { display:block!important }
+[data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
+[data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }
 .scene[data-place-labels="on"][data-onboard=true]:not([data-north-place="peak-harbour-panorama"]) .terrain-peak:not([hidden]) { display:block }
 .skyline-name { position:absolute; z-index:4; pointer-events:none; transform:translate(-50%,-100%);
   padding:2px 6px; background:#102233e8; color:#fff6db; border:1px solid #b8b6a3;

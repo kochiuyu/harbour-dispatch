@@ -1,0 +1,69 @@
+'use strict';
+const test=require('node:test');
+const assert=require('node:assert/strict');
+const {createHash}=require('node:crypto');
+const {readFileSync}=require('node:fs');
+const {resolve}=require('node:path');
+const base=resolve(__dirname,'..');
+const file=f=>readFileSync(resolve(base,f));
+const digest=d=>createHash('sha256').update(d).digest('hex');
+const rec=require('../dist/recreation-sites.js'),blake=require('../dist/blake-pier.js');
+const id='old-stanley-police-station';
+const position=rec.heritageSites.findIndex(p=>p.id===id),pin=rec.heritageSites[position];
+
+test('Old Stanley Police Station is a distinct chart-only Civic landmarks bookmark',()=>{
+  assert.equal(rec.heritageSites.filter(p=>p.id===id).length,1);
+  assert.equal(rec.heritageSites[position-1],blake.site);
+  assert.equal(rec.heritageSites[position+1].id,'hong-kong-film-archive');
+  assert.deepEqual([pin.name,pin.zoom,pin.detailZoom,pin.bearing,pin.tilt,pin.chartOnly],
+    ['Old Stanley Police Station',40,4.6,175,48,true]);
+  assert.match(pin.detail,/1859.+declared monument.+2D close-up/);
+  assert.equal(Object.hasOwn(rec.data,id),false);
+  const rows=require('../dist/zh.js'),names=rows.filter(([en])=>en===pin.name),description=rows.filter(([en])=>en===pin.detail);
+  assert.deepEqual(names,[['Old Stanley Police Station','舊赤柱警署','旧赤柱警署']]);
+  assert.equal(description.length,1);
+  assert.match(description[0][1],/法定古蹟.+建築輪廓.+中央留白/);
+  assert.match(description[0][2],/法定古迹.+建筑轮廓.+中央留白/);
+  const style=file('dist/ui.css').toString();
+  const direct='[data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"]';
+  assert.ok(style.includes(direct+':not([data-place-labels="on"]) #place-marker:not([hidden]) { display:block!important }'));
+  assert.ok(style.includes(direct+':not([data-place-labels="on"]) #place-marker span { display:none }'));
+  assert.ok(style.includes(direct+'[data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }'));
+});
+
+test('the stock exterior and inner outline remain exact and the pin stays off every edge',()=>{
+  const packet=require('../dist/stanley-buildings.json');
+  const shape='M901,24019l-20,-16 -11,12 10,8 2,-2 10,9zM876,24012l4,-5 8,6 -5,6z';
+  assert.equal(packet.chart.filter(([kind,d])=>kind==='shatin-low'&&d.includes(shape)).length,1);
+  // Object 262132 has an inner ring. The original drawing, not a new trace, is the reference.
+  const polygon=[[901,24019],[881,24003],[870,24015],[880,24023],[882,24021],[892,24030]];
+  const opening=[[876,24012],[880,24007],[888,24013],[883,24019]];
+  function inside([x,y],ring){
+    return ring.reduce((result,[a,b],i)=>{
+      const [c,d]=ring[(i+1)%ring.length],straddles=(b>y)!==(d>y);
+      return straddles&&x<(c-a)*(y-b)/(d-b)+a?!result:result;
+    },false);
+  }
+  function clearance([x,y],ring){
+    return Math.min(...ring.map(([a,b],i)=>{
+      const [c,d]=ring[(i+1)%ring.length],dx=c-a,dy=d-b;
+      const t=Math.max(0,Math.min(1,((x-a)*dx+(y-b)*dy)/(dx*dx+dy*dy)));
+      return Math.hypot(x-a-t*dx,y-b-t*dy);
+    }));
+  }
+  assert.ok(inside(pin.point,polygon)&&!inside(pin.point,opening));
+  assert.ok(Math.min(clearance(pin.point,polygon),clearance(pin.point,opening))>6.7);
+  for(const [source,expected] of Object.entries({
+    'dist/stanley-buildings.json':'54653dd73236dd0b2dbf80d35b6f3a5f44fc299ffa3a8b20d88bfcf902e410bb',
+    'dist/harbour-orbit.js':'7deb35cb606c84cc8248671f5a0a4497cd48cab0561e849ca0dd25ad2963b2e2',
+    'dist/outdoor-data.js':'87d6c3822bef54c1641ae9bb2635014cfe384ec1e3c4bd930ad7912630c9aa31',
+    'dist/terrain-data.json':'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c',
+    'dist/outdoors.js':'4505da13c57a2a57f682dd97b0b8199212e52cd270987f84db600cd18b1acdb3',
+    'dist/play.js':'cfea82f6a87358dbc30e8326aeb028a301b560953df4766556a68af9b810b3e9',
+    'dist/blake-pier.js':'5720b91fc8d168cb1b17d0b49cb49bd8c07400f9ddb910ba64a2220a49a46019',
+  }))assert.equal(digest(file(source)),expected,source);
+  const recreation=file('dist/recreation-sites.js').toString();
+  const original=recreation.replace(/    blake\.site,\n    \/\/ Chart bookmark only; retain both stock Stanley packet rings \(LandsD 262132\)\.\n    \/\/ Building history:[^\n]*\n    \{id:'old-stanley-police-station'[^\n]*\n      zoom:40,[^\n]*\n      detail:'[^\n]+'\},\n    filmArchive\.site,/,'    blake.site,filmArchive.site,');
+  assert.notEqual(recreation,original);
+  assert.equal(digest(original),'1fafa686a090cc077018360fb837829e8c1eec6ccb698b232c2daf1b18a7a33b');
+});
