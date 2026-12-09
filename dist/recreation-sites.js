@@ -69,6 +69,11 @@ const HarbourRecreation=(()=>{
     {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
+    // Kom Tong Hall only: LandsD Building 116363. Use its surveyed stock outline.
+    // https://www.amo.gov.hk/en/historic-buildings/monuments/hong-kong-island/monuments_98/index.html
+    {id:'kom-tong-hall',name:'Kom Tong Hall (Dr Sun Yat-sen Museum)',point:[-5531,16966],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'Built in 1914 as a residence, Kom Tong Hall now houses the Dr Sun Yat-sen Museum. The outline at the centre is the museum building, not its grounds.'},
     // Ping Shan Tang Ancestral Hall only: LandsD Building 234683. Do not include the southern Yu Kiu hall.
     // https://www.amo.gov.hk/en/heritage-trails/ping-shan-heritage-trail/tang-ancestral-hall/index.html
     {id:'ping-shan-tang-ancestral-hall',name:'Tang Ancestral Hall (Ping Shan)',point:[-20195,-1096],

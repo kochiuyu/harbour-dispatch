@@ -23,7 +23,7 @@ const scopes={
   ]
 };
 exports.restore=(name,source)=>{
-  const text=source.toString(), [prior,added]=scopes[name];
+  const text=require('./pre-aberdeen-kom-tong.cjs').restore(name,source), [prior,added]=scopes[name];
   assert.equal(text.split(added).length,2,'Only remove the one exact map insertion: '+name);
   return text.replace(added,prior);
 };
