@@ -159,8 +159,33 @@
     const viewName=map.onboard?'First-person drone camera':in3D?'3D terrain':'North-up 2D map';
     scene.setAttribute('aria-label',selectedPlace&&!map.onboard?viewName+' · '+selectedPlace.name:viewName+' from Hong Kong Science Park to '+stops);
   }
+  function maOnShanParkOrbit(external){
+    if(!external||selectedPlace!==places['outdoor-ma-on-shan-country-park']
+        ||typeof HarbourTerritoryDetail==='undefined')return null;
+    const preset=HarbourTerritoryDetail.places.find(p=>p.name==='Ma On Shan Country Park')?.orbitView;
+    if(!preset)return null;
+    const [east,south]=preset.point;
+    return {x:50+east/87,y:50+south/58,zoom:preset.zoom,angle:preset.bearing,tilt:preset.tilt};
+  }
   function display3D(on,note,first=false){
     requestedDisplay=null;
+    const previousParkFrame=maOnShanParkOrbit(in3D&&!map.onboard);
+    const nextParkFrame=maOnShanParkOrbit(on&&!first);
+    if(!!previousParkFrame!==!!nextParkFrame){
+      // Exchange stock chart/first-person and external viewpoints only at the preset.
+      // Preserve a visitor's pan, zoom and rotation, including the saved chart heading.
+      const from=previousParkFrame||selectedPlace,to=nextParkFrame||selectedPlace;
+      const fromZoom=previousParkFrame?.zoom??(in3D?selectedPlace.detailZoom:selectedPlace.zoom);
+      const fromAngle=previousParkFrame?.angle??selectedPlace.bearing;
+      const heading=in3D?map.angle:terrainHeading;
+      if(map.x===from.x&&map.y===from.y&&map.zoom===fromZoom
+          &&map.tilt===from.tilt&&(heading-fromAngle)%360===0){
+        const angle=nextParkFrame?.angle??selectedPlace.bearing;
+        Object.assign(map,{x:to.x,y:to.y,zoom:nextParkFrame?.zoom??(on?selectedPlace.detailZoom:selectedPlace.zoom),
+          angle,tilt:to.tilt});
+        terrainHeading=angle;
+      }
+    }
     if(in3D!==on&&selectedPlace?.bearing!==undefined&&map.x===selectedPlace.x&&map.y===selectedPlace.y
       &&map.zoom===(in3D?selectedPlace.detailZoom:selectedPlace.zoom)){
       map.zoom=on?selectedPlace.detailZoom:selectedPlace.zoom;
@@ -532,6 +557,8 @@
       Object.assign(map,showPreset,{showViewpoint});
       terrainHeading=showPreset.angle;
     }
+    const parkFrame=maOnShanParkOrbit(in3D&&!map.onboard);
+    if(parkFrame){Object.assign(map,parkFrame);terrainHeading=parkFrame.angle}
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
     if(explorer&&selectedPlace.terrace){
       setExplorerNight(true);

@@ -453,6 +453,9 @@ AREAS = (
     dict(id="ma-on-shan", bboxes=("114.1977,22.3338,114.2822,22.4301",), min_area=40, min_roofs=0,
          named=True, relation_place=7929853, outline_relation=7929853,
          group="New Territories", bearing=30, detail_zoom=4.2,
+         # External 3D composition only; keep the chart point and survey limits.
+         # AFCD MOS/VW/101 is 昂平, not the Lantau spot 昂坪. Frame it with Pyramid Hill and the saddle.
+         orbit_view=dict(point=[4900, 4500], zoom=2.35, bearing=351, tilt=64),
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("lion-rock", "sai-sha", "sai-kung", "hebe-haven", "tseung-kwan-o"),
@@ -3340,6 +3343,8 @@ def build(cache, only=None, pbf=None):
             if area.get("civic_profile") == "country":
                 places[-1].update(tilt=area.get("camera_tilt", 73),
                                   groundMetres=park_marker_metres(terrain, elevation_cells, node_point))
+            if "orbit_view" in area:
+                places[-1]["orbitView"] = area["orbit_view"]
             extra_points.append(node_point)
             if mapped.get("corners"):
                 extra_points.extend(mapped["corners"])
