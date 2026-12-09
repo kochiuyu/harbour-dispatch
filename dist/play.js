@@ -159,18 +159,20 @@
     const viewName=map.onboard?'First-person drone camera':in3D?'3D terrain':'North-up 2D map';
     scene.setAttribute('aria-label',selectedPlace&&!map.onboard?viewName+' · '+selectedPlace.name:viewName+' from Hong Kong Science Park to '+stops);
   }
-  function maOnShanParkOrbit(external){
-    if(!external||selectedPlace!==places['outdoor-ma-on-shan-country-park']
-        ||typeof HarbourTerritoryDetail==='undefined')return null;
-    const preset=HarbourTerritoryDetail.places.find(p=>p.name==='Ma On Shan Country Park')?.orbitView;
+  function stockParkOrbit(external){
+    if(!external||!selectedPlace||typeof HarbourTerritoryDetail==='undefined')return null;
+    const parkName=selectedPlace===places['outdoor-ma-on-shan-country-park']?'Ma On Shan Country Park':
+      selectedPlace===places['outdoor-shek-o-country-park']?'Shek O Country Park':null;
+    if(!parkName)return null;
+    const preset=HarbourTerritoryDetail.places.find(p=>p.name===parkName)?.orbitView;
     if(!preset)return null;
     const [east,south]=preset.point;
     return {x:50+east/87,y:50+south/58,zoom:preset.zoom,angle:preset.bearing,tilt:preset.tilt};
   }
   function display3D(on,note,first=false){
     requestedDisplay=null;
-    const previousParkFrame=maOnShanParkOrbit(in3D&&!map.onboard);
-    const nextParkFrame=maOnShanParkOrbit(on&&!first);
+    const previousParkFrame=stockParkOrbit(in3D&&!map.onboard);
+    const nextParkFrame=stockParkOrbit(on&&!first);
     if(!!previousParkFrame!==!!nextParkFrame){
       // Exchange stock chart/first-person and external viewpoints only at the preset.
       // Preserve a visitor's pan, zoom and rotation, including the saved chart heading.
@@ -557,7 +559,7 @@
       Object.assign(map,showPreset,{showViewpoint});
       terrainHeading=showPreset.angle;
     }
-    const parkFrame=maOnShanParkOrbit(in3D&&!map.onboard);
+    const parkFrame=stockParkOrbit(in3D&&!map.onboard);
     if(parkFrame){Object.assign(map,parkFrame);terrainHeading=parkFrame.angle}
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
     if(explorer&&selectedPlace.terrace){

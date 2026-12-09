@@ -353,6 +353,8 @@ AREAS = (
     dict(id="shek-o", bboxes=("114.2200,22.2090,114.2560,22.2630",), min_area=40, min_roofs=0,
          named=True, relation_place=7932568, outline_relation=7932568,
          group="Hong Kong Island", bearing=195, detail_zoom=4.4,
+         # External teaching view along the side of Dragon’s Back. Keep stock 2D and first-person.
+         orbit_view=dict(point=[3700, 21800], zoom=7, bearing=70, tilt=66),
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          clip_paths=("siu-sai-wan", "stanley"),
          window_clamp={"min_x": 2269, "min_z": 20030},

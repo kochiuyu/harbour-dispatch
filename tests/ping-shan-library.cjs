@@ -95,7 +95,7 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
   };
   const digest=text=>createHash('sha256').update(text,'utf8').digest('hex');
   const preTang=require('./helpers/pre-tang-chung-ling.cjs');
-  const noMedicalUi=restore(preTang.ui(load('dist/ui.css')),"/* Medical museum: keep the surveyed roof clear when the optional name is shown. */\n[data-page=\"explorer\"] .scene[data-north-place=\"hong-kong-museum-of-medical-sciences\"][data-orbit=\"false\"][data-place-labels=\"on\"] #place-marker i { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"hong-kong-museum-of-medical-sciences\"][data-orbit=\"false\"][data-place-labels=\"on\"] #place-marker span { bottom:clamp(36px,6vw,84px) }\n",'');
+  const noMedicalUi=restore(preTang.ui(require('./helpers/pre-tea-ware-closeup.cjs').restore('dist/ui.css',load('dist/ui.css'))),"/* Medical museum: keep the surveyed roof clear when the optional name is shown. */\n[data-page=\"explorer\"] .scene[data-north-place=\"hong-kong-museum-of-medical-sciences\"][data-orbit=\"false\"][data-place-labels=\"on\"] #place-marker i { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"hong-kong-museum-of-medical-sciences\"][data-orbit=\"false\"][data-place-labels=\"on\"] #place-marker span { bottom:clamp(36px,6vw,84px) }\n",'');
   const noMeiUi=restore(noMedicalUi,`/* The selected pin would cover the link between the two wings of Mei Ho House. */
 [data-page="explorer"] .scene[data-north-place="mei-ho-house"][data-orbit="false"] #place-marker { display:none }
 `,'');
@@ -178,7 +178,7 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
       if(typeof HarbourZeroCarbonPark!=='undefined')regional.push(HarbourZeroCarbonPark.place);
     }`,`    if(region==='Kowloon')regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));`);
   assert.equal(digest(outdoors),'ba27d347057c2938638eae9bc4c4308abc0f703f19cb7e353b4f60e5f2d41cb6');
-  const noMedicalZh=restore(preTang.zh(require('./helpers/pre-kiu-tsui-tide-note.cjs').zh(load('dist/zh.js'))),"  [\"Hong Kong Museum of Medical Sciences\",\"香港醫學博物館\",\"香港医学博物馆\"],\n  [\"The main building of the Old Pathological Institute at 2 Caine Lane now houses the museum. This 2D view centres on its surveyed outline, not the neighbouring buildings.\",\"上環堅巷二號的舊病理學院主樓，現為香港醫學博物館。這個 2D 近景以主樓的實測輪廓為中心，不包括旁邊的建築。\",\"上环坚巷二号的旧病理学院主楼，现为香港医学博物馆。这个 2D 近景以主楼的实测轮廓为中心，不包括旁边的建筑。\"],\n",'');
+  const noMedicalZh=restore(preTang.zh(require('./helpers/pre-kiu-tsui-tide-note.cjs').zh(require('./helpers/pre-tea-ware-closeup.cjs').restore('dist/zh.js',load('dist/zh.js')))),"  [\"Hong Kong Museum of Medical Sciences\",\"香港醫學博物館\",\"香港医学博物馆\"],\n  [\"The main building of the Old Pathological Institute at 2 Caine Lane now houses the museum. This 2D view centres on its surveyed outline, not the neighbouring buildings.\",\"上環堅巷二號的舊病理學院主樓，現為香港醫學博物館。這個 2D 近景以主樓的實測輪廓為中心，不包括旁邊的建築。\",\"上环坚巷二号的旧病理学院主楼，现为香港医学博物馆。这个 2D 近景以主楼的实测轮廓为中心，不包括旁边的建筑。\"],\n",'');
   const noMeiZh=restore(noMedicalZh,`  ["Mei Ho House","美荷樓","美荷楼"],
   ["Two parallel wings meet at a central link, giving Mei Ho House its H-shaped outline.","圖中央的美荷樓呈 H 字形：兩排平行的樓翼在中段相連。","图中央的美荷楼呈 H 形：两排平行的楼翼在中部相连。"],
 `,'');

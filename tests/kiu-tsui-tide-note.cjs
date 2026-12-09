@@ -24,7 +24,7 @@ test('Kiu Tsui describes the low-tide landform in all three languages without pr
   for(const note of [detail,hk,cn]) assert.ok(bake.includes(note));
 });
 test('only the caption changes; the coast and terrain model remain byte-identical',()=>{
-  assert.equal(hash(before.registry(load('dist/territory-detail.js'))),'39537028e3befe63e7ac1a755cad5367917e8782f22c22396dfc58e8b2e5b0c9');
+  assert.equal(hash(before.registry(require('./helpers/pre-shek-o-frame.cjs')(load('dist/territory-detail.js')))),'39537028e3befe63e7ac1a755cad5367917e8782f22c22396dfc58e8b2e5b0c9');
   assert.equal(hash(load('dist/coast-data.js')),'3cd836e1842988b6dfb782f08bdc193f79cb88d7afe11a21844ed45dba5ce793');
   assert.equal(hash(load('dist/terrain-data.json')),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
 });

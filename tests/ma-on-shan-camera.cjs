@@ -17,10 +17,10 @@ test('Ma On Shan retains its chart point and only the external park camera is ne
   assert.deepEqual({point:park.point,bearing:park.bearing,tilt:park.tilt,detailZoom:park.detailZoom,groundMetres:park.groundMetres},
     {point:[7549,3419],bearing:30,tilt:73,detailZoom:4.2,groundMetres:100});
   assert.deepEqual(park.orbitView,{point:[4900,4500],zoom:2.35,bearing:351,tilt:64});
-  const manifest=require('./helpers/pre-kiu-tsui-tide-note.cjs').registry(file('dist/territory-detail.js'));
+  const manifest=require('./helpers/pre-kiu-tsui-tide-note.cjs').registry(require('./helpers/pre-shek-o-frame.cjs')(file('dist/territory-detail.js')));
   const added=','+JSON.stringify({orbitView:park.orbitView}).slice(1,-1);
   assert.equal(manifest.split(added).length,2);
-  // The independent Tai Mo Shan preset is the only permitted later registry change.
+  // Restore the independently tested Tai Mo Shan and Shek O revisions for this historical lock.
   const beforeTaiMoShan=manifest.replace(/("name":"Tai Mo Shan Country Park"[^{}]*?"tilt":)76(?=,)/,
     (_,prefix)=>prefix+'73');
   assert.equal(sha(beforeTaiMoShan.replace(added,'')),'e76d2bb3b72010bafb13bc55845256bcad8199096d3ef7c4eda711c2c0c5a456');
@@ -37,9 +37,9 @@ test('Ma On Shan retains its chart point and only the external park camera is ne
 
 test('external view enters only from the stock park view and returns without moving a visitor’s own map',()=>{
   const play=file('dist/play.js').toString();
-  const body=play.slice(play.indexOf('  function maOnShanParkOrbit('),play.indexOf('    if(on)updateChartSurface(null);'));
-  assert.ok(body.startsWith('  function maOnShanParkOrbit('));
-  assert.match(play,/\bconst parkFrame=maOnShanParkOrbit\(in3D&&!map\.onboard\);\s+if\(parkFrame\)\{Object\.assign\(map,parkFrame\);terrainHeading=parkFrame\.angle}/);
+  const body=play.slice(play.indexOf('  function stockParkOrbit('),play.indexOf('    if(on)updateChartSurface(null);'));
+  assert.ok(body.startsWith('  function stockParkOrbit('));
+  assert.match(play,/\bconst parkFrame=stockParkOrbit\(in3D&&!map\.onboard\);\s+if\(parkFrame\)\{Object\.assign\(map,parkFrame\);terrainHeading=parkFrame\.angle}/);
   const point={x:50+7549/87,y:50+3419/58,zoom:6,bearing:30,tilt:73,detailZoom:4.2};
   const chart={x:point.x,y:point.y,zoom:6,angle:0,tilt:73,onboard:null};
   const scope=vm.createContext({map:{...chart},in3D:false,requestedDisplay:null,terrainHeading:30,

@@ -69,6 +69,11 @@ const HarbourRecreation=(()=>{
     {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
+    // Flagstaff House main block only: LandsD Building 178624. No new map geometry.
+    // https://hk.art.museum/en/web/ma/tea-ware.html
+    {id:'flagstaff-house-museum-of-tea-ware',name:'Flagstaff House Museum of Tea Ware',point:[-4327,17353],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'This 2D close-up centres on Flagstaff House, the main building of the Museum of Tea Ware, rather than the separate K.S. Lo Gallery.'},
     // Main block only: LandsD Building 181560, original CBD survey. No new map geometry.
     // https://www.amo.gov.hk/en/heritage-trails/cw-trails/sheungwan/section-b/b20/index.html | https://www.hkmms.org.hk/en/visit-us/hours-location/
     {id:'hong-kong-museum-of-medical-sciences',name:'Hong Kong Museum of Medical Sciences',point:[-5756.10,16802.68],
