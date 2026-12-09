@@ -1628,7 +1628,7 @@ const HarbourMessages = [
   ["Sai Kung East Country Park", "西貢東郊野公園", "西贡东郊野公园"],
   ["Sai Kung West Country Park", "西貢西郊野公園", "西贡西郊野公园"],
   ["Surveyed roofs stand inside Clear Water Bay Country Park. Mapped paths cross the same ground.", "測量所得的屋頂位於清水灣郊野公園內。地圖上的小徑穿過同一帶地面。", "测绘屋顶位于清水湾郊野公园内。地图上的小路穿过同一带地面。"],
-  ["Mapped paths cross Kiu Tsui Country Park.", "地圖上的小徑穿過橋咀郊野公園。", "地图上的小路穿过桥咀郊野公园。"],
+  ["The tombolo between Sharp Island and Kiu Tau is exposed only at low tide. This map does not show live tide or crossing conditions.", "連接橋咀洲與橋頭的連島沙洲只在低潮時露出水面。本地圖不顯示即時潮汐或通行情況。", "连接桥咀洲与桥头的连岛沙洲只在低潮时露出水面。本地图不显示实时潮汐或通行情况。"],
   ["Mapped paths cross Plover Cove Country Park (Extension).", "地圖上的小徑穿過船灣郊野公園（擴建部分）。", "地图上的小路穿过船湾郊野公园（扩建部分）。"],
   ["Mapped paths cross Plover Cove Country Park.", "地圖上的小徑穿過船灣郊野公園。", "地图上的小路穿过船湾郊野公园。"],
   ["Mapped paths cross Robin's Nest Country Park.", "地圖上的小徑穿過紅花嶺郊野公園。", "地图上的小路穿过红花岭郊野公园。"],
