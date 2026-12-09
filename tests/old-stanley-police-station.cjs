@@ -70,7 +70,15 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
 `;
-  const withJao=file('dist/recreation-sites.js').toString();
+  const withLei=file('dist/recreation-sites.js').toString();
+  const lei=`    // Modern exhibition hall only, not the tomb or its protective canopy. LandsD Building OID 252259.
+    // https://hk.history.museum/en/web/mh/about-us/lei-cheng-uk-han-tomb-museum.html
+    {id:'lei-cheng-uk-han-tomb-museum-exhibition-hall',name:'Lei Cheng Uk Han Tomb Museum (Exhibition Hall)',point:[-4579.5,10775.5],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The notched outline at the centre is the museum’s modern exhibition hall. The ancient tomb and its protective canopy are separate from this building.'},
+`;
+  assert.equal(withLei.split(lei).length,2);
+  const withJao=withLei.replace(lei,'');
   const jao=`    // Existing Mei Foo station chart, two Low Zone exhibition halls only (P and Q).
     // Operator map: https://www.jtia.hk/_files/ugd/8fc01b_db9600aedd9b4e2f882c78b8bdba4fa6.pdf#page=1
     // Government GeoAddresses: The Gallery 3267122093T20050430; Heritage Hall 3268422098T20050430.

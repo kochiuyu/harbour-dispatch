@@ -1,6 +1,8 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Lei Cheng Uk Han Tomb Museum (Exhibition Hall)","李鄭屋漢墓博物館（展覽廳）","李郑屋汉墓博物馆（展览厅）"],
+  ["The notched outline at the centre is the museum’s modern exhibition hall. The ancient tomb and its protective canopy are separate from this building.","近景中央有凹位的建築是博物館的現代展覽廳。古墓及其保護上蓋不在這幢建築的範圍內。","近景中央带有凹口的建筑是博物馆的现代展览厅。古墓及其保护顶棚不在这栋建筑的范围内。"],
   ["Jao Tsung-I Academy (Low Zone)","饒宗頤文化館（下區）","饶宗颐文化馆（下区）"],
   ["The longer building on the Castle Peak Road side is The Gallery (Block P). Across the courtyard is the shorter Heritage Hall (Block Q).","靠青山道一側、較長的建築是藝術館（P 座），隔着庭院、較短的一幢是保育館（Q 座）。","靠近青山道、较长的建筑是艺术馆（P 座），庭院另一侧较短的是保育馆（Q 座）。"],
   ["Hong Kong Maritime Museum","香港海事博物館","香港海事博物馆"],
