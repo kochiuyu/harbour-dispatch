@@ -35,6 +35,11 @@ const HarbourRecreation=(()=>{
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'Built in 1859, the former police station is a declared monument. This 2D close-up uses the existing mapped building outline and shows the gap inside it.'},
     filmArchive.site,
+    // Existing LandsD island survey, OID 257064; the former clubhouse is not the whole arts venue.
+    // Heritage assessment figure 3: https://www.amo.gov.hk/filemanager/amo/common/form/AAB_20_2011-12_v2.pdf#page=13
+    {id:'oil-street-art-space',name:'Oi! Oil Street Art Space (Former Clubhouse)',point:[-1177.74,16208.57],
+      zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
+      detail:'This 2D view centres on the red-brick former yacht clubhouse at Oi! Oil Street Art Space. The neighbouring annexes and newer buildings are not part of the clubhouse.'},
     greenHub.place,
     luiSengChun.site,
     taiFuTai.site,
