@@ -45,6 +45,11 @@ const HarbourRecreation=(()=>{
     {id:'hong-kong-maritime-museum',name:'Hong Kong Maritime Museum',point:[-4369,16441],
       zoom:24,detailZoom:7,bearing:12,tilt:50,chartOnly:true,
       detail:'The museum is at Central Pier No. 8, next to the Star Ferry pier (No. 7). This 2D view uses the existing mapped outline of Pier No. 8.'},
+    // Original Block 41 only (LandsD Building OID 61207); the adjoining building is separate.
+    // https://www.heritage.gov.hk/en/about-us/revitalisation-scheme/mei-ho-house/index.html
+    {id:'mei-ho-house',name:'Mei Ho House',point:[-4202.6859845456975,11205.770183852917],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'Two parallel wings meet at a central link, giving Mei Ho House its H-shaped outline.'},
     // Modern exhibition hall only, not the tomb or its protective canopy. LandsD Building OID 252259.
     // https://hk.history.museum/en/web/mh/about-us/lei-cheng-uk-han-tomb-museum.html
     {id:'lei-cheng-uk-han-tomb-museum-exhibition-hall',name:'Lei Cheng Uk Han Tomb Museum (Exhibition Hall)',point:[-4579.5,10775.5],

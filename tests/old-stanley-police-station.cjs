@@ -70,7 +70,15 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
 `;
-  const withLei=file('dist/recreation-sites.js').toString();
+  const withMei=file('dist/recreation-sites.js').toString();
+  const mei=`    // Original Block 41 only (LandsD Building OID 61207); the adjoining building is separate.
+    // https://www.heritage.gov.hk/en/about-us/revitalisation-scheme/mei-ho-house/index.html
+    {id:'mei-ho-house',name:'Mei Ho House',point:[-4202.6859845456975,11205.770183852917],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'Two parallel wings meet at a central link, giving Mei Ho House its H-shaped outline.'},
+`;
+  assert.equal(withMei.split(mei).length,2);
+  const withLei=withMei.replace(mei,'');
   const lei=`    // Modern exhibition hall only, not the tomb or its protective canopy. LandsD Building OID 252259.
     // https://hk.history.museum/en/web/mh/about-us/lei-cheng-uk-han-tomb-museum.html
     {id:'lei-cheng-uk-han-tomb-museum-exhibition-hall',name:'Lei Cheng Uk Han Tomb Museum (Exhibition Hall)',point:[-4579.5,10775.5],
