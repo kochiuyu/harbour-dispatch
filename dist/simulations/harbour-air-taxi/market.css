@@ -375,3 +375,25 @@ html[data-detail="simple"] :is(#pricing-cost, #pricing-demand, #odds-label, #pri
   .pricing-phone-sheet #pricing-controls button:hover:enabled { background: #315b50; }
   .pricing-phone-sheet #pricing-radio { margin: 0 0 6px; padding: 0; background: transparent; font-size: .86rem; }
 }
+/* A short phone cannot spare a tall sheet and a useful map. Expert keeps every extra line, set tighter. */
+@media (max-width: 700px) and (max-height: 720px) {
+  html[data-detail="expert"] .pricing-shift-bar { padding: 1px 8px; }
+  html[data-detail="expert"] #shift-goal { padding: 0 10px 1px; line-height: 1.15; }
+  html[data-detail="expert"] #fare-scenario > summary { min-height: 28px; padding: 2px 10px; }
+  html[data-detail="expert"] .pricing-desk .amm-credits { padding: 0 8px; }
+  html[data-detail="expert"] .pricing-desk .amm-credits summary { font-size: .68rem; line-height: 1.15; }
+  html[data-detail="expert"] .pricing-phone-sheet { padding: 3px 8px 3px; }
+  html[data-detail="expert"] .pricing-phone-sheet .pricing-offer { padding: 0; }
+  html[data-detail="expert"] .pricing-phone-sheet #pricing-score h2 { font-size: .8rem; line-height: 1.1; }
+  html[data-detail="expert"] .pricing-phone-sheet .flight-figures { margin: 1px 0; padding-block: 1px; gap: 12px; }
+  html[data-detail="expert"] .pricing-phone-sheet .flight-figures dt { font-size: .68rem; }
+  html[data-detail="expert"] .pricing-phone-sheet .flight-figures dd { font-size: 1rem; line-height: 1.05; }
+  html[data-detail="expert"] .pricing-phone-sheet #result-actions { margin: 2px 0; }
+  html[data-detail="expert"] .pricing-phone-sheet #result-actions button { min-height: 32px; padding: 2px 8px; }
+  html[data-detail="expert"] .phone-expert-detail { margin-top: 0; font-size: .68rem; line-height: 1.15; }
+  html[data-detail="expert"] .phone-expert-detail p,
+  html[data-detail="expert"] .phone-expert-detail .pricing-links { margin: 0; font-size: .68rem; line-height: 1.15; }
+  html[data-detail="expert"] .phone-expert-detail #result-replay {
+    min-height: 30px; margin-top: 2px; padding: 1px 8px; font-size: .75rem;
+  }
+}
