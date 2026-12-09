@@ -139,9 +139,6 @@ def build():
         switches = ""
         if len(views) > 1:
             buttons = "".join(f'<button type="button" data-place="study-{k}-{i}" aria-pressed="{str(n==0 and not taxi).lower()}">{localized(VIEWS[k])}</button>' for n,(k,i) in enumerate(views))
-            if taxi:
-                label = localized(("Live shift map", "班次即時地圖", "班次实时地图"))
-                buttons = f'<button type="button" data-place="dispatch" data-study="{place}" aria-pressed="true">{label}</button>' + buttons
             switches = f'<div class="switches">{buttons}</div>'
         extra_head = ""
         show = slug == "harbour-light-show"
@@ -149,15 +146,8 @@ def build():
             scripts = "".join(f'<script defer src="{asset(name, PAGES / slug)}"></script>'
                               for name in LESSON_SCRIPTS.get(slug, ("exercise.js",)))
             extra_head = f'<link rel="stylesheet" href="{asset("exercise.css", PAGES / slug)}">{scripts}'
-        initial = "dispatch" if taxi else place
-        tutorial_title = ("Victoria Harbour dispatch tutorial", "維港調度教學", "维港调度教程")
-        frame_title = tutorial_title[0] if taxi else title[0]
-        frame = f'<iframe id="lesson-map" title="{escape(frame_title)}" data-initial="{initial}"></iframe>'
+        frame = f'<iframe id="lesson-map" title="{escape(title[0])}" data-initial="{place}"></iframe>'
         workspace = switches + frame
-        if taxi:
-            workspace = ('<section id="lesson-exercise"><section id="taxi-live" aria-labelledby="shift-title">'
-                         '<div class="shift-layout"><div id="shift-console"></div><div class="shift-geography">'
-                         f'{switches}{frame}</div></div><div id="shift-record"></div></section></section>')
         footer = f"""
 <footer class="full"><a data-game id="full-map" href="../../index.html?place={place}#scene">{localized(MAP_LINK)} ↗</a>
 <small>{localized(("Map data © OpenStreetMap contributors and Hong Kong Lands Department.","地圖資料 © OpenStreetMap 貢獻者及香港地政總署。","地图数据 © OpenStreetMap 贡献者及香港地政总署。"))}</small></footer>"""
@@ -166,18 +156,14 @@ def build():
             workspace = show_workspace()
             footer = ""
         if taxi:
-            tutorial = (f'<a data-nav href="index.html">← {localized(title)}</a>'
-                        f'<h1>{localized(tutorial_title)}</h1>{workspace}{footer}')
-            (PAGES / slug / "tutorial.html").write_bytes(page(tutorial_title, tutorial, lesson=True, extra_head=extra_head).encode())
             styles = ("market.css", "airport-map.css")
             scripts = ("market.js", "market-copy.js", "airport-region.js", "airport-map.js")
             extra_head = "".join(f'<link rel="stylesheet" href="{asset(name, PAGES / slug)}">' for name in styles)
             extra_head += "".join(f'<script defer src="{asset(name, PAGES / slug)}"></script>' for name in scripts)
             planner_title = ("Advanced timetable planner", "進階班次規劃", "进阶班次规划")
             market = '<section id="airport-market"></section>'
-            tutorial_link = f'<a data-nav href="tutorial.html">{localized(tutorial_title)}</a>'
             planner = (f'<a data-nav href="index.html">← {localized(title)}</a><h1>{localized(planner_title)}</h1>'
-                       f'{market}<p>{tutorial_link}</p>')
+                       f'{market}')
             planner_head = extra_head + f'<script defer src="{asset("market-desk.js", PAGES / slug)}"></script>'
             (PAGES / slug / "planner.html").write_bytes(page(planner_title, planner, lesson=True, extra_head=planner_head).encode())
             for name in ("fare-shift.js", "pricing.js"):
@@ -193,8 +179,7 @@ def build():
                 '<button type="button" data-case-route="MFM" aria-controls="airport-market" aria-pressed="false">'
                 f'{localized(("Hong Kong → Macau", "香港 → 澳門", "香港 → 澳门"))}</button></div></fieldset></details>'
             )
-            workspace = (f'{market}<p class="pricing-links"><a data-nav href="planner.html">{localized(planner_title)}</a>'
-                         f' {tutorial_link}</p>')
+            workspace = (f'{market}<p class="pricing-links"><a data-nav href="planner.html">{localized(planner_title)}</a></p>')
             footer = ""
         heading = f'<span class="status">{localized(PLAYABLE if playable else PREVIEW)}</span><h1>{localized(title)}</h1>'
         if taxi:

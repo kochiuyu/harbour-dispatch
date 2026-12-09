@@ -1,11 +1,5 @@
 (() => {
   'use strict';
-  const address = new URL(location.href);
-  if (['dispatch', 'study-flight-0', 'study-parcel-2'].includes(address.searchParams.get('map'))) {
-    location.replace(new URL('tutorial.html' + address.search + address.hash, address));
-    return;
-  }
-
   const low = 800;
   const high = 1000;
   const storageKey = 'harbour.air-taxi.booking-mornings.v1';
@@ -137,11 +131,13 @@
   function renderPlayback() {
     const round = currentRound();
     const result = outcomes[round.last];
-    map.update({minute, lang:document.documentElement.lang, legs:result?.legs ?? [], previewRoute:route});
+    const ended = result ? minute >= result.legs.at(-1).arrival : true;
+    root.dataset.airborne = String(!!result && !ended);
+    map.update({minute, lang:document.documentElement.lang, legs:result?.legs ?? [], previewRoute:route, framePair:narrowDesk.matches});
+    placePhoneSheet();
     get('pricing-controls').hidden = !result;
     let message = '';
     if (result) {
-      const ended = minute >= result.legs.at(-1).arrival;
       get('pricing-play').textContent = text(timer ? 'pause' : ended ? 'replayFlight' : 'resumeFlight');
       get('pricing-skip').hidden = ended;
       if (ended) message = text('back');
@@ -314,6 +310,8 @@
     get('pricing-map-title').textContent = text('mapTitle');
     get('map-route').textContent = 'HKG → ' + route;
     get('pricing-note').textContent = text('pricingAssumptions');
+    const assumptionsLabel = document.getElementById('phone-assumptions-label');
+    if (assumptionsLabel) assumptionsLabel.textContent = text('assumptionsFold');
     get('pricing-skip').textContent = text('skipFlight');
     renderShift();
     renderReport();
@@ -346,9 +344,65 @@
     if (!fareScenario) return;
     fareScenario.open = !narrowDesk.matches;
   }
+  let phoneSheetKey = '';
+  function placePhoneSheet() {
+    const desk = root.querySelector('.pricing-desk');
+    const mapCard = root.querySelector('.market-map-card');
+    const decision = root.querySelector('.pricing-decision');
+    const report = get('pricing-score');
+    const controls = get('pricing-controls');
+    const radio = get('pricing-radio');
+    const lead = document.querySelector('main > .lead');
+    const note = get('pricing-note');
+    const links = document.querySelector('.pricing-links');
+    const heading = document.querySelector('.fare-page-heading');
+    if (!desk || !mapCard || !decision || !report || !controls || !radio || !lead || !note || !links || !heading) return;
+    const key = (narrowDesk.matches ? 'phone:' : 'desk:') + (root.dataset.airborne === 'true' ? 'fly' : 'ground');
+    if (key === phoneSheetKey) return;
+    phoneSheetKey = key;
+    let sheet = root.querySelector('.pricing-phone-sheet');
+    let fold = document.getElementById('phone-assumptions');
+    const mapRoot = document.querySelector('#airport-map .airport-market-map');
+    const legend = mapRoot?.querySelector('.amm-legend');
+    const credits = mapRoot?.querySelector('.amm-credits');
+    if (narrowDesk.matches) {
+      if (!sheet) {
+        sheet = document.createElement('div');
+        sheet.className = 'pricing-phone-sheet';
+        desk.append(sheet);
+      }
+      if (!fold) {
+        fold = document.createElement('details');
+        fold.id = 'phone-assumptions';
+        fold.className = 'phone-assumptions';
+        const summary = document.createElement('summary');
+        summary.id = 'phone-assumptions-label';
+        fold.append(summary);
+      }
+      fold.querySelector('summary').textContent = text('assumptionsFold');
+      fold.append(note, links);
+      const flying = root.dataset.airborne === 'true';
+      const order = flying ? [radio, controls, fold] : [decision, report, fold];
+      for (const node of order) if (node) sheet.append(node);
+      if (credits && legend && !credits.contains(legend)) {
+        credits.open = false;
+        credits.append(legend);
+      }
+    } else if (sheet || fold) {
+      heading.after(lead);
+      mapCard.append(controls, radio);
+      desk.insertBefore(decision, mapCard);
+      mapCard.after(report);
+      root.append(note);
+      root.after(links);
+      if (legend && credits?.contains(legend)) mapRoot.querySelector('.amm-status')?.after(legend);
+      fold?.remove();
+      sheet?.remove();
+    }
+  }
   placeExerciseControl();
   syncFareFold();
-  narrowDesk.addEventListener('change', () => { placeExerciseControl(); syncFareFold(); });
+  narrowDesk.addEventListener('change', () => { placeExerciseControl(); syncFareFold(); placePhoneSheet(); });
   fareScenario?.addEventListener('toggle', () => {
     if (!narrowDesk.matches && !fareScenario.open) fareScenario.open = true;
   });
@@ -388,7 +442,7 @@
     if (motion.matches) finish();
     else play();
     const panel = motion.matches ? get('pricing-score') : root.querySelector('.market-map-card');
-    if (window.matchMedia('(max-width:820px)').matches) {
+    if (window.matchMedia('(max-width:820px)').matches && !narrowDesk.matches) {
       panel.scrollIntoView({block:'start', behavior:'instant'});
     }
   }

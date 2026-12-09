@@ -62,19 +62,75 @@
     const x=a.x+dx*t-dz*bend, z=a.z+dz*t+dx*bend;
     return {x,z,h:elevation(grid,x,z)+760*arc};
   }
-  function camera(w,h,view) {
+  function camera(w,h,view,pair) {
     const oblique=view.mode==='3d', yaw=(oblique?view.angle:0)*rad, tilt=(oblique?49:0)*rad;
     const c=Math.cos(yaw),s=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
-    const anchor={x:-46508,z:4421};
+    // An optional pair frames one trip. The default anchor still fits every airport.
+    const focused=Array.isArray(pair)&&pair.length===2&&pair.every(known)?pair.map(code=>airports[code]):null;
+    const anchor=focused?{x:(focused[0].x+focused[1].x)/2,z:(focused[0].z+focused[1].z)/2}:{x:-46508,z:4421};
     const local=(x,z)=>[c*(x-anchor.x)+s*(z-anchor.z),-s*(x-anchor.x)+c*(z-anchor.z)];
-    const points=Object.values(airports).map(a=>local(a.x,a.z));
-    const halfX=Math.max(...points.map(p=>Math.abs(p[0])))+8500;
-    const halfY=Math.max(...points.map(p=>Math.abs(p[1])*ct))+6500;
+    const points=(focused||Object.values(airports)).map(a=>local(a.x,a.z));
+    const halfX=Math.max(...points.map(p=>Math.abs(p[0])))+(focused?14000:8500);
+    const halfY=Math.max(...points.map(p=>Math.abs(p[1])*ct))+(focused?11000:6500);
     const scale=Math.min(w/(2*halfX),h/(2*halfY));
+    // On a short phone chart the upper-right controls sit over the route unless the pair is shifted left.
+    const shiftX=focused&&h<220?-28:0;
     return {scale, project(x,z,alt=0) {
       const [u,v]=local(x,z);
-      return [w/2+scale*u,h/2+scale*(v*ct-alt*4*st),v*st+alt*4*ct];
+      return [w/2+scale*u+shiftX,h/2+scale*(v*ct-alt*4*st),v*st+alt*4*ct];
     }};
+  }
+
+  // The estuary name is drawn at a surveyed point. On a phone that point can sit
+  // under the aircraft, under the mode buttons, or past the stage edge, so the
+  // glyphs are slid until the whole label is inside the stage and clear of both.
+  function fitWaterLabel(box, stage, blocker, panel) {
+    const margin=8, width=box.width, height=box.height;
+    const limit=(value,size,span)=>{
+      const max=span-margin-size;
+      return max<margin?margin:Math.min(Math.max(value,margin),max);
+    };
+    const gap=(px,py)=>blocker?(()=>{
+      const nx=Math.max(px,Math.min(blocker.x,px+width));
+      const ny=Math.max(py,Math.min(blocker.y,py+height));
+      return Math.hypot(nx-blocker.x,ny-blocker.y);
+    })():Infinity;
+    const clearPanel=(px,py)=>!panel||px+width<=panel.x||px>=panel.x+panel.w||py+height<=panel.y||py>=panel.y+panel.h;
+    let x=limit(box.x,width,stage.w), y=limit(box.y,height,stage.h);
+    if (blocker&&gap(x,y)<blocker.r) {
+      const options=[
+        [blocker.x-blocker.r-6-width,y],
+        [x,blocker.y-blocker.r-6-height],
+        [blocker.x+blocker.r+6,y],
+        [x,blocker.y+blocker.r+6]
+      ];
+      let best=null,bestGap=-1,bestShift=Infinity;
+      for (const [nx,ny] of options) {
+        const tx=limit(nx,width,stage.w), ty=limit(ny,height,stage.h);
+        const clearance=gap(tx,ty), shift=(tx-box.x)**2+(ty-box.y)**2;
+        if (clearance>bestGap+.01||(Math.abs(clearance-bestGap)<=.01&&shift<bestShift)) {
+          bestGap=clearance;bestShift=shift;best=[tx,ty];
+        }
+      }
+      x=best[0];y=best[1];
+    }
+    if (!clearPanel(x,y)) {
+      const options=[
+        [panel.x-6-width,y],
+        [x,panel.y+panel.h+6],
+        [x,panel.y-6-height],
+        [panel.x+panel.w+6,y]
+      ];
+      let best=null,bestShift=Infinity,bestClear=false;
+      for (const [nx,ny] of options) {
+        const tx=limit(nx,width,stage.w), ty=limit(ny,height,stage.h);
+        const clear=clearPanel(tx,ty)&&( !blocker||gap(tx,ty)>=blocker.r);
+        const shift=(tx-box.x)**2+(ty-box.y)**2;
+        if (clear&&(!bestClear||shift<bestShift)) { bestClear=true;bestShift=shift;best=[tx,ty]; }
+      }
+      if (best) { x=best[0];y=best[1]; }
+    }
+    return {x,y};
   }
 
   // Rasterize the textured elevation triangles only when the camera or size changes.
@@ -170,7 +226,7 @@
     const description=el('p','amm-sr',root);
     const legend=el('div','amm-legend',root),details=el('details','amm-credits',root);
     const summary=el('summary','',details),references=el('div','',details);
-    let lang='en',minute=0,legs=[],previewRoute=null,grid=null,failed=false,disposed=false,lastState='',mapKey='';
+    let lang='en',minute=0,legs=[],previewRoute=null,frameCodes=null,grid=null,failed=false,disposed=false,lastState='',mapKey='';
     const t=(key,vars={})=>words[key][index()].replace(/\{(\w+)\}/g,(_,k)=>vars[k]);
     const index=()=>lang==='zh-HK'?1:lang==='zh-CN'?2:0;
     function changeView(mode) { if (view.mode!==mode) {view.mode=mode;render()} }
@@ -201,11 +257,11 @@
       if (disposed) return;
       const w=stage.clientWidth,h=stage.clientHeight;
       if (!w||!h) return;
-      const cam=camera(w,h,view),is3d=view.mode==='3d';
+      const cam=camera(w,h,view,frameCodes),is3d=view.mode==='3d';
       buttons.chart.setAttribute('aria-pressed',String(!is3d));buttons.relief.setAttribute('aria-pressed',String(is3d));
       orbit.hidden=!is3d;root.dataset.view=view.mode;
       const ratio=Math.min(window.devicePixelRatio||1,1.5,1280/w);
-      const key=[w,h,ratio,view.mode,is3d?view.angle:0].join('/');
+      const key=[w,h,ratio,view.mode,is3d?view.angle:0,frameCodes?frameCodes.join('/'):'all'].join('/');
       if (grid&&key!==mapKey) {
         canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
         const ctx=canvas.getContext('2d');
@@ -221,7 +277,7 @@
       const state=flightAt(minute,legs),locale=index();
       layer.setAttribute('viewBox','0 0 '+w+' '+h);layer.replaceChildren();
       const estuary=cam.project(-50700,10000);
-      svg('text',{x:estuary[0],y:estuary[1],'class':'amm-water','text-anchor':'middle'},layer,t('water'));
+      const water=svg('text',{x:estuary[0],y:estuary[1],'class':'amm-water','text-anchor':'middle'},layer,t('water'));
       // All selected legs are visible, even before departure; repeated tracks share one stroke.
       const routes=new Map();
       if (previewRoute) routes.set('preview',{from:'HKG',to:previewRoute});
@@ -243,7 +299,9 @@
         const [x,y]=cam.project(a.x,a.z,elevation(grid,a.x,a.z));
         const g=svg('g',{transform:'translate('+x+' '+y+')','data-airport':code},layer);
         svg('circle',{r:5,'class':'amm-port'},g);
-        const label=code+' · '+a.city[locale],left=x+16+label.length*7.4>w-4;
+        const underTools=frameCodes&&y<56;
+        const reserve=underTools?172:4;
+        const label=code+' · '+a.city[locale],left=x+16+label.length*7.4>w-reserve;
         svg('text',{x:left?-11:11,y:16,'text-anchor':left?'end':'start','class':'amm-airport-name'},g,label);
       }
       let pos,heading=-45;
@@ -255,6 +313,16 @@
       } else {
         const a=airports[state.at];pos=cam.project(a.x,a.z,elevation(grid,a.x,a.z));
       }
+      const waterBox=water.getBBox();
+      const tools=root.querySelector('.amm-tools').getBoundingClientRect();
+      const stageBox=stage.getBoundingClientRect();
+      const panel=tools.bottom>stageBox.top&&tools.top<stageBox.bottom&&tools.left<stageBox.right&&tools.right>stageBox.left
+        ?{x:tools.left-stageBox.left,y:tools.top-stageBox.top,w:tools.width,h:tools.height}:null;
+      const fitted=fitWaterLabel(
+        {x:waterBox.x,y:waterBox.y,width:waterBox.width,height:waterBox.height},
+        {w,h},{x:pos[0],y:pos[1],r:24},panel);
+      water.setAttribute('x',estuary[0]+(fitted.x-waterBox.x));
+      water.setAttribute('y',estuary[1]+(fitted.y-waterBox.y));
       const craft=svg('g',{'data-plane':'1',transform:'translate('+pos[0]+' '+pos[1]+')'},layer);
       svg('path',{d:'M14 0Q10 -3 4 -2.5L-2 -11 -5 -11 -4 -2.5 -9 -2 -12 -5 -14 -5 -12 0 -14 5 -12 5 -9 2 -4 2.5 -5 11 -2 11 4 2.5Q10 3 14 0Z',
         transform:'rotate('+heading+')','class':'amm-plane'},craft);
@@ -287,10 +355,16 @@
       const language=['en','zh-HK','zh-CN'].includes(input.lang)?input.lang:'en';
       const time=minutes(input.minute),next=schedule(input.legs);
       const proposed=!next.length && ['SZX','MFM'].includes(input.previewRoute) ? input.previewRoute : null;
-      const signature=JSON.stringify([language,time,next,proposed]);
+      const ends=new Set();
+      if (input.framePair===true) {
+        if (proposed) { ends.add('HKG'); ends.add(proposed); }
+        for (const leg of next) { ends.add(leg.from); ends.add(leg.to); }
+      }
+      const framed=input.framePair===true && ends.size===2 ? [...ends] : null;
+      const signature=JSON.stringify([language,time,next,proposed,framed]);
       if (lastState===signature) return;
       const translate=!lastState||lang!==language;
-      lang=language;minute=time;legs=next;previewRoute=proposed;lastState=signature;
+      lang=language;minute=time;legs=next;previewRoute=proposed;frameCodes=framed;lastState=signature;
       if (translate) text();
       const names=Object.entries(airports).map(([code,a])=>code+' · '+a.name[index()]);
       const selected=legs.map(l=>l.from+' → '+l.to+' · '+clock(l.departure)+'–'+clock(l.arrival)+' · '+
@@ -310,5 +384,5 @@
     return api;
   }
   if (typeof window!=='undefined') window.AirportMarketMap={mount};
-  if (typeof module!=='undefined'&&module.exports) module.exports={mount,airports,schedule,flightAt,pointOnLeg,camera,elevation,drawTerrain};
+  if (typeof module!=='undefined'&&module.exports) module.exports={mount,airports,schedule,flightAt,pointOnLeg,camera,elevation,drawTerrain,fitWaterLabel};
 })();
