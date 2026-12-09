@@ -69,7 +69,15 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
 `;
-  const withOil=file('dist/recreation-sites.js').toString();
+  const withMuseum=file('dist/recreation-sites.js').toString();
+  const museum=`    // Existing LandsD CBD survey, OID 212890: Central Pier No. 8, not a plan of the museum interior.
+    // Museum location: https://www.hkmaritimemuseum.org/plan-your-visit
+    {id:'hong-kong-maritime-museum',name:'Hong Kong Maritime Museum',point:[-4369,16441],
+      zoom:24,detailZoom:7,bearing:12,tilt:50,chartOnly:true,
+      detail:'The museum is at Central Pier No. 8, next to the Star Ferry pier (No. 7). This 2D view uses the existing mapped outline of Pier No. 8.'},
+`;
+  assert.equal(withMuseum.split(museum).length,2);
+  const withOil=withMuseum.replace(museum,'');
   const oil=`    // Existing LandsD island survey, OID 257064; the former clubhouse is not the whole arts venue.
     // Heritage assessment figure 3: https://www.amo.gov.hk/filemanager/amo/common/form/AAB_20_2011-12_v2.pdf#page=13
     {id:'oil-street-art-space',name:'Oi! Oil Street Art Space (Former Clubhouse)',point:[-1177.74,16208.57],

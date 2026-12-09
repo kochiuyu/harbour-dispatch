@@ -40,6 +40,11 @@ const HarbourRecreation=(()=>{
     {id:'oil-street-art-space',name:'Oi! Oil Street Art Space (Former Clubhouse)',point:[-1177.74,16208.57],
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'This 2D view centres on the red-brick former yacht clubhouse at Oi! Oil Street Art Space. The neighbouring annexes and newer buildings are not part of the clubhouse.'},
+    // Existing LandsD CBD survey, OID 212890: Central Pier No. 8, not a plan of the museum interior.
+    // Museum location: https://www.hkmaritimemuseum.org/plan-your-visit
+    {id:'hong-kong-maritime-museum',name:'Hong Kong Maritime Museum',point:[-4369,16441],
+      zoom:24,detailZoom:7,bearing:12,tilt:50,chartOnly:true,
+      detail:'The museum is at Central Pier No. 8, next to the Star Ferry pier (No. 7). This 2D view uses the existing mapped outline of Pier No. 8.'},
     greenHub.place,
     luiSengChun.site,
     taiFuTai.site,
