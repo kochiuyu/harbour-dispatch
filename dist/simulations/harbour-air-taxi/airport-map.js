@@ -73,9 +73,11 @@
     const halfX=Math.max(...points.map(p=>Math.abs(p[0])))+(focused?14000:8500);
     const halfY=Math.max(...points.map(p=>Math.abs(p[1])*ct))+(focused?11000:6500);
     const scale=Math.min(w/(2*halfX),h/(2*halfY));
+    // On a short phone chart the upper-right controls sit over the route unless the pair is shifted left.
+    const shiftX=focused&&h<220?-28:0;
     return {scale, project(x,z,alt=0) {
       const [u,v]=local(x,z);
-      return [w/2+scale*u,h/2+scale*(v*ct-alt*4*st),v*st+alt*4*ct];
+      return [w/2+scale*u+shiftX,h/2+scale*(v*ct-alt*4*st),v*st+alt*4*ct];
     }};
   }
 
@@ -245,7 +247,8 @@
         const [x,y]=cam.project(a.x,a.z,elevation(grid,a.x,a.z));
         const g=svg('g',{transform:'translate('+x+' '+y+')','data-airport':code},layer);
         svg('circle',{r:5,'class':'amm-port'},g);
-        const reserve=frameCodes?96:4;
+        const underTools=frameCodes&&y<56;
+        const reserve=underTools?172:4;
         const label=code+' · '+a.city[locale],left=x+16+label.length*7.4>w-reserve;
         svg('text',{x:left?-11:11,y:16,'text-anchor':left?'end':'start','class':'amm-airport-name'},g,label);
       }

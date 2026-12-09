@@ -264,16 +264,18 @@ main:has(.fare-page-heading) { padding-top:clamp(12px,2vw,24px); }
     flex: 1; min-height: 0; display: flex; flex-direction: column; border: 0; border-radius: 0; position: relative;
   }
   .pricing-desk .airport-market-map .amm-stage { flex: 1 1 auto; height: auto; min-height: 96px; }
-  .pricing-desk .amm-tools,
-  .pricing-desk .amm-modes {
+  .pricing-desk .amm-tools {
     position: absolute; z-index: 2; top: 8px; right: 8px; bottom: auto; left: auto; width: auto;
-    flex-direction: column; gap: 3px; padding: 2px; border-radius: 8px; background: #183f37;
+    flex-direction: row; flex-wrap: nowrap; align-items: center;
+    gap: 2px; padding: 2px; border-radius: 8px; background: #183f37;
   }
-  .pricing-desk .amm-modes { position: static; padding: 0; background: transparent; }
+  .pricing-desk .amm-modes { flex-direction: row; flex-wrap: nowrap; gap: 2px; }
   .pricing-desk .market-map-title,
   .pricing-desk .amm-status,
   .pricing-desk .amm-orbit { display: none !important; }
-  .pricing-desk .amm-tools button { min-height: 28px; padding: 2px 6px; font-size: .72rem; }
+  .pricing-desk .amm-tools button {
+    min-height: 34px; padding: 3px 7px; font-size: .75rem; white-space: nowrap;
+  }
   .pricing-desk .amm-credits { padding: 0 8px 4px; }
   .pricing-desk .amm-credits summary {
     white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .75rem;
