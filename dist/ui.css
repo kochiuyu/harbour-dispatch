@@ -1057,4 +1057,48 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
   html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #drone-status {
     top: auto; bottom: 8px; left: 8px; max-width: calc(100% - 16px);
   }
+  /* In flight only: give the chart the flight card's spare height, and keep Pause / Skip off the route. */
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] .desk {
+    align-self: stretch; width: auto;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] .desk .panel-title {
+    padding: 2px 8px 1px; gap: 6px;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] .desk .panel-title h2 {
+    font-size: 1rem; line-height: 1.15;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] #capacity {
+    max-width: 46%; font-size: .72rem; line-height: 1.15;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] .flight-tracker {
+    padding: 1px 8px 4px;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] .flight-head {
+    min-height: 0; gap: 4px;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] .flight-head strong {
+    font-size: .9rem; line-height: 1.25;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] #flight-progress {
+    height: 8px; margin: 3px 0;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] #flight-itinerary {
+    margin: 0; font-size: .8rem; line-height: 1.25;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] .replay {
+    padding: 0 6px 2px;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] .replay button {
+    min-height: 32px; padding: 2px 4px;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] #flight-controls {
+    position: static; inset: auto; z-index: auto; display: flex; gap: 6px; width: auto; margin: 6px 0 2px;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] #flight-controls button {
+    flex: 1 1 0; min-height: 40px; padding: 6px 8px; text-align: center;
+    background: #183f37; color: #fffde8; border: 1px solid #668376; border-radius: 6px;
+  }
+  html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .console[data-airborne=true] #flight-controls button:hover:enabled {
+    background: #315b50;
+  }
 }

@@ -40,6 +40,7 @@
     return document.documentElement.dataset.detail==='simple'&&matchMedia('(max-width:700px)').matches;
   }
   let phoneCoastLock=true, phoneCoastSize='';
+  let phoneFlightLock=true, phoneFlightSize='';
   const gimbal={yaw:0,pitch:4,zoom:1};
   const scene=$('scene'),world=$('flight-world');
   const airTaxi=livePier?HarbourStudies.createAirTaxiMap(scene,redrawAirTaxis,reducedMotion):null;
@@ -395,7 +396,7 @@
     $('map-feedback').textContent='Zoom '+Math.round(zoom*100)+' percent.'+(map.onboard?' First person.':in3D?' Heading '+heading+' degrees. Tilt '+tilt+' degrees.':'');
   }
   function adjustMap(zoomStep){
-    phoneCoastLock=false;
+    phoneCoastLock=false;phoneFlightLock=false;
     if(map.onboard){zoomLens(gimbal.zoom+.25*zoomStep);return}
     map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront||closeMapDetail(),closeMapDetail());
     updateMap();
@@ -411,7 +412,7 @@
     mapFollow=0;setCamera('wide');
   }
   function zoomBy(ratio,point){
-    phoneCoastLock=false;
+    phoneCoastLock=false;phoneFlightLock=false;
     if(map.onboard){zoomLens(gimbal.zoom*ratio);return}
     exploreHere();
     const zoom=limitZoom(map.zoom*ratio);
@@ -427,6 +428,15 @@
     }
     map.zoom=zoom;updateMap();
   }
+  function phoneRouteFrame(points){
+    const width=Math.max(1,scene.clientWidth),height=scene.clientHeight;
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    // Same fit as Show full route, with room for the shore labels. Looser than Show full route: labels hang past their pads.
+    const span=Math.max((x1-x0)*87,(y1-y0)*58*width/height);
+    const frameMetres=8700*width/Math.min(width,height*1.5);
+    return {x:(x0+x1)/2,y:(y0+y1)/2,width,height,zoom:limitZoom(.58*frameMetres/span)};
+  }
   function framePhoneCoast(){
     if(!phoneCoastLock||!phoneSimpleDesk()||flying||map.onboard)return;
     const width=Math.max(1,scene.clientWidth),height=scene.clientHeight;
@@ -435,14 +445,23 @@
     if(size===phoneCoastSize)return;
     phoneCoastSize=size;
     const points=[FlightView.base,...H.levels[mode].routes.flatMap(key=>[FlightView.bends[key],H.routes[key].point])];
-    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
-    const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
-    // Same fit as Show full route, with room for the Tai Po and Ma On Shan labels in the short phone chart.
-    const span=Math.max((x1-x0)*87,(y1-y0)*58*width/height);
-    const frameMetres=8700*width/Math.min(width,height*1.5);
-    // Looser than Show full route: the phone band is short, and the shore labels hang past their pads.
+    const frame=phoneRouteFrame(points);
     terrainHeading=0;mapFollow=0;
-    Object.assign(map,{x:(x0+x1)/2,y:(y0+y1)/2,angle:0,tilt:overviewTilt,zoom:limitZoom(.58*frameMetres/span)});
+    Object.assign(map,{x:frame.x,y:frame.y,angle:0,tilt:overviewTilt,zoom:frame.zoom});
+    updateMap();
+  }
+  function framePhoneFlight(){
+    // The taller in-flight chart would otherwise keep the short-band zoom and crop toward the drone.
+    if(!phoneFlightLock||!phoneSimpleDesk()||!flying||!activeFlight||map.onboard)return;
+    const width=Math.max(1,scene.clientWidth),height=scene.clientHeight;
+    if(height<80){requestAnimationFrame(framePhoneFlight);return}
+    const size=width+'x'+height;
+    if(size===phoneFlightSize)return;
+    phoneFlightSize=size;
+    const key=activeFlight.key;
+    const frame=phoneRouteFrame([FlightView.base,FlightView.bends[key],H.routes[key].point]);
+    terrainHeading=0;mapFollow=0;
+    Object.assign(map,{x:frame.x,y:frame.y,angle:0,tilt:overviewTilt,zoom:frame.zoom});
     updateMap();
   }
   function resetMap(){
@@ -451,7 +470,12 @@
     if(explorer){focusPlace('hong-kong');return}
     clearPlace();
     terrainHeading=0;
-    if(phoneSimpleDesk()){phoneCoastLock=true;phoneCoastSize='';framePhoneCoast();mapFollow=0;setCamera('wide');return}
+    if(phoneSimpleDesk()){
+      phoneCoastLock=true;phoneCoastSize='';
+      phoneFlightLock=true;phoneFlightSize='';
+      if(flying)framePhoneFlight();else framePhoneCoast();
+      mapFollow=0;setCamera('wide');return;
+    }
     Object.assign(map,homeView,{angle:0,tilt:overviewTilt});
     mapFollow=0;setCamera('wide');updateMap();
   }
@@ -617,7 +641,7 @@
   }
   function panMap(dx,dy,reveal=true){
     if(!dx&&!dy)return;
-    phoneCoastLock=false;
+    phoneCoastLock=false;phoneFlightLock=false;
     if(selectedPlace?.trainSubject)delete selectedPlace.trainSubject;
     exploreHere();
     // A fitted chart has no pan range. Give the first drag room to move.
@@ -773,7 +797,7 @@
   }
   scene.addEventListener('keydown',mapKey);
   document.querySelector('.map-controls').addEventListener('keydown',mapKey);
-  if('ResizeObserver' in window)new ResizeObserver(()=>{framePhoneCoast();paintMap()}).observe(scene);
+  if('ResizeObserver' in window)new ResizeObserver(()=>{framePhoneCoast();framePhoneFlight();paintMap()}).observe(scene);
   $('language').addEventListener('change',()=>requestAnimationFrame(paintMap));
   function load(){
     if(mode==='challenge'&&!book.challenge)dealBook();
@@ -803,6 +827,12 @@
       }else if(!best || a.stars>best.stars || a.stars===best.stars && a.profit>best.profit) book.best[mode]={stars:a.stars,profit:a.profit};
     }
     save();
+  }
+  const flightControlHome=$('flight-controls').parentElement;
+  function placeFlightControls(){
+    const controls=$('flight-controls');
+    const dock=phoneSimpleDesk()&&flying?$('flight-tracker'):flightControlHome;
+    if(controls.parentElement!==dock)dock.append(controls);
   }
   function radio(s){
     $('radio').textContent=s;
@@ -1153,6 +1183,7 @@
       '<span class="route-leg '+key+'"><i aria-hidden="true">→</i> '+H.routes[key].name+
       ' <small>'+H.routes[key].leg+' min outbound</small></span>').join('');
     $('undo').disabled=flying||!actions.length;$('restart').disabled=flying||!actions.length;
+    placeFlightControls();
     $('flight-controls').hidden=$('skip').hidden=!flying;
     $('drone-status').textContent=state.finished?'Shift closed':'Drone at Science Park';
     const routeRules={
@@ -1185,7 +1216,7 @@
     const playbackFocused=$('flight-controls').contains(document.activeElement);
     const returnToDesk=!cameraDialog.open && (!flying || playbackFocused || document.activeElement===document.body);
     if(animation) cancelAnimationFrame(animation);
-    animation=0;flying=false;activeFlight=null;$('scene').dataset.flying='';
+    animation=0;flying=false;activeFlight=null;phoneFlightSize='';phoneCoastSize='';$('scene').dataset.flying='';
     delete scene.dataset.flightPaused;
     $('pause-flight').onclick=null;
     $('pause-flight').textContent='Pause flight';
@@ -1284,6 +1315,7 @@
     lastMessage=r.name+' received '+f.receipts.length+' order'+(f.receipts.length===1?'':'s')+' at '+H.time(f.handoff)+'. Base ready '+H.time(f.back)+' · '+cash(f.net)+' net.';
     if(reducedMotion.matches){stopFlight();return}
     flying=true;activeFlight=f;
+    phoneFlightLock=true;phoneFlightSize='';
     $('scene').dataset.flying=f.key;
     $('flight-console').dataset.airborne='true';
     $('landed-parcel').style.left=(r.point[0]+1.4)+'%';
@@ -1292,10 +1324,11 @@
     $('flight-itinerary').textContent=f.receipts.map(o=>o.name).join(' + ')+' · '+(f.key==='tai'?'Host collects ':'Handoff ')+H.time(f.handoff)+' · Ready at base '+H.time(f.back);
     // Keep the dispatch board on the preflight state until the animation lands.
     const committed=state;state=H.restore(mode,actions.slice(0,-1),book.challenge?.seed).state;render();state=committed;
+    requestAnimationFrame(framePhoneFlight);
     $('pause-flight').focus();
     const advanceOnboard=FlightView.onboardPlayback(plan);
     let previous,elapsed=0,phase='',paused=false;
-    mapFollow=Number(book.camera==='follow');
+    mapFollow=phoneSimpleDesk()?0:Number(book.camera==='follow');
     $('pause-flight').onclick=()=>{
       paused=!paused;
       scene.dataset.flightPaused=String(paused);
@@ -1318,7 +1351,8 @@
       elapsed=map.onboard?advanceOnboard(elapsed,frameMs):elapsed+frameMs;
       if(elapsed>=plan.end){stopFlight();return}
       const pose=FlightView.sample(plan,elapsed);
-      const follow=mapFollow+(Number(book.camera==='follow')-mapFollow)*(1-Math.exp(-frameMs/130));
+      const wantFollow=phoneSimpleDesk()?0:Number(book.camera==='follow');
+      const follow=mapFollow+(wantFollow-mapFollow)*(1-Math.exp(-frameMs/130));
       paintFlight(pose,follow);
       if(phase!==pose.phase){
         phase=pose.phase;$('drone-status').textContent=phase;
@@ -1408,7 +1442,15 @@
     }
   }
   syncDeskFolds();
-  phoneDesk.addEventListener('change',syncDeskFolds);
+  phoneDesk.addEventListener('change',()=>{
+    syncDeskFolds();
+    placeFlightControls();
+    if(flying){phoneFlightSize='';framePhoneFlight();}
+  });
+  new MutationObserver(()=>{
+    placeFlightControls();
+    if(flying){phoneFlightSize='';framePhoneFlight();}
+  }).observe(document.documentElement,{attributes:true,attributeFilter:['data-detail']});
   for(const fold of document.querySelectorAll('.scenario-fold,.brief-fold,.phone-more')){
     fold.addEventListener('toggle',()=>{if(!phoneDesk.matches&&!fold.open)fold.open=true});
   }
