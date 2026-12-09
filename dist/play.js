@@ -167,7 +167,8 @@
   function stockParkOrbit(external){
     if(!external||!selectedPlace||typeof HarbourTerritoryDetail==='undefined')return null;
     const parkName=selectedPlace===places['outdoor-ma-on-shan-country-park']?'Ma On Shan Country Park':
-      selectedPlace===places['outdoor-shek-o-country-park']?'Shek O Country Park':null;
+      selectedPlace===places['outdoor-shek-o-country-park']?'Shek O Country Park':
+      selectedPlace===places['outdoor-clear-water-bay-country-park']?'Clear Water Bay Country Park':null;
     if(!parkName)return null;
     const preset=HarbourTerritoryDetail.places.find(p=>p.name===parkName)?.orbitView;
     if(!preset)return null;

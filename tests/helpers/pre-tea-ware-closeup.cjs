@@ -16,7 +16,7 @@ const entries={
   ]
 };
 function restore(file,source){
-  const [anchor,insertion]=entries[file], text=source.toString();
+  const [anchor,insertion]=entries[file], text=(()=>{const raw=require('./pre-cwb-pingshan.cjs').restore(file,source);return file==='dist/ui.css'?require('./pre-phone-flight-card.cjs')('ui.css',raw):raw;})();
   assert.equal(text.split(insertion+anchor).length,2,'Exact insertion before its stable anchor: '+file);
   return text.replace(insertion+anchor,anchor);
 }

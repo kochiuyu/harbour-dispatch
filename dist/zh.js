@@ -135,6 +135,8 @@ const HarbourMessages = [
   ["Water runs over rocks into a small pool in the podium garden beside Cheung Kong Center and St John’s Cathedral.","長江集團中心和聖約翰座堂旁的平台花園內，流水沿山石匯入小池。","长江集团中心和圣约翰座堂旁的平台花园内，流水沿山石汇入小池。"],
   ["Hong Kong Zoological and Botanical Gardens","香港動植物公園","香港动植物公园"],
   ["The fountain terrace and aviaries occupy the Old Garden. Across Albany Road, winding paths lead between the New Garden’s enclosures.","舊公園內設有噴水池花園和鳥舍。雅賓利道另一邊的新公園有小徑穿梭於獸舍之間。","旧公园内设有喷水池花园和鸟舍。雅宾利道另一边的新公园有小径穿梭于兽舍之间。"],
+  ["Tang Ancestral Hall (Ping Shan)","屏山鄧氏宗祠","屏山邓氏宗祠"],
+  ["This 2D close-up centres on Ping Shan Tang Ancestral Hall, not the separate Yu Kiu Ancestral Hall to the south.","這個 2D 近景以屏山鄧氏宗祠為中心，不包括南面的愈喬二公祠。","这个 2D 近景以屏山邓氏宗祠为中心，不包括南面的愈乔二公祠。"],
   ["Flagstaff House Museum of Tea Ware","茶具文物館","茶具文物馆"],
   ["This 2D close-up centres on Flagstaff House, the main building of the Museum of Tea Ware, rather than the separate K.S. Lo Gallery.","這個 2D 近景以茶具文物館的主館旗杆屋為中心，鄰近的羅桂祥茶藝館是另一座建築。","这个 2D 近景以茶具文物馆的主馆旗杆屋为中心，附近的罗桂祥茶艺馆是另一座建筑。"],
   ["Hong Kong Museum of Medical Sciences","香港醫學博物館","香港医学博物馆"],

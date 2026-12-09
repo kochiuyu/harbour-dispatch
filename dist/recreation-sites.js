@@ -69,6 +69,11 @@ const HarbourRecreation=(()=>{
     {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
+    // Ping Shan Tang Ancestral Hall only: LandsD Building 234683. Do not include the southern Yu Kiu hall.
+    // https://www.amo.gov.hk/en/heritage-trails/ping-shan-heritage-trail/tang-ancestral-hall/index.html
+    {id:'ping-shan-tang-ancestral-hall',name:'Tang Ancestral Hall (Ping Shan)',point:[-20195,-1096],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'This 2D close-up centres on Ping Shan Tang Ancestral Hall, not the separate Yu Kiu Ancestral Hall to the south.'},
     // Flagstaff House main block only: LandsD Building 178624. No new map geometry.
     // https://hk.art.museum/en/web/ma/tea-ware.html
     {id:'flagstaff-house-museum-of-tea-ware',name:'Flagstaff House Museum of Tea Ware',point:[-4327,17353],
