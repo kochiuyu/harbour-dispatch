@@ -95,9 +95,45 @@ test('a 390px profit challenge shows every status label and both detail words', 
         const box = closed.nodes[id];
         assert.ok(box.left >= mast.left - 0.5 && box.right <= mast.right + 0.5 && box.top >= mast.top - 0.5 && box.bottom <= mast.bottom + 0.5, id + ' leaves the mast');
       }
+      await session.send('Runtime.evaluate', {
+        expression: `new Promise(resolve => requestAnimationFrame(() => requestAnimationFrame(resolve)))`,
+        awaitPromise: true,
+      });
+      const coast = await session.send('Runtime.evaluate', {
+        expression: `(() => {
+          const scene = document.querySelector('.scene').getBoundingClientRect();
+          function inside(id){
+            const node = document.getElementById(id);
+            const rect = node.getBoundingClientRect();
+            const style = getComputedStyle(node);
+            const hidden = style.visibility==='hidden'||style.display==='none'||rect.width<1;
+            return !hidden && rect.top>=scene.top-1 && rect.bottom<=scene.bottom+1 && rect.left>=scene.left-1 && rect.right<=scene.right+1;
+          }
+          function info(id){
+            const node = document.getElementById(id);
+            const rect = node.getBoundingClientRect();
+            return {t:(node.innerText||'').trim(), l:Math.round(rect.left), top:Math.round(rect.top), r:Math.round(rect.right), b:Math.round(rect.bottom), in: inside(id)};
+          }
+          return {zoom: document.getElementById('map-zoom').textContent, scene:{t:Math.round(scene.top), b:Math.round(scene.bottom), h:Math.round(scene.height)}, tai: info('pin-tai'), ma: info('pin-ma')};
+        })()`,
+        returnByValue: true,
+      });
+      if (coast.exceptionDetails) throw new Error(coast.exceptionDetails.text || 'coast measure failed');
+      assert.notEqual(coast.result.value.zoom, '300%', lang + ' still uses the desktop close-up');
+      assert.equal(coast.result.value.tai.in, true, lang + ' Tai Po ' + JSON.stringify(coast.result.value));
+      assert.equal(coast.result.value.ma.in, true, lang + ' Ma On Shan ' + JSON.stringify(coast.result.value));
       const open = await measure(session, true);
       assert.deepEqual(open.overlaps, [], lang + ' open overlaps ' + JSON.stringify(open.overlaps));
     }
+    await session.send('Emulation.setDeviceMetricsOverride', {
+      width: 1280, height: 900, deviceScaleFactor: 1, mobile: false,
+    });
+    await openDesk(session, `http://127.0.0.1:${port}/dist/index.html?lang=en#challenge-mode`);
+    const desktop = await session.send('Runtime.evaluate', {
+      expression: `document.getElementById('map-zoom').textContent`,
+      returnByValue: true,
+    });
+    assert.equal(desktop.result.value, '300%');
     const returned = await session.send('Runtime.evaluate', {
       expression: `new Promise((resolve, reject) => {
         document.getElementById('story-mode').click();

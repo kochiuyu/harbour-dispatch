@@ -60,7 +60,7 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
     'dist/terrain-data.json':'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c',
     'dist/outdoors.js':'4505da13c57a2a57f682dd97b0b8199212e52cd270987f84db600cd18b1acdb3',
     // Keep the approved phone-teaching release's exact dispatch script.
-    'dist/play.js':'be92865ea2f49624166e81fc490c6babbbab3f05502bac607f21f195c05cd6d0',
+    'dist/play.js':'5feacb8cbc948f2271baa1847f9f4c3d534b9719c0a9c6aa25a5c67e5b7962e6',
     'dist/blake-pier.js':'5720b91fc8d168cb1b17d0b49cb49bd8c07400f9ddb910ba64a2220a49a46019',
   }))assert.equal(digest(source==='dist/outdoors.js'?require('./helpers/pre-sheung-yiu.cjs')(file(source)):file(source)),expected,source);
   // Ignore exactly the separately tested Law Uk bookmark when reconstructing the previous release.

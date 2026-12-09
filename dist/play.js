@@ -36,6 +36,10 @@
   const homeView={x:FlightView.base[0],y:FlightView.base[1],zoom:3};
   const overviewTilt=50;
   const map={...homeView,angle:0,tilt:overviewTilt,onboard:null};
+  function phoneSimpleDesk(){
+    return document.documentElement.dataset.detail==='simple'&&matchMedia('(max-width:700px)').matches;
+  }
+  let phoneCoastLock=true, phoneCoastSize='';
   const gimbal={yaw:0,pitch:4,zoom:1};
   const scene=$('scene'),world=$('flight-world');
   const airTaxi=livePier?HarbourStudies.createAirTaxiMap(scene,redrawAirTaxis,reducedMotion):null;
@@ -389,6 +393,7 @@
     $('map-feedback').textContent='Zoom '+Math.round(zoom*100)+' percent.'+(map.onboard?' First person.':in3D?' Heading '+heading+' degrees. Tilt '+tilt+' degrees.':'');
   }
   function adjustMap(zoomStep){
+    phoneCoastLock=false;
     if(map.onboard){zoomLens(gimbal.zoom+.25*zoomStep);return}
     map.zoom=FlightView.nextZoom(map.zoom,zoomStep,in3D,showStage||selectedPlace?.sight||selectedPlace?.waterfront||closeMapDetail(),closeMapDetail());
     updateMap();
@@ -404,6 +409,7 @@
     mapFollow=0;setCamera('wide');
   }
   function zoomBy(ratio,point){
+    phoneCoastLock=false;
     if(map.onboard){zoomLens(gimbal.zoom*ratio);return}
     exploreHere();
     const zoom=limitZoom(map.zoom*ratio);
@@ -419,12 +425,31 @@
     }
     map.zoom=zoom;updateMap();
   }
+  function framePhoneCoast(){
+    if(!phoneCoastLock||!phoneSimpleDesk()||flying||map.onboard)return;
+    const width=Math.max(1,scene.clientWidth),height=scene.clientHeight;
+    if(height<80){requestAnimationFrame(framePhoneCoast);return}
+    const size=width+'x'+height;
+    if(size===phoneCoastSize)return;
+    phoneCoastSize=size;
+    const points=[FlightView.base,...H.levels[mode].routes.flatMap(key=>[FlightView.bends[key],H.routes[key].point])];
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    // Same fit as Show full route, with room for the Tai Po and Ma On Shan labels in the short phone chart.
+    const span=Math.max((x1-x0)*87,(y1-y0)*58*width/height);
+    const frameMetres=8700*width/Math.min(width,height*1.5);
+    // Looser than Show full route: the phone band is short, and the shore labels hang past their pads.
+    terrainHeading=0;mapFollow=0;
+    Object.assign(map,{x:(x0+x1)/2,y:(y0+y1)/2,angle:0,tilt:overviewTilt,zoom:limitZoom(.58*frameMetres/span)});
+    updateMap();
+  }
   function resetMap(){
     if(lessonMap){focusPlace(scene.dataset.northPlace||targetPlace);return}
     if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:selectedPlace?.terrace?5:4,zoom:1});updateMap();return}
     if(explorer){focusPlace('hong-kong');return}
     clearPlace();
     terrainHeading=0;
+    if(phoneSimpleDesk()){phoneCoastLock=true;phoneCoastSize='';framePhoneCoast();mapFollow=0;setCamera('wide');return}
     Object.assign(map,homeView,{angle:0,tilt:overviewTilt});
     mapFollow=0;setCamera('wide');updateMap();
   }
@@ -590,6 +615,7 @@
   }
   function panMap(dx,dy,reveal=true){
     if(!dx&&!dy)return;
+    phoneCoastLock=false;
     if(selectedPlace?.trainSubject)delete selectedPlace.trainSubject;
     exploreHere();
     // A fitted chart has no pan range. Give the first drag room to move.
@@ -745,7 +771,7 @@
   }
   scene.addEventListener('keydown',mapKey);
   document.querySelector('.map-controls').addEventListener('keydown',mapKey);
-  if('ResizeObserver' in window)new ResizeObserver(paintMap).observe(scene);
+  if('ResizeObserver' in window)new ResizeObserver(()=>{framePhoneCoast();paintMap()}).observe(scene);
   $('language').addEventListener('change',()=>requestAnimationFrame(paintMap));
   function load(){
     if(mode==='challenge'&&!book.challenge)dealBook();
@@ -1469,7 +1495,8 @@
   window.addEventListener?.('hashchange',()=>{
     if(window.location.hash==='#challenge-mode'&&mode!=='challenge')selectLevel('challenge');
   });
-  mapFollow=Number(book.camera==='follow');updateMap();
+  if(phoneSimpleDesk())framePhoneCoast();
+  else{mapFollow=Number(book.camera==='follow');updateMap()}
   showCameraChoice();load();save();render();
   const openPlace=targetPlace&&Object.hasOwn(places,targetPlace);
   if(openPlace){$('explore-hong-kong').open=true;focusLinkedPlace(targetPlace)}

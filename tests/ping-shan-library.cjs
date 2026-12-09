@@ -121,7 +121,7 @@ test('station finder, unrelated 2D code, roof packet, terrain and ground colour 
 [data-page="explorer"] .scene[data-north-place="old-stanley-police-station"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:clamp(38px,6vw,90px) }
 `,'');
   // The reconstructed sheet includes the phone status-row layout. Update this digest when that layout changes on purpose.
-  assert.equal(digest(ui),'4cda6816d7da66457f64ad2dfdbbe1c5e15c91ad055bc5cf7ad5d43fb3686fc4');
+  assert.equal(digest(ui),'6db197d1ea8dc5fdfab37bc088869b88e1f94e586f92446da8686c77d79236b4');
   // Share links may change their URL handling, but not the close-up's camera or survey data.
   assert.equal(hash('dist/mtr-data.js'),'49b4c8f96106a0a60fe6f973ac4843a4c4c70ae1249201a888db34c61c0c9e76');
   assert.equal(hash('dist/ping-shan-library.js'),'6ab62cfc8f32803c01dccd46a27f16b22726bd117aed89bb587c86a9552bc083');
