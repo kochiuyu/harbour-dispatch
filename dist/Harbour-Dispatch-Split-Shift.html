@@ -5289,6 +5289,8 @@ if(typeof module!=='undefined')module.exports=HarbourTrackData;
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Stone Houses Family Garden","石屋家園","石屋家园"],
+  ["The 2D map highlights one surveyed outline for the row of five historic stone houses. It does not show the whole garden or later additions. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖以一個實測輪廓標出相連的五間舊石屋，不包括整個園區或後期增建部分。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图以一个实测轮廓标出相连的五间旧石屋，不包括整个园区或后来增建的部分。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Hong Kong City Hall (Low Block)","香港大會堂（低座）","香港大会堂（低座）"],
   ["The 2D map highlights the surveyed outline of the main Low Block at Edinburgh Place. It does not include the adjoining passage, High Block or Memorial Garden. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.","2D 地圖標出愛丁堡廣場大會堂低座主樓的實測輪廓，不包括相連的通道、高座或紀念花園。3D 畫面維持原樣。輪廓資料 © 香港特區政府地政總署，由空間數據共享平台提供。","2D 地图标出爱丁堡广场大会堂低座主楼的实测轮廓，不包括相连的通道、高座或纪念花园。3D 画面保持原样。轮廓数据 © 香港特区政府地政总署，由空间数据共享平台提供。"],
   ["Old Tai Po Market Railway Station","舊大埔墟火車站","旧大埔墟火车站"],
@@ -13163,6 +13165,42 @@ const HarbourCityHallLowBlock=(()=>{
 if(typeof module!=='undefined')module.exports=HarbourCityHallLowBlock;
 
 </script><script>
+/* Stone Houses Family Garden. Only the retained row of five homes, not the annex or site boundary.
+   Heritage context: https://www.heritage.gov.hk/en/about-us/revitalisation-scheme/stone-houses/index.html */
+const HarbourStoneHouses=(()=>{
+  'use strict';
+  const oid=237874;
+  const source='https://portal.csdi.gov.hk/server/rest/services/common/landsd_rcd_1637211194312_35158/FeatureServer/0/query?objectIds=237874&outSR=4326&returnGeometry=true&outFields=OBJECTID%2CBuildingCSUID%2CBaseHeight%2CTopHeight%2CDateStamp%2CShape__Area&f=geojson';
+  // A single surveyed ring projected to the chart's east/south grid.
+  const outline=[
+    [-1786.69,11307.93],[-1786.34,11304.92],[-1802.21,11302.99],
+    [-1803.57,11312.07],[-1802.75,11312.17],[-1780.87,11314.71],
+    [-1779.66,11305.73],[-1784.31,11305.15],[-1784.67,11308.16]
+  ];
+  const place={
+    id:'stone-houses-family-garden',name:'Stone Houses Family Garden',point:[-1791.79,11308.95],
+    zoom:40,detailZoom:40,chartOnly:true,recreationSite:true,
+    detail:'The 2D map highlights one surveyed outline for the row of five historic stone houses. It does not show the whole garden or later additions. The 3D view is unchanged. Outline © Hong Kong SAR Government, Lands Department, via the CSDI Portal.'
+  };
+  const legacy='M-1786,11305l-16,-2 -2,9 23,3 1,-9 -4,-1 -1,3 -2,0z';
+  function replace(paths){
+    let hits=0;
+    const chart=paths.map(([style,d])=>[style,style==='shatin-low'?d.replace(/M[^Mz]*z/g,part=>{
+      if(part!==legacy)return part;
+      hits++;return '';
+    }):d]);
+    return hits===1?{chart,matched:true}:{chart:paths,matched:false};
+  }
+  function draw(parent,create){
+    const g=create('g',{'data-model':place.id,'pointer-events':'none'},parent);
+    create('path',{'data-survey-id':oid,d:'M'+outline.map(p=>p.join(',')).join('L')+'Z',
+      fill:'#c6ddd2',stroke:'#26584d','stroke-width':.58},g);
+  }
+  return {place,oid,source,outline,replace,draw};
+})();
+if(typeof module!=='undefined')module.exports=HarbourStoneHouses;
+
+</script><script>
 /* Cartographic details shared by the north-up chart and the relief model. */
 const HarbourOutdoors = (() => {
   'use strict';
@@ -13461,9 +13499,12 @@ const HarbourOutdoors = (() => {
       const cityHall=survey.name==='cbd'&&typeof HarbourCityHallLowBlock!=='undefined'
         ?HarbourCityHallLowBlock.replace(zeroCarbon?.chart??survey.data.chart):null;
       if(cityHall?.matched)HarbourCityHallLowBlock.draw(layer,chartElement);
+      const stoneHouses=survey.name==='kowloon'&&typeof HarbourStoneHouses!=='undefined'
+        ?HarbourStoneHouses.replace(survey.data.chart):null;
+      if(stoneHouses?.matched)HarbourStoneHouses.draw(layer,chartElement);
       // Paint the main outline before the untouched adjoining podium path.
       if(zeroCarbon?.park)HarbourZeroCarbonPark.draw(podiums,chartElement);
-      for(const [style,d] of cityHall?.chart??zeroCarbon?.chart??theatre?.chart??temple?.chart??survey.data.chart){
+      for(const [style,d] of stoneHouses?.chart??cityHall?.chart??zeroCarbon?.chart??theatre?.chart??temple?.chart??survey.data.chart){
         const path=document.createElementNS(ns,'path');
         path.setAttribute('class',style);path.setAttribute('d',HarbourLuiSengChun.chart(survey.name,style,d));
         (style==='shatin-podium'||style==='harbour-podium'?podiums:layer).appendChild(path);
@@ -13529,6 +13570,7 @@ const HarbourOutdoors = (() => {
     if(region==='Kowloon'){
       regional.push(...kowloonTowns.map(p=>({zoom:6,detailZoom:3.5,...p})));
       if(typeof HarbourZeroCarbonPark!=='undefined')regional.push(HarbourZeroCarbonPark.place);
+      if(typeof HarbourStoneHouses!=='undefined')regional.push(HarbourStoneHouses.place);
     }
     if(region==='Hong Kong Island'){
       regional.push(...islandTowns.map(p=>({zoom:6,...p})));
