@@ -186,6 +186,12 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   assert.equal(show.copy.en.amount, 'These rates are classroom assumptions, not real prices.');
   assert.equal(show.copy['zh-HK'].amount, '以下收費規則是課堂假設，不是實際收費。');
   assert.equal(show.copy['zh-CN'].amount, '以下收费规则是课堂假设，不是实际收费。');
+  assert.equal(show.copy.en.payment, 'Payment follows the audience review: 5 stars pays the full client fee, 3 stars pays three fifths.');
+  assert.equal(show.copy['zh-HK'].payment, '付款跟隨觀眾評價：五星支付全數演出費，三星支付五分之三。');
+  assert.equal(show.copy['zh-CN'].payment, '付款跟随观众评价：五星支付全额演出费，三星支付五分之三。');
+  assert.equal(show.copy.en.reviewNote, 'Classroom audience review, not a real survey.');
+  assert.equal(show.copy['zh-HK'].reviewNote, '課堂觀眾評價，並非真實調查。');
+  assert.equal(show.copy['zh-CN'].reviewNote, '课堂观众评价，并非真实调查。');
   assert.equal(show.copy.en.venue, undefined);
   assert.equal(show.copy.en.verdict, undefined);
   assert.match(show.copy.en.feeLine.toString(), /HK\$1,600 × \$\{row\.formations\} formations \+ HK\$5 /);
@@ -197,7 +203,7 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   assert.match(show.copy['zh-CN'].costLine.toString(), /场地 HK\$100、每架无人机 HK\$3、每个图案排练 HK\$100/);
   const standard = quote(5, 800);
   for (const lang of ['en', 'zh-HK', 'zh-CN']) {
-    const spoken = [show.copy[lang].amount, show.copy[lang].feeLine(standard), show.copy[lang].costLine(standard), show.copy[lang].lamps(show.lampFacts(800))].join('\n');
+    const spoken = [show.copy[lang].amount, show.copy[lang].payment, show.copy[lang].reviewNote, show.copy[lang].reviewTitle, show.copy[lang].reviewScore(3), show.copy[lang].feeLine(standard), show.copy[lang].costLine(standard), show.copy[lang].lamps(show.lampFacts(800))].join('\n');
     for (const amount of [standard.fee, standard.cost, standard.net]) {
       assert.equal(spoken.includes(amount.toLocaleString('en-HK')), false, lang + ' ' + amount);
     }
@@ -207,6 +213,10 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   const panel = showSource.slice(showSource.indexOf('class="choice-panel"'), showSource.indexOf('class="stage-card"'));
   assert.match(panel, /class="amount-note"/);
   assert.match(panel, /class="rate-rules"/);
+  assert.match(panel, /class="payment-rule"/);
+  assert.match(panel, /class="review" hidden/);
+  assert.ok(panel.indexOf('class="payment-rule"') < panel.indexOf('class="review"'));
+  assert.ok(panel.indexOf('class="review"') < panel.indexOf('class="expert-detail"'));
   assert.doesNotMatch(panel, /class="accounts"|class="venue-note"|aria-live/);
   assert.doesNotMatch(showSource, /class="accounts"|venue-note|\.accounts|highest net|在這張課堂價目上|在这张课堂价目上|not an official price|money\(/);
   const files = ['economics.js', 'show.js', 'exercise.css'].map(name => read('dist/simulations/the-peak-show/' + name)).join('\n');
@@ -214,6 +224,31 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   assert.match(read('dist/simulations/harbour-light-show/performance.js'), /const count = 80;/);
   assert.match(read('dist/simulations/harbour-light-show/economics.js'), /fee: 12000, operating: 7000, waiting: 1200, cancellation: 2000/);
   assert.match(read('dist/simulations/harbour-light-show/performance.js'), /run:'Run now', delay:'Delay 15 minutes', cancel:'Cancel'/);
+});
+
+test('the audience review follows the fleet and ignores programme length', () => {
+  assert.deepEqual(show.reviewTenths[400], [1, 4, 3, 1, 1]);
+  assert.deepEqual(show.reviewTenths[800], [2, 2, 2, 2, 2]);
+  assert.deepEqual(show.reviewTenths[1200], [1, 1, 1, 3, 4]);
+  for (const fleet of show.fleets) {
+    assert.equal(show.reviewTenths[fleet].reduce((sum, n) => sum + n, 0), 10);
+    const counts = [0, 0, 0, 0, 0];
+    for (let ticket = 0; ticket < 10; ticket++) counts[show.reviewStars(fleet, () => ticket / 10) - 1]++;
+    assert.deepEqual(counts, show.reviewTenths[fleet], String(fleet));
+  }
+  const small = show.reviewTenths[400], mid = show.reviewTenths[800], large = show.reviewTenths[1200];
+  assert.ok(small[1] + small[2] > small[3] + small[4]);
+  assert.ok(large[3] + large[4] > large[0] + large[1] + large[2]);
+  assert.ok(mid.every(weight => weight === mid[0]));
+  assert.equal(show.reviewStars.length, 1);
+  assert.throws(() => show.reviewStars(500, () => 0), RangeError);
+  assert.throws(() => show.reviewStars(800, () => 1), RangeError);
+  const page = read('dist/simulations/the-peak-show/show.js');
+  assert.doesNotMatch(page, /reviewTenths\[programme\]|stars \* quote|paid/);
+  for (const lang of ['en', 'zh-HK', 'zh-CN']) {
+    for (let stars = 1; stars <= 5; stars++) assert.doesNotMatch(show.copy[lang].reviewScore(stars), /HK\$/);
+    assert.doesNotMatch(show.copy[lang].payment, /HK\$/);
+  }
 });
 
 test('the classroom zip does not publish a Peak page the offline map cannot run', () => {

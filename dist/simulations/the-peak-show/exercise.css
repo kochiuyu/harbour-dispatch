@@ -24,6 +24,16 @@ main:has(#park-show) .lead { margin: 5px 0 12px; font-size: 1rem }
 #park-show .choice-row button[aria-pressed="true"] span { color: #d5ebe4 }
 #park-show button:enabled:hover { border-color: #174a43 }
 .shape-line, .amount-note, .rate-rules p, .expert-detail p { margin: 0 0 8px; font-size: .9rem; line-height: 1.4; color: #304f50 }
+.review { margin: 10px 0 0; padding: 8px 10px; border: 1px solid #d5e3da; border-radius: 6px; background: #f4f8f4 }
+.review[hidden] { display: none }
+.review-title, .review-line, .review-note { margin: 0 }
+.review-title { font-size: .78rem; font-weight: 700; color: #35544f }
+.review-line { display: flex; align-items: center; gap: 8px; margin-top: 2px }
+.review-stars { font-size: 1.35rem; letter-spacing: .12em; line-height: 1 }
+.review-stars .on { color: #174a43 }
+.review-stars .off { color: #c5d4cc }
+.review-score { font-size: .95rem; font-weight: 650 }
+.review-note { margin-top: 4px; font-size: .8rem; line-height: 1.35; color: #465c59 }
 #park-show .watch { width: 100%; min-height: 44px; margin-top: 2px; background: #174a43; color: #fff; border-color: #174a43 }
 .expert-detail { margin-top: 12px }
 .expert-detail a { font-weight: 700 }
@@ -114,9 +124,14 @@ html[data-detail="simple"] .expert-detail { display: none }
   #park-show .choice-row button strong { font-size: .84rem }
   #park-show .choice-row button span { font-size: .68rem }
   .shape-line, .amount-note, .rate-rules p { margin-bottom: 4px; font-size: .75rem; line-height: 1.25 }
+  .review { margin-top: 4px; padding: 4px 8px }
+  .review-line { margin-top: 1px }
+  .review-stars { font-size: 1.15rem }
+  .review-score { font-size: .82rem }
+  .review-note { margin-top: 2px; font-size: .72rem }
   #park-show .watch { min-height: 36px; font-size: .88rem }
   html[data-detail="simple"] main:has(#park-show) > .lead { display: none }
-  html[data-detail="expert"] .choice-panel { display: flex; flex-direction: column; overflow: hidden }
+  html[data-detail="expert"] .choice-panel { display: flex; flex-direction: column; overflow: auto }
   html[data-detail="expert"] .choice-panel > :not(.expert-detail) { flex: none }
   html[data-detail="expert"] .expert-detail { flex: 1 1 auto; min-height: 0; overflow: auto; margin-top: 6px }
   html[data-detail="expert"] .expert-detail p { margin: 0 0 6px; font-size: .72rem; line-height: 1.3 }

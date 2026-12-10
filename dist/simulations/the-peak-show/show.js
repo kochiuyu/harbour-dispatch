@@ -547,6 +547,10 @@ const PeakShow = (() => {
       feeLine: (row) => `Client fee is HK$1,600 × ${row.formations} formations + HK$5 × ${row.drones} drones.`,
       costLine: (row) => `Operating cost is HK$100 to open the site, HK$3 × ${row.drones} drones, HK$100 × ${row.formations} formations, and HK$1 × ${row.drones} × ${row.formations} to place every drone in every picture.`,
       lamps: (facts) => `The snowflake on screen has a hub of ${facts.hub} lamps and ${facts.stemMin} on each arm. Extra lamps in a larger fleet (${facts.extra} on the fullest snowflake, ${facts.clockExtra} besides the clock rim of ${facts.rim}) come in during the picture, not all at once. 400 drones hold one picture. 800 changes it once. 1,200 changes it twice.`,
+      payment: 'Payment follows the audience review: 5 stars pays the full client fee, 3 stars pays three fifths.',
+      reviewTitle: 'Audience review',
+      reviewNote: 'Classroom audience review, not a real survey.',
+      reviewScore: n => n + ' out of 5',
       detail: 'Detail level'
     },
     'zh-HK': {
@@ -580,6 +584,10 @@ const PeakShow = (() => {
       feeLine: (row) => `演出費為每個圖案 HK$1,600，另加每架無人機 HK$5。這次是 ${row.formations} 個圖案、${row.drones} 架。`,
       costLine: (row) => `營運成本包括場地 HK$100、每架無人機 HK$3、每個圖案彩排 HK$100，以及每架無人機在每個圖案的定位 HK$1。`,
       lamps: (facts) => `畫面上的雪花，中心有 ${facts.hub} 盞燈，每條主臂 ${facts.stemMin} 盞。較大機隊的額外燈（最完整的雪花多 ${facts.extra} 盞，時鐘外圈 ${facts.rim} 盞以外多 ${facts.clockExtra} 盞）會在圖案停留期間逐段出現，不會一次全部亮起。400 架維持一個圖案，800 架改變一次，1,200 架改變兩次。`,
+      payment: '付款跟隨觀眾評價：五星支付全數演出費，三星支付五分之三。',
+      reviewTitle: '觀眾評價',
+      reviewNote: '課堂觀眾評價，並非真實調查。',
+      reviewScore: n => '5 星中有 ' + n + ' 星',
       detail: '詳細程度'
     },
     'zh-CN': {
@@ -613,9 +621,33 @@ const PeakShow = (() => {
       feeLine: (row) => `演出费为每个图案 HK$1,600，另加每架无人机 HK$5。这次是 ${row.formations} 个图案、${row.drones} 架。`,
       costLine: (row) => `营运成本包括场地 HK$100、每架无人机 HK$3、每个图案排练 HK$100，以及每架无人机在每个图案的定位 HK$1。`,
       lamps: (facts) => `画面上的雪花，中心有 ${facts.hub} 盏灯，每条主臂 ${facts.stemMin} 盏。较大机队的额外灯（最完整的雪花多 ${facts.extra} 盏，时钟外圈 ${facts.rim} 盏以外多 ${facts.clockExtra} 盏）会在图案停留期间逐段出现，不会一次全部亮起。400 架维持一个图案，800 架改变一次，1,200 架改变两次。`,
+      payment: '付款跟随观众评价：五星支付全额演出费，三星支付五分之三。',
+      reviewTitle: '观众评价',
+      reviewNote: '课堂观众评价，并非真实调查。',
+      reviewScore: n => '5 星中有 ' + n + ' 星',
       detail: '详细程度'
     }
   };
+  // Ten equally likely tickets. Fleet only: 400 leans to 2–3 stars, 800 is even,
+  // 1,200 leans to 4–5. Programme length is not an input.
+  const reviewTenths = {
+    400: [1, 4, 3, 1, 1],
+    800: [2, 2, 2, 2, 2],
+    1200: [1, 1, 1, 3, 4]
+  };
+  function reviewStars(fleet, random = Math.random) {
+    const tenths = reviewTenths[fleet];
+    if (!tenths || tenths.reduce((sum, n) => sum + n, 0) !== 10) throw new RangeError('fleet');
+    const draw = random();
+    if (!(draw >= 0 && draw < 1)) throw new RangeError('random');
+    let ticket = Math.floor(draw * 10);
+    let seen = 0;
+    for (let stars = 1; stars <= 5; stars++) {
+      seen += tenths[stars - 1];
+      if (ticket < seen) return stars;
+    }
+    return 5;
+  }
   // Same lamp colours as the harbour show stage: wave, flower, star, pad.
   const tones = {
     pad: 'pad', wave: 'wave', junk: 'star', comet: 'wave', snowflake: 'wave',
@@ -635,6 +667,7 @@ const PeakShow = (() => {
     let seconds = null;
     let playing = false;
     let revealed = false;
+    let stars = null;
     let frameId = 0;
     let lastTick = null;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -646,8 +679,9 @@ const PeakShow = (() => {
       <fieldset class="choice-set"><legend></legend><div class="choice-row" id="fleet-row"></div></fieldset>
       <p class="shape-line"></p>
       <p class="amount-note"></p>
-      <div class="rate-rules"><p class="fee-rule"></p><p class="cost-rule"></p></div>
+      <div class="rate-rules"><p class="fee-rule"></p><p class="cost-rule"></p><p class="payment-rule"></p></div>
       <button type="button" class="watch" data-action="watch"></button>
+      <div class="review" hidden><p class="review-title"></p><p class="review-line"><span class="review-stars" aria-hidden="true"></span><span class="review-score"></span></p><p class="review-note"></p></div>
       <div class="expert-detail"></div>
       </section><section class="stage-card" aria-labelledby="park-show-title">
       <div class="viewpoint-switch" role="group" aria-labelledby="peak-viewpoint-label">
@@ -717,6 +751,7 @@ const PeakShow = (() => {
       end = plan.end;
       seconds = null;
       revealed = false;
+      stars = null;
       stop();
     }
     function mapAddress() {
@@ -804,6 +839,7 @@ const PeakShow = (() => {
       stop();
       seconds = end;
       revealed = true;
+      if (stars == null) stars = reviewStars(fleet);
       render();
       draw();
     }
@@ -844,6 +880,22 @@ const PeakShow = (() => {
       $('.amount-note').textContent = w.amount;
       $('.fee-rule').textContent = w.feeLine(row);
       $('.cost-rule').textContent = w.costLine(row);
+      $('.payment-rule').textContent = w.payment;
+      const showReview = stars != null && !playing && seconds >= end;
+      const review = $('.review');
+      review.hidden = !showReview;
+      if (showReview) {
+        $('.review-title').textContent = w.reviewTitle;
+        $('.review-stars').innerHTML = Array.from({length: 5}, (_, index) =>
+          `<span class="${index < stars ? 'on' : 'off'}">${index < stars ? '★' : '☆'}</span>`).join('');
+        $('.review-score').textContent = w.reviewScore(stars);
+        $('.review-note').textContent = w.reviewNote;
+      } else {
+        $('.review-title').textContent = '';
+        $('.review-stars').innerHTML = '';
+        $('.review-score').textContent = '';
+        $('.review-note').textContent = '';
+      }
       const watch = $('[data-action="watch"]');
       watch.textContent = revealed && !playing ? w.again : w.watch;
       $('.expert-detail').innerHTML = `<p>${w.lamps(facts)}</p><p><a href="../../explore.html?place=the-peak&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
@@ -944,12 +996,13 @@ const PeakShow = (() => {
       seconds = holdOf(cues, askedShape);
       revealed = true;
     }
+    if (seconds != null && seconds >= end) stars = reviewStars(fleet);
     render();
     loadMap();
     remember();
   }
   return {
-    fleets, programmes, programmeOrder, quote, allocation, points, timeline, frame, lampFacts, designRows, copy, mount
+    fleets, programmes, programmeOrder, quote, allocation, points, timeline, frame, lampFacts, designRows, reviewTenths, reviewStars, copy, mount
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = PeakShow;
