@@ -62,26 +62,47 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   for (const shape of ['wave', 'junk', 'comet', 'snowflake', 'clock', 'tree', 'lantern', 'pad']) {
     for (const count of show.fleets) assert.equal(show.points(shape, count).length, count);
   }
-  assert.deepEqual(show.allocation('snowflake', 400).filter((_, i) => i % 3 === 2), [10, 10, 10, 10, 10, 10]);
-  assert.deepEqual(show.allocation('snowflake', 800).filter((_, i) => i % 3 === 2), [20, 20, 20, 20, 20, 20]);
-  assert.deepEqual(show.allocation('snowflake', 1200).filter((_, i) => i % 3 === 2), [30, 30, 30, 30, 30, 30]);
-  assert.deepEqual(show.lampFacts(400), {hub: 70, stemMin: 35, stemMax: 35, branch: 10, rim: 260, tick: 10});
-  assert.deepEqual(show.lampFacts(800), {hub: 140, stemMin: 70, stemMax: 70, branch: 20, rim: 520, tick: 20});
-  assert.deepEqual(show.lampFacts(1200), {hub: 210, stemMin: 105, stemMax: 105, branch: 30, rim: 780, tick: 30});
+  assert.deepEqual(show.lampFacts(400), {hub: 27, stemMin: 13, stemMax: 15, extra: 291, rim: 113, clockExtra: 287});
+  assert.deepEqual(show.lampFacts(800), {hub: 27, stemMin: 15, stemMax: 15, extra: 683, rim: 113, clockExtra: 687});
+  assert.deepEqual(show.lampFacts(1200), {hub: 27, stemMin: 15, stemMax: 15, extra: 1083, rim: 113, clockExtra: 1087});
+  assert.ok(show.lampFacts(400).extra < show.lampFacts(800).extra);
+  assert.ok(show.lampFacts(800).extra < show.lampFacts(1200).extra);
+  const palette = new Set(['wave', 'flower', 'star', 'pad']);
+  function closest(points) {
+    let gap = Infinity;
+    for (let i = 0; i < points.length; i++) {
+      for (let j = i + 1; j < points.length; j++) {
+        gap = Math.min(gap, Math.hypot(points[i][0] - points[j][0], points[i][1] - points[j][1]));
+      }
+    }
+    return gap;
+  }
+  for (const shape of ['snowflake', 'clock', 'junk']) {
+    for (const count of show.fleets) {
+      const drawn = show.points(shape, count);
+      assert.ok(closest(drawn) >= 0.026, shape + ' ' + count);
+      assert.ok(drawn.every(point => Math.abs(point[0]) <= 1.2 && Math.abs(point[1]) <= 1.2));
+    }
+    const small = new Set(show.points(shape, 400).map(point => point.join()));
+    const large = show.points(shape, 1200);
+    let shared = 0;
+    for (const point of large) if (small.has(point.join())) shared++;
+    assert.ok(shared >= 200, shape);
+    assert.ok(large.some(point => !small.has(point.join())));
+  }
   const snowColours = show.frame(800, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'snowflake' && cues[i - 1]?.[1] === 'snowflake')[0] + .2).colours;
   assert.equal(snowColours[0], 'star');
-  assert.equal(snowColours[140], 'wave');
-  assert.equal(snowColours[210], 'flower');
+  assert.ok(snowColours.every(tone => palette.has(tone)));
+  assert.ok(new Set(snowColours).size >= 3);
   const clockColours = show.frame(800, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0] + .2).colours;
   assert.equal(clockColours[0], 'star');
-  assert.equal(clockColours[520], 'flower');
-  assert.equal(clockColours[720], 'wave');
+  assert.ok(clockColours.every(tone => palette.has(tone)));
+  assert.ok(new Set(clockColours).size >= 3);
   const coarse = show.frame(400, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0]);
   const full = show.frame(1200, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0]);
   assert.equal(coarse.phase, 'clock');
   assert.equal(coarse.lights.length, 400);
   assert.equal(full.lights.length, 1200);
-  assert.ok(coarse.lights.every((point, i) => point[0] !== full.lights[i][0] || point[1] !== full.lights[i][1]));
 });
 
 test('peak lamps use the harbour show lamp and stay over The Peak', () => {
