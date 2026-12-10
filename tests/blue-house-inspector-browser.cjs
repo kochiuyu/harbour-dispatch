@@ -205,16 +205,16 @@ async function tap(d,selector){
     for(const name of ['pointerdown','pointerup','click'])document.addEventListener(name,e=>{
       window.__blueTouch.push({type:e.type,id:e.target?.id,tag:e.target?.tagName,x:e.clientX,y:e.clientY,trusted:e.isTrusted});
     },{capture:true,once:true,passive:true});return true})()`);
-  let previous,last;
+  // Sample the browser's hit target, then send real touch input immediately.
+  // Avoid requiring a second animation frame in headless CI when no frame is scheduled.
+  // The trusted click receipt below still proves the actual touch hit this opener.
+  let last;
   const point=await until(async()=>{
-    await stable(d);
-    const result=await ev(d,`(()=>{const el=document.querySelector(${query}),r=el.getBoundingClientRect(),v=visualViewport;
+    last=await ev(d,`(()=>{const el=document.querySelector(${query}),r=el.getBoundingClientRect(),v=visualViewport;
       const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
       return {x,y,hit:hit?.id||hit?.tagName,ready:!el.hidden&&r.width>0&&r.height>0&&el.contains(hit),scale:v.scale}})()`);
-    last=result;
-    if(result.ready&&previous?.ready&&Math.abs(result.x-previous.x)<.5&&Math.abs(result.y-previous.y)<.5)return result;
-    previous=result;return false;
-  },'Touch target did not become stable after native scroll').catch(e=>{throw new Error(e.message+': '+JSON.stringify(last),{cause:e})});
+    return last.ready&&last;
+  },'The native tap center did not hit its target after scrolling',12000).catch(e=>{throw new Error(e.message+': '+JSON.stringify(last),{cause:e})});
   const {x,y}=point;
   await d.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
   await d.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
