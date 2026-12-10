@@ -164,146 +164,81 @@ const PeakShow = (() => {
     return lines;
   }
   function snowflakeGroups() {
-    const groups = [[], [], [], []];
-    const outer = 3.15;
-    // Turn the flake by half a sector so no arm points straight down the slope.
+    const groups = [[], [], []];
+    const outer = 2.65;
+    // Half a sector, so the flake has no arm aimed straight down the slope.
     const spin = tau / 12;
     const arm = (angle, inner, end) => along([rotate([0, -inner], angle), rotate([0, -end], angle)]);
     const twig = (angle, at, side, reach) => along([
       rotate([0, -at], angle),
-      rotate([side * reach, -(at + reach * 0.62)], angle)
+      rotate([side * reach, -(at + reach * 0.72)], angle)
     ]);
-    // Hub and the six arms first, then the side branches, so every fleet keeps the same arms.
-    groups[0].push(mark(ring(0.46, 0, 0), 'hub', 'star'));
-    for (let i = 0; i < 6; i++) groups[0].push(mark(arm(i * tau / 6 + spin, 0.46, outer), 'arm' + i, 'wave'));
+    groups[0].push(mark(ring(0.5, 0, 0), 'hub', 'star'));
     for (let i = 0; i < 6; i++) {
       const angle = i * tau / 6 + spin;
-      for (const t of [0.34, 0.5, 0.66, 0.82]) {
-        const at = 0.55 + t * (outer - 0.8);
-        const reach = 0.26 + (1 - t) * 0.62;
-        groups[0].push(mark(twig(angle, at, -1, reach), 'branch', 'flower'));
-        groups[0].push(mark(twig(angle, at, 1, reach), 'branch', 'flower'));
-      }
+      groups[0].push(mark(arm(angle, 0.5, outer), 'arm' + i, 'wave'));
+      groups[0].push(mark(twig(angle, 1.25, -1, 0.55), 'branch', 'flower'));
+      groups[0].push(mark(twig(angle, 1.25, 1, 0.55), 'branch', 'flower'));
+      groups[0].push(mark(twig(angle, 1.9, -1, 0.4), 'branch', 'flower'));
+      groups[0].push(mark(twig(angle, 1.9, 1, 0.4), 'branch', 'flower'));
     }
     for (let i = 0; i < 6; i++) {
       const angle = i * tau / 6 + spin;
-      const spine = arm(angle, 0.75, outer - 0.12);
-      groups[1].push(mark(nudge(spine, 0.2), 'detail', 'wave'));
-      groups[1].push(mark(nudge(spine, -0.2), 'detail', 'wave'));
-      for (const t of [0.42, 0.58, 0.74]) {
-        const at = 0.55 + t * (outer - 0.8);
-        groups[1].push(mark(twig(angle, at, -1, 0.34), 'branch', 'pad'));
-        groups[1].push(mark(twig(angle, at, 1, 0.34), 'branch', 'pad'));
-      }
+      groups[1].push(mark(twig(angle, 1.55, -1, 0.32), 'branch', 'pad'));
+      groups[1].push(mark(twig(angle, 1.55, 1, 0.32), 'branch', 'pad'));
+      groups[1].push(mark(twig(angle, 2.25, -1, 0.28), 'branch', 'wave'));
+      groups[1].push(mark(twig(angle, 2.25, 1, 0.28), 'branch', 'wave'));
     }
-    groups[2].push(mark(ring(1.15, 0, 0), 'mark', 'star'));
+    const beside = 2.35;
+    groups[2].push(mark(moved(ring(0.28, 0, 0), beside, -0.15), 'mark', 'star'));
     for (let i = 0; i < 6; i++) {
       const angle = i * tau / 6 + spin;
-      const spine = arm(angle, 0.9, outer - 0.2);
-      groups[2].push(mark(nudge(spine, 0.4), 'detail', 'pad'));
-      groups[2].push(mark(nudge(spine, -0.4), 'detail', 'pad'));
-      for (const t of [0.34, 0.5, 0.66, 0.82]) {
-        const at = 0.6 + t * (outer - 0.9);
-        groups[2].push(mark(twig(angle, at + 0.12, -1, 0.24), 'branch', 'flower'));
-        groups[2].push(mark(twig(angle, at + 0.12, 1, 0.24), 'branch', 'flower'));
-      }
-    }
-    for (let i = 0; i < 6; i++) {
-      const angle = i * tau / 6 + spin;
-      const spine = arm(angle, 1.05, outer - 0.28);
-      groups[3].push(mark(nudge(spine, 0.58), 'detail', 'wave'));
-      groups[3].push(mark(nudge(spine, -0.58), 'detail', 'wave'));
-      for (let k = 0; k < 8; k++) {
-        const at = 0.8 + k * 0.28;
-        groups[3].push(mark(along([
-          rotate([-0.24, -at], angle),
-          rotate([0.24, -at], angle)
-        ]), 'mark', 'star'));
-        groups[3].push(mark(twig(angle, at, -1, 0.22), 'branch', 'flower'));
-        groups[3].push(mark(twig(angle, at, 1, 0.22), 'branch', 'flower'));
-      }
+      groups[2].push(mark(moved(arm(angle, 0.28, 1.05), beside, -0.15), 'detail', 'wave'));
     }
     return groups;
   }
   function clockGroups() {
-    const groups = [[], [], [], []];
-    const radius = 3.05;
-    // A bar of separate dots, wide enough to read as a hand beside the rim.
-    const bar = (angle, length, width) => {
-      const step = 0.16;
-      const cols = Math.max(4, Math.round(width / step));
-      const rows = Math.max(6, Math.round(length / step));
-      const dots = [];
-      for (let i = 1; i <= rows; i++) {
-        for (let j = 0; j < cols; j++) {
-          const across = (j - (cols - 1) / 2) * step;
-          dots.push(rotate([across, -(i / rows) * length], angle));
-        }
-      }
-      return dots;
+    const groups = [[], [], []];
+    const radius = 2.45;
+    const hand = (angle, length) => {
+      const spine = line([0, 0], rotate([0, -length], angle));
+      return [spine, nudge(spine, 0.15), nudge(spine, -0.15)];
     };
-    // Hands first, so a full fleet still keeps every hand dot.
-    groups[0].push(mark(bar(0, 2.35, 0.96), 'hand', 'flower'));
-    groups[0].push(mark(bar(tau / 3, 1.5, 1.04), 'hand', 'flower'));
-    groups[0].push(mark(ring(0.26, 0, 0), 'hub', 'pad'));
+    groups[0].push(mark(ring(radius, 0, 0), 'rim', 'star'));
+    for (const stroke of hand(0, 1.75)) groups[0].push(mark(stroke, 'hand', 'flower'));
+    for (const stroke of hand(tau / 3, 1.1)) groups[0].push(mark(stroke, 'hand', 'flower'));
+    groups[0].push(mark(ring(0.2, 0, 0), 'hub', 'pad'));
     for (let i = 0; i < 12; i++) {
       const long = i % 3 === 0;
       groups[0].push(mark(line(
-        rotate([0, -(long ? radius - 0.62 : radius - 0.36)], i * tau / 12),
+        rotate([0, -(long ? radius - 0.5 : radius - 0.28)], i * tau / 12),
         rotate([0, -(radius - 0.08)], i * tau / 12)
       ), 'tick', 'wave'));
     }
-    groups[0].push(mark(ring(radius, 0, 0), 'rim', 'star'));
     for (let i = 0; i < 60; i++) {
       if (i % 5 === 0) continue;
-      groups[1].push(mark([rotate([0, -(radius - 0.18)], i * tau / 60)], 'tick', 'star'));
+      groups[1].push(mark([rotate([0, -(radius - 0.16)], i * tau / 60)], 'tick', 'star'));
     }
-    groups[1].push(mark(ring(1.85, 0, 0), 'ring', 'wave'));
-    for (let i = 0; i < 12; i++) {
-      groups[1].push(mark(line(
-        rotate([0, -0.5], i * tau / 12),
-        rotate([0, -1.05], i * tau / 12)
-      ), 'tick', 'pad'));
-    }
-    groups[2].push(mark(ring(1.15, 0, 0), 'ring', 'star'));
-    groups[2].push(mark(ring(radius - 0.28, 0, 0), 'ring', 'pad'));
-    for (let i = 0; i < 12; i++) {
-      groups[2].push(mark(line(
-        rotate([0, -1.25], i * tau / 12),
-        rotate([0, -1.7], i * tau / 12)
-      ), 'tick', 'wave'));
-    }
-    groups[3].push(mark(ring(0.62, 0, 0), 'ring', 'star'));
-    for (let i = 0; i < 12; i++) {
-      const turn = i * tau / 12 + tau / 24;
-      groups[3].push(mark(line(rotate([0, -0.45], turn), rotate([0, -0.95], turn)), 'tick', 'flower'));
-      groups[3].push(mark(line(rotate([0, -1.35], turn), rotate([0, -1.75], turn)), 'tick', 'pad'));
-    }
-    // A second dotted stroke on the two hands, still the hands.
-    groups[3].push(mark(bar(0, 1.85, 0.4), 'hand', 'flower'));
-    groups[3].push(mark(bar(tau / 3, 1.05, 0.4), 'hand', 'flower'));
+    groups[2].push(mark(ring(1.25, 0, 0), 'ring', 'wave'));
     return groups;
   }
   function junkGroups() {
-    const hull = [[-4.3, 0.7], [3.7, 0.45], [2.7, 1.65], [-3.3, 1.8]];
-    const sail = [[-3.3, 0.55], [-3.7, -3.15], [0.25, -2.55], [3.15, -0.15], [2.7, 0.45]];
-    const foresail = [[2.9, 0.35], [3.05, -2.25], [4.15, -1.45], [4.45, 0.15]];
-    const groups = [[], [], [], []];
+    const hull = [[-2.35, 0.2], [2.15, 0.08], [1.65, 0.72], [-1.85, 0.78]];
+    const sail = [[-1.25, 0.15], [-1.5, -2.45], [0.1, -2.05], [1.3, -0.1], [1.15, 0.12]];
+    const foresail = [[1.45, 0.08], [1.55, -1.65], [2.25, -1.1], [2.55, 0.02]];
+    const groups = [[], [], []];
     groups[0].push(mark(along(hull, true), 'hull', 'star'));
     groups[0].push(mark(along(sail, true), 'sail', 'wave'));
     groups[0].push(mark(along(foresail, true), 'sail', 'flower'));
-    groups[0].push(mark(line([-0.85, 0.6], [-0.85, -3.35]), 'mast', 'pad'));
-    groups[0].push(mark(line([-0.85, -3.35], [-1.7, -2.85]), 'pennant', 'flower'));
-    // Battens and panels stay inside the sails. The hull stays an outline.
-    const sailBands = polyBands(sail, 0.28, 'h');
-    sailBands.forEach((stroke, i) => groups[i < 3 ? 1 : 2].push(mark(stroke, 'batten', i % 2 ? 'star' : 'pad')));
-    polyBands(foresail, 0.32, 'h').forEach(stroke => groups[1].push(mark(stroke, 'batten', 'flower')));
-    groups[2].push(mark(nudge(along(sail, true), 0.2), 'sail', 'wave'));
-    polyBands(sail, 0.34, 'v').forEach(stroke => groups[2].push(mark(stroke, 'batten', 'flower')));
-    polyBands(sail, 0.14, 'h').forEach(stroke => groups[3].push(mark(stroke, 'batten', 'star')));
-    polyBands(foresail, 0.14, 'h').forEach(stroke => groups[3].push(mark(stroke, 'batten', 'wave')));
-    polyBands(sail, 0.15, 'v').forEach(stroke => groups[3].push(mark(stroke, 'batten', 'pad')));
-    polyBands(foresail, 0.15, 'v').forEach(stroke => groups[3].push(mark(stroke, 'batten', 'flower')));
+    groups[0].push(mark(line([-0.55, 0.25], [-0.55, -2.7]), 'mast', 'pad'));
+    groups[0].push(mark(line([-0.55, -2.7], [-1.15, -2.25]), 'pennant', 'flower'));
+    for (const y of [-1.85, -1.15, -0.45]) {
+      groups[1].push(mark(line([-1.15, y], [0.85, y + 0.08]), 'batten', 'star'));
+    }
+    groups[1].push(mark(line([1.6, -1.15], [2.15, -1.05]), 'batten', 'flower'));
+    groups[1].push(mark(line([1.65, -0.55], [2.2, -0.45]), 'batten', 'flower'));
+    groups[2].push(mark(nudge(along(sail, true), 0.18), 'sail', 'wave'));
+    groups[2].push(mark(line([-1.35, 0.05], [0.15, -1.85]), 'rigging', 'pad'));
     return groups;
   }
   function cometGroups() {
@@ -390,19 +325,15 @@ const PeakShow = (() => {
     const groups = [[], [], [], []];
     const tones = ['wave', 'star', 'flower', 'pad'];
     for (let i = 0; i < 24; i++) {
-      const band = i < 4 ? 0 : i < 10 ? 1 : i < 16 ? 2 : 3;
+      const band = i < 3 ? 0 : i < 5 ? 1 : i < 7 ? 2 : 3;
       groups[band].push(mark(crest(-3.2 + i * 0.32, 0.2, i * 0.55), 'crest', tones[i % 4]));
     }
     return groups;
   }
   function padGroups() {
-    const band = (halfW, halfH) => hexDots((x, y) => Math.abs(x) < halfW && Math.abs(y) < halfH);
-    return [
-      [mark(band(2.4, 0.85), 'pad', 'pad')],
-      [mark(band(3.8, 1.45), 'pad', 'pad')],
-      [mark(band(5.1, 2.05), 'pad', 'pad')],
-      [mark(band(5.4, 2.7), 'pad', 'pad')]
-    ];
+    const band = hexDots((x, y) => Math.abs(x) < 1.35 && Math.abs(y) < 0.48);
+    const block = [mark(band, 'pad', 'pad')];
+    return [block, block, block, block];
   }
   function groupsFor(shape) {
     if (shape === 'snowflake') return snowflakeGroups();
@@ -414,7 +345,7 @@ const PeakShow = (() => {
     if (shape === 'wave') return waveGroups();
     return padGroups();
   }
-  function picture(shape, count) {
+  function picture(shape, layers) {
     const kept = [];
     const limit = GAP * 0.78;
     function free(x, y) {
@@ -428,51 +359,20 @@ const PeakShow = (() => {
       const stageX = x * 0.205;
       const stageY = -0.45 + y * 0.205;
       if (Math.abs(stageX) > 1.18 || Math.abs(stageY) > 1.18) return;
-      if (kept.length >= count || !free(x, y)) return;
+      if (!free(x, y)) return;
       kept.push({x, y, role, tone});
     }
-    for (const group of groupsFor(shape)) {
-      for (const item of group) {
+    const groups = groupsFor(shape);
+    const last = Math.max(1, Math.min(groups.length, layers));
+    for (let layer = 0; layer < last; layer++) {
+      for (const item of groups[layer]) {
         for (const [x, y] of item.points) push(x, y, item.role, item.tone);
-        if (kept.length >= count) break;
       }
-      if (kept.length >= count) break;
-    }
-    // Extra drones sit in a thin skin around the strokes already drawn.
-    // Distance is measured from those strokes, so the skin cannot wander into empty sky.
-    if (shape !== 'pad' && shape !== 'wave' && kept.length < count) {
-      const seeds = kept.slice();
-      const step = 0.16;
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const seed of seeds) {
-        minX = Math.min(minX, seed.x); maxX = Math.max(maxX, seed.x);
-        minY = Math.min(minY, seed.y); maxY = Math.max(maxY, seed.y);
-      }
-      function stamp(band) {
-        const candidates = [];
-        const band2 = band * band;
-        for (let y = minY - band, row = 0; y <= maxY + band; y += step * 0.866, row++) {
-          const shift = row & 1 ? step * 0.5 : 0;
-          for (let x = minX - band + shift; x <= maxX + band; x += step) {
-            let best = band2, tone = 'star';
-            for (let i = 0; i < seeds.length; i++) {
-              const dx = seeds[i].x - x, dy = seeds[i].y - y, d2 = dx * dx + dy * dy;
-              if (d2 < best) { best = d2; tone = seeds[i].tone; }
-            }
-            if (best < band2) candidates.push({x, y, d: best, tone});
-          }
-        }
-        candidates.sort((a, b) => a.d - b.d);
-        for (const spot of candidates) {
-          push(spot.x, spot.y, 'detail', spot.tone);
-          if (kept.length >= count) return;
-        }
-      }
-      stamp(0.24);
-      if (kept.length < count) stamp(0.4);
-      if (kept.length < count) stamp(0.56);
     }
     return kept;
+  }
+  function layersFor(count) {
+    return count >= 1200 ? 3 : count >= 800 ? 2 : 1;
   }
   function partsFor(shape) {
     return null;
@@ -485,15 +385,18 @@ const PeakShow = (() => {
   const pictures = new Map();
   const colourCache = new Map();
   const roleCache = new Map();
-  function points(shape, count) {
-    const key = shape + '/' + count;
+  function posed(shape, layers) {
+    const key = shape + '/' + layers;
     if (pictures.has(key)) return pictures.get(key);
-    const kept = picture(shape, count);
+    const kept = picture(shape, layers);
     const drawn = kept.map(spot => [spot.x * .205, -.45 + spot.y * .205]);
     pictures.set(key, drawn);
     colourCache.set(key, kept.map(spot => spot.tone));
     roleCache.set(key, kept.map(spot => spot.role));
     return drawn;
+  }
+  function points(shape, count) {
+    return posed(shape, layersFor(count));
   }
   function timeline(forms) {
     const cues = [[0, 'pad']];
@@ -512,8 +415,7 @@ const PeakShow = (() => {
     const mix = smooth((seconds - fromTime) / (toTime - fromTime));
     return {from, to, mix, form: mix < .5 ? from : to};
   }
-  function pointAt(shape, index, seconds, count) {
-    const point = points(shape, count)[index];
+  function wobble(shape, point, seconds) {
     if (shape === 'comet') return [point[0] + .045 * Math.sin(seconds * .58), point[1] - .018 * Math.sin(seconds * .58)];
     if (shape === 'junk') {
       const [x, y] = rotate([point[0], point[1] + .45], .060 * Math.sin(seconds * 1.3));
@@ -521,28 +423,40 @@ const PeakShow = (() => {
     }
     return point;
   }
-  // Harbour lamp colours only: wave, flower, star, pad. A drone keeps the colour of
-  // the picture it is leaving until halfway, then takes its part in the next picture.
-  function tonesFor(shape, count) {
-    points(shape, count);
-    return colourCache.get(shape + '/' + count);
+  // A larger fleet adds steps while the picture is on screen. It does not put every drone up at once.
+  function layersNow(cue, count, role) {
+    const layers = layersFor(count);
+    if (layers === 1) return 1;
+    if (cue.from === cue.to) return 1 + Math.min(layers - 1, Math.floor(cue.mix * layers));
+    if (role === 'from' && cue.mix < .5) return layers;
+    return 1;
   }
   function frame(count, cues, seconds) {
-    if (seconds == null) return {form: 'pad', lights: points('pad', count), colours: tonesFor('pad', count), phase: 'ready'};
+    const standby = posed('pad', 1);
+    if (seconds == null) return {form: 'pad', lights: standby, colours: colourCache.get('pad/1'), phase: 'ready'};
     const end = cues[cues.length - 1][0];
     const cue = cueAt(cues, Math.min(seconds, end));
-    const lights = Array.from({length: count}, (_, i) => {
-      const [ax, ay] = pointAt(cue.from, i, seconds, count);
-      const [bx, by] = pointAt(cue.to, i, seconds, count);
-      return [(1 - cue.mix) * ax + cue.mix * bx, (1 - cue.mix) * ay + cue.mix * by];
+    const fromLayers = layersNow(cue, count, 'from');
+    const toLayers = layersNow(cue, count, 'to');
+    const fromPoints = posed(cue.from, fromLayers);
+    const toPoints = posed(cue.to, toLayers);
+    const fromColours = colourCache.get(cue.from + '/' + fromLayers);
+    const toColours = colourCache.get(cue.to + '/' + toLayers);
+    const showing = cue.mix < .5 ? fromPoints : toPoints;
+    const colours = cue.mix < .5 ? fromColours : toColours;
+    const other = cue.mix < .5 ? toPoints : fromPoints;
+    const lights = showing.map((point, i) => {
+      const next = other[Math.min(i, other.length - 1)];
+      const mixed = [(1 - cue.mix) * (cue.mix < .5 ? point[0] : next[0]) + cue.mix * (cue.mix < .5 ? next[0] : point[0]),
+        (1 - cue.mix) * (cue.mix < .5 ? point[1] : next[1]) + cue.mix * (cue.mix < .5 ? next[1] : point[1])];
+      return wobble(cue.mix < .5 ? cue.from : cue.to, mixed, seconds || 0);
     });
-    const colourForm = cue.mix < .5 ? cue.from : cue.to;
     let phase = cue.form;
     if (seconds <= 0) phase = 'ready';
     else if (seconds >= end) phase = 'completed';
     else if (cue.to === 'pad') phase = 'landing';
     else if (cue.from === 'pad' && cue.mix < .5) phase = 'lifting';
-    return {form: cue.form, lights, colours: tonesFor(colourForm, count), phase, cue};
+    return {form: cue.form, lights, colours, phase, cue};
   }
   function holdOf(cues, shape) {
     const index = cues.findIndex(([, form], i) => form === shape && cues[i - 1] && cues[i - 1][1] === shape);
@@ -553,10 +467,11 @@ const PeakShow = (() => {
     return programmeOrder.find(name => programmes[name].includes(shape)) || preferred;
   }
   function lampFacts(count) {
+    const layers = layersFor(count);
     points('snowflake', count);
     points('clock', count);
-    const snow = roleCache.get('snowflake/' + count);
-    const clock = roleCache.get('clock/' + count);
+    const snow = roleCache.get('snowflake/' + layers);
+    const clock = roleCache.get('clock/' + layers);
     const stems = [0, 1, 2, 3, 4, 5].map(arm => snow.filter(role => role === 'arm' + arm).length);
     const hub = snow.filter(role => role === 'hub').length;
     const rim = clock.filter(role => role === 'rim').length;
@@ -564,9 +479,9 @@ const PeakShow = (() => {
       hub,
       stemMin: Math.min(...stems),
       stemMax: Math.max(...stems),
-      extra: count - hub - stems.reduce((sum, n) => sum + n, 0),
+      extra: snow.length - hub - stems.reduce((sum, n) => sum + n, 0),
       rim,
-      clockExtra: count - rim
+      clockExtra: clock.length - rim
     };
   }
   function designRows() {
@@ -599,6 +514,7 @@ const PeakShow = (() => {
       orbit: 'Orbit', pan: 'Pan', reset: 'Recenter show', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
       moveHint: 'Drag to orbit. Scroll or pinch to zoom.',
       views: {
+        lookup: 'Look up',
         show: 'Show view',
         peak: 'The Peak',
         harbour: 'Victoria Harbour from The Peak'
@@ -606,7 +522,7 @@ const PeakShow = (() => {
       credit: 'Map © OpenStreetMap contributors and Hong Kong Lands Department. Aerial Photograph from Lands Department.',
       feeLine: (row) => `Client fee is HK$1,600 × ${row.formations} formations + HK$5 × ${row.drones} drones.`,
       costLine: (row) => `Operating cost is HK$100 to open the site, HK$3 × ${row.drones} drones, HK$100 × ${row.formations} formations, and HK$1 × ${row.drones} × ${row.formations} to place every drone in every picture.`,
-      lamps: (facts) => `At this fleet the snowflake hub has ${facts.hub} lamps and each arm ${facts.stemMin === facts.stemMax ? facts.stemMin : facts.stemMin + '–' + facts.stemMax}. Side branches and inner marks use ${facts.extra} lamps. The clock rim has ${facts.rim} lamps; the hands, ticks and inner rings use ${facts.clockExtra}. Fewer drones leave those inner marks out, so the pictures stay simpler. The wave, junk and lantern stay easier to read.`,
+      lamps: (facts) => `The snowflake on screen has a hub of ${facts.hub} lamps and ${facts.stemMin} on each arm. Extra lamps in a larger fleet (${facts.extra} on the fullest snowflake, ${facts.clockExtra} besides the clock rim of ${facts.rim}) come in during the picture, not all at once. 400 drones hold one picture. 800 changes it once. 1,200 changes it twice.`,
       verdict: (best, largest, standard) => `On this card the highest net is the ${best.name} programme with ${best.fleet} drones (${best.net}). The largest show nets ${largest}, below the standard programme with 800 drones (${standard}).`,
       detail: 'Detail level'
     },
@@ -634,6 +550,7 @@ const PeakShow = (() => {
       orbit: '環繞', pan: '平移', reset: '返回演出視角', zoomIn: '放大', zoomOut: '縮小',
       moveHint: '拖曳可環繞，滾動或雙指開合可縮放。',
       views: {
+        lookup: '向上望',
         show: '演出視角',
         peak: '太平山頂',
         harbour: '山頂維港夜景'
@@ -641,7 +558,7 @@ const PeakShow = (() => {
       credit: '地圖 © OpenStreetMap 貢獻者及香港地政總署。地政總署提供航攝照片。',
       feeLine: (row) => `演出費為每個圖案 HK$1,600，另加每架無人機 HK$5。這次是 ${row.formations} 個圖案、${row.drones} 架。`,
       costLine: (row) => `營運成本包括場地 HK$100、每架無人機 HK$3、每個圖案彩排 HK$100，以及每架無人機在每個圖案的定位 HK$1。`,
-      lamps: (facts) => `以這個機隊，雪花中心有 ${facts.hub} 盞燈，每條主臂 ${facts.stemMin === facts.stemMax ? facts.stemMin : facts.stemMin + '–' + facts.stemMax} 盞。側枝和內裡的點共用 ${facts.extra} 盞。時鐘外圈有 ${facts.rim} 盞；指針、刻度和內圈共用 ${facts.clockExtra} 盞。無人機較少就省去這些內裡的點，圖案便較簡單。波浪、帆船和燈籠仍然較易辨認。`,
+      lamps: (facts) => `畫面上的雪花，中心有 ${facts.hub} 盞燈，每條主臂 ${facts.stemMin} 盞。較大機隊的額外燈（最完整的雪花多 ${facts.extra} 盞，時鐘外圈 ${facts.rim} 盞以外多 ${facts.clockExtra} 盞）會在圖案停留期間逐段出現，不會一次全部亮起。400 架維持一個圖案，800 架改變一次，1,200 架改變兩次。`,
       verdict: (best, largest, standard) => `在這張課堂價目上，淨收益最高的是${best.name}、${best.fleet} 架（${best.net}）。最長節目配 1,200 架的淨收益是 ${largest}，低於標準節目配 800 架（${standard}）。`,
       detail: '詳細程度'
     },
@@ -669,6 +586,7 @@ const PeakShow = (() => {
       orbit: '环绕', pan: '平移', reset: '返回演出视角', zoomIn: '放大', zoomOut: '缩小',
       moveHint: '拖动可环绕，滚动或双指开合可缩放。',
       views: {
+        lookup: '向上望',
         show: '演出视角',
         peak: '太平山顶',
         harbour: '山顶维港夜景'
@@ -676,7 +594,7 @@ const PeakShow = (() => {
       credit: '地图 © OpenStreetMap 贡献者及香港地政总署。地政总署提供航摄照片。',
       feeLine: (row) => `演出费为每个图案 HK$1,600，另加每架无人机 HK$5。这次是 ${row.formations} 个图案、${row.drones} 架。`,
       costLine: (row) => `营运成本包括场地 HK$100、每架无人机 HK$3、每个图案排练 HK$100，以及每架无人机在每个图案的定位 HK$1。`,
-      lamps: (facts) => `以这个机队，雪花中心有 ${facts.hub} 盏灯，每条主臂 ${facts.stemMin === facts.stemMax ? facts.stemMin : facts.stemMin + '–' + facts.stemMax} 盏。侧枝和内部的点共用 ${facts.extra} 盏。时钟外圈有 ${facts.rim} 盏；指针、刻度和内圈共用 ${facts.clockExtra} 盏。无人机较少就省去这些内部的点，图案便较简单。波浪、帆船和灯笼仍然较易辨认。`,
+      lamps: (facts) => `画面上的雪花，中心有 ${facts.hub} 盏灯，每条主臂 ${facts.stemMin} 盏。较大机队的额外灯（最完整的雪花多 ${facts.extra} 盏，时钟外圈 ${facts.rim} 盏以外多 ${facts.clockExtra} 盏）会在图案停留期间逐段出现，不会一次全部亮起。400 架维持一个图案，800 架改变一次，1,200 架改变两次。`,
       verdict: (best, largest, standard) => `在这张课堂价目上，净收益最高的是${best.name}、${best.fleet} 架（${best.net}）。最长节目配 1,200 架的净收益是 ${largest}，低于标准节目配 800 架（${standard}）。`,
       detail: '详细程度'
     }
@@ -733,8 +651,8 @@ const PeakShow = (() => {
       `<button type="button" data-programme="${name}" aria-pressed="false"><strong></strong><span></span></button>`).join('');
     fleetRow.innerHTML = fleets.map(count =>
       `<button type="button" data-fleet="${count}" aria-pressed="false"><strong>${count.toLocaleString('en-HK')}</strong><span></span></button>`).join('');
-    const viewOrder = ['show', 'peak', 'harbour'];
-    let viewpoint = 'show', freeView = false, dragMode = 'orbit';
+    const viewOrder = ['lookup', 'show', 'peak', 'harbour'];
+    let viewpoint = 'lookup', freeView = false, dragMode = 'orbit';
     const frameOrigin = location.origin === 'null' ? '*' : location.origin;
     const viewRow = $('.viewpoint-buttons');
     const viewSelect = $('.viewpoint-select');
@@ -938,7 +856,7 @@ const PeakShow = (() => {
         const command = button.dataset.camera;
         if (command === 'orbit' || command === 'pan') dragMode = command;
         if (command === 'reset') {
-          viewpoint = 'show';
+          viewpoint = 'lookup';
           freeView = false;
           cameraCommand('reset');
         } else cameraCommand(command);

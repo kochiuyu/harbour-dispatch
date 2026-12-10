@@ -94,8 +94,13 @@ const HarbourStudies=(()=>{
       const [east,south]=performanceFrame.origin;
       const bearing=performanceFrame.bearing*Math.PI/180;
       const face=[Math.sin(bearing),-Math.cos(bearing)];
-      return [east-across*235*face[1]+depth*face[0],
-        south+across*235*face[0]+depth*face[1],2+Math.max(0,-vertical)*235];
+      // 220 m above the hillside. The top of the picture leans toward the Peak camera
+      // so a view looking up still sees the symbol face on, against the sky.
+      const fromCenter=-.45-vertical;
+      const lean=fromCenter*80;
+      return [east-across*235*face[1]+depth*face[0]-Math.sin(bearing)*lean,
+        south+across*235*face[0]+depth*face[1]+Math.cos(bearing)*lean,
+        280+fromCenter*120];
     }
     return [centre[0]-across*235*normal[1]+depth*normal[0],
       centre[1]+across*235*normal[0]+depth*normal[1],2+Math.max(0,-vertical)*235];

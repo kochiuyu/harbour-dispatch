@@ -60,11 +60,15 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   assert.equal(show.timeline(show.programmes.short).end, 21);
   assert.equal(show.timeline(show.programmes.long).end, 41);
   for (const shape of ['wave', 'junk', 'comet', 'snowflake', 'clock', 'tree', 'lantern', 'pad']) {
-    for (const count of show.fleets) assert.equal(show.points(shape, count).length, count);
+    const small = show.points(shape, 400).length;
+    const mid = show.points(shape, 800).length;
+    const full = show.points(shape, 1200).length;
+    assert.ok(small >= 40 && small < 400, shape + ' base ' + small);
+    assert.ok(small <= mid && mid <= full && full < 560, shape + ' ' + [small, mid, full]);
   }
-  assert.deepEqual(show.lampFacts(400), {hub: 19, stemMin: 17, stemMax: 17, extra: 279, rim: 128, clockExtra: 272});
-  assert.deepEqual(show.lampFacts(800), {hub: 19, stemMin: 17, stemMax: 17, extra: 679, rim: 128, clockExtra: 672});
-  assert.deepEqual(show.lampFacts(1200), {hub: 19, stemMin: 17, stemMax: 17, extra: 1079, rim: 128, clockExtra: 1072});
+  assert.deepEqual(show.lampFacts(400), {hub: 21, stemMin: 13, stemMax: 13, extra: 72, rim: 103, clockExtra: 77});
+  assert.deepEqual(show.lampFacts(800), {hub: 21, stemMin: 13, stemMax: 13, extra: 108, rim: 103, clockExtra: 125});
+  assert.deepEqual(show.lampFacts(1200), {hub: 21, stemMin: 13, stemMax: 13, extra: 136, rim: 103, clockExtra: 174});
   assert.ok(show.lampFacts(400).extra < show.lampFacts(800).extra);
   assert.ok(show.lampFacts(800).extra < show.lampFacts(1200).extra);
   const palette = new Set(['wave', 'flower', 'star', 'pad']);
@@ -87,7 +91,7 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
     const large = show.points(shape, 1200);
     let shared = 0;
     for (const point of large) if (small.has(point.join())) shared++;
-    assert.ok(shared >= 200, shape);
+    assert.ok(shared >= 120, shape + ' shared ' + shared);
     assert.ok(large.some(point => !small.has(point.join())));
   }
   const snowColours = show.frame(800, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'snowflake' && cues[i - 1]?.[1] === 'snowflake')[0] + .2).colours;
@@ -95,14 +99,20 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   assert.ok(snowColours.every(tone => palette.has(tone)));
   assert.ok(new Set(snowColours).size >= 3);
   const clockColours = show.frame(800, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0] + .2).colours;
-  assert.equal(clockColours[0], 'flower');
+  assert.equal(clockColours[0], 'star');
   assert.ok(clockColours.every(tone => palette.has(tone)));
   assert.ok(new Set(clockColours).size >= 3);
-  const coarse = show.frame(400, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0]);
-  const full = show.frame(1200, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0]);
+  const clockCues = show.timeline(show.programmes.long).cues;
+  const clockStart = clockCues.find(([, form], i) => form === 'clock' && clockCues[i - 1]?.[1] !== 'clock')[0];
+  const coarse = show.frame(400, clockCues, clockStart + 0.3);
+  const fullEarly = show.frame(1200, clockCues, clockStart + 0.3);
+  const fullLate = show.frame(1200, clockCues, clockStart + 1.7);
   assert.equal(coarse.phase, 'clock');
-  assert.equal(coarse.lights.length, 400);
-  assert.equal(full.lights.length, 1200);
+  assert.equal(coarse.lights.length, fullEarly.lights.length);
+  assert.ok(fullLate.lights.length > fullEarly.lights.length);
+  assert.ok(fullLate.lights.length < 400);
+  assert.ok(show.frame(800, clockCues, clockStart + 1.7).lights.length > fullEarly.lights.length);
+  assert.ok(show.frame(800, clockCues, clockStart + 1.7).lights.length < fullLate.lights.length);
 });
 
 test('peak lamps use the harbour show lamp and stay over The Peak', () => {
@@ -121,7 +131,7 @@ test('peak lamps use the harbour show lamp and stay over The Peak', () => {
   const home = studies.lampPosition([0, -.2], 0);
   assert.ok(home[0] < -3700 && home[0] > -4300 && home[1] > 15500 && home[1] < 16500);
   assert.equal(studies.setPerformanceFrame({...harbour, lights: snow}), false);
-  const many = show.points('clock', 1200);
+  const many = Array.from({length: 1200}, () => [0, -.2]);
   assert.equal(studies.setPerformanceFrame({
     place: 'peak', tone: 'star', fog: 0, lights: many, origin: [-5573.5, 18206], bearing: 170
   }), true);
@@ -137,7 +147,10 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   }
   assert.match(show.copy['zh-HK'].venue, /太平山頂/);
   assert.match(show.copy['zh-CN'].venue, /太平山顶/);
-  assert.deepEqual(Object.keys(show.copy.en.views), ['show', 'peak', 'harbour']);
+  assert.deepEqual(Object.keys(show.copy.en.views), ['lookup', 'show', 'peak', 'harbour']);
+  assert.equal(show.copy.en.views.lookup, 'Look up');
+  assert.equal(show.copy['zh-HK'].views.lookup, '向上望');
+  assert.equal(show.copy['zh-CN'].views.lookup, '向上望');
   assert.equal(show.copy.en.views.harbour, 'Victoria Harbour from The Peak');
   assert.equal(show.copy['zh-HK'].views.harbour, '山頂維港夜景');
   assert.equal(show.copy['zh-CN'].views.harbour, '山顶维港夜景');
@@ -150,7 +163,10 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   const play = read('dist/play.js');
   const orbit = read('dist/harbour-orbit.js');
   assert.match(play, /const peakShow=!explorer&&query\.get\('peakShow'\)==='1'/);
+  assert.match(play, /lookup:\{x:peak\.x,y:peak\.y,angle:peak\.bearing,tilt:80,zoom:showZoom,lookUp:true\}/);
   assert.match(play, /harbour:\{x:peak\.x,y:peak\.y,angle:40,tilt:70,zoom:showZoom\}/);
+  assert.match(orbit, /peakLookUp/);
+  assert.match(read('dist/teaching-studies.js'), /280\+fromCenter\*120/);
   assert.match(play, /peak:\{x:peak\.x,y:peak\.y,angle:peak\.bearing,tilt:showTilt,zoom:peak\.detailZoom\}/);
   assert.match(play, /bearing:40,tilt:70,terrace:true/);
   assert.match(orbit, /if\(show\?\.place==='peak'&&Array\.isArray\(show\.origin\)\)/);

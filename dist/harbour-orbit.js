@@ -1172,15 +1172,25 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const unit=.022;
       if(map.peakCamera==null){
         map.angle=Number.isFinite(show.bearing)?show.bearing:170;
-        map.tilt=80-.2*160/Math.PI;
+        map.tilt=80;
         map.zoom=153/20;
-        map.peakCamera='show';
+        map.peakCamera='lookup';
+        map.peakLookUp=true;
       }
       const x=(map.x-50)*87*unit,z=(map.y-50)*58*unit,groundY=terrainHeight(x,z);
-      const target=[x,groundY+2,z];
+      // Match the 220 m lift in lampPosition, plus the middle of the picture.
+      const target=[x,groundY+280*unit,z];
       const a=map.angle*rad,c=Math.cos(a),s=Math.sin(a);
+      if(map.peakLookUp){
+        // Eye on The Peak, about 35 degrees up, so the frame is sky and the symbol faces the lens.
+        // Bearing 170 looks away from Victoria Harbour.
+        const pitch=-0.62;
+        const rise=Math.max(1,target[1]-(groundY+.12));
+        const distance=rise/Math.sin(0.62);
+        return {target,distance,c,s,sp:Math.sin(pitch),cp:Math.cos(pitch),f:W*1.35,centreY:.48};
+      }
       const frame=FlightView.horizonFrame(target,153/map.zoom,c,s,survey,terrainHeight,(80-map.tilt)*Math.PI/160);
-      return {...frame,f:W*1.85,centreY:.58};
+      return {...frame,f:W*1.85,centreY:.42};
     }
     if(show){
       if(map.showViewpoint)return HarbourStudies.showCameraFrame(map,W,H,terrainHeight);

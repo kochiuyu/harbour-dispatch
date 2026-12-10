@@ -162,6 +162,7 @@
     // Victoria Harbour from The Peak is bearing 40, tilt 70, zoom 4. That wide zoom
     // leaves the formation too small to read, so keep the bearing and tilt at the show distance.
     return {
+      lookup:{x:peak.x,y:peak.y,angle:peak.bearing,tilt:80,zoom:showZoom,lookUp:true},
       show:{x:peak.x,y:peak.y,angle:peak.bearing,tilt:showTilt,zoom:showZoom},
       peak:{x:peak.x,y:peak.y,angle:peak.bearing,tilt:showTilt,zoom:peak.detailZoom},
       harbour:{x:peak.x,y:peak.y,angle:40,tilt:70,zoom:showZoom}
@@ -170,7 +171,7 @@
   function writePeakPreset(key){
     const preset=peakShowPresets()[key];
     if(!preset)return false;
-    Object.assign(map,preset,{peakCamera:key});
+    Object.assign(map,preset,{peakCamera:key,peakLookUp:!!preset.lookUp});
     terrainHeading=preset.angle;
     peakPreset={x:preset.x,y:preset.y,angle:preset.angle,tilt:preset.tilt,zoom:preset.zoom};
     peakFree=false;
@@ -355,10 +356,11 @@
         }
       }
       /* peak-show-orbit */if(peakShow&&HarbourStudies.performanceFrame?.place==='peak'){
-        if(!map.peakCamera)writePeakPreset('show');
+        if(!map.peakCamera)writePeakPreset('lookup');
         if(peakPreset){
           const away=Math.abs(((map.angle-peakPreset.angle)%360+540)%360-180)>.001||
             ['x','y','tilt','zoom'].some(key=>Math.abs(map[key]-peakPreset[key])>.00001);
+          map.peakLookUp=!away&&!!peakShowPresets()[map.peakCamera]?.lookUp;
           if(away!==peakFree){
             peakFree=away;
             window.parent.postMessage({type:'peak-show-navigation',free:away,viewpoint:away?null:map.peakCamera},stageOrigin);
@@ -476,7 +478,8 @@
     return {x:(x0+x1)/2,y:(y0+y1)/2,width,height,zoom:limitZoom(.58*frameMetres/span)};
   }
   function framePhoneCoast(){
-    if(!phoneCoastLock||!phoneSimpleDesk()||flying||map.onboard)return;
+    /* peak-show-orbit */if(peakShow)return;
+    /* /peak-show-orbit */if(!phoneCoastLock||!phoneSimpleDesk()||flying||map.onboard)return;
     const width=Math.max(1,scene.clientWidth),height=scene.clientHeight;
     if(height<80){requestAnimationFrame(framePhoneCoast);return}
     const size=width+'x'+height;
@@ -490,7 +493,8 @@
   }
   function framePhoneFlight(){
     // The taller in-flight chart would otherwise keep the short-band zoom and crop toward the drone.
-    if(!phoneFlightLock||!phoneSimpleDesk()||!flying||!activeFlight||map.onboard)return;
+    /* peak-show-orbit */if(peakShow)return;
+    /* /peak-show-orbit */if(!phoneFlightLock||!phoneSimpleDesk()||!flying||!activeFlight||map.onboard)return;
     const width=Math.max(1,scene.clientWidth),height=scene.clientHeight;
     if(height<80){requestAnimationFrame(framePhoneFlight);return}
     const size=width+'x'+height;
@@ -503,7 +507,7 @@
     updateMap();
   }
   function resetMap(){
-    /* peak-show-orbit */if(peakShow){writePeakPreset('show');updateMap();return}
+    /* peak-show-orbit */if(peakShow){writePeakPreset('lookup');updateMap();return}
     /* /peak-show-orbit */if(lessonMap){focusPlace(scene.dataset.northPlace||targetPlace);return}
     if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:selectedPlace?.terrace?5:4,zoom:1});updateMap();return}
     if(explorer){focusPlace('hong-kong');return}
@@ -1594,7 +1598,7 @@
       if(event.source!==window.parent||event.origin!==parentOrigin)return;
       const frame=event.data;
       if(frame?.type!=='peak-show-camera')return;
-      if((frame.command==='preset'||frame.command==='reset')&&writePeakPreset(frame.command==='reset'?'show':frame.viewpoint))updateMap();
+      if((frame.command==='preset'||frame.command==='reset')&&writePeakPreset(frame.command==='reset'?'lookup':frame.viewpoint))updateMap();
       else if(frame.command==='pan'||frame.command==='orbit'){dragTool=frame.command;showDragTool()}
       else if(frame.command==='zoomIn')adjustMap(1);
       else if(frame.command==='zoomOut')adjustMap(-1);
