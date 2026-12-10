@@ -29,6 +29,7 @@ exports.restore=(file,source)=>{
   assert.notEqual(stripped,s,'Peak show orbit block should be present before restore');
   s=stripped;
  }
+ s=require('./pre-wan-chai-yuk-hui.cjs').restore(file,require('./pre-lam-tsuen-frame.cjs').restore(file,s));
  const [before,after]=blocks[file];
  assert.equal(s.split(after).length,2,'Exactly one audited map change in '+file);
  return s.replace(after,before);

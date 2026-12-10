@@ -69,6 +69,15 @@ const HarbourRecreation=(()=>{
     {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],
       zoom:40,detailZoom:4.6,bearing:175,tilt:48,chartOnly:true,
       detail:'The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.'},
+    // Four surveyed buildings fronting Stone Nullah Lane; see docs/blue-house-chart.md.
+    {id:'blue-house-wan-chai',name:'Blue House (Wan Chai)',point:[-3125.44,17861.33],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The four adjoining outlines mark the Blue House frontage on Stone Nullah Lane. The rest of the Blue House Cluster is not highlighted.'},
+    // Wan Chai temple building only: LandsD Building 69040, checked against AMO AM86-0355(01).
+    // https://www.amo.gov.hk/en/historic-buildings/monuments/hong-kong-island/monuments_122/index.html
+    {id:'wan-chai-yuk-hui-temple',name:'Wan Chai Yuk Hui Temple (Pak Tai Temple)',point:[-3157,17972],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'This 2D close-up centres on the surveyed temple building on Lung On Street, not the full declared monument boundary.'},
     // Kom Tong Hall only: LandsD Building 116363. Use its surveyed stock outline.
     // https://www.amo.gov.hk/en/historic-buildings/monuments/hong-kong-island/monuments_98/index.html
     {id:'kom-tong-hall',name:'Kom Tong Hall (Dr Sun Yat-sen Museum)',point:[-5531,16966],
