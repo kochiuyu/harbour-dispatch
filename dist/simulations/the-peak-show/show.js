@@ -547,7 +547,7 @@ const PeakShow = (() => {
       feeLine: (row) => `Client fee is HK$1,600 × ${row.formations} formations + HK$5 × ${row.drones} drones.`,
       costLine: (row) => `Operating cost is HK$100 to open the site, HK$3 × ${row.drones} drones, HK$100 × ${row.formations} formations, and HK$1 × ${row.drones} × ${row.formations} to place every drone in every picture.`,
       lamps: (facts) => `The snowflake on screen has a hub of ${facts.hub} lamps and ${facts.stemMin} on each arm. Extra lamps in a larger fleet (${facts.extra} on the fullest snowflake, ${facts.clockExtra} besides the clock rim of ${facts.rim}) come in during the picture, not all at once. 400 drones hold one picture. 800 changes it once. 1,200 changes it twice.`,
-      payment: 'Payment follows the audience review: 5 stars pays the full client fee, 3 stars pays three fifths.',
+      payment: 'Payment follows the audience review: 5 stars pays the full client fee, 4 stars pays four fifths, 3 stars pays three fifths, 2 stars pays one fifth, and 1 star pays nothing.',
       reviewTitle: 'Audience review',
       reviewNote: 'Classroom audience review, not a real survey.',
       reviewScore: n => n + ' out of 5',
@@ -556,8 +556,7 @@ const PeakShow = (() => {
       rounds: n => n + (n === 1 ? ' round' : ' rounds'),
       runLine: (modeName, n, total) => modeName + ' · Round ' + n + ' of ' + total,
       budgetLabel: 'Budget',
-      budgetNote: 'The starting budget and the round counts are classroom assumptions, not real prices.',
-      cannotCover: 'The budget cannot cover this show.',
+      budgetNote: 'These starting budgets and round counts are classroom assumptions, not real prices.',
       nextRound: 'Next round',
       newRun: 'New run',
       survived: 'The run survived. The budget is zero or above.',
@@ -595,7 +594,7 @@ const PeakShow = (() => {
       feeLine: (row) => `演出費為每個圖案 HK$1,600，另加每架無人機 HK$5。這次是 ${row.formations} 個圖案、${row.drones} 架。`,
       costLine: (row) => `營運成本包括場地 HK$100、每架無人機 HK$3、每個圖案彩排 HK$100，以及每架無人機在每個圖案的定位 HK$1。`,
       lamps: (facts) => `畫面上的雪花，中心有 ${facts.hub} 盞燈，每條主臂 ${facts.stemMin} 盞。較大機隊的額外燈（最完整的雪花多 ${facts.extra} 盞，時鐘外圈 ${facts.rim} 盞以外多 ${facts.clockExtra} 盞）會在圖案停留期間逐段出現，不會一次全部亮起。400 架維持一個圖案，800 架改變一次，1,200 架改變兩次。`,
-      payment: '付款跟隨觀眾評價：五星支付全數演出費，三星支付五分之三。',
+      payment: '付款跟隨觀眾評價：五星支付全數演出費，四星支付五分之四，三星支付五分之三，二星支付五分之一，一星不付款。',
       reviewTitle: '觀眾評價',
       reviewNote: '課堂觀眾評價，並非真實調查。',
       reviewScore: n => '5 星中有 ' + n + ' 星',
@@ -604,8 +603,7 @@ const PeakShow = (() => {
       rounds: n => n + ' 輪',
       runLine: (modeName, n, total) => modeName + ' · 第 ' + n + ' 輪，共 ' + total + ' 輪',
       budgetLabel: '預算',
-      budgetNote: '起始預算和輪數是課堂假設，不是實際收費。',
-      cannotCover: '預算不足以支付這場演出。',
+      budgetNote: '這些起始預算和輪數是課堂假設，不是實際收費。',
       nextRound: '下一輪',
       newRun: '新的一局',
       survived: '這次經營維持下來。預算仍在零或以上。',
@@ -643,7 +641,7 @@ const PeakShow = (() => {
       feeLine: (row) => `演出费为每个图案 HK$1,600，另加每架无人机 HK$5。这次是 ${row.formations} 个图案、${row.drones} 架。`,
       costLine: (row) => `营运成本包括场地 HK$100、每架无人机 HK$3、每个图案排练 HK$100，以及每架无人机在每个图案的定位 HK$1。`,
       lamps: (facts) => `画面上的雪花，中心有 ${facts.hub} 盏灯，每条主臂 ${facts.stemMin} 盏。较大机队的额外灯（最完整的雪花多 ${facts.extra} 盏，时钟外圈 ${facts.rim} 盏以外多 ${facts.clockExtra} 盏）会在图案停留期间逐段出现，不会一次全部亮起。400 架维持一个图案，800 架改变一次，1,200 架改变两次。`,
-      payment: '付款跟随观众评价：五星支付全额演出费，三星支付五分之三。',
+      payment: '付款跟随观众评价：五星支付全额演出费，四星支付五分之四，三星支付五分之三，二星支付五分之一，一星不付款。',
       reviewTitle: '观众评价',
       reviewNote: '课堂观众评价，并非真实调查。',
       reviewScore: n => '5 星中有 ' + n + ' 星',
@@ -652,8 +650,7 @@ const PeakShow = (() => {
       rounds: n => n + ' 轮',
       runLine: (modeName, n, total) => modeName + ' · 第 ' + n + ' 轮，共 ' + total + ' 轮',
       budgetLabel: '预算',
-      budgetNote: '起始预算和轮数是课堂假设，不是实际收费。',
-      cannotCover: '预算不足以支付这场演出。',
+      budgetNote: '这些起始预算和轮数是课堂假设，不是实际收费。',
       nextRound: '下一轮',
       newRun: '新的一局',
       survived: '这次经营维持下来。预算仍在零或以上。',
@@ -681,17 +678,22 @@ const PeakShow = (() => {
     }
     return 5;
   }
-  const openingBudget = 15000;
-  const runModes = {easy: 3, medium: 5, hard: 8};
+  const runModes = {
+    easy: {rounds: 3, budget: 4000},
+    medium: {rounds: 5, budget: 3000},
+    hard: {rounds: 8, budget: 2500}
+  };
+  // 1 star pays nothing and 2 stars pays one fifth. 3, 4 and 5 stay on fifths of the fee.
+  const paymentShares = {1: 0, 2: 1, 3: 3, 4: 4, 5: 5};
   function scaledPayment(fee, stars) {
-    if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new RangeError('stars');
+    if (!Number.isInteger(stars) || paymentShares[stars] == null) throw new RangeError('stars');
     if (!Number.isInteger(fee) || fee < 0 || fee % 5 !== 0) throw new RangeError('fee');
-    return fee / 5 * stars;
+    return fee / 5 * paymentShares[stars];
   }
-  function tryStart(budget, formations, drones) {
+  function settleShow(budget, formations, drones, stars) {
     const row = quote(formations, drones);
-    if (!Number.isInteger(budget) || budget < row.cost) return {ok: false, budget, fee: row.fee, cost: row.cost};
-    return {ok: true, budget: budget - row.cost, fee: row.fee, cost: row.cost};
+    const payment = scaledPayment(row.fee, stars);
+    return {budget: budget - row.cost + payment, fee: row.fee, cost: row.cost, payment};
   }
   function budgetText(amount) {
     const sign = amount < 0 ? '−' : '';
@@ -719,13 +721,13 @@ const PeakShow = (() => {
     let stars = null;
     let mode = null;
     let round = 1;
-    let budget = openingBudget;
+    let budget = 0;
     let charged = false;
     let settled = false;
     let runStarted = false;
     let finishedRun = false;
-    let blocked = false;
     let roundFee = 0;
+    let roundCost = 0;
     let frameId = 0;
     let lastTick = null;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -739,7 +741,6 @@ const PeakShow = (() => {
       <p class="run-line" hidden></p>
       <p class="budget-line" hidden></p>
       <p class="budget-note"></p>
-      <p class="cover-note" hidden></p>
       <p class="outcome" hidden></p>
       </div>
       <fieldset class="choice-set"><legend></legend><div class="choice-row" id="programme-row"></div></fieldset>
@@ -770,7 +771,7 @@ const PeakShow = (() => {
     const modeOrder = ['easy', 'medium', 'hard'];
     const modeRow = $('.mode-row');
     modeRow.innerHTML = modeOrder.map(name =>
-      `<button type="button" data-mode="${name}" aria-pressed="false"><strong></strong><span></span></button>`).join('');
+      `<button type="button" data-mode="${name}" aria-pressed="false"><strong></strong><span class="mode-rounds"></span><span class="mode-budget"></span></button>`).join('');
     const viewOrder = ['lookup', 'show', 'peak', 'harbour'];
     let viewpoint = 'lookup', freeView = false, dragMode = 'orbit';
     const frameOrigin = location.origin === 'null' ? '*' : location.origin;
@@ -828,7 +829,6 @@ const PeakShow = (() => {
     }
     function retarget() {
       if (charged) return;
-      blocked = false;
       resetPlayback();
     }
     function revealReview() {
@@ -836,9 +836,9 @@ const PeakShow = (() => {
       revealed = true;
       if (charged && stars == null) stars = reviewStars(fleet);
       if (charged && !settled && stars != null) {
-        budget += scaledPayment(roundFee, stars);
+        budget = budget - roundCost + scaledPayment(roundFee, stars);
         settled = true;
-        if (round >= runModes[mode]) finishedRun = true;
+        if (budget < 0 || round >= runModes[mode].rounds) finishedRun = true;
       }
       render();
       draw();
@@ -948,30 +948,29 @@ const PeakShow = (() => {
       if (runStarted || !runModes[next] || next === mode) return;
       mode = next;
       round = 1;
-      budget = openingBudget;
-      blocked = false;
+      budget = runModes[next].budget;
       render();
     }
     function nextRound() {
-      if (!settled || finishedRun || !mode || round >= runModes[mode]) return;
+      if (!settled || finishedRun || !mode || round >= runModes[mode].rounds) return;
       round += 1;
       charged = false;
       settled = false;
-      blocked = false;
       roundFee = 0;
+      roundCost = 0;
       resetPlayback();
       render();
     }
     function newRun() {
       mode = null;
       round = 1;
-      budget = openingBudget;
+      budget = 0;
       charged = false;
       settled = false;
       runStarted = false;
       finishedRun = false;
-      blocked = false;
       roundFee = 0;
+      roundCost = 0;
       resetPlayback();
       render();
     }
@@ -997,8 +996,10 @@ const PeakShow = (() => {
       $('.mode-legend').textContent = w.chooseMode;
       for (const button of modeRow.children) {
         const name = button.dataset.mode;
+        const offer = runModes[name];
         button.querySelector('strong').textContent = w[name];
-        button.querySelector('span').textContent = w.rounds(runModes[name]);
+        button.querySelector('.mode-rounds').textContent = w.rounds(offer.rounds);
+        button.querySelector('.mode-budget').textContent = budgetText(offer.budget);
         button.disabled = runStarted;
         button.setAttribute('aria-pressed', String(name === mode));
       }
@@ -1007,7 +1008,7 @@ const PeakShow = (() => {
       if (mode) {
         runLine.hidden = false;
         budgetLine.hidden = false;
-        runLine.textContent = w.runLine(w[mode], round, runModes[mode]);
+        runLine.textContent = w.runLine(w[mode], round, runModes[mode].rounds);
         budgetLine.textContent = w.budgetLabel + ' ' + budgetText(budget);
       } else {
         runLine.hidden = true;
@@ -1016,9 +1017,6 @@ const PeakShow = (() => {
         budgetLine.textContent = '';
       }
       $('.budget-note').textContent = w.budgetNote;
-      const cover = $('.cover-note');
-      cover.hidden = !blocked;
-      cover.textContent = blocked ? w.cannotCover : '';
       const outcome = $('.outcome');
       outcome.hidden = !finishedRun;
       outcome.textContent = finishedRun ? (budget < 0 ? w.failed : w.survived) : '';
@@ -1103,17 +1101,11 @@ const PeakShow = (() => {
       } else if (button.dataset.action === 'watch') {
         if (!mode) return;
         if (!charged) {
-          const bill = tryStart(budget, programmes[programme].length, fleet);
-          if (!bill.ok) {
-            blocked = true;
-            render();
-            return;
-          }
-          budget = bill.budget;
-          roundFee = bill.fee;
+          const row = quote(programmes[programme].length, fleet);
+          roundFee = row.fee;
+          roundCost = row.cost;
           charged = true;
           runStarted = true;
-          blocked = false;
         }
         seconds = 0;
         start();
@@ -1179,7 +1171,7 @@ const PeakShow = (() => {
     remember();
   }
   return {
-    fleets, programmes, programmeOrder, quote, allocation, points, timeline, frame, lampFacts, designRows, reviewTenths, reviewStars, openingBudget, runModes, scaledPayment, tryStart, budgetText, copy, mount
+    fleets, programmes, programmeOrder, quote, allocation, points, timeline, frame, lampFacts, designRows, reviewTenths, reviewStars, runModes, paymentShares, scaledPayment, settleShow, budgetText, copy, mount
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = PeakShow;
