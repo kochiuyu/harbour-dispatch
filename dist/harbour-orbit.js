@@ -1186,32 +1186,18 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const lift=Number.isFinite(show.lift)?Math.min(1,Math.max(0,show.lift)):1;
       const ease=lift<1&&map.peakFramed!==false;
       if(ease)target[1]=groundY+2*unit+(target[1]-(groundY+2*unit))*lift;
-      if(map.peakLookUp){
-        // Eye on The Peak, about 35 degrees up, so the frame is sky and the symbol faces the lens.
-        // Bearing 170 looks away from Victoria Harbour.
-        const pitch=-0.62;
-        const rise=Math.max(1,(groundY+280*unit)-(groundY+.12));
-        const distance=rise/Math.sin(0.62);
-        if(!ease)return {target,distance,c,s,sp:Math.sin(pitch),cp:Math.cos(pitch),f:W*1.35,centreY:.48};
-        const padPitch=1,padDistance=5;
-        const viewPitch=padPitch+(pitch-padPitch)*lift,viewDistance=padDistance+(distance-padDistance)*lift;
-        return {target,distance:viewDistance,c,s,sp:Math.sin(viewPitch),cp:Math.cos(viewPitch),f:W*1.35,centreY:.48};
-      }
-      if(!ease){
-        const frame=FlightView.horizonFrame(target,153/map.zoom,c,s,survey,terrainHeight,(80-map.tilt)*Math.PI/160);
-        return {...frame,f:W*1.85,centreY:.42};
-      }
-      // A harbour bearing looks into the tower roofs and hides the pad. Ease that
-      // bearing back to the show facing while the fleet is on the ground.
-      const skyFrame=FlightView.horizonFrame([x,groundY+280*unit,z],153/map.zoom,c,s,survey,terrainHeight,(80-map.tilt)*Math.PI/160);
-      const skyPitch=Math.atan2(skyFrame.sp,skyFrame.cp);
-      const padPitch=1.05,padDistance=6.5;
-      const viewPitch=padPitch+(skyPitch-padPitch)*lift;
-      const viewDistance=padDistance+(skyFrame.distance-padDistance)*lift;
-      const home=(Number.isFinite(show.bearing)?show.bearing:map.angle)*rad;
-      const delta=Math.atan2(Math.sin(a-home),Math.cos(a-home));
-      const bearing=home+delta*lift,viewC=Math.cos(bearing),viewS=Math.sin(bearing);
-      return {target,distance:viewDistance,c:viewC,s:viewS,sp:Math.sin(viewPitch),cp:Math.cos(viewPitch),f:W*1.85,centreY:.42};
+      // Stand just inland of the sand. The old setback would put the eye in the hillside.
+      const frame=FlightView.horizonFrame(target,153/map.zoom,c,s,survey,terrainHeight,(80-map.tilt)*Math.PI/160);
+      const back=Math.min(frame.distance,map.peakLookUp?1.8:map.peakCamera==='bay'?2.2:map.peakCamera==='beach'?1.5:2);
+      const eyeY=terrainHeight(x-s*back,z+c*back)+.45;
+      const skyY=groundY+280*unit;
+      // Follow the same rise as the fleet, so the group stays in frame while it climbs.
+      const riseT=ease?Math.max(0,Math.min(1,lift/.62)):1;
+      const up=riseT*riseT*(3-2*riseT);
+      const aimY=groundY+.2+(skyY-(groundY+.2))*up;
+      const dy=aimY-eyeY,pitch=-Math.atan2(dy,back),distance=Math.hypot(back,dy);
+      return {target:[x,aimY,z],distance,c,s,sp:Math.sin(pitch),cp:Math.cos(pitch),
+        f:W*(map.peakLookUp?1.35:1.85),centreY:map.peakLookUp?.46:.42};
     }
     if(show){
       if(map.showViewpoint)return HarbourStudies.showCameraFrame(map,W,H,terrainHeight);

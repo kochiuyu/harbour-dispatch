@@ -124,14 +124,14 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   }
 });
 
-test('peak lamps use the harbour show lamp and stay over The Peak', () => {
+test('peak lamps use the harbour show lamp and stay over the beach stage', () => {
   const studies = require('../dist/teaching-studies.js');
   const snow = show.points('snowflake', 40);
   assert.equal(studies.setPerformanceFrame({
-    place: 'peak', tone: 'wave', fog: 0, lights: snow, origin: [-5573.5, 18206], bearing: 170
+    place: 'peak', tone: 'wave', fog: 0, lights: snow, origin: [-932, 21894], bearing: 175
   }), true);
   for (const [east, south, height] of snow.map((point, index) => studies.lampPosition(point, index))) {
-    assert.ok(Math.hypot(east + 5573.5, south - 18206) < 400, [east, south]);
+    assert.ok(Math.hypot(east + 932, south - 21894) < 400, [east, south]);
     assert.ok(height > 2);
   }
   assert.equal(studies.setPerformanceFrame({place: 'peak', tone: 'nope', fog: 0, lights: snow, origin: [-5573.5, 18206], bearing: 170}), false);
@@ -148,7 +148,7 @@ test('peak lamps use the harbour show lamp and stay over The Peak', () => {
     place: 'peak', tone: 'star', fog: 0, lights: many.concat([[0, 0]]), origin: [-5573.5, 18206], bearing: 170
   }), false);
   const pad = show.points('pad', 400);
-  const origin = {place: 'peak', tone: 'pad', fog: 0, lights: pad, origin: [-5573.5, 18206], bearing: 170};
+  const origin = {place: 'peak', tone: 'pad', fog: 0, lights: pad, origin: [-932, 21894], bearing: 175};
   assert.equal(studies.setPerformanceFrame({...origin, lift: 1}), true);
   const skyPad = pad.map((point, index) => studies.lampPosition(point, index));
   assert.equal(studies.setPerformanceFrame(origin), true);
@@ -157,11 +157,16 @@ test('peak lamps use the harbour show lamp and stay over The Peak', () => {
   const groundPad = pad.map((point, index) => studies.lampPosition(point, index));
   const span = axis => Math.max(...groundPad.map(point => point[axis])) - Math.min(...groundPad.map(point => point[axis]));
   assert.ok(groundPad.every(point => point[2] === 2));
-  assert.ok(span(0) > 100 && span(1) > 20 && span(1) < span(0));
+  assert.ok(span(0) < 56 && span(1) < 56);
+  assert.ok(groundPad.every(([east, south]) => Math.hypot(east + 932, south - 21894) <= 26));
   assert.ok(skyPad.every(point => point[2] > 250));
+  assert.equal(studies.setPerformanceFrame({...origin, lift: 0.45}), true);
+  const risingPad = pad.map((point, index) => studies.lampPosition(point, index));
+  assert.ok(risingPad.every(([east, south, height]) => Math.hypot(east + 932, south - 21894) < 40 && height > 40));
   assert.equal(studies.setPerformanceFrame({...origin, lift: 0.5}), true);
   const mid = studies.lampPosition(pad[0], 0);
-  assert.ok(Math.abs(mid[2] - (2 + skyPad[0][2]) / 2) < 1e-6);
+  assert.ok(mid[2] > risingPad[0][2] && mid[2] < skyPad[0][2]);
+  assert.ok(Math.hypot(mid[0] + 932, mid[1] - 21894) < 40);
   assert.equal(studies.setPerformanceFrame({...origin, lift: 1.2}), false);
   const cues = show.timeline(show.programmes.standard).cues;
   assert.equal(show.frame(800, cues, null).lift, 0);
@@ -197,18 +202,20 @@ test('the page copy stays in three languages and does not borrow the harbour sho
     assert.equal(Object.keys(show.copy[lang].shapes).join(), Object.keys(show.copy.en.shapes).join());
   }
   const peakPage = read('dist/simulations/the-peak-show/index.html');
-  assert.match(peakPage, /The Peak is an illustrative classroom site, not a real drone-show venue/);
-  assert.match(peakPage, /太平山頂是課堂示意場地，並非真實的無人機表演場地/);
-  assert.match(peakPage, /太平山顶是课堂示意场地，并非真实的无人机表演场地/);
-  assert.deepEqual(Object.keys(show.copy.en.views), ['lookup', 'show', 'peak', 'harbour']);
+  assert.match(peakPage, /Repulse Bay beach is an illustrative classroom site, not a real drone-show venue/);
+  assert.match(peakPage, /淺水灣沙灘是課堂示意場地，並非真實的無人機表演場地/);
+  assert.match(peakPage, /浅水湾沙滩是课堂示意场地，并非真实的无人机表演场地/);
+  assert.match(peakPage, /place=outdoor-repulse-bay/);
+  assert.deepEqual(Object.keys(show.copy.en.views), ['lookup', 'show', 'beach', 'bay']);
   assert.equal(show.copy.en.views.lookup, 'Look up');
   assert.equal(show.copy['zh-HK'].views.lookup, '向上望');
   assert.equal(show.copy['zh-CN'].views.lookup, '向上望');
-  assert.equal(show.copy.en.views.harbour, 'Victoria Harbour from The Peak');
-  assert.equal(show.copy['zh-HK'].views.harbour, '山頂維港夜景');
-  assert.equal(show.copy['zh-CN'].views.harbour, '山顶维港夜景');
-  assert.equal(show.copy.en.views.peak, 'The Peak');
-  assert.equal(show.copy['zh-HK'].views.peak, '太平山頂');
+  assert.equal(show.copy.en.views.bay, 'The bay');
+  assert.equal(show.copy['zh-HK'].views.bay, '淺水灣海面');
+  assert.equal(show.copy['zh-CN'].views.bay, '浅水湾海面');
+  assert.equal(show.copy.en.views.beach, 'Repulse Bay');
+  assert.equal(show.copy['zh-HK'].views.beach, '淺水灣');
+  assert.equal(show.copy['zh-CN'].views.beach, '浅水湾');
   assert.equal(show.copy.en.camera, 'Viewpoint');
   assert.equal(show.copy['zh-HK'].camera, '觀賞位置');
   assert.equal(show.copy['zh-CN'].camera, '观看位置');
@@ -216,11 +223,11 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   const play = read('dist/play.js');
   const orbit = read('dist/harbour-orbit.js');
   assert.match(play, /const peakShow=!explorer&&query\.get\('peakShow'\)==='1'/);
-  assert.match(play, /lookup:\{x:peak\.x,y:peak\.y,angle:peak\.bearing,tilt:80,zoom:showZoom,lookUp:true\}/);
-  assert.match(play, /harbour:\{x:peak\.x,y:peak\.y,angle:40,tilt:70,zoom:showZoom\}/);
+  assert.match(play, /lookup:\{x,y,angle:bearing,tilt:80,zoom:showZoom,lookUp:true\}/);
+  assert.match(play, /bay:\{x,y,angle:bearing,tilt:70,zoom:showZoom\}/);
   assert.match(orbit, /peakLookUp/);
   assert.match(read('dist/teaching-studies.js'), /280\+fromCenter\*120/);
-  assert.match(play, /peak:\{x:peak\.x,y:peak\.y,angle:peak\.bearing,tilt:showTilt,zoom:peak\.detailZoom\}/);
+  assert.match(play, /beach:\{x,y,angle:bearing,tilt:showTilt,zoom:4\.6\}/);
   assert.match(play, /bearing:40,tilt:70,terrace:true/);
   assert.match(orbit, /if\(show\?\.place==='peak'&&Array\.isArray\(show\.origin\)\)/);
   assert.match(orbit, /FlightView\.horizonFrame\(target,153\/map\.zoom/);

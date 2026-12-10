@@ -89,6 +89,25 @@ const HarbourStudies=(()=>{
     if(![1,2].includes(frame.shore)||!lampListOk(frame.lights,80)||![0,80].includes(frame.lights.length))return false;
     performanceFrame=frame;return true;
   }
+  let padCache=null;
+  function padCells(count){
+    if(padCache&&padCache.count===count)return padCache.cells;
+    const radius=26;
+    let gap=3.4,cells=[];
+    while(gap>.7){
+      cells=[];
+      const dy=gap*.8660254037844386,n=Math.ceil(radius/gap);
+      for(let row=-n;row<=n;row++)for(let col=-n;col<=n;col++){
+        const u=col*gap+(row&1?gap*.5:0),v=row*dy;
+        if(u*u+v*v<=radius*radius)cells.push([u,v]);
+      }
+      cells.sort((a,b)=>a[0]*a[0]+a[1]*a[1]-b[0]*b[0]-b[1]*b[1]||a[1]-b[1]||a[0]-b[0]);
+      if(cells.length>=count)break;
+      gap*=.88;
+    }
+    padCache={count,cells};
+    return cells;
+  }
   function lampPosition([across,vertical],index){
     const depth=performanceFrame?.flat?0:(Math.floor(index/20)-1.5)*3;
     if(performanceFrame?.place==='peak'){
@@ -103,15 +122,18 @@ const HarbourStudies=(()=>{
         south+across*235*face[0]+depth*face[1]+Math.cos(bearing)*lean,
         280+fromCenter*120];
       const lift=performanceFrame.lift;
-      // Formations stay on the sky picture. Lift 0 lays the same picture flat on the
-      // terrain: the pad band is horizontal, 2 m above the ground under each lamp.
+      // Formations stay on the sky picture. On the ground the whole fleet shares one
+      // compact disk, then rises together before it opens into the picture.
       if(!(lift>=0)||lift>=1)return sky;
-      const along=fromCenter*235;
-      const ground=[east-across*235*face[1]+along*face[0],
-        south+across*235*face[0]+along*face[1],2];
+      const cells=padCells(performanceFrame.lights.length);
+      const [u,v]=cells[Math.min(index,cells.length-1)];
+      const ground=[east-u*face[1]+v*face[0],south+u*face[0]+v*face[1],2];
       if(lift<=0)return ground;
-      return [ground[0]+(sky[0]-ground[0])*lift,ground[1]+(sky[1]-ground[1])*lift,
-        ground[2]+(sky[2]-ground[2])*lift];
+      const spread=Math.max(0,Math.min(1,(lift-.42)/.58));
+      const rise=Math.max(0,Math.min(1,lift/.62));
+      const open=spread*spread*(3-2*spread),up=rise*rise*(3-2*rise);
+      return [ground[0]+(sky[0]-ground[0])*open,ground[1]+(sky[1]-ground[1])*open,
+        ground[2]+(sky[2]-ground[2])*up];
     }
     return [centre[0]-across*235*normal[1]+depth*normal[0],
       centre[1]+across*235*normal[0]+depth*normal[1],2+Math.max(0,-vertical)*235];

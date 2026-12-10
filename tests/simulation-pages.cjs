@@ -52,7 +52,7 @@ test('the directory has the playable lessons and each map study links to its own
     }
     if (file.startsWith('the-peak-show/')) {
       assert.match(html, /id="park-show"/);
-      assert.match(html, /place=the-peak/);
+      assert.match(html, /place=outdoor-repulse-bay/);
       assert.doesNotMatch(html, /showStage|id="lesson-map"/);
       continue;
     }
@@ -77,6 +77,15 @@ test('the landing page gives each playable simulation one illustrated, translate
     }
   }
   assert.equal((menu.match(/class="explorer-link"/g) || []).length, 1);
+  const beachCard = cards.find(card => card[1] === 'the-peak-show/index.html')[2];
+  assert.match(beachCard, /class="cover cover-repulse-bay" src="covers\/repulse-bay\.webp"/);
+  assert.match(beachCard, /Repulse Bay drone show/);
+  assert.match(beachCard, /illustrative show on Repulse Bay beach/);
+  assert.match(beachCard, /淺水灣無人機表演/);
+  assert.match(beachCard, /淺水灣泳灘/);
+  assert.match(beachCard, /浅水湾无人机表演/);
+  assert.match(beachCard, /浅水湾泳滩/);
+  assert.match(cards.find(card => card[1] === 'harbour-light-show/index.html')[2], /covers\/light-show\.webp/);
   const previews = menu.match(/<details class="preview-list">([\s\S]*?)<\/details>/)[1];
   assert.equal((previews.match(/<li>/g) || []).length, 6);
 });

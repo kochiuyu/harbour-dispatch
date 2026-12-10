@@ -155,17 +155,14 @@
   /* peak-show-orbit */
   let peakPreset=null,peakFree=false;
   function peakShowPresets(){
-    const peak=HarbourSights.places['the-peak'];
+    // Interior of the mapped Repulse Bay swimming beach, same point as the lamp origin.
+    const east=-932,south=21894,x=50+east/87,y=50+south/58,bearing=175;
     const showTilt=80-.2*160/Math.PI,showZoom=153/20;
-    // The Peak place camera uses tilt 52, which looks down at the hillside and
-    // foreshortens the picture. Keep its bearing and closer zoom, and the show pitch.
-    // Victoria Harbour from The Peak is bearing 40, tilt 70, zoom 4. That wide zoom
-    // leaves the formation too small to read, so keep the bearing and tilt at the show distance.
     return {
-      lookup:{x:peak.x,y:peak.y,angle:peak.bearing,tilt:80,zoom:showZoom,lookUp:true},
-      show:{x:peak.x,y:peak.y,angle:peak.bearing,tilt:showTilt,zoom:showZoom},
-      peak:{x:peak.x,y:peak.y,angle:peak.bearing,tilt:showTilt,zoom:peak.detailZoom},
-      harbour:{x:peak.x,y:peak.y,angle:40,tilt:70,zoom:showZoom}
+      lookup:{x,y,angle:bearing,tilt:80,zoom:showZoom,lookUp:true},
+      show:{x,y,angle:bearing,tilt:showTilt,zoom:showZoom},
+      beach:{x,y,angle:bearing,tilt:showTilt,zoom:4.6},
+      bay:{x,y,angle:bearing,tilt:70,zoom:showZoom}
     };
   }
   function writePeakPreset(key){

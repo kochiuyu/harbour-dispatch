@@ -305,6 +305,7 @@ dist/simulations/covers/dispatch.webp
 dist/simulations/covers/explorer.webp
 dist/simulations/covers/kowloon-park.webp
 dist/simulations/covers/light-show.webp
+dist/simulations/covers/repulse-bay.webp
 dist/simulations/harbour-air-taxi/airport-map.css
 dist/simulations/harbour-air-taxi/airport-map.js
 dist/simulations/harbour-air-taxi/airport-region.js

@@ -1,4 +1,4 @@
-/* Fleet and formation exercise at The Peak.
+/* Fleet and formation exercise on Repulse Bay beach.
    Pictures use the harbour light show's shapes. Lamp counts follow the fleet. */
 const PeakShow = (() => {
   'use strict';
@@ -540,8 +540,8 @@ const PeakShow = (() => {
       amount: 'These rates are classroom assumptions, not real prices.',
       watch: 'Watch the show', again: 'Watch again', pause: 'Pause', resume: 'Resume',
       skip: 'Skip to result', seek: 'Show time',
-      mapTitle: 'The Peak on the classroom map',
-      openMap: 'Open The Peak on the full map',
+      mapTitle: 'Repulse Bay beach on the classroom map',
+      openMap: 'Open Repulse Bay on the full map',
       camera: 'Viewpoint',
       free: 'Free view',
       orbit: 'Orbit', pan: 'Pan', reset: 'Recenter show', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
@@ -549,8 +549,8 @@ const PeakShow = (() => {
       views: {
         lookup: 'Look up',
         show: 'Show view',
-        peak: 'The Peak',
-        harbour: 'Victoria Harbour from The Peak'
+        beach: 'Repulse Bay',
+        bay: 'The bay'
       },
       credit: 'Map © OpenStreetMap contributors and Hong Kong Lands Department. Aerial Photograph from Lands Department.',
       feeLine: (row) => `Client fee is HK$1,600 × ${row.formations} formations + HK$5 × ${row.drones} drones.`,
@@ -587,8 +587,8 @@ const PeakShow = (() => {
       amount: '以下收費規則是課堂假設，不是實際收費。',
       watch: '觀看演出', again: '再看一次', pause: '暫停', resume: '繼續',
       skip: '跳到結果', seek: '演出時間',
-      mapTitle: '課堂地圖上的太平山頂',
-      openMap: '在完整地圖開啟太平山頂',
+      mapTitle: '課堂地圖上的淺水灣沙灘',
+      openMap: '在完整地圖開啟淺水灣',
       camera: '觀賞位置',
       free: '自由視角',
       orbit: '環繞', pan: '平移', reset: '返回演出視角', zoomIn: '放大', zoomOut: '縮小',
@@ -596,8 +596,8 @@ const PeakShow = (() => {
       views: {
         lookup: '向上望',
         show: '演出視角',
-        peak: '太平山頂',
-        harbour: '山頂維港夜景'
+        beach: '淺水灣',
+        bay: '淺水灣海面'
       },
       credit: '地圖 © OpenStreetMap 貢獻者及香港地政總署。地政總署提供航攝照片。',
       feeLine: (row) => `演出費為每個圖案 HK$1,600，另加每架無人機 HK$5。這次是 ${row.formations} 個圖案、${row.drones} 架。`,
@@ -634,8 +634,8 @@ const PeakShow = (() => {
       amount: '以下收费规则是课堂假设，不是实际收费。',
       watch: '观看演出', again: '再看一次', pause: '暂停', resume: '继续',
       skip: '跳到结果', seek: '演出时间',
-      mapTitle: '课堂地图上的太平山顶',
-      openMap: '在完整地图打开太平山顶',
+      mapTitle: '课堂地图上的浅水湾沙滩',
+      openMap: '在完整地图打开浅水湾',
       camera: '观看位置',
       free: '自由视角',
       orbit: '环绕', pan: '平移', reset: '返回演出视角', zoomIn: '放大', zoomOut: '缩小',
@@ -643,8 +643,8 @@ const PeakShow = (() => {
       views: {
         lookup: '向上望',
         show: '演出视角',
-        peak: '太平山顶',
-        harbour: '山顶维港夜景'
+        beach: '浅水湾',
+        bay: '浅水湾海面'
       },
       credit: '地图 © OpenStreetMap 贡献者及香港地政总署。地政总署提供航摄照片。',
       feeLine: (row) => `演出费为每个图案 HK$1,600，另加每架无人机 HK$5。这次是 ${row.formations} 个图案、${row.drones} 架。`,
@@ -781,7 +781,7 @@ const PeakShow = (() => {
     const modeRow = $('.mode-row');
     modeRow.innerHTML = modeOrder.map(name =>
       `<button type="button" data-mode="${name}" aria-pressed="false"><strong></strong><span class="mode-rounds"></span><span class="mode-budget"></span></button>`).join('');
-    const viewOrder = ['lookup', 'show', 'peak', 'harbour'];
+    const viewOrder = ['lookup', 'show', 'beach', 'bay'];
     let viewpoint = 'lookup', freeView = false, dragMode = 'orbit';
     const frameOrigin = location.origin === 'null' ? '*' : location.origin;
     const viewRow = $('.viewpoint-buttons');
@@ -868,8 +868,7 @@ const PeakShow = (() => {
         // The map keeps HarbourStudies in the page, not on window. A script there can reach it.
         bridge.textContent = "window.addEventListener('message',function(event){"
           + "var data=event.data;if(!data||data.type!=='peak-show'||!Array.isArray(data.lights))return;"
-          + "var peak=HarbourSights.places['the-peak'];"
-          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,colours:data.colours,origin:peak.point,bearing:peak.bearing,flat:!!data.flat,lift:data.lift})){"
+          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,colours:data.colours,origin:[-932,21894],bearing:175,flat:!!data.flat,lift:data.lift})){"
           + "var scene=document.getElementById('scene');if(scene)scene.dispatchEvent(new Event('scenerychange'));"
           + "}});";
         doc.documentElement.appendChild(bridge);
@@ -1062,7 +1061,7 @@ const PeakShow = (() => {
       next.textContent = w.nextRound;
       restart.textContent = w.newRun;
       $('.run-actions').hidden = !showNext && !showRestart;
-      $('.expert-detail').innerHTML = `<p>${w.lamps(facts)}</p><p><a href="../../explore.html?place=the-peak&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
+      $('.expert-detail').innerHTML = `<p>${w.lamps(facts)}</p><p><a href="../../explore.html?place=outdoor-repulse-bay&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
       map.title = w.mapTitle;
       $('.stage-credit').textContent = w.credit;
       $('.playback').innerHTML = revealed ? `<button type="button" data-action="toggle">${playing ? w.pause : w.resume}</button>

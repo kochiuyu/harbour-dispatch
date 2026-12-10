@@ -33,6 +33,7 @@
 .launch-card:hover, .launch-card:focus-visible { border-color: #759087; box-shadow: 0 4px 16px #223b2d12 }
 .cover { width: 100%; height: auto; aspect-ratio: 1.65; display: block; object-fit: cover; object-position: center 41%; border-bottom: 1px solid #183d351a }
 .cover-light-show { object-position: center 21% }
+.cover-repulse-bay { object-position: center 70% }
 .card-copy { display: flex; flex-direction: column; flex: 1; padding: clamp(15px, 2vw, 25px) }
 .card-copy h2 { font-size: clamp(1.55rem, 2.5vw, 2.12rem); font-weight: 550; line-height: 1.1; letter-spacing: -.035em; text-wrap: balance }
 .card-copy p, .explorer-copy p { margin: 12px 0 20px; line-height: 1.48; color: var(--muted) }
@@ -64,6 +65,7 @@
   .launch-grid { grid-template-columns: 1fr }
   .launch-card { display: grid; grid-template-columns: minmax(105px, 28%) 1fr }
   .cover { height: 100%; min-height: 135px; aspect-ratio: auto; border-bottom: 0; object-position: center }
+  .cover-repulse-bay { object-position: center 70% }
   .card-copy { padding: 14px 17px }
   .card-copy h2 { font-size: clamp(1.25rem, 4vw, 1.65rem); letter-spacing: -.02em; text-wrap: pretty }
   .card-copy p { margin: 6px 0 10px; font-size: .94rem; line-height: 1.4 }
