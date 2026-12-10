@@ -1,0 +1,131 @@
+main:has(#park-show), body:has(#park-show) .bar { width: min(1430px, 100%) }
+body:has(#park-show) .bar .detail-switch { display: inline-flex; flex: none; align-items: center; gap: 0; margin-left: 8px; padding: 2px; border: 1px solid #d7e3d6; border-radius: 8px; background: transparent }
+body:has(#park-show) .bar .detail-switch button { min-height: 0; height: 30px; padding: 0 10px; border: 0; border-radius: 6px; background: transparent; color: #f6f8ec; font-size: .85rem; font-weight: 650; cursor: pointer; white-space: nowrap }
+body:has(#park-show) .bar .detail-switch button[aria-pressed="true"] { background: #1f7a68; color: #fff }
+body:has(#park-show) .bar .detail-switch button:hover:enabled { border-color: transparent; color: #f6f8ec; background: transparent }
+body:has(#park-show) .bar .detail-switch button[aria-pressed="true"]:hover:enabled { background: #1f7a68; color: #fff }
+main:has(#park-show) { padding-top: clamp(16px, 2vw, 26px) }
+main:has(#park-show) > .status { display: none }
+main:has(#park-show) h1 { max-width: none; font-size: clamp(1.8rem, 3.4vw, 2.7rem) }
+main:has(#park-show) .lead { margin: 5px 0 12px; font-size: 1rem }
+#park-show { --ink: #173f38; --rule: #c9d5cb; margin-bottom: 24px; color: var(--ink) }
+.park-grid { display: grid; grid-template-columns: minmax(300px, .86fr) minmax(0, 1.45fr); gap: 16px; align-items: start }
+.choice-panel, .stage-card { min-width: 0; border: 1px solid var(--rule); border-radius: 8px; background: #fffef8; overflow: hidden }
+.choice-panel { padding: clamp(14px, 1.6vw, 22px) }
+#park-show-title { font: 650 1.15rem/1.3 Georgia, "Songti TC", serif; margin: 0 0 10px }
+.choice-set { margin: 0 0 10px; padding: 0; border: 0 }
+.choice-set legend { font-size: .82rem; font-weight: 700; color: #35544f; margin-bottom: 4px }
+.choice-row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 6px }
+#park-show button { cursor: pointer; color: #19483d; background: #f3f6ef; border: 1px solid #8fa99a; border-radius: 5px; font-weight: 650 }
+#park-show .choice-row button { display: grid; justify-items: start; gap: 1px; min-height: 58px; padding: 7px 8px; text-align: start }
+#park-show .choice-row button strong { font-size: .98rem; line-height: 1.15 }
+#park-show .choice-row button span { font-size: .75rem; font-weight: 550; color: #37534b }
+#park-show .choice-row button[aria-pressed="true"] { background: #174a43; color: #fff; border-color: #174a43 }
+#park-show .choice-row button[aria-pressed="true"] span { color: #d5ebe4 }
+#park-show button:enabled:hover { border-color: #174a43 }
+.shape-line, .venue-note, .amount-note, .expert-detail p { margin: 0 0 8px; font-size: .9rem; line-height: 1.4; color: #304f50 }
+.venue-note { font-weight: 650; color: #173f38 }
+.accounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px }
+.accounts div { display: grid; gap: 2px; padding: 8px; border-radius: 6px; background: #edf3ef }
+.accounts span { font-size: .75rem; color: #465c59 }
+.accounts strong { font-variant-numeric: tabular-nums; font-size: 1.05rem }
+.accounts .net { background: #e5f3ea }
+.accounts .net strong { color: #145b4c }
+#park-show .watch { width: 100%; min-height: 44px; margin-top: 2px; background: #174a43; color: #fff; border-color: #174a43 }
+.expert-detail { margin-top: 12px }
+.expert-detail a { font-weight: 700 }
+html[data-detail="simple"] .expert-detail { display: none }
+.stage-card { display: flex; flex-direction: column; background: #0c1527 }
+.stage-switch { display: none }
+.stage-frame { display: flex; flex-direction: column; min-height: 520px }
+.diagram { position: relative; flex: 1 1 auto; min-height: 260px; background: #0c1527 }
+.park-viewport { position: relative; flex: 0 0 230px; height: 230px; overflow: hidden; background: #10241f }
+.park-map { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #10241f }
+#park-show canvas { position: absolute; inset: 0; display: block; width: 100%; height: 100%; background: #0c1527 }
+.stage-phase { position: absolute; z-index: 2; left: 12px; bottom: 12px; border-radius: 4px; padding: 3px 8px; background: #0a192bda; color: #eef8ff; font: 600 .85rem/1.3 system-ui, sans-serif; pointer-events: none }
+.playback { display: flex; gap: 8px; align-items: center; margin: 0; padding: 8px 12px; background: #fffef8 }
+.playback:empty { display: none }
+.playback input { flex: 1; min-width: 40px; accent-color: #245d68 }
+#park-show .playback button { min-height: 36px; padding: 4px 10px; background: #fff; color: #194853; border: 1px solid #688c91 }
+.stage-credit { margin: 0; padding: 4px 12px 8px; background: #fffef8; color: #45625e; font-size: .7rem }
+
+@media (max-width: 820px) {
+  .park-grid { grid-template-columns: 1fr }
+}
+
+@media (max-width: 700px) {
+  html:has(#park-show), body:has(#park-show) { height: 100dvh; height: 100svh; overflow: hidden }
+  body:has(#park-show) { display: flex; flex-direction: column }
+  body:has(#park-show) header { flex: none }
+  body:has(#park-show) .bar {
+    display: flex; flex-wrap: nowrap; align-items: center; width: 100%; max-width: none;
+    min-height: 0; height: 40px; padding: 0 8px; gap: 4px; overflow: hidden;
+  }
+  body:has(#park-show) .bar .brand {
+    flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; font-size: .8rem; white-space: nowrap;
+  }
+  body:has(#park-show) .bar a:nth-child(2) {
+    display: inline-grid; place-items: center; order: 0; flex: none; width: 34px; height: 34px;
+    border: 1px solid #d7e3d6; border-radius: 8px; color: #fff9dd; text-decoration: none;
+    font-size: 0; line-height: 0; overflow: hidden;
+  }
+  body:has(#park-show) .bar a:nth-child(2)::before { content: "←"; font-size: 1.05rem; line-height: 1 }
+  body:has(#park-show) .bar label { margin-left: auto; font-size: 0; flex: 0 1 auto; min-width: 0 }
+  body:has(#park-show) .bar label select { font-size: .75rem; max-width: 5.6rem; min-height: 0; height: 28px; padding: 0 2px }
+  body:has(#park-show) .bar .detail-switch { margin-left: 2px; height: 34px }
+  body:has(#park-show) .bar .detail-switch button { height: 28px; padding: 0 7px; font-size: .75rem }
+  main:has(#park-show) {
+    flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+    width: 100%; max-width: none; margin: 0; padding: 0; gap: 0;
+  }
+  main:has(#park-show) > .status, main:has(#park-show) > h1 { display: none }
+  main:has(#park-show) > .lead {
+    order: 4; flex: none; margin: 0; padding: 4px 8px 0; border-top: 1px solid #c9d5cb;
+    background: #fffef8; font-size: .72rem; line-height: 1.25;
+  }
+  #park-show { display: contents; margin: 0 }
+  .park-grid { display: contents }
+  .stage-card {
+    order: 1; flex: 1 1 46%; min-height: 180px; border: 0; border-radius: 0;
+  }
+  .stage-switch {
+    display: flex; flex: none; gap: 4px; padding: 4px 8px; background: #e9efe7; border-bottom: 1px solid var(--rule);
+  }
+  #park-show .stage-switch button { flex: 1; min-height: 32px; padding: 2px 8px; font-size: .8rem }
+  #park-show .stage-switch button[aria-pressed="true"] { background: #174a43; color: #fff; border-color: #174a43 }
+  .stage-frame { display: block; position: relative; flex: 1 1 auto; min-height: 0; height: auto }
+  .diagram, .park-viewport { position: absolute; inset: 0; width: 100%; height: 100%; min-height: 0; flex: none }
+  .stage-card[data-view="show"] .park-viewport { display: none }
+  .stage-card[data-view="map"] .diagram { display: none }
+  .stage-phase { bottom: 8px; left: 8px; font-size: .75rem }
+  .playback { flex: none; padding: 4px 8px }
+  #park-show .playback button { min-height: 32px }
+  .stage-credit {
+    flex: none; margin: 0; padding: 2px 8px; background: #0c1527; color: #b7c9c4;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .choice-panel {
+    order: 5; flex: 1 1 54%; min-height: 0; overflow: auto; margin: 0; padding: 6px 8px 8px;
+    border: 0; border-radius: 0; border-top: 1px solid var(--rule); background: #fffef8;
+  }
+  #park-show-title { font-size: .95rem; margin-bottom: 4px }
+  .choice-set { margin-bottom: 6px }
+  #park-show .choice-row button { min-height: 0; padding: 4px 6px }
+  #park-show .choice-row button strong { font-size: .84rem }
+  #park-show .choice-row button span { font-size: .68rem }
+  .shape-line, .venue-note, .amount-note { margin-bottom: 4px; font-size: .75rem; line-height: 1.25 }
+  .accounts { gap: 4px; margin: 2px 0 4px }
+  .accounts div { padding: 4px 5px }
+  .accounts strong { font-size: .86rem }
+  #park-show .watch { min-height: 36px; font-size: .88rem }
+  html[data-detail="simple"] main:has(#park-show) > .lead { display: none }
+  html[data-detail="expert"] .choice-panel { display: flex; flex-direction: column; overflow: hidden }
+  html[data-detail="expert"] .choice-panel > :not(.expert-detail) { flex: none }
+  html[data-detail="expert"] .expert-detail { flex: 1 1 auto; min-height: 0; overflow: auto; margin-top: 6px }
+  html[data-detail="expert"] .expert-detail p { margin: 0 0 6px; font-size: .72rem; line-height: 1.3 }
+}
+@media (max-width: 700px) and (max-height: 720px) {
+  .venue-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
+  #park-show-title { font-size: .86rem }
+  .choice-set legend { margin-bottom: 2px }
+}

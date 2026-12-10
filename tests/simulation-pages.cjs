@@ -10,8 +10,8 @@ const labels = ['en', 'zh-HK', 'zh-CN'];
 const read = file => fs.readFileSync(path.join(directory, file), 'utf8');
 const lessons = [...read('index.html').matchAll(/<li><a data-nav href="([^"]+)"/g)].map(match => match[1]);
 
-test('the directory has nine distinct destinations and each lesson links to its own map studies', () => {
-  assert.equal(new Set(lessons).size, 8);
+test('the directory has the playable lessons and each map study links to its own page', () => {
+  assert.equal(new Set(lessons).size, 9);
   assert.match(read('index.html'), /data-game href="\.\.\/index\.html"/);
   const headings = new Set();
   for (const file of lessons) {
@@ -50,6 +50,12 @@ test('the directory has nine distinct destinations and each lesson links to its 
       assert.ok(html.includes('class="locator-show" transform="translate('+show.centre.join(' ')+')"'));
       continue;
     }
+    if (file.startsWith('kowloon-park-show/')) {
+      assert.match(html, /id="park-show"/);
+      assert.match(html, /place=outdoor-kowloon-park/);
+      assert.doesNotMatch(html, /showStage|id="lesson-map"/);
+      continue;
+    }
     const ids = [...html.matchAll(/data-(?:initial|place)="study-([a-z]+)-(\d+)"/g)];
     assert.ok(ids.length > 0);
     for (const [, kind, index] of ids) assert.ok(modes.find(mode => mode.key === kind)?.options[Number(index)], file);
@@ -61,7 +67,7 @@ test('the directory has nine distinct destinations and each lesson links to its 
 test('the landing page gives each playable simulation one illustrated, translated launch card', () => {
   const menu = read('index.html');
   const cards = [...menu.matchAll(/<li><a [^>]*href="([^"]+)" class="launch-card"[^>]*>([\s\S]*?)<\/a><\/li>/g)];
-  assert.deepEqual(cards.map(card => card[1]), ['../index.html', 'harbour-air-taxi/index.html', 'harbour-light-show/index.html']);
+  assert.deepEqual(cards.map(card => card[1]), ['../index.html', 'harbour-air-taxi/index.html', 'harbour-light-show/index.html', 'kowloon-park-show/index.html']);
   for (const [, , markup] of cards) {
     const image = markup.match(/<img [^>]*src="([^"]+)"/)[1];
     assert.ok(fs.statSync(path.join(directory, image)).size > 0, image);
@@ -82,7 +88,8 @@ test('the menu groups the playable lessons and loads each exercise with its own 
   for (const file of lessons) {
     const lesson = read(file);
     const show = file.startsWith('harbour-light-show/');
-    const isPlayable = show || file.startsWith('harbour-air-taxi/');
+    const park = file.startsWith('kowloon-park-show/');
+    const isPlayable = show || park || file.startsWith('harbour-air-taxi/');
     assert.equal(playable.includes('href="' + file + '"'), isPlayable);
     assert.equal(previews.includes('href="' + file + '"'), !isPlayable);
     assert.ok(lesson.includes(isPlayable ? '>Playable simulation<' : '>Map preview<'));
@@ -90,13 +97,15 @@ test('the menu groups the playable lessons and loads each exercise with its own 
       assert.doesNotMatch(lesson, /exercise\.js/);
       continue;
     }
-    assert.ok(lesson.includes(show ? 'id="performance"' : 'id="airport-market"'));
+    assert.ok(lesson.includes(show ? 'id="performance"' : park ? 'id="park-show"' : 'id="airport-market"'));
     const assets = [...lesson.matchAll(/(?:src|href)="([^"]+)\?v=[a-f0-9]+"/g)].map(m => m[1]);
     for (const asset of assets) assert.ok(read(path.join(path.dirname(file), asset)).length);
     const scripts = assets.filter(asset => asset.endsWith('.js')).map(asset => path.basename(asset));
-    assert.deepEqual(scripts, show ? ['pages.js', 'economics.js', 'festival.js', 'performance.js']
-                                  : ['pages.js', 'market.js', 'market-copy.js', 'airport-region.js', 'airport-map.js', 'fare-shift.js', 'pricing.js']);
-    assert.ok(assets.includes(show ? 'exercise.css' : 'market.css'));
+    const expectedScripts = show ? ['pages.js', 'economics.js', 'festival.js', 'performance.js']
+      : park ? ['pages.js', 'economics.js', 'show.js']
+      : ['pages.js', 'market.js', 'market-copy.js', 'airport-region.js', 'airport-map.js', 'fare-shift.js', 'pricing.js'];
+    assert.deepEqual(scripts, expectedScripts);
+    assert.ok(assets.includes(show || park ? 'exercise.css' : 'market.css'));
   }
 });
 
