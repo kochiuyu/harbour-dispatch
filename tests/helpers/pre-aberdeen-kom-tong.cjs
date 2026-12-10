@@ -23,7 +23,7 @@ const blocks={
   ]
 };
 exports.restore=(file,source)=>{
- const [before,after]=blocks[file],s=source.toString();
+ const [before,after]=blocks[file],s=require('./pre-wan-chai-yuk-hui.cjs').restore(file,require('./pre-lam-tsuen-frame.cjs').restore(file,source));
  assert.equal(s.split(after).length,2,'Exactly one audited map change in '+file);
  return s.replace(after,before);
 };

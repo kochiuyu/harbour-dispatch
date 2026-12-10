@@ -135,6 +135,8 @@ const HarbourMessages = [
   ["Water runs over rocks into a small pool in the podium garden beside Cheung Kong Center and St John’s Cathedral.","長江集團中心和聖約翰座堂旁的平台花園內，流水沿山石匯入小池。","长江集团中心和圣约翰座堂旁的平台花园内，流水沿山石汇入小池。"],
   ["Hong Kong Zoological and Botanical Gardens","香港動植物公園","香港动植物公园"],
   ["The fountain terrace and aviaries occupy the Old Garden. Across Albany Road, winding paths lead between the New Garden’s enclosures.","舊公園內設有噴水池花園和鳥舍。雅賓利道另一邊的新公園有小徑穿梭於獸舍之間。","旧公园内设有喷水池花园和鸟舍。雅宾利道另一边的新公园有小径穿梭于兽舍之间。"],
+  ["Wan Chai Yuk Hui Temple (Pak Tai Temple)","灣仔玉虛宮（北帝廟）","湾仔玉虚宫（北帝庙）"],
+  ["This 2D close-up centres on the surveyed temple building on Lung On Street, not the full declared monument boundary.","這個 2D 近景以隆安街的廟宇輪廓為中心，並非整個法定古蹟範圍。","这个 2D 近景以隆安街的庙宇轮廓为中心，并非整个法定古迹范围。"],
   ["Kom Tong Hall (Dr Sun Yat-sen Museum)","甘棠第（孫中山紀念館）","甘棠第（孙中山纪念馆）"],
   ["Built in 1914 as a residence, Kom Tong Hall now houses the Dr Sun Yat-sen Museum. The outline at the centre is the museum building, not its grounds.","甘棠第建於1914年，原是私人住宅，現為孫中山紀念館。圖中央勾勒出館舍的輪廓，並非整幅用地。","甘棠第建于1914年，原是私人住宅，现为孙中山纪念馆。图中央勾勒出馆舍的轮廓，而非整个地块。"],
   ["Tang Ancestral Hall (Ping Shan)","屏山鄧氏宗祠","屏山邓氏宗祠"],
