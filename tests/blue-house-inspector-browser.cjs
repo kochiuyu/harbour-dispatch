@@ -158,6 +158,7 @@ async function openClient(binary,profile){
     const send=(m,p={})=>c.send(m,p,sessionId);
     await send('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:false,flatten:true});
     await send('Page.enable');await send('Runtime.enable');await send('Network.enable');
+    await send('Page.bringToFront');
     return {browser,socket,c,send,sessionId,log:()=>log};
   }catch(e){socket?.close();browser.kill('SIGKILL');e.message+='\n'+log;throw e}
 }
@@ -271,16 +272,23 @@ async function panel(d,lang,mobile){
   assert.equal(await ev(d,`document.querySelector('${modal} iframe').sandbox.contains('allow-same-origin')`),false);
   assert.deepEqual(await snapshot(d),p0,'Opening the panel changed regional map state');
   assert.deepEqual(await browserHistory(d),h0,'Opening the panel added a history entry');
-  let gotChildFocus=false;
+  // Native focus can reach the sandbox in a later browser task (including
+  // across a renderer boundary). Observe each actual Tab before issuing another.
+  const trace=[];let gotChildFocus=false;
   for(let attempt=0;attempt<3;attempt++){
     await key(d,'Tab','Tab',9);
-    const focus=await ev(d,`document.activeElement===document.querySelector('${modal} iframe')`);
-    if(focus){
-      const id=await ev(d,'document.activeElement?.id',child.context);
-      if(id==='language'||id==='scene'){gotChildFocus=true;break}
-    }
+    const deadline=Date.now()+1400;let last;
+    do {
+      const outer=await ev(d,`(()=>{const e=document.activeElement;return {tag:e?.tagName,id:e?.id,inFrame:e===document.querySelector('${modal} iframe'),hasFocus:document.hasFocus()}})()`);
+      const inner=await ev(d,`(()=>{const e=document.activeElement;return {tag:e?.tagName,id:e?.id,hasFocus:document.hasFocus()}})()`,child.context).catch(e=>({error:e.message}));
+      last={outer,inner};
+      if(outer.inFrame&&inner.hasFocus&&(inner.id==='language'||inner.id==='scene')){gotChildFocus=true;break}
+      await delay(40);
+    }while(Date.now()<deadline);
+    trace.push(last);
+    if(gotChildFocus)break;
   }
-  assert.ok(gotChildFocus,'Tab did not put native keyboard focus into the sandboxed model');
+  assert.ok(gotChildFocus,'Tab did not put native keyboard focus into the sandboxed model: '+JSON.stringify(trace));
   await key(d,'Escape','Escape',27);
   await until(()=>ev(d,`!document.querySelector('${modal}').open&&!document.querySelector('${modal} iframe')&&document.activeElement.id==='blue-house-site-open'`),
     'Escape inside the model did not dismiss/remove it and restore focus');
