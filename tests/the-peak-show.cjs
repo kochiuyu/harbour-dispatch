@@ -67,8 +67,8 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
     assert.ok(small <= mid && mid <= full && full < 560, shape + ' ' + [small, mid, full]);
   }
   assert.deepEqual(show.lampFacts(400), {hub: 21, stemMin: 13, stemMax: 13, extra: 72, rim: 103, clockExtra: 77});
-  assert.deepEqual(show.lampFacts(800), {hub: 21, stemMin: 13, stemMax: 13, extra: 108, rim: 103, clockExtra: 125});
-  assert.deepEqual(show.lampFacts(1200), {hub: 21, stemMin: 13, stemMax: 13, extra: 136, rim: 103, clockExtra: 174});
+  assert.deepEqual(show.lampFacts(800), {hub: 21, stemMin: 13, stemMax: 13, extra: 105, rim: 103, clockExtra: 125});
+  assert.deepEqual(show.lampFacts(1200), {hub: 21, stemMin: 13, stemMax: 13, extra: 153, rim: 103, clockExtra: 174});
   assert.ok(show.lampFacts(400).extra < show.lampFacts(800).extra);
   assert.ok(show.lampFacts(800).extra < show.lampFacts(1200).extra);
   const palette = new Set(['wave', 'flower', 'star', 'pad']);
@@ -113,6 +113,15 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   assert.ok(fullLate.lights.length < 400);
   assert.ok(show.frame(800, clockCues, clockStart + 1.7).lights.length > fullEarly.lights.length);
   assert.ok(show.frame(800, clockCues, clockStart + 1.7).lights.length < fullLate.lights.length);
+  const starts = {snowflake: 18, clock: 23, junk: 8};
+  for (const shape of ['snowflake', 'clock', 'junk']) {
+    const early = time => show.frame(time, clockCues, starts[shape] + 0.3).lights;
+    const later = time => show.frame(time, clockCues, starts[shape] + 1.7).lights;
+    if (shape !== 'junk') assert.deepEqual(early(400), later(400));
+    assert.notDeepEqual(early(800), later(800));
+    assert.notDeepEqual(early(1200), later(1200));
+    assert.ok(later(1200).length > later(800).length);
+  }
 });
 
 test('peak lamps use the harbour show lamp and stay over The Peak', () => {

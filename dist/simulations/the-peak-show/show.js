@@ -182,18 +182,20 @@ const PeakShow = (() => {
       groups[0].push(mark(twig(angle, 1.9, -1, 0.4), 'branch', 'flower'));
       groups[0].push(mark(twig(angle, 1.9, 1, 0.4), 'branch', 'flower'));
     }
+    // 800: a second small flake arrives beside the first, clear of its arms.
+    const beside = 3.45;
+    groups[1].push(mark(moved(ring(0.22, 0, 0), beside, -0.55), 'mark', 'star'));
     for (let i = 0; i < 6; i++) {
       const angle = i * tau / 6 + spin;
-      groups[1].push(mark(twig(angle, 1.55, -1, 0.32), 'branch', 'pad'));
-      groups[1].push(mark(twig(angle, 1.55, 1, 0.32), 'branch', 'pad'));
-      groups[1].push(mark(twig(angle, 2.25, -1, 0.28), 'branch', 'wave'));
-      groups[1].push(mark(twig(angle, 2.25, 1, 0.28), 'branch', 'wave'));
+      groups[1].push(mark(moved(arm(angle, 0.22, 0.92), beside, -0.55), 'detail', 'wave'));
     }
-    const beside = 2.35;
-    groups[2].push(mark(moved(ring(0.28, 0, 0), beside, -0.15), 'mark', 'star'));
+    // 1,200: the main flake gains another set of branches as well.
     for (let i = 0; i < 6; i++) {
       const angle = i * tau / 6 + spin;
-      groups[2].push(mark(moved(arm(angle, 0.28, 1.05), beside, -0.15), 'detail', 'wave'));
+      groups[2].push(mark(twig(angle, 1.55, -1, 0.42), 'branch', 'pad'));
+      groups[2].push(mark(twig(angle, 1.55, 1, 0.42), 'branch', 'pad'));
+      groups[2].push(mark(twig(angle, 2.25, -1, 0.34), 'branch', 'wave'));
+      groups[2].push(mark(twig(angle, 2.25, 1, 0.34), 'branch', 'wave'));
     }
     return groups;
   }
@@ -431,6 +433,24 @@ const PeakShow = (() => {
     if (role === 'from' && cue.mix < .5) return layers;
     return 1;
   }
+  // 800 sweeps the hands one hour while they are on screen. 1,200 sweeps them two.
+  function handSweep(count, cue) {
+    if (count < 800) return 0;
+    const sweep = count >= 1200 ? tau / 6 : tau / 12;
+    if (cue.from === 'clock' && cue.to === 'clock') return cue.mix * sweep;
+    if (cue.from === 'clock' && cue.mix < .5) return sweep;
+    return 0;
+  }
+  function turnHands(shape, layers, points, angle) {
+    if (!angle || shape !== 'clock') return points;
+    const roles = roleCache.get('clock/' + layers);
+    const c = Math.cos(angle), s = Math.sin(angle);
+    return points.map((point, index) => {
+      if (!roles || roles[index] !== 'hand') return point;
+      const x = point[0], y = point[1] + .45;
+      return [x * c - y * s, x * s + y * c - .45];
+    });
+  }
   function frame(count, cues, seconds) {
     const standby = posed('pad', 1);
     if (seconds == null) return {form: 'pad', lights: standby, colours: colourCache.get('pad/1'), phase: 'ready'};
@@ -438,17 +458,21 @@ const PeakShow = (() => {
     const cue = cueAt(cues, Math.min(seconds, end));
     const fromLayers = layersNow(cue, count, 'from');
     const toLayers = layersNow(cue, count, 'to');
-    const fromPoints = posed(cue.from, fromLayers);
-    const toPoints = posed(cue.to, toLayers);
+    const sweep = handSweep(count, cue);
+    const fromPoints = turnHands(cue.from, fromLayers, posed(cue.from, fromLayers), sweep);
+    const toPoints = turnHands(cue.to, toLayers, posed(cue.to, toLayers), cue.from === cue.to ? sweep : 0);
     const fromColours = colourCache.get(cue.from + '/' + fromLayers);
     const toColours = colourCache.get(cue.to + '/' + toLayers);
     const showing = cue.mix < .5 ? fromPoints : toPoints;
     const colours = cue.mix < .5 ? fromColours : toColours;
     const other = cue.mix < .5 ? toPoints : fromPoints;
+    const held = cue.from === cue.to;
     const lights = showing.map((point, i) => {
       const next = other[Math.min(i, other.length - 1)];
-      const mixed = [(1 - cue.mix) * (cue.mix < .5 ? point[0] : next[0]) + cue.mix * (cue.mix < .5 ? next[0] : point[0]),
-        (1 - cue.mix) * (cue.mix < .5 ? point[1] : next[1]) + cue.mix * (cue.mix < .5 ? next[1] : point[1])];
+      const mixed = held ? point : [
+        (1 - cue.mix) * (cue.mix < .5 ? point[0] : next[0]) + cue.mix * (cue.mix < .5 ? next[0] : point[0]),
+        (1 - cue.mix) * (cue.mix < .5 ? point[1] : next[1]) + cue.mix * (cue.mix < .5 ? next[1] : point[1])
+      ];
       return wobble(cue.mix < .5 ? cue.from : cue.to, mixed, seconds || 0);
     });
     let phase = cue.form;
@@ -753,7 +777,8 @@ const PeakShow = (() => {
       const view = frame(fleet, cues, seconds);
       const travelling = view.cue && view.cue.from !== view.cue.to;
       const shimmer = view.form === 'comet' || view.form === 'junk';
-      const signature = fleet + ':' + view.form + ':' + (travelling || shimmer ? (seconds || 0).toFixed(2) : 'hold');
+      const stepping = fleet >= 800 && view.cue && view.cue.from === view.cue.to;
+      const signature = fleet + ':' + view.form + ':' + view.lights.length + ':' + (travelling || shimmer || stepping ? (seconds || 0).toFixed(2) : 'hold');
       if (signature !== posted && map.contentWindow && map.contentDocument && map.contentDocument.getElementById('peak-show-bridge')) {
         posted = signature;
         map.contentWindow.postMessage({
@@ -925,11 +950,11 @@ const PeakShow = (() => {
     language.addEventListener('change', () => { render(); loadMap(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && playing) { stop(); render(); } });
     new ResizeObserver(() => draw()).observe($('.stage-frame'));
-    if (askedShape && programmes[programme].includes(askedShape)) {
-      seconds = holdOf(cues, askedShape);
-      revealed = true;
-    } else if (params.get('at') != null && params.get('at') !== '') {
+    if (params.get('at') != null && params.get('at') !== '') {
       seconds = clamp(Number(params.get('at')) || 0, 0, end);
+      revealed = true;
+    } else if (askedShape && programmes[programme].includes(askedShape)) {
+      seconds = holdOf(cues, askedShape);
       revealed = true;
     }
     render();
