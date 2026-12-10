@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "runtime_tree_sha256": "7a9eb4ab967ddeed36e75de652d2175347e62e62567a73ac7daa5449999b054c",
+  "runtime_tree_sha256": "9d87a00e1a90a29a8705c86ab61705888d43e9e2e507ed2aa6895083f80319c0",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -15,7 +15,7 @@
         },
         {
           "find": "  [\"Wan Chai Yuk Hui Temple (Pak Tai Temple)\",",
-          "replace": "  [\"Blue House (Wan Chai)\",\"灣仔藍屋\",\"湾仔蓝屋\"],\n  [\"The four adjoining outlines mark the Blue House frontage on Stone Nullah Lane. The rest of the Blue House Cluster is not highlighted.\",\"圖中相連的四個輪廓是石水渠街的藍屋，並不包括藍屋建築群的其他部分。\",\"图中相连的四个轮廓是石水渠街的蓝屋，不包括蓝屋建筑群的其他部分。\"],\n  [\"Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal. Intellectual property rights belong to the Government and the relevant rights holders.\",\"藍屋建築物輪廓資料由香港特別行政區政府地政總署經空間數據共享平台提供。知識產權屬政府及相關權利人所有。\",\"蓝屋建筑物轮廓数据由香港特别行政区政府地政总署经空间数据共享平台提供。知识产权归政府及相关权利人所有。\"],\n  [\"Building survey\",\"建築物測量資料\",\"建筑物测量数据\"],\n  [\"Wan Chai Yuk Hui Temple (Pak Tai Temple)\","
+          "replace": "  [\"Blue House (Wan Chai)\",\"\u7063\u4ed4\u85cd\u5c4b\",\"\u6e7e\u4ed4\u84dd\u5c4b\"],\n  [\"The four adjoining outlines mark the Blue House frontage on Stone Nullah Lane. The rest of the Blue House Cluster is not highlighted.\",\"\u5716\u4e2d\u76f8\u9023\u7684\u56db\u500b\u8f2a\u5ed3\u662f\u77f3\u6c34\u6e20\u8857\u7684\u85cd\u5c4b\uff0c\u4e26\u4e0d\u5305\u62ec\u85cd\u5c4b\u5efa\u7bc9\u7fa4\u7684\u5176\u4ed6\u90e8\u5206\u3002\",\"\u56fe\u4e2d\u76f8\u8fde\u7684\u56db\u4e2a\u8f6e\u5ed3\u662f\u77f3\u6c34\u6e20\u8857\u7684\u84dd\u5c4b\uff0c\u4e0d\u5305\u62ec\u84dd\u5c4b\u5efa\u7b51\u7fa4\u7684\u5176\u4ed6\u90e8\u5206\u3002\"],\n  [\"Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal. Intellectual property rights belong to the Government and the relevant rights holders.\",\"\u85cd\u5c4b\u5efa\u7bc9\u7269\u8f2a\u5ed3\u8cc7\u6599\u7531\u9999\u6e2f\u7279\u5225\u884c\u653f\u5340\u653f\u5e9c\u5730\u653f\u7e3d\u7f72\u7d93\u7a7a\u9593\u6578\u64da\u5171\u4eab\u5e73\u53f0\u63d0\u4f9b\u3002\u77e5\u8b58\u7522\u6b0a\u5c6c\u653f\u5e9c\u53ca\u76f8\u95dc\u6b0a\u5229\u4eba\u6240\u6709\u3002\",\"\u84dd\u5c4b\u5efa\u7b51\u7269\u8f6e\u5ed3\u6570\u636e\u7531\u9999\u6e2f\u7279\u522b\u884c\u653f\u533a\u653f\u5e9c\u5730\u653f\u603b\u7f72\u7ecf\u7a7a\u95f4\u6570\u636e\u5171\u4eab\u5e73\u53f0\u63d0\u4f9b\u3002\u77e5\u8bc6\u4ea7\u6743\u5f52\u653f\u5e9c\u53ca\u76f8\u5173\u6743\u5229\u4eba\u6240\u6709\u3002\"],\n  [\"Building survey\",\"\u5efa\u7bc9\u7269\u6e2c\u91cf\u8cc7\u6599\",\"\u5efa\u7b51\u7269\u6d4b\u91cf\u6570\u636e\"],\n  [\"Wan Chai Yuk Hui Temple (Pak Tai Temple)\","
         },
         {
           "find": ".scene[data-north-place=\"wan-chai-yuk-hui-temple\"][data-orbit=\"false\"] #place-marker i",
@@ -27,17 +27,17 @@
         },
         {
           "find": "<p>City park paths and facilities",
-          "replace": "<p>Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal. Intellectual property rights belong to the Government and the relevant rights holders. <a href=\"https://portal.csdi.gov.hk/csdi-webpage/metadata/landsd_rcd_1637211194312_35158/html\">Building survey</a> · <a href=\"https://p1static.csdi.gov.hk/csdi-webpage/doc/TNC\">CSDI terms of use</a></p>\n<p>City park paths and facilities"
+          "replace": "<p>Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal. Intellectual property rights belong to the Government and the relevant rights holders. <a href=\"https://portal.csdi.gov.hk/csdi-webpage/metadata/landsd_rcd_1637211194312_35158/html\">Building survey</a> \u00b7 <a href=\"https://p1static.csdi.gov.hk/csdi-webpage/doc/TNC\">CSDI terms of use</a></p>\n<p>City park paths and facilities"
         }
       ],
       "output": "53c90c0a162806da329d417a96d6cec4c1cf9ea2852185ea2bb50e08dacf9874"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "b60ca8390c680a48c921810e6d75b4c5395cf379af922b1a5ed38c911794b06b",
+    "dist/Harbour-Dispatch-Split-Shift.html": "d6026912b8f1f5cff785c73a5c98345c3b54a963be6a4ffd131026ef3c713285",
     "dist/Harbour-Dispatch-Classroom.zip": "6833fc13642bcc06c78fdd67856285156200b704bc8b3ebea2f1ee92a4e690e0",
-    "index.html": "4ff6c6b67249fac7a83a682d53d36aeb1a609fd838dfd2a77bf1a1062105a3cc",
-    "dist/index.html": "d0841b0af8b178edaa7c95301fed39e1e77903f3eac2f9427d866ae637caa168",
-    "dist/explore.html": "25a4244f7c83cfaa2c6cb86fea56b463e492b2654d9637f3ccee2fb57d3a6bf9"
+    "index.html": "4cc94676487a8cc4716100729a70d772dd71af2b8726c9b2995e2dd5dbb6601f",
+    "dist/index.html": "444c23ac260b203a6a127690b3736198201526070d88f298ff3279416398a9fb",
+    "dist/explore.html": "1624511ed109cbdcc0f878f4753caa45f0590d60ea41624272c0665d75d91740"
   }
 }

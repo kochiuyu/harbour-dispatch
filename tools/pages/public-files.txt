@@ -256,6 +256,7 @@ dist/old-tai-po-railway-station.js
 dist/outdoor-data.js
 dist/outdoors.js
 dist/peak-buildings.json
+dist/peak-photo.webp
 dist/ping-shan-library.js
 dist/play.js
 dist/plover-cove-buildings.json
@@ -302,6 +303,7 @@ dist/sights.js
 dist/simulations/covers/air-taxi.webp
 dist/simulations/covers/dispatch.webp
 dist/simulations/covers/explorer.webp
+dist/simulations/covers/kowloon-park.webp
 dist/simulations/covers/light-show.webp
 dist/simulations/harbour-air-taxi/airport-map.css
 dist/simulations/harbour-air-taxi/airport-map.js
@@ -332,6 +334,10 @@ dist/simulations/mountain-rescue/index.html
 dist/simulations/pages.css
 dist/simulations/pages.js
 dist/simulations/shared-corridors/index.html
+dist/simulations/the-peak-show/economics.js
+dist/simulations/the-peak-show/exercise.css
+dist/simulations/the-peak-show/index.html
+dist/simulations/the-peak-show/show.js
 dist/simulations/time-critical-delivery/index.html
 dist/simulations/water-and-land-routing/index.html
 dist/simulations/waterfront-siting/index.html
