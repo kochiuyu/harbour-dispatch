@@ -199,10 +199,26 @@ async function key(d,key,code,num){
   await d.send('Input.dispatchKeyEvent',{type:'keyUp',...p});
 }
 async function tap(d,selector){
-  const box=await ev(d,`(()=>{const el=document.querySelector(${JSON.stringify(selector)}); el.scrollIntoView({block:'center',behavior:'instant'});
-    const r=el.getBoundingClientRect();return {x:r.left+r.width/2,y:r.top+r.height/2}})()`);
-  await d.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[box]});
+  const query=JSON.stringify(selector);
+  await ev(d,`(()=>{const el=document.querySelector(${query});el.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+    window.__blueTouch=[];
+    for(const name of ['pointerdown','pointerup','click'])document.addEventListener(name,e=>{
+      window.__blueTouch.push({type:e.type,id:e.target?.id,tag:e.target?.tagName,x:e.clientX,y:e.clientY,trusted:e.isTrusted});
+    },{capture:true,once:true,passive:true});return true})()`);
+  let previous,last;
+  const point=await until(async()=>{
+    await stable(d);
+    const result=await ev(d,`(()=>{const el=document.querySelector(${query}),r=el.getBoundingClientRect(),v=visualViewport;
+      const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+      return {x,y,hit:hit?.id||hit?.tagName,ready:!el.hidden&&r.width>0&&r.height>0&&el.contains(hit),scale:v.scale}})()`);
+    last=result;
+    if(result.ready&&previous?.ready&&Math.abs(result.x-previous.x)<.5&&Math.abs(result.y-previous.y)<.5)return result;
+    previous=result;return false;
+  },'Touch target did not become stable after native scroll').catch(e=>{throw new Error(e.message+': '+JSON.stringify(last),{cause:e})});
+  const {x,y}=point;
+  await d.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
   await d.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  return point;
 }
 async function iframeState(d, lang) {
   return until(async()=>{
@@ -251,12 +267,22 @@ async function panel(d,lang,mobile){
   const survey=await ev(d,`(()=>{const q=document.getElementById('blue-house-survey'),s=getComputedStyle(q),r=q.getBoundingClientRect();
     return s.display!=='none'&&s.visibility==='visible'&&r.width>0&&r.height>0&&q.querySelectorAll('path[data-oid]').length===4})()`);
   assert.equal(survey,true,'The existing 2D survey must still draw all four outlines');
-  if(mobile)await tap(d,launch);
+  let point;
+  if(mobile)point=await tap(d,launch);
   else{
     await ev(d,`document.querySelector('${launch}').focus()`);
     await key(d,'Enter','Enter',13);
   }
-  await until(()=>ev(d,`document.querySelector('${modal}').open`),'Native opt-in failed');
+  try{await until(()=>ev(d,`document.querySelector('${modal}').open`),'Native opt-in failed')}
+  catch(e){
+    if(!mobile)throw e;
+    const detail=await ev(d,'window.__blueTouch');
+    throw new Error(e.message+' at '+JSON.stringify({point,events:detail}),{cause:e});
+  }
+  if(mobile){
+    const events=await ev(d,'window.__blueTouch');
+    assert.ok(events.some(e=>e.type==='click'&&e.id==='blue-house-site-open'&&e.trusted),'Expected a real browser click on the intended opener');
+  }
   const active=await ev(d,`(()=>{const m=document.querySelector('${modal}'),a=document.activeElement,r=m.getBoundingClientRect();
     return {focus:a?.textContent,name:document.getElementById(m.getAttribute('aria-labelledby')).textContent,
       relation:!!document.getElementById(m.getAttribute('aria-describedby')),displayed:m.matches(':modal'),
@@ -366,10 +392,13 @@ test('native Blue House Explorer, map and both offline editions preserve regiona
       catch(e){throw new Error(entry+' / '+width+'px / '+lang+' / saved '+pref+': '+e.message,{cause:e})}
       t.diagnostic('Verified '+entry+' / '+width+'px / '+lang+' / saved '+pref+' with native input');
     }
-    for(const width of [390,1180])for(const lang of ['en','zh-HK','zh-CN'])for(const pref of ['2d','3d'])
-      await verifyHosted(width,lang,pref,'explore.html');
-    await verifyHosted(1180,'en','2d','index.html');
-    await verifyHosted(390,'zh-HK','3d','index.html');
+    // Keep a device profile stable while testing its real entry points.
+    for(const width of [390,1180]){
+      for(const lang of ['en','zh-HK','zh-CN'])for(const pref of ['2d','3d'])
+        await verifyHosted(width,lang,pref,'explore.html');
+      if(width===390)await verifyHosted(width,'zh-HK','3d','index.html');
+      else await verifyHosted(width,'en','2d','index.html');
+    }
     await backFromOptIn(d,origin);
     t.diagnostic('Verified native browser Back does not add an inspector history entry');
     await runOffline(d,profile);
