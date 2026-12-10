@@ -130,7 +130,7 @@ These stay off this teaching-sim queue. If the owner later says to commit one, m
 | Repulse Bay roofs and beach | [#21](https://github.com/kochiuyu/harbour-dispatch/pull/21) | Roofs and beach only. The 3D terrain in this area was already fixed by pull request #28. |
 | Yantian and Meisha | [#24](https://github.com/kochiuyu/harbour-dispatch/pull/24) | After Ap Chau and Kat O roofs were dropped. Later studio, not official cross-boundary rules. |
 | Shenzhen OSM roads and parks | none | Asked about, never drafted. Do not start until the owner explicitly says yes. |
-| Kowloon Park fleet and formation show | draft on this branch | A separate page beside the Victoria Harbour light show. Students choose programme length and fleet size, then watch formations drawn with the existing light-show shapes. No weather, delay, or cancellation. Kowloon Park is the existing map place, labelled as an illustrative classroom site. Do not merge without an explicit yes. Do not treat it as a change to the harbour light show. |
+| Kowloon Park fleet and formation show | [#121](https://github.com/kochiuyu/harbour-dispatch/pull/121) | Draft only. A separate page beside the Victoria Harbour light show. Students choose programme length and fleet size, then watch formations drawn with the existing light-show shapes. No weather, delay, or cancellation. Kowloon Park is the existing map place, labelled as an illustrative classroom site. Do not merge without an explicit yes. Do not treat it as a change to the harbour light show. |
 
 ## Deferred map notes
 
