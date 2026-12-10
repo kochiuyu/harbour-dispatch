@@ -147,6 +147,48 @@ test('peak lamps use the harbour show lamp and stay over The Peak', () => {
   assert.equal(studies.setPerformanceFrame({
     place: 'peak', tone: 'star', fog: 0, lights: many.concat([[0, 0]]), origin: [-5573.5, 18206], bearing: 170
   }), false);
+  const pad = show.points('pad', 400);
+  const origin = {place: 'peak', tone: 'pad', fog: 0, lights: pad, origin: [-5573.5, 18206], bearing: 170};
+  assert.equal(studies.setPerformanceFrame({...origin, lift: 1}), true);
+  const skyPad = pad.map((point, index) => studies.lampPosition(point, index));
+  assert.equal(studies.setPerformanceFrame(origin), true);
+  assert.deepEqual(pad.map((point, index) => studies.lampPosition(point, index)), skyPad);
+  assert.equal(studies.setPerformanceFrame({...origin, lift: 0}), true);
+  const groundPad = pad.map((point, index) => studies.lampPosition(point, index));
+  const span = axis => Math.max(...groundPad.map(point => point[axis])) - Math.min(...groundPad.map(point => point[axis]));
+  assert.ok(groundPad.every(point => point[2] === 2));
+  assert.ok(span(0) > 100 && span(1) > 20 && span(1) < span(0));
+  assert.ok(skyPad.every(point => point[2] > 250));
+  assert.equal(studies.setPerformanceFrame({...origin, lift: 0.5}), true);
+  const mid = studies.lampPosition(pad[0], 0);
+  assert.ok(Math.abs(mid[2] - (2 + skyPad[0][2]) / 2) < 1e-6);
+  assert.equal(studies.setPerformanceFrame({...origin, lift: 1.2}), false);
+  const cues = show.timeline(show.programmes.standard).cues;
+  assert.equal(show.frame(800, cues, null).lift, 0);
+  assert.equal(show.frame(800, cues, 0).phase, 'ready');
+  assert.equal(show.frame(800, cues, 0).lift, 0);
+  const rising = show.frame(800, cues, 1.45);
+  assert.equal(rising.phase, 'lifting');
+  assert.ok(rising.lift > 0.4 && rising.lift < 0.5);
+  assert.equal(show.frame(800, cues, 14).lift, 1);
+  assert.equal(show.frame(800, cues, 14).form, 'snowflake');
+  const descending = show.frame(800, cues, 28);
+  assert.equal(descending.phase, 'landing');
+  assert.equal(descending.lift, 0.5);
+  assert.equal(show.frame(800, cues, 31).phase, 'completed');
+  assert.equal(show.frame(800, cues, 31).lift, 0);
+  const snowSky = studies.setPerformanceFrame({
+    place: 'peak', tone: 'wave', fog: 0, lights: snow, origin: [-5573.5, 18206], bearing: 170, lift: 1
+  });
+  assert.equal(snowSky, true);
+  const lifted = snow.map((point, index) => studies.lampPosition(point, index));
+  assert.equal(studies.setPerformanceFrame({
+    place: 'peak', tone: 'wave', fog: 0, lights: snow, origin: [-5573.5, 18206], bearing: 170
+  }), true);
+  assert.deepEqual(snow.map((point, index) => studies.lampPosition(point, index)), lifted);
+  assert.match(read('dist/simulations/the-peak-show/show.js'), /lift:data\.lift/);
+  assert.match(read('dist/play.js'), /map\.peakFramed=!away/);
+  assert.match(read('dist/harbour-orbit.js'), /map\.peakFramed!==false/);
 });
 
 test('the page copy stays in three languages and does not borrow the harbour show weather round', () => {

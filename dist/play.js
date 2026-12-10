@@ -362,6 +362,7 @@
           const away=Math.abs(((map.angle-peakPreset.angle)%360+540)%360-180)>.001||
             ['x','y','tilt','zoom'].some(key=>Math.abs(map[key]-peakPreset[key])>.00001);
           map.peakLookUp=!away&&!!peakShowPresets()[map.peakCamera]?.lookUp;
+          map.peakFramed=!away;
           if(away!==peakFree){
             peakFree=away;
             window.parent.postMessage({type:'peak-show-navigation',free:away,viewpoint:away?null:map.peakCamera},stageOrigin);

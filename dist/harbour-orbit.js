@@ -1181,16 +1181,37 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       // Match the 220 m lift in lampPosition, plus the middle of the picture.
       const target=[x,groundY+280*unit,z];
       const a=map.angle*rad,c=Math.cos(a),s=Math.sin(a);
+      // Standby and landing are on the ground. Ease a preset down to that pad, then
+      // back to this sky frame. Leave a free orbit where the visitor put it.
+      const lift=Number.isFinite(show.lift)?Math.min(1,Math.max(0,show.lift)):1;
+      const ease=lift<1&&map.peakFramed!==false;
+      if(ease)target[1]=groundY+2*unit+(target[1]-(groundY+2*unit))*lift;
       if(map.peakLookUp){
         // Eye on The Peak, about 35 degrees up, so the frame is sky and the symbol faces the lens.
         // Bearing 170 looks away from Victoria Harbour.
         const pitch=-0.62;
-        const rise=Math.max(1,target[1]-(groundY+.12));
+        const rise=Math.max(1,(groundY+280*unit)-(groundY+.12));
         const distance=rise/Math.sin(0.62);
-        return {target,distance,c,s,sp:Math.sin(pitch),cp:Math.cos(pitch),f:W*1.35,centreY:.48};
+        if(!ease)return {target,distance,c,s,sp:Math.sin(pitch),cp:Math.cos(pitch),f:W*1.35,centreY:.48};
+        const padPitch=1,padDistance=5;
+        const viewPitch=padPitch+(pitch-padPitch)*lift,viewDistance=padDistance+(distance-padDistance)*lift;
+        return {target,distance:viewDistance,c,s,sp:Math.sin(viewPitch),cp:Math.cos(viewPitch),f:W*1.35,centreY:.48};
       }
-      const frame=FlightView.horizonFrame(target,153/map.zoom,c,s,survey,terrainHeight,(80-map.tilt)*Math.PI/160);
-      return {...frame,f:W*1.85,centreY:.42};
+      if(!ease){
+        const frame=FlightView.horizonFrame(target,153/map.zoom,c,s,survey,terrainHeight,(80-map.tilt)*Math.PI/160);
+        return {...frame,f:W*1.85,centreY:.42};
+      }
+      // A harbour bearing looks into the tower roofs and hides the pad. Ease that
+      // bearing back to the show facing while the fleet is on the ground.
+      const skyFrame=FlightView.horizonFrame([x,groundY+280*unit,z],153/map.zoom,c,s,survey,terrainHeight,(80-map.tilt)*Math.PI/160);
+      const skyPitch=Math.atan2(skyFrame.sp,skyFrame.cp);
+      const padPitch=1.05,padDistance=6.5;
+      const viewPitch=padPitch+(skyPitch-padPitch)*lift;
+      const viewDistance=padDistance+(skyFrame.distance-padDistance)*lift;
+      const home=(Number.isFinite(show.bearing)?show.bearing:map.angle)*rad;
+      const delta=Math.atan2(Math.sin(a-home),Math.cos(a-home));
+      const bearing=home+delta*lift,viewC=Math.cos(bearing),viewS=Math.sin(bearing);
+      return {target,distance:viewDistance,c:viewC,s:viewS,sp:Math.sin(viewPitch),cp:Math.cos(viewPitch),f:W*1.85,centreY:.42};
     }
     if(show){
       if(map.showViewpoint)return HarbourStudies.showCameraFrame(map,W,H,terrainHeight);

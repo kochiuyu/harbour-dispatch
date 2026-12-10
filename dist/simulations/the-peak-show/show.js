@@ -453,9 +453,18 @@ const PeakShow = (() => {
       return [x * c - y * s, x * s + y * c - .45];
     });
   }
+  // 0 rests on the ground pad. 1 is up in the sky picture. Pad cues ease between them.
+  function liftOf(cue, seconds, end) {
+    if (seconds == null || seconds <= 0) return 0;
+    if (seconds >= end) return cue && cue.to === 'pad' ? 0 : 1;
+    if (cue.from === 'pad' && cue.to === 'pad') return 0;
+    if (cue.from === 'pad') return cue.mix;
+    if (cue.to === 'pad') return 1 - cue.mix;
+    return 1;
+  }
   function frame(count, cues, seconds) {
     const standby = posed('pad', 1);
-    if (seconds == null) return {form: 'pad', lights: standby, colours: colourCache.get('pad/1'), phase: 'ready'};
+    if (seconds == null) return {form: 'pad', lights: standby, colours: colourCache.get('pad/1'), phase: 'ready', lift: 0};
     const end = cues[cues.length - 1][0];
     const cue = cueAt(cues, Math.min(seconds, end));
     const fromLayers = layersNow(cue, count, 'from');
@@ -482,7 +491,7 @@ const PeakShow = (() => {
     else if (seconds >= end) phase = 'completed';
     else if (cue.to === 'pad') phase = 'landing';
     else if (cue.from === 'pad' && cue.mix < .5) phase = 'lifting';
-    return {form: cue.form, lights, colours, phase, cue};
+    return {form: cue.form, lights, colours, phase, cue, lift: liftOf(cue, seconds, end)};
   }
   function holdOf(cues, shape) {
     const index = cues.findIndex(([, form], i) => form === shape && cues[i - 1] && cues[i - 1][1] === shape);
@@ -860,7 +869,7 @@ const PeakShow = (() => {
         bridge.textContent = "window.addEventListener('message',function(event){"
           + "var data=event.data;if(!data||data.type!=='peak-show'||!Array.isArray(data.lights))return;"
           + "var peak=HarbourSights.places['the-peak'];"
-          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,colours:data.colours,origin:peak.point,bearing:peak.bearing,flat:!!data.flat})){"
+          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,colours:data.colours,origin:peak.point,bearing:peak.bearing,flat:!!data.flat,lift:data.lift})){"
           + "var scene=document.getElementById('scene');if(scene)scene.dispatchEvent(new Event('scenerychange'));"
           + "}});";
         doc.documentElement.appendChild(bridge);
@@ -900,6 +909,7 @@ const PeakShow = (() => {
           tone: tones[view.form] || 'star',
           lights: view.lights,
           colours: view.colours,
+          lift: view.lift,
           // Clock and snowflake rings share one depth, so a later ring is not shifted off the first.
           flat: view.form === 'clock' || view.form === 'snowflake'
         }, location.origin);

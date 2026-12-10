@@ -83,6 +83,7 @@ const HarbourStudies=(()=>{
         !frame.origin.every(Number.isFinite)||!Number.isFinite(frame.bearing))return false;
       if(frame.colours!=null&&(!Array.isArray(frame.colours)||frame.colours.length!==frame.lights.length||
         !frame.colours.every(colour=>Object.hasOwn(lampColours,colour))))return false;
+      if(frame.lift!=null&&!(Number.isFinite(frame.lift)&&frame.lift>=0&&frame.lift<=1))return false;
       performanceFrame=frame;return true;
     }
     if(![1,2].includes(frame.shore)||!lampListOk(frame.lights,80)||![0,80].includes(frame.lights.length))return false;
@@ -98,9 +99,19 @@ const HarbourStudies=(()=>{
       // so a view looking up still sees the symbol face on, against the sky.
       const fromCenter=-.45-vertical;
       const lean=fromCenter*80;
-      return [east-across*235*face[1]+depth*face[0]-Math.sin(bearing)*lean,
+      const sky=[east-across*235*face[1]+depth*face[0]-Math.sin(bearing)*lean,
         south+across*235*face[0]+depth*face[1]+Math.cos(bearing)*lean,
         280+fromCenter*120];
+      const lift=performanceFrame.lift;
+      // Formations stay on the sky picture. Lift 0 lays the same picture flat on the
+      // terrain: the pad band is horizontal, 2 m above the ground under each lamp.
+      if(!(lift>=0)||lift>=1)return sky;
+      const along=fromCenter*235;
+      const ground=[east-across*235*face[1]+along*face[0],
+        south+across*235*face[0]+along*face[1],2];
+      if(lift<=0)return ground;
+      return [ground[0]+(sky[0]-ground[0])*lift,ground[1]+(sky[1]-ground[1])*lift,
+        ground[2]+(sky[2]-ground[2])*lift];
     }
     return [centre[0]-across*235*normal[1]+depth*normal[0],
       centre[1]+across*235*normal[0]+depth*normal[1],2+Math.max(0,-vertical)*235];
