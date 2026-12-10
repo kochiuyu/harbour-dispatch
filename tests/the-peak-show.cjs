@@ -2,8 +2,8 @@ const {test} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const path = require('node:path');
-const {quote, rates} = require('../dist/simulations/kowloon-park-show/economics.js');
-const show = require('../dist/simulations/kowloon-park-show/show.js');
+const {quote, rates} = require('../dist/simulations/the-peak-show/economics.js');
+const show = require('../dist/simulations/the-peak-show/show.js');
 
 const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
@@ -75,15 +75,35 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   assert.ok(coarse.lights.every((point, i) => point[0] !== full.lights[i][0] || point[1] !== full.lights[i][1]));
 });
 
+test('peak lamps use the harbour show lamp and stay over The Peak', () => {
+  const studies = require('../dist/teaching-studies.js');
+  const snow = show.points('snowflake', 40);
+  assert.equal(studies.setPerformanceFrame({
+    place: 'peak', tone: 'wave', fog: 0, lights: snow, origin: [-5573.5, 18206], bearing: 170
+  }), true);
+  for (const [east, south, height] of snow.map((point, index) => studies.lampPosition(point, index))) {
+    assert.ok(Math.hypot(east + 5573.5, south - 18206) < 400, [east, south]);
+    assert.ok(height > 2);
+  }
+  assert.equal(studies.setPerformanceFrame({place: 'peak', tone: 'nope', fog: 0, lights: snow, origin: [-5573.5, 18206], bearing: 170}), false);
+  const harbour = {tone: 'star', fog: 0, shore: 2, lights: Array.from({length: 80}, () => [0, -.2])};
+  assert.equal(studies.setPerformanceFrame(harbour), true);
+  const home = studies.lampPosition([0, -.2], 0);
+  assert.ok(home[0] < -3700 && home[0] > -4300 && home[1] > 15500 && home[1] < 16500);
+  assert.equal(studies.setPerformanceFrame({...harbour, lights: snow}), false);
+});
+
 test('the page copy stays in three languages and does not borrow the harbour show weather round', () => {
   for (const lang of ['en', 'zh-HK', 'zh-CN']) {
     assert.equal(Object.keys(show.copy[lang]).join(), Object.keys(show.copy.en).join());
     assert.equal(Object.keys(show.copy[lang].shapes).join(), Object.keys(show.copy.en.shapes).join());
   }
-  assert.match(show.copy['zh-HK'].venue, /九龍公園/);
-  assert.match(show.copy['zh-CN'].venue, /九龙公园/);
+  assert.match(show.copy['zh-HK'].venue, /太平山頂/);
+  assert.match(show.copy['zh-CN'].venue, /太平山顶/);
+  assert.match(show.copy.en.venue, /The Peak/);
   assert.match(show.copy.en.amount, /not an official price/);
-  const files = ['economics.js', 'show.js', 'exercise.css'].map(name => read('dist/simulations/kowloon-park-show/' + name)).join('\n');
+  assert.match(show.copy.en.verdict.toString(), /highest net/);
+  const files = ['economics.js', 'show.js', 'exercise.css'].map(name => read('dist/simulations/the-peak-show/' + name)).join('\n');
   assert.doesNotMatch(files, /強平|强平|sandbox|448G|350 billion|windHold|minimumVisibility|forecast/);
   assert.match(read('dist/simulations/harbour-light-show/performance.js'), /const count = 80;/);
   assert.match(read('dist/simulations/harbour-light-show/economics.js'), /fee: 12000, operating: 7000, waiting: 1200, cancellation: 2000/);

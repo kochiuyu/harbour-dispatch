@@ -23,7 +23,7 @@ def version_packet(match):
     content = (dist / name).read_bytes()
     return f"{prefix}{name}?v={sha256(content).hexdigest()[:12]}{suffix}"
 
-ground_photo = re.compile(r'(data-src=")((?:hkia-ground|tsing-yi-satellite|discovery-bay-golf)\.webp)(?:\?v=[0-9a-f]+)?(")')
+ground_photo = re.compile(r'(data-src=")((?:hkia-ground|tsing-yi-satellite|discovery-bay-golf|peak-photo)\.webp)(?:\?v=[0-9a-f]+)?(")')
 hosted = ground_photo.sub(version_packet, packet_src.sub(version_packet, shore_image.sub(
     lambda m: m[1]+m[2]+"?v="+sha256((dist/m[2]).read_bytes()).hexdigest()[:12]+m[3],
     asset.sub(versioned, source))))
@@ -46,7 +46,7 @@ if launch_html != launch_source:
 # The hosted chart cache-busts lazy packets on data-src. The offline file inlines them.
 data_src = re.compile(r'(data-src="[^"]+?)\?v=[0-9a-f]{12}(")')
 html = data_src.sub(r"\1\2", shore_image.sub(r"\1\2\3", asset.sub(r"\1\2\3", source)))
-for name in ("hkia-ground.webp", "tsing-yi-satellite.webp", "discovery-bay-golf.webp"):
+for name in ("hkia-ground.webp", "tsing-yi-satellite.webp", "discovery-bay-golf.webp", "peak-photo.webp"):
     encoded = b64encode((dist / name).read_bytes()).decode("ascii")
     html = html.replace(f'data-src="{name}"', f'data-src="data:image/webp;base64,{encoded}"')
 for name in ("estuary-terrain", "estuary-airfields"):

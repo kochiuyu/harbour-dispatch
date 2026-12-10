@@ -1,6 +1,6 @@
-/* Fleet and formation exercise at Kowloon Park.
+/* Fleet and formation exercise at The Peak.
    Pictures use the harbour light show's shapes. Lamp counts follow the fleet. */
-const KowloonParkShow = (() => {
+const PeakShow = (() => {
   'use strict';
   const quote = typeof module === 'undefined' ? KowloonParkEconomics.quote : require('./economics.js').quote;
   const fleets = [40, 80, 120];
@@ -216,14 +216,14 @@ const KowloonParkShow = (() => {
         clock: 'Clock', tree: 'Tree', lantern: 'Lantern'
       },
       ready: 'Fleet on standby', lifting: 'Lift-off', landing: 'Landing', completed: 'Show complete',
-      venue: 'Illustrative classroom show at Kowloon Park, not a real drone-show venue.',
+      venue: 'Illustrative classroom show at The Peak, not a real drone-show venue.',
       amount: 'Illustrative classroom Hong Kong dollars, not an official price.',
       fee: 'Client fee', cost: 'Operating cost', net: 'Net',
       watch: 'Watch the show', again: 'Watch again', pause: 'Pause', resume: 'Resume',
       skip: 'Skip to result', seek: 'Show time',
-      mapTitle: 'Kowloon Park on the classroom map',
-      openMap: 'Open Kowloon Park on the full map',
-      credit: 'Map © OpenStreetMap contributors and Hong Kong Lands Department.',
+      mapTitle: 'The Peak on the classroom map',
+      openMap: 'Open The Peak on the full map',
+      credit: 'Map © OpenStreetMap contributors and Hong Kong Lands Department. Aerial Photograph from Lands Department.',
       feeLine: (row) => `Client fee is HK$1,600 × ${row.formations} formations + HK$50 × ${row.drones} drones.`,
       costLine: (row) => `Operating cost is HK$100 to open the site, HK$30 × ${row.drones} drones, HK$100 × ${row.formations} formations, and HK$10 × ${row.drones} × ${row.formations} to place every drone in every picture.`,
       lamps: (facts) => `At this fleet the snowflake hub has ${facts.hub} lamps, each arm ${facts.stemMin === facts.stemMax ? facts.stemMin : facts.stemMin + '–' + facts.stemMax}, and each side branch ${facts.branch}. The clock rim has ${facts.rim} lamps and each tick has ${facts.tick}. Fewer lamps make those pictures coarser. The wave, junk and lantern stay easier to read.`,
@@ -242,14 +242,14 @@ const KowloonParkShow = (() => {
         clock: '時鐘', tree: '聖誕樹', lantern: '燈籠'
       },
       ready: '機隊候命', lifting: '起飛', landing: '降落', completed: '演出完成',
-      venue: '九龍公園的課堂示意演出，並非真實的無人機表演場地。',
+      venue: '太平山頂的課堂示意演出，並非真實的無人機表演場地。',
       amount: '課堂示意港元，並非官方價格。',
       fee: '演出費', cost: '營運成本', net: '淨收益',
       watch: '觀看演出', again: '再看一次', pause: '暫停', resume: '繼續',
       skip: '跳到結果', seek: '演出時間',
-      mapTitle: '課堂地圖上的九龍公園',
-      openMap: '在完整地圖開啟九龍公園',
-      credit: '地圖 © OpenStreetMap 貢獻者及香港地政總署。',
+      mapTitle: '課堂地圖上的太平山頂',
+      openMap: '在完整地圖開啟太平山頂',
+      credit: '地圖 © OpenStreetMap 貢獻者及香港地政總署。地政總署提供航攝照片。',
       feeLine: (row) => `演出費為每個圖案 HK$1,600，另加每架無人機 HK$50。這次是 ${row.formations} 個圖案、${row.drones} 架。`,
       costLine: (row) => `營運成本包括場地 HK$100、每架無人機 HK$30、每個圖案彩排 HK$100，以及每架無人機在每個圖案的定位 HK$10。`,
       lamps: (facts) => `以這個機隊，雪花中心有 ${facts.hub} 盞燈，每條主臂 ${facts.stemMin === facts.stemMax ? facts.stemMin : facts.stemMin + '–' + facts.stemMax} 盞，每條側枝 ${facts.branch} 盞。時鐘外圈有 ${facts.rim} 盞，每個刻度 ${facts.tick} 盞。燈數愈少，這些圖案愈粗。波浪、帆船和燈籠仍然較易辨認。`,
@@ -268,14 +268,14 @@ const KowloonParkShow = (() => {
         clock: '时钟', tree: '圣诞树', lantern: '灯笼'
       },
       ready: '机队待命', lifting: '起飞', landing: '降落', completed: '演出完成',
-      venue: '九龙公园的课堂示意演出，并非真实的无人机表演场地。',
+      venue: '太平山顶的课堂示意演出，并非真实的无人机表演场地。',
       amount: '课堂示意港元，并非官方价格。',
       fee: '演出费', cost: '营运成本', net: '净收益',
       watch: '观看演出', again: '再看一次', pause: '暂停', resume: '继续',
       skip: '跳到结果', seek: '演出时间',
-      mapTitle: '课堂地图上的九龙公园',
-      openMap: '在完整地图打开九龙公园',
-      credit: '地图 © OpenStreetMap 贡献者及香港地政总署。',
+      mapTitle: '课堂地图上的太平山顶',
+      openMap: '在完整地图打开太平山顶',
+      credit: '地图 © OpenStreetMap 贡献者及香港地政总署。地政总署提供航摄照片。',
       feeLine: (row) => `演出费为每个图案 HK$1,600，另加每架无人机 HK$50。这次是 ${row.formations} 个图案、${row.drones} 架。`,
       costLine: (row) => `营运成本包括场地 HK$100、每架无人机 HK$30、每个图案排练 HK$100，以及每架无人机在每个图案的定位 HK$10。`,
       lamps: (facts) => `以这个机队，雪花中心有 ${facts.hub} 盏灯，每条主臂 ${facts.stemMin === facts.stemMax ? facts.stemMin : facts.stemMin + '–' + facts.stemMax} 盏，每条侧枝 ${facts.branch} 盏。时钟外圈有 ${facts.rim} 盏，每个刻度 ${facts.tick} 盏。灯数越少，这些图案越粗。波浪、帆船和灯笼仍然较易辨认。`,
@@ -283,9 +283,10 @@ const KowloonParkShow = (() => {
       detail: '详细程度'
     }
   };
-  const ink = {
-    pad: '#fbd8a0', wave: '#58e4fa', junk: '#ffe697', comet: '#9ad7ff',
-    snowflake: '#f4fbff', clock: '#ffe7a3', tree: '#b6e7a2', lantern: '#ffb169'
+  // Same lamp colours as the harbour show stage: wave, flower, star, pad.
+  const tones = {
+    pad: 'pad', wave: 'wave', junk: 'star', comet: 'wave', snowflake: 'wave',
+    clock: 'star', tree: 'star', lantern: 'star'
   };
   const money = n => (n < 0 ? '−' : '') + 'HK$' + Math.abs(n).toLocaleString('en-HK');
 
@@ -349,149 +350,52 @@ const KowloonParkShow = (() => {
       url.searchParams.set('lang', language.value || 'en');
       return url.href;
     }
-    const metresPerUnit = 640;
-    let chartRequested = false;
-    function parkOrigin() {
-      const point = map.contentWindow && map.contentWindow.HarbourUrbanParks && map.contentWindow.HarbourUrbanParks.parks.kowloon.point;
-      return point || [-3517, 14956];
-    }
-    function centred(lights) {
-      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
-      for (const [x, y] of lights) {
-        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
-        minY = Math.min(minY, y); maxY = Math.max(maxY, y);
-      }
-      return {x: (minX + maxX) / 2, y: (minY + maxY) / 2};
-    }
     function prepareMap() {
       const doc = map.contentDocument;
       const scene = doc && doc.getElementById('scene');
       if (!scene) return false;
-      if (!doc.getElementById('park-show-fit')) {
-        const style = doc.createElement('style');
-        style.id = 'park-show-fit';
-        style.textContent = 'html,body{height:100%;overflow:hidden;background:#d7e2dc}'
-          + 'main > :not(#flight-console){display:none!important}'
-          + 'main{height:100%;max-width:none;width:100%;padding:0;margin:0}'
-          + '#flight-console,#flight-console .monitor,#map-stage{height:100%;margin:0;padding:0}'
-          + '#map-stage{display:flex;flex-direction:column}'
-          + '#map-stage > :not(#scene){display:none!important}'
-          + '#map-stage .scene{flex:1 1 auto;height:100%!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important}';
-        doc.head.appendChild(style);
-        map.contentWindow.dispatchEvent(new Event('resize'));
+      doc.documentElement.classList.add('show-stage-map');
+      if (!doc.getElementById('peak-show-bridge')) {
+        const bridge = doc.createElement('script');
+        bridge.id = 'peak-show-bridge';
+        // The map keeps HarbourStudies in the page, not on window. A script there can reach it.
+        bridge.textContent = "window.addEventListener('message',function(event){"
+          + "var data=event.data;if(!data||data.type!=='peak-show'||!Array.isArray(data.lights))return;"
+          + "var peak=HarbourSights.places['the-peak'];"
+          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,origin:peak.point,bearing:peak.bearing})){"
+          + "var scene=document.getElementById('scene');if(scene)scene.dispatchEvent(new Event('scenerychange'));"
+          + "}});";
+        doc.documentElement.appendChild(bridge);
       }
-      scene.scrollIntoView({block: 'start', inline: 'nearest'});
-      // The formation uses the park chart, in the same survey coordinates as the lawns.
-      if (!chartRequested && scene.dataset.orbit !== 'false') {
-        doc.getElementById('view-2d')?.click();
-        chartRequested = true;
-      }
-      return true;
+      return scene.dataset.orbit === 'true';
     }
     function loadMap() {
       const next = mapAddress();
-      if (map.src !== next) {
-        chartRequested = false;
-        map.src = next;
-      } else prepareMap();
+      if (map.src !== next) map.src = next;
+      else prepareMap();
     }
     map.addEventListener('load', () => {
       let tries = 0;
+      let asked3d = 0;
       const timer = setInterval(() => {
-        prepareMap();
+        const ready = prepareMap();
+        const scene = map.contentDocument && map.contentDocument.getElementById('scene');
+        if (scene && scene.dataset.orbit !== 'true' && asked3d < 3) {
+          asked3d++;
+          map.contentDocument.getElementById('view-3d')?.click();
+        }
         draw();
-        if (++tries > 24) clearInterval(timer);
+        if ((ready && scene && scene.dataset.orbit === 'true') || ++tries > 40) clearInterval(timer);
       }, 250);
     });
-    function drawChart(doc, lights, colour, radius) {
-      const world = doc.getElementById('flight-world');
-      if (!world) return;
-      let layer = doc.getElementById('park-show-lamps');
-      if (!layer) {
-        layer = doc.createElement('div');
-        layer.id = 'park-show-lamps';
-        layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:3';
-        world.appendChild(layer);
-      }
-      layer.style.display = '';
-      const pxPerMetre = (world.clientWidth || 870) / 8700;
-      const [east0, south0] = parkOrigin();
-      const centre = centred(lights);
-      const diameter = Math.max(1.5, radius * 2 * pxPerMetre);
-      while (layer.childNodes.length < lights.length) {
-        const dot = doc.createElement('div');
-        dot.style.cssText = 'position:absolute;border-radius:50%;box-sizing:border-box';
-        layer.appendChild(dot);
-      }
-      while (layer.childNodes.length > lights.length) layer.lastChild.remove();
-      lights.forEach(([x, y], i) => {
-        const east = east0 + (x - centre.x) * metresPerUnit;
-        const south = south0 + (y - centre.y) * metresPerUnit;
-        const dot = layer.childNodes[i];
-        dot.style.left = (50 + east / 87) + '%';
-        dot.style.top = (50 + south / 58) + '%';
-        dot.style.width = diameter + 'px';
-        dot.style.height = diameter + 'px';
-        dot.style.marginLeft = (-diameter / 2) + 'px';
-        dot.style.marginTop = (-diameter / 2) + 'px';
-        dot.style.background = colour;
-        dot.style.boxShadow = '0 0 0 1px #10241f';
-      });
-    }
-    function drawScreen(doc, scene, lights, colour, radius) {
-      let canvas = doc.getElementById('park-show-screen');
-      if (!canvas) {
-        canvas = doc.createElement('canvas');
-        canvas.id = 'park-show-screen';
-        canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4';
-        scene.appendChild(canvas);
-      }
-      const marker = doc.getElementById('place-marker');
-      const width = scene.clientWidth, height = scene.clientHeight;
-      const ratio = window.devicePixelRatio || 1;
-      if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
-        canvas.width = Math.round(width * ratio);
-        canvas.height = Math.round(height * ratio);
-      }
-      const ctx = canvas.getContext('2d');
-      ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      ctx.clearRect(0, 0, width, height);
-      const left = parseFloat(String(marker && marker.style.left).match(/-?\d+(?:\.\d+)?/)?.[0]);
-      const top = parseFloat(String(marker && marker.style.top).match(/-?\d+(?:\.\d+)?/)?.[0]);
-      if (!Number.isFinite(left) || !Number.isFinite(top)) return;
-      const zoom = parseFloat(doc.getElementById('map-zoom')?.textContent) / 100 || 7;
-      const tilt = (parseFloat(doc.getElementById('tilt-angle')?.textContent) || 0) * Math.PI / 180;
-      const heading = (parseFloat(doc.getElementById('map-angle')?.textContent) || 0) * Math.PI / 180;
-      const ppm = width * zoom * 0.000112;
-      const centre = centred(lights);
-      const originX = width * left / 100, originY = height * top / 100;
-      const cos = Math.cos(heading), sin = Math.sin(heading), flat = Math.cos(tilt);
-      for (const [x, y] of lights) {
-        const east = (x - centre.x) * metresPerUnit;
-        const north = -(y - centre.y) * metresPerUnit;
-        const px = originX + (east * cos - north * sin) * ppm;
-        const py = originY + (east * sin + north * cos) * ppm * flat;
-        ctx.fillStyle = colour;
-        ctx.globalAlpha = .35;
-        ctx.beginPath(); ctx.arc(px, py, radius * ppm * 2.4, 0, tau); ctx.fill();
-        ctx.globalAlpha = 1;
-        ctx.beginPath(); ctx.arc(px, py, radius * ppm, 0, tau); ctx.fill();
-      }
-    }
     function draw() {
       const view = frame(fleet, cues, seconds);
-      const doc = map.contentDocument;
-      const scene = doc && doc.getElementById('scene');
-      const colour = ink[view.form] || ink.pad;
-      const radius = fleet <= 40 ? 5.5 : fleet >= 120 ? 3.2 : 4;
-      if (scene && scene.dataset.orbit === 'true') {
-        const chart = doc.getElementById('park-show-lamps');
-        if (chart) chart.style.display = 'none';
-        drawScreen(doc, scene, view.lights, colour, radius);
-      } else if (doc) {
-        const screen = doc.getElementById('park-show-screen');
-        if (screen) screen.getContext('2d').clearRect(0, 0, screen.width, screen.height);
-        drawChart(doc, view.lights, colour, radius);
+      if (map.contentWindow && map.contentDocument && map.contentDocument.getElementById('peak-show-bridge')) {
+        map.contentWindow.postMessage({
+          type: 'peak-show',
+          tone: tones[view.form] || 'star',
+          lights: view.lights
+        }, location.origin);
       }
       const w = words();
       const label = w[view.phase] || w.shapes[view.phase] || w.ready;
@@ -564,7 +468,7 @@ const KowloonParkShow = (() => {
       const watch = $('[data-action="watch"]');
       watch.textContent = revealed && !playing ? w.again : w.watch;
       const told = {name: w[best.programme], fleet: best.fleet, net: money(best.net)};
-      $('.expert-detail').innerHTML = `<p>${w.feeLine(row)}</p><p>${w.costLine(row)}</p><p>${w.lamps(facts)}</p><p>${w.verdict(told, money(quote(7, 120).net), money(quote(5, 80).net))}</p><p><a href="../../explore.html?place=outdoor-kowloon-park&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
+      $('.expert-detail').innerHTML = `<p>${w.feeLine(row)}</p><p>${w.costLine(row)}</p><p>${w.lamps(facts)}</p><p>${w.verdict(told, money(quote(7, 120).net), money(quote(5, 80).net))}</p><p><a href="../../explore.html?place=the-peak&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
       map.title = w.mapTitle;
       $('.stage-credit').textContent = w.credit;
       $('.playback').innerHTML = revealed ? `<button type="button" data-action="toggle">${playing ? w.pause : w.resume}</button>
@@ -606,7 +510,7 @@ const KowloonParkShow = (() => {
       if (seconds >= end) finish();
       else { render(); draw(); }
     });
-    const detailKey = 'harbour.kowloon-park-show.detail';
+    const detailKey = 'harbour.the-peak-show.detail';
     const simpleBtn = document.getElementById('detail-simple');
     const expertBtn = document.getElementById('detail-expert');
     function applyDetail(next, store) {
@@ -644,5 +548,5 @@ const KowloonParkShow = (() => {
     fleets, programmes, programmeOrder, quote, allocation, points, timeline, frame, lampFacts, designRows, copy, mount
   };
 })();
-if (typeof module !== 'undefined' && module.exports) module.exports = KowloonParkShow;
-else KowloonParkShow.mount(document.getElementById('park-show'), document.getElementById('language'));
+if (typeof module !== 'undefined' && module.exports) module.exports = PeakShow;
+else PeakShow.mount(document.getElementById('park-show'), document.getElementById('language'));

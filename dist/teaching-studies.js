@@ -71,14 +71,30 @@ const HarbourStudies=(()=>{
   // Fixed world axes orient the formation towards the two spectator shores.
   const shoreDistance=Math.hypot(avenue[0]-central[0],avenue[1]-central[1]);
   const normal=[(avenue[0]-central[0])/shoreDistance,(avenue[1]-central[1])/shoreDistance];
+  function lampListOk(lights, limit){
+    return Array.isArray(lights)&&lights.length<=limit&&
+      lights.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=1.2));
+  }
   function setPerformanceFrame(frame){
-    if(!frame||!Object.hasOwn(lampColours,frame.tone)||!Number.isFinite(frame.fog)||frame.fog<0||frame.fog>1||
-      ![1,2].includes(frame.shore)||!Array.isArray(frame.lights)||![0,80].includes(frame.lights.length)||
-      !frame.lights.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=1)))return false;
+    if(!frame||!Object.hasOwn(lampColours,frame.tone)||!Number.isFinite(frame.fog)||frame.fog<0||frame.fog>1)return false;
+    // The Peak show uses the same lamps over the existing Peak place. The harbour show stays 0 or 80 lights.
+    if(frame.place==='peak'){
+      if(!lampListOk(frame.lights,160)||!Array.isArray(frame.origin)||frame.origin.length!==2||
+        !frame.origin.every(Number.isFinite)||!Number.isFinite(frame.bearing))return false;
+      performanceFrame=frame;return true;
+    }
+    if(![1,2].includes(frame.shore)||!lampListOk(frame.lights,80)||![0,80].includes(frame.lights.length))return false;
     performanceFrame=frame;return true;
   }
   function lampPosition([across,vertical],index){
     const depth=(Math.floor(index/20)-1.5)*3;
+    if(performanceFrame?.place==='peak'){
+      const [east,south]=performanceFrame.origin;
+      const bearing=performanceFrame.bearing*Math.PI/180;
+      const face=[Math.sin(bearing),-Math.cos(bearing)];
+      return [east-across*235*face[1]+depth*face[0],
+        south+across*235*face[0]+depth*face[1],2+Math.max(0,-vertical)*235];
+    }
     return [centre[0]-across*235*normal[1]+depth*normal[0],
       centre[1]+across*235*normal[0]+depth*normal[1],2+Math.max(0,-vertical)*235];
   }
@@ -89,7 +105,7 @@ const HarbourStudies=(()=>{
       face([a,b,[x,y+r,z]],upper,1,-.25);face([a,b,[x,y-r,z]],lower,1,-.25);
     }
   }
-  const isNightShow=()=>enabled&&active==='show';
+  const isNightShow=()=>(enabled&&active==='show')||performanceFrame?.place==='peak';
   // The show clock uses the existing exercise seconds, starting at a fictional 20:00 HKT.
   const showTime=t=>'20:'+String(Math.floor(t/60)).padStart(2,'0')+':'+String(t%60).padStart(2,'0');
   const $=id=>document.getElementById(id);

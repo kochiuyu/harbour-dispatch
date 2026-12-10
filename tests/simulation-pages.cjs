@@ -50,9 +50,9 @@ test('the directory has the playable lessons and each map study links to its own
       assert.ok(html.includes('class="locator-show" transform="translate('+show.centre.join(' ')+')"'));
       continue;
     }
-    if (file.startsWith('kowloon-park-show/')) {
+    if (file.startsWith('the-peak-show/')) {
       assert.match(html, /id="park-show"/);
-      assert.match(html, /place=outdoor-kowloon-park/);
+      assert.match(html, /place=the-peak/);
       assert.doesNotMatch(html, /showStage|id="lesson-map"/);
       continue;
     }
@@ -67,7 +67,7 @@ test('the directory has the playable lessons and each map study links to its own
 test('the landing page gives each playable simulation one illustrated, translated launch card', () => {
   const menu = read('index.html');
   const cards = [...menu.matchAll(/<li><a [^>]*href="([^"]+)" class="launch-card"[^>]*>([\s\S]*?)<\/a><\/li>/g)];
-  assert.deepEqual(cards.map(card => card[1]), ['../index.html', 'harbour-air-taxi/index.html', 'harbour-light-show/index.html', 'kowloon-park-show/index.html']);
+  assert.deepEqual(cards.map(card => card[1]), ['../index.html', 'harbour-air-taxi/index.html', 'harbour-light-show/index.html', 'the-peak-show/index.html']);
   for (const [, , markup] of cards) {
     const image = markup.match(/<img [^>]*src="([^"]+)"/)[1];
     assert.ok(fs.statSync(path.join(directory, image)).size > 0, image);
@@ -88,7 +88,7 @@ test('the menu groups the playable lessons and loads each exercise with its own 
   for (const file of lessons) {
     const lesson = read(file);
     const show = file.startsWith('harbour-light-show/');
-    const park = file.startsWith('kowloon-park-show/');
+    const park = file.startsWith('the-peak-show/');
     const isPlayable = show || park || file.startsWith('harbour-air-taxi/');
     assert.equal(playable.includes('href="' + file + '"'), isPlayable);
     assert.equal(previews.includes('href="' + file + '"'), !isPlayable);

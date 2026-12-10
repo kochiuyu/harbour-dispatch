@@ -18,7 +18,7 @@ MAP_LINK = ("Open full map", "開啟完整地圖", "打开完整地图")
 LESSON_SCRIPTS = {
     "harbour-air-taxi": ("shift.js", "exercise.js"),
     "harbour-light-show": ("economics.js", "festival.js", "performance.js"),
-    "kowloon-park-show": ("economics.js", "show.js"),
+    "the-peak-show": ("economics.js", "show.js"),
 }
 VIEWS = {
     "show": ("Spectator views and ferries", "觀眾視角與渡輪", "观众视角与渡轮"),
@@ -37,10 +37,10 @@ LESSONS = [
      ("Use the simulated forecast to decide before tonight’s weather is revealed.",
       "根據模擬預報，在今晚的天氣揭曉前決定怎樣安排演出。",
       "根据模拟预报，在今晚的天气揭晓前决定怎样安排演出。"), [("show",1)]),
-    ("kowloon-park-show", ("Kowloon Park drone show", "九龍公園無人機表演", "九龙公园无人机表演"),
-     ("Choose a programme and a fleet, then watch the show. Kowloon Park is an illustrative classroom site, not a real drone-show venue.",
-      "選擇節目和機隊，然後觀看演出。九龍公園是課堂示意場地，並非真實的無人機表演場地。",
-      "选择节目和机队，然后观看演出。九龙公园是课堂示意场地，并非真实的无人机表演场地。"), [("show",0)]),
+    ("the-peak-show", ("The Peak drone show", "太平山頂無人機表演", "太平山顶无人机表演"),
+     ("Choose a programme and a fleet, then watch the show. The Peak is an illustrative classroom site, not a real drone-show venue.",
+      "選擇節目和機隊，然後觀看演出。太平山頂是課堂示意場地，並非真實的無人機表演場地。",
+      "选择节目和机队，然后观看演出。太平山顶是课堂示意场地，并非真实的无人机表演场地。"), [("show",0)]),
     ("shared-corridors", ("Shared low-altitude corridors", "共享低空走廊", "共享低空走廊"),
      ("Two operators want the same stretch of harbour airspace. Compare alternative routes, then inspect when a ferry crosses the proposed show area. Which use would you move?",
       "兩個營運者想使用維港同一段空域。比較備選航線，再查看渡輪何時駛經假設的表演範圍。你會調整哪項安排？",
@@ -83,10 +83,10 @@ LAUNCH_CARDS = {
                                           "比較兩個晚間時段的天氣預報，決定維港無人機表演如期上演、延遲還是取消。",
                                           "比较两个晚间时段的天气预报，决定维港无人机表演如期上演、推迟还是取消。"),
                            ("Plan the show", "安排演出", "安排演出")),
-    "kowloon-park-show": ("kowloon-park", ("Choose a programme and a fleet for an illustrative show at Kowloon Park, then read the fee, the cost and the net.",
-                                           "為九龍公園的課堂示意演出選擇節目和機隊，然後讀演出費、成本和淨收益。",
-                                           "为九龙公园的课堂示意演出选择节目和机队，然后读演出费、成本和净收益。"),
-                          ("Design the show", "設計演出", "设计演出")),
+    "the-peak-show": ("light-show", ("Choose a programme and a fleet for an illustrative show at The Peak, then read the fee, the cost and the net.",
+                                     "為太平山頂的課堂示意演出選擇節目和機隊，然後讀演出費、成本和淨收益。",
+                                     "为太平山顶的课堂示意演出选择节目和机队，然后读演出费、成本和净收益。"),
+                      ("Design the show", "設計演出", "设计演出")),
 }
 
 
@@ -126,7 +126,7 @@ def page(title, content, lesson=False, extra_head="", landing=False, detail_swit
 
 
 def park_workspace():
-    return ('<section id="park-show" data-map-src="../../explore.html?place=outdoor-kowloon-park" '
+    return ('<section id="park-show" data-map-src="../../index.html?place=the-peak" '
             'aria-labelledby="park-show-title"></section>')
 
 
@@ -165,7 +165,7 @@ def build():
             switches = f'<div class="switches">{buttons}</div>'
         extra_head = ""
         show = slug == "harbour-light-show"
-        park = slug == "kowloon-park-show"
+        park = slug == "the-peak-show"
         if playable:
             scripts = "".join(f'<script defer src="{asset(name, PAGES / slug)}"></script>'
                               for name in LESSON_SCRIPTS.get(slug, ("exercise.js",)))

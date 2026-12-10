@@ -175,7 +175,7 @@ const HarbourGroundDetail = (() => {
   }
   // These geographically separate images can share the campus atlas sampler on WebGL 1.
   function regionalPhoto(gl,program,campusTexture,upload,redraw){
-    const photos=['airport-ground-photo','tsing-yi-satellite','discovery-bay-golf-photo'].map(id=>document.getElementById(id))
+    const photos=['airport-ground-photo','tsing-yi-satellite','discovery-bay-golf-photo','peak-photo'].map(id=>document.getElementById(id))
       .filter(tag=>tag?.dataset.frame).map(tag=>({
         src:tag.dataset.src,frame:tag.dataset.frame.split(',').map(Number),retry:0
       }));
