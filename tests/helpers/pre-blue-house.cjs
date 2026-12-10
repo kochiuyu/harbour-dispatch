@@ -1,5 +1,6 @@
 'use strict';
 const assert=require('node:assert/strict');
+// Roll back the exact phone mast fix before the previously locked Blue House edits.
 const edits={
   "dist/recreation-sites.js": [
     [
@@ -14,6 +15,10 @@ const edits={
     ]
   ],
   "dist/ui.css": [
+    [
+      "  /* The brand yields space so Simple and Expert stay inside the bar. The language control uses leftover room and cannot paint over either word or the back control. */\n  html[data-detail=\"simple\"]:not([data-page=\"explorer\"]):not(.lesson-map) .mast { overflow: hidden }\n  html[data-detail=\"simple\"]:not([data-page=\"explorer\"]):not(.lesson-map) .mast-in {\n    padding-inline: 8px; gap: 4px; min-width: 0; max-width: 100%;\n  }\n  html[data-detail=\"simple\"]:not([data-page=\"explorer\"]):not(.lesson-map) .brand {\n    flex: 0 1 auto; min-width: 0; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; font-size: .8rem;\n  }\n  html[data-detail=\"simple\"]:not([data-page=\"explorer\"]):not(.lesson-map) .language-picker {\n    flex: 1 1 5.6rem; width: auto; min-width: 5.6rem; max-width: 10.5rem; margin-left: 0; overflow: hidden;\n  }\n",
+      "  /* The brand yields space and wraps when fallback fonts need more width. */\n  html[data-detail=\"simple\"]:not([data-page=\"explorer\"]):not(.lesson-map) .mast { overflow: hidden }\n  html[data-detail=\"simple\"]:not([data-page=\"explorer\"]):not(.lesson-map) .mast-in {\n    padding-inline: 8px; gap: 4px; min-width: 0; max-width: 100%; height: auto;\n  }\n  html[data-detail=\"simple\"]:not([data-page=\"explorer\"]):not(.lesson-map) .brand {\n    flex: 0 1 auto; min-width: 0; white-space: normal; overflow-wrap: anywhere; font-size: .8rem; line-height: 1.15;\n  }\n  html[data-detail=\"simple\"]:not([data-page=\"explorer\"]):not(.lesson-map) .language-picker {\n    flex: 1 1 5.6rem; width: auto; min-width: 5.6rem; max-width: 10.5rem; margin-left: 0; overflow: hidden;\n  }\n  @media (max-width: 340px) {\n    html[data-detail=\"simple\"]:lang(en):not([data-page=\"explorer\"]):not(.lesson-map) .language-picker { min-width: 4.25rem }\n  }\n"
+    ],
     [
       ".scene[data-north-place=\"wan-chai-yuk-hui-temple\"][data-orbit=\"false\"] #place-marker i",
       "/* Draw only the four Blue House survey polygons on their named 2D chart. */\n#blue-house-survey { display:none;position:absolute;pointer-events:none;overflow:visible;fill:#98bfcd;stroke:#24536a;stroke-width:.5;stroke-linejoin:round }\n.scene[data-north-place=\"blue-house-wan-chai\"][data-orbit=\"false\"] #blue-house-survey { display:inline }\n.scene[data-north-place=\"blue-house-wan-chai\"][data-orbit=\"false\"] #place-marker i { display:none }\n.scene[data-north-place=\"blue-house-wan-chai\"][data-orbit=\"false\"] #place-marker span { bottom:calc(30px + 16px / var(--outdoor-unit,1)) }\n.scene[data-north-place=\"wan-chai-yuk-hui-temple\"][data-orbit=\"false\"] #place-marker i"
@@ -30,6 +35,6 @@ exports.restore=(f,input)=>{
  let s=input.toString();
  // The Peak preview is wrapped so the earlier map snapshots stay exact.
  if(f==='dist/play.js')s=s.replace(/\/\* peak-show-orbit \*\/[\s\S]*?\/\* \/peak-show-orbit \*\//g,'');
- for(const [old,added] of edits[f]||[]){assert.equal(s.split(added).length,2,'Only remove the exact Blue House addition from '+f);s=s.replace(added,old)}
+ for(const [old,added] of edits[f]||[]){assert.equal(s.split(added).length,2,'Only remove one exact reviewed change from '+f);s=s.replace(added,old)}
  return s;
 };

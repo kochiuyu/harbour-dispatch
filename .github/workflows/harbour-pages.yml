@@ -1,0 +1,78 @@
+name: Harbour Map Pages
+on:
+  push:
+    branches: [harbour-pages-preflight, main]
+  workflow_dispatch:
+
+permissions: {}
+concurrency:
+  group: harbour-pages-${{ github.ref }}
+  cancel-in-progress: false
+
+jobs:
+  build:
+    if: github.repository == 'kochiuyu/harbour-dispatch'
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+    steps:
+      - uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
+        with:
+          persist-credentials: false
+      - uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '24'
+          package-manager-cache: false
+      - name: Check hosted browser availability
+        run: google-chrome --version
+      - name: Rebuild and verify both offline editions
+        run: python3 -B tools/pages/build.py "$RUNNER_TEMP/harbour-public"
+      - name: Run the simulation, source and chart tests on the built tree
+        run: |
+          cd "$RUNNER_TEMP/harbour-public"
+          node --test --test-concurrency=2 tests/*.cjs
+      - name: Package the exact public tree, including its .nojekyll marker
+        run: |
+          tar --format=posix --dereference --hard-dereference -C "$RUNNER_TEMP/harbour-public" -cf "$RUNNER_TEMP/artifact.tar" .
+      # Same uploader as actions/upload-pages-artifact v4. The composite skips
+      # all dotfiles; our reviewed tree has exactly one public dotfile.
+      - uses: actions/upload-artifact@ea165f8d65b6e75b540449e92b4886f43607fa02 # v4.6.2
+        with:
+          name: github-pages
+          path: ${{ runner.temp }}/artifact.tar
+          retention-days: 3
+          if-no-files-found: error
+
+  source:
+    if: github.repository == 'kochiuyu/harbour-dispatch' && github.ref == 'refs/heads/main'
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: read
+    outputs:
+      type: ${{ steps.mode.outputs.type }}
+    steps:
+      - name: Confirm the administrator-selected publishing source
+        id: mode
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          mode=$(gh api "repos/$GITHUB_REPOSITORY/pages" --jq .build_type)
+          case "$mode" in
+            legacy|workflow) echo "type=$mode" >> "$GITHUB_OUTPUT" ;;
+            *) echo "Unrecognized Pages mode: $mode"; exit 1 ;;
+          esac
+
+  deploy:
+    if: github.repository == 'kochiuyu/harbour-dispatch' && github.ref == 'refs/heads/main' && needs.source.outputs.type == 'workflow'
+    needs: [build, source]
+    runs-on: ubuntu-24.04
+    permissions:
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy the verified artifact
+        id: deployment
+        uses: actions/deploy-pages@d6db90164ac5ed86f2b6aed7e0febac5b3c0c03e # v4.0.5

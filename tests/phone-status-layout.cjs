@@ -22,7 +22,7 @@ test('phone Simple mode stacks the challenge status row and keeps the detail swi
   assert.doesNotMatch(phone, /top:\s*46px/);
   assert.match(phone, /\.shift-brief:has\(#book-tools:not\(\[hidden\]\)\) \{[^}]*flex-wrap: wrap/);
   assert.match(phone, /#book-code,\s*[^}]*#story-mode \{[^}]*white-space: nowrap/);
-  assert.match(phone, /\.brand \{[^}]*min-width: 0[^}]*text-overflow: ellipsis/);
+  assert.match(phone, /\.brand \{[^}]*min-width: 0[^}]*white-space: normal[^}]*overflow-wrap: anywhere/);
   assert.match(phone, /\.detail-switch \{[^}]*flex: 0 0 auto/);
   assert.match(phone, /\.language-picker \{[^}]*overflow: hidden/);
   assert.doesNotMatch(css, /html\[data-detail="expert"\]/);
@@ -124,6 +124,27 @@ test('a 390px profit challenge shows every status label and both detail words', 
       assert.equal(coast.result.value.ma.in, true, lang + ' Ma On Shan ' + JSON.stringify(coast.result.value));
       const open = await measure(session, true);
       assert.deepEqual(open.overlaps, [], lang + ' open overlaps ' + JSON.stringify(open.overlaps));
+    }
+    // Wider fallback fonts must not hide any of the title on a small phone.
+    for (const width of [390, 320]) {
+      await session.send('Emulation.setDeviceMetricsOverride', {
+        width, height: 844, deviceScaleFactor: 1, mobile: true,
+      });
+      await openDesk(session, `http://127.0.0.1:${port}/dist/index.html?lang=en&mastProbe=${width}#challenge-mode`);
+      await session.send('Runtime.evaluate', {
+        expression: `(() => {
+          const style = document.createElement('style');
+          style.textContent = '.brand { font-family: monospace; letter-spacing: .4px }';
+          document.head.append(style);
+        })()`,
+      });
+      const fallback = await measure(session, false);
+      const {brand, mast} = fallback.nodes;
+      assert.match(brand.text, /Harbour Dispatch/);
+      assert.ok(!fallback.clips.includes('brand'), width + ' fallback title clipped: ' + JSON.stringify(brand));
+      assert.ok(!fallback.overlaps.some(pair => pair.includes('brand')), width + ' fallback title overlaps a control');
+      assert.ok(brand.left >= mast.left && brand.right <= mast.right && brand.top >= mast.top && brand.bottom <= mast.bottom,
+        width + ' fallback title leaves the mast');
     }
     await session.send('Emulation.setDeviceMetricsOverride', {
       width: 1280, height: 900, deviceScaleFactor: 1, mobile: false,
@@ -261,6 +282,7 @@ async function measure(session, scenarioOpen) {
           text: (el.innerText || el.textContent || '').replace(/\\s+/g, ' ').trim().slice(0, 80),
           left: rect.left, top: rect.top, right: rect.right, bottom: rect.bottom, hidden,
           scrollWidth: el.scrollWidth, clientWidth: el.clientWidth,
+          scrollHeight: el.scrollHeight, clientHeight: el.clientHeight,
         };
       }
       for (const id of ids) nodes[id] = box(document.getElementById(id));
@@ -277,7 +299,7 @@ async function measure(session, scenarioOpen) {
         if (x > 1 && y > 1) overlaps.push(aName + ' × ' + bName);
       }
       const outside = visible.filter(([, box]) => box.left < -1 || box.top < -1 || box.right > innerWidth + 1 || box.bottom > innerHeight + 1).map(([name]) => name);
-      const clips = visible.filter(([name, box]) => name !== 'bookTools' && box.scrollWidth > box.clientWidth + 2).map(([name]) => name);
+      const clips = visible.filter(([name, box]) => name !== 'bookTools' && (box.scrollWidth > box.clientWidth + 2 || box.scrollHeight > box.clientHeight + 2)).map(([name]) => name);
       return {lang: document.documentElement.lang, vw: innerWidth, overlaps, outside, clips, nodes};
     })()`,
     returnByValue: true,

@@ -1,0 +1,30 @@
+# Release Harbour Map on GitHub Pages
+
+The public URLs do not change. The standalone HTML is rebuilt from the current web assets by `build_offline.py`. The original classroom simulation embeds a *different* map; it must not be replaced by the standalone. The checked-in classroom ZIP is the immutable seed for the release recipe. GitHub Pages receives the completed site, not the source checkout. The repository's raw download URLs remain seed files; link students to the Pages downloads in the main README.
+
+## Local preflight
+From the repository root, with Python 3, Node 24, and Google Chrome on PATH:
+
+    out="$(mktemp -d)/site"
+    python3 -B tools/pages/build.py "$out"
+    (cd "$out" && node --test --test-concurrency=2 tests/*.cjs)
+
+The builder writes only into a new directory outside the checkout. No package install, survey service, token, or GitHub write is needed for this build. Serve the completed directory with a local HTTP server to exercise the home, map and simulation URLs. Separately open the standalone and the extracted classroom map with the network disabled. The node suite includes an actual Chrome phone-layout check.
+
+## First switch and rollback
+
+1. Push the reviewed source changes to `harbour-pages-preflight`, not `main`. Only the contents-read build can run on that ref. Confirm **build** is green, both **source** and **deploy** skipped, and that the run SHA is the intended commit. Inspect the run summary and download its `github-pages` artifact; check the two download hashes in `release.json` against the actual files in the tar. Do not switch on a failed or missing run.
+2. Recheck that `main` still points at the reviewed parent. Fast-forward the identical commit to `main` while the publishing source is still **Deploy from a branch: main / (root)**. Verify the new build again; the API check must report `legacy` and **deploy** must skip. Existing Pages remains the publisher during preflight.
+3. An administrator changes **Settings → Pages → Build and deployment → Source** to **GitHub Actions**. This is a one-time repository setting; the workflow cannot change it. Dispatch **Harbour Map Pages** on `main`. The read-only mode check must now report `workflow`. Only the separate protected `github-pages` job receives short-lived `pages:write` and OIDC for deployment. No key or personal token is stored. Keep Pages deployment-environment restrictions at `main`.
+4. After the Pages deployment succeeds, verify the *live* homepage, simulation menu, map/Explorer and both download SHA-256 values. The Actions artifact or a local preview alone is not publication.
+5. To roll back the initial switch, select **Deploy from a branch: main / (root)** again; use the prior reviewed branch revision if the hosted source also needs rollback. The initial return to branch publishing restores the previous downloadable seed files, not the Actions-built Blue House editions. Verify the live bytes. For later version rollbacks, prefer rebuilding the last known-good reviewed source/recipe on `main`. No force-push is required.
+
+## Later releases
+
+- Make changes to ordinary small tracked web source/assets. Do not overwrite the ZIP seed or upload the generated standalone to Git. When changing public assets, update `public-files.txt` intentionally for new or retired routes. It contains the routes/files already public before migration, including existing docs, source and tests, but none of the new tooling, Git or private QA output. Unlisted dist assets fail the build.
+- Rebuild the current standalone. Review the older classroom map independently: append a small list of guarded literal edits to `release.json` (one input hash, one output hash, exactly one match per edit). Never edit an old layer in place and never blindly substitute the new standalone. Prefer short, meaningful anchors. If a change legitimately does not affect the legacy classroom map, leave it unchanged and record why in the source change. Simulation changes that require other ZIP members to change are *outside* the one-map recipe: design and test a separately reviewed classroom migration instead of weakening the 37-record lock.
+- For a proposed release, independently inspect/render both editions and compute expected hashes. The reviewed runtime fingerprint is the SHA-256 of the sorted UTF-8 rows `path + NUL + SHA256(file contents) + LF` for all public `dist/` files except the two generated downloads, **after** the standard builder updates version tags. Update this, the five expected SHA-256s and the classroom layer result only after checking the output. Hash mismatches print the actual value and stop; do not accept a number solely because it appeared in the error output. A changed compression library must reproduce the target or fail closed.
+- Each published run checks every map asset, the root and both hosted entry points, the standalone and the classroom ZIP. The ZIP check also compares all 37 other raw local records, full member names/order, archive comment, and all CRCs. The new ZIP keeps the old MAP member's metadata except CRC, sizes and offsets.
+- The two GitHub build branches have independent concurrency; production deploys are serialized without interrupting an in-flight release. A manually dispatched non-main run cannot deploy. The config gate fails closed on errors. Policy, Actions permission or environment-approval changes may require a repository administrator; never put a personal token in the workflow to bypass them.
+
+GitHub's official [custom Pages workflows](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages), [publishing sources](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site) and [artifact format](https://github.com/actions/upload-pages-artifact#artifact-validation) describe the setup. The pinned v4 Pages upload action [excludes dotfiles](https://github.com/actions/upload-pages-artifact/releases/tag/v4.0.0), so the workflow uses its supported single-tar pattern and the same official uploader to retain the original empty `.nojekyll`.

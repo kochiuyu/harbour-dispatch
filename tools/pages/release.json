@@ -1,0 +1,43 @@
+{
+  "schema": 1,
+  "runtime_tree_sha256": "7a9eb4ab967ddeed36e75de652d2175347e62e62567a73ac7daa5449999b054c",
+  "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
+  "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
+  "archive_member": "Harbour-Dispatch-Split-Shift.html",
+  "layers": [
+    {
+      "name": "Blue House survey outlines",
+      "input": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
+      "edits": [
+        {
+          "find": "    // Wan Chai temple building only:",
+          "replace": "    // Four surveyed buildings fronting Stone Nullah Lane; see docs/blue-house-chart.md.\n    {id:'blue-house-wan-chai',name:'Blue House (Wan Chai)',point:[-3125.44,17861.33],\n      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,\n      detail:'The four adjoining outlines mark the Blue House frontage on Stone Nullah Lane. The rest of the Blue House Cluster is not highlighted.'},\n    // Wan Chai temple building only:"
+        },
+        {
+          "find": "  [\"Wan Chai Yuk Hui Temple (Pak Tai Temple)\",",
+          "replace": "  [\"Blue House (Wan Chai)\",\"灣仔藍屋\",\"湾仔蓝屋\"],\n  [\"The four adjoining outlines mark the Blue House frontage on Stone Nullah Lane. The rest of the Blue House Cluster is not highlighted.\",\"圖中相連的四個輪廓是石水渠街的藍屋，並不包括藍屋建築群的其他部分。\",\"图中相连的四个轮廓是石水渠街的蓝屋，不包括蓝屋建筑群的其他部分。\"],\n  [\"Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal. Intellectual property rights belong to the Government and the relevant rights holders.\",\"藍屋建築物輪廓資料由香港特別行政區政府地政總署經空間數據共享平台提供。知識產權屬政府及相關權利人所有。\",\"蓝屋建筑物轮廓数据由香港特别行政区政府地政总署经空间数据共享平台提供。知识产权归政府及相关权利人所有。\"],\n  [\"Building survey\",\"建築物測量資料\",\"建筑物测量数据\"],\n  [\"Wan Chai Yuk Hui Temple (Pak Tai Temple)\","
+        },
+        {
+          "find": ".scene[data-north-place=\"wan-chai-yuk-hui-temple\"][data-orbit=\"false\"] #place-marker i",
+          "replace": "/* Draw only the four Blue House survey polygons on their named 2D chart. */\n#blue-house-survey { display:none;position:absolute;pointer-events:none;overflow:visible;fill:#98bfcd;stroke:#24536a;stroke-width:.5;stroke-linejoin:round }\n.scene[data-north-place=\"blue-house-wan-chai\"][data-orbit=\"false\"] #blue-house-survey { display:inline }\n.scene[data-north-place=\"blue-house-wan-chai\"][data-orbit=\"false\"] #place-marker i { display:none }\n.scene[data-north-place=\"blue-house-wan-chai\"][data-orbit=\"false\"] #place-marker span { bottom:calc(30px + 16px / var(--outdoor-unit,1)) }\n.scene[data-north-place=\"wan-chai-yuk-hui-temple\"][data-orbit=\"false\"] #place-marker i"
+        },
+        {
+          "find": "<div id=\"place-marker\" hidden aria-hidden=\"true\">",
+          "replace": "<svg id=\"blue-house-survey\" viewBox=\"-44540.81 -18480.265 80400 54300\" style=\"left:-461.9633333333%;top:-268.6252586207%;width:924.1379310345%;height:936.2068965517%\" preserveAspectRatio=\"none\" focusable=\"false\" aria-hidden=\"true\"><path data-oid=\"180391\" d=\"M-3120.67,17868.92L-3121.61,17871.29L-3124.27,17870.19L-3125.21,17872.45L-3135.55,17868.16L-3135.34,17867.63L-3133.80,17863.79L-3123.93,17867.63Z\"/><path data-oid=\"180386\" d=\"M-3122.21,17863.36L-3122.41,17863.86L-3123.07,17865.49L-3119.87,17866.92L-3120.15,17867.63L-3120.67,17868.92L-3123.93,17867.63L-3133.80,17863.79L-3132.15,17859.64Z\"/><path data-oid=\"144712\" d=\"M-3119.16,17859.61L-3117.59,17860.26L-3118.35,17862.27L-3121.31,17861.13L-3122.21,17863.36L-3132.15,17859.64L-3130.32,17855.20Z\"/><path data-oid=\"144933\" d=\"M-3130.32,17855.20L-3129.29,17852.71L-3129.24,17852.59L-3122.22,17852.53L-3113.20,17852.46L-3114.90,17856.75L-3117.96,17856.60L-3119.16,17859.61Z\"/></svg>\n<div id=\"place-marker\" hidden aria-hidden=\"true\">"
+        },
+        {
+          "find": "<p>City park paths and facilities",
+          "replace": "<p>Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal. Intellectual property rights belong to the Government and the relevant rights holders. <a href=\"https://portal.csdi.gov.hk/csdi-webpage/metadata/landsd_rcd_1637211194312_35158/html\">Building survey</a> · <a href=\"https://p1static.csdi.gov.hk/csdi-webpage/doc/TNC\">CSDI terms of use</a></p>\n<p>City park paths and facilities"
+        }
+      ],
+      "output": "53c90c0a162806da329d417a96d6cec4c1cf9ea2852185ea2bb50e08dacf9874"
+    }
+  ],
+  "expected": {
+    "dist/Harbour-Dispatch-Split-Shift.html": "b60ca8390c680a48c921810e6d75b4c5395cf379af922b1a5ed38c911794b06b",
+    "dist/Harbour-Dispatch-Classroom.zip": "6833fc13642bcc06c78fdd67856285156200b704bc8b3ebea2f1ee92a4e690e0",
+    "index.html": "4ff6c6b67249fac7a83a682d53d36aeb1a609fd838dfd2a77bf1a1062105a3cc",
+    "dist/index.html": "d0841b0af8b178edaa7c95301fed39e1e77903f3eac2f9427d866ae637caa168",
+    "dist/explore.html": "25a4244f7c83cfaa2c6cb86fea56b463e492b2654d9637f3ccee2fb57d3a6bf9"
+  }
+}
