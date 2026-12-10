@@ -175,7 +175,10 @@ const HarbourGroundDetail = (() => {
   }
   // These geographically separate images can share the campus atlas sampler on WebGL 1.
   function regionalPhoto(gl,program,campusTexture,upload,redraw){
-    const photos=['airport-ground-photo','tsing-yi-satellite','discovery-bay-golf-photo','peak-photo'].map(id=>document.getElementById(id))
+    const ids=['airport-ground-photo','tsing-yi-satellite','discovery-bay-golf-photo'];
+    // The Peak show asks for this photograph. The main map and dispatch do not.
+    try { if(new URLSearchParams(location.search).get('peakShow')==='1') ids.push('peak-photo'); } catch {}
+    const photos=ids.map(id=>document.getElementById(id))
       .filter(tag=>tag?.dataset.frame).map(tag=>({
         src:tag.dataset.src,frame:tag.dataset.frame.split(',').map(Number),retry:0
       }));

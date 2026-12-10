@@ -45,7 +45,9 @@ const HarbourCoast=(()=>{
     }
     const detail=HarbourGroundDetail.chart(el('g',{id:'chart-ground-detail',
       'clip-path':'url(#coast-land-clip)','pointer-events':'none','aria-hidden':'true'},parent));
-    for(const id of ['tsing-yi-satellite','discovery-bay-golf-photo','peak-photo']){
+    const photoIds=['tsing-yi-satellite','discovery-bay-golf-photo'];
+    try { if(new URLSearchParams(location.search).get('peakShow')==='1') photoIds.push('peak-photo'); } catch {}
+    for(const id of photoIds){
       const photo=document.getElementById(id);
       if(!photo?.dataset.frame)continue;
       const [x,y,width,height]=photo.dataset.frame.split(',').map(Number);

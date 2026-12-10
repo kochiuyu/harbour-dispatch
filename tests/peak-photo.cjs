@@ -23,6 +23,10 @@ test('the Peak aerial photograph is georeferenced over the existing survey and c
     assert.ok(x < peak[0] && peak[0] < x + w && z < peak[1] && peak[1] < z + h);
     assert.match(html, /Aerial Photograph from Lands Department/);
   }
+  const page = fs.readFileSync(path.join(dist, 'simulations/the-peak-show/index.html'), 'utf8');
+  assert.match(page, /peakShow=1/);
+  assert.match(fs.readFileSync(path.join(dist, 'ground-detail.js'), 'utf8'), /peakShow/);
+  assert.match(fs.readFileSync(path.join(dist, 'coast.js'), 'utf8'), /peakShow/);
   const show = fs.readFileSync(path.join(dist, 'simulations/the-peak-show/show.js'), 'utf8');
   assert.match(show, /Aerial Photograph from Lands Department/);
   assert.match(show, /地政總署提供航攝照片/);

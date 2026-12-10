@@ -126,7 +126,7 @@ def page(title, content, lesson=False, extra_head="", landing=False, detail_swit
 
 
 def park_workspace():
-    return ('<section id="park-show" data-map-src="../../index.html?place=the-peak" '
+    return ('<section id="park-show" data-map-src="../../index.html?place=the-peak&amp;peakShow=1" '
             'aria-labelledby="park-show-title"></section>')
 
 

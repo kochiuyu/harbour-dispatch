@@ -1148,7 +1148,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const x=east*unit,z=south*unit,groundY=terrainHeight(x,z);
       const target=[x,groundY+2,z];
       const a=(Number.isFinite(show.bearing)?show.bearing:170)*rad,c=Math.cos(a),s=Math.sin(a);
-      const frame=FlightView.horizonFrame(target,8.8,c,s,survey,terrainHeight,.2);
+      const frame=FlightView.horizonFrame(target,20,c,s,survey,terrainHeight,.2);
       return {...frame,f:W*1.85,centreY:.58};
     }
     if(show){
@@ -1219,8 +1219,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         float near=-p.x*axes.y+p.z*axes.x;
         dist=lens.x-near*axes.w-p.y*axes.z;
         gl_Position=vec4(across*lens.y,(p.y*axes.w-near*axes.z)*lens.z+centreOffset*dist,clipDepth.x*dist-clipDepth.y,dist);
-        if(sea<-3.5)gl_PointSize=pointScale*clamp(.022*10.*pixelFocal/max(dist,.025),8.,42.);
-        else if(sea<-1.5)gl_PointSize=pointScale*clamp(.022*3.8*pixelFocal/max(dist,.025),2.8,24.);
+        if(sea<-1.5)gl_PointSize=pointScale*clamp(.022*3.8*pixelFocal/max(dist,.025),2.8,24.);
         col=tint;loc=world;wet=material-64.*wallLevel;}`;
     const fragment=`precision highp float; varying vec3 col; varying vec3 loc; varying float dist; varying float wet;uniform float clock;
       uniform sampler2D surfaceMap; uniform vec4 extent;
@@ -1508,11 +1507,6 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         return vec3(.98,.14,.12)*(a+.26*(1.-smoothstep(.92,1.,oval)))+gold*b;
       }
       void main(){vec3 color=col;float streetLight=0.;
-        if(wet<-3.5){
-          float r=length(gl_PointCoord*2.-1.);
-          float glow=exp(-2.6*r*r)*(1.-smoothstep(.62,1.,r));
-          gl_FragColor=vec4(col,glow);return;
-        }
         if(wet<-2.5){
           float aa=clamp(dist/(pixelFocal*col.z),.009,.16);
           vec3 lights=festivalLights(col.xy,aa);
@@ -1926,7 +1920,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawBuffer(wheelMesh.buffer,wheelMesh.count);
       gl.disableVertexAttribArray(wheelArm);gl.vertexAttrib2f(wheelArm,0,0);
     }
-    let mirroring=false,shoreLamps,peakLampBuffer;
+    let mirroring=false,shoreLamps;
     function drawShoreLamps(){
       if(!shoreLamps){
         const points=[],occupied=new Set();
@@ -2543,15 +2537,6 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       drawObservationWheel();
       gl.bindBuffer(gl.ARRAY_BUFFER,mobileBuffer);gl.bufferData(gl.ARRAY_BUFFER,Float32Array.from(vertices),gl.DYNAMIC_DRAW);
       drawBuffer(mobileBuffer,vertices.length);
-      // Peak drones keep the harbour show's small lamp, plus the same soft point glow as the shore lamps.
-      if(peakGlow){
-        if(!peakLampBuffer)peakLampBuffer=gl.createBuffer();
-        gl.bindBuffer(gl.ARRAY_BUFFER,peakLampBuffer);
-        gl.bufferData(gl.ARRAY_BUFFER,peakGlow,gl.DYNAMIC_DRAW);
-        gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
-        gl.depthMask(false);drawBuffer(peakLampBuffer,peakGlow.length,gl.POINTS);
-        gl.depthMask(true);gl.disable(gl.BLEND);
-      }
       drawBuffer(skyBuffer,21);
       if(night)drawShoreLamps();
     };
@@ -2654,7 +2639,6 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(selected&&Number.isFinite(selected.groundMetres))showMarkerHeight?.();
   }
   canvas.dataset.terrainStep='100';
-  let peakGlow=null;
   function draw(){
     watch=scenery.time();view=camera();
     const [cx,,cz]=view.target,pad=500*.022;
@@ -2667,20 +2651,6 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(!HarbourStudies.performanceFrame&&typeof HarbourWhatIf!=='undefined')HarbourWhatIf.drawRelief(ribbon,terrainHeight,disk);
     studyTrail=null;
     HarbourStudies.drawRelief(ribbon,face,terrainHeight,disk,points=>{studyTrail=points});
-    peakGlow=null;
-    const peakFrame=HarbourStudies.performanceFrame;
-    if(peakFrame?.place==='peak'&&peakFrame.lights){
-      // Same lamp colours as the harbour show. The point uses the shore-lamp glow.
-      const colours={pad:[1,.886,.651],wave:[.345,.894,.980],flower:[.973,.651,.816],star:[1,.902,.592]};
-      const rgb=colours[peakFrame.tone]||colours.star;
-      const pts=[];
-      peakFrame.lights.forEach((p,i)=>{
-        const [east,south,altitude]=HarbourStudies.lampPosition(p,i);
-        const x=east*.022,z=south*.022;
-        pts.push(x,terrainHeight(x,z)+altitude*.022,z,...rgb,-4);
-      });
-      peakGlow=new Float32Array(pts);
-    }
     if(airTaxi)airTaxi.terrain(projectTaxi,taxiAircraft);
     roadTraffic();railway();airTraffic();marineTraffic();cableCars();racingHorses();
     const cableVisible=drawNgongPingCable();

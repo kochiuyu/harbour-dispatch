@@ -52,7 +52,7 @@ test('the new bookmark is 2D-first, trilingual and preserves the released 3D map
   assert.match(phrase(site.place.detail,'zh-CN'),/不包括相连的通道、高座或纪念花园。3D 画面保持原样/);
   assert.match(load('dist/explore.html').toString(),/city-hall-low-block\.js\?v=[0-9a-f]{12}/);
   assert.match(load('build_offline.py').toString(),/city-hall-low-block\.js/);
-  assert.equal(hash('dist/harbour-orbit.js'),'68672fee819ab16e79bb5f420bd6dd5aa69b568f2ff8cc3d2ae6c400d725868e');
+  assert.equal(hash('dist/harbour-orbit.js'),'961083337df1c2922c21238cffc5c2e6450452f876294ef9a463d02880ddbebb');
   assert.equal(hash('dist/cbd-buildings.json'),'f16843eb4e80add82af599d7b9440ae1d55d7093bef20a2655c436c8a50c2a7f');
   assert.equal(hash('dist/terrain-data.json'),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
   assert.equal(hash('dist/old-tai-po-railway-station.js'),'bfff168fd0ee10ce5f99d393c233f646ac1aaae6c74a11dad5398e98f991ca99');

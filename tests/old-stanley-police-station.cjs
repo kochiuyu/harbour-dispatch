@@ -55,7 +55,7 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
   assert.ok(Math.min(clearance(pin.point,polygon),clearance(pin.point,opening))>6.7);
   for(const [source,expected] of Object.entries({
     'dist/stanley-buildings.json':'54653dd73236dd0b2dbf80d35b6f3a5f44fc299ffa3a8b20d88bfcf902e410bb',
-    'dist/harbour-orbit.js':'68672fee819ab16e79bb5f420bd6dd5aa69b568f2ff8cc3d2ae6c400d725868e',
+    'dist/harbour-orbit.js':'961083337df1c2922c21238cffc5c2e6450452f876294ef9a463d02880ddbebb',
     'dist/outdoor-data.js':'87d6c3822bef54c1641ae9bb2635014cfe384ec1e3c4bd930ad7912630c9aa31',
     'dist/terrain-data.json':'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c',
     'dist/outdoors.js':'4505da13c57a2a57f682dd97b0b8199212e52cd270987f84db600cd18b1acdb3',
