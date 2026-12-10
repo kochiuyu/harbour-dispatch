@@ -68,7 +68,7 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   }
   assert.deepEqual(show.lampFacts(400), {hub: 19, stemMin: 10, stemMax: 10, extra: 60, rim: 42, clockExtra: 31});
   assert.deepEqual(show.lampFacts(800), {hub: 19, stemMin: 10, stemMax: 10, extra: 74, rim: 42, clockExtra: 49});
-  assert.deepEqual(show.lampFacts(1200), {hub: 19, stemMin: 10, stemMax: 10, extra: 146, rim: 42, clockExtra: 93});
+  assert.deepEqual(show.lampFacts(1200), {hub: 19, stemMin: 10, stemMax: 10, extra: 110, rim: 42, clockExtra: 93});
   assert.ok(show.lampFacts(400).extra < show.lampFacts(800).extra);
   assert.ok(show.lampFacts(800).extra < show.lampFacts(1200).extra);
   const palette = new Set(['wave', 'flower', 'star', 'pad']);

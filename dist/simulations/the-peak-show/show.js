@@ -173,25 +173,12 @@ const PeakShow = (() => {
       rotate([0, -at], angle),
       rotate([side * reach, -(at + reach * 0.72)], angle)
     ]);
-    // More dots on a branch, continuing from its last dot at the same spacing.
-    const grow = (dots, count) => {
-      const last = dots[dots.length - 1], prev = dots[dots.length - 2];
-      const span = Math.hypot(last[0] - prev[0], last[1] - prev[1]) || 1;
-      const dir = [(last[0] - prev[0]) / span, (last[1] - prev[1]) / span];
-      return Array.from({length: count}, (_, k) => [
-        last[0] + dir[0] * GAP * (k + 1),
-        last[1] + dir[1] * GAP * (k + 1)
-      ]);
-    };
     groups[0].push(mark(ring(0.46, 0, 0), 'hub', 'star'));
-    const twigs = [];
     for (let i = 0; i < 6; i++) {
       const angle = i * tau / 6 + spin;
       groups[0].push(mark(arm(angle, 0.46, outer), 'arm' + i, 'wave'));
       for (const [at, side, reach] of [[1.05, -1, 0.46], [1.05, 1, 0.46], [1.55, -1, 0.34], [1.55, 1, 0.34]]) {
-        const dots = twig(angle, at, side, reach);
-        groups[0].push(mark(dots, 'branch', 'flower'));
-        twigs.push(dots);
+        groups[0].push(mark(twig(angle, at, side, reach), 'branch', 'flower'));
       }
     }
     // 800: a smaller flake arrives in the open sky beside the main one.
@@ -201,10 +188,17 @@ const PeakShow = (() => {
       const angle = i * tau / 6 + spin;
       groups[1].push(mark(moved(arm(angle, 0.16, 0.5), beside, -0.2), 'detail', 'wave'));
     }
-    // 1,200: the branches already on screen grow further along the same lines.
-    twigs.forEach((dots, index) => {
-      groups[2].push(mark(grow(dots, 3), 'branch', index % 2 ? 'wave' : 'pad'));
-    });
+    // 1,200: more side branches on the six arms, using the same branch shape as the first picture.
+    // Nothing new leaves the hub, so the later moment stays a six-armed snowflake.
+    for (let i = 0; i < 6; i++) {
+      const angle = i * tau / 6 + spin;
+      for (const [at, side, reach, tone] of [
+        [1.30, -1, 0.32, 'pad'], [1.30, 1, 0.32, 'wave'],
+        [1.82, -1, 0.22, 'wave'], [1.82, 1, 0.22, 'pad']
+      ]) {
+        groups[2].push(mark(twig(angle, at, side, reach), 'branch', tone));
+      }
+    }
     return groups;
   }
   function clockGroups() {
