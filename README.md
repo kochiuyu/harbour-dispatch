@@ -4,7 +4,7 @@ A low-altitude economy simulation set around Hong Kong Science Park and Tolo Har
 
 The homepage opens the simulation menu. Play a Science Park dispatch shift, price a two-seat airport air taxi flight, or decide when to run a Victoria Harbour light show. Six further lessons have interactive map previews. Each lesson has its own shareable page in English, Traditional Chinese and Simplified Chinese. [Browse teaching simulations](https://kochiuyu.github.io/harbour-dispatch/)
 
-[Download the standalone simulator](https://raw.githubusercontent.com/kochiuyu/harbour-dispatch/main/dist/Harbour-Dispatch-Split-Shift.html) and open the saved HTML in a browser to play offline.
+[Download the standalone simulator](https://kochiuyu.github.io/harbour-dispatch/dist/Harbour-Dispatch-Split-Shift.html) and right-click the link and choose **Save link as** for offline play, or get the [classroom ZIP](https://kochiuyu.github.io/harbour-dispatch/dist/Harbour-Dispatch-Classroom.zip) with its offline lessons.
 
 ## Camera
 
@@ -62,7 +62,7 @@ The Lion Rock preview uses a 25 m elevation grid over 4.3 × 1.9 km around the r
 
 In Hong Kong Map Explorer, **View from The Peak** opens a night panorama looking northeast from the harbour-facing edge of the Peak Tower. The eye level uses the [Sky Terrace 428 observation deck](https://www.thepeak.com.hk/en/the-peak-experience/the-sky-terrace-428) and the map’s relief scale. **Labels** shows names on demand, including four towers anchored to their surveyed roofs in the panorama. Night lighting is illustrative.
 
-The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the offline HTML after changes with `python build_offline.py`.
+The editable simulator and map assets are in `dist/`. Run `python -m http.server 8000` from the repository root and open `http://localhost:8000/dist/`. Run the simulation tests with `node --test tests/*.cjs`. Rebuild the standalone HTML after changes with `python build_offline.py`. For the two published downloads and the separate classroom map, follow the [Pages release guide](https://github.com/kochiuyu/harbour-dispatch/blob/main/tools/pages/README.md).
 
 [docs/teaching-simulations.md](docs/teaching-simulations.md) is the revision plan for later map and teaching-simulation work.
 
