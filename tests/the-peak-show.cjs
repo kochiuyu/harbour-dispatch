@@ -62,9 +62,9 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   for (const shape of ['wave', 'junk', 'comet', 'snowflake', 'clock', 'tree', 'lantern', 'pad']) {
     for (const count of show.fleets) assert.equal(show.points(shape, count).length, count);
   }
-  assert.deepEqual(show.lampFacts(400), {hub: 28, stemMin: 30, stemMax: 30, extra: 192, rim: 115, clockExtra: 285});
-  assert.deepEqual(show.lampFacts(800), {hub: 28, stemMin: 30, stemMax: 30, extra: 592, rim: 115, clockExtra: 685});
-  assert.deepEqual(show.lampFacts(1200), {hub: 28, stemMin: 30, stemMax: 30, extra: 992, rim: 115, clockExtra: 1085});
+  assert.deepEqual(show.lampFacts(400), {hub: 19, stemMin: 17, stemMax: 17, extra: 279, rim: 128, clockExtra: 272});
+  assert.deepEqual(show.lampFacts(800), {hub: 19, stemMin: 17, stemMax: 17, extra: 679, rim: 128, clockExtra: 672});
+  assert.deepEqual(show.lampFacts(1200), {hub: 19, stemMin: 17, stemMax: 17, extra: 1079, rim: 128, clockExtra: 1072});
   assert.ok(show.lampFacts(400).extra < show.lampFacts(800).extra);
   assert.ok(show.lampFacts(800).extra < show.lampFacts(1200).extra);
   const palette = new Set(['wave', 'flower', 'star', 'pad']);
@@ -95,7 +95,7 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   assert.ok(snowColours.every(tone => palette.has(tone)));
   assert.ok(new Set(snowColours).size >= 3);
   const clockColours = show.frame(800, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0] + .2).colours;
-  assert.equal(clockColours[0], 'star');
+  assert.equal(clockColours[0], 'flower');
   assert.ok(clockColours.every(tone => palette.has(tone)));
   assert.ok(new Set(clockColours).size >= 3);
   const coarse = show.frame(400, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0]);

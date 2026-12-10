@@ -165,130 +165,145 @@ const PeakShow = (() => {
   }
   function snowflakeGroups() {
     const groups = [[], [], [], []];
-    const arm = (angle, inner, outer) => along([rotate([0, -inner], angle), rotate([0, -outer], angle)]);
-    const twig = (angle, at, spread, reach) => along([
+    const outer = 3.15;
+    // Turn the flake by half a sector so no arm points straight down the slope.
+    const spin = tau / 12;
+    const arm = (angle, inner, end) => along([rotate([0, -inner], angle), rotate([0, -end], angle)]);
+    const twig = (angle, at, side, reach) => along([
       rotate([0, -at], angle),
-      rotate([spread, -(at + reach)], angle)
+      rotate([side * reach, -(at + reach * 0.62)], angle)
     ]);
-    groups[0].push(mark(ring(0.68, 0, 0), 'hub', 'star'));
+    // Hub and the six arms first, then the side branches, so every fleet keeps the same arms.
+    groups[0].push(mark(ring(0.46, 0, 0), 'hub', 'star'));
+    for (let i = 0; i < 6; i++) groups[0].push(mark(arm(i * tau / 6 + spin, 0.46, outer), 'arm' + i, 'wave'));
     for (let i = 0; i < 6; i++) {
-      const angle = i * tau / 6;
-      groups[0].push(mark(arm(angle, 0.68, 2.95), 'arm' + i, 'wave'));
-      for (const at of [1.3, 1.95, 2.55]) {
-        const reach = at < 2.3 ? 0.62 : 0.4;
-        groups[0].push(mark(twig(angle, at, -reach, reach * 0.85), 'branch', 'flower'));
-        groups[0].push(mark(twig(angle, at, reach, reach * 0.85), 'branch', 'flower'));
+      const angle = i * tau / 6 + spin;
+      for (const t of [0.34, 0.5, 0.66, 0.82]) {
+        const at = 0.55 + t * (outer - 0.8);
+        const reach = 0.26 + (1 - t) * 0.62;
+        groups[0].push(mark(twig(angle, at, -1, reach), 'branch', 'flower'));
+        groups[0].push(mark(twig(angle, at, 1, reach), 'branch', 'flower'));
       }
     }
     for (let i = 0; i < 6; i++) {
-      const angle = i * tau / 6;
-      const spine = arm(angle, 0.85, 2.8);
-      groups[1].push(mark(nudge(spine, 0.3), 'arm' + i, 'wave'));
-      groups[1].push(mark(nudge(spine, -0.3), 'arm' + i, 'wave'));
-      for (const at of [1.15, 1.65, 2.2, 2.7]) {
-        groups[1].push(mark(twig(angle, at, -0.38, 0.42), 'branch', 'pad'));
-        groups[1].push(mark(twig(angle, at, 0.38, 0.42), 'branch', 'pad'));
+      const angle = i * tau / 6 + spin;
+      const spine = arm(angle, 0.75, outer - 0.12);
+      groups[1].push(mark(nudge(spine, 0.2), 'detail', 'wave'));
+      groups[1].push(mark(nudge(spine, -0.2), 'detail', 'wave'));
+      for (const t of [0.42, 0.58, 0.74]) {
+        const at = 0.55 + t * (outer - 0.8);
+        groups[1].push(mark(twig(angle, at, -1, 0.34), 'branch', 'pad'));
+        groups[1].push(mark(twig(angle, at, 1, 0.34), 'branch', 'pad'));
       }
     }
-    groups[2].push(mark(ring(1.25, 0, 0), 'mark', 'star'));
+    groups[2].push(mark(ring(1.15, 0, 0), 'mark', 'star'));
     for (let i = 0; i < 6; i++) {
-      const angle = i * tau / 6;
-      for (const at of [1.3, 1.95, 2.55]) {
-        for (const side of [-1, 1]) {
-          groups[2].push(mark(twig(angle, at + 0.18, side * 0.85, 0.32), 'branch', 'flower'));
-          groups[2].push(mark(along([
-            rotate([side * 0.22, -(at + 0.28)], angle),
-            rotate([side * 0.62, -(at + 0.02)], angle)
-          ]), 'branch', 'wave'));
-        }
+      const angle = i * tau / 6 + spin;
+      const spine = arm(angle, 0.9, outer - 0.2);
+      groups[2].push(mark(nudge(spine, 0.4), 'detail', 'pad'));
+      groups[2].push(mark(nudge(spine, -0.4), 'detail', 'pad'));
+      for (const t of [0.34, 0.5, 0.66, 0.82]) {
+        const at = 0.6 + t * (outer - 0.9);
+        groups[2].push(mark(twig(angle, at + 0.12, -1, 0.24), 'branch', 'flower'));
+        groups[2].push(mark(twig(angle, at + 0.12, 1, 0.24), 'branch', 'flower'));
       }
     }
     for (let i = 0; i < 6; i++) {
-      const angle = i * tau / 6;
-      for (const at of [1.05, 1.45, 1.85, 2.25, 2.65]) {
-        groups[3].push(mark(twig(angle, at, -0.72, 0.55), 'branch', 'flower'));
-        groups[3].push(mark(twig(angle, at, 0.72, 0.55), 'branch', 'flower'));
+      const angle = i * tau / 6 + spin;
+      const spine = arm(angle, 1.05, outer - 0.28);
+      groups[3].push(mark(nudge(spine, 0.58), 'detail', 'wave'));
+      groups[3].push(mark(nudge(spine, -0.58), 'detail', 'wave'));
+      for (let k = 0; k < 8; k++) {
+        const at = 0.8 + k * 0.28;
         groups[3].push(mark(along([
-          rotate([-0.2, -at], angle),
-          rotate([0.2, -at], angle)
+          rotate([-0.24, -at], angle),
+          rotate([0.24, -at], angle)
         ]), 'mark', 'star'));
+        groups[3].push(mark(twig(angle, at, -1, 0.22), 'branch', 'flower'));
+        groups[3].push(mark(twig(angle, at, 1, 0.22), 'branch', 'flower'));
       }
     }
-    groups[3].push(mark(ring(1.02, 0, 0), 'mark', 'star'));
     return groups;
   }
   function clockGroups() {
     const groups = [[], [], [], []];
-    const radius = 2.75;
-    const thick = (angle, length) => {
-      const tip = rotate([0, -length], angle);
-      const spine = line([0, 0], tip);
-      return [spine, nudge(spine, 0.26), nudge(spine, -0.26)];
+    const radius = 3.05;
+    // A bar of separate dots, wide enough to read as a hand beside the rim.
+    const bar = (angle, length, width) => {
+      const step = 0.16;
+      const cols = Math.max(4, Math.round(width / step));
+      const rows = Math.max(6, Math.round(length / step));
+      const dots = [];
+      for (let i = 1; i <= rows; i++) {
+        for (let j = 0; j < cols; j++) {
+          const across = (j - (cols - 1) / 2) * step;
+          dots.push(rotate([across, -(i / rows) * length], angle));
+        }
+      }
+      return dots;
     };
-    groups[0].push(mark(ring(radius, 0, 0), 'rim', 'star'));
-    for (const stroke of thick(0, 2.05)) groups[0].push(mark(stroke, 'hand', 'flower'));
-    for (const stroke of thick(tau / 3, 1.25)) groups[0].push(mark(stroke, 'hand', 'flower'));
-    groups[0].push(mark(ring(0.24, 0, 0), 'hub', 'pad'));
+    // Hands first, so a full fleet still keeps every hand dot.
+    groups[0].push(mark(bar(0, 2.35, 0.96), 'hand', 'flower'));
+    groups[0].push(mark(bar(tau / 3, 1.5, 1.04), 'hand', 'flower'));
+    groups[0].push(mark(ring(0.26, 0, 0), 'hub', 'pad'));
     for (let i = 0; i < 12; i++) {
       const long = i % 3 === 0;
       groups[0].push(mark(line(
-        rotate([0, -(long ? radius - 0.58 : radius - 0.34)], i * tau / 12),
-        rotate([0, -(radius - 0.06)], i * tau / 12)
+        rotate([0, -(long ? radius - 0.62 : radius - 0.36)], i * tau / 12),
+        rotate([0, -(radius - 0.08)], i * tau / 12)
       ), 'tick', 'wave'));
     }
-    groups[1].push(mark(ring(2.05, 0, 0), 'ring', 'wave'));
+    groups[0].push(mark(ring(radius, 0, 0), 'rim', 'star'));
     for (let i = 0; i < 60; i++) {
       if (i % 5 === 0) continue;
-      groups[1].push(mark([rotate([0, -(radius - 0.16)], i * tau / 60)], 'tick', 'star'));
+      groups[1].push(mark([rotate([0, -(radius - 0.18)], i * tau / 60)], 'tick', 'star'));
     }
-    groups[2].push(mark(ring(1.35, 0, 0), 'ring', 'star'));
+    groups[1].push(mark(ring(1.85, 0, 0), 'ring', 'wave'));
     for (let i = 0; i < 12; i++) {
-      groups[2].push(mark(line(
-        rotate([0, -0.55], i * tau / 12),
-        rotate([0, -1.15], i * tau / 12)
+      groups[1].push(mark(line(
+        rotate([0, -0.5], i * tau / 12),
+        rotate([0, -1.05], i * tau / 12)
       ), 'tick', 'pad'));
     }
-    groups[3].push(mark(ring(0.72, 0, 0), 'ring', 'wave'));
-    groups[3].push(mark(ring(1.05, 0, 0), 'ring', 'star'));
-    groups[3].push(mark(ring(1.7, 0, 0), 'ring', 'star'));
-    groups[3].push(mark(ring(2.4, 0, 0), 'ring', 'wave'));
-    for (let i = 0; i < 24; i++) {
-      const turn = i * tau / 24;
-      for (const [inner, outer, tone] of [[radius - 0.85, radius - 0.18, 'flower'], [0.55, 1.05, 'pad'], [1.2, 1.65, 'wave'], [1.85, 2.3, 'star'], [2.35, radius - 0.2, 'wave']]) {
-        groups[3].push(mark(line(rotate([0, -inner], turn), rotate([0, -outer], turn)), 'tick', tone));
-      }
+    groups[2].push(mark(ring(1.15, 0, 0), 'ring', 'star'));
+    groups[2].push(mark(ring(radius - 0.28, 0, 0), 'ring', 'pad'));
+    for (let i = 0; i < 12; i++) {
+      groups[2].push(mark(line(
+        rotate([0, -1.25], i * tau / 12),
+        rotate([0, -1.7], i * tau / 12)
+      ), 'tick', 'wave'));
     }
+    groups[3].push(mark(ring(0.62, 0, 0), 'ring', 'star'));
+    for (let i = 0; i < 12; i++) {
+      const turn = i * tau / 12 + tau / 24;
+      groups[3].push(mark(line(rotate([0, -0.45], turn), rotate([0, -0.95], turn)), 'tick', 'flower'));
+      groups[3].push(mark(line(rotate([0, -1.35], turn), rotate([0, -1.75], turn)), 'tick', 'pad'));
+    }
+    // A second dotted stroke on the two hands, still the hands.
+    groups[3].push(mark(bar(0, 1.85, 0.4), 'hand', 'flower'));
+    groups[3].push(mark(bar(tau / 3, 1.05, 0.4), 'hand', 'flower'));
     return groups;
   }
   function junkGroups() {
-    const hull = [[-3.2, 0.55], [2.85, 0.35], [2.05, 1.25], [-2.35, 1.35]];
-    const sail = [[-1.55, 0.35], [-1.85, -2.85], [0.15, -2.35], [1.55, -0.35], [1.45, 0.2]];
-    const foresail = [[1.75, 0.25], [1.85, -2.05], [2.7, -1.45], [3.15, 0.05]];
+    const hull = [[-4.3, 0.7], [3.7, 0.45], [2.7, 1.65], [-3.3, 1.8]];
+    const sail = [[-3.3, 0.55], [-3.7, -3.15], [0.25, -2.55], [3.15, -0.15], [2.7, 0.45]];
+    const foresail = [[2.9, 0.35], [3.05, -2.25], [4.15, -1.45], [4.45, 0.15]];
     const groups = [[], [], [], []];
     groups[0].push(mark(along(hull, true), 'hull', 'star'));
     groups[0].push(mark(along(sail, true), 'sail', 'wave'));
     groups[0].push(mark(along(foresail, true), 'sail', 'flower'));
-    groups[0].push(mark(line([-0.7, 0.45], [-0.7, -3.05]), 'mast', 'pad'));
-    groups[0].push(mark(line([-0.7, -3.05], [-1.55, -2.55]), 'pennant', 'flower'));
-    for (const y of [-2.15, -1.55, -0.95, -0.35, 0.2]) {
-      groups[1].push(mark(line([-0.55, y], [0.85, y + 0.1]), 'batten', 'star'));
-    }
-    for (const y of [-1.35, -0.7, -0.05]) groups[1].push(mark(line([1.55, y], [2.25, y + 0.06]), 'batten', 'flower'));
-    groups[1].push(mark(line([-2.55, 0.95], [-0.7, -2.35]), 'rigging', 'pad'));
-    groups[1].push(mark(line([2.35, 0.75], [-0.7, -2.35]), 'rigging', 'pad'));
-    groups[2].push(mark(nudge(along(sail, true), 0.26), 'sail', 'wave'));
-    groups[2].push(mark(nudge(along(hull, true), -0.24), 'hull', 'star'));
-    for (const line of polyBands(sail, 0.2, 'h')) groups[2].push(mark(line, 'batten', 'pad'));
-    for (const line of polyBands(foresail, 0.2, 'h')) groups[2].push(mark(line, 'batten', 'star'));
-    for (const line of polyBands(sail, 0.22, 'v')) groups[3].push(mark(line, 'batten', 'flower'));
-    for (const line of polyBands(foresail, 0.22, 'v')) groups[3].push(mark(line, 'batten', 'wave'));
-    for (const line of polyBands(hull, 0.2, 'h')) groups[3].push(mark(line, 'hull', 'star'));
-    groups[3].push(mark(line([-1.2, 0.15], [0.9, -2.2]), 'rigging', 'wave'));
-    groups[3].push(mark(line([-0.2, 0.2], [1.3, -2.0]), 'rigging', 'pad'));
-    groups[3].push(mark(line([-1.6, -0.4], [0.4, -2.5]), 'rigging', 'flower'));
-    for (const y of [-2.4, -1.9, -1.4, -0.9, -0.4, 0.05]) {
-      groups[3].push(mark(line([-1.3, y], [1.15, y + 0.12]), 'batten', 'star'));
-    }
+    groups[0].push(mark(line([-0.85, 0.6], [-0.85, -3.35]), 'mast', 'pad'));
+    groups[0].push(mark(line([-0.85, -3.35], [-1.7, -2.85]), 'pennant', 'flower'));
+    // Battens and panels stay inside the sails. The hull stays an outline.
+    const sailBands = polyBands(sail, 0.28, 'h');
+    sailBands.forEach((stroke, i) => groups[i < 3 ? 1 : 2].push(mark(stroke, 'batten', i % 2 ? 'star' : 'pad')));
+    polyBands(foresail, 0.32, 'h').forEach(stroke => groups[1].push(mark(stroke, 'batten', 'flower')));
+    groups[2].push(mark(nudge(along(sail, true), 0.2), 'sail', 'wave'));
+    polyBands(sail, 0.34, 'v').forEach(stroke => groups[2].push(mark(stroke, 'batten', 'flower')));
+    polyBands(sail, 0.14, 'h').forEach(stroke => groups[3].push(mark(stroke, 'batten', 'star')));
+    polyBands(foresail, 0.14, 'h').forEach(stroke => groups[3].push(mark(stroke, 'batten', 'wave')));
+    polyBands(sail, 0.15, 'v').forEach(stroke => groups[3].push(mark(stroke, 'batten', 'pad')));
+    polyBands(foresail, 0.15, 'v').forEach(stroke => groups[3].push(mark(stroke, 'batten', 'flower')));
     return groups;
   }
   function cometGroups() {
@@ -305,8 +320,8 @@ const PeakShow = (() => {
     groups[1].push(mark(tail(-1.25, -0.4), 'tail', 'star'));
     groups[1].push(mark(tail(1.45, 0.35), 'tail', 'wave'));
     let band = 2;
-    for (let i = 0; i < 16; i++) {
-      const y0 = -2.5 + i * 0.32;
+    for (let i = 0; i < 28; i++) {
+      const y0 = -3.15 + i * 0.22;
       if (i === 6) band = 3;
       const stroke = tail(y0, y0 * 0.06);
       groups[band].push(mark(stroke, 'tail', tones[i % 4]));
@@ -340,7 +355,7 @@ const PeakShow = (() => {
       groups[3].push(mark(ring(0.16, x, y), 'ornament', 'star'));
     }
     row = 0;
-    for (const line of polyBands(silhouette, 0.22, 'v')) {
+    for (const line of polyBands(silhouette, 0.14, 'v')) {
       groups[3].push(mark(line, 'branch', tones[row % 4]));
       row++;
     }
@@ -363,7 +378,8 @@ const PeakShow = (() => {
       groups[3].push(mark(line, 'band', tones[row % 4]));
       row++;
     }
-    for (const line of polyBands(body, 0.2, 'v')) groups[3].push(mark(line, 'rib', 'wave'));
+    for (const line of polyBands(body, 0.13, 'v')) groups[3].push(mark(line, 'rib', 'wave'));
+    for (const line of polyBands(body, 0.13, 'h')) groups[3].push(mark(line, 'band', 'pad'));
     return groups;
   }
   function waveGroups() {
@@ -422,39 +438,40 @@ const PeakShow = (() => {
       }
       if (kept.length >= count) break;
     }
-    // A second and third dotted stroke beside each line, still on the symbol.
-    function thicken(distance, inward) {
+    // Extra drones sit in a thin skin around the strokes already drawn.
+    // Distance is measured from those strokes, so the skin cannot wander into empty sky.
+    if (shape !== 'pad' && shape !== 'wave' && kept.length < count) {
       const seeds = kept.slice();
-      const reach = GAP * 2.6;
-      let cx = 0, cy = 0;
-      for (const spot of seeds) { cx += spot.x; cy += spot.y; }
-      cx /= seeds.length || 1;
-      cy /= seeds.length || 1;
-      for (let s = 0; s < seeds.length && kept.length < count; s++) {
-        const spot = seeds[s];
-        let nx = 0, ny = 0, best = reach * reach;
-        for (let t = 0; t < seeds.length; t++) {
-          if (t === s) continue;
-          const dx = seeds[t].x - spot.x, dy = seeds[t].y - spot.y;
-          const d2 = dx * dx + dy * dy;
-          if (d2 > 0 && d2 < best) { best = d2; nx = dx; ny = dy; }
+      const step = 0.16;
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const seed of seeds) {
+        minX = Math.min(minX, seed.x); maxX = Math.max(maxX, seed.x);
+        minY = Math.min(minY, seed.y); maxY = Math.max(maxY, seed.y);
+      }
+      function stamp(band) {
+        const candidates = [];
+        const band2 = band * band;
+        for (let y = minY - band, row = 0; y <= maxY + band; y += step * 0.866, row++) {
+          const shift = row & 1 ? step * 0.5 : 0;
+          for (let x = minX - band + shift; x <= maxX + band; x += step) {
+            let best = band2, tone = 'star';
+            for (let i = 0; i < seeds.length; i++) {
+              const dx = seeds[i].x - x, dy = seeds[i].y - y, d2 = dx * dx + dy * dy;
+              if (d2 < best) { best = d2; tone = seeds[i].tone; }
+            }
+            if (best < band2) candidates.push({x, y, d: best, tone});
+          }
         }
-        if (best === reach * reach) continue;
-        const span = Math.hypot(nx, ny) || 1;
-        const ox = -ny / span * distance, oy = nx / span * distance;
-        const sides = [[spot.x + ox, spot.y + oy], [spot.x - ox, spot.y - oy]];
-        if (inward) sides.sort((a, b) => Math.hypot(a[0] - cx, a[1] - cy) - Math.hypot(b[0] - cx, b[1] - cy));
-        const chosen = inward ? [sides[0]] : sides;
-        for (const [x, y] of chosen) {
-          push(x, y, 'detail', spot.tone);
+        candidates.sort((a, b) => a.d - b.d);
+        for (const spot of candidates) {
+          push(spot.x, spot.y, 'detail', spot.tone);
           if (kept.length >= count) return;
         }
       }
+      stamp(0.24);
+      if (kept.length < count) stamp(0.4);
+      if (kept.length < count) stamp(0.56);
     }
-    if (shape !== 'pad' && shape !== 'wave' && kept.length < count) thicken(0.28, false);
-    if (shape !== 'pad' && shape !== 'wave' && kept.length < count) thicken(0.42, false);
-    if (shape !== 'pad' && shape !== 'wave' && kept.length < count) thicken(0.56, true);
-    if (shape !== 'pad' && shape !== 'wave' && kept.length < count) thicken(0.7, true);
     return kept;
   }
   function partsFor(shape) {
