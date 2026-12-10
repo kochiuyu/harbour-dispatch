@@ -154,8 +154,10 @@ test('the page copy stays in three languages and does not borrow the harbour sho
     assert.equal(Object.keys(show.copy[lang]).join(), Object.keys(show.copy.en).join());
     assert.equal(Object.keys(show.copy[lang].shapes).join(), Object.keys(show.copy.en.shapes).join());
   }
-  assert.match(show.copy['zh-HK'].venue, /太平山頂/);
-  assert.match(show.copy['zh-CN'].venue, /太平山顶/);
+  const peakPage = read('dist/simulations/the-peak-show/index.html');
+  assert.match(peakPage, /The Peak is an illustrative classroom site, not a real drone-show venue/);
+  assert.match(peakPage, /太平山頂是課堂示意場地，並非真實的無人機表演場地/);
+  assert.match(peakPage, /太平山顶是课堂示意场地，并非真实的无人机表演场地/);
   assert.deepEqual(Object.keys(show.copy.en.views), ['lookup', 'show', 'peak', 'harbour']);
   assert.equal(show.copy.en.views.lookup, 'Look up');
   assert.equal(show.copy['zh-HK'].views.lookup, '向上望');
@@ -181,15 +183,32 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   assert.match(orbit, /if\(show\?\.place==='peak'&&Array\.isArray\(show\.origin\)\)/);
   assert.match(orbit, /FlightView\.horizonFrame\(target,153\/map\.zoom/);
   assert.doesNotMatch(read('dist/simulations/harbour-light-show/performance.js'), /peak-show-camera|peakShow/);
-  assert.match(show.copy.en.venue, /The Peak/);
-  assert.match(show.copy.en.amount, /not an official price/);
-  assert.match(show.copy.en.verdict.toString(), /highest net/);
-  assert.match(show.copy.en.feeLine.toString(), /HK\$5 /);
-  assert.match(show.copy.en.costLine.toString(), /HK\$3 /);
-  assert.match(show.copy.en.verdict.toString(), /800 drones/);
-  assert.match(show.copy['zh-HK'].verdict.toString(), /1,200/);
-  assert.match(show.copy['zh-CN'].verdict.toString(), /800/);
+  assert.equal(show.copy.en.amount, 'These rates are classroom assumptions, not real prices.');
+  assert.equal(show.copy['zh-HK'].amount, '以下收費規則是課堂假設，不是實際收費。');
+  assert.equal(show.copy['zh-CN'].amount, '以下收费规则是课堂假设，不是实际收费。');
+  assert.equal(show.copy.en.venue, undefined);
+  assert.equal(show.copy.en.verdict, undefined);
+  assert.match(show.copy.en.feeLine.toString(), /HK\$1,600 × \$\{row\.formations\} formations \+ HK\$5 /);
+  assert.match(show.copy.en.costLine.toString(), /HK\$100 to open the site, HK\$3 /);
+  assert.match(show.copy.en.costLine.toString(), /HK\$1 × \$\{row\.drones\} × \$\{row\.formations\}/);
+  assert.match(show.copy['zh-HK'].feeLine.toString(), /每個圖案 HK\$1,600/);
+  assert.match(show.copy['zh-HK'].costLine.toString(), /場地 HK\$100、每架無人機 HK\$3、每個圖案彩排 HK\$100/);
+  assert.match(show.copy['zh-CN'].feeLine.toString(), /每个图案 HK\$1,600/);
+  assert.match(show.copy['zh-CN'].costLine.toString(), /场地 HK\$100、每架无人机 HK\$3、每个图案排练 HK\$100/);
+  const standard = quote(5, 800);
+  for (const lang of ['en', 'zh-HK', 'zh-CN']) {
+    const spoken = [show.copy[lang].amount, show.copy[lang].feeLine(standard), show.copy[lang].costLine(standard), show.copy[lang].lamps(show.lampFacts(800))].join('\n');
+    for (const amount of [standard.fee, standard.cost, standard.net]) {
+      assert.equal(spoken.includes(amount.toLocaleString('en-HK')), false, lang + ' ' + amount);
+    }
+  }
   assert.doesNotMatch(show.copy.en.feeLine.toString() + show.copy['zh-HK'].feeLine.toString() + show.copy['zh-CN'].feeLine.toString(), /HK\$50/);
+  const showSource = read('dist/simulations/the-peak-show/show.js');
+  const panel = showSource.slice(showSource.indexOf('class="choice-panel"'), showSource.indexOf('class="stage-card"'));
+  assert.match(panel, /class="amount-note"/);
+  assert.match(panel, /class="rate-rules"/);
+  assert.doesNotMatch(panel, /class="accounts"|class="venue-note"|aria-live/);
+  assert.doesNotMatch(showSource, /class="accounts"|venue-note|\.accounts|highest net|在這張課堂價目上|在这张课堂价目上|not an official price|money\(/);
   const files = ['economics.js', 'show.js', 'exercise.css'].map(name => read('dist/simulations/the-peak-show/' + name)).join('\n');
   assert.doesNotMatch(files, /強平|强平|sandbox|448G|350 billion|windHold|minimumVisibility|forecast/);
   assert.match(read('dist/simulations/harbour-light-show/performance.js'), /const count = 80;/);

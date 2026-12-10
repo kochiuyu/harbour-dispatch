@@ -23,14 +23,7 @@ main:has(#park-show) .lead { margin: 5px 0 12px; font-size: 1rem }
 #park-show .choice-row button[aria-pressed="true"] { background: #174a43; color: #fff; border-color: #174a43 }
 #park-show .choice-row button[aria-pressed="true"] span { color: #d5ebe4 }
 #park-show button:enabled:hover { border-color: #174a43 }
-.shape-line, .venue-note, .amount-note, .expert-detail p { margin: 0 0 8px; font-size: .9rem; line-height: 1.4; color: #304f50 }
-.venue-note { font-weight: 650; color: #173f38 }
-.accounts { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 8px; margin: 4px 0 8px }
-.accounts div { display: grid; gap: 2px; padding: 8px; border-radius: 6px; background: #edf3ef }
-.accounts span { font-size: .75rem; color: #465c59 }
-.accounts strong { font-variant-numeric: tabular-nums; font-size: 1.05rem }
-.accounts .net { background: #e5f3ea }
-.accounts .net strong { color: #145b4c }
+.shape-line, .amount-note, .rate-rules p, .expert-detail p { margin: 0 0 8px; font-size: .9rem; line-height: 1.4; color: #304f50 }
 #park-show .watch { width: 100%; min-height: 44px; margin-top: 2px; background: #174a43; color: #fff; border-color: #174a43 }
 .expert-detail { margin-top: 12px }
 .expert-detail a { font-weight: 700 }
@@ -120,10 +113,7 @@ html[data-detail="simple"] .expert-detail { display: none }
   #park-show .choice-row button { min-height: 0; padding: 4px 6px }
   #park-show .choice-row button strong { font-size: .84rem }
   #park-show .choice-row button span { font-size: .68rem }
-  .shape-line, .venue-note, .amount-note { margin-bottom: 4px; font-size: .75rem; line-height: 1.25 }
-  .accounts { gap: 4px; margin: 2px 0 4px }
-  .accounts div { padding: 4px 5px }
-  .accounts strong { font-size: .86rem }
+  .shape-line, .amount-note, .rate-rules p { margin-bottom: 4px; font-size: .75rem; line-height: 1.25 }
   #park-show .watch { min-height: 36px; font-size: .88rem }
   html[data-detail="simple"] main:has(#park-show) > .lead { display: none }
   html[data-detail="expert"] .choice-panel { display: flex; flex-direction: column; overflow: hidden }
@@ -132,7 +122,6 @@ html[data-detail="simple"] .expert-detail { display: none }
   html[data-detail="expert"] .expert-detail p { margin: 0 0 6px; font-size: .72rem; line-height: 1.3 }
 }
 @media (max-width: 700px) and (max-height: 720px) {
-  .venue-note { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden }
   #park-show-title { font-size: .86rem }
   .choice-set legend { margin-bottom: 2px }
 }

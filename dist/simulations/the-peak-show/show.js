@@ -528,9 +528,7 @@ const PeakShow = (() => {
         clock: 'Clock', tree: 'Tree', lantern: 'Lantern'
       },
       ready: 'Fleet on standby', lifting: 'Lift-off', landing: 'Landing', completed: 'Show complete',
-      venue: 'Illustrative classroom show at The Peak, not a real drone-show venue.',
-      amount: 'Illustrative classroom Hong Kong dollars, not an official price.',
-      fee: 'Client fee', cost: 'Operating cost', net: 'Net',
+      amount: 'These rates are classroom assumptions, not real prices.',
       watch: 'Watch the show', again: 'Watch again', pause: 'Pause', resume: 'Resume',
       skip: 'Skip to result', seek: 'Show time',
       mapTitle: 'The Peak on the classroom map',
@@ -549,7 +547,6 @@ const PeakShow = (() => {
       feeLine: (row) => `Client fee is HK$1,600 × ${row.formations} formations + HK$5 × ${row.drones} drones.`,
       costLine: (row) => `Operating cost is HK$100 to open the site, HK$3 × ${row.drones} drones, HK$100 × ${row.formations} formations, and HK$1 × ${row.drones} × ${row.formations} to place every drone in every picture.`,
       lamps: (facts) => `The snowflake on screen has a hub of ${facts.hub} lamps and ${facts.stemMin} on each arm. Extra lamps in a larger fleet (${facts.extra} on the fullest snowflake, ${facts.clockExtra} besides the clock rim of ${facts.rim}) come in during the picture, not all at once. 400 drones hold one picture. 800 changes it once. 1,200 changes it twice.`,
-      verdict: (best, largest, standard) => `On this card the highest net is the ${best.name} programme with ${best.fleet} drones (${best.net}). The largest show nets ${largest}, below the standard programme with 800 drones (${standard}).`,
       detail: 'Detail level'
     },
     'zh-HK': {
@@ -564,9 +561,7 @@ const PeakShow = (() => {
         clock: '時鐘', tree: '聖誕樹', lantern: '燈籠'
       },
       ready: '機隊候命', lifting: '起飛', landing: '降落', completed: '演出完成',
-      venue: '太平山頂的課堂示意演出，並非真實的無人機表演場地。',
-      amount: '課堂示意港元，並非官方價格。',
-      fee: '演出費', cost: '營運成本', net: '淨收益',
+      amount: '以下收費規則是課堂假設，不是實際收費。',
       watch: '觀看演出', again: '再看一次', pause: '暫停', resume: '繼續',
       skip: '跳到結果', seek: '演出時間',
       mapTitle: '課堂地圖上的太平山頂',
@@ -585,7 +580,6 @@ const PeakShow = (() => {
       feeLine: (row) => `演出費為每個圖案 HK$1,600，另加每架無人機 HK$5。這次是 ${row.formations} 個圖案、${row.drones} 架。`,
       costLine: (row) => `營運成本包括場地 HK$100、每架無人機 HK$3、每個圖案彩排 HK$100，以及每架無人機在每個圖案的定位 HK$1。`,
       lamps: (facts) => `畫面上的雪花，中心有 ${facts.hub} 盞燈，每條主臂 ${facts.stemMin} 盞。較大機隊的額外燈（最完整的雪花多 ${facts.extra} 盞，時鐘外圈 ${facts.rim} 盞以外多 ${facts.clockExtra} 盞）會在圖案停留期間逐段出現，不會一次全部亮起。400 架維持一個圖案，800 架改變一次，1,200 架改變兩次。`,
-      verdict: (best, largest, standard) => `在這張課堂價目上，淨收益最高的是${best.name}、${best.fleet} 架（${best.net}）。最長節目配 1,200 架的淨收益是 ${largest}，低於標準節目配 800 架（${standard}）。`,
       detail: '詳細程度'
     },
     'zh-CN': {
@@ -600,9 +594,7 @@ const PeakShow = (() => {
         clock: '时钟', tree: '圣诞树', lantern: '灯笼'
       },
       ready: '机队待命', lifting: '起飞', landing: '降落', completed: '演出完成',
-      venue: '太平山顶的课堂示意演出，并非真实的无人机表演场地。',
-      amount: '课堂示意港元，并非官方价格。',
-      fee: '演出费', cost: '营运成本', net: '净收益',
+      amount: '以下收费规则是课堂假设，不是实际收费。',
       watch: '观看演出', again: '再看一次', pause: '暂停', resume: '继续',
       skip: '跳到结果', seek: '演出时间',
       mapTitle: '课堂地图上的太平山顶',
@@ -621,7 +613,6 @@ const PeakShow = (() => {
       feeLine: (row) => `演出费为每个图案 HK$1,600，另加每架无人机 HK$5。这次是 ${row.formations} 个图案、${row.drones} 架。`,
       costLine: (row) => `营运成本包括场地 HK$100、每架无人机 HK$3、每个图案排练 HK$100，以及每架无人机在每个图案的定位 HK$1。`,
       lamps: (facts) => `画面上的雪花，中心有 ${facts.hub} 盏灯，每条主臂 ${facts.stemMin} 盏。较大机队的额外灯（最完整的雪花多 ${facts.extra} 盏，时钟外圈 ${facts.rim} 盏以外多 ${facts.clockExtra} 盏）会在图案停留期间逐段出现，不会一次全部亮起。400 架维持一个图案，800 架改变一次，1,200 架改变两次。`,
-      verdict: (best, largest, standard) => `在这张课堂价目上，净收益最高的是${best.name}、${best.fleet} 架（${best.net}）。最长节目配 1,200 架的净收益是 ${largest}，低于标准节目配 800 架（${standard}）。`,
       detail: '详细程度'
     }
   };
@@ -630,8 +621,6 @@ const PeakShow = (() => {
     pad: 'pad', wave: 'wave', junk: 'star', comet: 'wave', snowflake: 'wave',
     clock: 'star', tree: 'star', lantern: 'star'
   };
-  const money = n => (n < 0 ? '−' : '') + 'HK$' + Math.abs(n).toLocaleString('en-HK');
-
   function mount(host, language) {
     const params = new URL(location.href).searchParams;
     const askedFleet = Number(params.get('fleet'));
@@ -656,9 +645,8 @@ const PeakShow = (() => {
       <fieldset class="choice-set"><legend></legend><div class="choice-row" id="programme-row"></div></fieldset>
       <fieldset class="choice-set"><legend></legend><div class="choice-row" id="fleet-row"></div></fieldset>
       <p class="shape-line"></p>
-      <p class="venue-note"></p>
-      <div class="accounts" tabindex="-1" aria-live="polite"></div>
       <p class="amount-note"></p>
+      <div class="rate-rules"><p class="fee-rule"></p><p class="cost-rule"></p></div>
       <button type="button" class="watch" data-action="watch"></button>
       <div class="expert-detail"></div>
       </section><section class="stage-card" aria-labelledby="park-show-title">
@@ -818,7 +806,6 @@ const PeakShow = (() => {
       revealed = true;
       render();
       draw();
-      $('.accounts')?.focus?.();
     }
     function start() {
       if (seconds == null || seconds >= end) seconds = 0;
@@ -840,8 +827,6 @@ const PeakShow = (() => {
       const w = words();
       const row = quote(programmes[programme].length, fleet);
       const facts = lampFacts(fleet);
-      const rows = designRows();
-      const best = rows.reduce((winner, item) => item.net > winner.net ? item : winner, rows[0]);
       $('#park-show-title').textContent = w.title;
       programmeRow.previousElementSibling.textContent = w.programme;
       fleetRow.previousElementSibling.textContent = w.fleet;
@@ -856,14 +841,12 @@ const PeakShow = (() => {
         button.setAttribute('aria-pressed', String(Number(button.dataset.fleet) === fleet));
       }
       $('.shape-line').textContent = programmes[programme].map(shape => w.shapes[shape]).join(' · ');
-      $('.venue-note').textContent = w.venue;
-      $('.accounts').innerHTML = [['fee', row.fee], ['cost', row.cost], ['net', row.net]].map(([key, value]) =>
-        `<div class="${key}"><span>${w[key]}</span><strong>${money(value)}</strong></div>`).join('');
       $('.amount-note').textContent = w.amount;
+      $('.fee-rule').textContent = w.feeLine(row);
+      $('.cost-rule').textContent = w.costLine(row);
       const watch = $('[data-action="watch"]');
       watch.textContent = revealed && !playing ? w.again : w.watch;
-      const told = {name: w[best.programme], fleet: best.fleet, net: money(best.net)};
-      $('.expert-detail').innerHTML = `<p>${w.feeLine(row)}</p><p>${w.costLine(row)}</p><p>${w.lamps(facts)}</p><p>${w.verdict(told, money(quote(7, 1200).net), money(quote(5, 800).net))}</p><p><a href="../../explore.html?place=the-peak&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
+      $('.expert-detail').innerHTML = `<p>${w.lamps(facts)}</p><p><a href="../../explore.html?place=the-peak&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
       map.title = w.mapTitle;
       $('.stage-credit').textContent = w.credit;
       $('.playback').innerHTML = revealed ? `<button type="button" data-action="toggle">${playing ? w.pause : w.resume}</button>
