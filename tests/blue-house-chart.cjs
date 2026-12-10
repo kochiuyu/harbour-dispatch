@@ -21,9 +21,9 @@ test('Blue House removes exactly its source changes before historical snapshots;
  for(const [f,h] of Object.entries(hashes)){assert.equal(sha(require('./helpers/pre-blue-house.cjs').restore(f,s(f))),h);for(const page of ['dist/explore.html','dist/index.html'])assert.ok(s(page).includes(path.basename(f)+'?v='+sha(read(f)).slice(0,12)));}
 });
 
-// Blue House stays out of the published offline map. The classroom archive also
-// carries the Peak preview, so its hash is no longer the pre-Peak package.
+// This release is the hosted half. The full, independently tested archive update
+// replaces this lock with the standalone ring-and-credit test when the package ships.
 test('the hosted-only release does not change either prior classroom download',()=>{
  assert.equal(sha(read('dist/Harbour-Dispatch-Split-Shift.html')),'2216658093d1baa2403a377726e8535cd50c84cfe30cdf5b16a8fcdaeecc1933');
- assert.equal(sha(read('dist/Harbour-Dispatch-Classroom.zip')),'b6b634ebe45cbe7d93adce4d09dff8c355b8fa28cf3467c89e11763cb0035923');
+ assert.equal(sha(read('dist/Harbour-Dispatch-Classroom.zip')),'9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f');
 });

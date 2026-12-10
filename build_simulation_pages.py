@@ -253,33 +253,58 @@ def weather_preview(path):
     path.write_text(html, encoding="utf-8")
 
 
-def archive(path):
-    # All lessons share one offline map.
-    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as bundle:
-        def write(name, content):
-            # A rebuild of the same site should produce the same public download.
-            bundle.writestr(zipfile.ZipInfo(name), content, compress_type=zipfile.ZIP_DEFLATED)
+def _zip_members(path):
+    with zipfile.ZipFile(path) as bundle:
+        return {info.filename: bundle.read(info.filename) for info in bundle.infolist()}
 
-        game = (DIST / "Harbour-Dispatch-Split-Shift.html").read_text(encoding="utf-8")
-        write("Harbour-Dispatch-Split-Shift.html", game.replace('href="https://kochiuyu.github.io/harbour-dispatch/dist/simulations/index.html"', 'href="simulations/index.html"'))
-        write("science-landmark.webp", (DIST / "science-landmark.webp").read_bytes())
-        write("index.html", '<!doctype html><html lang="en"><meta charset="utf-8"><title>Harbour Dispatch</title><meta http-equiv="refresh" content="0;url=simulations/index.html"><a href="simulations/index.html">Teaching simulations</a></html>')
-        for file in sorted(PAGES.rglob("*")):
-            if file.is_file():
-                if file.parent == PAGES / "harbour-light-show" and file.name in ("locator.svg", "exercise.js"):
-                    # The chart is inline. The retired ferry exercise is outside this lesson.
-                    continue
-                name = file.relative_to(DIST).as_posix()
-                if file.suffix == ".html":
-                    html = file.read_text(encoding="utf-8")
-                    html = html.replace(DOWNLOAD, "")
-                    html = html.replace('href="../explore.html"', 'href="../Harbour-Dispatch-Split-Shift.html?explore=1"')
-                    html = html.replace('data-game href="../index.html', 'data-game href="../Harbour-Dispatch-Split-Shift.html')
-                    html = html.replace('id="full-map" href="../../index.html?', 'id="full-map" href="../../Harbour-Dispatch-Split-Shift.html?')
-                    html = html.replace('data-stage-src="../../index.html?', 'data-stage-src="../../Harbour-Dispatch-Split-Shift.html?')
-                    write(name, html)
-                else:
-                    write(name, file.read_text(encoding="utf-8") if file.suffix in (".js", ".css") else file.read_bytes())
+
+def _write_zip(path, members):
+    with zipfile.ZipFile(path, "w", zipfile.ZIP_DEFLATED) as bundle:
+        for name in sorted(members):
+            # A rebuild of the same members should keep a stable order.
+            bundle.writestr(zipfile.ZipInfo(name), members[name], compress_type=zipfile.ZIP_DEFLATED)
+
+
+def offline_map_has_peak_camera(html):
+    # The place bookmark is not enough. The show needs the Look up camera.
+    return "peakShow" in html and "peakLookUp" in html and "peak-show-orbit" in html
+
+
+def archive(path):
+    # The classroom ZIP is a curated offline package, not a copy of dist/simulations.
+    # Rebuilding it from the hosted lessons drops the air-taxi tutorial and replaces
+    # the offline light show, air taxi, and map.
+    if not path.is_file():
+        raise SystemExit(f"{path.name} is curated. Refusing to create it from hosted lessons.")
+    members = _zip_members(path)
+    if "simulations/harbour-air-taxi/tutorial.html" not in members:
+        raise SystemExit(f"{path.name} is missing the curated air-taxi tutorial. Refusing to rebuild it from hosted lessons.")
+    game = members["Harbour-Dispatch-Split-Shift.html"].decode("utf-8")
+    if "blue-house-wan-chai" in game:
+        raise SystemExit("Refusing to publish a classroom map that contains Blue House.")
+    peak_names = [name for name in members if name.startswith("simulations/the-peak-show/")]
+    if not offline_map_has_peak_camera(game):
+        if peak_names:
+            raise SystemExit("The classroom map has no Peak camera. Not publishing an offline Peak page against it.")
+        return
+    for name in peak_names:
+        del members[name]
+    peak = PAGES / "the-peak-show"
+    for file in sorted(peak.iterdir()):
+        if not file.is_file():
+            continue
+        content = file.read_bytes()
+        if file.suffix == ".html":
+            html = content.decode("utf-8").replace(DOWNLOAD, "")
+            html = html.replace(
+                'data-map-src="../../index.html?place=the-peak&amp;peakShow=1"',
+                'data-map-src="../../Harbour-Dispatch-Split-Shift.html?place=the-peak&amp;peakShow=1"',
+            )
+            if 'data-map-src="../../Harbour-Dispatch-Split-Shift.html?place=the-peak&amp;peakShow=1"' not in html:
+                raise SystemExit("The offline Peak page does not point at the classroom map.")
+            content = html.encode("utf-8")
+        members[f"simulations/the-peak-show/{file.name}"] = content
+    _write_zip(path, members)
 
 
 if __name__ == "__main__":

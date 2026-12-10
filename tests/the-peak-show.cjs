@@ -196,3 +196,29 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   assert.match(read('dist/simulations/harbour-light-show/economics.js'), /fee: 12000, operating: 7000, waiting: 1200, cancellation: 2000/);
   assert.match(read('dist/simulations/harbour-light-show/performance.js'), /run:'Run now', delay:'Delay 15 minutes', cancel:'Cancel'/);
 });
+
+test('the classroom zip does not publish a Peak page the offline map cannot run', () => {
+  const {execFileSync} = require('node:child_process');
+  const report = execFileSync('python3', ['-c', `
+import zipfile, sys
+bundle = zipfile.ZipFile(sys.argv[1])
+names = bundle.namelist()
+game = bundle.read('Harbour-Dispatch-Split-Shift.html').decode('utf-8', 'replace')
+peak = [name for name in names if name.startswith('simulations/the-peak-show/')]
+print('blue', 'blue-house-wan-chai' in game)
+print('camera', all(marker in game for marker in ('peakShow', 'peakLookUp', 'peak-show-orbit')))
+print('tutorial', 'simulations/harbour-air-taxi/tutorial.html' in names)
+print('pages', len(peak))
+for name in peak:
+    if name.endswith('.html'):
+        page = bundle.read(name).decode('utf-8')
+        src = page.split('data-map-src="', 1)[1].split('"', 1)[0]
+        print('src', src)
+`, path.join(root, 'dist/Harbour-Dispatch-Classroom.zip')], {encoding: 'utf8'});
+  const fields = Object.fromEntries(report.trim().split('\n').map(line => line.split(' ', 2)));
+  assert.equal(fields.blue, 'False');
+  assert.equal(fields.tutorial, 'True');
+  if (fields.camera !== 'True') {
+    assert.equal(fields.pages, '0');
+  }
+});
