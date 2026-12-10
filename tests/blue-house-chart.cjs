@@ -12,11 +12,22 @@ test('both hosted map roots embed the same four original survey rings and credit
  const vertices=[...p.matchAll(/[ML](-?\d+\.\d+),(-?\d+\.\d+)/g)].map(m=>[+m[1],+m[2]]);assert.equal(vertices.length,32);const x=vertices.map(p=>p[0]),z=vertices.map(p=>p[1]);assert.deepEqual([Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z)],[-3135.55,17852.46,-3113.20,17872.45]);
  for(const f of ['dist/explore.html','dist/index.html']){assert.equal(outlines(f),p);assert.match(s(f),/Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal/);}
 });
-// The published offline map and classroom ZIP stay free of the hosted Blue House page.
-test('the hosted-only release does not change either prior classroom download',()=>{
- assert.equal(sha(read('dist/Harbour-Dispatch-Split-Shift.html')),'2216658093d1baa2403a377726e8535cd50c84cfe30cdf5b16a8fcdaeecc1933');
- assert.equal(sha(read('dist/Harbour-Dispatch-Classroom.zip')),'9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f');
- assert.doesNotMatch(s('dist/Harbour-Dispatch-Split-Shift.html'), /blue-house-wan-chai/);
+// Check the two supported exact pairs: the retained repository downloads
+// and the validated downloads generated for GitHub Pages.
+test('Blue House offline downloads match either the retained or generated release exactly',()=>{
+ const stand='dist/Harbour-Dispatch-Split-Shift.html',archive='dist/Harbour-Dispatch-Classroom.zip';
+ const standalone=sha(read(stand)), classroom=sha(read(archive));
+ const legacy='2216658093d1baa2403a377726e8535cd50c84cfe30cdf5b16a8fcdaeecc1933';
+ if(standalone===legacy){
+  assert.equal(classroom,'9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f');
+  assert.doesNotMatch(s(stand), /blue-house-wan-chai/);
+ }else{
+  assert.equal(standalone,'d6026912b8f1f5cff785c73a5c98345c3b54a963be6a4ffd131026ef3c713285');
+  assert.equal(classroom,'6833fc13642bcc06c78fdd67856285156200b704bc8b3ebea2f1ee92a4e690e0');
+  const outlines=f=>s(f).match(/<svg id="blue-house-survey"[^>]*>(.*?)<\/svg>/)[1];
+  assert.equal(outlines(stand),outlines('dist/index.html'));
+  assert.match(s(stand),/Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal/);
+ }
 });
 test('Blue House activation moves only its optional SVG; new geometry cannot appear on other bookmarks or in 3D',()=>{
  const css=s('dist/ui.css'),play=s('dist/play.js');assert.match(css,/#blue-house-survey \{ display:none/);assert.match(css,/\[data-north-place="blue-house-wan-chai"\]\[data-orbit="false"\] #blue-house-survey \{ display:inline/);

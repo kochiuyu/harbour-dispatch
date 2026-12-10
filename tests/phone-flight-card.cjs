@@ -17,6 +17,6 @@ test('phone Simple keeps Pause and Skip off the route only while the drone is fl
   assert.match(phone, /\.console\[data-airborne=true\] \.flight-head \{\s*min-height: 0/);
   assert.doesNotMatch(css.slice(0, start), /data-airborne=true\] #flight-controls/);
   assert.match(play, /phoneSimpleDesk\(\)&&flying\?\$\('flight-tracker'\):flightControlHome/);
-  assert.match(play, /function framePhoneCoast\(\)\{\s*if\(!phoneCoastLock\|\|!phoneSimpleDesk\(\)\|\|flying\|\|map\.onboard\)return/);
+  assert.match(play, /function framePhoneCoast\(\)\{\s*\/\* peak-show-orbit \*\/if\(peakShow\)return;\s*\/\* \/peak-show-orbit \*\/if\(!phoneCoastLock\|\|!phoneSimpleDesk\(\)\|\|flying\|\|map\.onboard\)return/);
   assert.match(play, /const wantFollow=phoneSimpleDesk\(\)\?0:Number\(book\.camera==='follow'\)/);
 });
