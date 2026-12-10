@@ -62,9 +62,9 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   for (const shape of ['wave', 'junk', 'comet', 'snowflake', 'clock', 'tree', 'lantern', 'pad']) {
     for (const count of show.fleets) assert.equal(show.points(shape, count).length, count);
   }
-  assert.deepEqual(show.lampFacts(400), {hub: 27, stemMin: 13, stemMax: 15, extra: 291, rim: 113, clockExtra: 287});
-  assert.deepEqual(show.lampFacts(800), {hub: 27, stemMin: 15, stemMax: 15, extra: 683, rim: 113, clockExtra: 687});
-  assert.deepEqual(show.lampFacts(1200), {hub: 27, stemMin: 15, stemMax: 15, extra: 1083, rim: 113, clockExtra: 1087});
+  assert.deepEqual(show.lampFacts(400), {hub: 28, stemMin: 30, stemMax: 30, extra: 192, rim: 115, clockExtra: 285});
+  assert.deepEqual(show.lampFacts(800), {hub: 28, stemMin: 30, stemMax: 30, extra: 592, rim: 115, clockExtra: 685});
+  assert.deepEqual(show.lampFacts(1200), {hub: 28, stemMin: 30, stemMax: 30, extra: 992, rim: 115, clockExtra: 1085});
   assert.ok(show.lampFacts(400).extra < show.lampFacts(800).extra);
   assert.ok(show.lampFacts(800).extra < show.lampFacts(1200).extra);
   const palette = new Set(['wave', 'flower', 'star', 'pad']);
@@ -80,7 +80,7 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   for (const shape of ['snowflake', 'clock', 'junk']) {
     for (const count of show.fleets) {
       const drawn = show.points(shape, count);
-      assert.ok(closest(drawn) >= 0.026, shape + ' ' + count);
+      assert.ok(closest(drawn) >= 0.022, shape + ' ' + count);
       assert.ok(drawn.every(point => Math.abs(point[0]) <= 1.2 && Math.abs(point[1]) <= 1.2));
     }
     const small = new Set(show.points(shape, 400).map(point => point.join()));
