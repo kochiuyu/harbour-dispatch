@@ -215,6 +215,8 @@ main:has(#performance) .lead { margin:5px 0 12px; font-size:1rem }
   .weather-panel { display: contents }
   .performance-heading { order: 2; flex: none; min-height: 0; padding: 3px 10px; background: #e9efe7; border-bottom: 1px solid var(--rule) }
   .performance-heading h2 { font-size: .82rem; line-height: 1.2 }
+  /* The night bar already says which night this is. The Nights control only sets the booking length, so it stays on the desktop. */
+  .festival-controls:has([data-length]) { display: none }
   .performance-heading select, .viewpoint-select { min-height: 0; height: 28px; padding: 0 4px }
   .viewpoint-buttons { display: none }
   .viewpoint-select { display: block; min-width: 0; max-width: 100%; flex: 1 }

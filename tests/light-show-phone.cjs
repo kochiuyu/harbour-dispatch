@@ -35,4 +35,6 @@ test('the phone locks the page and keeps the desktop columns', () => {
   assert.match(phone, /html\[data-detail="simple"\] :is\([\s\S]*\.viewpoint-switch/);
   assert.match(phone, /html\[data-detail="expert"\] :is\(\.forecast-details, \.outcome-details, \.weather-rules, \.view-settings\) > summary \{ display: none \}/);
   assert.doesNotMatch(css.slice(0, css.indexOf('@media (max-width: 700px) {')), /html\[data-detail="simple"\]/);
+  assert.match(phone, /\.festival-controls:has\(\[data-length\]\) \{ display: none \}/);
+  assert.doesNotMatch(css.slice(0, css.indexOf('@media (max-width: 700px) {')), /\.festival-controls:has\(\[data-length\]\)/);
 });
