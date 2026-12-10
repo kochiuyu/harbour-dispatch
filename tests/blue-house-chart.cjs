@@ -12,8 +12,8 @@ test('both hosted map roots embed the same four original survey rings and credit
  const vertices=[...p.matchAll(/[ML](-?\d+\.\d+),(-?\d+\.\d+)/g)].map(m=>[+m[1],+m[2]]);assert.equal(vertices.length,32);const x=vertices.map(p=>p[0]),z=vertices.map(p=>p[1]);assert.deepEqual([Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z)],[-3135.55,17852.46,-3113.20,17872.45]);
  for(const f of ['dist/explore.html','dist/index.html']){assert.equal(outlines(f),p);assert.match(s(f),/Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal/);}
 });
-// Check the two supported exact pairs: the retained repository downloads
-// and the validated downloads generated for GitHub Pages.
+// Check exact pairs: the original repository downloads and the two
+// separately verified classroom-ready editions. Never mix a pair.
 test('Blue House offline downloads match either the retained or generated release exactly',()=>{
  const stand='dist/Harbour-Dispatch-Split-Shift.html',archive='dist/Harbour-Dispatch-Classroom.zip';
  const standalone=sha(read(stand)), classroom=sha(read(archive));
@@ -22,8 +22,19 @@ test('Blue House offline downloads match either the retained or generated releas
   assert.equal(classroom,'9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f');
   assert.doesNotMatch(s(stand), /blue-house-wan-chai/);
  }else{
-  assert.equal(standalone,'d6026912b8f1f5cff785c73a5c98345c3b54a963be6a4ffd131026ef3c713285');
-  assert.equal(classroom,'6833fc13642bcc06c78fdd67856285156200b704bc8b3ebea2f1ee92a4e690e0');
+  const latest='0285102b93bdc8ecfb687087981a83c2fa1ef615388f4025e57862b1023caee3';
+  const pairs={
+   d6026912b8f1f5cff785c73a5c98345c3b54a963be6a4ffd131026ef3c713285:'6833fc13642bcc06c78fdd67856285156200b704bc8b3ebea2f1ee92a4e690e0',
+   [latest]:'aa18714cc2eda6ab4eef4f23a912f253964a31f1776be23cdc88cb4cf3a5497b',
+  };
+  assert.ok(Object.hasOwn(pairs,standalone),'unexpected standalone SHA-256');
+  assert.equal(classroom,pairs[standalone]);
+  if(standalone===latest){
+   const adapter='// Site-only inspection. The existing map owns place, camera, view preference and history.';
+   assert.equal(s(stand).split(adapter).length,2,'exact inspected adapter present once');
+   for(const page of ['dist/explore.html','dist/index.html'])
+    assert.equal(s(page).split('blue-house-inspector.js?v=412cba966e1d').length,2);
+  }
   const outlines=f=>s(f).match(/<svg id="blue-house-survey"[^>]*>(.*?)<\/svg>/)[1];
   assert.equal(outlines(stand),outlines('dist/index.html'));
   assert.match(s(stand),/Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal/);

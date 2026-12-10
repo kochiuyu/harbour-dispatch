@@ -76,6 +76,7 @@ dist/airport-view.js
 dist/airport.js
 dist/asia-airfreight.js
 dist/blake-pier.js
+dist/blue-house-inspector.js
 dist/campuses.js
 dist/cbd-buildings.json
 dist/central-library.js
@@ -478,6 +479,7 @@ tests/airport.cjs
 tests/asia-airfreight.cjs
 tests/blake-pier.cjs
 tests/blue-house-chart.cjs
+tests/blue-house-inspector-browser.cjs
 tests/browser/lion-rock-check.mjs
 tests/browser/map-navigation.cjs
 tests/browser/onboard.cjs
