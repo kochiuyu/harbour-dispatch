@@ -165,7 +165,7 @@ const PeakShow = (() => {
   }
   function snowflakeGroups() {
     const groups = [[], [], []];
-    const outer = 2.65;
+    const outer = 2.05;
     // Half a sector, so the flake has no arm aimed straight down the slope.
     const spin = tau / 12;
     const arm = (angle, inner, end) => along([rotate([0, -inner], angle), rotate([0, -end], angle)]);
@@ -173,55 +173,63 @@ const PeakShow = (() => {
       rotate([0, -at], angle),
       rotate([side * reach, -(at + reach * 0.72)], angle)
     ]);
-    groups[0].push(mark(ring(0.5, 0, 0), 'hub', 'star'));
+    // More dots on a branch, continuing from its last dot at the same spacing.
+    const grow = (dots, count) => {
+      const last = dots[dots.length - 1], prev = dots[dots.length - 2];
+      const span = Math.hypot(last[0] - prev[0], last[1] - prev[1]) || 1;
+      const dir = [(last[0] - prev[0]) / span, (last[1] - prev[1]) / span];
+      return Array.from({length: count}, (_, k) => [
+        last[0] + dir[0] * GAP * (k + 1),
+        last[1] + dir[1] * GAP * (k + 1)
+      ]);
+    };
+    groups[0].push(mark(ring(0.46, 0, 0), 'hub', 'star'));
+    const twigs = [];
     for (let i = 0; i < 6; i++) {
       const angle = i * tau / 6 + spin;
-      groups[0].push(mark(arm(angle, 0.5, outer), 'arm' + i, 'wave'));
-      groups[0].push(mark(twig(angle, 1.25, -1, 0.55), 'branch', 'flower'));
-      groups[0].push(mark(twig(angle, 1.25, 1, 0.55), 'branch', 'flower'));
-      groups[0].push(mark(twig(angle, 1.9, -1, 0.4), 'branch', 'flower'));
-      groups[0].push(mark(twig(angle, 1.9, 1, 0.4), 'branch', 'flower'));
+      groups[0].push(mark(arm(angle, 0.46, outer), 'arm' + i, 'wave'));
+      for (const [at, side, reach] of [[1.05, -1, 0.46], [1.05, 1, 0.46], [1.55, -1, 0.34], [1.55, 1, 0.34]]) {
+        const dots = twig(angle, at, side, reach);
+        groups[0].push(mark(dots, 'branch', 'flower'));
+        twigs.push(dots);
+      }
     }
-    // 800: a second small flake arrives beside the first, clear of its arms.
-    const beside = 3.45;
-    groups[1].push(mark(moved(ring(0.22, 0, 0), beside, -0.55), 'mark', 'star'));
+    // 800: a smaller flake arrives in the open sky beside the main one.
+    const beside = 2.62;
+    groups[1].push(mark(moved(ring(0.16, 0, 0), beside, -0.2), 'mark', 'star'));
     for (let i = 0; i < 6; i++) {
       const angle = i * tau / 6 + spin;
-      groups[1].push(mark(moved(arm(angle, 0.22, 0.92), beside, -0.55), 'detail', 'wave'));
+      groups[1].push(mark(moved(arm(angle, 0.16, 0.5), beside, -0.2), 'detail', 'wave'));
     }
-    // 1,200: the main flake gains another set of branches as well.
-    for (let i = 0; i < 6; i++) {
-      const angle = i * tau / 6 + spin;
-      groups[2].push(mark(twig(angle, 1.55, -1, 0.42), 'branch', 'pad'));
-      groups[2].push(mark(twig(angle, 1.55, 1, 0.42), 'branch', 'pad'));
-      groups[2].push(mark(twig(angle, 2.25, -1, 0.34), 'branch', 'wave'));
-      groups[2].push(mark(twig(angle, 2.25, 1, 0.34), 'branch', 'wave'));
-    }
+    // 1,200: the branches already on screen grow further along the same lines.
+    twigs.forEach((dots, index) => {
+      groups[2].push(mark(grow(dots, 3), 'branch', index % 2 ? 'wave' : 'pad'));
+    });
     return groups;
   }
   function clockGroups() {
     const groups = [[], [], []];
-    const radius = 2.45;
-    const hand = (angle, length) => {
-      const spine = line([0, 0], rotate([0, -length], angle));
-      return [spine, nudge(spine, 0.15), nudge(spine, -0.15)];
-    };
-    groups[0].push(mark(ring(radius, 0, 0), 'rim', 'star'));
-    for (const stroke of hand(0, 1.75)) groups[0].push(mark(stroke, 'hand', 'flower'));
-    for (const stroke of hand(tau / 3, 1.1)) groups[0].push(mark(stroke, 'hand', 'flower'));
-    groups[0].push(mark(ring(0.2, 0, 0), 'hub', 'pad'));
-    for (let i = 0; i < 12; i++) {
-      const long = i % 3 === 0;
-      groups[0].push(mark(line(
-        rotate([0, -(long ? radius - 0.5 : radius - 0.28)], i * tau / 12),
-        rotate([0, -(radius - 0.08)], i * tau / 12)
-      ), 'tick', 'wave'));
-    }
+    // The Look up camera shows shape-space wider than tall. Stretch the face
+    // so the rim reads as a circle, and keep every added ring on that same stretch.
+    const radius = 1.78;
+    const yScale = 1.86;
+    const face = ([x, y]) => [x, y * yScale];
+    const onFace = points => points.map(face);
+    const hours = Array.from({length: 12}, (_, i) => rotate([0, -radius], i * tau / 12));
+    const rim = ring(radius, 0, 0).filter(point => hours.every(hour => Math.hypot(point[0] - hour[0], point[1] - hour[1]) > 0.2));
+    const hand = (angle, length) => onFace(line([0, 0], rotate([0, -length], angle)));
+    groups[0].push(mark(onFace(rim), 'rim', 'star'));
+    groups[0].push(mark(hand(0, 1.15), 'hand', 'flower'));
+    groups[0].push(mark(hand(tau / 3, 0.7), 'hand', 'flower'));
+    groups[0].push(mark(onFace(ring(0.16, 0, 0)), 'hub', 'pad'));
+    groups[0].push(mark(onFace(hours), 'tick', 'wave'));
+    // 800: more marks on the same rim, between the hours. Not a second oval.
     for (let i = 0; i < 60; i++) {
       if (i % 5 === 0) continue;
-      groups[1].push(mark([rotate([0, -(radius - 0.16)], i * tau / 60)], 'tick', 'star'));
+      groups[1].push(mark(onFace([rotate([0, -radius], i * tau / 60)]), 'tick', 'wave'));
     }
-    groups[2].push(mark(ring(1.25, 0, 0), 'ring', 'wave'));
+    // 1,200: one smaller ring, centred on the same face.
+    groups[2].push(mark(onFace(ring(radius * 0.62, 0, 0)), 'ring', 'wave'));
     return groups;
   }
   function junkGroups() {
@@ -746,7 +754,7 @@ const PeakShow = (() => {
         bridge.textContent = "window.addEventListener('message',function(event){"
           + "var data=event.data;if(!data||data.type!=='peak-show'||!Array.isArray(data.lights))return;"
           + "var peak=HarbourSights.places['the-peak'];"
-          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,colours:data.colours,origin:peak.point,bearing:peak.bearing})){"
+          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,colours:data.colours,origin:peak.point,bearing:peak.bearing,flat:!!data.flat})){"
           + "var scene=document.getElementById('scene');if(scene)scene.dispatchEvent(new Event('scenerychange'));"
           + "}});";
         doc.documentElement.appendChild(bridge);
@@ -785,7 +793,9 @@ const PeakShow = (() => {
           type: 'peak-show',
           tone: tones[view.form] || 'star',
           lights: view.lights,
-          colours: view.colours
+          colours: view.colours,
+          // Clock and snowflake rings share one depth, so a later ring is not shifted off the first.
+          flat: view.form === 'clock' || view.form === 'snowflake'
         }, location.origin);
       }
       const w = words();

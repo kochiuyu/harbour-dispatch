@@ -66,9 +66,9 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
     assert.ok(small >= 40 && small < 400, shape + ' base ' + small);
     assert.ok(small <= mid && mid <= full && full < 560, shape + ' ' + [small, mid, full]);
   }
-  assert.deepEqual(show.lampFacts(400), {hub: 21, stemMin: 13, stemMax: 13, extra: 72, rim: 103, clockExtra: 77});
-  assert.deepEqual(show.lampFacts(800), {hub: 21, stemMin: 13, stemMax: 13, extra: 105, rim: 103, clockExtra: 125});
-  assert.deepEqual(show.lampFacts(1200), {hub: 21, stemMin: 13, stemMax: 13, extra: 153, rim: 103, clockExtra: 174});
+  assert.deepEqual(show.lampFacts(400), {hub: 19, stemMin: 10, stemMax: 10, extra: 60, rim: 42, clockExtra: 31});
+  assert.deepEqual(show.lampFacts(800), {hub: 19, stemMin: 10, stemMax: 10, extra: 74, rim: 42, clockExtra: 49});
+  assert.deepEqual(show.lampFacts(1200), {hub: 19, stemMin: 10, stemMax: 10, extra: 146, rim: 42, clockExtra: 93});
   assert.ok(show.lampFacts(400).extra < show.lampFacts(800).extra);
   assert.ok(show.lampFacts(800).extra < show.lampFacts(1200).extra);
   const palette = new Set(['wave', 'flower', 'star', 'pad']);
@@ -91,7 +91,7 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
     const large = show.points(shape, 1200);
     let shared = 0;
     for (const point of large) if (small.has(point.join())) shared++;
-    assert.ok(shared >= 120, shape + ' shared ' + shared);
+    assert.equal(shared, small.size, shape + ' shared ' + shared + ' of ' + small.size);
     assert.ok(large.some(point => !small.has(point.join())));
   }
   const snowColours = show.frame(800, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'snowflake' && cues[i - 1]?.[1] === 'snowflake')[0] + .2).colours;

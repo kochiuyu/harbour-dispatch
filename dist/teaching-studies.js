@@ -89,7 +89,7 @@ const HarbourStudies=(()=>{
     performanceFrame=frame;return true;
   }
   function lampPosition([across,vertical],index){
-    const depth=(Math.floor(index/20)-1.5)*3;
+    const depth=performanceFrame?.flat?0:(Math.floor(index/20)-1.5)*3;
     if(performanceFrame?.place==='peak'){
       const [east,south]=performanceFrame.origin;
       const bearing=performanceFrame.bearing*Math.PI/180;
