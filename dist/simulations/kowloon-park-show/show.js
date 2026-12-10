@@ -221,8 +221,6 @@ const KowloonParkShow = (() => {
       fee: 'Client fee', cost: 'Operating cost', net: 'Net',
       watch: 'Watch the show', again: 'Watch again', pause: 'Pause', resume: 'Resume',
       skip: 'Skip to result', seek: 'Show time',
-      showView: 'Formations', mapView: 'Park map',
-      diagram: 'Formation diagram',
       mapTitle: 'Kowloon Park on the classroom map',
       openMap: 'Open Kowloon Park on the full map',
       credit: 'Map © OpenStreetMap contributors and Hong Kong Lands Department.',
@@ -249,8 +247,6 @@ const KowloonParkShow = (() => {
       fee: '演出費', cost: '營運成本', net: '淨收益',
       watch: '觀看演出', again: '再看一次', pause: '暫停', resume: '繼續',
       skip: '跳到結果', seek: '演出時間',
-      showView: '圖案', mapView: '公園地圖',
-      diagram: '編隊示意圖',
       mapTitle: '課堂地圖上的九龍公園',
       openMap: '在完整地圖開啟九龍公園',
       credit: '地圖 © OpenStreetMap 貢獻者及香港地政總署。',
@@ -277,8 +273,6 @@ const KowloonParkShow = (() => {
       fee: '演出费', cost: '营运成本', net: '净收益',
       watch: '观看演出', again: '再看一次', pause: '暂停', resume: '继续',
       skip: '跳到结果', seek: '演出时间',
-      showView: '图案', mapView: '公园地图',
-      diagram: '编队示意图',
       mapTitle: '课堂地图上的九龙公园',
       openMap: '在完整地图打开九龙公园',
       credit: '地图 © OpenStreetMap 贡献者及香港地政总署。',
@@ -312,7 +306,6 @@ const KowloonParkShow = (() => {
     let frameId = 0;
     let lastTick = null;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
-    const phone = window.matchMedia('(max-width: 700px)');
     const $ = selector => host.querySelector(selector);
     const words = () => copy[language.value] || copy.en;
     host.innerHTML = `<div class="park-grid"><section class="choice-panel" aria-labelledby="park-show-title">
@@ -325,14 +318,11 @@ const KowloonParkShow = (() => {
       <p class="amount-note"></p>
       <button type="button" class="watch" data-action="watch"></button>
       <div class="expert-detail"></div>
-      </section><section class="stage-card" data-view="show" aria-labelledby="park-show-title">
-      <div class="stage-switch" role="group"></div>
-      <div class="stage-frame"><div class="diagram"><canvas width="960" height="540"></canvas>
+      </section><section class="stage-card" aria-labelledby="park-show-title">
+      <div class="stage-frame"><div class="park-viewport"><iframe class="park-map" title=""></iframe></div>
       <span class="stage-phase" role="status"></span></div>
-      <div class="park-viewport"><iframe class="park-map" title=""></iframe></div></div>
       <div class="playback"></div>
       <p class="stage-credit"></p></section></div>`;
-    const canvas = $('canvas');
     const map = $('.park-map');
     const programmeRow = $('#programme-row');
     const fleetRow = $('#fleet-row');
@@ -340,8 +330,6 @@ const KowloonParkShow = (() => {
       `<button type="button" data-programme="${name}" aria-pressed="false"><strong></strong><span></span></button>`).join('');
     fleetRow.innerHTML = fleets.map(count =>
       `<button type="button" data-fleet="${count}" aria-pressed="false"><strong>${count}</strong><span></span></button>`).join('');
-    $('.stage-switch').innerHTML = ['show', 'map'].map(view =>
-      `<button type="button" data-stage="${view}" aria-pressed="false"></button>`).join('');
     function remember() {
       const url = new URL(location.href);
       url.searchParams.set('programme', programme);
@@ -361,50 +349,149 @@ const KowloonParkShow = (() => {
       url.searchParams.set('lang', language.value || 'en');
       return url.href;
     }
-    function focusMap() {
-      const scene = map.contentDocument && map.contentDocument.getElementById('scene');
+    const metresPerUnit = 640;
+    let chartRequested = false;
+    function parkOrigin() {
+      const point = map.contentWindow && map.contentWindow.HarbourUrbanParks && map.contentWindow.HarbourUrbanParks.parks.kowloon.point;
+      return point || [-3517, 14956];
+    }
+    function centred(lights) {
+      let minX = Infinity, maxX = -Infinity, minY = Infinity, maxY = -Infinity;
+      for (const [x, y] of lights) {
+        minX = Math.min(minX, x); maxX = Math.max(maxX, x);
+        minY = Math.min(minY, y); maxY = Math.max(maxY, y);
+      }
+      return {x: (minX + maxX) / 2, y: (minY + maxY) / 2};
+    }
+    function prepareMap() {
+      const doc = map.contentDocument;
+      const scene = doc && doc.getElementById('scene');
       if (!scene) return false;
+      if (!doc.getElementById('park-show-fit')) {
+        const style = doc.createElement('style');
+        style.id = 'park-show-fit';
+        style.textContent = 'html,body{height:100%;overflow:hidden;background:#d7e2dc}'
+          + 'main > :not(#flight-console){display:none!important}'
+          + 'main{height:100%;max-width:none;width:100%;padding:0;margin:0}'
+          + '#flight-console,#flight-console .monitor,#map-stage{height:100%;margin:0;padding:0}'
+          + '#map-stage{display:flex;flex-direction:column}'
+          + '#map-stage > :not(#scene){display:none!important}'
+          + '#map-stage .scene{flex:1 1 auto;height:100%!important;max-height:none!important;min-height:0!important;aspect-ratio:auto!important}';
+        doc.head.appendChild(style);
+        map.contentWindow.dispatchEvent(new Event('resize'));
+      }
       scene.scrollIntoView({block: 'start', inline: 'nearest'});
+      // The formation uses the park chart, in the same survey coordinates as the lawns.
+      if (!chartRequested && scene.dataset.orbit !== 'false') {
+        doc.getElementById('view-2d')?.click();
+        chartRequested = true;
+      }
       return true;
     }
     function loadMap() {
       const next = mapAddress();
-      if (map.src !== next) map.src = next;
-      else focusMap();
+      if (map.src !== next) {
+        chartRequested = false;
+        map.src = next;
+      } else prepareMap();
     }
     map.addEventListener('load', () => {
       let tries = 0;
       const timer = setInterval(() => {
-        if (focusMap() && tries > 2 || ++tries > 24) clearInterval(timer);
+        prepareMap();
+        draw();
+        if (++tries > 24) clearInterval(timer);
       }, 250);
     });
-    function draw() {
-      const view = frame(fleet, cues, seconds);
-      const ctx = canvas.getContext('2d');
-      const width = canvas.clientWidth || 960;
-      const height = canvas.clientHeight || 540;
+    function drawChart(doc, lights, colour, radius) {
+      const world = doc.getElementById('flight-world');
+      if (!world) return;
+      let layer = doc.getElementById('park-show-lamps');
+      if (!layer) {
+        layer = doc.createElement('div');
+        layer.id = 'park-show-lamps';
+        layer.style.cssText = 'position:absolute;inset:0;pointer-events:none;z-index:3';
+        world.appendChild(layer);
+      }
+      layer.style.display = '';
+      const pxPerMetre = (world.clientWidth || 870) / 8700;
+      const [east0, south0] = parkOrigin();
+      const centre = centred(lights);
+      const diameter = Math.max(1.5, radius * 2 * pxPerMetre);
+      while (layer.childNodes.length < lights.length) {
+        const dot = doc.createElement('div');
+        dot.style.cssText = 'position:absolute;border-radius:50%;box-sizing:border-box';
+        layer.appendChild(dot);
+      }
+      while (layer.childNodes.length > lights.length) layer.lastChild.remove();
+      lights.forEach(([x, y], i) => {
+        const east = east0 + (x - centre.x) * metresPerUnit;
+        const south = south0 + (y - centre.y) * metresPerUnit;
+        const dot = layer.childNodes[i];
+        dot.style.left = (50 + east / 87) + '%';
+        dot.style.top = (50 + south / 58) + '%';
+        dot.style.width = diameter + 'px';
+        dot.style.height = diameter + 'px';
+        dot.style.marginLeft = (-diameter / 2) + 'px';
+        dot.style.marginTop = (-diameter / 2) + 'px';
+        dot.style.background = colour;
+        dot.style.boxShadow = '0 0 0 1px #10241f';
+      });
+    }
+    function drawScreen(doc, scene, lights, colour, radius) {
+      let canvas = doc.getElementById('park-show-screen');
+      if (!canvas) {
+        canvas = doc.createElement('canvas');
+        canvas.id = 'park-show-screen';
+        canvas.style.cssText = 'position:absolute;inset:0;width:100%;height:100%;pointer-events:none;z-index:4';
+        scene.appendChild(canvas);
+      }
+      const marker = doc.getElementById('place-marker');
+      const width = scene.clientWidth, height = scene.clientHeight;
       const ratio = window.devicePixelRatio || 1;
       if (canvas.width !== Math.round(width * ratio) || canvas.height !== Math.round(height * ratio)) {
         canvas.width = Math.round(width * ratio);
         canvas.height = Math.round(height * ratio);
       }
+      const ctx = canvas.getContext('2d');
       ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
-      ctx.fillStyle = '#0c1527';
-      ctx.fillRect(0, 0, width, height);
-      const radius = height * (fleet <= 40 ? .0064 : fleet >= 120 ? .0033 : .0046);
-      const colour = ink[view.form] || ink.pad;
-      for (const point of view.lights) {
-        const x = width * .5 + point[0] * height;
-        const y = height * (.78 + point[1]);
+      ctx.clearRect(0, 0, width, height);
+      const left = parseFloat(String(marker && marker.style.left).match(/-?\d+(?:\.\d+)?/)?.[0]);
+      const top = parseFloat(String(marker && marker.style.top).match(/-?\d+(?:\.\d+)?/)?.[0]);
+      if (!Number.isFinite(left) || !Number.isFinite(top)) return;
+      const zoom = parseFloat(doc.getElementById('map-zoom')?.textContent) / 100 || 7;
+      const tilt = (parseFloat(doc.getElementById('tilt-angle')?.textContent) || 0) * Math.PI / 180;
+      const heading = (parseFloat(doc.getElementById('map-angle')?.textContent) || 0) * Math.PI / 180;
+      const ppm = width * zoom * 0.000112;
+      const centre = centred(lights);
+      const originX = width * left / 100, originY = height * top / 100;
+      const cos = Math.cos(heading), sin = Math.sin(heading), flat = Math.cos(tilt);
+      for (const [x, y] of lights) {
+        const east = (x - centre.x) * metresPerUnit;
+        const north = -(y - centre.y) * metresPerUnit;
+        const px = originX + (east * cos - north * sin) * ppm;
+        const py = originY + (east * sin + north * cos) * ppm * flat;
         ctx.fillStyle = colour;
-        ctx.globalAlpha = .2;
-        ctx.beginPath();
-        ctx.arc(x, y, radius * 2.8, 0, tau);
-        ctx.fill();
+        ctx.globalAlpha = .35;
+        ctx.beginPath(); ctx.arc(px, py, radius * ppm * 2.4, 0, tau); ctx.fill();
         ctx.globalAlpha = 1;
-        ctx.beginPath();
-        ctx.arc(x, y, radius, 0, tau);
-        ctx.fill();
+        ctx.beginPath(); ctx.arc(px, py, radius * ppm, 0, tau); ctx.fill();
+      }
+    }
+    function draw() {
+      const view = frame(fleet, cues, seconds);
+      const doc = map.contentDocument;
+      const scene = doc && doc.getElementById('scene');
+      const colour = ink[view.form] || ink.pad;
+      const radius = fleet <= 40 ? 5.5 : fleet >= 120 ? 3.2 : 4;
+      if (scene && scene.dataset.orbit === 'true') {
+        const chart = doc.getElementById('park-show-lamps');
+        if (chart) chart.style.display = 'none';
+        drawScreen(doc, scene, view.lights, colour, radius);
+      } else if (doc) {
+        const screen = doc.getElementById('park-show-screen');
+        if (screen) screen.getContext('2d').clearRect(0, 0, screen.width, screen.height);
+        drawChart(doc, view.lights, colour, radius);
       }
       const w = words();
       const label = w[view.phase] || w.shapes[view.phase] || w.ready;
@@ -446,7 +533,6 @@ const KowloonParkShow = (() => {
       }
       revealed = true;
       playing = true;
-      if (phone.matches) $('.stage-card').dataset.view = 'show';
       render();
       lastTick = null;
       frameId = requestAnimationFrame(tick);
@@ -479,13 +565,8 @@ const KowloonParkShow = (() => {
       watch.textContent = revealed && !playing ? w.again : w.watch;
       const told = {name: w[best.programme], fleet: best.fleet, net: money(best.net)};
       $('.expert-detail').innerHTML = `<p>${w.feeLine(row)}</p><p>${w.costLine(row)}</p><p>${w.lamps(facts)}</p><p>${w.verdict(told, money(quote(7, 120).net), money(quote(5, 80).net))}</p><p><a href="../../explore.html?place=outdoor-kowloon-park&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
-      $('.stage-switch').setAttribute('aria-label', w.mapTitle);
-      for (const button of $('.stage-switch').children) {
-        button.textContent = button.dataset.stage === 'show' ? w.showView : w.mapView;
-        button.setAttribute('aria-pressed', String(button.dataset.stage === $('.stage-card').dataset.view));
-      }
       map.title = w.mapTitle;
-      $('.stage-credit').textContent = w.diagram + ' · ' + w.credit;
+      $('.stage-credit').textContent = w.credit;
       $('.playback').innerHTML = revealed ? `<button type="button" data-action="toggle">${playing ? w.pause : w.resume}</button>
         <input type="range" data-scrub min="0" max="${end}" step="0.1" value="${seconds || 0}" aria-label="${w.seek}">
         ${playing ? `<button type="button" data-action="skip">${w.skip}</button>` : ''}` : '';
@@ -509,11 +590,6 @@ const KowloonParkShow = (() => {
           remember();
           render();
         }
-      } else if (button.dataset.stage) {
-        $('.stage-card').dataset.view = button.dataset.stage;
-        render();
-        if (button.dataset.stage === 'map') focusMap();
-        else draw();
       } else if (button.dataset.action === 'watch') {
         seconds = 0;
         start();
@@ -552,7 +628,7 @@ const KowloonParkShow = (() => {
     expertBtn?.addEventListener('click', () => applyDetail('expert', true));
     language.addEventListener('change', () => { render(); loadMap(); });
     document.addEventListener('visibilitychange', () => { if (document.hidden && playing) { stop(); render(); } });
-    new ResizeObserver(() => draw()).observe($('.diagram'));
+    new ResizeObserver(() => draw()).observe($('.stage-frame'));
     if (askedShape && programmes[programme].includes(askedShape)) {
       seconds = holdOf(cues, askedShape);
       revealed = true;
