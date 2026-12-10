@@ -3,7 +3,7 @@
 const PeakShow = (() => {
   'use strict';
   const quote = typeof module === 'undefined' ? KowloonParkEconomics.quote : require('./economics.js').quote;
-  const fleets = [40, 80, 120];
+  const fleets = [400, 800, 1200];
   const programmes = {
     short: ['wave', 'junk', 'lantern'],
     standard: ['wave', 'junk', 'snowflake', 'comet', 'tree'],
@@ -161,8 +161,48 @@ const PeakShow = (() => {
     }
     return point;
   }
+  // Harbour lamp colours only: wave, flower, star, pad. A drone keeps the colour of
+  // the picture it is leaving until halfway, then takes its part in the next picture.
+  const toneCache = new Map();
+  function partRoles(shape) {
+    if (shape === 'snowflake') {
+      const roles = ['star'];
+      for (let arm = 0; arm < 6; arm++) roles.push('wave', 'flower', 'flower');
+      return roles;
+    }
+    if (shape === 'clock') return ['star', 'flower', 'flower', 'wave', 'wave', 'wave', 'wave'];
+    if (shape === 'junk') return ['star', 'wave', 'flower', 'pad'];
+    if (shape === 'comet') return ['star', 'wave', 'flower', 'pad'];
+    return null;
+  }
+  function tonesFor(shape, count) {
+    const key = shape + '/' + count;
+    if (toneCache.has(key)) return toneCache.get(key);
+    const colours = new Array(count);
+    const roles = partRoles(shape);
+    if (shape === 'pad') colours.fill('pad');
+    else if (shape === 'wave') {
+      const half = Math.ceil(count / 2);
+      for (let i = 0; i < count; i++) colours[i] = i < half ? 'wave' : 'star';
+    } else if (roles) {
+      const counts = allocation(shape, count);
+      let index = 0;
+      counts.forEach((n, part) => {
+        const tone = roles[part] || 'star';
+        for (let k = 0; k < n; k++) colours[index++] = tone;
+      });
+    } else {
+      const drawn = points(shape, count);
+      for (let i = 0; i < count; i++) {
+        const y = drawn[i][1];
+        colours[i] = y < -.15 ? 'star' : y < .4 ? 'wave' : 'flower';
+      }
+    }
+    toneCache.set(key, colours);
+    return colours;
+  }
   function frame(count, cues, seconds) {
-    if (seconds == null) return {form: 'pad', lights: points('pad', count), phase: 'ready'};
+    if (seconds == null) return {form: 'pad', lights: points('pad', count), colours: tonesFor('pad', count), phase: 'ready'};
     const end = cues[cues.length - 1][0];
     const cue = cueAt(cues, Math.min(seconds, end));
     const lights = Array.from({length: count}, (_, i) => {
@@ -170,12 +210,13 @@ const PeakShow = (() => {
       const [bx, by] = pointAt(cue.to, i, seconds, count);
       return [(1 - cue.mix) * ax + cue.mix * bx, (1 - cue.mix) * ay + cue.mix * by];
     });
+    const colourForm = cue.mix < .5 ? cue.from : cue.to;
     let phase = cue.form;
     if (seconds <= 0) phase = 'ready';
     else if (seconds >= end) phase = 'completed';
     else if (cue.to === 'pad') phase = 'landing';
     else if (cue.from === 'pad' && cue.mix < .5) phase = 'lifting';
-    return {form: cue.form, lights, phase, cue};
+    return {form: cue.form, lights, colours: tonesFor(colourForm, count), phase, cue};
   }
   function holdOf(cues, shape) {
     const index = cues.findIndex(([, form], i) => form === shape && cues[i - 1] && cues[i - 1][1] === shape);
@@ -224,10 +265,10 @@ const PeakShow = (() => {
       mapTitle: 'The Peak on the classroom map',
       openMap: 'Open The Peak on the full map',
       credit: 'Map © OpenStreetMap contributors and Hong Kong Lands Department. Aerial Photograph from Lands Department.',
-      feeLine: (row) => `Client fee is HK$1,600 × ${row.formations} formations + HK$50 × ${row.drones} drones.`,
-      costLine: (row) => `Operating cost is HK$100 to open the site, HK$30 × ${row.drones} drones, HK$100 × ${row.formations} formations, and HK$10 × ${row.drones} × ${row.formations} to place every drone in every picture.`,
+      feeLine: (row) => `Client fee is HK$1,600 × ${row.formations} formations + HK$5 × ${row.drones} drones.`,
+      costLine: (row) => `Operating cost is HK$100 to open the site, HK$3 × ${row.drones} drones, HK$100 × ${row.formations} formations, and HK$1 × ${row.drones} × ${row.formations} to place every drone in every picture.`,
       lamps: (facts) => `At this fleet the snowflake hub has ${facts.hub} lamps, each arm ${facts.stemMin === facts.stemMax ? facts.stemMin : facts.stemMin + '–' + facts.stemMax}, and each side branch ${facts.branch}. The clock rim has ${facts.rim} lamps and each tick has ${facts.tick}. Fewer lamps make those pictures coarser. The wave, junk and lantern stay easier to read.`,
-      verdict: (best, largest, standard) => `On this card the highest net is the ${best.name} programme with ${best.fleet} drones (${best.net}). The largest show nets ${largest}, below the standard programme with 80 drones (${standard}).`,
+      verdict: (best, largest, standard) => `On this card the highest net is the ${best.name} programme with ${best.fleet} drones (${best.net}). The largest show nets ${largest}, below the standard programme with 800 drones (${standard}).`,
       detail: 'Detail level'
     },
     'zh-HK': {
@@ -250,10 +291,10 @@ const PeakShow = (() => {
       mapTitle: '課堂地圖上的太平山頂',
       openMap: '在完整地圖開啟太平山頂',
       credit: '地圖 © OpenStreetMap 貢獻者及香港地政總署。地政總署提供航攝照片。',
-      feeLine: (row) => `演出費為每個圖案 HK$1,600，另加每架無人機 HK$50。這次是 ${row.formations} 個圖案、${row.drones} 架。`,
-      costLine: (row) => `營運成本包括場地 HK$100、每架無人機 HK$30、每個圖案彩排 HK$100，以及每架無人機在每個圖案的定位 HK$10。`,
+      feeLine: (row) => `演出費為每個圖案 HK$1,600，另加每架無人機 HK$5。這次是 ${row.formations} 個圖案、${row.drones} 架。`,
+      costLine: (row) => `營運成本包括場地 HK$100、每架無人機 HK$3、每個圖案彩排 HK$100，以及每架無人機在每個圖案的定位 HK$1。`,
       lamps: (facts) => `以這個機隊，雪花中心有 ${facts.hub} 盞燈，每條主臂 ${facts.stemMin === facts.stemMax ? facts.stemMin : facts.stemMin + '–' + facts.stemMax} 盞，每條側枝 ${facts.branch} 盞。時鐘外圈有 ${facts.rim} 盞，每個刻度 ${facts.tick} 盞。燈數愈少，這些圖案愈粗。波浪、帆船和燈籠仍然較易辨認。`,
-      verdict: (best, largest, standard) => `在這張課堂價目上，淨收益最高的是${best.name}、${best.fleet} 架（${best.net}）。最長節目配 120 架的淨收益是 ${largest}，低於標準節目配 80 架（${standard}）。`,
+      verdict: (best, largest, standard) => `在這張課堂價目上，淨收益最高的是${best.name}、${best.fleet} 架（${best.net}）。最長節目配 1,200 架的淨收益是 ${largest}，低於標準節目配 800 架（${standard}）。`,
       detail: '詳細程度'
     },
     'zh-CN': {
@@ -276,10 +317,10 @@ const PeakShow = (() => {
       mapTitle: '课堂地图上的太平山顶',
       openMap: '在完整地图打开太平山顶',
       credit: '地图 © OpenStreetMap 贡献者及香港地政总署。地政总署提供航摄照片。',
-      feeLine: (row) => `演出费为每个图案 HK$1,600，另加每架无人机 HK$50。这次是 ${row.formations} 个图案、${row.drones} 架。`,
-      costLine: (row) => `营运成本包括场地 HK$100、每架无人机 HK$30、每个图案排练 HK$100，以及每架无人机在每个图案的定位 HK$10。`,
+      feeLine: (row) => `演出费为每个图案 HK$1,600，另加每架无人机 HK$5。这次是 ${row.formations} 个图案、${row.drones} 架。`,
+      costLine: (row) => `营运成本包括场地 HK$100、每架无人机 HK$3、每个图案排练 HK$100，以及每架无人机在每个图案的定位 HK$1。`,
       lamps: (facts) => `以这个机队，雪花中心有 ${facts.hub} 盏灯，每条主臂 ${facts.stemMin === facts.stemMax ? facts.stemMin : facts.stemMin + '–' + facts.stemMax} 盏，每条侧枝 ${facts.branch} 盏。时钟外圈有 ${facts.rim} 盏，每个刻度 ${facts.tick} 盏。灯数越少，这些图案越粗。波浪、帆船和灯笼仍然较易辨认。`,
-      verdict: (best, largest, standard) => `在这张课堂价目上，净收益最高的是${best.name}、${best.fleet} 架（${best.net}）。最长节目配 120 架的净收益是 ${largest}，低于标准节目配 80 架（${standard}）。`,
+      verdict: (best, largest, standard) => `在这张课堂价目上，净收益最高的是${best.name}、${best.fleet} 架（${best.net}）。最长节目配 1,200 架的净收益是 ${largest}，低于标准节目配 800 架（${standard}）。`,
       detail: '详细程度'
     }
   };
@@ -293,7 +334,7 @@ const PeakShow = (() => {
   function mount(host, language) {
     const params = new URL(location.href).searchParams;
     const askedFleet = Number(params.get('fleet'));
-    let fleet = fleets.includes(askedFleet) ? askedFleet : 80;
+    let fleet = fleets.includes(askedFleet) ? askedFleet : 800;
     let programme = programmes[params.get('programme')] ? params.get('programme') : 'standard';
     const askedShape = params.get('shape');
     if (askedShape && programmeOrder.some(name => programmes[name].includes(askedShape))) {
@@ -330,7 +371,7 @@ const PeakShow = (() => {
     programmeRow.innerHTML = programmeOrder.map(name =>
       `<button type="button" data-programme="${name}" aria-pressed="false"><strong></strong><span></span></button>`).join('');
     fleetRow.innerHTML = fleets.map(count =>
-      `<button type="button" data-fleet="${count}" aria-pressed="false"><strong>${count}</strong><span></span></button>`).join('');
+      `<button type="button" data-fleet="${count}" aria-pressed="false"><strong>${count.toLocaleString('en-HK')}</strong><span></span></button>`).join('');
     function remember() {
       const url = new URL(location.href);
       url.searchParams.set('programme', programme);
@@ -362,7 +403,7 @@ const PeakShow = (() => {
         bridge.textContent = "window.addEventListener('message',function(event){"
           + "var data=event.data;if(!data||data.type!=='peak-show'||!Array.isArray(data.lights))return;"
           + "var peak=HarbourSights.places['the-peak'];"
-          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,origin:peak.point,bearing:peak.bearing})){"
+          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,colours:data.colours,origin:peak.point,bearing:peak.bearing})){"
           + "var scene=document.getElementById('scene');if(scene)scene.dispatchEvent(new Event('scenerychange'));"
           + "}});";
         doc.documentElement.appendChild(bridge);
@@ -388,13 +429,19 @@ const PeakShow = (() => {
         if ((ready && scene && scene.dataset.orbit === 'true') || ++tries > 40) clearInterval(timer);
       }, 250);
     });
+    let posted = '';
     function draw() {
       const view = frame(fleet, cues, seconds);
-      if (map.contentWindow && map.contentDocument && map.contentDocument.getElementById('peak-show-bridge')) {
+      const travelling = view.cue && view.cue.from !== view.cue.to;
+      const shimmer = view.form === 'comet' || view.form === 'junk';
+      const signature = fleet + ':' + view.form + ':' + (travelling || shimmer ? (seconds || 0).toFixed(2) : 'hold');
+      if (signature !== posted && map.contentWindow && map.contentDocument && map.contentDocument.getElementById('peak-show-bridge')) {
+        posted = signature;
         map.contentWindow.postMessage({
           type: 'peak-show',
           tone: tones[view.form] || 'star',
-          lights: view.lights
+          lights: view.lights,
+          colours: view.colours
         }, location.origin);
       }
       const w = words();
@@ -468,7 +515,7 @@ const PeakShow = (() => {
       const watch = $('[data-action="watch"]');
       watch.textContent = revealed && !playing ? w.again : w.watch;
       const told = {name: w[best.programme], fleet: best.fleet, net: money(best.net)};
-      $('.expert-detail').innerHTML = `<p>${w.feeLine(row)}</p><p>${w.costLine(row)}</p><p>${w.lamps(facts)}</p><p>${w.verdict(told, money(quote(7, 120).net), money(quote(5, 80).net))}</p><p><a href="../../explore.html?place=the-peak&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
+      $('.expert-detail').innerHTML = `<p>${w.feeLine(row)}</p><p>${w.costLine(row)}</p><p>${w.lamps(facts)}</p><p>${w.verdict(told, money(quote(7, 1200).net), money(quote(5, 800).net))}</p><p><a href="../../explore.html?place=the-peak&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
       map.title = w.mapTitle;
       $('.stage-credit').textContent = w.credit;
       $('.playback').innerHTML = revealed ? `<button type="button" data-action="toggle">${playing ? w.pause : w.resume}</button>

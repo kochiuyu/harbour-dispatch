@@ -79,8 +79,10 @@ const HarbourStudies=(()=>{
     if(!frame||!Object.hasOwn(lampColours,frame.tone)||!Number.isFinite(frame.fog)||frame.fog<0||frame.fog>1)return false;
     // The Peak show uses the same lamps over the existing Peak place. The harbour show stays 0 or 80 lights.
     if(frame.place==='peak'){
-      if(!lampListOk(frame.lights,160)||!Array.isArray(frame.origin)||frame.origin.length!==2||
+      if(!lampListOk(frame.lights,1200)||!Array.isArray(frame.origin)||frame.origin.length!==2||
         !frame.origin.every(Number.isFinite)||!Number.isFinite(frame.bearing))return false;
+      if(frame.colours!=null&&(!Array.isArray(frame.colours)||frame.colours.length!==frame.lights.length||
+        !frame.colours.every(colour=>Object.hasOwn(lampColours,colour))))return false;
       performanceFrame=frame;return true;
     }
     if(![1,2].includes(frame.shore)||!lampListOk(frame.lights,80)||![0,80].includes(frame.lights.length))return false;
@@ -310,13 +312,16 @@ const HarbourStudies=(()=>{
       for(const [row,,color] of flightMarkers)svg('circle',{cx:row[0],cy:row[1],r:22,fill:color,stroke:'#fff4dc','stroke-width':5},layer);
     }
   }
-  function drawRelief(ribbon,face,ground,disk,drapeTrail){
+  function drawRelief(ribbon,face,ground,disk,drapeTrail,writeLamp){
     if(isNightShow()&&performanceFrame){
-      const {lights,tone}=performanceFrame;
+      const {lights,tone,colours}=performanceFrame;
+      const radius=tone==='pad' ? .021 : .037;
       lights.forEach((p,i)=>{
+        const ink=lampColours[colours?.[i]]||lampColours[tone];
         const [east,south,altitude]=lampPosition(p,i);
-        const x=east*.022,z=south*.022;
-        drawLamp(face,x,ground(x,z)+altitude*.022,z,tone==='pad' ? .021 : .037,lampColours[tone],lampColours[tone]);
+        const x=east*.022,z=south*.022,y=ground(x,z)+altitude*.022;
+        if(writeLamp&&performanceFrame.place==='peak')writeLamp(x,y,z,radius,ink);
+        else drawLamp(face,x,y,z,radius,ink,ink);
       });
       return;
     }

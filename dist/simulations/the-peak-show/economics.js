@@ -1,16 +1,16 @@
-/* Illustrative classroom money for the Kowloon Park formation exercise.
-   The standard case, five formations and 80 drones, matches the harbour
+/* Illustrative classroom money for The Peak formation exercise.
+   The standard case, five formations and 800 drones, matches the harbour
    light show's completed-show fee and operating cost. None of these
    rates is an official or real-world price. */
 const KowloonParkEconomics = (() => {
   'use strict';
   const rates = {
     feeFormation: 1600,
-    feeDrone: 50,
+    feeDrone: 5,
     site: 100,
-    launch: 30,
+    launch: 3,
     rehearsal: 100,
-    placement: 10
+    placement: 1
   };
   function quote(formations, drones) {
     if (!Number.isInteger(formations) || formations < 1) throw new RangeError('formations');

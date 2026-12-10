@@ -9,49 +9,50 @@ const root = path.join(__dirname, '..');
 const read = file => fs.readFileSync(path.join(root, file), 'utf8');
 
 test('the standard fleet and programme match the harbour show amounts', () => {
-  assert.deepEqual(quote(5, 80), {
-    formations: 5, drones: 80, fee: 12000, cost: 7000, net: 5000,
+  assert.deepEqual(quote(5, 800), {
+    formations: 5, drones: 800, fee: 12000, cost: 7000, net: 5000,
     feeFormations: 8000, feeDrones: 4000, site: 100, launch: 2400, rehearsal: 500, placement: 4000
   });
-  assert.equal(quote(5, 80).net, quote(5, 80).fee - quote(5, 80).cost);
-  assert.equal(rates.feeFormation * 5 + rates.feeDrone * 80, 12000);
-  assert.equal(rates.site + rates.launch * 80 + rates.rehearsal * 5 + rates.placement * 80 * 5, 7000);
+  assert.equal(quote(5, 800).net, quote(5, 800).fee - quote(5, 800).cost);
+  assert.equal(rates.feeFormation * 5 + rates.feeDrone * 800, 12000);
+  assert.equal(rates.site + rates.launch * 800 + rates.rehearsal * 5 + rates.placement * 800 * 5, 7000);
+  assert.deepEqual([rates.feeDrone, rates.launch, rates.placement], [5, 3, 1]);
 });
 
 test('fee and cost both rise with formations and drones, and the largest show is not the best net', () => {
   const cells = [
-    [3, 40, 6800, 2800, 4000],
-    [3, 80, 8800, 5200, 3600],
-    [3, 120, 10800, 7600, 3200],
-    [5, 40, 10000, 3800, 6200],
-    [5, 80, 12000, 7000, 5000],
-    [5, 120, 14000, 10200, 3800],
-    [7, 40, 13200, 4800, 8400],
-    [7, 80, 15200, 8800, 6400],
-    [7, 120, 17200, 12800, 4400]
+    [3, 400, 6800, 2800, 4000],
+    [3, 800, 8800, 5200, 3600],
+    [3, 1200, 10800, 7600, 3200],
+    [5, 400, 10000, 3800, 6200],
+    [5, 800, 12000, 7000, 5000],
+    [5, 1200, 14000, 10200, 3800],
+    [7, 400, 13200, 4800, 8400],
+    [7, 800, 15200, 8800, 6400],
+    [7, 1200, 17200, 12800, 4400]
   ];
   for (const [formations, drones, fee, cost, net] of cells) {
     assert.deepEqual([quote(formations, drones).fee, quote(formations, drones).cost, quote(formations, drones).net], [fee, cost, net]);
   }
   for (const formations of [3, 5, 7]) {
-    const small = quote(formations, 40), mid = quote(formations, 80), full = quote(formations, 120);
+    const small = quote(formations, 400), mid = quote(formations, 800), full = quote(formations, 1200);
     assert.ok(small.fee < mid.fee && mid.fee < full.fee);
     assert.ok(small.cost < mid.cost && mid.cost < full.cost);
     assert.ok(small.net > mid.net && mid.net > full.net);
   }
-  for (const drones of [40, 80, 120]) {
+  for (const drones of [400, 800, 1200]) {
     const short = quote(3, drones), standard = quote(5, drones), long = quote(7, drones);
     assert.ok(short.fee < standard.fee && standard.fee < long.fee);
     assert.ok(short.cost < standard.cost && standard.cost < long.cost);
   }
   const rows = show.designRows();
   const best = rows.reduce((winner, row) => row.net > winner.net ? row : winner);
-  assert.deepEqual([best.programme, best.fleet], ['long', 40]);
-  assert.ok(quote(7, 120).net < quote(5, 80).net);
+  assert.deepEqual([best.programme, best.fleet], ['long', 400]);
+  assert.ok(quote(7, 1200).net < quote(5, 800).net);
 });
 
 test('programmes use the harbour show pictures, and a smaller fleet draws them with fewer lamps', () => {
-  assert.deepEqual(show.fleets, [40, 80, 120]);
+  assert.deepEqual(show.fleets, [400, 800, 1200]);
   assert.deepEqual(show.programmes.short, ['wave', 'junk', 'lantern']);
   assert.deepEqual(show.programmes.standard, ['wave', 'junk', 'snowflake', 'comet', 'tree']);
   assert.deepEqual(show.programmes.long, ['wave', 'junk', 'comet', 'snowflake', 'clock', 'tree', 'lantern']);
@@ -61,17 +62,25 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   for (const shape of ['wave', 'junk', 'comet', 'snowflake', 'clock', 'tree', 'lantern', 'pad']) {
     for (const count of show.fleets) assert.equal(show.points(shape, count).length, count);
   }
-  assert.deepEqual(show.allocation('snowflake', 40).filter((_, i) => i % 3 === 2), [1, 1, 1, 1, 1, 1]);
-  assert.deepEqual(show.allocation('snowflake', 80).filter((_, i) => i % 3 === 2), [2, 2, 2, 2, 2, 2]);
-  assert.deepEqual(show.allocation('snowflake', 120).filter((_, i) => i % 3 === 2), [3, 3, 3, 3, 3, 3]);
-  assert.deepEqual(show.lampFacts(40), {hub: 7, stemMin: 3, stemMax: 4, branch: 1, rim: 26, tick: 1});
-  assert.deepEqual(show.lampFacts(80), {hub: 14, stemMin: 7, stemMax: 7, branch: 2, rim: 52, tick: 2});
-  assert.deepEqual(show.lampFacts(120), {hub: 21, stemMin: 10, stemMax: 11, branch: 3, rim: 78, tick: 3});
-  const coarse = show.frame(40, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0]);
-  const full = show.frame(120, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0]);
+  assert.deepEqual(show.allocation('snowflake', 400).filter((_, i) => i % 3 === 2), [10, 10, 10, 10, 10, 10]);
+  assert.deepEqual(show.allocation('snowflake', 800).filter((_, i) => i % 3 === 2), [20, 20, 20, 20, 20, 20]);
+  assert.deepEqual(show.allocation('snowflake', 1200).filter((_, i) => i % 3 === 2), [30, 30, 30, 30, 30, 30]);
+  assert.deepEqual(show.lampFacts(400), {hub: 70, stemMin: 35, stemMax: 35, branch: 10, rim: 260, tick: 10});
+  assert.deepEqual(show.lampFacts(800), {hub: 140, stemMin: 70, stemMax: 70, branch: 20, rim: 520, tick: 20});
+  assert.deepEqual(show.lampFacts(1200), {hub: 210, stemMin: 105, stemMax: 105, branch: 30, rim: 780, tick: 30});
+  const snowColours = show.frame(800, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'snowflake' && cues[i - 1]?.[1] === 'snowflake')[0] + .2).colours;
+  assert.equal(snowColours[0], 'star');
+  assert.equal(snowColours[140], 'wave');
+  assert.equal(snowColours[210], 'flower');
+  const clockColours = show.frame(800, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0] + .2).colours;
+  assert.equal(clockColours[0], 'star');
+  assert.equal(clockColours[520], 'flower');
+  assert.equal(clockColours[720], 'wave');
+  const coarse = show.frame(400, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0]);
+  const full = show.frame(1200, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0]);
   assert.equal(coarse.phase, 'clock');
-  assert.equal(coarse.lights.length, 40);
-  assert.equal(full.lights.length, 120);
+  assert.equal(coarse.lights.length, 400);
+  assert.equal(full.lights.length, 1200);
   assert.ok(coarse.lights.every((point, i) => point[0] !== full.lights[i][0] || point[1] !== full.lights[i][1]));
 });
 
@@ -91,6 +100,13 @@ test('peak lamps use the harbour show lamp and stay over The Peak', () => {
   const home = studies.lampPosition([0, -.2], 0);
   assert.ok(home[0] < -3700 && home[0] > -4300 && home[1] > 15500 && home[1] < 16500);
   assert.equal(studies.setPerformanceFrame({...harbour, lights: snow}), false);
+  const many = show.points('clock', 1200);
+  assert.equal(studies.setPerformanceFrame({
+    place: 'peak', tone: 'star', fog: 0, lights: many, origin: [-5573.5, 18206], bearing: 170
+  }), true);
+  assert.equal(studies.setPerformanceFrame({
+    place: 'peak', tone: 'star', fog: 0, lights: many.concat([[0, 0]]), origin: [-5573.5, 18206], bearing: 170
+  }), false);
 });
 
 test('the page copy stays in three languages and does not borrow the harbour show weather round', () => {
@@ -103,6 +119,12 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   assert.match(show.copy.en.venue, /The Peak/);
   assert.match(show.copy.en.amount, /not an official price/);
   assert.match(show.copy.en.verdict.toString(), /highest net/);
+  assert.match(show.copy.en.feeLine.toString(), /HK\$5 /);
+  assert.match(show.copy.en.costLine.toString(), /HK\$3 /);
+  assert.match(show.copy.en.verdict.toString(), /800 drones/);
+  assert.match(show.copy['zh-HK'].verdict.toString(), /1,200/);
+  assert.match(show.copy['zh-CN'].verdict.toString(), /800/);
+  assert.doesNotMatch(show.copy.en.feeLine.toString() + show.copy['zh-HK'].feeLine.toString() + show.copy['zh-CN'].feeLine.toString(), /HK\$50/);
   const files = ['economics.js', 'show.js', 'exercise.css'].map(name => read('dist/simulations/the-peak-show/' + name)).join('\n');
   assert.doesNotMatch(files, /強平|强平|sandbox|448G|350 billion|windHold|minimumVisibility|forecast/);
   assert.match(read('dist/simulations/harbour-light-show/performance.js'), /const count = 80;/);

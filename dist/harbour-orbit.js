@@ -123,6 +123,29 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     return palette.get(hex);
   }
   let vertices=[];
+  // Same eight triangles and the same face lighting as drawLamp. Written without
+  // a fresh array per triangle so a thousand Peak lamps can rebuild each frame.
+  const lampFaceLight=[0.919165,0.902537,0.802771,1.018931,0.902537,0.919165,1.018931,0.802771];
+  const lampInk=new Map();
+  function lampFaces(hex){
+    let faces=lampInk.get(hex);
+    if(!faces){
+      const base=[1,3,5].map(i=>parseInt(hex.slice(i,i+2),16)/255);
+      faces=lampFaceLight.map(scale=>base.map(channel=>Math.min(1,channel*scale)));
+      lampInk.set(hex,faces);
+    }
+    return faces;
+  }
+  function putLampTri(ax,ay,az,bx,by,bz,cx,cy,cz,c){
+    vertices.push(ax,ay,az,c[0],c[1],c[2],-.25,bx,by,bz,c[0],c[1],c[2],-.25,cx,cy,cz,c[0],c[1],c[2],-.25);
+  }
+  function writeHarbourLamp(x,y,z,r,hex){
+    const rgb=lampFaces(hex),w=x-r,e=x+r,n=z-r,s=z+r,t=y+r,b=y-r;
+    putLampTri(w,y,z,x,y,n,x,t,z,rgb[0]);putLampTri(w,y,z,x,y,n,x,b,z,rgb[1]);
+    putLampTri(x,y,n,e,y,z,x,t,z,rgb[2]);putLampTri(x,y,n,e,y,z,x,b,z,rgb[3]);
+    putLampTri(e,y,z,x,y,s,x,t,z,rgb[4]);putLampTri(e,y,z,x,y,s,x,b,z,rgb[5]);
+    putLampTri(x,y,s,w,y,z,x,t,z,rgb[6]);putLampTri(x,y,s,w,y,z,x,b,z,rgb[7]);
+  }
   function face(points,hex,tint=1,water=0,facade=false){
     const [a,b,c]=points;
     const u=b.map((v,i)=>v-a[i]),v=c.map((n,i)=>n-a[i]);
@@ -2650,7 +2673,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(!map.onboard)routes(keys,scene.dataset.flying);
     if(!HarbourStudies.performanceFrame&&typeof HarbourWhatIf!=='undefined')HarbourWhatIf.drawRelief(ribbon,terrainHeight,disk);
     studyTrail=null;
-    HarbourStudies.drawRelief(ribbon,face,terrainHeight,disk,points=>{studyTrail=points});
+    HarbourStudies.drawRelief(ribbon,face,terrainHeight,disk,points=>{studyTrail=points},writeHarbourLamp);
     if(airTaxi)airTaxi.terrain(projectTaxi,taxiAircraft);
     roadTraffic();railway();airTraffic();marineTraffic();cableCars();racingHorses();
     const cableVisible=drawNgongPingCable();
