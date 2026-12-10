@@ -11,7 +11,7 @@ const scopes={
   ]
 };
 exports.restore=(file,source)=>{
- const s=source.toString();
+ const s=require('./pre-blue-house.cjs').restore(file,source);
  if(!Object.hasOwn(scopes,file))return s;
  const [old,after]=scopes[file];
  assert.equal(s.split(after).length,2,'Exactly one Lam Tsuen change in '+file);

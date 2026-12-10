@@ -1,0 +1,29 @@
+'use strict';
+const assert=require('node:assert/strict');
+const edits={
+  "dist/recreation-sites.js": [
+    [
+      "    // Wan Chai temple building only:",
+      "    // Four surveyed buildings fronting Stone Nullah Lane; see docs/blue-house-chart.md.\n    {id:'blue-house-wan-chai',name:'Blue House (Wan Chai)',point:[-3125.44,17861.33],\n      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,\n      detail:'The four adjoining outlines mark the Blue House frontage on Stone Nullah Lane. The rest of the Blue House Cluster is not highlighted.'},\n    // Wan Chai temple building only:"
+    ]
+  ],
+  "dist/zh.js": [
+    [
+      "  [\"Wan Chai Yuk Hui Temple (Pak Tai Temple)\",",
+      "  [\"Blue House (Wan Chai)\",\"灣仔藍屋\",\"湾仔蓝屋\"],\n  [\"The four adjoining outlines mark the Blue House frontage on Stone Nullah Lane. The rest of the Blue House Cluster is not highlighted.\",\"圖中相連的四個輪廓是石水渠街的藍屋，並不包括藍屋建築群的其他部分。\",\"图中相连的四个轮廓是石水渠街的蓝屋，不包括蓝屋建筑群的其他部分。\"],\n  [\"Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal. Intellectual property rights belong to the Government and the relevant rights holders.\",\"藍屋建築物輪廓資料由香港特別行政區政府地政總署經空間數據共享平台提供。知識產權屬政府及相關權利人所有。\",\"蓝屋建筑物轮廓数据由香港特别行政区政府地政总署经空间数据共享平台提供。知识产权归政府及相关权利人所有。\"],\n  [\"Building survey\",\"建築物測量資料\",\"建筑物测量数据\"],\n  [\"Wan Chai Yuk Hui Temple (Pak Tai Temple)\","
+    ]
+  ],
+  "dist/ui.css": [
+    [
+      ".scene[data-north-place=\"wan-chai-yuk-hui-temple\"][data-orbit=\"false\"] #place-marker i",
+      "/* Draw only the four Blue House survey polygons on their named 2D chart. */\n#blue-house-survey { display:none;position:absolute;pointer-events:none;overflow:visible;fill:#98bfcd;stroke:#24536a;stroke-width:.5;stroke-linejoin:round }\n.scene[data-north-place=\"blue-house-wan-chai\"][data-orbit=\"false\"] #blue-house-survey { display:inline }\n.scene[data-north-place=\"blue-house-wan-chai\"][data-orbit=\"false\"] #place-marker i { display:none }\n.scene[data-north-place=\"blue-house-wan-chai\"][data-orbit=\"false\"] #place-marker span { bottom:calc(30px + 16px / var(--outdoor-unit,1)) }\n.scene[data-north-place=\"wan-chai-yuk-hui-temple\"][data-orbit=\"false\"] #place-marker i"
+    ]
+  ],
+  "dist/play.js": [
+    [
+      "    if(height<80){requestAnimationFrame(framePhoneCoast);return}",
+      "    if(scene.dataset.northPlace==='blue-house-wan-chai')return;\n    if(height<80){requestAnimationFrame(framePhoneCoast);return}"
+    ]
+  ]
+};
+exports.restore=(f,input)=>{let s=input.toString();for(const [old,added] of edits[f]||[]){assert.equal(s.split(added).length,2,'Only remove the exact Blue House addition from '+f);s=s.replace(added,old)}return s};

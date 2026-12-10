@@ -445,6 +445,7 @@
     // Do not replace the selected surveyed temple with the default phone coast frame.
     if(scene.dataset.northPlace==='wan-chai-yuk-hui-temple')return;
     const width=Math.max(1,scene.clientWidth),height=scene.clientHeight;
+    if(scene.dataset.northPlace==='blue-house-wan-chai')return;
     if(height<80){requestAnimationFrame(framePhoneCoast);return}
     const size=width+'x'+height;
     if(size===phoneCoastSize)return;

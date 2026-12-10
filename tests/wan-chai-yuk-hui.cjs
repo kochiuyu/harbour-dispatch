@@ -36,9 +36,10 @@ test('Both map pages and the root link have content-current asset tags',()=>{
  assert.equal(read('index.html').toString().split('dist/?v='+hash(read('dist/index.html')).slice(0,12)).length,3);
 });
 
-test('only the Wan Chai camera bypasses automatic phone coast framing; reset still works',()=>{
- const guard=read('dist/play.js').toString().split('function framePhoneCoast(){')[1].split('const width=Math.max(1,scene.clientWidth)')[0];
- assert.match(guard,/if\(scene\.dataset\.northPlace==='wan-chai-yuk-hui-temple'\)return;/);
- assert.equal(guard.match(/if\(/g).length,2);
+test('only the two named Wan Chai close-ups bypass automatic phone coast framing; reset still works',()=>{
+ const fn=read('dist/play.js').toString().split('function framePhoneCoast(){')[1].split('function framePhoneFlight(){')[0];
+ assert.match(fn,/if\(!phoneCoastLock\|\|!phoneSimpleDesk\(\)\|\|flying\|\|map\.onboard\)return;/);
+ assert.deepEqual([...fn.matchAll(/if\(scene\.dataset\.northPlace==='([^']+)'\)return;/g)].map(m=>m[1]).sort(),['blue-house-wan-chai','wan-chai-yuk-hui-temple']);
+ assert.equal((fn.match(/scene\.dataset\.northPlace/g)||[]).length,2);
  assert.match(read('dist/play.js').toString(),/function resetMap\(\)[\s\S]*?phoneCoastLock=true;/);
 });

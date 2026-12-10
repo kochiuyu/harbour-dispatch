@@ -1,0 +1,29 @@
+'use strict';
+const {test}=require('node:test'),assert=require('node:assert/strict'),fs=require('node:fs'),path=require('node:path'),crypto=require('node:crypto');
+const root=path.join(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f)),s=f=>read(f).toString(),sha=b=>crypto.createHash('sha256').update(b).digest('hex');
+const id='blue-house-wan-chai',site=require('../dist/recreation-sites'),messages=require('../dist/zh'),entry=site.heritageSites.filter(f=>f.id===id),ids=[180391,180386,144712,144933];
+test('Blue House: a single trilingual 2D-only Finder entry; no mesh or invented access',()=>{
+ assert.equal(entry.length,1);assert.deepEqual([entry[0].point,entry[0].zoom,entry[0].chartOnly],[[-3125.44,17861.33],40,true]);assert.ok(!Object.hasOwn(site.data,id)&&!Object.hasOwn(entry[0],'orbitView'));
+ assert.deepEqual(messages.find(r=>r[0]===entry[0].name),['Blue House (Wan Chai)','灣仔藍屋','湾仔蓝屋']);assert.match(messages.find(r=>r[0]===entry[0].detail)[1],/不包括藍屋建築群的其他部分/);
+});
+test('both hosted map entry points embed the same four original survey rings and credits',()=>{
+ const outlines=f=>s(f).match(/<svg id="blue-house-survey"[^>]*>(.*?)<\/svg>/)[1];const p=outlines('dist/index.html');
+ assert.deepEqual([...p.matchAll(/<path data-oid="(\d+)"/g)].map(m=>+m[1]),ids);assert.equal((p.match(/Z"\/>/g)||[]).length,4);
+ const vertices=[...p.matchAll(/[ML](-?\d+\.\d+),(-?\d+\.\d+)/g)].map(m=>[+m[1],+m[2]]);assert.equal(vertices.length,32);const x=vertices.map(p=>p[0]),z=vertices.map(p=>p[1]);assert.deepEqual([Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z)],[-3135.55,17852.46,-3113.20,17872.45]);
+ for(const f of ['dist/explore.html','dist/index.html']){assert.equal(outlines(f),p);assert.match(s(f),/Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal/);}
+});
+test('Blue House activation moves only its optional SVG; new geometry cannot appear on other bookmarks or in 3D',()=>{
+ const css=s('dist/ui.css'),play=s('dist/play.js');assert.match(css,/#blue-house-survey \{ display:none/);assert.match(css,/\[data-north-place="blue-house-wan-chai"\]\[data-orbit="false"\] #blue-house-survey \{ display:inline/);
+ assert.match(play,/if\(scene\.dataset\.northPlace==='blue-house-wan-chai'\)return;\s+if\(height<80\)\{requestAnimationFrame\(framePhoneCoast\)/);assert.ok(s('dist/index.html').indexOf('id="regional-traffic"')<s('dist/index.html').indexOf('id="blue-house-survey"'));assert.equal(sha(read('dist/terrain-data.json')),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
+});
+test('Blue House removes exactly its source changes before historical snapshots; asset versions are current',()=>{
+ const hashes={'dist/play.js':'35275f4d445fe551afd238ac1826f04fd84402334250d8e3e223f7f00b50c521','dist/ui.css':'658d13c82e9eb67023460cd834c0ae8143ce3831bb461e1562faa64a516991c9','dist/zh.js':'eb0a79622104cd991d3159830b47a462260f5de165e3d864d790c65c4b9194e1','dist/recreation-sites.js':'d4c9afdcedcf927658960f798893c8dbe1e96007c1daade3024d298db0f36c17'};
+ for(const [f,h] of Object.entries(hashes)){assert.equal(sha(require('./helpers/pre-blue-house.cjs').restore(f,s(f))),h);for(const page of ['dist/explore.html','dist/index.html'])assert.ok(s(page).includes(path.basename(f)+'?v='+sha(read(f)).slice(0,12)));}
+});
+
+// This release is the hosted half. The full, independently tested archive update
+// replaces this lock with the standalone ring-and-credit test when the package ships.
+test('the hosted-only release does not change either prior classroom download',()=>{
+ assert.equal(sha(read('dist/Harbour-Dispatch-Split-Shift.html')),'2216658093d1baa2403a377726e8535cd50c84cfe30cdf5b16a8fcdaeecc1933');
+ assert.equal(sha(read('dist/Harbour-Dispatch-Classroom.zip')),'9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f');
+});

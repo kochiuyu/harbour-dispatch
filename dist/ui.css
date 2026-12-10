@@ -74,6 +74,11 @@ h1, h2, h3, p { margin: 0 }
 /* Oil Street is closely packed; keep the full name in the Finder instead of covering any roof. */
 [data-page="explorer"] .scene[data-north-place="oil-street-art-space"][data-orbit="false"] #place-marker { display:none }
 /* Wan Chai Yuk Hui Temple: keep the optional label clear of the surveyed roof. */
+/* Draw only the four Blue House survey polygons on their named 2D chart. */
+#blue-house-survey { display:none;position:absolute;pointer-events:none;overflow:visible;fill:#98bfcd;stroke:#24536a;stroke-width:.5;stroke-linejoin:round }
+.scene[data-north-place="blue-house-wan-chai"][data-orbit="false"] #blue-house-survey { display:inline }
+.scene[data-north-place="blue-house-wan-chai"][data-orbit="false"] #place-marker i { display:none }
+.scene[data-north-place="blue-house-wan-chai"][data-orbit="false"] #place-marker span { bottom:calc(30px + 16px / var(--outdoor-unit,1)) }
 .scene[data-north-place="wan-chai-yuk-hui-temple"][data-orbit="false"] #place-marker i { display:none }
 .scene[data-north-place="wan-chai-yuk-hui-temple"][data-orbit="false"] #place-marker span { bottom:calc(20px + 17px / var(--outdoor-unit,1)) }
 /* Kom Tong Hall: keep the optional label clear of the surveyed roof. */
