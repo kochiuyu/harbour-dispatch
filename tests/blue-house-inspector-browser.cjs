@@ -71,7 +71,7 @@ test('native helpers build the literal Explorer deep link and extract only the e
   assert.throws(()=>classroomMap(zipFixture('other.html',html)),/missing/);
   assert.throws(()=>classroomMap(Buffer.from('invalid')),/footer/);
   const evil=zipFixture(STANDALONE,html,0);evil[30+Buffer.byteLength(STANDALONE)]^=255;assert.throws(()=>classroomMap(evil),/CRC/);
-  if(process.env.HARBOUR_CLASSROOM_FIXTURE)assert.equal(sha(classroomMap(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE))),'90b2247286c11edf3774eea9e65c1784ea2f05950d519fd8f9fcf1a8cc5eba89');
+  if(process.env.HARBOUR_CLASSROOM_FIXTURE)assert.equal(sha(classroomMap(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE))),'cec1f8da3fde1c1831d56fcd0be87e2b2423ca9895db1f908c5a6023762d3d25');
 });
 
 function chromePath() {
@@ -326,7 +326,7 @@ async function navigate(d,url) {
   const r=await d.send('Page.navigate',{url});assert.ok(!r.errorText,r.errorText);
 }
 function dimensions(d,width){
-  const mobile=width===390,height=mobile?844:900;
+  const mobile=width<=700,height=width===320?700:mobile?844:900;
   return Promise.all([d.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:mobile?2:1,mobile}),
     d.send('Emulation.setTouchEmulationEnabled',{enabled:mobile,maxTouchPoints:1})]);
 }
@@ -337,7 +337,15 @@ async function oneHosted(d,origin,width,lang,preference,entry='explore.html'){
     await dimensions(d,width);
     await locatePlace(d,candidateUrl(origin,lang,PLACE,entry),lang,entry==='explore.html');
     const current=await snapshot(d);assert.equal(current.pref,preference);
-    await panel(d,lang,width===390);
+    if(entry==='index.html'&&width<=700){
+      const safe=await ev(d,`(()=>{const o=document.getElementById('blue-house-site-open'),r=o.getBoundingClientRect();
+        const near=[...document.querySelectorAll('#scene,#blue-house-survey path,.map-controls,.chart-ruler,#place-marker span,#drone-status')];
+        const blockers=near.filter(el=>{const e=el.getBoundingClientRect();
+          return e.width>0&&e.height>0&&Math.min(r.right,e.right)-Math.max(r.left,e.left)>.5&&Math.min(r.bottom,e.bottom)-Math.max(r.top,e.top)>.5}).map(el=>el.id||el.classList.value||el.tagName);
+        return {detail:document.documentElement.dataset.detail,pos:getComputedStyle(o).position,target:r.height>=43.5,chartSize:document.getElementById('scene').clientHeight>=120,contained:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,blockers}})()`);
+      assert.deepEqual(safe,{detail:'simple',pos:'absolute',target:true,chartSize:true,contained:true,blockers:[]},'Simple phone control must stay clear of the surveyed buildings and existing chart controls');
+    }
+    await panel(d,lang,width<=700);
     const nonBlue='outdoor-victoria-park';
     await switchPlace(d,nonBlue);
     await until(()=>ev(d,`!document.getElementById('blue-house-site-dialog').open&&document.getElementById('blue-house-site-open').hidden&&
@@ -373,11 +381,11 @@ async function runOffline(d,profile){
   for(const [file,lang,width] of [[stand,'en',1180],[classFile,'zh-HK',390]]){
     await dimensions(d,width);
     await locatePlace(d,privateFileUrl(file,lang),lang,false);
-    await panel(d,lang,width===390);
+    await panel(d,lang,width<=700);
   }
   assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline editions unexpectedly requested HTTP assets');
 }
-test('native Blue House Explorer, map and both offline editions preserve regional map, focus and history',{timeout:300000},async t=>{
+test('native Blue House Explorer, map and both offline editions preserve regional map, focus and history',{timeout:420000},async t=>{
   const binary=chromePath();
   const probe=fs.readFileSync(path.join(ROOT,'dist/explore.html'),'utf8');
   assert.match(probe,/blue-house-inspector\.js\?v=[0-9a-f]{12}/,'Run on the separately built release candidate, not the public baseline');
@@ -393,6 +401,7 @@ test('native Blue House Explorer, map and both offline editions preserve regiona
       t.diagnostic('Verified '+entry+' / '+width+'px / '+lang+' / saved '+pref+' with native input');
     }
     // Keep a device profile stable while testing its real entry points.
+    await verifyHosted(320,'en','2d','index.html');
     for(const width of [390,1180]){
       for(const lang of ['en','zh-HK','zh-CN'])for(const pref of ['2d','3d'])
         await verifyHosted(width,lang,pref,'explore.html');

@@ -29,6 +29,22 @@
   style.textContent = `
     #blue-house-site-open { margin: 0 0 .55rem; min-block-size: 2.75rem }
     #blue-house-site-open[hidden] { display: none }
+    /* The simple phone chart is absolutely positioned over the usual note row. */
+    @media (max-width: 700px) {
+      html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .monitor:has(> #blue-house-site-open:not([hidden])) {
+        --blue-house-phone-strip: 3.5rem;
+        min-block-size: calc(120px + var(--blue-house-phone-strip));
+      }
+      html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) .monitor:has(> #blue-house-site-open:not([hidden])) > #map-stage {
+        inset-block-end: var(--blue-house-phone-strip); height: auto;
+      }
+      html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) #blue-house-site-open:not([hidden]) {
+        position: absolute; z-index: 4; inset-inline-end: 8px; inset-block-end: 6px;
+        max-inline-size: min(18rem, calc(100% - 16px)); margin: 0; padding: 6px 12px;
+        border: 1px solid #e4ebdb; border-radius: .45rem; background: #183f37; color: #fffde8;
+        font: 650 .84rem/1.25 system-ui, sans-serif; text-align: center;
+      }
+    }
     #blue-house-site-dialog { width: min(48rem, 96vw); max-height: 92vh; overflow: auto; padding: .65rem .85rem; box-sizing: border-box; color: #132f32; background: #f6f5ef; border: 1px solid #496763; border-radius: .5rem }
     #blue-house-site-dialog::backdrop { background: rgba(10, 35, 43, .65) }
     #blue-house-site-dialog header { display: flex; flex-wrap: wrap; gap: .4rem .75rem; justify-content: space-between; align-items: center }
