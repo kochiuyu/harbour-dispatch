@@ -551,6 +551,17 @@ const PeakShow = (() => {
       reviewTitle: 'Audience review',
       reviewNote: 'Classroom audience review, not a real survey.',
       reviewScore: n => n + ' out of 5',
+      chooseMode: 'Choose a difficulty',
+      easy: 'Easy', medium: 'Medium', hard: 'Hard',
+      rounds: n => n + (n === 1 ? ' round' : ' rounds'),
+      runLine: (modeName, n, total) => modeName + ' · Round ' + n + ' of ' + total,
+      budgetLabel: 'Budget',
+      budgetNote: 'The starting budget and the round counts are classroom assumptions, not real prices.',
+      cannotCover: 'The budget cannot cover this show.',
+      nextRound: 'Next round',
+      newRun: 'New run',
+      survived: 'The run survived. The budget is zero or above.',
+      failed: 'The run failed. The budget is below zero.',
       detail: 'Detail level'
     },
     'zh-HK': {
@@ -588,6 +599,17 @@ const PeakShow = (() => {
       reviewTitle: '觀眾評價',
       reviewNote: '課堂觀眾評價，並非真實調查。',
       reviewScore: n => '5 星中有 ' + n + ' 星',
+      chooseMode: '選擇難度',
+      easy: '簡單', medium: '中等', hard: '困難',
+      rounds: n => n + ' 輪',
+      runLine: (modeName, n, total) => modeName + ' · 第 ' + n + ' 輪，共 ' + total + ' 輪',
+      budgetLabel: '預算',
+      budgetNote: '起始預算和輪數是課堂假設，不是實際收費。',
+      cannotCover: '預算不足以支付這場演出。',
+      nextRound: '下一輪',
+      newRun: '新的一局',
+      survived: '這次經營維持下來。預算仍在零或以上。',
+      failed: '這次經營未能維持。預算少於零。',
       detail: '詳細程度'
     },
     'zh-CN': {
@@ -625,6 +647,17 @@ const PeakShow = (() => {
       reviewTitle: '观众评价',
       reviewNote: '课堂观众评价，并非真实调查。',
       reviewScore: n => '5 星中有 ' + n + ' 星',
+      chooseMode: '选择难度',
+      easy: '简单', medium: '中等', hard: '困难',
+      rounds: n => n + ' 轮',
+      runLine: (modeName, n, total) => modeName + ' · 第 ' + n + ' 轮，共 ' + total + ' 轮',
+      budgetLabel: '预算',
+      budgetNote: '起始预算和轮数是课堂假设，不是实际收费。',
+      cannotCover: '预算不足以支付这场演出。',
+      nextRound: '下一轮',
+      newRun: '新的一局',
+      survived: '这次经营维持下来。预算仍在零或以上。',
+      failed: '这次经营未能维持。预算少于零。',
       detail: '详细程度'
     }
   };
@@ -648,6 +681,22 @@ const PeakShow = (() => {
     }
     return 5;
   }
+  const openingBudget = 15000;
+  const runModes = {easy: 3, medium: 5, hard: 8};
+  function scaledPayment(fee, stars) {
+    if (!Number.isInteger(stars) || stars < 1 || stars > 5) throw new RangeError('stars');
+    if (!Number.isInteger(fee) || fee < 0 || fee % 5 !== 0) throw new RangeError('fee');
+    return fee / 5 * stars;
+  }
+  function tryStart(budget, formations, drones) {
+    const row = quote(formations, drones);
+    if (!Number.isInteger(budget) || budget < row.cost) return {ok: false, budget, fee: row.fee, cost: row.cost};
+    return {ok: true, budget: budget - row.cost, fee: row.fee, cost: row.cost};
+  }
+  function budgetText(amount) {
+    const sign = amount < 0 ? '−' : '';
+    return sign + 'HK$' + Math.abs(amount).toLocaleString('en-HK');
+  }
   // Same lamp colours as the harbour show stage: wave, flower, star, pad.
   const tones = {
     pad: 'pad', wave: 'wave', junk: 'star', comet: 'wave', snowflake: 'wave',
@@ -668,6 +717,15 @@ const PeakShow = (() => {
     let playing = false;
     let revealed = false;
     let stars = null;
+    let mode = null;
+    let round = 1;
+    let budget = openingBudget;
+    let charged = false;
+    let settled = false;
+    let runStarted = false;
+    let finishedRun = false;
+    let blocked = false;
+    let roundFee = 0;
     let frameId = 0;
     let lastTick = null;
     const reduced = window.matchMedia('(prefers-reduced-motion: reduce)').matches;
@@ -675,12 +733,22 @@ const PeakShow = (() => {
     const words = () => copy[language.value] || copy.en;
     host.innerHTML = `<div class="park-grid"><section class="choice-panel" aria-labelledby="park-show-title">
       <h2 id="park-show-title" tabindex="-1"></h2>
+      <div class="run-box">
+      <p class="mode-legend"></p>
+      <div class="choice-row mode-row" role="group"></div>
+      <p class="run-line" hidden></p>
+      <p class="budget-line" hidden></p>
+      <p class="budget-note"></p>
+      <p class="cover-note" hidden></p>
+      <p class="outcome" hidden></p>
+      </div>
       <fieldset class="choice-set"><legend></legend><div class="choice-row" id="programme-row"></div></fieldset>
       <fieldset class="choice-set"><legend></legend><div class="choice-row" id="fleet-row"></div></fieldset>
       <p class="shape-line"></p>
       <p class="amount-note"></p>
       <div class="rate-rules"><p class="fee-rule"></p><p class="cost-rule"></p><p class="payment-rule"></p></div>
       <button type="button" class="watch" data-action="watch"></button>
+      <div class="run-actions" hidden><button type="button" data-action="next" hidden></button><button type="button" data-action="restart" hidden></button></div>
       <div class="review" hidden><p class="review-title"></p><p class="review-line"><span class="review-stars" aria-hidden="true"></span><span class="review-score"></span></p><p class="review-note"></p></div>
       <div class="expert-detail"></div>
       </section><section class="stage-card" aria-labelledby="park-show-title">
@@ -699,6 +767,10 @@ const PeakShow = (() => {
       `<button type="button" data-programme="${name}" aria-pressed="false"><strong></strong><span></span></button>`).join('');
     fleetRow.innerHTML = fleets.map(count =>
       `<button type="button" data-fleet="${count}" aria-pressed="false"><strong>${count.toLocaleString('en-HK')}</strong><span></span></button>`).join('');
+    const modeOrder = ['easy', 'medium', 'hard'];
+    const modeRow = $('.mode-row');
+    modeRow.innerHTML = modeOrder.map(name =>
+      `<button type="button" data-mode="${name}" aria-pressed="false"><strong></strong><span></span></button>`).join('');
     const viewOrder = ['lookup', 'show', 'peak', 'harbour'];
     let viewpoint = 'lookup', freeView = false, dragMode = 'orbit';
     const frameOrigin = location.origin === 'null' ? '*' : location.origin;
@@ -745,7 +817,7 @@ const PeakShow = (() => {
       url.searchParams.set('fleet', String(fleet));
       try { history.replaceState(history.state, '', url); } catch {}
     }
-    function retarget() {
+    function resetPlayback() {
       const plan = timeline(programmes[programme]);
       cues = plan.cues;
       end = plan.end;
@@ -753,6 +825,23 @@ const PeakShow = (() => {
       revealed = false;
       stars = null;
       stop();
+    }
+    function retarget() {
+      if (charged) return;
+      blocked = false;
+      resetPlayback();
+    }
+    function revealReview() {
+      stop();
+      revealed = true;
+      if (charged && stars == null) stars = reviewStars(fleet);
+      if (charged && !settled && stars != null) {
+        budget += scaledPayment(roundFee, stars);
+        settled = true;
+        if (round >= runModes[mode]) finishedRun = true;
+      }
+      render();
+      draw();
     }
     function mapAddress() {
       const url = new URL(host.dataset.mapSrc, location.href);
@@ -836,21 +925,17 @@ const PeakShow = (() => {
       frameId = requestAnimationFrame(tick);
     }
     function finish() {
-      stop();
       seconds = end;
-      revealed = true;
-      if (stars == null) stars = reviewStars(fleet);
-      render();
-      draw();
+      revealReview();
     }
     function start() {
+      if (!charged) return;
+      stop();
       if (seconds == null || seconds >= end) seconds = 0;
       if (reduced) {
         const finale = programmes[programme].at(-1);
         seconds = holdOf(cues, finale);
-        revealed = true;
-        render();
-        draw();
+        revealReview();
         return;
       }
       revealed = true;
@@ -858,6 +943,37 @@ const PeakShow = (() => {
       render();
       lastTick = null;
       frameId = requestAnimationFrame(tick);
+    }
+    function chooseMode(next) {
+      if (runStarted || !runModes[next] || next === mode) return;
+      mode = next;
+      round = 1;
+      budget = openingBudget;
+      blocked = false;
+      render();
+    }
+    function nextRound() {
+      if (!settled || finishedRun || !mode || round >= runModes[mode]) return;
+      round += 1;
+      charged = false;
+      settled = false;
+      blocked = false;
+      roundFee = 0;
+      resetPlayback();
+      render();
+    }
+    function newRun() {
+      mode = null;
+      round = 1;
+      budget = openingBudget;
+      charged = false;
+      settled = false;
+      runStarted = false;
+      finishedRun = false;
+      blocked = false;
+      roundFee = 0;
+      resetPlayback();
+      render();
     }
     function render() {
       const w = words();
@@ -874,14 +990,44 @@ const PeakShow = (() => {
       }
       for (const button of fleetRow.children) {
         button.querySelector('span').textContent = w.drones;
+        button.disabled = charged;
         button.setAttribute('aria-pressed', String(Number(button.dataset.fleet) === fleet));
       }
+      for (const button of programmeRow.children) button.disabled = charged;
+      $('.mode-legend').textContent = w.chooseMode;
+      for (const button of modeRow.children) {
+        const name = button.dataset.mode;
+        button.querySelector('strong').textContent = w[name];
+        button.querySelector('span').textContent = w.rounds(runModes[name]);
+        button.disabled = runStarted;
+        button.setAttribute('aria-pressed', String(name === mode));
+      }
+      const runLine = $('.run-line');
+      const budgetLine = $('.budget-line');
+      if (mode) {
+        runLine.hidden = false;
+        budgetLine.hidden = false;
+        runLine.textContent = w.runLine(w[mode], round, runModes[mode]);
+        budgetLine.textContent = w.budgetLabel + ' ' + budgetText(budget);
+      } else {
+        runLine.hidden = true;
+        budgetLine.hidden = true;
+        runLine.textContent = '';
+        budgetLine.textContent = '';
+      }
+      $('.budget-note').textContent = w.budgetNote;
+      const cover = $('.cover-note');
+      cover.hidden = !blocked;
+      cover.textContent = blocked ? w.cannotCover : '';
+      const outcome = $('.outcome');
+      outcome.hidden = !finishedRun;
+      outcome.textContent = finishedRun ? (budget < 0 ? w.failed : w.survived) : '';
       $('.shape-line').textContent = programmes[programme].map(shape => w.shapes[shape]).join(' · ');
       $('.amount-note').textContent = w.amount;
       $('.fee-rule').textContent = w.feeLine(row);
       $('.cost-rule').textContent = w.costLine(row);
       $('.payment-rule').textContent = w.payment;
-      const showReview = stars != null && !playing && seconds >= end;
+      const showReview = settled && !playing && stars != null;
       const review = $('.review');
       review.hidden = !showReview;
       if (showReview) {
@@ -897,7 +1043,17 @@ const PeakShow = (() => {
         $('.review-note').textContent = '';
       }
       const watch = $('[data-action="watch"]');
+      watch.hidden = !mode;
       watch.textContent = revealed && !playing ? w.again : w.watch;
+      const next = $('[data-action="next"]');
+      const restart = $('[data-action="restart"]');
+      const showNext = Boolean(mode && settled && !finishedRun && !playing);
+      const showRestart = mode != null;
+      next.hidden = !showNext;
+      restart.hidden = !showRestart;
+      next.textContent = w.nextRound;
+      restart.textContent = w.newRun;
+      $('.run-actions').hidden = !showNext && !showRestart;
       $('.expert-detail').innerHTML = `<p>${w.lamps(facts)}</p><p><a href="../../explore.html?place=the-peak&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
       map.title = w.mapTitle;
       $('.stage-credit').textContent = w.credit;
@@ -927,22 +1083,44 @@ const PeakShow = (() => {
         describeView();
         return;
       }
+      if (button.dataset.mode) {
+        chooseMode(button.dataset.mode);
+        return;
+      }
       if (button.dataset.programme && button.dataset.programme !== programme) {
+        if (charged) return;
         programme = button.dataset.programme;
         retarget();
         remember();
         render();
       } else if (button.dataset.fleet) {
-        const next = Number(button.dataset.fleet);
-        if (next !== fleet) {
-          fleet = next;
-          retarget();
-          remember();
-          render();
-        }
+        const nextFleet = Number(button.dataset.fleet);
+        if (charged || nextFleet === fleet) return;
+        fleet = nextFleet;
+        retarget();
+        remember();
+        render();
       } else if (button.dataset.action === 'watch') {
+        if (!mode) return;
+        if (!charged) {
+          const bill = tryStart(budget, programmes[programme].length, fleet);
+          if (!bill.ok) {
+            blocked = true;
+            render();
+            return;
+          }
+          budget = bill.budget;
+          roundFee = bill.fee;
+          charged = true;
+          runStarted = true;
+          blocked = false;
+        }
         seconds = 0;
         start();
+      } else if (button.dataset.action === 'next') {
+        nextRound();
+      } else if (button.dataset.action === 'restart') {
+        newRun();
       } else if (button.dataset.action === 'toggle') {
         if (playing) { stop(); render(); }
         else start();
@@ -996,13 +1174,12 @@ const PeakShow = (() => {
       seconds = holdOf(cues, askedShape);
       revealed = true;
     }
-    if (seconds != null && seconds >= end) stars = reviewStars(fleet);
     render();
     loadMap();
     remember();
   }
   return {
-    fleets, programmes, programmeOrder, quote, allocation, points, timeline, frame, lampFacts, designRows, reviewTenths, reviewStars, copy, mount
+    fleets, programmes, programmeOrder, quote, allocation, points, timeline, frame, lampFacts, designRows, reviewTenths, reviewStars, openingBudget, runModes, scaledPayment, tryStart, budgetText, copy, mount
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = PeakShow;

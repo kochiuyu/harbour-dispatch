@@ -23,7 +23,17 @@ main:has(#park-show) .lead { margin: 5px 0 12px; font-size: 1rem }
 #park-show .choice-row button[aria-pressed="true"] { background: #174a43; color: #fff; border-color: #174a43 }
 #park-show .choice-row button[aria-pressed="true"] span { color: #d5ebe4 }
 #park-show button:enabled:hover { border-color: #174a43 }
-.shape-line, .amount-note, .rate-rules p, .expert-detail p { margin: 0 0 8px; font-size: .9rem; line-height: 1.4; color: #304f50 }
+.shape-line, .amount-note, .rate-rules p, .expert-detail p, .mode-legend, .budget-note, .cover-note, .outcome { margin: 0 0 8px; font-size: .9rem; line-height: 1.4; color: #304f50 }
+.run-box { margin: 0 0 10px }
+.run-line, .budget-line { margin: 0 0 4px; font-weight: 700; color: #173f38 }
+.budget-line { font-variant-numeric: tabular-nums; font-size: 1.15rem }
+.run-line[hidden], .budget-line[hidden], .cover-note[hidden], .outcome[hidden], .run-actions[hidden], #park-show .watch[hidden] { display: none }
+.cover-note { color: #8a3b2c; font-weight: 650 }
+.outcome { font-weight: 700; color: #173f38 }
+.run-actions { display: grid; grid-template-columns: 1fr 1fr; gap: 6px; margin-top: 8px }
+#park-show .run-actions button { min-height: 40px; background: #fff }
+#park-show .choice-row button:disabled:not([aria-pressed="true"]) { cursor: default; opacity: .55 }
+#park-show .choice-row button:disabled { cursor: default }
 .review { margin: 10px 0 0; padding: 8px 10px; border: 1px solid #d5e3da; border-radius: 6px; background: #f4f8f4 }
 .review[hidden] { display: none }
 .review-title, .review-line, .review-note { margin: 0 }
@@ -123,7 +133,9 @@ html[data-detail="simple"] .expert-detail { display: none }
   #park-show .choice-row button { min-height: 0; padding: 4px 6px }
   #park-show .choice-row button strong { font-size: .84rem }
   #park-show .choice-row button span { font-size: .68rem }
-  .shape-line, .amount-note, .rate-rules p { margin-bottom: 4px; font-size: .75rem; line-height: 1.25 }
+  .shape-line, .amount-note, .rate-rules p, .mode-legend, .budget-note, .cover-note, .outcome, .run-line { margin-bottom: 4px; font-size: .75rem; line-height: 1.25 }
+  .budget-line { font-size: .95rem }
+  #park-show .mode-row button { min-height: 0; padding: 4px 6px }
   .review { margin-top: 4px; padding: 4px 8px }
   .review-line { margin-top: 1px }
   .review-stars { font-size: 1.15rem }

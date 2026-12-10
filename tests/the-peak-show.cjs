@@ -192,6 +192,20 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   assert.equal(show.copy.en.reviewNote, 'Classroom audience review, not a real survey.');
   assert.equal(show.copy['zh-HK'].reviewNote, '課堂觀眾評價，並非真實調查。');
   assert.equal(show.copy['zh-CN'].reviewNote, '课堂观众评价，并非真实调查。');
+  assert.equal(show.copy.en.easy, 'Easy');
+  assert.equal(show.copy['zh-HK'].easy, '簡單');
+  assert.equal(show.copy['zh-CN'].easy, '简单');
+  assert.equal(show.copy.en.medium, 'Medium');
+  assert.equal(show.copy['zh-HK'].medium, '中等');
+  assert.equal(show.copy['zh-CN'].hard, '困难');
+  assert.equal(show.copy.en.runLine('Easy', 2, 3), 'Easy · Round 2 of 3');
+  assert.equal(show.copy['zh-HK'].runLine('簡單', 2, 3), '簡單 · 第 2 輪，共 3 輪');
+  assert.equal(show.copy['zh-CN'].runLine('简单', 2, 8), '简单 · 第 2 轮，共 8 轮');
+  assert.equal(show.copy.en.cannotCover, 'The budget cannot cover this show.');
+  assert.equal(show.copy['zh-HK'].cannotCover, '預算不足以支付這場演出。');
+  assert.equal(show.copy['zh-CN'].cannotCover, '预算不足以支付这场演出。');
+  assert.equal(show.copy.en.survived, 'The run survived. The budget is zero or above.');
+  assert.equal(show.copy.en.failed, 'The run failed. The budget is below zero.');
   assert.equal(show.copy.en.venue, undefined);
   assert.equal(show.copy.en.verdict, undefined);
   assert.match(show.copy.en.feeLine.toString(), /HK\$1,600 × \$\{row\.formations\} formations \+ HK\$5 /);
@@ -203,7 +217,7 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   assert.match(show.copy['zh-CN'].costLine.toString(), /场地 HK\$100、每架无人机 HK\$3、每个图案排练 HK\$100/);
   const standard = quote(5, 800);
   for (const lang of ['en', 'zh-HK', 'zh-CN']) {
-    const spoken = [show.copy[lang].amount, show.copy[lang].payment, show.copy[lang].reviewNote, show.copy[lang].reviewTitle, show.copy[lang].reviewScore(3), show.copy[lang].feeLine(standard), show.copy[lang].costLine(standard), show.copy[lang].lamps(show.lampFacts(800))].join('\n');
+    const spoken = [show.copy[lang].amount, show.copy[lang].payment, show.copy[lang].reviewNote, show.copy[lang].reviewTitle, show.copy[lang].reviewScore(3), show.copy[lang].budgetNote, show.copy[lang].cannotCover, show.copy[lang].survived, show.copy[lang].failed, show.copy[lang].runLine(show.copy[lang].easy, 2, 3), show.copy[lang].feeLine(standard), show.copy[lang].costLine(standard), show.copy[lang].lamps(show.lampFacts(800))].join('\n');
     for (const amount of [standard.fee, standard.cost, standard.net]) {
       assert.equal(spoken.includes(amount.toLocaleString('en-HK')), false, lang + ' ' + amount);
     }
@@ -213,6 +227,8 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   const panel = showSource.slice(showSource.indexOf('class="choice-panel"'), showSource.indexOf('class="stage-card"'));
   assert.match(panel, /class="amount-note"/);
   assert.match(panel, /class="rate-rules"/);
+  assert.match(panel, /mode-row/);
+  assert.match(panel, /class="budget-note"/);
   assert.match(panel, /class="payment-rule"/);
   assert.match(panel, /class="review" hidden/);
   assert.ok(panel.indexOf('class="payment-rule"') < panel.indexOf('class="review"'));
@@ -249,6 +265,39 @@ test('the audience review follows the fleet and ignores programme length', () =>
     for (let stars = 1; stars <= 5; stars++) assert.doesNotMatch(show.copy[lang].reviewScore(stars), /HK\$/);
     assert.doesNotMatch(show.copy[lang].payment, /HK\$/);
   }
+});
+
+test('a round charges operating cost once and adds the review-scaled fee once', () => {
+  assert.equal(show.openingBudget, 15000);
+  assert.deepEqual(show.runModes, {easy: 3, medium: 5, hard: 8});
+  const cells = [
+    [3, 400, 6800, 2800],
+    [3, 800, 8800, 5200],
+    [3, 1200, 10800, 7600],
+    [5, 400, 10000, 3800],
+    [5, 800, 12000, 7000],
+    [5, 1200, 14000, 10200],
+    [7, 400, 13200, 4800],
+    [7, 800, 15200, 8800],
+    [7, 1200, 17200, 12800]
+  ];
+  for (const [formations, drones, fee, cost] of cells) {
+    const row = quote(formations, drones);
+    assert.equal(row.fee % 5, 0);
+    for (let stars = 1; stars <= 5; stars++) assert.equal(show.scaledPayment(row.fee, stars), fee / 5 * stars);
+    const started = show.tryStart(show.openingBudget, formations, drones);
+    assert.deepEqual(started, {ok: true, budget: show.openingBudget - cost, fee, cost});
+    const blocked = show.tryStart(cost - 1, formations, drones);
+    assert.equal(blocked.ok, false);
+    assert.equal(blocked.budget, cost - 1);
+    const settled = started.budget + show.scaledPayment(started.fee, 3);
+    assert.equal(settled, show.openingBudget - cost + fee / 5 * 3);
+  }
+  assert.equal(show.budgetText(15000), 'HK$15,000');
+  assert.equal(show.budgetText(0), 'HK$0');
+  assert.equal(show.budgetText(-40), '−HK$40');
+  const outcome = ['en', 'zh-HK', 'zh-CN'].map(lang => show.copy[lang].survived + show.copy[lang].failed).join('\n');
+  assert.doesNotMatch(outcome, /Short|Long|標準|标准|1,200|最高/);
 });
 
 test('the classroom zip does not publish a Peak page the offline map cannot run', () => {
