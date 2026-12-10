@@ -1,5 +1,5 @@
 'use strict';
-/* Native smoke draft for the held Blue House adapter. Node 24 + already-installed Chrome. */
+/* Native release checks for the Blue House adapter. Node 24 + already-installed Chrome. */
 const {test}=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),os=require('node:os');
 const {spawn,spawnSync}=require('node:child_process');
@@ -53,8 +53,8 @@ function zipFixture(name,body,method=8) {
   end.writeUInt32LE(central.length+n.length,12);end.writeUInt32LE(hdr.length+n.length+zip.length,16);
   return Buffer.concat([hdr,n,zip,central,n,end]);
 }
-function candidateUrl(origin,lang,place=PLACE){
-  const url=new URL('/dist/explore.html',origin);
+function candidateUrl(origin,lang,place=PLACE,entry='explore.html'){
+  const url=new URL('/dist/'+entry,origin);
   url.searchParams.set('lang',lang);
   if(place)url.searchParams.set('place',place);
   url.hash='scene';return url.href;
@@ -64,6 +64,7 @@ function privateFileUrl(file,lang) {
 }
 test('native helpers build the literal Explorer deep link and extract only the exact classroom member',()=>{
   assert.equal(candidateUrl('http://127.0.0.1:8000','zh-HK'),'http://127.0.0.1:8000/dist/explore.html?lang=zh-HK&place=blue-house-wan-chai#scene');
+  assert.equal(candidateUrl('http://127.0.0.1:8000','en',PLACE,'index.html'),'http://127.0.0.1:8000/dist/index.html?lang=en&place=blue-house-wan-chai#scene');
   assert.match(privateFileUrl('/tmp/my offline.html','en'),/my%20offline\.html\?lang=en&place=blue-house-wan-chai#scene$/);
   const html='<!doctype html><title>small native CI fixture</title>\n';
   for(const m of [0,8])assert.equal(classroomMap(zipFixture(STANDALONE,html,m)).toString(),html);
@@ -245,7 +246,10 @@ async function panel(d,lang,mobile){
   assert.equal(await ev(d,`document.querySelector('${modal}').open`),false);
   assert.equal(await ev(d,`document.querySelector('${modal} iframe')===null`),true,'iframe must be opt-in');
   assert.equal(await ev(d,`document.querySelector('${launch}').textContent`),opener);
-  assert.equal(await ev(d,`getComputedStyle(document.querySelector('#blue-house-survey')).display`),'inline');
+  // Absolutely positioned inline SVG computes to block. Check its actual visible surveyed shapes.
+  const survey=await ev(d,`(()=>{const q=document.getElementById('blue-house-survey'),s=getComputedStyle(q),r=q.getBoundingClientRect();
+    return s.display!=='none'&&s.visibility==='visible'&&r.width>0&&r.height>0&&q.querySelectorAll('path[data-oid]').length===4})()`);
+  assert.equal(survey,true,'The existing 2D survey must still draw all four outlines');
   if(mobile)await tap(d,launch);
   else{
     await ev(d,`document.querySelector('${launch}').focus()`);
@@ -292,12 +296,12 @@ function dimensions(d,width){
   return Promise.all([d.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:mobile?2:1,mobile}),
     d.send('Emulation.setTouchEmulationEnabled',{enabled:mobile,maxTouchPoints:1})]);
 }
-async function oneHosted(d,origin,width,lang,preference){
+async function oneHosted(d,origin,width,lang,preference,entry='explore.html'){
   const init=await d.send('Page.addScriptToEvaluateOnNewDocument',{source:`if(window===top&&location.protocol==='http:'){
     try{localStorage.setItem(${JSON.stringify(PROOF_KEY)},${JSON.stringify(preference)})}catch{}}`});
   try{
     await dimensions(d,width);
-    await locatePlace(d,candidateUrl(origin,lang),lang);
+    await locatePlace(d,candidateUrl(origin,lang,PLACE,entry),lang,entry==='explore.html');
     const current=await snapshot(d);assert.equal(current.pref,preference);
     await panel(d,lang,width===390);
     const nonBlue='outdoor-victoria-park';
@@ -339,7 +343,7 @@ async function runOffline(d,profile){
   }
   assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline editions unexpectedly requested HTTP assets');
 }
-test('native Blue House Explorer and both offline editions preserve regional map, focus and history',{timeout:300000},async()=>{
+test('native Blue House Explorer, map and both offline editions preserve regional map, focus and history',{timeout:300000},async t=>{
   const binary=chromePath();
   const probe=fs.readFileSync(path.join(ROOT,'dist/explore.html'),'utf8');
   assert.match(probe,/blue-house-inspector\.js\?v=[0-9a-f]{12}/,'Run on the separately built release candidate, not the public baseline');
@@ -349,11 +353,19 @@ test('native Blue House Explorer and both offline editions preserve regional map
     await new Promise((resolve,reject)=>{server.on('error',reject);server.listen(0,'127.0.0.1',resolve)});
     const origin='http://127.0.0.1:'+server.address().port;
     d=await openClient(binary,profile);
-    for(const width of [390,1180])for(const lang of ['en','zh-HK','zh-CN'])for(const pref of ['2d','3d']){
-      try{await oneHosted(d,origin,width,lang,pref)}catch(e){e.message=width+'px / '+lang+' / saved '+pref+': '+e.message;throw e}
+    async function verifyHosted(width,lang,pref,entry){
+      try{await oneHosted(d,origin,width,lang,pref,entry)}
+      catch(e){throw new Error(entry+' / '+width+'px / '+lang+' / saved '+pref+': '+e.message,{cause:e})}
+      t.diagnostic('Verified '+entry+' / '+width+'px / '+lang+' / saved '+pref+' with native input');
     }
+    for(const width of [390,1180])for(const lang of ['en','zh-HK','zh-CN'])for(const pref of ['2d','3d'])
+      await verifyHosted(width,lang,pref,'explore.html');
+    await verifyHosted(1180,'en','2d','index.html');
+    await verifyHosted(390,'zh-HK','3d','index.html');
     await backFromOptIn(d,origin);
+    t.diagnostic('Verified native browser Back does not add an inspector history entry');
     await runOffline(d,profile);
+    t.diagnostic('Verified both built offline editions without HTTP requests');
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally {
     d?.socket.close();
