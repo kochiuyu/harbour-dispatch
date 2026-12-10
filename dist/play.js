@@ -167,6 +167,7 @@
   function stockParkOrbit(external){
     if(!external||!selectedPlace||typeof HarbourTerritoryDetail==='undefined')return null;
     const parkName=selectedPlace===places['outdoor-ma-on-shan-country-park']?'Ma On Shan Country Park':
+      selectedPlace===places['outdoor-lam-tsuen-country-park']?'Lam Tsuen Country Park':
       selectedPlace===places['outdoor-shek-o-country-park']?'Shek O Country Park':
       selectedPlace===places['outdoor-clear-water-bay-country-park']?'Clear Water Bay Country Park':
       selectedPlace===places['outdoor-aberdeen-country-park']?'Aberdeen Country Park':null;
@@ -441,6 +442,8 @@
   }
   function framePhoneCoast(){
     if(!phoneCoastLock||!phoneSimpleDesk()||flying||map.onboard)return;
+    // Do not replace the selected surveyed temple with the default phone coast frame.
+    if(scene.dataset.northPlace==='wan-chai-yuk-hui-temple')return;
     const width=Math.max(1,scene.clientWidth),height=scene.clientHeight;
     if(height<80){requestAnimationFrame(framePhoneCoast);return}
     const size=width+'x'+height;

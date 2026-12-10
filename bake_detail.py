@@ -425,6 +425,7 @@ AREAS = (
     dict(id="lam-tsuen", bboxes=("114.0556,22.4334,114.1369,22.4766",), min_area=40, min_roofs=0,
          named=True, relation_place=7929883, outline_relation=7929883,
          group="New Territories", bearing=270, detail_zoom=4.2,
+         orbit_view=dict(point=[-8370, -2610], zoom=2.8, bearing=300, tilt=55),
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("yuen-long", "tai-mo-shan", "hung-shui-kiu"),

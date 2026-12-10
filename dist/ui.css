@@ -73,6 +73,9 @@ h1, h2, h3, p { margin: 0 }
 [data-page="explorer"] .scene[data-north-place="hong-kong-maritime-museum"][data-orbit="false"] #place-marker { display:none }
 /* Oil Street is closely packed; keep the full name in the Finder instead of covering any roof. */
 [data-page="explorer"] .scene[data-north-place="oil-street-art-space"][data-orbit="false"] #place-marker { display:none }
+/* Wan Chai Yuk Hui Temple: keep the optional label clear of the surveyed roof. */
+.scene[data-north-place="wan-chai-yuk-hui-temple"][data-orbit="false"] #place-marker i { display:none }
+.scene[data-north-place="wan-chai-yuk-hui-temple"][data-orbit="false"] #place-marker span { bottom:calc(20px + 17px / var(--outdoor-unit,1)) }
 /* Kom Tong Hall: keep the optional label clear of the surveyed roof. */
 [data-page="explorer"] .scene[data-north-place="kom-tong-hall"][data-orbit="false"][data-place-labels="on"] #place-marker i { width:4px;height:4px;left:-2px;top:-2px;border:1px solid #ffdd78;box-shadow:0 0 0 1px #533c26 }
 [data-page="explorer"] .scene[data-north-place="kom-tong-hall"][data-orbit="false"][data-place-labels="on"] #place-marker span { bottom:calc(16px + 13px / var(--outdoor-unit,1)) }
