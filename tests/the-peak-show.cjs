@@ -137,6 +137,25 @@ test('the page copy stays in three languages and does not borrow the harbour sho
   }
   assert.match(show.copy['zh-HK'].venue, /太平山頂/);
   assert.match(show.copy['zh-CN'].venue, /太平山顶/);
+  assert.deepEqual(Object.keys(show.copy.en.views), ['show', 'peak', 'harbour']);
+  assert.equal(show.copy.en.views.harbour, 'Victoria Harbour from The Peak');
+  assert.equal(show.copy['zh-HK'].views.harbour, '山頂維港夜景');
+  assert.equal(show.copy['zh-CN'].views.harbour, '山顶维港夜景');
+  assert.equal(show.copy.en.views.peak, 'The Peak');
+  assert.equal(show.copy['zh-HK'].views.peak, '太平山頂');
+  assert.equal(show.copy.en.camera, 'Viewpoint');
+  assert.equal(show.copy['zh-HK'].camera, '觀賞位置');
+  assert.equal(show.copy['zh-CN'].camera, '观看位置');
+  assert.equal(show.copy.en.free, 'Free view');
+  const play = read('dist/play.js');
+  const orbit = read('dist/harbour-orbit.js');
+  assert.match(play, /const peakShow=!explorer&&query\.get\('peakShow'\)==='1'/);
+  assert.match(play, /harbour:\{x:peak\.x,y:peak\.y,angle:40,tilt:70,zoom:showZoom\}/);
+  assert.match(play, /peak:\{x:peak\.x,y:peak\.y,angle:peak\.bearing,tilt:showTilt,zoom:peak\.detailZoom\}/);
+  assert.match(play, /bearing:40,tilt:70,terrace:true/);
+  assert.match(orbit, /if\(show\?\.place==='peak'&&Array\.isArray\(show\.origin\)\)/);
+  assert.match(orbit, /FlightView\.horizonFrame\(target,153\/map\.zoom/);
+  assert.doesNotMatch(read('dist/simulations/harbour-light-show/performance.js'), /peak-show-camera|peakShow/);
   assert.match(show.copy.en.venue, /The Peak/);
   assert.match(show.copy.en.amount, /not an official price/);
   assert.match(show.copy.en.verdict.toString(), /highest net/);

@@ -23,7 +23,13 @@ const blocks={
   ]
 };
 exports.restore=(file,source)=>{
- const [before,after]=blocks[file],s=source.toString();
+ let s=source.toString();
+ if(file==='dist/play.js'){
+  const stripped=s.replace(/\/\* peak-show-orbit \*\/[\s\S]*?\/\* \/peak-show-orbit \*\//g,'');
+  assert.notEqual(stripped,s,'Peak show orbit block should be present before restore');
+  s=stripped;
+ }
+ const [before,after]=blocks[file];
  assert.equal(s.split(after).length,2,'Exactly one audited map change in '+file);
  return s.replace(after,before);
 };

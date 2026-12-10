@@ -1167,11 +1167,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(show?.place==='peak'&&Array.isArray(show.origin)){
       // The harbour stage camera looks across flat water. On the Peak it has to
       // look at the formation itself, or the slope fills the frame and hides the lamps.
-      const [east,south]=show.origin,unit=.022;
-      const x=east*unit,z=south*unit,groundY=terrainHeight(x,z);
+      // Orbit, tilt and zoom come from the shared map. Until a preset is chosen,
+      // the frame is the fixed show camera: the place bearing, pitch 0.2, distance 20.
+      const unit=.022;
+      if(map.peakCamera==null){
+        map.angle=Number.isFinite(show.bearing)?show.bearing:170;
+        map.tilt=80-.2*160/Math.PI;
+        map.zoom=153/20;
+        map.peakCamera='show';
+      }
+      const x=(map.x-50)*87*unit,z=(map.y-50)*58*unit,groundY=terrainHeight(x,z);
       const target=[x,groundY+2,z];
-      const a=(Number.isFinite(show.bearing)?show.bearing:170)*rad,c=Math.cos(a),s=Math.sin(a);
-      const frame=FlightView.horizonFrame(target,20,c,s,survey,terrainHeight,.2);
+      const a=map.angle*rad,c=Math.cos(a),s=Math.sin(a);
+      const frame=FlightView.horizonFrame(target,153/map.zoom,c,s,survey,terrainHeight,(80-map.tilt)*Math.PI/160);
       return {...frame,f:W*1.85,centreY:.58};
     }
     if(show){

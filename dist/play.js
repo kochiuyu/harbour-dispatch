@@ -5,7 +5,8 @@
   const query=new URLSearchParams(window.location?.search);
   const explorer=document.documentElement.dataset?.page==='explorer'||query.get('explore')==='1';
   const showStage=!explorer&&window.parent!==window&&(query.get('showStage')==='1'||document.documentElement.hasAttribute?.('data-show-stage'));
-  const targetPlace=showStage?'study-show-2':query.get('place');
+  /* peak-show-orbit */const peakShow=!explorer&&query.get('peakShow')==='1'&&window.parent!==window;
+  /* /peak-show-orbit */const targetPlace=showStage?'study-show-2':query.get('place');
   const lessonMap=showStage||!explorer&&query.get('lessonMap')==='1' && HarbourStudies.modes.some(mode=>
     mode.options.some((_,i)=>targetPlace==='study-'+mode.key+'-'+i));
   const livePier=lessonMap&&targetPlace==='study-flight-0'&&query.get('airTaxi')==='1'&&window.parent!==window;
@@ -149,9 +150,33 @@
   let frameView;
   let in3D=false,orbit=null,requestId=0,pendingTerrain=null;
   let requestedDisplay=null,chartOnlyReturn=null;
-  let dragTool=showStage?'orbit':'pan',terrainHeading=0;
+  let dragTool=showStage/* peak-show-orbit */||peakShow/* /peak-show-orbit */?'orbit':'pan',terrainHeading=0;
   let showPreset=null,showViewpoint=null,freeView=false;
-  const stage=$('map-stage'),cameraDialog=$('camera-dialog');
+  /* peak-show-orbit */
+  let peakPreset=null,peakFree=false;
+  function peakShowPresets(){
+    const peak=HarbourSights.places['the-peak'];
+    const showTilt=80-.2*160/Math.PI,showZoom=153/20;
+    // The Peak place camera uses tilt 52, which looks down at the hillside and
+    // foreshortens the picture. Keep its bearing and closer zoom, and the show pitch.
+    // Victoria Harbour from The Peak is bearing 40, tilt 70, zoom 4. That wide zoom
+    // leaves the formation too small to read, so keep the bearing and tilt at the show distance.
+    return {
+      show:{x:peak.x,y:peak.y,angle:peak.bearing,tilt:showTilt,zoom:showZoom},
+      peak:{x:peak.x,y:peak.y,angle:peak.bearing,tilt:showTilt,zoom:peak.detailZoom},
+      harbour:{x:peak.x,y:peak.y,angle:40,tilt:70,zoom:showZoom}
+    };
+  }
+  function writePeakPreset(key){
+    const preset=peakShowPresets()[key];
+    if(!preset)return false;
+    Object.assign(map,preset,{peakCamera:key});
+    terrainHeading=preset.angle;
+    peakPreset={x:preset.x,y:preset.y,angle:preset.angle,tilt:preset.tilt,zoom:preset.zoom};
+    peakFree=false;
+    return true;
+  }
+  /* /peak-show-orbit */const stage=$('map-stage'),cameraDialog=$('camera-dialog');
   const mapKeys=$('map-keys').textContent;
   const preferenceKey='harbour.map.display';
   function describeMap(){
@@ -329,7 +354,18 @@
           window.parent.postMessage({type:'harbour-show-navigation',free},stageOrigin);
         }
       }
-      if(map.onboard)loadLocalBuildings(explorer?map.x:mapPose.x,explorer?map.y:mapPose.y,1600);
+      /* peak-show-orbit */if(peakShow&&HarbourStudies.performanceFrame?.place==='peak'){
+        if(!map.peakCamera)writePeakPreset('show');
+        if(peakPreset){
+          const away=Math.abs(((map.angle-peakPreset.angle)%360+540)%360-180)>.001||
+            ['x','y','tilt','zoom'].some(key=>Math.abs(map[key]-peakPreset[key])>.00001);
+          if(away!==peakFree){
+            peakFree=away;
+            window.parent.postMessage({type:'peak-show-navigation',free:away,viewpoint:away?null:map.peakCamera},stageOrigin);
+          }
+        }
+      }
+      /* /peak-show-orbit */if(map.onboard)loadLocalBuildings(explorer?map.x:mapPose.x,explorer?map.y:mapPose.y,1600);
       else if(map.zoom>=.5)
         loadLocalBuildings(map.x,map.y,5000/map.zoom);
       orbit.set(map,mapPose,mapFollow,explorer?[]:H.levels[mode].routes,selectedPlace);
@@ -467,7 +503,8 @@
     updateMap();
   }
   function resetMap(){
-    if(lessonMap){focusPlace(scene.dataset.northPlace||targetPlace);return}
+    /* peak-show-orbit */if(peakShow){writePeakPreset('show');updateMap();return}
+    /* /peak-show-orbit */if(lessonMap){focusPlace(scene.dataset.northPlace||targetPlace);return}
     if(map.onboard){Object.assign(gimbal,{yaw:0,pitch:selectedPlace?.terrace?5:4,zoom:1});updateMap();return}
     if(explorer){focusPlace('hong-kong');return}
     clearPlace();
@@ -610,7 +647,8 @@
       Object.assign(map,showPreset,{showViewpoint});
       terrainHeading=showPreset.angle;
     }
-    const parkFrame=stockParkOrbit(in3D&&!map.onboard);
+    /* peak-show-orbit */if(peakShow&&peakPreset){Object.assign(map,peakPreset);terrainHeading=peakPreset.angle}
+    /* /peak-show-orbit */const parkFrame=stockParkOrbit(in3D&&!map.onboard);
     if(parkFrame){Object.assign(map,parkFrame);terrainHeading=parkFrame.angle}
     mapFollow=0;positionPlace();setCamera('wide');updateMap();
     if(explorer&&selectedPlace.terrace){
@@ -1552,7 +1590,16 @@
     try{preferred=localStorage.getItem(preferenceKey)}catch{}
     const lowMemory=typeof navigator!=='undefined'&&navigator.deviceMemory>0&&navigator.deviceMemory<=4;
     // First person is entered explicitly each visit. Direct place links open in an external view.
-    if(showStage){
+    /* peak-show-orbit */if(peakShow)window.addEventListener('message',event=>{
+      if(event.source!==window.parent||event.origin!==parentOrigin)return;
+      const frame=event.data;
+      if(frame?.type!=='peak-show-camera')return;
+      if((frame.command==='preset'||frame.command==='reset')&&writePeakPreset(frame.command==='reset'?'show':frame.viewpoint))updateMap();
+      else if(frame.command==='pan'||frame.command==='orbit'){dragTool=frame.command;showDragTool()}
+      else if(frame.command==='zoomIn')adjustMap(1);
+      else if(frame.command==='zoomOut')adjustMap(-1);
+    });
+    /* /peak-show-orbit */if(showStage){
       HarbourStudies.setPerformanceFrame({shore:2,lights:[],tone:'pad',fog:0});
       window.addEventListener('message',event=>{
         if(event.source!==window.parent||event.origin!==parentOrigin)return;

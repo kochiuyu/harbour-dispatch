@@ -577,6 +577,15 @@ const PeakShow = (() => {
       skip: 'Skip to result', seek: 'Show time',
       mapTitle: 'The Peak on the classroom map',
       openMap: 'Open The Peak on the full map',
+      camera: 'Viewpoint',
+      free: 'Free view',
+      orbit: 'Orbit', pan: 'Pan', reset: 'Recenter show', zoomIn: 'Zoom in', zoomOut: 'Zoom out',
+      moveHint: 'Drag to orbit. Scroll or pinch to zoom.',
+      views: {
+        show: 'Show view',
+        peak: 'The Peak',
+        harbour: 'Victoria Harbour from The Peak'
+      },
       credit: 'Map © OpenStreetMap contributors and Hong Kong Lands Department. Aerial Photograph from Lands Department.',
       feeLine: (row) => `Client fee is HK$1,600 × ${row.formations} formations + HK$5 × ${row.drones} drones.`,
       costLine: (row) => `Operating cost is HK$100 to open the site, HK$3 × ${row.drones} drones, HK$100 × ${row.formations} formations, and HK$1 × ${row.drones} × ${row.formations} to place every drone in every picture.`,
@@ -603,6 +612,15 @@ const PeakShow = (() => {
       skip: '跳到結果', seek: '演出時間',
       mapTitle: '課堂地圖上的太平山頂',
       openMap: '在完整地圖開啟太平山頂',
+      camera: '觀賞位置',
+      free: '自由視角',
+      orbit: '環繞', pan: '平移', reset: '返回演出視角', zoomIn: '放大', zoomOut: '縮小',
+      moveHint: '拖曳可環繞，滾動或雙指開合可縮放。',
+      views: {
+        show: '演出視角',
+        peak: '太平山頂',
+        harbour: '山頂維港夜景'
+      },
       credit: '地圖 © OpenStreetMap 貢獻者及香港地政總署。地政總署提供航攝照片。',
       feeLine: (row) => `演出費為每個圖案 HK$1,600，另加每架無人機 HK$5。這次是 ${row.formations} 個圖案、${row.drones} 架。`,
       costLine: (row) => `營運成本包括場地 HK$100、每架無人機 HK$3、每個圖案彩排 HK$100，以及每架無人機在每個圖案的定位 HK$1。`,
@@ -629,6 +647,15 @@ const PeakShow = (() => {
       skip: '跳到结果', seek: '演出时间',
       mapTitle: '课堂地图上的太平山顶',
       openMap: '在完整地图打开太平山顶',
+      camera: '观看位置',
+      free: '自由视角',
+      orbit: '环绕', pan: '平移', reset: '返回演出视角', zoomIn: '放大', zoomOut: '缩小',
+      moveHint: '拖动可环绕，滚动或双指开合可缩放。',
+      views: {
+        show: '演出视角',
+        peak: '太平山顶',
+        harbour: '山顶维港夜景'
+      },
       credit: '地图 © OpenStreetMap 贡献者及香港地政总署。地政总署提供航摄照片。',
       feeLine: (row) => `演出费为每个图案 HK$1,600，另加每架无人机 HK$5。这次是 ${row.formations} 个图案、${row.drones} 架。`,
       costLine: (row) => `营运成本包括场地 HK$100、每架无人机 HK$3、每个图案排练 HK$100，以及每架无人机在每个图案的定位 HK$1。`,
@@ -674,8 +701,12 @@ const PeakShow = (() => {
       <button type="button" class="watch" data-action="watch"></button>
       <div class="expert-detail"></div>
       </section><section class="stage-card" aria-labelledby="park-show-title">
+      <div class="viewpoint-switch" role="group" aria-labelledby="peak-viewpoint-label">
+      <span id="peak-viewpoint-label"></span><div class="viewpoint-buttons"></div>
+      <select class="viewpoint-select" aria-labelledby="peak-viewpoint-label"></select>
+      <div class="camera-tools"></div><p class="move-hint"></p></div>
       <div class="stage-frame"><div class="park-viewport"><iframe class="park-map" title=""></iframe></div>
-      <span class="stage-phase" role="status"></span></div>
+      <span class="stage-phase" role="status"></span><span class="stage-view"></span></div>
       <div class="playback"></div>
       <p class="stage-credit"></p></section></div>`;
     const map = $('.park-map');
@@ -685,6 +716,46 @@ const PeakShow = (() => {
       `<button type="button" data-programme="${name}" aria-pressed="false"><strong></strong><span></span></button>`).join('');
     fleetRow.innerHTML = fleets.map(count =>
       `<button type="button" data-fleet="${count}" aria-pressed="false"><strong>${count.toLocaleString('en-HK')}</strong><span></span></button>`).join('');
+    const viewOrder = ['show', 'peak', 'harbour'];
+    let viewpoint = 'show', freeView = false, dragMode = 'orbit';
+    const frameOrigin = location.origin === 'null' ? '*' : location.origin;
+    const viewRow = $('.viewpoint-buttons');
+    const viewSelect = $('.viewpoint-select');
+    viewRow.innerHTML = viewOrder.map(key =>
+      `<button type="button" data-peak-view="${key}" aria-pressed="false"></button>`).join('');
+    function cameraCommand(command) {
+      const message = {type: 'peak-show-camera', command};
+      if (command === 'preset' || command === 'reset') message.viewpoint = command === 'reset' ? 'show' : viewpoint;
+      if (map.contentWindow) map.contentWindow.postMessage(message, frameOrigin);
+    }
+    function describeView() {
+      const w = words();
+      const name = freeView ? w.free : w.views[viewpoint];
+      $('#peak-viewpoint-label').textContent = w.camera;
+      for (const button of viewRow.children) {
+        button.textContent = w.views[button.dataset.peakView];
+        button.setAttribute('aria-pressed', String(!freeView && button.dataset.peakView === viewpoint));
+      }
+      viewSelect.replaceChildren(new Option(w.free, ''));
+      viewSelect.options[0].disabled = true;
+      for (const key of viewOrder) viewSelect.add(new Option(w.views[key], key));
+      viewSelect.value = freeView ? '' : viewpoint;
+      $('.stage-view').textContent = name;
+      map.title = w.mapTitle + ' · ' + name;
+      $('.camera-tools').innerHTML = ['orbit', 'pan'].map(mode =>
+        `<button type="button" data-camera="${mode}" aria-pressed="${mode === dragMode}">${w[mode]}</button>`).join('')
+        + `<button type="button" data-camera="zoomOut" aria-label="${w.zoomOut}">−</button>`
+        + `<button type="button" data-camera="zoomIn" aria-label="${w.zoomIn}">+</button>`
+        + `<button type="button" data-camera="reset">${w.reset}</button>`;
+      $('.move-hint').textContent = w.moveHint;
+    }
+    function selectView(key) {
+      if (!viewOrder.includes(key)) return;
+      viewpoint = key;
+      freeView = false;
+      cameraCommand('preset');
+      describeView();
+    }
     function remember() {
       const url = new URL(location.href);
       url.searchParams.set('programme', programme);
@@ -836,11 +907,27 @@ const PeakShow = (() => {
         ${playing ? `<button type="button" data-action="skip">${w.skip}</button>` : ''}` : '';
       const detail = document.getElementById('detail-switch');
       if (detail) detail.setAttribute('aria-label', w.detail);
+      describeView();
       if (!playing) draw();
     }
     host.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button) return;
+      if (button.dataset.peakView) {
+        selectView(button.dataset.peakView);
+        return;
+      }
+      if (button.dataset.camera) {
+        const command = button.dataset.camera;
+        if (command === 'orbit' || command === 'pan') dragMode = command;
+        if (command === 'reset') {
+          viewpoint = 'show';
+          freeView = false;
+          cameraCommand('reset');
+        } else cameraCommand(command);
+        describeView();
+        return;
+      }
       if (button.dataset.programme && button.dataset.programme !== programme) {
         programme = button.dataset.programme;
         retarget();
@@ -861,6 +948,16 @@ const PeakShow = (() => {
         if (playing) { stop(); render(); }
         else start();
       } else if (button.dataset.action === 'skip') finish();
+    });
+    host.addEventListener('change', event => {
+      if (event.target === viewSelect) selectView(event.target.value);
+    });
+    window.addEventListener('message', event => {
+      if (event.source !== map.contentWindow || (frameOrigin !== '*' && event.origin !== frameOrigin)) return;
+      if (event.data?.type !== 'peak-show-navigation' || typeof event.data.free !== 'boolean') return;
+      freeView = event.data.free;
+      if (!freeView && viewOrder.includes(event.data.viewpoint)) viewpoint = event.data.viewpoint;
+      describeView();
     });
     host.addEventListener('input', event => {
       if (!event.target.hasAttribute('data-scrub')) return;

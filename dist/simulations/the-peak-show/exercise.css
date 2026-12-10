@@ -38,7 +38,19 @@ html[data-detail="simple"] .expert-detail { display: none }
 .stage-card { display: flex; flex-direction: column; background: #10241f; min-height: 560px }
 .stage-frame { position: relative; flex: 1 1 auto; min-height: 480px }
 .park-viewport, .park-map { position: absolute; inset: 0; width: 100%; height: 100%; border: 0; background: #10241f }
+.park-map { touch-action: none }
+.viewpoint-switch { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; padding: 6px 10px; background: #eef3ed; border-bottom: 1px solid var(--rule) }
+.viewpoint-switch > span { font-size: .83rem; font-weight: 650; color: #35544f }
+.viewpoint-buttons, .camera-tools { display: flex; flex-wrap: wrap; gap: 3px }
+.viewpoint-select { display: none; color: #19483d; background: #fffef8; border: 1px solid #879f92 }
+#park-show .viewpoint-buttons button { border: 1px solid transparent; background: transparent; color: #214a42; min-height: 36px; padding: 4px 8px; font-size: .82rem }
+#park-show .viewpoint-buttons button:hover { border-color: #849c8c; background: #e2ecdf }
+#park-show .viewpoint-buttons button[aria-pressed="true"] { background: #174a43; color: #fff; border-color: #174a43 }
+#park-show .camera-tools button { min-height: 32px; padding: 2px 8px; background: #fff; color: #194853; border: 1px solid #688c91; font-size: .8rem }
+#park-show .camera-tools button[aria-pressed="true"] { background: #1d535f; color: #fff; border-color: #1d535f }
+.move-hint { flex-basis: 100%; margin: 0; color: #35544f; font-size: .78rem; line-height: 1.3 }
 .stage-phase { position: absolute; z-index: 2; left: 12px; top: 12px; border-radius: 4px; padding: 3px 8px; background: #0a192bda; color: #eef8ff; font: 600 .85rem/1.3 system-ui, sans-serif; pointer-events: none }
+.stage-view { position: absolute; z-index: 2; right: 12px; top: 12px; max-width: 46%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; border-radius: 4px; padding: 3px 8px; background: #0a192bda; color: #eef8ff; font: 600 .85rem/1.3 system-ui, sans-serif; pointer-events: none }
 .playback { display: flex; gap: 8px; align-items: center; margin: 0; padding: 8px 12px; background: #fffef8 }
 .playback:empty { display: none }
 .playback input { flex: 1; min-width: 40px; accent-color: #245d68 }
@@ -86,7 +98,13 @@ html[data-detail="simple"] .expert-detail { display: none }
   }
   .stage-card { min-height: 0 }
   .stage-frame { min-height: 0; flex: 1 1 auto }
-  .stage-phase { top: 8px; left: 8px; font-size: .75rem }
+  .stage-phase, .stage-view { top: 8px; font-size: .75rem }
+  .stage-phase { left: 8px }
+  .stage-view { right: 8px }
+  .viewpoint-buttons, .move-hint { display: none }
+  .viewpoint-select { display: block; min-width: 0; flex: 1; max-width: 100%; height: 28px; min-height: 0; padding: 0 4px }
+  .viewpoint-switch { padding: 4px 8px; background: #fffef8 }
+  #park-show .camera-tools button { min-height: 28px; padding: 0 6px; font-size: .72rem }
   .playback { flex: none; padding: 4px 8px }
   #park-show .playback button { min-height: 32px }
   .stage-credit {
