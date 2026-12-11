@@ -1165,39 +1165,30 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     const show=HarbourStudies.performanceFrame;
     if(show?.place==='peak'&&Array.isArray(show.origin)){
-      // The harbour stage camera looks across flat water. On the Peak it has to
-      // look at the formation itself, or the slope fills the frame and hides the lamps.
-      // Orbit, tilt and zoom come from the shared map. Until a preset is chosen,
-      // the frame is the fixed show camera: the place bearing, pitch 0.2, distance 20.
+      // The fleet waits on the mapped water off Repulse Bay. Look across that water
+      // and hold the aim while the fleet climbs and lands, the way the harbour stage
+      // keeps the water in frame. A free orbit still uses the wider horizon distance.
       const unit=.022;
       if(map.peakCamera==null){
-        map.angle=Number.isFinite(show.bearing)?show.bearing:170;
+        map.angle=Number.isFinite(show.bearing)?show.bearing:175;
         map.tilt=80;
         map.zoom=153/20;
         map.peakCamera='lookup';
         map.peakLookUp=true;
       }
-      const x=(map.x-50)*87*unit,z=(map.y-50)*58*unit,groundY=terrainHeight(x,z);
-      // Match the 220 m lift in lampPosition, plus the middle of the picture.
-      const target=[x,groundY+280*unit,z];
+      const x=(map.x-50)*87*unit,z=(map.y-50)*58*unit;
       const a=map.angle*rad,c=Math.cos(a),s=Math.sin(a);
-      // Standby and landing are on the ground. Ease a preset down to that pad, then
-      // back to this sky frame. Leave a free orbit where the visitor put it.
-      const lift=Number.isFinite(show.lift)?Math.min(1,Math.max(0,show.lift)):1;
-      const ease=lift<1&&map.peakFramed!==false;
-      if(ease)target[1]=groundY+2*unit+(target[1]-(groundY+2*unit))*lift;
-      // Stand just inland of the sand. The old setback would put the eye in the hillside.
+      // Aim above the water so the sea fills the foreground. The eye is lifted off
+      // the shore, still short of the hillside, and the lens is wide enough for
+      // the whole picture, including the arm that a closer lens cut off.
+      const target=[x,.12+100*unit,z];
       const frame=FlightView.horizonFrame(target,153/map.zoom,c,s,survey,terrainHeight,(80-map.tilt)*Math.PI/160);
-      const back=Math.min(frame.distance,map.peakLookUp?1.8:map.peakCamera==='bay'?2.2:map.peakCamera==='beach'?1.5:2);
-      const eyeY=terrainHeight(x-s*back,z+c*back)+.45;
-      const skyY=groundY+280*unit;
-      // Follow the same rise as the fleet, so the group stays in frame while it climbs.
-      const riseT=ease?Math.max(0,Math.min(1,lift/.62)):1;
-      const up=riseT*riseT*(3-2*riseT);
-      const aimY=groundY+.2+(skyY-(groundY+.2))*up;
-      const dy=aimY-eyeY,pitch=-Math.atan2(dy,back),distance=Math.hypot(back,dy);
-      return {target:[x,aimY,z],distance,c,s,sp:Math.sin(pitch),cp:Math.cos(pitch),
-        f:W*(map.peakLookUp?1.35:1.85),centreY:map.peakLookUp?.46:.42};
+      const across=map.peakLookUp?4.2:map.peakCamera==='bay'?6.2:map.peakCamera==='beach'?3.2:5;
+      const back=map.peakFramed!==false?across:Math.min(12,Math.max(across,frame.distance));
+      const eyeY=Math.max(terrainHeight(x-s*back,z+c*back)+(map.peakLookUp?1.2:.45),.12+16*unit);
+      const dy=target[1]-eyeY,pitch=-Math.atan2(dy,back),distance=Math.hypot(back,dy);
+      return {target,distance,c,s,sp:Math.sin(pitch),cp:Math.cos(pitch),
+        f:W*(map.peakLookUp?0.28:0.85),centreY:map.peakLookUp?0.58:0.55};
     }
     if(show){
       if(map.showViewpoint)return HarbourStudies.showCameraFrame(map,W,H,terrainHeight);

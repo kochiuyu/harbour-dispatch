@@ -868,7 +868,7 @@ const PeakShow = (() => {
         // The map keeps HarbourStudies in the page, not on window. A script there can reach it.
         bridge.textContent = "window.addEventListener('message',function(event){"
           + "var data=event.data;if(!data||data.type!=='peak-show'||!Array.isArray(data.lights))return;"
-          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,colours:data.colours,origin:[-932,21894],bearing:175,flat:!!data.flat,lift:data.lift})){"
+          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,colours:data.colours,origin:[-900,22052],bearing:175,flat:!!data.flat,lift:data.lift})){"
           + "var scene=document.getElementById('scene');if(scene)scene.dispatchEvent(new Event('scenerychange'));"
           + "}});";
         doc.documentElement.appendChild(bridge);

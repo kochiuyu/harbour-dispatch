@@ -124,14 +124,14 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   }
 });
 
-test('peak lamps use the harbour show lamp and stay over the beach stage', () => {
+test('peak lamps use the harbour show lamp and stay over the water stage', () => {
   const studies = require('../dist/teaching-studies.js');
   const snow = show.points('snowflake', 40);
   assert.equal(studies.setPerformanceFrame({
-    place: 'peak', tone: 'wave', fog: 0, lights: snow, origin: [-932, 21894], bearing: 175
+    place: 'peak', tone: 'wave', fog: 0, lights: snow, origin: [-900, 22052], bearing: 175
   }), true);
   for (const [east, south, height] of snow.map((point, index) => studies.lampPosition(point, index))) {
-    assert.ok(Math.hypot(east + 932, south - 21894) < 400, [east, south]);
+    assert.ok(Math.hypot(east + 900, south - 22052) < 400, [east, south]);
     assert.ok(height > 2);
   }
   assert.equal(studies.setPerformanceFrame({place: 'peak', tone: 'nope', fog: 0, lights: snow, origin: [-5573.5, 18206], bearing: 170}), false);
@@ -148,7 +148,7 @@ test('peak lamps use the harbour show lamp and stay over the beach stage', () =>
     place: 'peak', tone: 'star', fog: 0, lights: many.concat([[0, 0]]), origin: [-5573.5, 18206], bearing: 170
   }), false);
   const pad = show.points('pad', 400);
-  const origin = {place: 'peak', tone: 'pad', fog: 0, lights: pad, origin: [-932, 21894], bearing: 175};
+  const origin = {place: 'peak', tone: 'pad', fog: 0, lights: pad, origin: [-900, 22052], bearing: 175};
   assert.equal(studies.setPerformanceFrame({...origin, lift: 1}), true);
   const skyPad = pad.map((point, index) => studies.lampPosition(point, index));
   assert.equal(studies.setPerformanceFrame(origin), true);
@@ -158,15 +158,15 @@ test('peak lamps use the harbour show lamp and stay over the beach stage', () =>
   const span = axis => Math.max(...groundPad.map(point => point[axis])) - Math.min(...groundPad.map(point => point[axis]));
   assert.ok(groundPad.every(point => point[2] === 2));
   assert.ok(span(0) < 56 && span(1) < 56);
-  assert.ok(groundPad.every(([east, south]) => Math.hypot(east + 932, south - 21894) <= 26));
+  assert.ok(groundPad.every(([east, south]) => Math.hypot(east + 900, south - 22052) <= 26));
   assert.ok(skyPad.every(point => point[2] > 250));
   assert.equal(studies.setPerformanceFrame({...origin, lift: 0.45}), true);
   const risingPad = pad.map((point, index) => studies.lampPosition(point, index));
-  assert.ok(risingPad.every(([east, south, height]) => Math.hypot(east + 932, south - 21894) < 40 && height > 40));
+  assert.ok(risingPad.every(([east, south, height]) => Math.hypot(east + 900, south - 22052) < 40 && height > 40));
   assert.equal(studies.setPerformanceFrame({...origin, lift: 0.5}), true);
   const mid = studies.lampPosition(pad[0], 0);
   assert.ok(mid[2] > risingPad[0][2] && mid[2] < skyPad[0][2]);
-  assert.ok(Math.hypot(mid[0] + 932, mid[1] - 21894) < 40);
+  assert.ok(Math.hypot(mid[0] + 900, mid[1] - 22052) < 40);
   assert.equal(studies.setPerformanceFrame({...origin, lift: 1.2}), false);
   const cues = show.timeline(show.programmes.standard).cues;
   assert.equal(show.frame(800, cues, null).lift, 0);
@@ -191,6 +191,8 @@ test('peak lamps use the harbour show lamp and stay over the beach stage', () =>
     place: 'peak', tone: 'wave', fog: 0, lights: snow, origin: [-5573.5, 18206], bearing: 170
   }), true);
   assert.deepEqual(snow.map((point, index) => studies.lampPosition(point, index)), lifted);
+  assert.match(read('dist/simulations/the-peak-show/show.js'), /origin:\[-900,22052\]/);
+  assert.match(read('dist/play.js'), /east=-900,south=22052/);
   assert.match(read('dist/simulations/the-peak-show/show.js'), /lift:data\.lift/);
   assert.match(read('dist/play.js'), /map\.peakFramed=!away/);
   assert.match(read('dist/harbour-orbit.js'), /map\.peakFramed!==false/);

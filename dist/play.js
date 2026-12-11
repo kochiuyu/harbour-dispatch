@@ -155,8 +155,8 @@
   /* peak-show-orbit */
   let peakPreset=null,peakFree=false;
   function peakShowPresets(){
-    // Interior of the mapped Repulse Bay swimming beach, same point as the lamp origin.
-    const east=-932,south=21894,x=50+east/87,y=50+south/58,bearing=175;
+    // Mapped water just south of Repulse Bay beach, same point as the lamp origin.
+    const east=-900,south=22052,x=50+east/87,y=50+south/58,bearing=175;
     const showTilt=80-.2*160/Math.PI,showZoom=153/20;
     return {
       lookup:{x,y,angle:bearing,tilt:80,zoom:showZoom,lookUp:true},
