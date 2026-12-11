@@ -572,11 +572,20 @@ async function summitOffline(d,profile,t){
   const single=new URL(privateFileUrl(path.join(ROOT,'dist',STANDALONE),'en'));
   single.searchParams.set('place',SUMMIT);
   await locateSummit(d,single.href,'en');
-  // Select 2D through the actual offline UI; do not depend on file://
-  // localStorage availability or on the timing of embedded WebGL assets.
-  await ev(d,"document.getElementById('view-2d').focus({preventScroll:true})");
-  await until(()=>ev(d,"document.activeElement.id==='view-2d'"),'Offline 2D control did not receive keyboard focus');
-  await key(d,'Enter','Enter',13);
+  // The actual standalone starts in Dispatch Simple, where the
+  // view buttons are intentionally hidden. Reveal them as a learner would.
+  async function activate(id){
+    const q=JSON.stringify(id);
+    await until(()=>ev(d,`(()=>{const b=document.getElementById(${q});
+      return b instanceof HTMLButtonElement&&!b.disabled&&b.getClientRects().length>0;
+    })()`),'Offline button is not available: '+id);
+    await ev(d,`document.getElementById(${q}).focus({preventScroll:true})`);
+    await until(()=>ev(d,`document.activeElement?.id===${q}`),'Offline button did not receive keyboard focus: '+id);
+    await key(d,'Enter','Enter',13);
+  }
+  if(await ev(d,"document.documentElement.dataset.detail==='simple'"))await activate('detail-expert');
+  await until(()=>ev(d,"document.documentElement.dataset.detail==='expert'&&document.getElementById('detail-expert')?.getAttribute('aria-pressed')==='true'"),'The standalone did not reveal the Expert controls');
+  await activate('view-2d');
   await summitPanel(d,'en',false,'2d');
   const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
   assert.equal(sha(bytes),'733c094744c59b733f699819ca6c06c5a632b82b8f2a997c484f6b4a2ae8410f','Classroom must remain byte-identical to the established release');
