@@ -30,3 +30,31 @@ Load `wan-chai-sports-data.js` and `wan-chai-sports-art.js` before `recreation-s
 - Send the two sites’ projected fixture paths to the chart’s `rooftops` group when available. The survey roof polygons otherwise cover the seating and canopy detail. Keep the ground and court paint in their existing chart group.
 - Skip the existing solid survey extrusion when `HarbourWanChaiSportsArt.replaces(east, south, heightMetres)` is true. It matches the five modeled stand records by centroid and height.
 - Call `HarbourWanChaiSportsArt.applyGrade(data, heights, coast)` alongside the existing terrain corrections in the orbit renderer, before building or caching terrain meshes.
+
+## Southorn Playground: opt-in ground comparison
+
+Southorn’s ordinary bookmark is unchanged. “Compare playground terrain in 3D”
+opens a separate, fixed-view model of the playground, not replacement terrain
+for Wan Chai. Both layers show the same four simplified spectator-stand roof
+blocks. The cut edge does not depict a wall, a connection to surrounding
+streets, or pedestrian access.
+
+- The measured layer uses 2020 CEDD bare-earth elevations, averaged on a 5 m
+  grid in EPSG:2326 with elevations in metres above Hong Kong Principal Datum.
+  Its 1,665 ground triangles are clipped to the mapped 8,657.65 m² venue. No
+  missing cells are filled. Court and pitch boundaries come from the existing
+  map’s OpenStreetMap-derived facility geometry.
+- “Previous map ground” samples the existing rendered elevation surface on
+  that same mesh. It does not recreate the full original artwork. All 193
+  stand faces and their absolute roof heights are shared between modes.
+- The [Lands Department Building dataset](https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1637211194312_35158)
+  identifies the four stand blocks: OIDs 179061, 180347, 181182 and 243230.
+  Their approximate roof elevations are 11.5, 11.5, 11.6 and 11.4 mHKPD.
+  The simplified panels are not measurements of individual seats or
+  foundations. The comparison does not move any road, bridge or tram track.
+- Government data © Hong Kong SAR Government / CEDD and Lands Department, via
+  the CSDI Portal; intellectual property remains with the Government and the
+  relevant rights holders. Court outlines © OpenStreetMap contributors.
+
+The two web entry points and the standalone can open this view without
+fetching the survey again. The older classroom archive is unchanged.

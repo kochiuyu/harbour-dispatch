@@ -654,3 +654,148 @@ test('native summit comparison works on the hosted map and exact offline standal
     try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
 });
+
+const SOUTHORN='southorn-playground',SOUTHORN_ACT='#southorn-terrain-open',SOUTHORN_PANEL='#southorn-terrain-dialog';
+const SOUTHORN_COPY={
+  en:['Southorn Playground','2020 LiDAR ground','Previous map ground','Sources and stand elevations'],
+  'zh-HK':['修頓遊樂場','2020 年激光雷達地形','原有地圖地形','資料來源與看台高程'],
+  'zh-CN':['修顿游乐场','2020 年激光雷达地形','原有地图地形','数据来源与看台高程']
+};
+async function locateSouthorn(d,url,lang,mode){
+  await navigate(d,url);
+  await until(()=>ev(d,`document.readyState==='complete'&&location.href===${JSON.stringify(url)}&&
+    document.documentElement.lang===${JSON.stringify(lang)}&&document.querySelector('#scene')?.dataset.northPlace===${JSON.stringify(SOUTHORN)}&&
+    document.querySelector('${SOUTHORN_ACT}')?.getClientRects().length>0`),'Southorn link or optional action did not load',35000);
+  if(mode)await assertInPlace(d,mode,35000);
+}
+async function southornPixels(d,lang,layer){
+  const witness=[];
+  return until(async()=>{
+    const {frameTree}=await d.send('Page.getFrameTree');
+    const contexts=new Set((frameTree.childFrames||[]).filter(f=>f.frame.url==='about:srcdoc').map(f=>d.c.contexts.get(f.frame.id)));
+    for(const c of d.c.contexts.values())if(d.c.sessions.has(c.session))contexts.add(c);
+    witness.length=0;
+    for(const context of contexts){
+      if(!context)continue;
+      try{
+        const s=await ev(d,`(()=>{
+          const c=document.getElementById('southorn-canvas');
+          if(location.href!=='about:srcdoc'||!c||c.dataset.layer!==${JSON.stringify(layer)}||!c.width||!c.height)return null;
+          const gl=c.getContext('webgl2');if(!gl||gl.isContextLost())return null;
+          const w=c.width,h=c.height,a=new Uint8Array(w*h*4);
+          gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);
+          let roofMask=0,roofPixels=0,groundPixels=0,full=2166136261;
+          for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){
+            const i=(y*w+x)*4,r=a[i],g=a[i+1],b=a[i+2];
+            if(r===103&&g===124&&b===120){
+              roofPixels++;roofMask=(Math.imul(roofMask,31)+i)|0;
+            }
+            if(r!==224||g!==232||b!==223)groundPixels++;
+            full=Math.imul(full^((r<<16)|(g<<8)|b),16777619);
+          }
+          return {lang:document.documentElement.lang,w,h,roofPixels,roofMask,groundPixels,full,ok:gl.getError()===gl.NO_ERROR,
+            description:c.getAttribute('aria-label'),fits:document.documentElement.scrollWidth<=innerWidth};
+        })()`,context);
+        if(s){witness.push(s);if(s.lang===lang&&s.roofPixels>80&&s.groundPixels>400&&s.ok)return s;}
+      }catch(e){witness.push(String(e.message).slice(0,220));}
+    }
+    return null;
+  },'Southorn WebGL did not draw the expected '+layer+' surface in '+lang,15000).catch(e=>{
+    throw new Error(e.message+': '+JSON.stringify(witness),{cause:e});
+  });
+}
+async function southornInput(d,selector,mobile){
+  if(mobile){
+    const p=await tap(d,selector);assert.equal(p.hit,selector.slice(1));
+    await until(()=>ev(d,`window.__blueTouch?.some(e=>e.type==='click'&&e.trusted&&e.id===${JSON.stringify(selector.slice(1))})`),
+      'Native touch did not reach '+selector,10000);
+  }else{
+    await ev(d,`document.querySelector(${JSON.stringify(selector)}).focus({preventScroll:true})`);
+    await key(d,'Enter','Enter',13);
+  }
+}
+async function southornPanel(d,lang,mobile,mode){
+  await assertInPlace(d,mode,35000);
+  const initial=await snapshot(d),history=await browserHistory(d);
+  assert.deepEqual(await snapshot(d),initial);
+  assert.equal(await ev(d,`!document.querySelector('${SOUTHORN_PANEL}').open&&!document.querySelector('${SOUTHORN_PANEL} iframe')`),true);
+  await southornInput(d,SOUTHORN_ACT,mobile);
+  const expected=SOUTHORN_COPY[lang];
+  await until(()=>ev(d,`!!document.querySelector('${SOUTHORN_PANEL}[open] #southorn-terrain-controls:not([hidden])')`),'Southorn sandbox did not signal a completed draw',14000);
+  const panel=await ev(d,`(()=>{
+    const q=s=>document.querySelector(s),wrapper=q('${SOUTHORN_PANEL}');
+    return {labels:['#southorn-terrain-title','#southorn-layer-lidar','#southorn-layer-old','#southorn-terrain-dialog summary'].map(s=>q(s).textContent),
+     sandbox:q('#southorn-terrain-frame').getAttribute('sandbox'),error:q('#southorn-terrain-error').hidden,
+     frameCount:wrapper.querySelectorAll('iframe').length,rows:[...wrapper.querySelectorAll('tbody tr')].map(r=>[...r.cells].map(c=>c.textContent)),
+     fits:wrapper.scrollWidth<=wrapper.clientWidth,targets:['#southorn-layer-lidar','#southorn-layer-old'].every(s=>q(s).getBoundingClientRect().height>=43.5)};
+  })()`);
+  assert.deepEqual(panel,{labels:expected,sandbox:'allow-scripts',error:true,frameCount:1,rows:[
+    ['179061','3.7','11.5'],['180347','3.8','11.5'],['181182','3.9','11.6'],['243230','3.8','11.4']
+  ],fits:true,targets:true});
+  const measured=await southornPixels(d,lang,'lidar');assert.ok(measured.fits&&measured.description.includes(expected[0]));
+  await southornInput(d,'#southorn-layer-old',mobile);
+  await until(()=>ev(d,`document.querySelector('#southorn-layer-old').getAttribute('aria-pressed')==='true'&&
+    document.querySelector('#southorn-layer-lidar').getAttribute('aria-pressed')==='false'`),'Sandbox did not confirm the previous ground layer');
+  const previous=await southornPixels(d,lang,'old');
+  assert.notEqual(previous.full,measured.full,'The toggle label changed, but the actual WebGL surface did not');
+  assert.deepEqual([previous.w,previous.h,previous.roofPixels,previous.roofMask],
+    [measured.w,measured.h,measured.roofPixels,measured.roofMask],'Ground comparison moved the co-registered stand roofs');
+  await southornInput(d,'#southorn-layer-lidar',mobile);
+  await until(()=>ev(d,`document.querySelector('#southorn-layer-lidar').getAttribute('aria-pressed')==='true'`),'Sandbox did not confirm the measured layer');
+  assert.deepEqual(await southornPixels(d,lang,'lidar'),measured,'Returning to LiDAR must redraw the same picture');
+  assert.deepEqual(await snapshot(d),initial);assert.deepEqual(await browserHistory(d),history);
+  await ev(d,`document.querySelector('#southorn-layer-lidar').focus({preventScroll:true})`);
+  await key(d,'Escape','Escape',27);
+  await until(()=>ev(d,`!document.querySelector('${SOUTHORN_PANEL}').open&&
+    !document.querySelector('${SOUTHORN_PANEL} iframe')&&document.activeElement.id==='southorn-terrain-open'`),'Closing did not remove the sandbox and restore focus');
+  assert.deepEqual(await snapshot(d),initial);assert.deepEqual(await browserHistory(d),history);
+}
+
+test('native Southorn ground comparison preserves the surrounding map and works offline',{timeout:300000},async t=>{
+  const binary=chromePath(),server=localServer(),profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-southorn-native-'));
+  let d;
+  try{
+    await new Promise((resolve,reject)=>{server.on('error',reject);server.listen(0,'127.0.0.1',resolve)});
+    const origin='http://127.0.0.1:'+server.address().port;
+    d=await openClient(binary,profile);
+    for(const [width,lang,mode,entry] of [
+      [320,'en','2d','index.html'],[390,'zh-HK','2d','explore.html'],[1180,'zh-CN','3d','explore.html']
+    ]){
+      await dimensions(d,width);
+      const init=await d.send('Page.addScriptToEvaluateOnNewDocument',{source:`if(window===top&&location.protocol==='http:'){
+          try{localStorage.setItem(${JSON.stringify(PROOF_KEY)},${JSON.stringify(mode)})}catch{}}`});
+      try{
+        await locateSouthorn(d,candidateUrl(origin,lang,SOUTHORN,entry),lang,mode);
+        if(width===320){
+          const fits=await ev(d,`(()=>{const el=document.querySelector('${SOUTHORN_ACT}'),o=el.getBoundingClientRect(),
+            m=document.querySelector('#map-stage').getBoundingClientRect();
+            return document.documentElement.dataset.detail==='simple'&&o.top>=m.bottom&&o.height>=43.5&&o.left>=0&&o.right<=innerWidth;})()`);
+          assert.equal(fits,true,'The compact Southorn action must not cover the ordinary map');
+        }
+        await southornPanel(d,lang,width<=700,mode);
+        await switchPlace(d,'wan-chai-sports-ground');
+        await until(()=>ev(d,`document.querySelector('${SOUTHORN_ACT}')?.hidden&&!document.querySelector('${SOUTHORN_PANEL} iframe')`),'The venue model leaked into the neighboring sports ground');
+        t.diagnostic(width+'px '+lang+': co-registered stand pixels, changed ground pixels, trusted input and ordinary map state');
+      }finally{await d.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init.identifier})}
+    }
+    await navigate(d,'about:blank');
+    await d.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    const start=d.c.requests.length;
+    const file=new URL(privateFileUrl(path.join(ROOT,'dist',STANDALONE),'en'));file.searchParams.set('place',SOUTHORN);
+    await locateSouthorn(d,file.href,'en');
+    if(await ev(d,"document.documentElement.dataset.detail==='simple'"))await southornInput(d,'#detail-expert',false);
+    await until(()=>ev(d,"document.documentElement.dataset.detail==='expert'&&document.querySelector('#view-2d')?.getClientRects().length"),'Offline view controls did not open');
+    await southornInput(d,'#view-2d',false);
+    await southornPanel(d,'en',false,'2d');
+    assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline Southorn tried to request network assets');
+    t.diagnostic('Standalone offline opens and switches surfaces with the network disabled');
+    const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
+    assert.equal(sha(bytes),'733c094744c59b733f699819ca6c06c5a632b82b8f2a997c484f6b4a2ae8410f');
+    assert.ok(!classroomMap(bytes).includes(Buffer.from('southorn-terrain-dialog')),'The earlier classroom release must stay unchanged');
+  }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
+  finally{
+    d?.socket.close();
+    if(d?.browser&&d.browser.exitCode===null){const done=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([done,delay(1500)])}
+    server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
+  }
+});

@@ -346,6 +346,7 @@ dist/simulations/waterfront-siting/index.html
 dist/siu-sai-wan-buildings.json
 dist/southern-park-data.js
 dist/southern-parks.js
+dist/southorn-terrain-dialog.js
 dist/stadiums.js
 dist/stanley-buildings.json
 dist/station-areas.js
@@ -575,6 +576,7 @@ tests/show-viewpoints.cjs
 tests/sights.cjs
 tests/simulation-pages.cjs
 tests/skyline-top100.cjs
+tests/southorn-terrain.cjs
 tests/stadiums.cjs
 tests/station-buildings.cjs
 tests/statue-square-art.cjs
