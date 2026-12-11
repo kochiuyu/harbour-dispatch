@@ -81,12 +81,14 @@ function chromePath() {
   }
   throw new Error('Native Blue House smoke requires an already-installed Chrome/Chromium; did not download anything');
 }
-function localServer() {
+function localServer(beforeSend=null) {
   const mime={'.js':'text/javascript;charset=utf-8','.mjs':'text/javascript;charset=utf-8','.html':'text/html;charset=utf-8','.json':'application/json','.css':'text/css;charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png','.zip':'application/zip'};
-  return http.createServer((req,res)=>{
+  return http.createServer(async(req,res)=>{
     try {
       const u=new URL(req.url,'http://127.0.0.1');const f=path.resolve(ROOT,'.'+decodeURIComponent(u.pathname));
       if(!f.startsWith(ROOT+path.sep)||!f.startsWith(path.join(ROOT,'dist')+path.sep)||!fs.statSync(f).isFile()){res.writeHead(404).end();return}
+      if(beforeSend)await beforeSend(u);
+      if(res.destroyed)return;
       res.writeHead(200,{'content-type':mime[path.extname(f)]||'application/octet-stream','cache-control':'no-store'});
       const readable=fs.createReadStream(f);readable.on('error',()=>res.destroy());readable.pipe(res);
     }catch{res.writeHead(404).end()}
@@ -385,6 +387,219 @@ async function runOffline(d,profile){
   }
   assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline editions unexpectedly requested HTTP assets');
 }
+const SUMMIT='outdoor-tai-mo-shan-country-park',SUMMIT_ACT='#summit-terrain-open',SUMMIT_PANEL='#summit-terrain-dialog';
+async function locateSummit(d,url,lang){
+  await navigate(d,url);
+  await until(()=>ev(d,`location.href===${JSON.stringify(url)}&&document.readyState==='complete'&&
+    document.documentElement.lang===${JSON.stringify(lang)}&&document.querySelector('#scene')?.dataset.northPlace===${JSON.stringify(SUMMIT)}&&
+    !!document.querySelector('${SUMMIT_ACT}:not([hidden])')`),'Summit route did not settle: '+url,32000);
+}
+async function locateSummitInMode(d,url,lang,mode,waitForDisplay=true){
+  const init=await d.send('Page.addScriptToEvaluateOnNewDocument',{source:
+    `if(window===top&&location.href===${JSON.stringify(url)}){
+      localStorage.setItem(${JSON.stringify(PROOF_KEY)},${JSON.stringify(mode)});
+    }`});
+  try{
+    await locateSummit(d,url,lang);
+    assert.equal((await snapshot(d)).pref,mode,'Expected the saved host display for this journey');
+    if(waitForDisplay)await assertInPlace(d,mode,35000);
+  }finally{await d.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init.identifier})}
+}
+function heldTerrain(){
+  let holding=true,requested=false,unblock;
+  const release=new Promise(resolve=>{unblock=resolve});
+  return {
+    beforeSend:async u=>{
+      if(holding&&u.pathname==='/dist/terrain-data.json'){
+        requested=true;await release;
+      }
+    },
+    requested:()=>requested,
+    release:()=>{holding=false;unblock()}
+  };
+}
+async function stockSummitStartup(d,origin,gate,t){
+  // Control: reproduce delayed stock 3D startup without ever opening the
+  // summit dialog. Saved 3D removes device-memory heuristics from this test.
+  await dimensions(d,320);
+  const url=new URL(candidateUrl(origin,'en',SUMMIT,'index.html'));
+  url.searchParams.set('test-journey','stock-startup');
+  const unopened=()=>ev(d,"!document.querySelector('#summit-terrain-dialog')?.open&&!document.querySelector('#summit-terrain-dialog iframe')");
+  try{
+    await locateSummitInMode(d,url.href,'en','3d',false);
+    await until(()=>gate.requested(),'Stock view did not request its terrain');
+    const early=await snapshot(d);
+    assert.notEqual(early.orbit,'true','Host orbit unexpectedly started before its terrain arrived');
+    assert.deepEqual(early.view,['true','false','false']);
+    assert.equal(await unopened(),true);
+    gate.release();
+    await assertInPlace(d,'3d',35000);
+    const settled=await snapshot(d);
+    assert.equal(settled.orbit,'true');
+    assert.equal(settled.chart,'none');
+    assert.notEqual(settled.chart,early.chart,'The pre-load chart was not replaced by stock 3D');
+    for(const key of ['url','length','hist','pref','place','select'])assert.deepEqual(settled[key],early[key]);
+    assert.equal(await unopened(),true,'Stock startup opened the opt-in dialog');
+    t.diagnostic('320px no-modal control: stock view changed from chart to 3D after terrain arrived');
+  }finally{gate.release()}
+}
+async function summitState(d,lang,layer='survey',different=null){
+  let witness=[];
+  return until(async()=>{
+    const {frameTree}=await d.send('Page.getFrameTree'),contexts=new Set((frameTree.childFrames||[])
+      .filter(f=>f.frame.url==='about:srcdoc').map(f=>d.c.contexts.get(f.frame.id)));
+    for(const c of d.c.contexts.values())if(d.c.sessions.has(c.session))contexts.add(c);
+    witness=[];
+    for(const context of contexts){
+      if(!context)continue;
+      let s;
+      try{s=await ev(d,`(()=>{if(location.href!=='about:srcdoc')return null;
+        const c=document.querySelector('#terrain'),ctx=c?.getContext('2d');
+        if(!ctx||!c.width||!c.height)return null;
+        const {width:w,height:h}=c,pixels=ctx.getImageData(0,0,w,h).data;
+        let signature=0,terrain=0;
+        // Sky is a vertical gradient, so compare each sampled pixel with an
+        // untouched edge in the same row instead of assuming a terrain hue.
+        for(let y=1;y<h-1;y+=5){
+          const edge=y*w*4;
+          for(let x=3;x<w-2;x+=5){
+            const i=(y*w+x)*4;
+            if(pixels[i+3]===255&&Math.abs(pixels[i]-pixels[edge])+
+              Math.abs(pixels[i+1]-pixels[edge+1])+Math.abs(pixels[i+2]-pixels[edge+2])>65)terrain++;
+            signature=(Math.imul(signature,31)+(pixels[i]<<16)+(pixels[i+1]<<8)+pixels[i+2])|0;
+          }
+        }
+        const status=document.getElementById('status').textContent;
+        const camera=status.split(' · ').slice(-2).join(' · ');
+        const layer=document.querySelector('button[data-action][aria-pressed="true"]')?.dataset.action;
+        return {lang:document.documentElement.lang,terrain,signature,camera,layer,width:innerWidth,
+          scroll:document.documentElement.scrollWidth,active:document.activeElement?.dataset.action??null,
+          duplicateHidden:getComputedStyle(document.querySelector('button[data-action="old"]').parentElement).display==='none',
+          flag:document.querySelector('[data-copy="pilot"]')?.textContent};
+      })()`,context);}catch(e){witness.push(String(e.message).slice(0,360));continue;}
+      if(s)witness.push(s);
+      if(s?.lang===lang&&s.layer===layer&&s.terrain>100&&
+        (different===null||s.signature!==different)) return {context,s};
+    }
+    await delay(100);
+    return null;
+  },'Summit canvas or native activation did not reach '+layer+' in '+lang,17000).catch(e=>{
+    throw new Error(e.message+'; render witnesses '+JSON.stringify(witness),{cause:e});
+  });
+}
+async function summitBridgeReady(d){
+  await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL} #summit-terrain-layers:not([hidden])')&&
+    document.querySelector('#summit-layer-survey')?.getAttribute('aria-pressed')==='true'`),'The top-level measured/old buttons did not become ready',14000);
+}
+async function nativeSummitLayer(d,mobile){
+  const old='#summit-layer-old';
+  if(mobile){
+    const pt=await tap(d,old);
+    assert.equal(pt.hit,'summit-layer-old');
+    await until(()=>ev(d,`window.__blueTouch?.some(e=>e.type==='click'&&e.id==='summit-layer-old'&&e.trusted)`),
+      'A real tap did not reach the top-level layer switch');
+  }else{
+    await ev(d,`document.querySelector('${old}').focus()`);
+    await key(d,'Enter','Enter',13);
+  }
+  await until(()=>ev(d,`document.querySelector('${old}')?.getAttribute('aria-pressed')==='true'&&
+    document.querySelector('#summit-layer-survey')?.getAttribute('aria-pressed')==='false'`),
+    'The sandbox did not acknowledge switching the terrain layer');
+}
+async function summitPanel(d,lang,mobile,mode){
+  await assertInPlace(d,mode,35000);
+  const p0=await snapshot(d),h0=await browserHistory(d);
+  assert.deepEqual(await snapshot(d),p0,'Host display was not stable before opening the comparison');
+  assert.equal(await ev(d,"!document.querySelector('#summit-terrain-dialog')?.open&&!document.querySelector('#summit-terrain-dialog iframe')"),true,'Summit iframe must stay opt-in');
+  if(mobile){
+    const pt=await tap(d,SUMMIT_ACT);
+    assert.equal(pt.hit,'summit-terrain-open');
+    await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL}')?.open&&window.__blueTouch?.some(
+      e=>e.type==='click'&&e.id==='summit-terrain-open'&&e.trusted)`),'Trusted mobile touch did not open the summit view');
+  }else{
+    await ev(d,`document.querySelector('${SUMMIT_ACT}').focus()`);
+    await key(d,'Enter','Enter',13);
+  }
+  await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL} iframe')?.getAttribute('sandbox')==='allow-scripts allow-popups'`),'Missing sandbox');
+  // The child can paint before its trailing bridge script runs. The
+  // top-level controls become visible only after the child hides its own
+  // buttons and posts a ready event from the current sandboxed frame.
+  await summitBridgeReady(d);
+  const first=await summitState(d,lang);
+  assert.equal(first.s.flag,{en:'Summit terrain comparison','zh-HK':'山頂地形比較','zh-CN':'山顶地形比较'}[lang]);
+  assert.equal(first.s.duplicateHidden,true,'Hide the duplicate controls inside the bounded view');
+  await nativeSummitLayer(d,mobile);
+  const other=await summitState(d,lang,'old',first.s.signature);
+  assert.equal(first.s.camera,other.s.camera,'Switching terrain moved the camera');
+  assert.notEqual(first.s.signature,other.s.signature,'Switching terrain did not change rendered pixels');
+  assert.ok(other.s.scroll<=other.s.width,'The viewer overflows sideways');
+  assert.deepEqual(await snapshot(d),p0,'The comparison moved the parent map');
+  assert.deepEqual(await browserHistory(d),h0,'The comparison changed browser history');
+  await ev(d,`document.getElementById('summit-layer-old').focus({preventScroll:true})`);
+  await until(()=>ev(d,`document.activeElement.id==='summit-layer-old'`),'Terrain switch did not receive keyboard focus');
+  await key(d,'Escape','Escape',27);
+  await until(()=>ev(d,`!document.querySelector('${SUMMIT_PANEL}').open&&
+    !document.querySelector('${SUMMIT_PANEL} iframe')&&document.activeElement.id==='summit-terrain-open'`),'Escape did not dismiss and restore summit focus',14000);
+  assert.deepEqual(await snapshot(d),p0,'Closing the comparison moved the parent map');
+  assert.deepEqual(await browserHistory(d),h0,'Closing the comparison changed browser history');
+}
+async function summitHosted(d,origin,t){
+  await dimensions(d,320);
+  await locateSummitInMode(d,candidateUrl(origin,'en',SUMMIT,'index.html'),'en','2d');
+  const box=await ev(d,`(()=>{const a=document.querySelector('${SUMMIT_ACT}').getBoundingClientRect(),
+        m=document.querySelector('#map-stage').getBoundingClientRect();
+    return {simple:document.documentElement.dataset.detail==='simple',near:a.top>=m.bottom,
+      target:a.height>=43.5,inside:a.left>=0&&a.right<=innerWidth};})()`);
+  assert.deepEqual(box,{simple:true,near:true,target:true,inside:true},'Compact map action overlaps chart or is too small');
+  await summitPanel(d,'en',true,'2d');
+  t.diagnostic('320px English Dispatch: trusted tap and fixed-camera terrain pixels on a stable 2D chart');
+  await dimensions(d,390);
+  await locateSummitInMode(d,candidateUrl(origin,'zh-HK',SUMMIT),'zh-HK','2d');
+  await summitPanel(d,'zh-HK',true,'2d');
+  t.diagnostic('390px Hong Kong Chinese Explorer: trusted tap and focus restoration on a stable 2D chart');
+  await dimensions(d,1180);
+  await locatePlace(d,candidateUrl(origin,'en',PLACE),'en');
+  const prior=await browserHistory(d);
+  await locateSummitInMode(d,candidateUrl(origin,'zh-CN',SUMMIT),'zh-CN','3d');
+  await summitPanel(d,'zh-CN',false,'3d');
+  t.diagnostic('Desktop mainland Chinese Explorer: real loaded 3D orbit, fixed-camera comparison and keyboard');
+  await ev(d,`document.querySelector('${SUMMIT_ACT}').focus()`);await key(d,'Enter','Enter',13);
+  await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL}').open`),'Summit did not reopen for Back case');
+  await d.send('Page.navigateToHistoryEntry',{entryId:prior.entries[prior.currentIndex][0]});
+  await until(()=>ev(d,`document.querySelector('#scene')?.dataset.northPlace==='blue-house-wan-chai'&&
+    document.querySelector('${SUMMIT_ACT}')?.hidden===true&&!document.querySelector('${SUMMIT_PANEL} iframe')`),'Back did not restore the separate Blue House route');
+  t.diagnostic('Verified localized summit views from both hosted entry points with native touch and keyboard, and Back');
+}
+async function summitOffline(d,profile,t){
+  await navigate(d,'about:blank');await until(()=>ev(d,"location.href==='about:blank'&&document.readyState==='complete'"),'Blank offline handoff not ready');
+  await d.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+  const start=d.c.requests.length;
+  await dimensions(d,1180);
+  const single=new URL(privateFileUrl(path.join(ROOT,'dist',STANDALONE),'en'));
+  single.searchParams.set('place',SUMMIT);
+  await locateSummit(d,single.href,'en');
+  // The actual standalone starts in Dispatch Simple, where the
+  // view buttons are intentionally hidden. Reveal them as a learner would.
+  async function activate(id){
+    const q=JSON.stringify(id);
+    await until(()=>ev(d,`(()=>{const b=document.getElementById(${q});
+      return b instanceof HTMLButtonElement&&!b.disabled&&b.getClientRects().length>0;
+    })()`),'Offline button is not available: '+id);
+    await ev(d,`document.getElementById(${q}).focus({preventScroll:true})`);
+    await until(()=>ev(d,`document.activeElement?.id===${q}`),'Offline button did not receive keyboard focus: '+id);
+    await key(d,'Enter','Enter',13);
+  }
+  if(await ev(d,"document.documentElement.dataset.detail==='simple'"))await activate('detail-expert');
+  await until(()=>ev(d,"document.documentElement.dataset.detail==='expert'&&document.getElementById('detail-expert')?.getAttribute('aria-pressed')==='true'"),'The standalone did not reveal the Expert controls');
+  await activate('view-2d');
+  await summitPanel(d,'en',false,'2d');
+  const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
+  assert.equal(sha(bytes),'733c094744c59b733f699819ca6c06c5a632b82b8f2a997c484f6b4a2ae8410f','Classroom must remain byte-identical to the established release');
+  assert.ok(!classroomMap(bytes).includes(Buffer.from('summit-terrain-open')),'The Classroom edition is retained, not updated');
+  assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline summit view requested network assets');
+  t.diagnostic('Verified summit standalone without HTTP; classroom stays unchanged and separately passes its Blue House check');
+}
+
 test('native Blue House Explorer, map and both offline editions preserve regional map, focus and history',{timeout:420000},async t=>{
   const binary=chromePath();
   const probe=fs.readFileSync(path.join(ROOT,'dist/explore.html'),'utf8');
@@ -414,6 +629,25 @@ test('native Blue House Explorer, map and both offline editions preserve regiona
     t.diagnostic('Verified both built offline editions without HTTP requests');
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally {
+    d?.socket.close();
+    if(d?.browser&&d.browser.exitCode===null){const done=new Promise(resolve=>d.browser.once('exit',resolve));d.browser.kill('SIGKILL');await Promise.race([done,delay(1500)])}
+    server.close();
+    try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
+  }
+});
+
+test('native summit comparison works on the hosted map and exact offline standalone',{timeout:300000},async t=>{
+  const gate=heldTerrain(),binary=chromePath(),server=localServer(gate.beforeSend),profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-summit-native-'));
+  let d;
+  try{
+    await new Promise((resolve,reject)=>{server.on('error',reject);server.listen(0,'127.0.0.1',resolve)});
+    const origin='http://127.0.0.1:'+server.address().port;
+    d=await openClient(binary,profile);
+    await stockSummitStartup(d,origin,gate,t);
+    await summitHosted(d,origin,t);
+    await summitOffline(d,profile,t);
+  }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
+  finally{
     d?.socket.close();
     if(d?.browser&&d.browser.exitCode===null){const done=new Promise(resolve=>d.browser.once('exit',resolve));d.browser.kill('SIGKILL');await Promise.race([done,delay(1500)])}
     server.close();
