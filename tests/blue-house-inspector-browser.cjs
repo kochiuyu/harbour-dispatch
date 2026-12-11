@@ -487,10 +487,12 @@ async function summitState(d,lang,layer='survey',different=null){
     throw new Error(e.message+'; render witnesses '+JSON.stringify(witness),{cause:e});
   });
 }
+async function summitBridgeReady(d){
+  await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL} #summit-terrain-layers:not([hidden])')&&
+    document.querySelector('#summit-layer-survey')?.getAttribute('aria-pressed')==='true'`),'The top-level measured/old buttons did not become ready',14000);
+}
 async function nativeSummitLayer(d,mobile){
   const old='#summit-layer-old';
-  await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL} #summit-terrain-layers:not([hidden])')&&
-    document.querySelector('#summit-layer-survey')?.getAttribute('aria-pressed')==='true'`),'The top-level measured/old buttons did not become ready');
   if(mobile){
     const pt=await tap(d,old);
     assert.equal(pt.hit,'summit-layer-old');
@@ -519,6 +521,10 @@ async function summitPanel(d,lang,mobile,mode){
     await key(d,'Enter','Enter',13);
   }
   await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL} iframe')?.getAttribute('sandbox')==='allow-scripts allow-popups'`),'Missing sandbox');
+  // The child can paint before its trailing bridge script runs. The
+  // top-level controls become visible only after the child hides its own
+  // buttons and posts a ready event from the current sandboxed frame.
+  await summitBridgeReady(d);
   const first=await summitState(d,lang);
   assert.equal(first.s.flag,{en:'Summit terrain comparison','zh-HK':'山頂地形比較','zh-CN':'山顶地形比较'}[lang]);
   assert.equal(first.s.duplicateHidden,true,'Hide the duplicate controls inside the bounded view');
