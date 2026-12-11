@@ -1138,6 +1138,101 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   function atPeakTerrace(){
     return selected?.terrace&&Math.hypot((map.x-selected.x)*87,(map.y-selected.y)*58)<2;
   }
+  // Last Look up pose, so a drag orbits that shot instead of jumping back to the fixed shore aim.
+  let peakFollowHold=null;
+  function peakFleetBox(originX,originZ,headingC,headingS){
+    const lights=HarbourStudies.performanceFrame&&HarbourStudies.performanceFrame.lights;
+    if(!lights||!lights.length)return null;
+    const unit=.022;
+    let minA=Infinity,maxA=-Infinity,minY=Infinity,maxY=-Infinity,minF=Infinity,maxF=-Infinity;
+    for(let i=0;i<lights.length;i++){
+      const placed=HarbourStudies.lampPosition(lights[i],i);
+      const lx=placed[0]*unit,lz=placed[1]*unit,ly=terrainHeight(lx,lz)+placed[2]*unit;
+      const dx=lx-originX,dz=lz-originZ,across=dx*headingC+dz*headingS,forward=dx*headingS-dz*headingC;
+      if(across<minA)minA=across;if(across>maxA)maxA=across;
+      if(ly<minY)minY=ly;if(ly>maxY)maxY=ly;
+      if(forward<minF)minF=forward;if(forward>maxF)maxF=forward;
+    }
+    if(!Number.isFinite(minY))return null;
+    return {minA,maxA,minY,maxY,minF,maxF};
+  }
+  // Frame the lamps. A low disk and the climb use a longer lens so the fleet stays
+  // readable. An open picture steps back until the whole shape, including its top, fits.
+  function peakLookPose(box,originX,originZ,headingC,headingS){
+    const midA=(box.minA+box.maxA)/2,midF=(box.minF+box.maxF)/2,midY=(box.minY+box.maxY)/2;
+    const spanA=Math.max(box.maxA-box.minA,.4),spanY=Math.max(box.maxY-box.minY,.08);
+    const target=[originX+midA*headingC+midF*headingS,midY,originZ+midA*headingS-midF*headingC];
+    const water=terrainHeight(originX,originZ);
+    const rise=clamp((midY-water)/5.6,0,1);
+    const open=clamp((Math.max(spanA,spanY)-1.15)/3.3,0,1);
+    const aspect=W/Math.max(1,H);
+    const tall=spanY*aspect>spanA*1.35;
+    const fill=tall?.74:.46+.36*open;
+    const centreY=.58-.18*rise*(1-.45*open);
+    let k=open>.35?.95+.32*open:1.05+1.15*rise;
+    // A close eye on the rising shore sits inside the beach buildings. Stay out over the water.
+    const minBack=rise>.3?4.8:1.65;
+    let eyeY=water+.48+rise*(1-open)*Math.max(0,midY-water)*.62;
+    let dist=k*Math.max(spanA,spanY*aspect)/fill;
+    // Stay above the shore. A low eye on the hillside looks into the slope and loses the picture.
+    const clearEye=distance=>{
+      const dy=target[1]-eyeY;
+      const back=clamp(Math.sqrt(Math.max(minBack*minBack,distance*distance-dy*dy)),minBack,14);
+      const ex=target[0]-headingS*back,ez=target[2]+headingC*back;
+      const floor=terrainHeight(ex,ez);
+      let y=Math.max(eyeY,floor+(floor>water+.55?1.15:.42));
+      for(let step=1;step<=6;step++){
+        const t=step/7,gx=ex+(target[0]-ex)*t,gz=ez+(target[2]-ez)*t;
+        const ridge=terrainHeight(gx,gz)+.45;
+        const line=y+(target[1]-y)*t;
+        if(ridge>line)y=Math.max(y,(ridge-target[1]*t)/Math.max(.08,1-t));
+      }
+      eyeY=y;
+      return back;
+    };
+    for(let n=0;n<4;n++){
+      const dy=target[1]-eyeY;
+      dist=Math.max(dist,Math.abs(dy)+.45);
+      clearEye(dist);
+    }
+    const onShore=back=>terrainHeight(target[0]-headingS*back,target[2]+headingC*back)>water+.8;
+    function build(distance){
+      const dy=target[1]-eyeY;
+      let back=clamp(Math.sqrt(Math.max(minBack*minBack,distance*distance-dy*dy)),minBack,14);
+      // Stepping inland to fit a tall cloud puts the eye among the beach blocks.
+      while(back>minBack+.2&&onShore(back))back-=.25;
+      const pitch=-Math.atan2(dy,back),slant=Math.hypot(back,dy);
+      return {target,distance:slant,c:headingC,s:headingS,sp:Math.sin(pitch),cp:Math.cos(pitch),f:W*k,centreY,back};
+    }
+    let pose=build(dist);
+    for(let n=0;n<5;n++){
+      let used=0;
+      for(const across of [box.minA,box.maxA])for(const forward of [box.minF,box.maxF])for(const y of [box.minY,box.maxY]){
+        const relA=across-midA,relF=forward-midF,dy=y-pose.target[1],near=-relF;
+        const depth=pose.distance-near*pose.cp-dy*pose.sp;
+        if(!(depth>.15)){used=Math.max(used,1.6);continue}
+        const sx=.5+relA*pose.f/depth/W;
+        const sy=pose.centreY+(near*pose.sp-dy*pose.cp)*pose.f/depth/H;
+        used=Math.max(used,Math.abs(sx-.5)/.42);
+        // Leave room for the lamp diamonds, which extend past the fitted centre.
+        if(sy<.11&&pose.centreY-.11>.02)used=Math.max(used,(pose.centreY-sy)/(pose.centreY-.11));
+        if(sy>.9&&.9-pose.centreY>.02)used=Math.max(used,(sy-pose.centreY)/(.9-pose.centreY));
+      }
+      // used > 1 is clipped. used < 1 still has room, so step closer until the shape fills the frame.
+      if(used>1.04&&onShore(pose.back+.4)){
+        k=Math.max(.42,k/used);
+        pose=build(dist);
+        continue;
+      }
+      const factor=used>1?used:used>0&&used<.78?Math.max(used/.84,.9):1;
+      if(Math.abs(factor-1)<.03||(factor<1&&pose.back<=minBack+.05))break;
+      dist*=factor;
+      clearEye(dist);
+      pose=build(dist);
+    }
+    clearEye(dist);
+    return build(dist);
+  }
   function camera(forPan=false){
     if(map.onboard){
       let target,heading;
@@ -1165,9 +1260,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     const show=HarbourStudies.performanceFrame;
     if(show?.place==='peak'&&Array.isArray(show.origin)){
-      // The fleet waits on the mapped water off Repulse Bay. Look across that water
-      // and hold the aim while the fleet climbs and lands, the way the harbour stage
-      // keeps the water in frame. A free orbit still uses the wider horizon distance.
+      // The fleet waits on the mapped water off Repulse Bay. Look up follows it.
+      // The other shores hold their aim, and a free orbit keeps the wider horizon distance.
       const unit=.022;
       if(map.peakCamera==null){
         map.angle=Number.isFinite(show.bearing)?show.bearing:175;
@@ -1178,6 +1272,26 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       const x=(map.x-50)*87*unit,z=(map.y-50)*58*unit;
       const a=map.angle*rad,c=Math.cos(a),s=Math.sin(a);
+      // Look up follows the fleet. Show view, Repulse Bay and The bay stay fixed shores.
+      if(map.peakCamera==='lookup'){
+        const padX=show.origin[0]*unit,padZ=show.origin[1]*unit;
+        const box=peakFleetBox(padX,padZ,c,s);
+        if(box&&map.peakFramed!==false){
+          const pose=peakLookPose(box,padX,padZ,c,s);
+          peakFollowHold={target:pose.target.slice(),anchorX:x,anchorZ:z,tilt:map.tilt,zoom:map.zoom,k:pose.f/W,centreY:pose.centreY,pitch:Math.atan2(pose.sp,pose.cp),distance:pose.distance};
+          if(forPan)return {...pose,target:[x,pose.target[1],z]};
+          return pose;
+        }
+        if(box&&peakFollowHold){
+          const hold=peakFollowHold;
+          const target=[hold.target[0]+x-hold.anchorX,hold.target[1],hold.target[2]+z-hold.anchorZ];
+          const pitch=hold.pitch+(hold.tilt-map.tilt)*Math.PI/160;
+          const distance=hold.distance/clamp(map.zoom/hold.zoom,.25,8);
+          const pose={target,distance,c,s,sp:Math.sin(pitch),cp:Math.cos(pitch),f:W*hold.k,centreY:hold.centreY};
+          if(forPan)return {...pose,target:[x,target[1],z]};
+          return pose;
+        }
+      }
       // Aim above the water so the sea fills the foreground. The eye is lifted off
       // the shore, still short of the hillside, and the lens is wide enough for
       // the whole picture, including the arm that a closer lens cut off.
@@ -2822,6 +2936,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       map={...nextMap};pose=nextPose;track=follow;keys=activeKeys;selected=place;dirty=true;schedule();
     },
     focus(){
+      // Keep a Look up zoom centred on the followed fleet. Moving the anchor to the
+      // lamp centroid would step the bay out from under the picture.
+      if(map.peakCamera==='lookup'&&map.peakFramed!==false)
+        return {x:map.x,y:map.y,zoom:map.zoom*(1+(pose.zoom-1)*track*.65)};
       const {target}=camera();
       return {x:50+target[0]/scaleX,y:50+target[2]/scaleZ,zoom:map.zoom*(1+(pose.zoom-1)*track*.65)};
     },
