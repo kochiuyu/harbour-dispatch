@@ -1,0 +1,422 @@
+'use strict';
+/* Native release checks for the Blue House adapter. Node 24 + already-installed Chrome. */
+const {test}=require('node:test'),assert=require('node:assert/strict');
+const fs=require('node:fs'),http=require('node:http'),path=require('node:path'),os=require('node:os');
+const {spawn,spawnSync}=require('node:child_process');
+const {pathToFileURL}=require('node:url'),{inflateRawSync,deflateRawSync,crc32}=require('node:zlib');
+const sha=b=>require('node:crypto').createHash('sha256').update(b).digest('hex');
+
+const ROOT=path.resolve(process.env.HARBOUR_TEST_ROOT||path.join(__dirname,'..'));
+const STANDALONE='Harbour-Dispatch-Split-Shift.html',CLASSROOM='Harbour-Dispatch-Classroom.zip';
+const PROOF_KEY='harbour.map.display',PLACE='blue-house-wan-chai';
+const delay=ms=>new Promise(r=>setTimeout(r,ms));
+
+function classroomMap(z, name=STANDALONE) {
+  // Classic ZIP, no archive extraction: only read the exact known member.
+  let footer=-1;
+  for(let i=z.length-22;i>=Math.max(0,z.length-65557);i--)
+    if(z.readUInt32LE(i)===0x06054b50&&i+22+z.readUInt16LE(i+20)===z.length){footer=i;break}
+  assert.ok(footer>=0,'ZIP footer not found');assert.equal(z.readUInt16LE(footer+4),0);assert.equal(z.readUInt16LE(footer+6),0);
+  const count=z.readUInt16LE(footer+10);
+  assert.equal(z.readUInt16LE(footer+8),count);
+  let at=z.readUInt32LE(footer+16),centralEnd=at+z.readUInt32LE(footer+12),proposal=null;
+  assert.equal(centralEnd,footer);
+  for(let i=0;i<count;i++){
+    assert.ok(at+46<=centralEnd);assert.equal(z.readUInt32LE(at),0x02014b50);
+    const length=z.readUInt16LE(at+28),extra=z.readUInt16LE(at+30),comment=z.readUInt16LE(at+32);
+    const until=at+46+length+extra+comment;assert.ok(until<=centralEnd);
+    if(z.toString('utf8',at+46,at+46+length)===name){
+      assert.equal(proposal,null,'Duplicate exact classroom member');
+      const size=z.readUInt32LE(at+20),full=z.readUInt32LE(at+24),method=z.readUInt16LE(at+10),start=z.readUInt32LE(at+42);
+      assert.ok(!(z.readUInt16LE(at+8)&1),'Encrypted classroom member');
+      assert.ok(full<=65*1024*1024&&start+30<=at);assert.equal(z.readUInt32LE(start),0x04034b50);
+      assert.equal(z.readUInt16LE(start+8),method);assert.equal(z.toString('utf8',start+30,start+30+z.readUInt16LE(start+26)),name);
+      const body=start+30+z.readUInt16LE(start+26)+z.readUInt16LE(start+28);
+      assert.ok(body+size<=at);
+      const packed=z.subarray(body,body+size);
+      if(method===0)proposal=packed;
+      else if(method===8)proposal=inflateRawSync(packed,{maxOutputLength:65*1024*1024});
+      else assert.fail('Unsupported classroom ZIP compression '+method);
+      assert.equal(proposal.byteLength,full);assert.equal(crc32(proposal),z.readUInt32LE(at+16),'Classroom map CRC mismatch');
+    }
+    at=until;
+  }
+  assert.equal(at,centralEnd);assert.ok(proposal,'Expected classroom map member missing');return proposal;
+}
+function zipFixture(name,body,method=8) {
+  const n=Buffer.from(name),raw=Buffer.from(body),zip=method===8?deflateRawSync(raw):raw;
+  const hdr=Buffer.alloc(30),central=Buffer.alloc(46),end=Buffer.alloc(22);
+  hdr.writeUInt32LE(0x04034b50);hdr.writeUInt16LE(method,8);hdr.writeUInt16LE(n.length,26);
+  central.writeUInt32LE(0x02014b50);central.writeUInt16LE(method,10);central.writeUInt32LE(crc32(raw),16);central.writeUInt32LE(zip.length,20);
+  central.writeUInt32LE(raw.length,24);central.writeUInt16LE(n.length,28);
+  end.writeUInt32LE(0x06054b50);end.writeUInt16LE(1,8);end.writeUInt16LE(1,10);
+  end.writeUInt32LE(central.length+n.length,12);end.writeUInt32LE(hdr.length+n.length+zip.length,16);
+  return Buffer.concat([hdr,n,zip,central,n,end]);
+}
+function candidateUrl(origin,lang,place=PLACE,entry='explore.html'){
+  const url=new URL('/dist/'+entry,origin);
+  url.searchParams.set('lang',lang);
+  if(place)url.searchParams.set('place',place);
+  url.hash='scene';return url.href;
+}
+function privateFileUrl(file,lang) {
+  const url=pathToFileURL(file);url.searchParams.set('lang',lang);url.searchParams.set('place',PLACE);url.hash='scene';return url.href;
+}
+test('native helpers build the literal Explorer deep link and extract only the exact classroom member',()=>{
+  assert.equal(candidateUrl('http://127.0.0.1:8000','zh-HK'),'http://127.0.0.1:8000/dist/explore.html?lang=zh-HK&place=blue-house-wan-chai#scene');
+  assert.equal(candidateUrl('http://127.0.0.1:8000','en',PLACE,'index.html'),'http://127.0.0.1:8000/dist/index.html?lang=en&place=blue-house-wan-chai#scene');
+  assert.match(privateFileUrl('/tmp/my offline.html','en'),/my%20offline\.html\?lang=en&place=blue-house-wan-chai#scene$/);
+  const html='<!doctype html><title>small native CI fixture</title>\n';
+  for(const m of [0,8])assert.equal(classroomMap(zipFixture(STANDALONE,html,m)).toString(),html);
+  assert.throws(()=>classroomMap(zipFixture('other.html',html)),/missing/);
+  assert.throws(()=>classroomMap(Buffer.from('invalid')),/footer/);
+  const evil=zipFixture(STANDALONE,html,0);evil[30+Buffer.byteLength(STANDALONE)]^=255;assert.throws(()=>classroomMap(evil),/CRC/);
+  if(process.env.HARBOUR_CLASSROOM_FIXTURE)assert.equal(sha(classroomMap(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE))),'cec1f8da3fde1c1831d56fcd0be87e2b2423ca9895db1f908c5a6023762d3d25');
+});
+
+function chromePath() {
+  for(const name of [process.env.CHROME_BIN,'google-chrome','google-chrome-stable','chromium','chromium-browser'].filter(Boolean)){
+    const r=spawnSync(name,['--version'],{stdio:'ignore',timeout:3000});
+    if(r.status===0)return name;
+  }
+  throw new Error('Native Blue House smoke requires an already-installed Chrome/Chromium; did not download anything');
+}
+function localServer() {
+  const mime={'.js':'text/javascript;charset=utf-8','.mjs':'text/javascript;charset=utf-8','.html':'text/html;charset=utf-8','.json':'application/json','.css':'text/css;charset=utf-8','.webp':'image/webp','.svg':'image/svg+xml','.png':'image/png','.zip':'application/zip'};
+  return http.createServer((req,res)=>{
+    try {
+      const u=new URL(req.url,'http://127.0.0.1');const f=path.resolve(ROOT,'.'+decodeURIComponent(u.pathname));
+      if(!f.startsWith(ROOT+path.sep)||!f.startsWith(path.join(ROOT,'dist')+path.sep)||!fs.statSync(f).isFile()){res.writeHead(404).end();return}
+      res.writeHead(200,{'content-type':mime[path.extname(f)]||'application/octet-stream','cache-control':'no-store'});
+      const readable=fs.createReadStream(f);readable.on('error',()=>res.destroy());readable.pipe(res);
+    }catch{res.writeHead(404).end()}
+  });
+}
+async function until(fn,label,ms=10000) {
+  const stop=Date.now()+ms;let fail;
+  do {try{let a=await fn();if(a)return a}catch(e){fail=e}await delay(40)}while(Date.now()<stop);
+  throw new Error(label+(fail?' ('+fail.message+')':''));
+}
+function client(socket) {
+  let next=0;const pending=new Map(),contexts=new Map(),sessions=new Set(),requests=[];
+  socket.addEventListener('message',event=>{
+    const m=JSON.parse(event.data);
+    if(m.id&&pending.has(m.id)){
+      const p=pending.get(m.id);pending.delete(m.id);clearTimeout(p.timer);
+      if(m.error)p.reject(new Error(p.method+': '+m.error.message));else p.resolve(m.result||{});
+      return;
+    }
+    const id=m.sessionId||'';
+    if(m.method==='Runtime.executionContextCreated'){
+      const c=m.params.context;
+      if(c.auxData?.isDefault&&c.auxData.frameId)contexts.set(c.auxData.frameId,{id:c.id,session:id});
+    }else if(m.method==='Runtime.executionContextsCleared'){
+      for(const [key,value] of contexts)if(value.session===id)contexts.delete(key);
+    }else if(m.method==='Runtime.executionContextDestroyed'){
+      for(const [key,value] of contexts)if(value.session===id&&value.id===m.params.executionContextId)contexts.delete(key);
+    }else if(m.method==='Target.attachedToTarget'){
+      const info=m.params.targetInfo,child=m.params.sessionId;
+      if(info.type==='iframe'){
+        sessions.add(child);
+        void Promise.allSettled([send('Runtime.enable',{},child),send('Network.enable',{},child)]);
+        if(m.params.waitingForDebugger)void send('Runtime.runIfWaitingForDebugger',{},child).catch(()=>{});
+      }
+    }else if(m.method==='Target.detachedFromTarget'){
+      sessions.delete(m.params.sessionId);
+      for(const [key,value] of contexts)if(value.session===m.params.sessionId)contexts.delete(key);
+    }else if(m.method==='Network.requestWillBeSent')requests.push(m.params.request.url);
+  });
+  function send(method,params={},session=''){
+    return new Promise((resolve,reject)=>{
+      const id=++next;
+      const timer=setTimeout(()=>{pending.delete(id);reject(new Error(method+' CDP timeout'))},15000);timer.unref();
+      pending.set(id,{resolve,reject,timer,method});
+      try{socket.send(JSON.stringify({id,method,params,...(session?{sessionId:session}:{})}))}
+      catch(e){pending.delete(id);clearTimeout(timer);reject(e)}
+    });
+  }
+  socket.addEventListener('close',()=>{
+    for(const p of pending.values()){clearTimeout(p.timer);p.reject(new Error(p.method+' socket closed'))}pending.clear()
+  });
+  return {send,contexts,sessions,requests};
+}
+async function openClient(binary,profile){
+  const browser=spawn(binary,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--no-first-run','--disable-default-apps','--disable-background-networking','--no-proxy-server',
+    '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,
+    '--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','about:blank'],
+    {stdio:['ignore','ignore','pipe']});
+  let log='';browser.stderr.on('data',b=>log=(log+b).slice(-3500));browser.on('error',e=>log+=(e.message+'\n'));
+  let socket;
+  try{
+    const [port]=await until(()=>{const d=fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').trim().split('\n');return d.length===2&&d},'Chrome did not open a debugging port',18000);
+    const version=await(await fetch('http://127.0.0.1:'+port+'/json/version',{signal:AbortSignal.timeout(5000)})).json();
+    socket=new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',()=>reject(Error('CDP WebSocket failed')),{once:true})});
+    const c=client(socket);
+    const {targetId}=await c.send('Target.createTarget',{url:'about:blank'});
+    const {sessionId}=await c.send('Target.attachToTarget',{targetId,flatten:true});
+    const send=(m,p={})=>c.send(m,p,sessionId);
+    await send('Target.setAutoAttach',{autoAttach:true,waitForDebuggerOnStart:false,flatten:true});
+    await send('Page.enable');await send('Runtime.enable');await send('Network.enable');
+    await send('Page.bringToFront');
+    return {browser,socket,c,send,sessionId,log:()=>log};
+  }catch(e){socket?.close();browser.kill('SIGKILL');e.message+='\n'+log;throw e}
+}
+async function ev(d,expression,context=null){
+  const r=await d.c.send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,...(context?{contextId:context.id}:{})},context?.session||d.sessionId);
+  if(r.exceptionDetails)throw Error(r.exceptionDetails.exception?.description||r.exceptionDetails.text||expression.slice(0,160));
+  return r.result.value;
+}
+const settings=lang=>({en:['Inspect Blue House in 3D','Blue House site model','Close site model','Blue House, Wan Chai'],
+  'zh-HK':['查看藍屋立體模型','藍屋立體模型','關閉立體模型','灣仔藍屋'],
+  'zh-CN':['查看蓝屋三维模型','蓝屋三维模型','关闭三维模型','湾仔蓝屋']})[lang];
+const locatePlace=async(d,url,lang,explorer=true)=>{
+  const {errorText}=await d.send('Page.navigate',{url});assert.ok(!errorText,errorText);
+  await until(()=>ev(d,`document.readyState==='complete'&&location.href===${JSON.stringify(url)}&&document.documentElement.lang===${JSON.stringify(lang)}&&
+    ${explorer?"document.documentElement.dataset.page==='explorer'&&":""}document.getElementById('scene')?.dataset.northPlace==='blue-house-wan-chai'&&
+    document.getElementById('scene')?.dataset.orbit==='false'&&document.getElementById('view-2d')?.getAttribute('aria-pressed')==='true'&&
+    !document.getElementById('blue-house-site-open')?.hidden&&document.getElementById('blue-house-site-open')?.getClientRects().length>0`),'Blue House 2D route did not settle: '+url,30000);
+};
+async function stable(d){await ev(d,'new Promise(r=>requestAnimationFrame(()=>requestAnimationFrame(r)))')}
+async function browserHistory(d) {
+  const h=await d.send('Page.getNavigationHistory');
+  return {currentIndex:h.currentIndex,entries:h.entries.map(a=>[a.id,a.url,a.transitionType])};
+}
+function snapshot(d) {
+  return ev(d,`(()=>{const get=id=>document.getElementById(id),s=get('scene');let pref=null;
+    try{pref=localStorage.getItem(${JSON.stringify(PROOF_KEY)})}catch{}
+    const v=id=>get(id)?.textContent??null;
+    return {url:location.href,length:history.length,hist:history.state,pref,place:s.dataset.northPlace,orbit:s.dataset.orbit,
+      select:get('place-select').value,view:['view-2d','view-3d','view-first'].map(id=>get(id).getAttribute('aria-pressed')),
+      zoom:v('map-zoom'),angle:v('map-angle'),tilt:get('map-tilt')?.value??null,note:v('place-note'),
+      chart:get('flight-world').style.transform,marker:get('place-marker')?.getAttribute('style')??null};
+    })()`);
+}
+async function key(d,key,code,num){
+  const p={key,code,windowsVirtualKeyCode:num,nativeVirtualKeyCode:num};
+  await d.send('Input.dispatchKeyEvent',{type:'rawKeyDown',...p});
+  if(key==='Enter')await d.send('Input.dispatchKeyEvent',{type:'char',...p,text:'\r',unmodifiedText:'\r'});
+  await d.send('Input.dispatchKeyEvent',{type:'keyUp',...p});
+}
+async function tap(d,selector){
+  const query=JSON.stringify(selector);
+  await ev(d,`(()=>{const el=document.querySelector(${query});el.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+    window.__blueTouch=[];
+    for(const name of ['pointerdown','pointerup','click'])document.addEventListener(name,e=>{
+      window.__blueTouch.push({type:e.type,id:e.target?.id,tag:e.target?.tagName,x:e.clientX,y:e.clientY,trusted:e.isTrusted});
+    },{capture:true,once:true,passive:true});return true})()`);
+  // Sample the browser's hit target, then send real touch input immediately.
+  // Avoid requiring a second animation frame in headless CI when no frame is scheduled.
+  // The trusted click receipt below still proves the actual touch hit this opener.
+  let last;
+  const point=await until(async()=>{
+    last=await ev(d,`(()=>{const el=document.querySelector(${query}),r=el.getBoundingClientRect(),v=visualViewport;
+      const x=r.left+r.width/2,y=r.top+r.height/2,hit=document.elementFromPoint(x,y);
+      return {x,y,hit:hit?.id||hit?.tagName,ready:!el.hidden&&r.width>0&&r.height>0&&el.contains(hit),scale:v.scale}})()`);
+    return last.ready&&last;
+  },'The native tap center did not hit its target after scrolling',12000).catch(e=>{throw new Error(e.message+': '+JSON.stringify(last),{cause:e})});
+  const {x,y}=point;
+  await d.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+  await d.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  return point;
+}
+async function iframeState(d, lang) {
+  return until(async()=>{
+    const {frameTree}=await d.send('Page.getFrameTree');
+    const children=frameTree.childFrames||[];
+    // Opaque srcdoc runs out of process on some Chromium builds; fall back
+    // to default contexts from auto-attached iframe targets, not the top page.
+    const contexts=new Set(children.filter(f=>f.frame.url==='about:srcdoc').map(f=>d.c.contexts.get(f.frame.id)));
+    for(const c of d.c.contexts.values())if(d.c.sessions.has(c.session))contexts.add(c);
+    for(const context of contexts){
+      if(!context)continue;
+      const state=await ev(d,`(()=>{if(location.href!=='about:srcdoc')return null;const c=document.getElementById('scene'),ctx=c?.getContext('2d');
+        if(!ctx)return null;
+        const roof=new Set(['98,150,158','132,176,179','92,136,144','148,188,189']), seen=new Set();
+        const data=ctx.getImageData(0,0,c.width,c.height).data;
+        for(let i=0;i<data.length;i+=20){const color=[data[i],data[i+1],data[i+2]].join(',');if(roof.has(color))seen.add(color);if(seen.size===4)break}
+        return {lang:document.documentElement.lang,title:document.getElementById('title').textContent,
+          scope:document.getElementById('scope').textContent,controls:[...document.querySelectorAll('button[data-act]')].map(n=>n.getAttribute('aria-label')),
+          ids:[...document.querySelectorAll('#evidence tbody tr, #evidence tr')].map(x=>x.cells[0]?.textContent),colors:seen.size,
+          active:document.activeElement?.id,focusSelect:document.getElementById('language')?.getAttribute('id')};
+          })()`,context).catch(()=>null);
+      if(state?.lang===lang&&state.colors===4)return {context,state};
+    }
+    return false;
+  },'Sandboxed iframe did not paint all four roof envelopes in '+lang,14000);
+}
+async function switchPlace(d,key){
+  assert.equal(await ev(d,`(()=>{const m=document.getElementById('place-select'),value=${JSON.stringify(key)};
+    if(![...m.options].some(x=>x.value===value))return false;
+    m.value=value;m.dispatchEvent(new Event('change',{bubbles:true}));return true})()`),true,'Missing existing Finder option '+key);
+  await until(()=>ev(d,`document.getElementById('scene')?.dataset.northPlace===${JSON.stringify(key)}`),'Finder did not switch to '+key,18000);
+}
+async function assertInPlace(d,mode,time=18000){
+  await until(()=>ev(d,`(document.getElementById('scene')?.dataset.orbit===${JSON.stringify(mode==='3d'?'true':'false')})&&
+    document.getElementById(${JSON.stringify('view-'+mode)})?.getAttribute('aria-pressed')==='true'`),'Expected existing '+mode+' map',time);
+}
+async function panel(d,lang,mobile){
+  const [opener,name,close,title]=settings(lang);
+  const modal='#blue-house-site-dialog',launch='#blue-house-site-open';
+  await stable(d);const p0=await snapshot(d),h0=await browserHistory(d);
+  assert.ok(/^matrix|^(translate|none)/.test(p0.chart)||p0.chart.includes('scale('),'Missing the actual 2D chart transform in the state comparison');
+  assert.equal(await ev(d,`document.querySelector('${modal}').open`),false);
+  assert.equal(await ev(d,`document.querySelector('${modal} iframe')===null`),true,'iframe must be opt-in');
+  assert.equal(await ev(d,`document.querySelector('${launch}').textContent`),opener);
+  // Absolutely positioned inline SVG computes to block. Check its actual visible surveyed shapes.
+  const survey=await ev(d,`(()=>{const q=document.getElementById('blue-house-survey'),s=getComputedStyle(q),r=q.getBoundingClientRect();
+    return s.display!=='none'&&s.visibility==='visible'&&r.width>0&&r.height>0&&q.querySelectorAll('path[data-oid]').length===4})()`);
+  assert.equal(survey,true,'The existing 2D survey must still draw all four outlines');
+  let point;
+  if(mobile)point=await tap(d,launch);
+  else{
+    await ev(d,`document.querySelector('${launch}').focus()`);
+    await key(d,'Enter','Enter',13);
+  }
+  try{await until(()=>ev(d,`document.querySelector('${modal}').open`),'Native opt-in failed')}
+  catch(e){
+    if(!mobile)throw e;
+    const detail=await ev(d,'window.__blueTouch');
+    throw new Error(e.message+' at '+JSON.stringify({point,events:detail}),{cause:e});
+  }
+  if(mobile){
+    const events=await ev(d,'window.__blueTouch');
+    assert.ok(events.some(e=>e.type==='click'&&e.id==='blue-house-site-open'&&e.trusted),'Expected a real browser click on the intended opener');
+  }
+  const active=await ev(d,`(()=>{const m=document.querySelector('${modal}'),a=document.activeElement,r=m.getBoundingClientRect();
+    return {focus:a?.textContent,name:document.getElementById(m.getAttribute('aria-labelledby')).textContent,
+      relation:!!document.getElementById(m.getAttribute('aria-describedby')),displayed:m.matches(':modal'),
+      fit:r.x>=-.5&&r.right<=innerWidth+.5&&r.y>=-.5&&r.bottom<=innerHeight+.5,
+      noScroll:document.documentElement.scrollWidth<=innerWidth+1}})()`);
+  assert.equal(active.focus,close,'Focus should start on the dialog close control');
+  assert.equal(active.name,name);assert.ok(active.displayed&&active.fit&&active.noScroll&&active.relation,JSON.stringify(active));
+  const child=await iframeState(d,lang);
+  assert.equal(child.state.title,title);
+  assert.ok(child.state.scope.length>35&&child.state.controls.length===7&&child.state.controls.every(x=>x?.length>1));
+  assert.deepEqual(child.state.ids,['180391','180386','144712','144933']);
+  assert.equal(await ev(d,`document.querySelector('${modal} iframe').title`),name);
+  assert.equal(await ev(d,`document.querySelector('${modal} iframe').sandbox.contains('allow-same-origin')`),false);
+  assert.deepEqual(await snapshot(d),p0,'Opening the panel changed regional map state');
+  assert.deepEqual(await browserHistory(d),h0,'Opening the panel added a history entry');
+  // Native focus can reach the sandbox in a later browser task (including
+  // across a renderer boundary). Observe each actual Tab before issuing another.
+  const trace=[];let gotChildFocus=false;
+  for(let attempt=0;attempt<3;attempt++){
+    await key(d,'Tab','Tab',9);
+    const deadline=Date.now()+1400;let last;
+    do {
+      const outer=await ev(d,`(()=>{const e=document.activeElement;return {tag:e?.tagName,id:e?.id,inFrame:e===document.querySelector('${modal} iframe'),hasFocus:document.hasFocus()}})()`);
+      const inner=await ev(d,`(()=>{const e=document.activeElement;return {tag:e?.tagName,id:e?.id,hasFocus:document.hasFocus()}})()`,child.context).catch(e=>({error:e.message}));
+      last={outer,inner};
+      if(outer.inFrame&&inner.hasFocus&&(inner.id==='language'||inner.id==='scene')){gotChildFocus=true;break}
+      await delay(40);
+    }while(Date.now()<deadline);
+    trace.push(last);
+    if(gotChildFocus)break;
+  }
+  assert.ok(gotChildFocus,'Tab did not put native keyboard focus into the sandboxed model: '+JSON.stringify(trace));
+  await key(d,'Escape','Escape',27);
+  await until(()=>ev(d,`!document.querySelector('${modal}').open&&!document.querySelector('${modal} iframe')&&document.activeElement.id==='blue-house-site-open'`),
+    'Escape inside the model did not dismiss/remove it and restore focus');
+  await stable(d);
+  assert.deepEqual(await snapshot(d),p0,'Closing the panel changed regional map state');
+  assert.deepEqual(await browserHistory(d),h0,'Closing the panel changed browser history');
+}
+async function navigate(d,url) {
+  const r=await d.send('Page.navigate',{url});assert.ok(!r.errorText,r.errorText);
+}
+function dimensions(d,width){
+  const mobile=width<=700,height=width===320?700:mobile?844:900;
+  return Promise.all([d.send('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:mobile?2:1,mobile}),
+    d.send('Emulation.setTouchEmulationEnabled',{enabled:mobile,maxTouchPoints:1})]);
+}
+async function oneHosted(d,origin,width,lang,preference,entry='explore.html'){
+  const init=await d.send('Page.addScriptToEvaluateOnNewDocument',{source:`if(window===top&&location.protocol==='http:'){
+    try{localStorage.setItem(${JSON.stringify(PROOF_KEY)},${JSON.stringify(preference)})}catch{}}`});
+  try{
+    await dimensions(d,width);
+    await locatePlace(d,candidateUrl(origin,lang,PLACE,entry),lang,entry==='explore.html');
+    const current=await snapshot(d);assert.equal(current.pref,preference);
+    if(entry==='index.html'&&width<=700){
+      const safe=await ev(d,`(()=>{const o=document.getElementById('blue-house-site-open'),r=o.getBoundingClientRect();
+        const near=[...document.querySelectorAll('#scene,#blue-house-survey path,.map-controls,.chart-ruler,#place-marker span,#drone-status')];
+        const blockers=near.filter(el=>{const e=el.getBoundingClientRect();
+          return e.width>0&&e.height>0&&Math.min(r.right,e.right)-Math.max(r.left,e.left)>.5&&Math.min(r.bottom,e.bottom)-Math.max(r.top,e.top)>.5}).map(el=>el.id||el.classList.value||el.tagName);
+        return {detail:document.documentElement.dataset.detail,pos:getComputedStyle(o).position,target:r.height>=43.5,chartSize:document.getElementById('scene').clientHeight>=120,contained:r.left>=0&&r.right<=innerWidth&&r.bottom<=innerHeight,blockers}})()`);
+      assert.deepEqual(safe,{detail:'simple',pos:'absolute',target:true,chartSize:true,contained:true,blockers:[]},'Simple phone control must stay clear of the surveyed buildings and existing chart controls');
+    }
+    await panel(d,lang,width<=700);
+    const nonBlue='outdoor-victoria-park';
+    await switchPlace(d,nonBlue);
+    await until(()=>ev(d,`!document.getElementById('blue-house-site-dialog').open&&document.getElementById('blue-house-site-open').hidden&&
+      !document.querySelector('#blue-house-site-dialog iframe')&&getComputedStyle(document.querySelector('#blue-house-survey')).display==='none'`),'Non-Blue-House place leaked the site model');
+    await assertInPlace(d,preference);
+    assert.equal((await snapshot(d)).pref,preference,'Finder return changed the prior preference');
+  }finally{await d.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init.identifier})}
+}
+async function backFromOptIn(d,origin){
+  await dimensions(d,1180);
+  const prior=candidateUrl(origin,'en','outdoor-victoria-park');
+  await navigate(d,prior);
+  await until(()=>ev(d,`location.href===${JSON.stringify(prior)}&&document.getElementById('scene')?.dataset.northPlace==='outdoor-victoria-park'`),'Previous place not ready');
+  const older=await browserHistory(d);
+  assert.ok(older.entries[older.currentIndex]?.[0]);
+  await locatePlace(d,candidateUrl(origin,'en'),'en');
+  const newHistory=await browserHistory(d);
+  assert.equal(newHistory.currentIndex,older.currentIndex+1,'Expected one normal Browser navigation');
+  await ev(d,`document.getElementById('blue-house-site-open').focus()`);await key(d,'Enter','Enter',13);
+  await until(()=>ev(d,"document.getElementById('blue-house-site-dialog').open"),'Panel did not open for Back case');
+  assert.deepEqual(await browserHistory(d),newHistory);
+  await d.send('Page.navigateToHistoryEntry',{entryId:older.entries[older.currentIndex][0]});
+  await until(()=>ev(d,`location.href===${JSON.stringify(prior)}&&document.getElementById('scene')?.dataset.northPlace==='outdoor-victoria-park'&&
+    document.getElementById('blue-house-site-open')?.hidden===true&&!document.getElementById('blue-house-site-dialog')?.open`),'Native browser Back did not return to the original unchanged non-Blue-House entry');
+}
+async function runOffline(d,profile){
+  await navigate(d,'about:blank');await until(()=>ev(d,"location.href==='about:blank'&&document.readyState==='complete'"),'Blank offline handoff not ready');
+  await d.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+  const stand=path.join(ROOT,'dist',STANDALONE);
+  const classFile=path.join(profile,'Classroom Map offline.html');
+  fs.writeFileSync(classFile,classroomMap(fs.readFileSync(path.join(ROOT,'dist',CLASSROOM))));
+  const start=d.c.requests.length;
+  for(const [file,lang,width] of [[stand,'en',1180],[classFile,'zh-HK',390]]){
+    await dimensions(d,width);
+    await locatePlace(d,privateFileUrl(file,lang),lang,false);
+    await panel(d,lang,width<=700);
+  }
+  assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline editions unexpectedly requested HTTP assets');
+}
+test('native Blue House Explorer, map and both offline editions preserve regional map, focus and history',{timeout:420000},async t=>{
+  const binary=chromePath();
+  const probe=fs.readFileSync(path.join(ROOT,'dist/explore.html'),'utf8');
+  assert.match(probe,/blue-house-inspector\.js\?v=[0-9a-f]{12}/,'Run on the separately built release candidate, not the public baseline');
+  const server=localServer(),profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-blue-house-native-'));
+  let d;
+  try{
+    await new Promise((resolve,reject)=>{server.on('error',reject);server.listen(0,'127.0.0.1',resolve)});
+    const origin='http://127.0.0.1:'+server.address().port;
+    d=await openClient(binary,profile);
+    async function verifyHosted(width,lang,pref,entry){
+      try{await oneHosted(d,origin,width,lang,pref,entry)}
+      catch(e){throw new Error(entry+' / '+width+'px / '+lang+' / saved '+pref+': '+e.message,{cause:e})}
+      t.diagnostic('Verified '+entry+' / '+width+'px / '+lang+' / saved '+pref+' with native input');
+    }
+    // Keep a device profile stable while testing its real entry points.
+    await verifyHosted(320,'en','2d','index.html');
+    for(const width of [390,1180]){
+      for(const lang of ['en','zh-HK','zh-CN'])for(const pref of ['2d','3d'])
+        await verifyHosted(width,lang,pref,'explore.html');
+      if(width===390)await verifyHosted(width,'zh-HK','3d','index.html');
+      else await verifyHosted(width,'en','2d','index.html');
+    }
+    await backFromOptIn(d,origin);
+    t.diagnostic('Verified native browser Back does not add an inspector history entry');
+    await runOffline(d,profile);
+    t.diagnostic('Verified both built offline editions without HTTP requests');
+  }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
+  finally {
+    d?.socket.close();
+    if(d?.browser&&d.browser.exitCode===null){const done=new Promise(resolve=>d.browser.once('exit',resolve));d.browser.kill('SIGKILL');await Promise.race([done,delay(1500)])}
+    server.close();
+    try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
+  }
+});
