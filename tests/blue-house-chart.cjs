@@ -12,8 +12,9 @@ test('both hosted map roots embed the same four original survey rings and credit
  const vertices=[...p.matchAll(/[ML](-?\d+\.\d+),(-?\d+\.\d+)/g)].map(m=>[+m[1],+m[2]]);assert.equal(vertices.length,32);const x=vertices.map(p=>p[0]),z=vertices.map(p=>p[1]);assert.deepEqual([Math.min(...x),Math.min(...z),Math.max(...x),Math.max(...z)],[-3135.55,17852.46,-3113.20,17872.45]);
  for(const f of ['dist/explore.html','dist/index.html']){assert.equal(outlines(f),p);assert.match(s(f),/Blue House building outlines: Hong Kong SAR Government, Lands Department, via the CSDI Portal/);}
 });
-// Check exact pairs: the original repository downloads and the two
-// separately verified classroom-ready editions. Never mix a pair.
+// Check exact pairs: the original repository downloads and the verified
+// classroom-ready editions. Never mix a pair. The sea-pad standalone uses the
+// same classroom archive as the previous Blue House edition.
 test('Blue House offline downloads match either the retained or generated release exactly',()=>{
  const stand='dist/Harbour-Dispatch-Split-Shift.html',archive='dist/Harbour-Dispatch-Classroom.zip';
  const standalone=sha(read(stand)), classroom=sha(read(archive));
@@ -22,10 +23,13 @@ test('Blue House offline downloads match either the retained or generated releas
   assert.equal(classroom,'9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f');
   assert.doesNotMatch(s(stand), /blue-house-wan-chai/);
  }else{
-  const latest='1cdedc23d293dec7cbd1becda8c45d5ae97ebddca3d112b18073d81244295446';
+  const previous='1cdedc23d293dec7cbd1becda8c45d5ae97ebddca3d112b18073d81244295446';
+  const latest='c01b51feba02682f55e13050360efecc08d896c1589a0455fd327dcd6a2a9896';
+  const classroomZip='733c094744c59b733f699819ca6c06c5a632b82b8f2a997c484f6b4a2ae8410f';
   const pairs={
    d6026912b8f1f5cff785c73a5c98345c3b54a963be6a4ffd131026ef3c713285:'6833fc13642bcc06c78fdd67856285156200b704bc8b3ebea2f1ee92a4e690e0',
-   [latest]:'733c094744c59b733f699819ca6c06c5a632b82b8f2a997c484f6b4a2ae8410f',
+   [previous]:classroomZip,
+   [latest]:classroomZip,
   };
   assert.ok(Object.hasOwn(pairs,standalone),'unexpected standalone SHA-256');
   assert.equal(classroom,pairs[standalone]);
