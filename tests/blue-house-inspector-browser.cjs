@@ -423,11 +423,12 @@ async function summitState(d,lang,layer='survey',different=null){
         const layer=document.querySelector('button[data-action][aria-pressed="true"]')?.dataset.action;
         return {lang:document.documentElement.lang,terrain,signature,camera,layer,width:innerWidth,
           scroll:document.documentElement.scrollWidth,active:document.activeElement?.dataset.action??null,
-          trustedOld:window.__summitTrustedOld===true,flag:document.querySelector('[data-copy="pilot"]')?.textContent};
+          duplicateHidden:getComputedStyle(document.querySelector('button[data-action="old"]').parentElement).display==='none',
+          flag:document.querySelector('[data-copy="pilot"]')?.textContent};
       })()`,context);}catch(e){witness.push(String(e.message).slice(0,360));continue;}
       if(s)witness.push(s);
       if(s?.lang===lang&&s.layer===layer&&s.terrain>100&&
-        (different===null||s.signature!==different&&s.trustedOld)) return {context,s};
+        (different===null||s.signature!==different)) return {context,s};
     }
     await delay(100);
     return null;
@@ -435,29 +436,22 @@ async function summitState(d,lang,layer='survey',different=null){
     throw new Error(e.message+'; render witnesses '+JSON.stringify(witness),{cause:e});
   });
 }
-async function nativeSummitLayer(d,context,mobile){
-  await ev(d,`(()=>{const e=document.querySelector('button[data-action="old"]');
-    e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
-    window.__summitTrustedOld=false;
-    e.addEventListener('click',event=>{window.__summitTrustedOld=event.isTrusted},{once:true});
-  })()`,context);
-  const point=await until(async()=>{
-    const child=await ev(d,`(()=>{const e=document.querySelector('button[data-action="old"]'),r=e.getBoundingClientRect();
-      const x=r.left+r.width/2,y=r.top+r.height/2;
-      return e.contains(document.elementFromPoint(x,y))?{x,y}:null})()`,context);
-    if(!child)return null;
-    return ev(d,`(()=>{const f=document.querySelector('${SUMMIT_PANEL} iframe'),r=f.getBoundingClientRect();
-      const x=r.left+f.clientLeft+${child.x},y=r.top+f.clientTop+${child.y};
-      return document.elementFromPoint(x,y)===f?{x,y}:null})()`);
-  },'Could not hit the old terrain button through the real sandbox iframe',12000);
-  const {x,y}=point;
+async function nativeSummitLayer(d,mobile){
+  const old='#summit-layer-old';
+  await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL} #summit-terrain-layers:not([hidden])')&&
+    document.querySelector('#summit-layer-survey')?.getAttribute('aria-pressed')==='true'`),'The top-level measured/old buttons did not become ready');
   if(mobile){
-    await d.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
-    await d.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+    const pt=await tap(d,old);
+    assert.equal(pt.hit,'summit-layer-old');
+    await until(()=>ev(d,`window.__blueTouch?.some(e=>e.type==='click'&&e.id==='summit-layer-old'&&e.trusted)`),
+      'A real tap did not reach the top-level layer switch');
   }else{
-    await d.send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
-    await d.send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
+    await ev(d,`document.querySelector('${old}').focus()`);
+    await key(d,'Enter','Enter',13);
   }
+  await until(()=>ev(d,`document.querySelector('${old}')?.getAttribute('aria-pressed')==='true'&&
+    document.querySelector('#summit-layer-survey')?.getAttribute('aria-pressed')==='false'`),
+    'The sandbox did not acknowledge switching the terrain layer');
 }
 async function summitPanel(d,lang,mobile){
   const p0=await snapshot(d),h0=await browserHistory(d);
@@ -473,15 +467,16 @@ async function summitPanel(d,lang,mobile){
   await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL} iframe')?.getAttribute('sandbox')==='allow-scripts allow-popups'`),'Missing sandbox');
   const first=await summitState(d,lang);
   assert.equal(first.s.flag,{en:'Summit terrain comparison','zh-HK':'山頂地形比較','zh-CN':'山顶地形比较'}[lang]);
-  await nativeSummitLayer(d,first.context,mobile);
+  assert.equal(first.s.duplicateHidden,true,'Hide the duplicate controls inside the bounded view');
+  await nativeSummitLayer(d,mobile);
   const other=await summitState(d,lang,'old',first.s.signature);
   assert.equal(first.s.camera,other.s.camera,'Switching terrain moved the camera');
   assert.notEqual(first.s.signature,other.s.signature,'Switching terrain did not change rendered pixels');
   assert.ok(other.s.scroll<=other.s.width,'The viewer overflows sideways');
   assert.deepEqual(await snapshot(d),p0,'The comparison moved the parent map');
   assert.deepEqual(await browserHistory(d),h0,'The comparison changed browser history');
-  await ev(d,`document.querySelector('button[data-action="old"]').focus({preventScroll:true})`,other.context);
-  await until(()=>ev(d,`document.activeElement===document.querySelector('${SUMMIT_PANEL} iframe')`),'Sandbox did not receive native focus');
+  await ev(d,`document.getElementById('summit-layer-old').focus({preventScroll:true})`);
+  await until(()=>ev(d,`document.activeElement.id==='summit-layer-old'`),'Terrain switch did not receive keyboard focus');
   await key(d,'Escape','Escape',27);
   await until(()=>ev(d,`!document.querySelector('${SUMMIT_PANEL}').open&&
     !document.querySelector('${SUMMIT_PANEL} iframe')&&document.activeElement.id==='summit-terrain-open'`),'Escape did not dismiss and restore summit focus',14000);
