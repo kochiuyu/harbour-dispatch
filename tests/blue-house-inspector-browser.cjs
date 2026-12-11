@@ -714,14 +714,70 @@ async function southornInput(d,selector,mobile){
     await key(d,'Enter','Enter',13);
   }
 }
+async function observeSouthornOpen(d){
+  await ev(d,`(()=>{
+    // Observe only this fixture's bridge traffic, without sending a message,
+    // requesting a WebGL context, or changing the native input under test.
+    const messages=[];
+    window.__southornTestMessages=messages;
+    const watch=e=>{
+      const frame=document.getElementById('southorn-terrain-frame');
+      if(!frame||e.source!==frame.contentWindow||typeof e.data!=='string'||!e.data.startsWith('southorn-'))return;
+      if(messages.length<12)messages.push([e.data,e.origin]);
+    };
+    window.addEventListener('message',watch);
+    window.__southornStopWatch=()=>window.removeEventListener('message',watch);
+  })()`);
+}
+async function southornReadiness(d){
+  const main=await ev(d,`(()=>{
+    const get=id=>document.getElementById(id),dlg=get('southorn-terrain-dialog'),frame=get('southorn-terrain-frame');
+    const size=e=>e?[e.clientWidth,e.clientHeight]:null;
+    return {place:get('scene')?.dataset.northPlace,orbit:get('scene')?.dataset.orbit,
+      noteHidden:get('place-note')?.hidden,openerHidden:get('southorn-terrain-open')?.hidden,
+      focused:document.activeElement?.id,viewport:[innerWidth,innerHeight,visualViewport.scale],
+      open:dlg?.open,dialogSize:size(dlg),frameSize:size(frame),sandbox:frame?.getAttribute('sandbox'),
+      errorVisible:get('southorn-terrain-error')?.hidden===false,controlsHidden:get('southorn-terrain-controls')?.hidden,
+      messages:window.__southornTestMessages??[],touch:window.__blueTouch??[]};
+  })()`);
+  const tree=await d.send('Page.getFrameTree');
+  const inspect=new Set([
+    ...(tree.frameTree.childFrames||[]).filter(f=>f.frame.url==='about:srcdoc').map(f=>d.c.contexts.get(f.frame.id)),
+    ...[...d.c.contexts.values()].filter(c=>d.c.sessions.has(c.session))
+  ]);
+  const child=[];
+  for(const context of inspect){
+    if(!context)continue;
+    try{
+      const f=await ev(d,`(()=>{
+        if(location.href!=='about:srcdoc')return null;
+        const c=document.getElementById('southorn-canvas');
+        return {state:document.readyState,lang:document.documentElement.lang,
+          canvas:c&&[c.clientWidth,c.clientHeight,c.width,c.height,c.dataset.layer??null],
+          described:c?.hasAttribute('aria-label')??null};
+      })()`,context);
+      if(f)child.push(f);
+    }catch(e){child.push(String(e.message).slice(0,200));}
+  }
+  return {main,child};
+}
 async function southornPanel(d,lang,mobile,mode){
   await assertInPlace(d,mode,35000);
   const initial=await snapshot(d),history=await browserHistory(d);
   assert.deepEqual(await snapshot(d),initial);
   assert.equal(await ev(d,`!document.querySelector('${SOUTHORN_PANEL}').open&&!document.querySelector('${SOUTHORN_PANEL} iframe')`),true);
-  await southornInput(d,SOUTHORN_ACT,mobile);
+  await observeSouthornOpen(d);
+  try{
+    await southornInput(d,SOUTHORN_ACT,mobile);
+    await until(()=>ev(d,`!!document.querySelector('${SOUTHORN_PANEL}[open] #southorn-terrain-controls:not([hidden])')`),
+      'Southorn sandbox did not signal a completed draw',14000);
+  }catch(cause){
+    const evidence=await southornReadiness(d).catch(e=>({error:String(e.message)}));
+    throw new Error(cause.message+'; '+JSON.stringify(evidence),{cause});
+  }finally{
+    await ev(d,'window.__southornStopWatch?.()');
+  }
   const expected=SOUTHORN_COPY[lang];
-  await until(()=>ev(d,`!!document.querySelector('${SOUTHORN_PANEL}[open] #southorn-terrain-controls:not([hidden])')`),'Southorn sandbox did not signal a completed draw',14000);
   const panel=await ev(d,`(()=>{
     const q=s=>document.querySelector(s),wrapper=q('${SOUTHORN_PANEL}');
     return {labels:['#southorn-terrain-title','#southorn-layer-lidar','#southorn-layer-old','#southorn-terrain-dialog summary'].map(s=>q(s).textContent),
@@ -776,6 +832,7 @@ test('native Southorn ground comparison preserves the surrounding map and works 
         await switchPlace(d,'wan-chai-sports-ground');
         await until(()=>ev(d,`document.querySelector('${SOUTHORN_ACT}')?.hidden&&!document.querySelector('${SOUTHORN_PANEL} iframe')`),'The venue model leaked into the neighboring sports ground');
         t.diagnostic(width+'px '+lang+': co-registered stand pixels, changed ground pixels, trusted input and ordinary map state');
+      }catch(cause){throw new Error(entry+' / '+width+'px / '+lang+' / '+mode+': '+cause.message,{cause});
       }finally{await d.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init.identifier})}
     }
     await navigate(d,'about:blank');
