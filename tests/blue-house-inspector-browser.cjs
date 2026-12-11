@@ -681,9 +681,8 @@ async function southornPixels(d,lang,layer){
         const s=await ev(d,`(()=>{
           const c=document.getElementById('southorn-canvas');
           if(location.href!=='about:srcdoc'||!c||c.dataset.layer!==${JSON.stringify(layer)}||!c.width||!c.height)return null;
-          const gl=c.getContext('webgl2');if(!gl||gl.isContextLost())return null;
-          const w=c.width,h=c.height,a=new Uint8Array(w*h*4);
-          gl.readPixels(0,0,w,h,gl.RGBA,gl.UNSIGNED_BYTE,a);
+          const ctx=c.getContext('2d');if(!ctx)return null;
+          const w=c.width,h=c.height,a=ctx.getImageData(0,0,w,h).data;
           let roofMask=0,roofPixels=0,groundPixels=0,full=2166136261;
           for(let y=0;y<h;y+=2)for(let x=0;x<w;x+=2){
             const i=(y*w+x)*4,r=a[i],g=a[i+1],b=a[i+2];
@@ -693,14 +692,14 @@ async function southornPixels(d,lang,layer){
             if(r!==224||g!==232||b!==223)groundPixels++;
             full=Math.imul(full^((r<<16)|(g<<8)|b),16777619);
           }
-          return {lang:document.documentElement.lang,w,h,roofPixels,roofMask,groundPixels,full,ok:gl.getError()===gl.NO_ERROR,
+          return {lang:document.documentElement.lang,w,h,roofPixels,roofMask,groundPixels,full,ok:a.length===w*h*4,
             description:c.getAttribute('aria-label'),fits:document.documentElement.scrollWidth<=innerWidth};
         })()`,context);
         if(s){witness.push(s);if(s.lang===lang&&s.roofPixels>80&&s.groundPixels>400&&s.ok)return s;}
       }catch(e){witness.push(String(e.message).slice(0,220));}
     }
     return null;
-  },'Southorn WebGL did not draw the expected '+layer+' surface in '+lang,15000).catch(e=>{
+  },'Southorn canvas did not draw the expected '+layer+' surface in '+lang,15000).catch(e=>{
     throw new Error(e.message+': '+JSON.stringify(witness),{cause:e});
   });
 }
@@ -793,7 +792,7 @@ async function southornPanel(d,lang,mobile,mode){
   await until(()=>ev(d,`document.querySelector('#southorn-layer-old').getAttribute('aria-pressed')==='true'&&
     document.querySelector('#southorn-layer-lidar').getAttribute('aria-pressed')==='false'`),'Sandbox did not confirm the previous ground layer');
   const previous=await southornPixels(d,lang,'old');
-  assert.notEqual(previous.full,measured.full,'The toggle label changed, but the actual WebGL surface did not');
+  assert.notEqual(previous.full,measured.full,'The toggle label changed, but the actual rendered surface did not');
   assert.deepEqual([previous.w,previous.h,previous.roofPixels,previous.roofMask],
     [measured.w,measured.h,measured.roofPixels,measured.roofMask],'Ground comparison moved the co-registered stand roofs');
   await southornInput(d,'#southorn-layer-lidar',mobile);

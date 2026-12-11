@@ -203,73 +203,83 @@
     }
     window.addEventListener('message',resizeLanguage);
     try{
-      const gl=canvas.getContext('webgl2',{alpha:false,antialias:true,preserveDrawingBuffer:true});
-      if(!gl){tell('southorn-error');return}
-      canvas.addEventListener('webglcontextlost',()=>tell('southorn-error'),{once:true});
-      const shader=(type,source)=>{
-        const s=gl.createShader(type);gl.shaderSource(s,source);gl.compileShader(s);
-        if(!gl.getShaderParameter(s,gl.COMPILE_STATUS))throw Error('Unable to compile the terrain shader');
-        return s;
-      };
-      const program=gl.createProgram();
-      const vertex=shader(gl.VERTEX_SHADER,`#version 300 es
- precision highp float;
- layout(location=0) in vec2 pos;layout(location=1) in vec2 z;
- layout(location=2) in vec3 color;out vec3 ink;
- uniform vec3 r,u,camera;uniform vec2 origin,scale;uniform float fresh;
- void main(){vec3 q=vec3(pos,mix(z.x,z.y,fresh)-5.5);
- gl_Position=vec4((dot(q,r)-origin.x)*scale.x,(dot(q,u)-origin.y)*scale.y,-dot(q,camera)*0.007,1.);
- ink=color;}`);
-      const fragment=shader(gl.FRAGMENT_SHADER,`#version 300 es
- precision highp float;in vec3 ink;out vec4 rgba;
- void main(){rgba=vec4(ink,1.);}`);
-      gl.attachShader(program,vertex);gl.attachShader(program,fragment);gl.linkProgram(program);
-      if(!gl.getProgramParameter(program,gl.LINK_STATUS))throw Error('Unable to link the terrain shader');
-      gl.useProgram(program);gl.deleteShader(vertex);gl.deleteShader(fragment);gl.enable(gl.DEPTH_TEST);
-      const un=name=>gl.getUniformLocation(program,name),scale=un('scale'),which=un('fresh');
+      // A fixed 3D camera needs no GPU context. Rasterize the same projected
+      // triangles into a depth buffer and present through Canvas 2D. This also
+      // works when hardware acceleration is off or another map holds the GPU.
+      const ctx=canvas.getContext('2d',{alpha:false});
+      if(!ctx){tell('southorn-error');return}
       const azimuth=133*Math.PI/180,elevation=39*Math.PI/180;
       const right=[-Math.cos(azimuth),Math.sin(azimuth),0];
       const camera=[Math.sin(azimuth)*Math.cos(elevation),Math.cos(azimuth)*Math.cos(elevation),Math.sin(elevation)];
       const up=[camera[1]*right[2]-camera[2]*right[1],camera[2]*right[0]-camera[0]*right[2],camera[0]*right[1]-camera[1]*right[0]];
       const dot=(a,b)=>a[0]*b[0]+a[1]*b[1]+a[2]*b[2];
-      gl.uniform3fv(un('r'),right);gl.uniform3fv(un('u'),up);gl.uniform3fv(un('camera'),camera);
       let x0=Infinity,x1=-Infinity,y0=Infinity,y1=-Infinity;
-      // Fit both elevation surfaces together, so switching layers cannot move the camera.
-      const meshes=[pack.mesh,pack.mass];
-      for(const b of meshes)for(let i=0;i<b.length;i+=7)for(const z of [b[i+2],b[i+3]]){
-        const q=[b[i],b[i+1],z-5.5],x=dot(q,right),y=dot(q,up);
-        x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
-      }
-      gl.uniform2fv(un('origin'),[(x0+x1)/2,(y0+y1)/2]);
-      const objects=meshes.map(b=>{
-        const array=gl.createVertexArray(),buffer=gl.createBuffer();
-        gl.bindVertexArray(array);gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(b),gl.STATIC_DRAW);
-        for(const [i,n,offset] of [[0,2,0],[1,2,8],[2,3,16]]){
-          gl.enableVertexAttribArray(i);gl.vertexAttribPointer(i,n,gl.FLOAT,false,28,offset);
+      function projected(mesh,layer){
+        const data=new Float64Array(mesh.length/7*6);
+        for(let i=0,j=0;i<mesh.length;i+=7,j+=6){
+          const v=[mesh[i],mesh[i+1],mesh[i+2+layer]-5.5];
+          const x=dot(v,right),y=dot(v,up);
+          x0=Math.min(x0,x);x1=Math.max(x1,x);y0=Math.min(y0,y);y1=Math.max(y1,y);
+          data[j]=x;data[j+1]=y;data[j+2]=dot(v,camera);
+          for(let k=0;k<3;k++)data[j+3+k]=Math.round(255*mesh[i+4+k]);
         }
-        return [array,b.length/7];
-      });
+        return data;
+      }
+      // Fit both surfaces together. The stand mesh is projected exactly once.
+      const stands=projected(pack.mass,0);
+      const ground={old:projected(pack.mesh,0),lidar:projected(pack.mesh,1)};
+      const midX=(x0+x1)/2,midY=(y0+y1)/2;
       let layer='lidar',ready=false;
       function draw(){
-        if(gl.isContextLost())return;
-        const dpr=Math.min(2,window.devicePixelRatio||1),w=Math.round(canvas.clientWidth*dpr),h=Math.round(canvas.clientHeight*dpr);
-        if(!w||!h)return;
+        const cw=canvas.clientWidth,ch=canvas.clientHeight;
+        if(!cw||!ch)return false;
+        const density=Math.min(2,Math.max(1.5,window.devicePixelRatio||1),1200/cw,700/ch);
+        const w=Math.max(1,Math.round(cw*density)),h=Math.max(1,Math.round(ch*density));
         if(canvas.width!==w||canvas.height!==h){canvas.width=w;canvas.height=h;}
-        const units=.90*Math.min(w/(x1-x0),h/(y1-y0));
-        gl.viewport(0,0,w,h);gl.clearColor(224/255,232/255,223/255,1);
-        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
-        gl.uniform2fv(scale,[2*units/w,2*units/h]);gl.uniform1f(which,Number(layer==='lidar'));
-        for(const [obj,n] of objects){gl.bindVertexArray(obj);gl.drawArrays(gl.TRIANGLES,0,n);}
+        const scale=.90*Math.min(w/(x1-x0),h/(y1-y0));
+        const xOffset=w/2-midX*scale,yOffset=h/2+midY*scale;
+        const image=ctx.createImageData(w,h),pixels=image.data,depth=new Float64Array(w*h);
+        depth.fill(-Infinity);
+        for(let i=0;i<pixels.length;i+=4){pixels[i]=224;pixels[i+1]=232;pixels[i+2]=223;pixels[i+3]=255;}
+        function paint(data){
+          for(let i=0;i<data.length;i+=18){
+            const ax=xOffset+data[i]*scale,ay=yOffset-data[i+1]*scale;
+            const bx=xOffset+data[i+6]*scale,by=yOffset-data[i+7]*scale;
+            const cx=xOffset+data[i+12]*scale,cy=yOffset-data[i+13]*scale;
+            const det=(by-cy)*(ax-cx)+(cx-bx)*(ay-cy);
+            if(Math.abs(det)<1e-9)continue;
+            const minX=Math.max(0,Math.floor(Math.min(ax,bx,cx))),maxX=Math.min(w-1,Math.ceil(Math.max(ax,bx,cx)));
+            const minY=Math.max(0,Math.floor(Math.min(ay,by,cy))),maxY=Math.min(h-1,Math.ceil(Math.max(ay,by,cy)));
+            const z0=data[i+14],za=data[i+2]-z0,zb=data[i+8]-z0;
+            for(let y=minY;y<=maxY;y++)for(let x=minX;x<=maxX;x++){
+              const px=x+.5-cx,py=y+.5-cy;
+              const a=((by-cy)*px+(cx-bx)*py)/det,b=((cy-ay)*px+(ax-cx)*py)/det;
+              if(a< -1e-8||b< -1e-8||a+b>1+1e-8)continue;
+              const z=z0+a*za+b*zb,idx=y*w+x;
+              if(z<=depth[idx])continue;
+              depth[idx]=z;
+              // The source shades each face with a flat color.
+              const p=idx*4;pixels[p]=data[i+3];pixels[p+1]=data[i+4];pixels[p+2]=data[i+5];
+            }
+          }
+        }
+        paint(ground[layer]);paint(stands);
+        ctx.putImageData(image,0,0);
         canvas.dataset.layer=layer;
         if(!ready){ready=true;tell('southorn-ready');}
+        return true;
+      }
+      function reportDraw(){
+        try{return draw();}
+        catch{tell('southorn-error');return false;}
       }
       window.addEventListener('message',e=>{
-        if(e.source!==parent||gl.isContextLost()||!ready)return;
+        if(e.source!==parent||!ready)return;
         if(e.data!=='southorn-select-old'&&e.data!=='southorn-select-lidar')return;
-        layer=e.data.endsWith('old')?'old':'lidar';draw();tell('southorn-layer-'+layer);
+        layer=e.data.endsWith('old')?'old':'lidar';
+        if(reportDraw())tell('southorn-layer-'+layer);
       });
-      new ResizeObserver(draw).observe(canvas);draw();
+      new ResizeObserver(reportDraw).observe(canvas);reportDraw();
     }catch{tell('southorn-error');}
   }
 })();

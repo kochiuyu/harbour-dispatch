@@ -32,3 +32,47 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
   assert.equal(sha(stand.replace(marker,'')),'249fede3aac8179f425503816c465669a11d192e5e720ceed5deb47e923ed3e4');
   assert.equal(sha(read('dist/terrain-data.json')),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
 });
+
+test('Southorn renderer needs only Canvas 2D and keeps the surveyed roofs fixed in both ground views',()=>{
+  const code=s('dist/southorn-terrain-dialog.js'),start=code.indexOf('  function renderVenue('),end=code.lastIndexOf('\n})();');
+  assert.ok(start>=0&&end>start);
+  const render=code.slice(start,end);
+  assert.match(render,/const ctx=canvas\.getContext\('2d'/);
+  assert.doesNotMatch(render,/webgl2|readPixels/);
+  const data=JSON.parse(code.match(/const surveyed=(.*);/)[1]),vm=require('node:vm');
+  for(const [width,height,dpr] of [[252,174,2],[360,251,2],[965,488,1]]){
+    let image;
+    const ctx={
+      createImageData:(w,h)=>({data:new Uint8ClampedArray(w*h*4),width:w,height:h}),
+      putImageData:i=>{image=i;}
+    };
+    const canvas={clientWidth:width,clientHeight:height,dataset:{},setAttribute(){},
+      getContext:name=>{assert.equal(name,'2d');return ctx;}};
+    const events=[],messages=[],parent={postMessage:m=>messages.push(m)};
+    vm.runInNewContext(render+'\nrenderVenue(data,"Fixture")',{
+      data,parent,document:{getElementById:()=>canvas,addEventListener(){}},
+      window:{devicePixelRatio:dpr,addEventListener:(type,f)=>{if(type==='message')events.push(f)}},
+      ResizeObserver:class{observe(){}}
+    });
+    const sample=()=>{
+      const a=image.data;let n=0,mask=0;
+      for(let y=0;y<image.height;y+=2)for(let x=0;x<image.width;x+=2){
+        const i=4*(y*image.width+x);
+        if(a[i]===103&&a[i+1]===124&&a[i+2]===120){n++;mask=(Math.imul(mask,31)+i)|0;}
+      }
+      assert.ok(image.width<=1200&&image.height<=700&&n>80);
+      return {hash:sha(a),n,mask,frame:[image.width,image.height]};
+    };
+    assert.deepEqual(messages,['southorn-ready']);
+    const lidar=sample();
+    for(const event of events)event({source:{},data:'southorn-select-old'});
+    assert.equal(canvas.dataset.layer,'lidar');assert.deepEqual(sample(),lidar);
+    for(const event of events)event({source:parent,data:'southorn-select-old'});
+    assert.equal(canvas.dataset.layer,'old');
+    const old=sample();assert.notEqual(old.hash,lidar.hash);
+    assert.deepEqual([old.n,old.mask,old.frame],[lidar.n,lidar.mask,lidar.frame]);
+    for(const event of events)event({source:parent,data:'southorn-select-lidar'});
+    assert.deepEqual(sample(),lidar);
+    assert.deepEqual(messages,['southorn-ready','southorn-layer-old','southorn-layer-lidar']);
+  }
+});
