@@ -27,15 +27,17 @@ test('Blue House offline downloads match either the retained or generated releas
   const latest='c01b51feba02682f55e13050360efecc08d896c1589a0455fd327dcd6a2a9896';
   const classroomZip='733c094744c59b733f699819ca6c06c5a632b82b8f2a997c484f6b4a2ae8410f';
   const summitStandalone='5cb15192d7f192a8dc6b124b80c7a89a444e239b3fd4628b3ee67fefa654105f';
+  const followStandalone='249fede3aac8179f425503816c465669a11d192e5e720ceed5deb47e923ed3e4';
   const pairs={
    d6026912b8f1f5cff785c73a5c98345c3b54a963be6a4ffd131026ef3c713285:'6833fc13642bcc06c78fdd67856285156200b704bc8b3ebea2f1ee92a4e690e0',
    [previous]:classroomZip,
    [latest]:classroomZip,
    [summitStandalone]:classroomZip,
+   [followStandalone]:classroomZip,
   };
   assert.ok(Object.hasOwn(pairs,standalone),'unexpected standalone SHA-256');
   assert.equal(classroom,pairs[standalone]);
-  if(standalone===latest||standalone===summitStandalone){
+  if(standalone===latest||standalone===summitStandalone||standalone===followStandalone){
    const adapter='// Site-only inspection. The existing map owns place, camera, view preference and history.';
    assert.equal(s(stand).split(adapter).length,2,'exact inspected adapter present once');
    for(const page of ['dist/explore.html','dist/index.html'])
