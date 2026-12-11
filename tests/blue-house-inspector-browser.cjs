@@ -392,31 +392,72 @@ async function locateSummit(d,url,lang){
     document.documentElement.lang===${JSON.stringify(lang)}&&document.querySelector('#scene')?.dataset.northPlace===${JSON.stringify(SUMMIT)}&&
     !!document.querySelector('${SUMMIT_ACT}:not([hidden])')`),'Summit route did not settle: '+url,32000);
 }
-async function summitState(d,lang){
+async function summitState(d,lang,layer='survey',different=null){
+  let witness=[];
   return until(async()=>{
     const {frameTree}=await d.send('Page.getFrameTree'),contexts=new Set((frameTree.childFrames||[])
       .filter(f=>f.frame.url==='about:srcdoc').map(f=>d.c.contexts.get(f.frame.id)));
     for(const c of d.c.contexts.values())if(d.c.sessions.has(c.session))contexts.add(c);
+    witness=[];
     for(const context of contexts){
       if(!context)continue;
-      const s=await ev(d,`(()=>{if(location.href!=='about:srcdoc')return;
+      let s;
+      try{s=await ev(d,`(()=>{if(location.href!=='about:srcdoc')return null;
         const c=document.querySelector('#terrain'),ctx=c?.getContext('2d');
-        if(!ctx||!c.width||!c.height)return;
-        const pixels=ctx.getImageData(0,0,c.width,c.height).data;
-        let signature=0,nonBackground=0;
-        for(let i=0;i<pixels.length;i+=64){
-          signature=Math.imul(signature,31)+(pixels[i]<<16)+(pixels[i+1]<<8)+pixels[i+2];
-          if(pixels[i+3]&&pixels[i]<190&&pixels[i+1]>pixels[i]&&pixels[i+2]<200)nonBackground++;
+        if(!ctx||!c.width||!c.height)return null;
+        const {width:w,height:h}=c,pixels=ctx.getImageData(0,0,w,h).data;
+        let signature=0,terrain=0;
+        // Sky is a vertical gradient, so compare each sampled pixel with an
+        // untouched edge in the same row instead of assuming a terrain hue.
+        for(let y=1;y<h-1;y+=5){
+          const edge=y*w*4;
+          for(let x=3;x<w-2;x+=5){
+            const i=(y*w+x)*4;
+            if(pixels[i+3]===255&&Math.abs(pixels[i]-pixels[edge])+
+              Math.abs(pixels[i+1]-pixels[edge+1])+Math.abs(pixels[i+2]-pixels[edge+2])>65)terrain++;
+            signature=(Math.imul(signature,31)+(pixels[i]<<16)+(pixels[i+1]<<8)+pixels[i+2])|0;
+          }
         }
-        const state=document.getElementById('status').textContent;
-        const camera=state.split(' · ').slice(-2).join(' · ');
+        const status=document.getElementById('status').textContent;
+        const camera=status.split(' · ').slice(-2).join(' · ');
         const layer=document.querySelector('button[data-action][aria-pressed="true"]')?.dataset.action;
-        return {lang:document.documentElement.lang,nonBackground,signature,camera,layer,width:innerWidth,scroll:document.documentElement.scrollWidth};
-      })()`,context).catch(()=>null);
-      if(s?.lang===lang&&s.nonBackground>100)return {context,s};
+        return {lang:document.documentElement.lang,terrain,signature,camera,layer,width:innerWidth,
+          scroll:document.documentElement.scrollWidth,active:document.activeElement?.dataset.action??null,
+          trustedOld:window.__summitTrustedOld===true,flag:document.querySelector('[data-copy="pilot"]')?.textContent};
+      })()`,context);}catch(e){witness.push(String(e.message).slice(0,360));continue;}
+      if(s)witness.push(s);
+      if(s?.lang===lang&&s.layer===layer&&s.terrain>100&&
+        (different===null||s.signature!==different&&s.trustedOld)) return {context,s};
     }
+    await delay(100);
     return null;
-  },'Summit canvas did not paint in '+lang,18000);
+  },'Summit canvas or native activation did not reach '+layer+' in '+lang,17000).catch(e=>{
+    throw new Error(e.message+'; render witnesses '+JSON.stringify(witness),{cause:e});
+  });
+}
+async function nativeSummitLayer(d,context,mobile){
+  await ev(d,`(()=>{const e=document.querySelector('button[data-action="old"]');
+    e.scrollIntoView({block:'center',inline:'center',behavior:'instant'});
+    window.__summitTrustedOld=false;
+    e.addEventListener('click',event=>{window.__summitTrustedOld=event.isTrusted},{once:true});
+  })()`,context);
+  const point=await until(async()=>{
+    const child=await ev(d,`(()=>{const e=document.querySelector('button[data-action="old"]'),r=e.getBoundingClientRect();
+      const x=r.left+r.width/2,y=r.top+r.height/2;
+      return e.contains(document.elementFromPoint(x,y))?{x,y}:null})()`,context);
+    if(!child)return null;
+    return ev(d,`(()=>{const f=document.querySelector('${SUMMIT_PANEL} iframe'),r=f.getBoundingClientRect();
+      const x=r.left+f.clientLeft+${child.x},y=r.top+f.clientTop+${child.y};
+      return document.elementFromPoint(x,y)===f?{x,y}:null})()`);
+  },'Could not hit the old terrain button through the real sandbox iframe',12000);
+  const {x,y}=point;
+  if(mobile){
+    await d.send('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[{x,y}]});
+    await d.send('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]});
+  }else{
+    await d.send('Input.dispatchMouseEvent',{type:'mousePressed',x,y,button:'left',clickCount:1});
+    await d.send('Input.dispatchMouseEvent',{type:'mouseReleased',x,y,button:'left',clickCount:1});
+  }
 }
 async function summitPanel(d,lang,mobile){
   const p0=await snapshot(d),h0=await browserHistory(d);
@@ -429,16 +470,18 @@ async function summitPanel(d,lang,mobile){
     await ev(d,`document.querySelector('${SUMMIT_ACT}').focus()`);
     await key(d,'Enter','Enter',13);
   }
-  await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL} iframe')?.getAttribute('sandbox')==='allow-scripts'`),'Missing sandbox');
-  const first=await summitState(d,lang);assert.equal(first.s.layer,'survey');
-  await ev(d,`document.querySelector('button[data-action="old"]').focus()`,first.context);
-  await key(d,'Enter','Enter',13);
-  const other=await until(async()=>{const a=await summitState(d,lang);return a.s.layer==='old'&&a;},'Existing layer did not activate',12000);
+  await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL} iframe')?.getAttribute('sandbox')==='allow-scripts allow-popups'`),'Missing sandbox');
+  const first=await summitState(d,lang);
+  assert.equal(first.s.flag,{en:'Summit terrain comparison','zh-HK':'山頂地形比較','zh-CN':'山顶地形比较'}[lang]);
+  await nativeSummitLayer(d,first.context,mobile);
+  const other=await summitState(d,lang,'old',first.s.signature);
   assert.equal(first.s.camera,other.s.camera,'Switching terrain moved the camera');
   assert.notEqual(first.s.signature,other.s.signature,'Switching terrain did not change rendered pixels');
   assert.ok(other.s.scroll<=other.s.width,'The viewer overflows sideways');
   assert.deepEqual(await snapshot(d),p0,'The comparison moved the parent map');
   assert.deepEqual(await browserHistory(d),h0,'The comparison changed browser history');
+  await ev(d,`document.querySelector('button[data-action="old"]').focus({preventScroll:true})`,other.context);
+  await until(()=>ev(d,`document.activeElement===document.querySelector('${SUMMIT_PANEL} iframe')`),'Sandbox did not receive native focus');
   await key(d,'Escape','Escape',27);
   await until(()=>ev(d,`!document.querySelector('${SUMMIT_PANEL}').open&&
     !document.querySelector('${SUMMIT_PANEL} iframe')&&document.activeElement.id==='summit-terrain-open'`),'Escape did not dismiss and restore summit focus',14000);
@@ -484,7 +527,7 @@ async function summitOffline(d,profile,t){
   t.diagnostic('Verified summit standalone without HTTP; classroom stays unchanged and separately passes its Blue House check');
 }
 
-test('native local models preserve regional map, focus, history and offline editions',{timeout:600000},async t=>{
+test('native Blue House Explorer, map and both offline editions preserve regional map, focus and history',{timeout:420000},async t=>{
   const binary=chromePath();
   const probe=fs.readFileSync(path.join(ROOT,'dist/explore.html'),'utf8');
   assert.match(probe,/blue-house-inspector\.js\?v=[0-9a-f]{12}/,'Run on the separately built release candidate, not the public baseline');
@@ -509,12 +552,28 @@ test('native local models preserve regional map, focus, history and offline edit
     }
     await backFromOptIn(d,origin);
     t.diagnostic('Verified native browser Back does not add an inspector history entry');
-    await summitHosted(d,origin,t);
     await runOffline(d,profile);
-    await summitOffline(d,profile,t);
     t.diagnostic('Verified both built offline editions without HTTP requests');
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally {
+    d?.socket.close();
+    if(d?.browser&&d.browser.exitCode===null){const done=new Promise(resolve=>d.browser.once('exit',resolve));d.browser.kill('SIGKILL');await Promise.race([done,delay(1500)])}
+    server.close();
+    try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
+  }
+});
+
+test('native summit comparison works on the hosted map and exact offline standalone',{timeout:240000},async t=>{
+  const binary=chromePath(),server=localServer(),profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-summit-native-'));
+  let d;
+  try{
+    await new Promise((resolve,reject)=>{server.on('error',reject);server.listen(0,'127.0.0.1',resolve)});
+    const origin='http://127.0.0.1:'+server.address().port;
+    d=await openClient(binary,profile);
+    await summitHosted(d,origin,t);
+    await summitOffline(d,profile,t);
+  }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
+  finally{
     d?.socket.close();
     if(d?.browser&&d.browser.exitCode===null){const done=new Promise(resolve=>d.browser.once('exit',resolve));d.browser.kill('SIGKILL');await Promise.race([done,delay(1500)])}
     server.close();
