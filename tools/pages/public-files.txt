@@ -402,6 +402,7 @@ dist/study-data.js
 dist/tai-fu-tai.js
 dist/tai-lam-buildings.json
 dist/tai-mo-shan-buildings.json
+dist/tai-mo-shan-summit-dialog.js
 dist/tai-tam-buildings.json
 dist/tai-tam-quarry-bay-buildings.json
 dist/tang-chung-ling-ancestral-hall.js

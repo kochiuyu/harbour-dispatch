@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "runtime_tree_sha256": "67d26fc2ee5c1287c19ec0e5c52a811651e8827b13872ebec955817aed41b437",
+  "runtime_tree_sha256": "89380819cc03749a586a77518247a5f00f9b8cda1fd82c8e0e4caf91454d198f",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -45,10 +45,10 @@
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "c01b51feba02682f55e13050360efecc08d896c1589a0455fd327dcd6a2a9896",
+    "dist/Harbour-Dispatch-Split-Shift.html": "280a7bf9dbaf5681ee284baa601331e3e21e9ee2a98a9a02ce2fd43be30802e4",
     "dist/Harbour-Dispatch-Classroom.zip": "733c094744c59b733f699819ca6c06c5a632b82b8f2a997c484f6b4a2ae8410f",
-    "index.html": "f8cb190c63cea6aba07a44f3c32e085748c09e06dd7d44d7b546546772d9e60f",
-    "dist/index.html": "eb0c9aa3dae7227fc99ef29a83dcf1cc1ba032267f7cdfc78cae078148617068",
-    "dist/explore.html": "d3a48a0c35cb44ee8b41b53709a5c8bbaf0d5cb6d301ce79da509ed0609bffcd"
+    "index.html": "755850db9b5516b0e681ffc22e97a39470ea1a8fcbc85c4ebde0a00ea6a7492c",
+    "dist/index.html": "d2d1b4c8103dccb547c941c08239d9b6d78eb6657fdbb3ebbdebebcafc179b3e",
+    "dist/explore.html": "274beae2df2776433bb80fbd0428d048782c7fae18c14847c2dcb7c7198e0798"
   }
 }

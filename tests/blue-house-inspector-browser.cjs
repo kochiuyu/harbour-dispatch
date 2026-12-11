@@ -385,7 +385,106 @@ async function runOffline(d,profile){
   }
   assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline editions unexpectedly requested HTTP assets');
 }
-test('native Blue House Explorer, map and both offline editions preserve regional map, focus and history',{timeout:420000},async t=>{
+const SUMMIT='outdoor-tai-mo-shan-country-park',SUMMIT_ACT='#summit-terrain-open',SUMMIT_PANEL='#summit-terrain-dialog';
+async function locateSummit(d,url,lang){
+  await navigate(d,url);
+  await until(()=>ev(d,`location.href===${JSON.stringify(url)}&&document.readyState==='complete'&&
+    document.documentElement.lang===${JSON.stringify(lang)}&&document.querySelector('#scene')?.dataset.northPlace===${JSON.stringify(SUMMIT)}&&
+    !!document.querySelector('${SUMMIT_ACT}:not([hidden])')`),'Summit route did not settle: '+url,32000);
+}
+async function summitState(d,lang){
+  return until(async()=>{
+    const {frameTree}=await d.send('Page.getFrameTree'),contexts=new Set((frameTree.childFrames||[])
+      .filter(f=>f.frame.url==='about:srcdoc').map(f=>d.c.contexts.get(f.frame.id)));
+    for(const c of d.c.contexts.values())if(d.c.sessions.has(c.session))contexts.add(c);
+    for(const context of contexts){
+      if(!context)continue;
+      const s=await ev(d,`(()=>{if(location.href!=='about:srcdoc')return;
+        const c=document.querySelector('#terrain'),ctx=c?.getContext('2d');
+        if(!ctx||!c.width||!c.height)return;
+        const pixels=ctx.getImageData(0,0,c.width,c.height).data;
+        let signature=0,nonBackground=0;
+        for(let i=0;i<pixels.length;i+=64){
+          signature=Math.imul(signature,31)+(pixels[i]<<16)+(pixels[i+1]<<8)+pixels[i+2];
+          if(pixels[i+3]&&pixels[i]<190&&pixels[i+1]>pixels[i]&&pixels[i+2]<200)nonBackground++;
+        }
+        const state=document.getElementById('status').textContent;
+        const camera=state.split(' · ').slice(-2).join(' · ');
+        const layer=document.querySelector('button[data-action][aria-pressed="true"]')?.dataset.action;
+        return {lang:document.documentElement.lang,nonBackground,signature,camera,layer,width:innerWidth,scroll:document.documentElement.scrollWidth};
+      })()`,context).catch(()=>null);
+      if(s?.lang===lang&&s.nonBackground>100)return {context,s};
+    }
+    return null;
+  },'Summit canvas did not paint in '+lang,18000);
+}
+async function summitPanel(d,lang,mobile){
+  const p0=await snapshot(d),h0=await browserHistory(d);
+  if(mobile){
+    const pt=await tap(d,SUMMIT_ACT);
+    assert.equal(pt.hit,'summit-terrain-open');
+    await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL}')?.open&&window.__blueTouch?.some(
+      e=>e.type==='click'&&e.id==='summit-terrain-open'&&e.trusted)`),'Trusted mobile touch did not open the summit view');
+  }else{
+    await ev(d,`document.querySelector('${SUMMIT_ACT}').focus()`);
+    await key(d,'Enter','Enter',13);
+  }
+  await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL} iframe')?.getAttribute('sandbox')==='allow-scripts'`),'Missing sandbox');
+  const first=await summitState(d,lang);assert.equal(first.s.layer,'survey');
+  await ev(d,`document.querySelector('button[data-action="old"]').focus()`,first.context);
+  await key(d,'Enter','Enter',13);
+  const other=await until(async()=>{const a=await summitState(d,lang);return a.s.layer==='old'&&a;},'Existing layer did not activate',12000);
+  assert.equal(first.s.camera,other.s.camera,'Switching terrain moved the camera');
+  assert.notEqual(first.s.signature,other.s.signature,'Switching terrain did not change rendered pixels');
+  assert.ok(other.s.scroll<=other.s.width,'The viewer overflows sideways');
+  assert.deepEqual(await snapshot(d),p0,'The comparison moved the parent map');
+  assert.deepEqual(await browserHistory(d),h0,'The comparison changed browser history');
+  await key(d,'Escape','Escape',27);
+  await until(()=>ev(d,`!document.querySelector('${SUMMIT_PANEL}').open&&
+    !document.querySelector('${SUMMIT_PANEL} iframe')&&document.activeElement.id==='summit-terrain-open'`),'Escape did not dismiss and restore summit focus',14000);
+  assert.deepEqual(await snapshot(d),p0,'Closing the comparison moved the parent map');
+}
+async function summitHosted(d,origin,t){
+  await dimensions(d,320);
+  await locateSummit(d,candidateUrl(origin,'en',SUMMIT,'index.html'),'en');
+  const box=await ev(d,`(()=>{const a=document.querySelector('${SUMMIT_ACT}').getBoundingClientRect(),
+        m=document.querySelector('#map-stage').getBoundingClientRect();
+    return {simple:document.documentElement.dataset.detail==='simple',near:a.top>=m.bottom,
+      target:a.height>=43.5,inside:a.left>=0&&a.right<=innerWidth};})()`);
+  assert.deepEqual(box,{simple:true,near:true,target:true,inside:true},'Compact map action overlaps chart or is too small');
+  await summitPanel(d,'en',true);
+  await dimensions(d,390);
+  await locateSummit(d,candidateUrl(origin,'zh-HK',SUMMIT),'zh-HK');
+  await summitPanel(d,'zh-HK',true);
+  await dimensions(d,1180);
+  await locatePlace(d,candidateUrl(origin,'en',PLACE),'en');
+  const prior=await browserHistory(d);
+  await locateSummit(d,candidateUrl(origin,'zh-CN',SUMMIT),'zh-CN');
+  await summitPanel(d,'zh-CN',false);
+  await ev(d,`document.querySelector('${SUMMIT_ACT}').focus()`);await key(d,'Enter','Enter',13);
+  await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL}').open`),'Summit did not reopen for Back case');
+  await d.send('Page.navigateToHistoryEntry',{entryId:prior.entries[prior.currentIndex][0]});
+  await until(()=>ev(d,`document.querySelector('#scene')?.dataset.northPlace==='blue-house-wan-chai'&&
+    document.querySelector('${SUMMIT_ACT}')?.hidden===true&&!document.querySelector('${SUMMIT_PANEL} iframe')`),'Back did not restore the separate Blue House route');
+  t.diagnostic('Verified localized summit views from both hosted entry points with native touch and keyboard, and Back');
+}
+async function summitOffline(d,profile,t){
+  await navigate(d,'about:blank');await until(()=>ev(d,"location.href==='about:blank'&&document.readyState==='complete'"),'Blank offline handoff not ready');
+  await d.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+  const start=d.c.requests.length;
+  await dimensions(d,1180);
+  const single=new URL(privateFileUrl(path.join(ROOT,'dist',STANDALONE),'en'));
+  single.searchParams.set('place',SUMMIT);
+  await locateSummit(d,single.href,'en');
+  await summitPanel(d,'en',false);
+  const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
+  assert.equal(sha(bytes),'733c094744c59b733f699819ca6c06c5a632b82b8f2a997c484f6b4a2ae8410f','Classroom must remain byte-identical to the established release');
+  assert.ok(!classroomMap(bytes).includes(Buffer.from('summit-terrain-open')),'The Classroom edition is retained, not updated');
+  assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline summit view requested network assets');
+  t.diagnostic('Verified summit standalone without HTTP; classroom stays unchanged and separately passes its Blue House check');
+}
+
+test('native local models preserve regional map, focus, history and offline editions',{timeout:600000},async t=>{
   const binary=chromePath();
   const probe=fs.readFileSync(path.join(ROOT,'dist/explore.html'),'utf8');
   assert.match(probe,/blue-house-inspector\.js\?v=[0-9a-f]{12}/,'Run on the separately built release candidate, not the public baseline');
@@ -410,7 +509,9 @@ test('native Blue House Explorer, map and both offline editions preserve regiona
     }
     await backFromOptIn(d,origin);
     t.diagnostic('Verified native browser Back does not add an inspector history entry');
+    await summitHosted(d,origin,t);
     await runOffline(d,profile);
+    await summitOffline(d,profile,t);
     t.diagnostic('Verified both built offline editions without HTTP requests');
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally {
