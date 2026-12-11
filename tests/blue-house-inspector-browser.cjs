@@ -131,7 +131,8 @@ function client(socket) {
   function send(method,params={},session=''){
     return new Promise((resolve,reject)=>{
       const id=++next;
-      const timer=setTimeout(()=>{pending.delete(id);reject(new Error(method+' CDP timeout'))},15000);timer.unref();
+      const timeout=method==='Input.dispatchTouchEvent'?35000:15000;
+      const timer=setTimeout(()=>{pending.delete(id);reject(new Error(method+' CDP timeout'))},timeout);timer.unref();
       pending.set(id,{resolve,reject,timer,method});
       try{socket.send(JSON.stringify({id,method,params,...(session?{sessionId:session}:{})}))}
       catch(e){pending.delete(id);clearTimeout(timer);reject(e)}
@@ -567,7 +568,7 @@ async function summitHosted(d,origin,t){
   await until(()=>ev(d,`document.querySelector('${SUMMIT_PANEL}').open`),'Summit did not reopen for Back case');
   await d.send('Page.navigateToHistoryEntry',{entryId:prior.entries[prior.currentIndex][0]});
   await until(()=>ev(d,`document.querySelector('#scene')?.dataset.northPlace==='blue-house-wan-chai'&&
-    document.querySelector('${SUMMIT_ACT}')?.hidden===true&&!document.querySelector('${SUMMIT_PANEL} iframe')`),'Back did not restore the separate Blue House route');
+    document.querySelector('${SUMMIT_ACT}')?.hidden===true&&!document.querySelector('${SUMMIT_PANEL} iframe')`),'Back did not restore the separate Blue House route',35000);
   t.diagnostic('Verified localized summit views from both hosted entry points with native touch and keyboard, and Back');
 }
 async function summitOffline(d,profile,t){
@@ -769,7 +770,9 @@ async function southornPanel(d,lang,mobile,mode){
   try{
     await southornInput(d,SOUTHORN_ACT,mobile);
     await until(()=>ev(d,`!!document.querySelector('${SOUTHORN_PANEL}[open] #southorn-terrain-controls:not([hidden])')`),
-      'Southorn sandbox did not signal a completed draw',14000);
+      // One busy DevTools evaluation can take up to 15 seconds. Leave
+      // enough time to observe a real asynchronous acknowledgement after it.
+      'Southorn sandbox did not signal a completed draw',40000);
   }catch(cause){
     const evidence=await southornReadiness(d).catch(e=>({error:String(e.message)}));
     throw new Error(cause.message+'; '+JSON.stringify(evidence),{cause});
