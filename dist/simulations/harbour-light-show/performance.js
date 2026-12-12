@@ -47,9 +47,6 @@ const HarbourPerformance = (() => {
       return [(a[0]+(b[0]-a[0])*t)*.205,-.45+(a[1]+(b[1]-a[1])*t)*.205];
     });
   }
-  function outline(vertices) {
-    return stroke([...vertices, vertices[0]], count);
-  }
   function arc(radius, start, sweep, steps) {
     return Array.from({length:steps+1}, (_,i)=>{
       const angle=start+sweep*i/steps;
@@ -84,8 +81,8 @@ const HarbourPerformance = (() => {
       }).flat()
     ],
     clock:[
-      ...stroke(arc(.98,0,tau,64),52),...stroke([[-.02,-.77],[0,0]],12),
-      ...stroke([[0,0],[-.51,-.26]],8),
+      ...stroke(arc(.98,0,tau,64),52), ...stroke([[0,0],[0,-.75]],12),
+      ...stroke([[0,-.03125],[0,-.53125]],8),
       ...Array.from({length:4},(_,i)=>stroke([[0,-.91],[0,-.79]].map(p=>rotate(p,i*tau/4)),2)).flat()
     ],
     fan:[
@@ -96,16 +93,27 @@ const HarbourPerformance = (() => {
           [1.24*Math.cos(angle),.56+1.24*Math.sin(angle)]],6);
       }).flat(),...stroke([[0,.59],[.04,.83],[.14,.98]],5)
     ],
-    tree:outline([[0,-1.14],[.53,-.40],[.30,-.40],[.79,.18],[.49,.18],[1,.77],[.15,.77],[.15,1],[-.15,1],[-.15,.77],[-1,.77],[-.49,.18],[-.79,.18],[-.30,-.40],[-.53,-.40]]),
-    burst:outline(Array.from({length:24},(_,i)=>{
-      const a=i*tau/24-Math.PI/2,r=i%2?.40:i%4?.85:1.12;
-      return [r*Math.cos(a),r*Math.sin(a)];
-    })),
-    lantern:outline([[-.38,-1],[.38,-1],[.38,-.85],[.68,-.68],[.86,-.35],[.90,.06],[.80,.39],[.56,.61],[.31,.69],[.31,.84],[.10,.84],[.09,1.11],[-.09,1.11],[-.10,.84],[-.31,.84],[-.31,.69],[-.56,.61],[-.80,.39],[-.90,.06],[-.86,-.35],[-.68,-.68],[-.38,-.85]])
+    tree:[
+      ...stroke([[0,-.89],[.5,-.27],[.29,-.27],[.76,.22],[.49,.22],[1,.77],[.15,.77],[.15,1],
+        [-.15,1],[-.15,.77],[-1,.77],[-.49,.22],[-.76,.22],[-.29,-.27],[-.5,-.27],[0,-.89]],52),
+      ...stroke([[-.41,-.06],[0,.07],[.41,-.06]],8), ...stroke([[-.64,.41],[0,.57],[.64,.41]],10),
+      ...Array.from({length:10}, (_,i) => {
+        const [x,y] = rotate([0,i%2 ? -.017 : -.039],i*tau/10);
+        return [x,y-.642];
+      })
+    ],
+    lantern:[
+      ...stroke([[-.38,-1],[.38,-1],[.38,-.85],[.68,-.68],[.86,-.35],[.90,.06],[.80,.39],[.56,.61],
+        [.31,.69],[.31,.84],[-.31,.84],[-.31,.69],[-.56,.61],[-.80,.39],[-.90,.06],[-.86,-.35],
+        [-.68,-.68],[-.38,-.85],[-.38,-1]],46),
+      ...[-1,1].flatMap(side => stroke([[.19,-.8],[.37,-.53],[.45,-.09],[.39,.32],[.18,.65]]
+        .map(([x,y]) => [x*side,y]),11)),
+      ...stroke([[-.32,-.84],[.32,-.84]],5), ...stroke([[-.28,.69],[.28,.69]],4),
+      ...stroke([[0,.84],[0,1.18]],3)
+    ]
   };
   const targets = Array.from({ length: count }, (_, i) => {
     const a = i * tau / count - Math.PI / 2;
-    const petal = .13 + .067 * Math.cos(5 * (a + Math.PI / 2));
     const corner = Math.floor(i / 8);
     function vertex(k) {
       const r = k % 2 ? .089 : .208;
@@ -117,64 +125,210 @@ const HarbourPerformance = (() => {
     const u = (i % 40) / 39;
     return {
       pad: [((i % 20) / 19 - .5) * .36, Math.floor(i / 20) * .006],
-      wave: [(u - .5) * .68, -.41 + .071 * Math.sin(tau * u) + (i < 40 ? -.025 : .025)],
-      flower: [petal * Math.cos(a), -.44 + petal * Math.sin(a)],
+      wave: [(u - .5) * .68, -.41 + (i < 40 ? -.025 : .025)],
+      flower: [Math.cos(a), Math.sin(a)],
       star: [x0 + (x1 - x0) * f, y0 + (y1 - y0) * f]
     };
   });
   const featurePairs = [['junk','comet'], ['comet','pinwheel'], ['pinwheel','junk']];
   const themes = {practice:['flower','star'], christmasday:['snowflake','tree'],
     newyear:['clock','burst'], lunar_new_year_1st:['fan','lantern']};
-  const scores = Object.fromEntries(Object.entries(themes).map(([name,[accent,finale]])=>[
-    name,featurePairs.map(([first,second])=>[
-      [0,'pad'],[3.5,'wave'],[5.5,'wave'],[8,first],[10.5,first],[13,accent],[16,accent],
-      [18.5,second],[21,second],[24,finale],[28,finale],[duration,'pad']
-    ])
-  ]));
-  const recallCues = [[0,'pad'], [3.5,'wave'], [5,'wave'], [9,'pad']];
   const tones = {pad:'pad',wave:'wave',junk:'star',comet:'wave',pinwheel:'flower',flower:'flower',
     snowflake:'wave',clock:'star',fan:'flower',tree:'star',burst:'star',lantern:'star',star:'star'};
+  const gold = '#ffbf48', white = '#fff9dc', ice = '#69eeff', coral = '#ff495c';
+  // Quantise the fades to keep the renderer's shared pigment cache bounded across replays.
+  function fade(a, b, amount) {
+    const t = Math.round(clamp(amount,0,1)*24)/24;
+    if (t === 0 || a === b) return a;
+    if (t === 1) return b;
+    let colour = '#';
+    for (const i of [1,3,5]) {
+      const x = parseInt(a.slice(i,i+2),16), y = parseInt(b.slice(i,i+2),16);
+      colour += Math.round(x+(y-x)*t).toString(16).padStart(2,'0');
+    }
+    return colour;
+  }
+  function glint(base, turns) {
+    return fade(base, white, (.5+.5*Math.cos(turns*tau))**6);
+  }
+
+  // Progress runs from zero to one within a formation. Both motion and light
+  // cues are functions of show time, including when the viewer scrubs backwards.
+  function formation(form, i, t) {
+    if (form === 'pad') return {point:targets[i].pad, colour:'#ffe2a6'};
+    if (form === 'burst') {
+      // Two rings of five-lamp trails. The outer sparks peel away first, then fall.
+      const ray = Math.floor(i/5), tip = (i%5)/4;
+      const spread = smooth((t-.14*(1-tip)-.12*(ray%2))/.56);
+      const radius = .026+.046*tip + spread*(.048+.111*tip)*(ray%2 ? .76 : 1);
+      const [x,y] = rotate([0,-radius],ray*tau/16 + .22*spread*(1-tip));
+      const fall = .088*smooth((t-.58)/.42);
+      const colour = fade(white, ray%2 ? coral : gold, spread*(1-.65*tip));
+      return {point:[x,y-.445+fall],colour};
+    }
+    const [x,y] = shapes[form]?.[i] || targets[i][form];
+    switch (form) {
+      case 'wave': {
+        const crest = (i%40)/39 - .78*t;
+        const point = [x,y + .071*Math.sin(tau*crest)];
+        return {point,colour:glint(i<40 ? ice : '#488dff',crest+.25)};
+      }
+      case 'junk': {
+        const [u,v] = rotate([x,y+.45],.083*Math.sin(t*tau));
+        const point = [u+.073*(t-.5),v-.45+.012*Math.cos(t*tau)];
+        return {point,colour:i<27 ? gold : glint(coral,x-t)};
+      }
+      case 'comet': {
+        const tail = i >= 26;
+        const ripple = tail ? .015*Math.sin(tau*(2*x-t)) : 0;
+        const point = [x+.175*(t-.45),y+.042-.084*t+ripple];
+        return {point,colour:tail ? glint(ice,3*x+t) : white};
+      }
+      case 'pinwheel': {
+        const [u,v] = rotate([x,y+.45],t*tau*.34);
+        const colour = [ice,'#ff79ba',gold,'#98ffca'][Math.floor(i/20)];
+        return {point:[u,v-.45],colour:glint(colour,i/20-t)};
+      }
+      case 'snowflake': {
+        const [u,v] = rotate([x,y+.45],t*tau/7);
+        return {point:[u,v-.477+.068*t],colour:glint(ice,Math.hypot(u,v)*4-t)};
+      }
+      case 'clock': {
+        if (i<52) return {point:[x,y],colour:glint(gold,i/52+.5-.25*t)};
+        if (i>=72) return {point:[x,y],colour:white};
+        const minute = i<64;
+        const remaining = 1-smooth(t/.90);
+        const [u,v] = rotate([x,y+.45],-remaining*Math.PI*(minute ? .5 : 1/24));
+        return {point:[u,v-.45],colour:minute ? ice : coral};
+      }
+      case 'fan': {
+        const hinge = -.45+.56*.205;
+        if (i>=75) return {point:[x,y],colour:gold};
+        const angle = Math.atan2(x,hinge-y)*(.36+.64*smooth(t/.83));
+        const [u,v] = rotate([0,-Math.hypot(x,hinge-y)],angle);
+        return {point:[u,hinge+v],colour:i<33 ? glint(gold,i/33-t) : coral};
+      }
+      case 'tree': {
+        if (i>=70) {
+          const [u,v] = rotate([x,y+.642],t*tau/5);
+          return {point:[u,v-.642],colour:glint(gold,t)};
+        }
+        const growth = .76+.24*smooth(t/.46);
+        const colour = i<52 ? '#45f6a4' : i%2 ? coral : gold;
+        return {point:[x*growth,y+.026],colour:glint(colour,(y+.65)*2+t*1.5)};
+      }
+      case 'lantern': {
+        const swing = .14*Math.sin(t*tau);
+        const tassel = i>=77 ? .028*Math.sin(t*tau-.8) : 0;
+        const [u,v] = rotate([x+tassel,y+.65],swing);
+        const trim = i>=68 || y<-.617 || y>-.31;
+        return {point:[u,v-.592-.075*t],colour:trim ? gold : glint(coral,x*2-t)};
+      }
+      case 'flower': {
+        const petal = .5+.5*Math.cos(5*i*tau/count);
+        const radius = .068+petal*(.035+.108*smooth(t/.72));
+        const [u,v] = rotate([x*radius,y*radius],.52*t);
+        return {point:[u,v-.44],colour:fade('#ff65a8',white,petal*.8)};
+      }
+      case 'star': {
+        const scale = .81+.27*smooth(t/.46)+.038*Math.sin(2*tau*t);
+        const [u,v] = rotate([x*scale,(y+.44)*scale],-.44*(1-smooth(t/.64)));
+        return {point:[u,v-.44],colour:glint(gold,i/16-1.5*t)};
+      }
+    }
+  }
+
+  // Assign once per score. Swapping two destinations shortens their combined
+  // squared journey whenever the source and destination vectors point apart.
+  // This keeps neighbouring lamps together instead of crossing through a knot.
+  function matchPoints(previous, next) {
+    const order = targets.map((_,i) => i);
+    let changed;
+    do {
+      changed = false;
+      for (let i=0; i<count; i++) {
+        const [x,y] = previous[i].point;
+        for (let j=0; j<i; j++) {
+          const [u,v] = previous[j].point;
+          const a = next[order[i]].point, b = next[order[j]].point;
+          if ((x-u)*(a[0]-b[0]) + (y-v)*(a[1]-b[1]) < -1e-9) {
+            [order[i],order[j]] = [order[j],order[i]];
+            changed = true;
+          }
+        }
+      }
+    } while (changed);
+    return order;
+  }
+  const scores = new Map();
+  function scoreFor(result) {
+    const recall = result?.status === 'recalled';
+    const theme = Object.hasOwn(themes,result?.festival) ? result.festival : 'practice';
+    const program = result?.program ?? 0;
+    const key = recall ? 'recall' : theme + '/' + program;
+    if (scores.has(key)) return scores.get(key);
+    const [first,second] = featurePairs[program];
+    const [accent,finale] = themes[theme];
+    const steps = [['pad',0,0],['wave',3.5,5.5]];
+    if (recall) steps.push(['pad',9,9]);
+    else steps.push([first,8,10.5],[accent,13,16],[second,18.5,21],[finale,24,28],['pad',duration,duration]);
+    const score = [];
+    for (const [form,start,end] of steps) {
+      const entry = targets.map((_,i) => formation(form,i,0));
+      const order = form === 'pad' ? targets.map((_,i) => i) : matchPoints(score.at(-1).exit,entry);
+      score.push({form,start,end,order,entry:order.map(i => entry[i]),exit:order.map(i => formation(form,i,1))});
+    }
+    scores.set(key,score);
+    return score;
+  }
   function cueAt(result, seconds) {
-    const programs = scores[result?.festival] || scores.practice;
-    const cues = result?.status === 'recalled' ? recallCues : programs[result?.program ?? 0];
-    let key = 1;
-    while (key < cues.length - 1 && seconds > cues[key][0]) key++;
-    const [fromTime, from] = cues[key - 1], [toTime, to] = cues[key];
-    const mix = smooth((seconds - fromTime) / (toTime - fromTime));
-    const form = (from === 'pad' || (mix >= .5 && to !== 'pad')) ? to : from;
-    return {from,to,mix,form};
+    const score = scoreFor(result);
+    const recall = result?.status === 'recalled';
+    const time = clamp(seconds,0,result?.end ?? 0);
+    let next = 1;
+    while (next < score.length-1 && time >= score[next].start) next++;
+    const from = score[next-1], to = score[next];
+    const depart = recall && from.form === 'wave' ? 5 : from.end;
+    const progress = from.end > from.start ? smooth((time-from.start)/(from.end-from.start)) : 1;
+    const travel = clamp((time-depart)/(to.start-depart),0,1);
+    const form = from.form === 'pad' || (travel >= .5 && to.form !== 'pad') ? to.form : from.form;
+    return {from,to,progress,travel,form};
   }
   function phase(result, seconds) {
     if (!result) return 'ready';
     if (!result.end || seconds >= result.end) return result.status;
-    const cue = cueAt(result,seconds);
-    if (cue.from === 'pad' && cue.mix < 1) return 'lifting';
-    if (cue.to === 'pad' || (result.status === 'recalled' && seconds >= 5)) {
-      return result.status === 'recalled' ? 'returnFog' : 'landing';
-    }
-    return cue.form;
+    const {from,to,form,travel} = cueAt(result,seconds);
+    if (from.form === 'pad') return 'lifting';
+    if (result.status === 'recalled' && seconds >= 5) return 'returnFog';
+    if (to.form === 'pad' && travel>0) return 'landing';
+    return form;
   }
-  function pointAt(form,index,seconds) {
-    const point = shapes[form]?.[index] || targets[index][form];
-    if (form === 'pinwheel') {
-      const [x,y] = rotate([point[0],point[1]+.45],seconds*.29);
-      return [x,y-.45];
+  function lampAt(index,seconds,result,cue) {
+    const {from,to,progress,travel} = cue;
+    const start = progress===1 ? from.exit[index] : formation(from.form,from.order[index],progress);
+    let {point:[x,y],colour} = start;
+    if (travel>0) {
+      const finish = to.entry[index];
+      const [u,v] = finish.point;
+      // Launch in a ripple, then sweep through each change in shallow arcs.
+      const launch = from.form==='pad', landing = to.form==='pad';
+      const stagger = launch || landing ? .22 : .12;
+      const delay = launch ? (index%20)/19 : clamp(.5+x,0,1);
+      const mix = smooth((travel-delay*stagger)/(1-stagger));
+      const arch = 4*mix*(1-mix);
+      const bend = launch || landing ? 0 : .17*arch;
+      const dx = u-x, dy = v-y;
+      x += dx*mix - dy*bend;
+      y += dy*mix + dx*bend;
+      colour = fade(colour,finish.colour,mix);
     }
-    if (form === 'comet') return [point[0]+.045*Math.sin(seconds*.58),point[1]-.018*Math.sin(seconds*.58)];
-    if (form === 'junk') {
-      const [x,y] = rotate([point[0],point[1]+.45],.060*Math.sin(seconds*1.3));
-      return [x,y-.45+.007*Math.cos(seconds*1.3)];
-    }
-    return point;
-  }
-  function pose(index, seconds, result, cue = cueAt(result,seconds)) {
-    const {from,to,mix} = cue;
-    const [ax,ay] = pointAt(from,index,seconds);
-    const [bx,by] = pointAt(to,index,seconds);
-    const y = (1 - mix) * ay + mix * by;
     const wind = result?.slot?.wind || 0;
-    const drift = wind / rules.windHold * .012 * Math.sin(seconds * 1.7 + index * .035) * clamp(-y * 4, 0, 1);
-    return [(1 - mix) * ax + mix * bx + drift, y];
+    const drift = wind/rules.windHold*.012*Math.sin(seconds*1.7+x*4)*clamp(-y*4,0,1);
+    return {point:[x+drift,y],colour};
+  }
+  function pose(index, seconds, result) {
+    if (!result?.end || seconds<=0 || seconds>=result.end) return targets[index].pad;
+    return lampAt(index,seconds,result,cueAt(result,seconds)).point;
   }
 
   const copy = {
@@ -246,8 +400,16 @@ const HarbourPerformance = (() => {
     const airborne = result && seconds > 0 && seconds < result.end;
     const cue = airborne ? cueAt(result,seconds) : null;
     const tone = cue ? tones[cue.form] : 'pad';
-    const lights = result?.status === 'cancelled' ? [] : targets.map((target,i)=>airborne ? pose(i,seconds,result,cue) : target.pad);
-    return { type:'harbour-show-frame', shore, fog, tone, lights, festival:festivalCode };
+    const frame = {type:'harbour-show-frame',shore,fog,tone,lights:[],festival:festivalCode};
+    if (airborne) {
+      frame.colours = [];
+      for (let i=0; i<count; i++) {
+        const {point,colour} = lampAt(i,seconds,result,cue);
+        frame.lights.push(point);
+        frame.colours.push(colour);
+      }
+    } else if (result?.status !== 'cancelled') frame.lights = targets.map(target=>target.pad);
+    return frame;
   }
   function drawDiagram(canvas, frame) {
     const ctx = canvas.getContext('2d');
@@ -260,9 +422,9 @@ const HarbourPerformance = (() => {
     const alpha = airborne ? 1 - frame.fog * .7 : .52;
     const colours = {wave:'#58e4fa',flower:'#f8a6d0',star:'#ffe697',pad:'#fbd8a0'};
     const r = airborne ? h * .0045 : h * .0029;
-    for (const point of frame.lights) {
+    for (const [i,point] of frame.lights.entries()) {
       const x = w * .53 + point[0] * h, y = h * (.842 + point[1]);
-      ctx.fillStyle = colours[frame.tone];
+      ctx.fillStyle = frame.colours?.[i] || colours[frame.tone];
       ctx.globalAlpha = alpha * .18;
       ctx.beginPath(); ctx.arc(x, y, r * 2.7, 0, tau); ctx.fill();
       ctx.globalAlpha = alpha;

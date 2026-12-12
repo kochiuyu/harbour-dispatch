@@ -87,6 +87,8 @@ const HarbourStudies=(()=>{
       performanceFrame=frame;return true;
     }
     if(![1,2].includes(frame.shore)||!lampListOk(frame.lights,80)||![0,80].includes(frame.lights.length))return false;
+    if (frame.colours !== undefined && (!Array.isArray(frame.colours) || frame.colours.length !== frame.lights.length ||
+        !frame.colours.every(colour => typeof colour === 'string' && /^#[0-9a-f]{6}$/i.test(colour)))) return false;
     performanceFrame=frame;return true;
   }
   let padCache=null;
@@ -355,7 +357,8 @@ const HarbourStudies=(()=>{
       const {lights,tone,colours}=performanceFrame;
       const radius=tone==='pad' ? .021 : .037;
       lights.forEach((p,i)=>{
-        const ink=lampColours[colours?.[i]]||lampColours[tone];
+        const colour = colours?.[i];
+        const ink = performanceFrame.place === 'peak' ? lampColours[colour] || lampColours[tone] : colour || lampColours[tone];
         const [east,south,altitude]=lampPosition(p,i);
         const x=east*.022,z=south*.022,y=ground(x,z)+altitude*.022;
         if(writeLamp&&performanceFrame.place==='peak')writeLamp(x,y,z,radius,ink);

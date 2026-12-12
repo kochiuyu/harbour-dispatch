@@ -22,5 +22,5 @@ test('Tai Mo Shan summit gets breathing room without changing terrain or the 2D 
   const generator=load('bake_detail.py').toString();
   assert.match(generator,/dict\(id="tai-mo-shan",[^\n]*\n[^\n]*\n[^\n]*bearing=60, detail_zoom=4\.2, camera_tilt=76,/);
   assert.equal(hash(load('dist/terrain-data.json')),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
-  assert.equal(hash(load('dist/harbour-orbit.js')),'b6e5a83ddc89660f860a1043a122f783c8d2349da34f7f4a956fe5f13d37266a');
+  assert.equal(hash(load('dist/harbour-orbit.js')),'e1727e6acce9ff3ceb7473a7d7ffc86e18246e6665fcfabe61e970da8892ffc3');
 });

@@ -115,3 +115,40 @@ test('each booking draws three distinct shows and each night replays the same fi
   const b=festival.create('christmasday',3,()=>.99);
   assert.notDeepEqual(a.programs,b.programs);
 });
+
+test('each formation moves in still air and seeking restores each lamp and colour',()=>{
+  const forecast = {run:{wind:0,visibility:8}};
+  for (const code of [...codes,'practice']) {
+    for (const program of [0,1,2]) {
+      const result = {...decide('run',forecast),festival:code,program};
+      const frame = (t,shore=2) => mapFrame(result,t,forecast,shore,code);
+      for (const [begin,end] of [[3.5,5.5],[8,10.5],[13,16],[18.5,21],[24,28]]) {
+        const early = frame(begin+.2), late = frame(end-.4);
+        assert.ok(early.lights.some(([x,y],i)=>Math.hypot(x-late.lights[i][0],y-late.lights[i][1])>.015),
+          `${code} ${phase(result,begin)} should move`);
+        assert.equal(late.colours.length,count);
+        assert.ok(new Set(late.colours).size>1);
+        assert.deepEqual(frame(begin+.2,1),{...early,shore:1});
+        for (const t of [begin,end]) {
+          const before = frame(t-.001), after = frame(t+.001);
+          assert.ok(before.lights.every(([x,y],i)=>Math.hypot(x-after.lights[i][0],y-after.lights[i][1])<.001),
+            `${code} programme ${program} jumped at ${t}s`);
+        }
+      }
+      assert.deepEqual(frame(31),frame(0));
+    }
+  }
+});
+
+test('the folding fan and firework open out while the lantern rises',()=>{
+  const forecast = {run:{wind:0,visibility:8}};
+  function positions(festival,time) {
+    return mapFrame({...decide('run',forecast),festival},time,forecast,2).lights;
+  }
+  const width = points => Math.max(...points.map(p=>p[0])) - Math.min(...points.map(p=>p[0]));
+  const averageY = points => points.reduce((total,p)=>total+p[1],0)/count;
+  const lunar = 'lunar_new_year_1st';
+  assert.ok(width(positions(lunar,16)) > 2*width(positions(lunar,13)));
+  assert.ok(averageY(positions(lunar,28)) < averageY(positions(lunar,24))-.05);
+  assert.ok(width(positions('newyear',27)) > 3*width(positions('newyear',24)));
+});

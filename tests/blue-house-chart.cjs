@@ -30,6 +30,7 @@ test('Blue House offline downloads match either the retained or generated releas
   const followStandalone='249fede3aac8179f425503816c465669a11d192e5e720ceed5deb47e923ed3e4';
   const southornStandalone='eeeafc61eae670866766ee7f665f9ffe50257f610e5da19c1608a1b5da2cb116';
   const waterlooStandalone='f8a2c2bc405601deb96a8112c7f8a41ea66b54b4a4185f745015fc6dbcc1eff1';
+  const choreographyStandalone='8822df366775dfd5d19078f64fbad26ec63a954c517c53a44e3810bdfedbaac0';
   const pairs={
    [waterlooStandalone]:'455c62d687eecedcf9d2560777eb63f6265018f04cbc35d0b7a2f37a75d7122b',
    d6026912b8f1f5cff785c73a5c98345c3b54a963be6a4ffd131026ef3c713285:'6833fc13642bcc06c78fdd67856285156200b704bc8b3ebea2f1ee92a4e690e0',
@@ -38,10 +39,11 @@ test('Blue House offline downloads match either the retained or generated releas
    [summitStandalone]:classroomZip,
    [followStandalone]:classroomZip,
    [southornStandalone]:classroomZip,
+   [choreographyStandalone]:'834e885e05692c0b44468e91bb6da151f6e96583a45d8593a4cf51447dbd58cf',
   };
   assert.ok(Object.hasOwn(pairs,standalone),'unexpected standalone SHA-256');
   assert.equal(classroom,pairs[standalone]);
-  if(standalone===waterlooStandalone||standalone===latest||standalone===summitStandalone||standalone===followStandalone||standalone===southornStandalone){
+  if(standalone===waterlooStandalone||standalone===latest||standalone===summitStandalone||standalone===followStandalone||standalone===southornStandalone||standalone===choreographyStandalone){
    const adapter='// Site-only inspection. The existing map owns place, camera, view preference and history.';
    assert.equal(s(stand).split(adapter).length,2,'exact inspected adapter present once');
    for(const page of ['dist/explore.html','dist/index.html'])

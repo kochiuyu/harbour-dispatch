@@ -30,6 +30,30 @@ def match(data, expected, label):
     return observed
 
 
+def update_light_show(bundle, hosted, checks):
+    """Share the choreography and preserve the classroom-specific controls."""
+    script = "simulations/harbour-light-show/performance.js"
+    page = "simulations/harbour-light-show/index.html"
+    match(bundle, checks["map_only_archive"], "Classroom ZIP after map layers")
+    with zipfile.ZipFile(io.BytesIO(bundle)) as old:
+        original = old.read(script)
+        html = old.read(page)
+    old_hash = match(original, checks["script_input"], script)
+    match(html, checks["page_input"], page)
+    boundary = b"  function mount(host, language) {"
+    source = (hosted / script).read_bytes()
+    require(original.count(boundary) == source.count(boundary) == 1, "Ambiguous light-show controls")
+    updated = source[:source.index(boundary)] + original[original.index(boundary):]
+    new_hash = match(updated, checks["script_output"], "Classroom choreography")
+    previous = f"performance.js?v={old_hash[:12]}".encode()
+    require(html.count(previous) == 1, "Unexpected classroom performance script tag")
+    html = html.replace(previous, f"performance.js?v={new_hash[:12]}".encode())
+    match(html, checks["page_output"], "Classroom light-show page")
+    # Each pass verifies all 37 other raw records, the member order and every CRC.
+    bundle = change_one(bundle, script, updated)
+    return change_one(bundle, page, html)
+
+
 def stages():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="NEW directory outside the checkout")
@@ -42,7 +66,7 @@ def stages():
             "Output must be separate from the checkout")
     require(not out.exists(), "Output exists; supply a new directory")
     release = json.loads((here / "release.json").read_text())
-    require(release.get("schema") == 1, "Unknown release recipe")
+    require(release.get("schema") == 2, "Unknown release recipe")
     files = (here / "public-files.txt").read_text().splitlines()
     require(files and files == sorted(set(files)), "Public list must be sorted and unique")
     for name in files:
@@ -84,7 +108,8 @@ def stages():
             require(old and old != new and html.count(old) == 1, "Missing or ambiguous archive edit: " + layer["name"])
             html = html.replace(old, new, 1)
         match(html, layer["output"], "Layer result: " + layer["name"])
-    revised = change_one(seed, member, html)
+    map_only = change_one(seed, member, html)
+    revised = update_light_show(map_only, out / "dist", release["light_show"])
     (out / archive).write_bytes(revised)
     built = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
     require(built == set(files), "Build added or omitted a public file")
@@ -97,8 +122,8 @@ def stages():
             print("### Static Harbour Map build\n", file=report)
             for name, expected in release["expected"].items():
                 print(f"- `{name}`: `{expected}`", file=report)
-            print(f"- Classroom map member: `{sha(html)}`. The other 37 ZIP records match the seed byte for byte.", file=report)
-    print(f"{len(files)} public paths. 38 ZIP members CRC-checked; 37 other raw local records identical.")
+            print(f"- Classroom map member: `{sha(html)}`. The light-show script and page are separately verified. The other 35 records match the seed byte for byte.", file=report)
+    print(f"{len(files)} public paths. 38 ZIP members CRC-checked; 37 other raw records verified per pass, 35 identical across all passes.")
 
 
 if __name__ == "__main__":

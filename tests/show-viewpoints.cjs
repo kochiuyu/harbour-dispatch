@@ -95,8 +95,10 @@ test('all three viewpoints frame the real cues and have unobstructed rays to the
   assert.equal(roof.height,241.3);
   assert.ok(eye[1]-roof.top>1&&eye[1]-roof.top<3);
   const result=decide('run',nights[0]);
-  for(const t of [0,5,10,15,19]){
-    const lights=mapFrame(result,t,nights[0],2).lights.map(studies.lampPosition);
+  const cues = [[0],[5],[10],[15],[19],[25],[13,'christmasday',2],[24,'christmasday',2],
+    [26.2,'newyear',2],[28,'lunar_new_year_1st',0]];
+  for(const [t,festival,program] of cues){
+    const lights=mapFrame({...result,festival,program},t,nights[0],2).lights.map(studies.lampPosition);
     assert.equal(lights.length,80);
     for(const name of Object.keys(studies.showStations)){
       for(const [w,h] of [[960,516],[320,280],[1100,400]]){

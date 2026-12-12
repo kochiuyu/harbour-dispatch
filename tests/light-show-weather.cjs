@@ -91,10 +91,16 @@ test('changing shores keeps the same 80 lights at the same harbour coordinates',
   assert.equal(mapFrame(decide('cancel',nights[2]),0,nights[2],1).lights.length,0);
   assert.equal(mapFrame(decide('run',nights[2]),0,nights[2],1).tone,'pad');
   assert.equal(studies.setPerformanceFrame(avenue),true);
-  for (const change of [{lights:[[NaN,0]]},{shore:0},{fog:1.5},{tone:'unknown'}]) {
+  assert.equal(avenue.colours.length,count);
+  assert.deepEqual(avenue.colours,central.colours);
+  for (const change of [{lights:[[NaN,0]]},{shore:0},{fog:1.5},{tone:'unknown'},
+    {colours:['#ffffff']},{colours:Array(count).fill('invalid')},{colours:Array(count).fill(null)}]) {
     assert.equal(studies.setPerformanceFrame({...avenue,...change}),false);
     assert.deepEqual(studies.performanceFrame,avenue);
   }
+  const legacy = {...avenue};
+  delete legacy.colours;
+  assert.equal(studies.setPerformanceFrame(legacy),true);
 });
 
 test('the movable camera orbits the show from the mapped shore instead of orbiting the viewing site', () => {

@@ -1,6 +1,6 @@
 {
-  "schema": 1,
-  "runtime_tree_sha256": "c1f14caad110c567ee4e87ebb9e0c6765592d77771b676d4da9f4cdadff0f290",
+  "schema": 2,
+  "runtime_tree_sha256": "3909a77fec35161b08e1f8f4797dd97ab901598e0e283c1e692139989fdcea5d",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -53,13 +53,43 @@
         }
       ],
       "output": "0ac38a7ae1a1049724ce8c330e89952c0ffd8e495055fea3cbbffbc2e3047c5b"
+    },
+    {
+      "name": "Victoria Harbour drone colours and glow",
+      "input": "0ac38a7ae1a1049724ce8c330e89952c0ffd8e495055fea3cbbffbc2e3047c5b",
+      "edits": [
+        {
+          "find": "    performanceFrame=frame;return true;\n  }\n  function lampPosition",
+          "replace": "    if (frame.colours !== undefined && (!Array.isArray(frame.colours) || frame.colours.length !== frame.lights.length ||\n        !frame.colours.every(colour => typeof colour === 'string' && /^#[0-9a-f]{6}$/i.test(colour)))) return false;\n    performanceFrame=frame;return true;\n  }\n  function lampPosition"
+        },
+        {
+          "find": "      const {lights,tone}=performanceFrame;",
+          "replace": "      const {lights,tone,colours}=performanceFrame;"
+        },
+        {
+          "find": "        drawLamp(face,x,ground(x,z)+altitude*.022,z,tone==='pad' ? .021 : .037,lampColours[tone],lampColours[tone]);",
+          "replace": "        const colour = colours?.[i] || lampColours[tone];\n        drawLamp(face,x,ground(x,z)+altitude*.022,z,tone==='pad' ? .021 : .037,colour,colour);"
+        },
+        {
+          "find": "      gl.depthMask(false);drawBuffer(shoreLamps.buffer,shoreLamps.count,gl.POINTS);\n      gl.depthMask(true);gl.disable(gl.BLEND);\n    }\n    function upload(array,target=gl.ARRAY_BUFFER){",
+          "replace": "      gl.depthMask(false);drawBuffer(shoreLamps.buffer,shoreLamps.count,gl.POINTS);\n      const frame = HarbourStudies.performanceFrame;\n      if (!mirroring && frame?.place !== 'peak' && frame?.colours?.length) drawShowGlow(frame);\n      gl.depthMask(true);gl.disable(gl.BLEND);\n    }\n    let glowBuffer, lastShowFrame;\n    function drawShowGlow(frame) {\n      if (frame !== lastShowFrame) {\n        const points = new Float32Array(frame.lights.length*7);\n        frame.lights.forEach((point,i) => {\n          const [east,south,height] = HarbourStudies.lampPosition(point,i);\n          const x = east*.022, z = south*.022;\n          const [r,g,b] = pigment(frame.colours[i]);\n          points.set([x,terrainHeight(x,z)+height*.022,z,r*.52,g*.52,b*.52,-2],i*7);\n        });\n        glowBuffer ??= gl.createBuffer();\n        gl.bindBuffer(gl.ARRAY_BUFFER,glowBuffer);\n        gl.bufferData(gl.ARRAY_BUFFER,points,gl.DYNAMIC_DRAW);\n        lastShowFrame = frame;\n      }\n      // Reuse the promenade lamp falloff and fog. Keep the halo behind the solid core.\n      gl.uniform1f(uniforms.pointScale,2.8*W/cssWidth);\n      drawBuffer(glowBuffer,frame.lights.length*7,gl.POINTS);\n      gl.uniform1f(uniforms.pointScale,W/cssWidth);\n    }\n    function upload(array,target=gl.ARRAY_BUFFER){"
+        }
+      ],
+      "output": "25f8ac92d259826672ec3a5f2759f9c398834234c161dff3b3e565211829b175"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "f8a2c2bc405601deb96a8112c7f8a41ea66b54b4a4185f745015fc6dbcc1eff1",
-    "dist/Harbour-Dispatch-Classroom.zip": "455c62d687eecedcf9d2560777eb63f6265018f04cbc35d0b7a2f37a75d7122b",
-    "index.html": "0097f7283c43e8e43b92c25f7425aae98d13c7ce0edc7a50ed8c71d7f5199caf",
-    "dist/index.html": "63a8afa1f130115f0ab424678a7aa35b612b1c17da3ec2c3ef28c303d61e6e8b",
-    "dist/explore.html": "365e27ae4815ad6fb632f75ede13158e96290689dd2a9a4cf724eefa842f8a26"
+    "dist/Harbour-Dispatch-Split-Shift.html": "8822df366775dfd5d19078f64fbad26ec63a954c517c53a44e3810bdfedbaac0",
+    "dist/Harbour-Dispatch-Classroom.zip": "834e885e05692c0b44468e91bb6da151f6e96583a45d8593a4cf51447dbd58cf",
+    "index.html": "bbe082dad2fc5f2381757a839af2da6afce6598b6b4a293b537884b50d4139a4",
+    "dist/index.html": "4ba624fc0378603c541521027e5e1bd3554503f0a2af88be3c29a63ac9cd42f7",
+    "dist/explore.html": "a610ee5c9bb4b924b804b2a411411aa56cf8644ff78ff6af9765c3a6a047f360"
+  },
+  "light_show": {
+    "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
+    "script_output": "59145f34d36cccb54d47995c5abe4e25c516f30c302acf4a710cf4a1e3b56fab",
+    "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
+    "page_output": "0dfa01f2b64b355ce6b2b4076a7f4853a5d7b2cf31623e514e65fbcbe9dc60a8",
+    "map_only_archive": "24dc3e2ff441d974d4758c8a31382d629655ae6dfc7f0acc428694bad49e4d11"
   }
 }

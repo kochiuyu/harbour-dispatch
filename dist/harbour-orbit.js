@@ -2122,7 +2122,29 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
       gl.depthMask(false);drawBuffer(shoreLamps.buffer,shoreLamps.count,gl.POINTS);
+      const frame = HarbourStudies.performanceFrame;
+      if (!mirroring && frame?.place !== 'peak' && frame?.colours?.length) drawShowGlow(frame);
       gl.depthMask(true);gl.disable(gl.BLEND);
+    }
+    let glowBuffer, lastShowFrame;
+    function drawShowGlow(frame) {
+      if (frame !== lastShowFrame) {
+        const points = new Float32Array(frame.lights.length*7);
+        frame.lights.forEach((point,i) => {
+          const [east,south,height] = HarbourStudies.lampPosition(point,i);
+          const x = east*.022, z = south*.022;
+          const [r,g,b] = pigment(frame.colours[i]);
+          points.set([x,terrainHeight(x,z)+height*.022,z,r*.52,g*.52,b*.52,-2],i*7);
+        });
+        glowBuffer ??= gl.createBuffer();
+        gl.bindBuffer(gl.ARRAY_BUFFER,glowBuffer);
+        gl.bufferData(gl.ARRAY_BUFFER,points,gl.DYNAMIC_DRAW);
+        lastShowFrame = frame;
+      }
+      // Reuse the promenade lamp falloff and fog. Keep the halo behind the solid core.
+      gl.uniform1f(uniforms.pointScale,2.8*W/cssWidth);
+      drawBuffer(glowBuffer,frame.lights.length*7,gl.POINTS);
+      gl.uniform1f(uniforms.pointScale,W/cssWidth);
     }
     function upload(array,target=gl.ARRAY_BUFFER){
       const buffer=gl.createBuffer();
