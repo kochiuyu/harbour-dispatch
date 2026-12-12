@@ -27,7 +27,7 @@ test('Ma On Shan retains its chart point and only the external park camera is ne
   for(const [name,digest] of Object.entries({
     'dist/terrain-data.json':'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c',
     'dist/outdoor-data.js':'87d6c3822bef54c1641ae9bb2635014cfe384ec1e3c4bd930ad7912630c9aa31',
-    'dist/harbour-orbit.js':'9af9d0b3cea071e7349c14aa765057962ee7de063eb3704fa9bd4ab3c0bc7350',
+    'dist/harbour-orbit.js':'b6e5a83ddc89660f860a1043a122f783c8d2349da34f7f4a956fe5f13d37266a',
     'dist/outdoors.js':'4505da13c57a2a57f682dd97b0b8199212e52cd270987f84db600cd18b1acdb3',
     'dist/ma-on-shan-buildings.json':'b0e2e5f28f0231e2135293678bfef65cf177fe741dac57df330d7823d766a185',
     'dist/highway-paths.js':'8018dc3de1ccdccd59fc421de60ebe97636600a3390301cccc64ad859d35bac7',

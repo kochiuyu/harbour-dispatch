@@ -767,6 +767,12 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       const mesh=vehicleMesh(v);
       for(let j=0;j<mesh.length;j+=7){
+        // Omit vertical walls on the compact overhead symbol. Subpixel
+        // slivers can otherwise poke through the deck with multisampling.
+        if(fit===1&&view.sp>.5){
+          const k=j-j%21;
+          if(mesh[k+1]!==mesh[k+8]||mesh[k+1]!==mesh[k+15])continue;
+        }
         const u=mesh[j]*displaySize,h=mesh[j+1]*displaySize,w=mesh[j+2]*displaySize;
         const vx=x+u*c-w*s,vz=z+u*s+w*c;
         let vy=y+h+slope*u;

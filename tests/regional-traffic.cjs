@@ -64,13 +64,13 @@ test('Waterloo flyover fits only the underlying Lung Cheung traffic symbols into
   const model=require('../dist/traffic.js');
   const draw=new Function('HarbourTraffic','HarbourHighwayData','vehicleMesh','vertices',`
     const terrainHeight=()=>0,roadLift=.055,project=()=>[50,50,1],W=100,H=100,
-      map={zoom:4},pixelsPerUnit=600,clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+      view={sp:.85},map={zoom:4},pixelsPerUnit=600,clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
     ${body}
     return drawVehicle;
   `);
   const roof=(v,p=v.p)=>{
     const vertices=[];
-    draw(model,data,()=>[0,model.models[v.kind].height*.022,0,1,1,1,0],vertices)(v,p,p.rise*.022,true);
+    draw(model,data,()=>Array(3).fill([0,model.models[v.kind].height*.022,0,1,1,1,0]).flat(),vertices)(v,p,p.rise*.022,true);
     return vertices[1];
   };
   const car=(time,id='5809-15')=>nearby(-2348,10085,1000,time).find(v=>v.id===id);
