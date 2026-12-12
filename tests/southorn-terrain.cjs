@@ -25,11 +25,21 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     'dist/index.html':'0ed9e9e74a26fadec164be55a184812214db3ab881dc9ab67627fd45584a1b96',
     'dist/explore.html':'c400fd739883f01ce871bd36115123f787b3615e6102286a3fcf22ed2e68bab7'
   })){
-    const src=s(file);assert.equal(src.split(tag).length,2);assert.equal(sha(src.replace(tag,'')),prior);
+    const src=s(file).replace('harbour-orbit.js?v=9af9d0b3cea0','harbour-orbit.js?v=3b736c3932ba');assert.equal(src.split(tag).length,2);assert.equal(sha(src.replace(tag,'')),prior);
   }
   const stand=s('dist/Harbour-Dispatch-Split-Shift.html'),marker='<script>\n'+data.toString()+'\n</script>';
   assert.equal(stand.split(marker).length,2);
-  assert.equal(sha(stand.replace(marker,'')),'249fede3aac8179f425503816c465669a11d192e5e720ceed5deb47e923ed3e4');
+  // Restore the traffic loop for the pre-Southorn snapshot.
+  const start=stand.indexOf('      // Lung Cheung Road beneath Waterloo Road.');
+  const end=stand.indexOf('    }\n    for(const v of HarbourTraffic.fleet)',start);
+  assert.ok(start>=0&&end>start);
+  const original=`      const mesh=vehicleMesh(v);
+      for(let j=0;j<mesh.length;j+=7){
+        const u=mesh[j]*displaySize,h=mesh[j+1]*displaySize,w=mesh[j+2]*displaySize;
+        vertices.push(x+u*c-w*s,y+h+slope*u,z+u*s+w*c,mesh[j+3],mesh[j+4],mesh[j+5],0);
+      }
+`;
+  assert.equal(sha((stand.slice(0,start)+original+stand.slice(end)).replace(marker,'')),'249fede3aac8179f425503816c465669a11d192e5e720ceed5deb47e923ed3e4');
   assert.equal(sha(read('dist/terrain-data.json')),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
 });
 

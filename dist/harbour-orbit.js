@@ -756,10 +756,26 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const scale=regional?HarbourTraffic.regionalScale:HarbourTraffic.symbolScale;
       const displaySize=p.size*scale(pixelsPerUnit*.022/depth,map.zoom);
       const slope=(terrainHeight(x+c*.35,z+s*.35)-terrainHeight(x-c*.35,z-s*.35))/.7+(p.slope||0);
+      // Lung Cheung Road beneath Waterloo Road. Fit the traffic symbol into
+      // the drawn gap and let the deck depth-test each fragment, even side-on.
+      // Coordinates are chart metres. The small offsets are display units.
+      let fit=0;
+      if(regional&&p.z>10075&&p.z<10098&&Math.abs(p.x+2348)<45&&
+          !p.rise&&Math.abs(c)>.95&&HarbourHighwayData.names[v.road]?.[0]==='Lung Cheung Road'){
+        const half=HarbourTraffic.models[v.kind].length*displaySize/2;
+        fit=clamp((20+half-Math.abs(p.x+2348))/10,0,1);
+      }
       const mesh=vehicleMesh(v);
       for(let j=0;j<mesh.length;j+=7){
         const u=mesh[j]*displaySize,h=mesh[j+1]*displaySize,w=mesh[j+2]*displaySize;
-        vertices.push(x+u*c-w*s,y+h+slope*u,z+u*s+w*c,mesh[j+3],mesh[j+4],mesh[j+5],0);
+        const vx=x+u*c-w*s,vz=z+u*s+w*c;
+        let vy=y+h+slope*u;
+        if(fit){
+          const fraction=h/(HarbourTraffic.models[v.kind].height*.022*displaySize);
+          const compact=terrainHeight(vx,vz)+.082+.0005+.002*fraction;
+          vy+=(compact-vy)*fit;
+        }
+        vertices.push(vx,vy,vz,mesh[j+3],mesh[j+4],mesh[j+5],0);
       }
     }
     for(const v of HarbourTraffic.fleet){

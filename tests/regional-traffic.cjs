@@ -57,3 +57,29 @@ test('named major roads across Hong Kong have local vehicles and a searchable pl
   assert.deepEqual([...counts].sort(),[0,1,2,3,4]);
   assert.equal(regionalScale(5,8),.24);
 });
+
+test('Waterloo flyover fits only the underlying Lung Cheung traffic symbols into the drawn gap',()=>{
+  const src=require('node:fs').readFileSync(require.resolve('../dist/harbour-orbit.js'),'utf8');
+  const body=src.slice(src.indexOf('    function drawVehicle('),src.indexOf('    for(const v of HarbourTraffic.fleet)'));
+  const model=require('../dist/traffic.js');
+  const draw=new Function('HarbourTraffic','HarbourHighwayData','vehicleMesh','vertices',`
+    const terrainHeight=()=>0,roadLift=.055,project=()=>[50,50,1],W=100,H=100,
+      map={zoom:4},pixelsPerUnit=600,clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+    ${body}
+    return drawVehicle;
+  `);
+  const roof=(v,p=v.p)=>{
+    const vertices=[];
+    draw(model,data,()=>[0,model.models[v.kind].height*.022,0,1,1,1,0],vertices)(v,p,p.rise*.022,true);
+    return vertices[1];
+  };
+  const car=(time,id='5809-15')=>nearby(-2348,10085,1000,time).find(v=>v.id===id);
+  const lower=car(6.23),upper=car(6.75,'5684-6');
+  assert.equal(data.names[lower.road][0],'Lung Cheung Road');
+  assert.equal(data.names[upper.road][0],'Waterloo Road');
+  assert.ok(roof(lower)>.082&&roof(lower)<.082+.0079);
+  assert.equal(roof(car(5)),roof(car(8)));
+  assert.ok(roof(car(5))>.1);
+  assert.ok(roof(upper)>.1+upper.p.rise*.022);
+  assert.equal(roof(lower,{...lower.p,z:10150}),roof(car(5)));
+});

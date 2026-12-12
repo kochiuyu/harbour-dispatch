@@ -71,7 +71,7 @@ test('native helpers build the literal Explorer deep link and extract only the e
   assert.throws(()=>classroomMap(zipFixture('other.html',html)),/missing/);
   assert.throws(()=>classroomMap(Buffer.from('invalid')),/footer/);
   const evil=zipFixture(STANDALONE,html,0);evil[30+Buffer.byteLength(STANDALONE)]^=255;assert.throws(()=>classroomMap(evil),/CRC/);
-  if(process.env.HARBOUR_CLASSROOM_FIXTURE)assert.equal(sha(classroomMap(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE))),'cec1f8da3fde1c1831d56fcd0be87e2b2423ca9895db1f908c5a6023762d3d25');
+  if(process.env.HARBOUR_CLASSROOM_FIXTURE)assert.equal(sha(classroomMap(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE))),'ffdfe54995e0bb4ae037008da660b9ead40572b2d6f8a98a8b01431ed801807c');
 });
 
 function chromePath() {
@@ -595,10 +595,10 @@ async function summitOffline(d,profile,t){
   await activate('view-2d');
   await summitPanel(d,'en',false,'2d');
   const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
-  assert.equal(sha(bytes),'733c094744c59b733f699819ca6c06c5a632b82b8f2a997c484f6b4a2ae8410f','Classroom must remain byte-identical to the established release');
-  assert.ok(!classroomMap(bytes).includes(Buffer.from('summit-terrain-open')),'The Classroom edition is retained, not updated');
+  assert.equal(sha(bytes),'a764ba6de1e32c7b68c8085ce1b56a8686b0697f5a9d938026aa70e079055103','Verify the exact Waterloo classroom archive');
+  assert.ok(!classroomMap(bytes).includes(Buffer.from('summit-terrain-open')),'Classroom must stay free of the summit comparison');
   assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline summit view requested network assets');
-  t.diagnostic('Verified summit standalone without HTTP; classroom stays unchanged and separately passes its Blue House check');
+  t.diagnostic('Verified summit standalone without HTTP; classroom omits the summit panel and separately passes its Blue House check');
 }
 
 test('native Blue House Explorer, map and both offline editions preserve regional map, focus and history',{timeout:420000},async t=>{
@@ -849,8 +849,8 @@ test('native Southorn ground comparison preserves the surrounding map and works 
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline Southorn tried to request network assets');
     t.diagnostic('Standalone offline opens and switches surfaces with the network disabled');
     const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
-    assert.equal(sha(bytes),'733c094744c59b733f699819ca6c06c5a632b82b8f2a997c484f6b4a2ae8410f');
-    assert.ok(!classroomMap(bytes).includes(Buffer.from('southorn-terrain-dialog')),'The earlier classroom release must stay unchanged');
+    assert.equal(sha(bytes),'a764ba6de1e32c7b68c8085ce1b56a8686b0697f5a9d938026aa70e079055103');
+    assert.ok(!classroomMap(bytes).includes(Buffer.from('southorn-terrain-dialog')),'Classroom must stay free of the Southorn comparison');
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally{
     d?.socket.close();

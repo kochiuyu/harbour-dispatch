@@ -1,6 +1,6 @@
 {
   "schema": 1,
-  "runtime_tree_sha256": "276d813565a2b683a03a16b13a2679ed460b668cdc575c5966d037ece59b16a5",
+  "runtime_tree_sha256": "c4275eeb5cf22206e13af046c91b5bedfc76199240f239f3a67e08b1107898c5",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -42,13 +42,24 @@
         }
       ],
       "output": "cec1f8da3fde1c1831d56fcd0be87e2b2423ca9895db1f908c5a6023762d3d25"
+    },
+    {
+      "name": "Waterloo Road traffic symbol depth",
+      "input": "cec1f8da3fde1c1831d56fcd0be87e2b2423ca9895db1f908c5a6023762d3d25",
+      "edits": [
+        {
+          "find": "      const mesh=vehicleMesh(v);\n      for(let j=0;j<mesh.length;j+=7){\n        const u=mesh[j]*displaySize,h=mesh[j+1]*displaySize,w=mesh[j+2]*displaySize;\n        vertices.push(x+u*c-w*s,y+h+slope*u,z+u*s+w*c,mesh[j+3],mesh[j+4],mesh[j+5],0);\n      }\n",
+          "replace": "      // Lung Cheung Road beneath Waterloo Road. Fit the traffic symbol into\n      // the drawn gap and let the deck depth-test each fragment, even side-on.\n      // Coordinates are chart metres. The small offsets are display units.\n      let fit=0;\n      if(regional&&p.z>10075&&p.z<10098&&Math.abs(p.x+2348)<45&&\n          !p.rise&&Math.abs(c)>.95&&HarbourHighwayData.names[v.road]?.[0]==='Lung Cheung Road'){\n        const half=HarbourTraffic.models[v.kind].length*displaySize/2;\n        fit=clamp((20+half-Math.abs(p.x+2348))/10,0,1);\n      }\n      const mesh=vehicleMesh(v);\n      for(let j=0;j<mesh.length;j+=7){\n        const u=mesh[j]*displaySize,h=mesh[j+1]*displaySize,w=mesh[j+2]*displaySize;\n        const vx=x+u*c-w*s,vz=z+u*s+w*c;\n        let vy=y+h+slope*u;\n        if(fit){\n          const fraction=h/(HarbourTraffic.models[v.kind].height*.022*displaySize);\n          const compact=terrainHeight(vx,vz)+.082+.0005+.002*fraction;\n          vy+=(compact-vy)*fit;\n        }\n        vertices.push(vx,vy,vz,mesh[j+3],mesh[j+4],mesh[j+5],0);\n      }\n"
+        }
+      ],
+      "output": "ffdfe54995e0bb4ae037008da660b9ead40572b2d6f8a98a8b01431ed801807c"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "eeeafc61eae670866766ee7f665f9ffe50257f610e5da19c1608a1b5da2cb116",
-    "dist/Harbour-Dispatch-Classroom.zip": "733c094744c59b733f699819ca6c06c5a632b82b8f2a997c484f6b4a2ae8410f",
-    "index.html": "36d5e236783ec6e54df34189b1a5286d115e8e3002c2b5b4a1f42cc75bd7ff26",
-    "dist/index.html": "ffbd69b1ff8186a141e9e83fed76607ef1f45b006a31412228a5919eacf4aa2f",
-    "dist/explore.html": "943fb4b2a649aab7f425d557859ff9e38b3ea8612237e6ff11d3bc0a5bb42389"
+    "dist/Harbour-Dispatch-Split-Shift.html": "dd1ade9281d0c0c37f6ea270a13233c5e0eba148ce130fb51818d73a3003fc3f",
+    "dist/Harbour-Dispatch-Classroom.zip": "a764ba6de1e32c7b68c8085ce1b56a8686b0697f5a9d938026aa70e079055103",
+    "index.html": "0cce18ed4f6341cb4f54a8c2875a869af779b57f63de05fbb5cc173c3bee3588",
+    "dist/index.html": "3680100ad13ba8895f6ff62b41fefb43cc3a1cd2a8697193d0f1b6d69138e575",
+    "dist/explore.html": "f340ac0fd7a991af5228e71956da1230b2ca4f1058e5383497f79ee3ac8fa2de"
   }
 }
