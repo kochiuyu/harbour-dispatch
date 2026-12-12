@@ -58,8 +58,23 @@ exports.beforeSchool=(file,input)=>{
  }
  return s;
 };
+// Only undo the three exact observatory insertions when replaying older digests.
+const observatory={
+  "dist/recreation-sites.js": "    // AMO plan KM 1, plan_24.pdf. LandsD Building 118248 in the CBD chart.\n    {id:'hong-kong-observatory-1883-building',name:'Hong Kong Observatory (1883 Building)',point:[-3124,14731],\n      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,\n      detail:'The 1883 Building at 134A Nathan Road has arched windows and long verandas. Hong Kong Observatory was declared a monument in 1984.'},\n",
+  "dist/zh.js": "  [\"Hong Kong Observatory (1883 Building)\",\"香港天文台一八八三大樓\",\"香港天文台一八八三大楼\"],\n  [\"The 1883 Building at 134A Nathan Road has arched windows and long verandas. Hong Kong Observatory was declared a monument in 1984.\",\"彌敦道134A號的一八八三大樓設有拱形窗和長廊。香港天文台於1984年列為法定古蹟。\",\"弥敦道134A号的一八八三大楼设有拱形窗和长廊。香港天文台于1984年列为法定古迹。\"],\n",
+  "dist/ui.css": "[data-page=\"explorer\"] .scene[data-north-place=\"hong-kong-observatory-1883-building\"][data-orbit=\"false\"] #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene[data-north-place=\"hong-kong-observatory-1883-building\"][data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"hong-kong-observatory-1883-building\"][data-orbit=\"false\"] #place-marker i { width:5px;height:5px;left:-2.5px;top:-2.5px;border:1px solid #ffdd78;box-shadow:0 0 0 1px #533c26 }\n[data-page=\"explorer\"] .scene[data-north-place=\"hong-kong-observatory-1883-building\"][data-orbit=\"false\"][data-place-labels=\"on\"] #place-marker span { bottom:clamp(54px,8vw,100px) }\n"
+};
+exports.beforeObservatory=(file,input)=>{
+ let s=input.toString();
+ for(const [path,addition] of Object.entries(observatory)){
+   if(file!==path&&file!=='dist/Harbour-Dispatch-Split-Shift.html')continue;
+   assert.equal(s.split(addition).length,2,'One exact observatory addition in '+path);
+   s=s.replace(addition,'');
+ }
+ return s;
+};
 exports.restore=(f,input)=>{
- let s=exports.beforeSchool(f,input);
+ let s=exports.beforeSchool(f,exports.beforeObservatory(f,input));
  // The Peak preview is wrapped so the earlier map snapshots stay exact.
  if(f==='dist/play.js')s=s.replace(/\/\* peak-show-orbit \*\/[\s\S]*?\/\* \/peak-show-orbit \*\//g,'');
  for(const [old,added] of edits[f]||[]){assert.equal(s.split(added).length,2,'Only remove one exact reviewed change from '+f);s=s.replace(added,old)}

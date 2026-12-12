@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "runtime_tree_sha256": "e6cd50e181984f51ec6bb2e47b3c5c7cd659fe153c97e53f40c82bba0d499f68",
+  "runtime_tree_sha256": "b9fad87e06c0c5b6232d7cafc54d20e8eda0c873f9e4934df44fa2b2a76b9b16",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -160,21 +160,40 @@
         }
       ],
       "output": "b985745a30360bba8d83e659449f763a17daa8eb420f5f270ca0bb292b88b314"
+    },
+    {
+      "name": "Hong Kong Observatory (1883 Building) chart bookmark",
+      "input": "b985745a30360bba8d83e659449f763a17daa8eb420f5f270ca0bb292b88b314",
+      "edits": [
+        {
+          "find": "    // Law Uk: existing Chai Wan",
+          "replace": "    // AMO plan KM 1, plan_24.pdf. LandsD Building 118248 in the CBD chart.\n    {id:'hong-kong-observatory-1883-building',name:'Hong Kong Observatory (1883 Building)',point:[-3124,14731],\n      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,\n      detail:'The 1883 Building at 134A Nathan Road has arched windows and long verandas. Hong Kong Observatory was declared a monument in 1984.'},\n    // Law Uk: existing Chai Wan"
+        },
+        {
+          "find": "  [\"Law Uk Folk Museum\",",
+          "replace": "  [\"Hong Kong Observatory (1883 Building)\",\"\u9999\u6e2f\u5929\u6587\u53f0\u4e00\u516b\u516b\u4e09\u5927\u6a13\",\"\u9999\u6e2f\u5929\u6587\u53f0\u4e00\u516b\u516b\u4e09\u5927\u697c\"],\n  [\"The 1883 Building at 134A Nathan Road has arched windows and long verandas. Hong Kong Observatory was declared a monument in 1984.\",\"\u5f4c\u6566\u9053134A\u865f\u7684\u4e00\u516b\u516b\u4e09\u5927\u6a13\u8a2d\u6709\u62f1\u5f62\u7a97\u548c\u9577\u5eca\u3002\u9999\u6e2f\u5929\u6587\u53f0\u65bc1984\u5e74\u5217\u70ba\u6cd5\u5b9a\u53e4\u8e5f\u3002\",\"\u5f25\u6566\u9053134A\u53f7\u7684\u4e00\u516b\u516b\u4e09\u5927\u697c\u8bbe\u6709\u62f1\u5f62\u7a97\u548c\u957f\u5eca\u3002\u9999\u6e2f\u5929\u6587\u53f0\u4e8e1984\u5e74\u5217\u4e3a\u6cd5\u5b9a\u53e4\u8ff9\u3002\"],\n  [\"Law Uk Folk Museum\","
+        },
+        {
+          "find": "/* Law Uk: keep both annotations",
+          "replace": "[data-page=\"explorer\"] .scene[data-north-place=\"hong-kong-observatory-1883-building\"][data-orbit=\"false\"] #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene[data-north-place=\"hong-kong-observatory-1883-building\"][data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"hong-kong-observatory-1883-building\"][data-orbit=\"false\"] #place-marker i { width:5px;height:5px;left:-2.5px;top:-2.5px;border:1px solid #ffdd78;box-shadow:0 0 0 1px #533c26 }\n[data-page=\"explorer\"] .scene[data-north-place=\"hong-kong-observatory-1883-building\"][data-orbit=\"false\"][data-place-labels=\"on\"] #place-marker span { bottom:clamp(54px,8vw,100px) }\n/* Law Uk: keep both annotations"
+        }
+      ],
+      "output": "20dca7bbf0567eac5f51ac2943540ed331915dd57cb5e53e38dc48f43cdf12b2"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "64376d0bda84a53354a27d0b778d0d13075a12641a7aa3a892469811a59b2990",
-    "dist/Harbour-Dispatch-Classroom.zip": "3d9c69d0cbbfa2eedb05fc5e1ebd9e757cbb387960014662b84d3d3b603fc1ec",
-    "index.html": "ea8309d9f47dcd09c4666d9484b64707486f7d83bb8bf7d927c5cb5d90eb21e0",
-    "dist/index.html": "2d50ff25165132ebcb102fd2e0f9d1c3e0dbed01c394ea1a8362dc26058715d9",
-    "dist/explore.html": "11be48d0842afd6bfc7dd0ec62afd1cf8e06a0e7309a45adcb5dc046b58cf71b"
+    "dist/Harbour-Dispatch-Split-Shift.html": "64622cf70cb91fdf25363636b9e773f6c0b10b872b48deeba6f29b18c720fa29",
+    "dist/Harbour-Dispatch-Classroom.zip": "eee99d08c117c61f5a076f4dc6dd8b096bf46a45fe2c7dcf4bcc55c48716e4c0",
+    "index.html": "6c13c7b73836bb22235a101f1c98d78d29346bc7070f69b6e263b909d9f6a053",
+    "dist/index.html": "e4edfe379bd03b0ced52b5c0cc7a71b8174f8ede05022598033d75d2b7fd2b4d",
+    "dist/explore.html": "1659799c1ba4e9176aee5cbe33242bf1d63f38c0ad45cba55d5251e4d16be403"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "8ffed010a7c0a0db98e6087b93eb03a8203d8ace13033da5d65aa009a5d2e481",
+    "map_only_archive": "3f7714386b24ef87d1c9ae5b3f1c6b4f57232ee836731cbf3010a54580867cfc",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   }

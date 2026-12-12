@@ -26,6 +26,9 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     'dist/explore.html':'c400fd739883f01ce871bd36115123f787b3615e6102286a3fcf22ed2e68bab7'
   })){
     const src=s(file)
+      .replace('recreation-sites.js?v=ae939ce708f6','recreation-sites.js?v=c270f3b593b4')
+      .replace('zh.js?v=e554847b9ea6','zh.js?v=f88f1934ee6d')
+      .replace('ui.css?v=1490f52ea1a9','ui.css?v=815596c7fbf1')
       .replace('recreation-sites.js?v=c270f3b593b4','recreation-sites.js?v=d61c448b7386')
       .replace('zh.js?v=f88f1934ee6d','zh.js?v=b92c65082c25')
       .replace('ui.css?v=815596c7fbf1','ui.css?v=ce10722ca5ef')
@@ -43,7 +46,7 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     if(deckPoints.length<2)continue;
     const shaped=deckPoints.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);`;
   const page='dist/Harbour-Dispatch-Split-Shift.html';
-  let current=require('./helpers/pre-blue-house.cjs').beforeSchool(page,s(page));
+  let current=require('./helpers/pre-blue-house.cjs').beforeSchool(page,require('./helpers/pre-blue-house.cjs').beforeObservatory(page,s(page)));
   // Undo only the fixed-shore camera changes to check the original snapshot.
   current=current.replace(`    Object.assign(map,preset,{peakCamera:key,peakLookUp:!!preset.lookUp,
       peakShore:preset.lookUp?null:{tilt:preset.tilt,zoom:preset.zoom}});`,`    Object.assign(map,preset,{peakCamera:key,peakLookUp:!!preset.lookUp});`);

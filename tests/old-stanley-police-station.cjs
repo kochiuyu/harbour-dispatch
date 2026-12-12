@@ -157,3 +157,37 @@ test('Former Kowloon British School uses the existing 2D CBD outline and one tri
     assert.ok(inside);
   }
 });
+
+test('Hong Kong Observatory (1883 Building) uses the existing 2D CBD outline and one trilingual bookmark',()=>{
+  // AMO KM 1, south of the annex and west of the Centenary Building.
+  // https://www.amo.gov.hk/filemanager/amo/common/form/plan/plan_24.pdf
+  // LandsD 118248 (3598818136T20050430), named point E835988 N818136.
+  const key='hong-kong-observatory-1883-building', name='Hong Kong Observatory (1883 Building)';
+  const matches=rec.heritageSites.filter(p=>p.id===key||p.name===name);
+  assert.equal(matches.length,1);
+  const [site]=matches;
+  assert.deepEqual([site.id,site.name,site.chartOnly,site.point],[key,name,true,[-3124,14731]]);
+  assert.equal(Object.hasOwn(rec.data,key),false);
+  const rows=require('../dist/zh.js');
+  assert.deepEqual(rows.filter(r=>r[0]===name),[[name,'香港天文台一八八三大樓','香港天文台一八八三大楼']]);
+  const details=rows.filter(r=>r[0]===site.detail);
+  assert.equal(details.length,1);
+  for(const text of details[0])assert.match(text,/134A.+1984/);
+  const packet=file('dist/cbd-buildings.json');
+  assert.equal(digest(packet),'f16843eb4e80add82af599d7b9440ae1d55d7093bef20a2655c436c8a50c2a7f');
+  const path='M-3109,14725l-22,0 0,3 -6,-2 0,2 -7,0 0,7 4,0 1,4 30,0z';
+  assert.equal(JSON.parse(packet).chart.filter(([kind,d])=>kind==='shatin-low'&&d.includes(path)).length,1);
+  const ring=[];
+  for(const m of path.matchAll(/(-?\d+),(-?\d+)/g)){
+    const [x,y]=ring.at(-1)||[0,0];
+    ring.push([x+Number(m[1]),y+Number(m[2])]);
+  }
+  for(const [x,y] of [site.point,[835988-839111.8957254,832867.418826-818136]]){
+    let inside=false;
+    ring.forEach(([a,b],i)=>{
+      const [c,d]=ring[(i+1)%ring.length];
+      if((b>y)!==(d>y)&&x<a+(c-a)*(y-b)/(d-b))inside=!inside;
+    });
+    assert.ok(inside);
+  }
+});

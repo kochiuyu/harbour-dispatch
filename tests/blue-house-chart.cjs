@@ -36,7 +36,9 @@ test('Blue House offline downloads match either the retained or generated releas
   const nightLightsStandalone='0eaf80cdb12e215f90ace3e4e721a65c1952fad21aea47711474869c9d210332';
   const shoreStandalone='3653a39a2b8190c358fcc6a48abd0a2e65aeffea218d5372b6b9d0502ea4ff71';
   const schoolStandalone='64376d0bda84a53354a27d0b778d0d13075a12641a7aa3a892469811a59b2990';
+  const observatoryStandalone='64622cf70cb91fdf25363636b9e773f6c0b10b872b48deeba6f29b18c720fa29';
   const pairs={
+   [observatoryStandalone]:'eee99d08c117c61f5a076f4dc6dd8b096bf46a45fe2c7dcf4bcc55c48716e4c0',
    [schoolStandalone]:'3d9c69d0cbbfa2eedb05fc5e1ebd9e757cbb387960014662b84d3d3b603fc1ec',
    [shoreStandalone]:'13a213e5ef320286658c0361969228e24683bd435adf1a374ae7a2c5d493a28a',
    [nightLightsStandalone]:'13a213e5ef320286658c0361969228e24683bd435adf1a374ae7a2c5d493a28a',
@@ -53,7 +55,7 @@ test('Blue House offline downloads match either the retained or generated releas
   };
   assert.ok(Object.hasOwn(pairs,standalone),'unexpected standalone SHA-256');
   assert.equal(classroom,pairs[standalone]);
-  if(standalone===schoolStandalone||standalone===shoreStandalone||standalone===nightLightsStandalone||standalone===tramStandalone||standalone===corridorStandalone||standalone===waterlooStandalone||standalone===latest||standalone===summitStandalone||standalone===followStandalone||standalone===southornStandalone||standalone===choreographyStandalone){
+  if(standalone===observatoryStandalone||standalone===schoolStandalone||standalone===shoreStandalone||standalone===nightLightsStandalone||standalone===tramStandalone||standalone===corridorStandalone||standalone===waterlooStandalone||standalone===latest||standalone===summitStandalone||standalone===followStandalone||standalone===southornStandalone||standalone===choreographyStandalone){
    const adapter='// Site-only inspection. The existing map owns place, camera, view preference and history.';
    assert.equal(s(stand).split(adapter).length,2,'exact inspected adapter present once');
    for(const page of ['dist/explore.html','dist/index.html'])
