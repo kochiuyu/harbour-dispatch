@@ -271,9 +271,15 @@ const HarbourMarineArt=(()=>{
       const bottom=pier?.01:Math.max(.035,Math.min(.38,terrainHeight(points[0][0]*.022,points[0][1]*.022)));
       const y=bottom+height*.022;
       const rings=[points,...(feature[3]||[])];
+      // Reserve the low material range for the night glazing. Preserve the
+      // daylight paint and pass wall height only on occupied halls.
+      const ocean=id==='ocean'&&kind==='cruiseHall';
+      const hall=kind==='hall'&&(id==='tst'||id==='central'||id==='wan-chai');
       for(const ring of rings)for(let i=1;i<ring.length;i++){
         const a=ring[i-1],b=ring[i];
-        face([[a[0]*.022,0,a[1]*.022],[b[0]*.022,0,b[1]*.022],[b[0]*.022,y,b[1]*.022],[a[0]*.022,y,a[1]*.022]],wall);
+        const axis=Math.abs(b[1]-a[1])>Math.abs(b[0]-a[0]) ? .01 : 0;
+        const material=ocean ? .26+axis : hall ? .28+axis : 0;
+        face([[a[0]*.022,0,a[1]*.022],[b[0]*.022,0,b[1]*.022],[b[0]*.022,y,b[1]*.022],[a[0]*.022,y,a[1]*.022]],wall,1,material,ocean||hall);
       }
       strips(rings,quad=>face(quad.map(([x,z])=>[x*.022,y,z*.022]),colour));
     }

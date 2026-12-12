@@ -44,6 +44,9 @@ main:has(#performance) .lead { margin:5px 0 12px; font-size:1rem }
 @media (pointer:coarse) { #performance .viewpoint-buttons button { min-height:44px } }
 .stage-hud,.stage-phase { position:absolute; font:600 clamp(.75rem,1.3vw,.9rem)/1.35 system-ui,sans-serif; color:#eef8ff; pointer-events:none }
 .stage-hud { inset:12px 12px auto; display:flex; justify-content:space-between; gap:8px; font-variant-numeric:tabular-nums; text-shadow:0 1px 4px #06101c }
+.stage-hud .retry-stage { pointer-events:auto; position:absolute; left:0; top:calc(100% + 6px); color:#fff; background:#17394a; border:1px solid #9fc0ce; border-radius:5px; min-height:36px; padding:6px 11px; font:inherit; cursor:pointer }
+.stage-hud .retry-stage[hidden] { display:none }
+.stage-hud .retry-stage:focus-visible { outline:3px solid #ffe59c; outline-offset:2px }
 .stage-phase { bottom:10px; left:12px; border-radius:4px; padding:3px 8px; background:#0a192bda }
 .show-locator { position:absolute; right:8px; bottom:7px; width:min(196px,42%); pointer-events:none; color:#f3faf9; font:600 .78rem/1.25 system-ui,sans-serif }
 .show-locator summary { width:max-content; margin-left:auto; padding:8px 10px; border:1px solid #a9c2c7; border-radius:5px; background:#102a36f2; cursor:pointer; pointer-events:auto }

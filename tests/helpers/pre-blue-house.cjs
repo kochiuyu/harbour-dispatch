@@ -26,6 +26,18 @@ const edits={
   ],
   "dist/play.js": [
     [
+      "  const stageOrigin=parentOrigin==='null'?'*':parentOrigin;",
+      "  // A local srcdoc stage can see file:// or an opaque origin. Only the\n  // actual parent may control it, and network pages require an exact match.\n  const localStage=showStage&&(parentOrigin==='file://'||parentOrigin==='null');\n  const stageOrigin=localStage||parentOrigin==='null'?'*':parentOrigin;\n  function fromShowParent(event){\n    if(event.source!==window.parent)return false;\n    if(localStage)return event.origin==='null'||event.origin==='file://';\n    return event.origin===parentOrigin;\n  }"
+    ],
+    [
+      "        if(event.source!==window.parent||event.origin!==parentOrigin)return;\n        const frame=event.data;\n        if(frame?.type==='harbour-show-camera'){",
+      "        if(!fromShowParent(event))return;\n        const frame=event.data;\n        if(frame?.type==='harbour-show-camera'){"
+    ],
+    [
+      "      const gl=canvas.getContext?.('webgl',{alpha:true,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:automatic});",
+      "      let gl=canvas.getContext?.('webgl',{alpha:true,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:automatic});\n      if(!gl&&showStage)gl=canvas.getContext?.('webgl',{alpha:true,antialias:false});"
+    ],
+    [
       "    if(height<80){requestAnimationFrame(framePhoneCoast);return}",
       "    if(scene.dataset.northPlace==='blue-house-wan-chai')return;\n    if(height<80){requestAnimationFrame(framePhoneCoast);return}"
     ]

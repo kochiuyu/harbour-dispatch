@@ -13,7 +13,15 @@
   if(lessonMap)document.documentElement.classList.add('lesson-map');
   if(showStage)document.documentElement.classList.add('show-stage-map');
   const parentOrigin=window.origin||window.location?.origin;
-  const stageOrigin=parentOrigin==='null'?'*':parentOrigin;
+  // A local srcdoc stage can see file:// or an opaque origin. Only the
+  // actual parent may control it, and network pages require an exact match.
+  const localStage=showStage&&(parentOrigin==='file://'||parentOrigin==='null');
+  const stageOrigin=localStage||parentOrigin==='null'?'*':parentOrigin;
+  function fromShowParent(event){
+    if(event.source!==window.parent)return false;
+    if(localStage)return event.origin==='null'||event.origin==='file://';
+    return event.origin===parentOrigin;
+  }
   function reportStage(available){
     if(showStage)window.parent.postMessage({
       type:'harbour-show-display',available,viewpoints:Object.keys(HarbourStudies.showStations)
@@ -270,7 +278,8 @@
     if(orbit){display3D(true,null,value==='first');return}
     try{
       const canvas=$('harbour-orbit');
-      const gl=canvas.getContext?.('webgl',{alpha:true,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:automatic});
+      let gl=canvas.getContext?.('webgl',{alpha:true,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:automatic});
+      if(!gl&&showStage)gl=canvas.getContext?.('webgl',{alpha:true,antialias:false});
       if(!gl){
         if(remember)lostContext();
         else display3D(false,selectedPlace?.terrace?'2D map · 3D graphics unavailable':'North-up · low graphics');
@@ -1608,7 +1617,7 @@
     /* /peak-show-orbit */if(showStage){
       HarbourStudies.setPerformanceFrame({shore:2,lights:[],tone:'pad',fog:0});
       window.addEventListener('message',event=>{
-        if(event.source!==window.parent||event.origin!==parentOrigin)return;
+        if(!fromShowParent(event))return;
         const frame=event.data;
         if(frame?.type==='harbour-show-camera'){
           switch(frame.command){

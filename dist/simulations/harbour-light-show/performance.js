@@ -334,6 +334,7 @@ const HarbourPerformance = (() => {
   const copy = {
     en: {
       yacht:'Yacht deck', drone:'Observer drone', rooftop:'Rooftop', roofLocation:'Victoria Dockside rooftop',
+      slow:'3D is still loading…', retry:'Retry 3D',
       miniMap:'Mini-map', showArea:'Show area', kowloon:'Kowloon', island:'Hong Kong Island',
       free:'Free view', orbit:'Orbit', pan:'Pan', reset:'Recenter show', zoomIn:'Zoom in', zoomOut:'Zoom out',
       moveHint:'Drag the map to orbit or pan. Scroll or pinch to zoom. Arrow keys pan, Shift + arrows orbit, and Home returns to the show.',
@@ -358,6 +359,7 @@ const HarbourPerformance = (() => {
     },
     'zh-HK': {
       yacht:'遊艇甲板', drone:'空中無人機', rooftop:'大廈天台', roofLocation:'Victoria Dockside 天台',
+      slow:'仍在載入立體地圖…', retry:'重試立體地圖',
       miniMap:'小地圖', showArea:'演出區', kowloon:'九龍', island:'香港島',
       free:'自由視角', orbit:'環繞', pan:'平移', reset:'返回演出視角', zoomIn:'放大', zoomOut:'縮小',
       moveHint:'拖曳地圖以環繞或平移，滾動或雙指開合可縮放。方向鍵可平移，Shift 加方向鍵可環繞，Home 鍵可返回演出視角。',
@@ -375,6 +377,7 @@ const HarbourPerformance = (() => {
     },
     'zh-CN': {
       yacht:'游艇甲板', drone:'空中无人机', rooftop:'楼顶', roofLocation:'Victoria Dockside 楼顶',
+      slow:'仍在加载立体地图…', retry:'重试立体地图',
       miniMap:'小地图', showArea:'演出区', kowloon:'九龙', island:'香港岛',
       free:'自由视角', orbit:'环绕', pan:'平移', reset:'返回演出视角', zoomIn:'放大', zoomOut:'缩小',
       moveHint:'拖动地图以环绕或平移，滚动或双指开合可缩放。方向键可平移，Shift 加方向键可环绕，Home 键可返回演出视角。',
@@ -487,13 +490,26 @@ const HarbourPerformance = (() => {
       <details class="show-locator"><summary></summary><figure><figcaption></figcaption></figure></details></div>
       <div class="playback"></div><details class="view-settings" hidden><summary></summary><div class="view-controls"></div></details>
       <small class="stage-credit"></small></div></div>`;
-    const map = $('.performance-map');
+    let map = $('.performance-map');
+    const retry = document.createElement('button');
+    retry.type = 'button';
+    retry.className = 'retry-stage';
+    retry.hidden = true;
+    $('.stage-view').after(retry);
     const locator = $('.show-locator');
     const chart = document.getElementById('show-locator').content.firstElementChild.cloneNode(true);
     locator.querySelector('figure').prepend(chart);
     const viewButtons = host.querySelectorAll('[data-show-view]');
     const viewSelect = $('.viewpoint-select');
-    const origin = location.origin === 'null' ? '*' : location.origin;
+    // A local HTML file and its srcdoc can report different serializations
+    // of the same file origin. Never relax the source-window check.
+    const localFile = location.protocol === 'file:';
+    const origin = localFile || location.origin === 'null' ? '*' : location.origin;
+    function fromMap(event) {
+      if (event.source !== map.contentWindow) return false;
+      if (localFile) return event.origin === 'null' || event.origin === 'file://';
+      return event.origin === location.origin;
+    }
     function cameraCommand(command) {
       const message = {type:'harbour-show-camera',command,shore:shoreIndex()};
       if (command === 'preset' && extraViews.includes(viewpoint)) message.viewpoint = viewpoint;
@@ -503,7 +519,10 @@ const HarbourPerformance = (() => {
       const w = words();
       const fixedName = viewpoint === 'rooftop' ? w.roofLocation : w[viewpoint];
       const name = freeView ? w.free : fixedName;
-      $('.stage-view').textContent = display === '3d' ? name : display === 'loading' ? w.loading : w.fallback;
+      $('.stage-view').textContent = display === '3d' ? name : display === 'loading' ? w.loading :
+        display === 'slow' ? w.slow : w.fallback;
+      retry.textContent = w.retry;
+      retry.hidden = display !== 'slow' && display !== 'diagram';
       map.title = w.camera + ' · ' + name;
       const showSeat = display === '3d' && !freeView;
       const bearing = chart.querySelector('.locator-bearing');
@@ -535,13 +554,37 @@ const HarbourPerformance = (() => {
     function setDisplay(mode) {
       display = mode;
       map.style.visibility = mode === '3d' ? 'visible' : 'hidden';
-      $('canvas').hidden = mode !== 'diagram';
+      $('canvas').hidden = mode === '3d';
       renderView(words(),festivalWords());
       paint(true);
     }
-    const timeout = setTimeout(() => { if (display === 'loading') setDisplay('diagram'); }, 25000);
+    // Keep showing the formation diagram while the map warms up. A late
+    // ready message can still take over at the current second of this round.
+    let timeout;
+    function loadMap() {
+      clearTimeout(timeout);
+      const embedded = document.getElementById('offline-show-map');
+      if (embedded) map.srcdoc = JSON.parse(embedded.textContent);
+      else map.src = host.dataset.stageSrc;
+      timeout = setTimeout(() => {
+        if (display === 'loading') setDisplay('slow');
+      }, 25000);
+    }
+    retry.addEventListener('click', () => {
+      if (retry.hidden) return;
+      // A fresh frame also releases a lost WebGL context. Old messages
+      // cannot overwrite the new display or change the booking.
+      const previous = map;
+      map = document.createElement('iframe');
+      map.className = previous.className;
+      map.setAttribute('aria-describedby','show-navigation-hint');
+      previous.replaceWith(map);
+      freeView = false;
+      setDisplay('loading');
+      loadMap();
+    });
     window.addEventListener('message', event => {
-      if (event.source !== map.contentWindow || (origin !== '*' && event.origin !== origin)) return;
+      if (!fromMap(event)) return;
       if (event.data?.type === 'harbour-show-navigation' && typeof event.data.free === 'boolean') {
         freeView = event.data.free;
         describeView();
@@ -831,9 +874,7 @@ const HarbourPerformance = (() => {
     expertBtn?.addEventListener('click', () => applyDetail('expert', true));
     selectNight();
     render();
-    const embedded = document.getElementById('offline-show-map');
-    if (embedded) map.srcdoc = JSON.parse(embedded.textContent);
-    else map.src = host.dataset.stageSrc;
+    loadMap();
   }
   return { decide, nights, rules, duration, count, phase, pose, mapFrame, mount };
 })();

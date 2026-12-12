@@ -572,6 +572,8 @@ tests/science-shore.cjs
 tests/shek-o-country-park-frame.cjs
 tests/sheung-yiu-museum.cjs
 tests/show-festival-lights.cjs
+tests/show-night-windows.cjs
+tests/show-stage-recovery.cjs
 tests/show-viewpoints.cjs
 tests/sights.cjs
 tests/simulation-pages.cjs

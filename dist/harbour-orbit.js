@@ -1603,6 +1603,27 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           return ambient*.65+lamps*level*(.22+.43*zone+.28*bay);
         }
         if(wet>.215&&wet<.225)return ambient+vec3(.17,.20,.20);
+        // The waterfront halls sit on their own pier meshes. Leave the
+        // seawalls dark and pick out glazed galleries under a warm canopy.
+        if(wet>.255&&wet<.295){
+          bool ocean=wet<.275;
+          float span=(wet<.265||(wet>.275&&wet<.285)?loc.x:loc.z)/.022;
+          float pitch=ocean?4.25:3.8;
+          float px=.022*pixelFocal/max(.025,dist);
+          float count=ocean?3.:2.;
+          float row=wallLevel*count;
+          float width=1./max(.01,px*pitch);
+          float panes=litBand(span/pitch,.78,width+.065);
+          float floorStrip=litBand(row-.22,.54,width+.06);
+          float room=windowHash(vec2(floor(span/(pitch*4.)),floor(row)));
+          float blind=windowHash(vec2(floor(span/pitch),floor(row)+4.));
+          float level=smoothstep(.15,.28,wallLevel);
+          float interior=(.17+.70*smoothstep(.12,.83,room))*level*(.58+.51*blind);
+          vec3 lamps=mix(vec3(.68,.84,.98),vec3(1.,.70,.39),.23+.55*windowHash(vec2(floor(span/(pitch*5.)),8.))+.18*blind);
+          float canopy=smoothstep(.86,.92,wallLevel)*(1.-smoothstep(.94,1.,wallLevel));
+          return ambient*.58+lamps*interior*(.15+.98*floorStrip*panes)
+               +vec3(.79,.56,.31)*canopy*(.28+.30*room);
+        }
         // Pools of light follow the edges and chainage of the mapped road deck.
         if((wet>2.5&&wet<3.5)||(wet>21.5&&wet<32.5)){
           float along=abs(fract(col.y/37.)-.5)*2.;
@@ -1624,30 +1645,51 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         bool dockside=axis>=45.&&axis<=46.&&distance(metres,vec2(-2964.,15535.))<60.;
         bool centerOffice=rankedGlass&&distance(metres,vec2(-5127.,16676.))<75.;
         bool office=centerOffice||(!rankedGlass&&(glass||(!tower&&axis<=48.)||podium));
-        float windowWidth=office?3.0:3.8;
+        // Tie occupancy to the facade, never to the clock or camera. Several
+        // landmark meshes share a zero floor phase, so include the wall tint.
+        float seed=floor(phase*503.);
+        float facade=seed+floor(48.*col.b/max(col.g,.01)+.5);
+        float buildingLight=windowHash(vec2(facade,37.));
+        float occupancy=windowHash(vec2(facade,51.));
+        float windowWidth=office?2.7+.8*buildingLight:3.1+1.05*buildingLight;
         vec2 grid=vec2(along/(.022*windowWidth),height/floorHeight-phase/.45);
         vec2 cell=floor(grid);
-        float seed=floor(phase*503.);
-        // Adjacent offices share a switch. Apartment windows have shorter runs
-        // and vary more in colour. Both patterns stay attached to the building.
-        float suiteWidth=office?6.:2.;
-        float storey=windowHash(vec2(cell.y,seed));
-        float suite=windowHash(vec2(floor((cell.x+floor(storey*4.))/suiteWidth),cell.y+seed));
-        float bay=windowHash(cell+vec2(seed,11.));
-        float floorOn=smoothstep(.14,.38,storey);
-        float lit=office?floorOn*smoothstep(.19,.47,suite):smoothstep(.48,.87,.59*suite+.41*bay);
-        float fineFade=smoothstep(.55,2.4,floorPx);
-        float group=windowHash(floor(grid/vec2(12.,4.))+vec2(seed,17.));
-        lit=mix(.12+.31*group,lit,fineFade);
-        float mullions=litBand(grid.x,office?.82:.64,floorHeight/(windowWidth*max(floorPx,.01)));
-        float floorStrip=litBand(grid.y,office?.57:.56,1./max(floorPx,.01));
-        float tenancy=windowHash(vec2(seed,37.));
-        float warmth=office?.06+.62*tenancy+.19*bay:.25+.54*tenancy+.23*storey;
-        if(dockside)warmth=.64+.18*storey;
-        warmth=mix(dockside?.76:.20+.64*tenancy,warmth,fineFade);
-        vec3 lamp=mix(vec3(.70,.87,1.),vec3(1.,.68,.39),smoothstep(.22,.86,warmth));
-        float spill=office?.055:.023;
-        vec3 city=ambient*(office?.31:.39)+lamp*lit*(spill+floorStrip*mullions*(office?1.22:1.48));
+        float storey=windowHash(vec2(cell.y,facade));
+        float suiteWidth=office?3.+floor(3.*buildingLight):2.;
+        vec2 suiteId=vec2(floor((cell.x+floor(storey*5.))/suiteWidth),cell.y+facade);
+        float suite=windowHash(suiteId);
+        float bay=windowHash(cell+vec2(facade,11.));
+        float blind=windowHash(cell+vec2(23.,facade));
+        float cluster=windowHash(floor(grid/vec2(9.,4.))+vec2(facade,17.));
+        // Lit offices share a floor schedule. Smaller flats, curtains and
+        // blinds break up the regular bands without randomly blinking windows.
+        float occupied=office?smoothstep(.12,.50,storey+.15*occupancy)*
+                                smoothstep(.21,.65,suite+.13*cluster)
+                             :smoothstep(.45,.80,.53*suite+.47*bay+.12*occupancy);
+        float power=occupied*(.48+.38*bay+.42*blind)*(.78+.34*occupancy);
+        float detail=smoothstep(.66,2.28,floorPx);
+        float blockLight=(office?.23:.16)+.20*occupancy+.19*(cluster-.5);
+        power=mix(blockLight,power,detail);
+        float warmth=(office?.02:.21)+.57*buildingLight+.28*suite+.16*(blind-.5);
+        if(dockside)warmth=.61+.28*suite;
+        warmth=mix(dockside?.77:.25+.52*buildingLight,warmth,detail);
+        vec3 lamp=mix(vec3(.60,.82,1.),vec3(1.,.66,.34),smoothstep(.15,.97,warmth));
+
+        // Integrate each pane over the pixel footprint. A wider, softer
+        // contribution catches light on the window reveals and spandrels.
+        vec2 footprint=vec2(floorHeight/windowWidth,1.)/max(floorPx,.01);
+        float opening=office?.79:.63;
+        float clearHeight=(office?.66:.60)-detail*.20*blind;
+        float mullions=litBand(grid.x-.5*(1.-opening),opening,footprint.x+.06);
+        float floorStrip=litBand(grid.y-.18,clearHeight,footprint.y+.07);
+        float soft=litBand(grid.y-.07,clearHeight+.22,footprint.y+.38);
+        float light=power*(.072+.18*soft+1.05*floorStrip*mullions);
+        // A cool wash on unlit glass and a warmer, patchy spill from the
+        // shopping and hotel levels keep the shoreline bright at 20:00.
+        float sky=smoothstep(12.,220.,height);
+        float shop=(1.-smoothstep(10.,podium?46.:31.,height))*(.24+.76*cluster);
+        vec3 city=ambient*(office?.34:.39)+vec3(.015,.039,.073)*sky*(.50+.50*buildingLight);
+        city+=lamp*light+mix(vec3(.5,.78,.97),vec3(1.,.64,.30),.18+.82*cluster)*shop*(.19+.60*floorStrip*mullions);
 
         // Harbour signatures use the same facade and mirror pass in both night views.
         if(frontage>.5){
@@ -1706,7 +1748,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           if(axis<=42.&&distance(metres,vec2(-4560.,14598.))<67.)
             city+=vec3(.52,.70,.94)*(.20+.8*floorStrip)*smoothstep(.90,.98,wallLevel);
         }
-        return city;
+        // A little harbour haze separates successive ridges of buildings.
+        float depth=smoothstep(16.,91.,dist);
+        return mix(city,vec3(.25,.27,.345),.29*depth);
       }
       vec3 showAtmosphere(vec3 color,float depth){
         if(performanceFog<=0.)return color;
@@ -2019,16 +2063,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             float ripple=sin(dot(metres,vec2(.36,-.61))+1.9*swell-clock*1.5);
             float crossWave=sin(dot(metres,vec2(.51,.29))+.9*sin(.093*metres.y)+clock*1.14);
             float detail=smoothstep(.1,1.4,.022*pixelFocal/max(dist,.025));
-            float roughness=.26*swell+detail*(.44*ripple+.30*crossWave);
-            uv+=vec2(.0045*(crossWave-ripple)*detail,.018*roughness);
-            // Nearby ripples spread a reflection across the water. Only bright windows
-            // and lamps leave conspicuous glints between the darker wave faces.
-            vec3 reflection=.5*texture2D(cloudDome,uv).rgb
-                +.25*texture2D(cloudDome,uv+vec2(.002,.007)).rgb
-                +.25*texture2D(cloudDome,uv-vec2(.002,.007)).rgb;
-            float glint=(.27+.50*smoothstep(-.45,.72,roughness))*mix(1.,.20,performanceFog);
-            color=vec3(.068,.14,.205)+vec3(.009,.013,.015)*roughness
-                +max(reflection-.075,0.)*glint;
+            // Break up the long wave crests at different scales so nearby
+            // reflections fragment instead of moving in parallel ribbons.
+            float chop=sin(dot(metres,vec2(.89,.57))+2.3*crossWave+1.6*ripple-.86*clock);
+            float slope=.31*swell+.39*ripple+.30*crossWave;
+            float roughness=mix(slope,chop,.39*detail);
+            uv+=vec2(.005*(crossWave-ripple+.41*chop)*detail,(.02+.028*detail)*roughness);
+            vec2 spread=vec2(.0017,.009+.016*detail);
+            vec3 reflection=.50*texture2D(cloudDome,uv).rgb
+                +.27*texture2D(cloudDome,uv+spread).rgb
+                +.23*texture2D(cloudDome,uv-spread*1.52).rgb;
+            float glint=(.21+.78*smoothstep(-.19,.56,roughness))*mix(1.,.20,performanceFog);
+            color=vec3(.06,.13,.19)+vec3(.009,.013,.015)*roughness
+                +max(reflection-.067,0.)*glint;
           }
         }
         float haze=smoothstep(150.,420.,dist-hazeOffset)*.87;
@@ -2768,7 +2815,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         gl.viewport(0,0,width,height);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
         mirroring=true;gl.uniform1i(uniforms.mirrorCity,1);
         gl.uniform1f(uniforms.pointScale,width/cssWidth);
-        drawPorts();drawHighways();drawNeighbourhoods();drawObservationWheel();drawShoreLamps();
+        drawPorts();drawHighways();drawNeighbourhoods();drawRankedTowers();drawObservationWheel();drawShoreLamps();
         mirroring=false;gl.uniform1i(uniforms.mirrorCity,0);
       }
       gl.bindFramebuffer(gl.FRAMEBUFFER,null);

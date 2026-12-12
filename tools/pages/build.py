@@ -34,23 +34,52 @@ def update_light_show(bundle, hosted, checks):
     """Share the choreography and preserve the classroom-specific controls."""
     script = "simulations/harbour-light-show/performance.js"
     page = "simulations/harbour-light-show/index.html"
+    style = "simulations/harbour-light-show/exercise.css"
     match(bundle, checks["map_only_archive"], "Classroom ZIP after map layers")
     with zipfile.ZipFile(io.BytesIO(bundle)) as old:
         original = old.read(script)
         html = old.read(page)
+        css = old.read(style)
     old_hash = match(original, checks["script_input"], script)
     match(html, checks["page_input"], page)
+    old_style = match(css, checks["style_input"], style)
     boundary = b"  function mount(host, language) {"
     source = (hosted / script).read_bytes()
     require(original.count(boundary) == source.count(boundary) == 1, "Ambiguous light-show controls")
     updated = source[:source.index(boundary)] + original[original.index(boundary):]
-    new_hash = match(updated, checks["script_output"], "Classroom choreography")
+    # Preserve the original classroom desk. Only the stage handshake, retry
+    # button, and the final map startup call come from the current controls.
+    start = b"    let map = $('.performance-map');"
+    prior = start.replace(b"let map", b"const map")
+    end = b"    function selectNight() {"
+    require(source.count(start) == updated.count(prior) == source.count(end) == updated.count(end) == 1,
+            "Ambiguous light-show stage")
+    stage = source[source.index(start):source.index(end)]
+    updated = updated[:updated.index(prior)] + stage + updated[updated.index(end):]
+    startup = (b"    const embedded = document.getElementById('offline-show-map');\n"
+               b"    if (embedded) map.srcdoc = JSON.parse(embedded.textContent);\n"
+               b"    else map.src = host.dataset.stageSrc;")
+    # Match the old startup at mount's end, not the code inside loadMap.
+    tail = b"\n  }\n  return { decide"
+    require(updated.count(startup + tail) == 1, "Unexpected classroom stage startup")
+    updated = updated.replace(startup + tail, b"    loadMap();" + tail)
+    new_hash = match(updated, checks["script_output"], "Classroom stage and choreography")
+    theme = (hosted / style).read_bytes()
+    button, phase = b".stage-hud .retry-stage {", b".stage-phase { bottom:10px;"
+    require(theme.count(button) == theme.count(phase) == css.count(phase) == 1,
+            "Ambiguous retry button styles")
+    css = css.replace(phase, theme[theme.index(button):theme.index(phase)] + phase)
+    new_style = match(css, checks["style_output"], "Classroom retry button")
+    previous_css = f"exercise.css?v={old_style[:12]}".encode()
+    require(html.count(previous_css) == 1, "Unexpected classroom style tag")
+    html = html.replace(previous_css, f"exercise.css?v={new_style[:12]}".encode())
     previous = f"performance.js?v={old_hash[:12]}".encode()
     require(html.count(previous) == 1, "Unexpected classroom performance script tag")
     html = html.replace(previous, f"performance.js?v={new_hash[:12]}".encode())
     match(html, checks["page_output"], "Classroom light-show page")
     # Each pass verifies all 37 other raw records, the member order and every CRC.
     bundle = change_one(bundle, script, updated)
+    bundle = change_one(bundle, style, css)
     return change_one(bundle, page, html)
 
 
@@ -66,7 +95,7 @@ def stages():
             "Output must be separate from the checkout")
     require(not out.exists(), "Output exists; supply a new directory")
     release = json.loads((here / "release.json").read_text())
-    require(release.get("schema") == 2, "Unknown release recipe")
+    require(release.get("schema") == 3, "Unknown release recipe")
     files = (here / "public-files.txt").read_text().splitlines()
     require(files and files == sorted(set(files)), "Public list must be sorted and unique")
     for name in files:
@@ -122,8 +151,8 @@ def stages():
             print("### Static Harbour Map build\n", file=report)
             for name, expected in release["expected"].items():
                 print(f"- `{name}`: `{expected}`", file=report)
-            print(f"- Classroom map member: `{sha(html)}`. The light-show script and page are separately verified. The other 35 records match the seed byte for byte.", file=report)
-    print(f"{len(files)} public paths. 38 ZIP members CRC-checked; 37 other raw records verified per pass, 35 identical across all passes.")
+            print(f"- Classroom map member: `{sha(html)}`. The light-show script, styles and page are separately verified. The other 34 records match the seed byte for byte.", file=report)
+    print(f"{len(files)} public paths. 38 ZIP members CRC-checked; 37 other raw records verified per pass, 34 identical across all passes.")
 
 
 if __name__ == "__main__":

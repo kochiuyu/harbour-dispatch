@@ -71,7 +71,7 @@ test('native helpers build the literal Explorer deep link and extract only the e
   assert.throws(()=>classroomMap(zipFixture('other.html',html)),/missing/);
   assert.throws(()=>classroomMap(Buffer.from('invalid')),/footer/);
   const evil=zipFixture(STANDALONE,html,0);evil[30+Buffer.byteLength(STANDALONE)]^=255;assert.throws(()=>classroomMap(evil),/CRC/);
-  if(process.env.HARBOUR_CLASSROOM_FIXTURE)assert.equal(sha(classroomMap(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE))),'baba2930f38c99997d054a9159f11d2acf493bf0ab592f2d695b78b411f6d7ba');
+  if(process.env.HARBOUR_CLASSROOM_FIXTURE)assert.equal(sha(classroomMap(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE))),'c4504b70c23c4bfb1e3efd3ebad1a50708a46da2a9429e93300c1258f709c85d');
 });
 
 function chromePath() {
@@ -595,7 +595,7 @@ async function summitOffline(d,profile,t){
   await activate('view-2d');
   await summitPanel(d,'en',false,'2d');
   const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
-  assert.equal(sha(bytes),'75bd458fe497ca31e5efd4d0c0564d4f15c0487b2f741827df34a978bde3d393','Verify the classroom archive with the Victoria Harbour animation');
+  assert.equal(sha(bytes),'13a213e5ef320286658c0361969228e24683bd435adf1a374ae7a2c5d493a28a','Verify the classroom archive with the Victoria Harbour animation');
   assert.ok(!classroomMap(bytes).includes(Buffer.from('summit-terrain-open')),'Classroom must stay free of the summit comparison');
   assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline summit view requested network assets');
   t.diagnostic('Verified summit standalone without HTTP; classroom omits the summit panel and separately passes its Blue House check');
@@ -849,7 +849,7 @@ test('native Southorn ground comparison preserves the surrounding map and works 
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline Southorn tried to request network assets');
     t.diagnostic('Standalone offline opens and switches surfaces with the network disabled');
     const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
-    assert.equal(sha(bytes),'75bd458fe497ca31e5efd4d0c0564d4f15c0487b2f741827df34a978bde3d393');
+    assert.equal(sha(bytes),'13a213e5ef320286658c0361969228e24683bd435adf1a374ae7a2c5d493a28a');
     assert.ok(!classroomMap(bytes).includes(Buffer.from('southorn-terrain-dialog')),'Classroom must stay free of the Southorn comparison');
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally{

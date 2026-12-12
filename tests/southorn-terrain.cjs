@@ -26,7 +26,9 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     'dist/explore.html':'c400fd739883f01ce871bd36115123f787b3615e6102286a3fcf22ed2e68bab7'
   })){
     const src=s(file)
-      .replace('harbour-orbit.js?v=7ed4b973b6ba','harbour-orbit.js?v=3b736c3932ba')
+      .replace('marine-art.js?v=0bd3367cd92a','marine-art.js?v=5e149588c2bf')
+      .replace('play.js?v=7f7b76a37082','play.js?v=84f3421ef2f7')
+      .replace('harbour-orbit.js?v=d7bbfef4614f','harbour-orbit.js?v=3b736c3932ba')
       .replace('teaching-studies.js?v=60430b2697b5','teaching-studies.js?v=adefc4806eef');
     assert.equal(src.split(tag).length,2);
     assert.equal(sha(src.replace(tag,'')),prior);
@@ -51,7 +53,7 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
         vertices.push(x+u*c-w*s,y+h+slope*u,z+u*s+w*c,mesh[j+3],mesh[j+4],mesh[j+5],0);
       }
 `;
-  assert.equal(sha((stand.slice(0,start)+original+stand.slice(end)).replace(marker,'')),'643d4991377953b2e44b964cdae496bb4d0a0044aa1ca983619b5e396b95d5a1');
+  assert.equal(sha((stand.slice(0,start)+original+stand.slice(end)).replace(marker,'')),'b27750db88ac60c7aca5c6eab2eff7c8bf47455410ba1f73668eac719c578012');
   assert.equal(sha(read('dist/terrain-data.json')),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
 });
 

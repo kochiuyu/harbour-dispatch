@@ -1,6 +1,6 @@
 {
-  "schema": 2,
-  "runtime_tree_sha256": "460c57e12ff57080bfe1a600fa91a9cec6c5386e264ef1d8c862119956233250",
+  "schema": 3,
+  "runtime_tree_sha256": "72e705c21fc16cb6cf151e725fe1d4df60583ae7d0140628c7324e7d2ca7bbce",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -98,20 +98,65 @@
         }
       ],
       "output": "baba2930f38c99997d054a9159f11d2acf493bf0ab592f2d695b78b411f6d7ba"
+    },
+    {
+      "name": "Victoria Harbour lit rooms, waterfront halls, reflections and local stage recovery",
+      "input": "baba2930f38c99997d054a9159f11d2acf493bf0ab592f2d695b78b411f6d7ba",
+      "output": "c4504b70c23c4bfb1e3efd3ebad1a50708a46da2a9429e93300c1258f709c85d",
+      "edits": [
+        {
+          "find": "        float windowWidth=office?3.0:3.8;\n        vec2 grid=vec2(along/(.022*windowWidth),height/floorHeight-phase/.45);\n        vec2 cell=floor(grid);\n        float seed=floor(phase*503.);\n        // Adjacent offices share a switch. Apartment windows have shorter runs\n        // and vary more in colour. Both patterns stay attached to the building.\n        float suiteWidth=office?6.:2.;\n        float storey=windowHash(vec2(cell.y,seed));\n        float suite=windowHash(vec2(floor((cell.x+floor(storey*4.))/suiteWidth),cell.y+seed));\n        float bay=windowHash(cell+vec2(seed,11.));\n        float floorOn=smoothstep(.14,.38,storey);\n        float lit=office?floorOn*smoothstep(.19,.47,suite):smoothstep(.48,.87,.59*suite+.41*bay);\n        float fineFade=smoothstep(.55,2.4,floorPx);\n        float group=windowHash(floor(grid/vec2(12.,4.))+vec2(seed,17.));\n        lit=mix(.12+.31*group,lit,fineFade);\n        float mullions=litBand(grid.x,office?.82:.64,floorHeight/(windowWidth*max(floorPx,.01)));\n        float floorStrip=litBand(grid.y,office?.57:.56,1./max(floorPx,.01));\n        float tenancy=windowHash(vec2(seed,37.));\n        float warmth=office?.06+.62*tenancy+.19*bay:.25+.54*tenancy+.23*storey;\n        if(dockside)warmth=.64+.18*storey;\n        warmth=mix(dockside?.76:.20+.64*tenancy,warmth,fineFade);\n        vec3 lamp=mix(vec3(.70,.87,1.),vec3(1.,.68,.39),smoothstep(.22,.86,warmth));\n        float spill=office?.055:.023;\n        vec3 city=ambient*(office?.31:.39)+lamp*lit*(spill+floorStrip*mullions*(office?1.22:1.48));\n",
+          "replace": "        // Tie occupancy to the facade, never to the clock or camera. Several\n        // landmark meshes share a zero floor phase, so include the wall tint.\n        float seed=floor(phase*503.);\n        float facade=seed+floor(48.*col.b/max(col.g,.01)+.5);\n        float buildingLight=windowHash(vec2(facade,37.));\n        float occupancy=windowHash(vec2(facade,51.));\n        float windowWidth=office?2.7+.8*buildingLight:3.1+1.05*buildingLight;\n        vec2 grid=vec2(along/(.022*windowWidth),height/floorHeight-phase/.45);\n        vec2 cell=floor(grid);\n        float storey=windowHash(vec2(cell.y,facade));\n        float suiteWidth=office?3.+floor(3.*buildingLight):2.;\n        vec2 suiteId=vec2(floor((cell.x+floor(storey*5.))/suiteWidth),cell.y+facade);\n        float suite=windowHash(suiteId);\n        float bay=windowHash(cell+vec2(facade,11.));\n        float blind=windowHash(cell+vec2(23.,facade));\n        float cluster=windowHash(floor(grid/vec2(9.,4.))+vec2(facade,17.));\n        // Lit offices share a floor schedule. Smaller flats, curtains and\n        // blinds break up the regular bands without randomly blinking windows.\n        float occupied=office?smoothstep(.12,.50,storey+.15*occupancy)*\n                                smoothstep(.21,.65,suite+.13*cluster)\n                             :smoothstep(.45,.80,.53*suite+.47*bay+.12*occupancy);\n        float power=occupied*(.48+.38*bay+.42*blind)*(.78+.34*occupancy);\n        float detail=smoothstep(.66,2.28,floorPx);\n        float blockLight=(office?.23:.16)+.20*occupancy+.19*(cluster-.5);\n        power=mix(blockLight,power,detail);\n        float warmth=(office?.02:.21)+.57*buildingLight+.28*suite+.16*(blind-.5);\n        if(dockside)warmth=.61+.28*suite;\n        warmth=mix(dockside?.77:.25+.52*buildingLight,warmth,detail);\n        vec3 lamp=mix(vec3(.60,.82,1.),vec3(1.,.66,.34),smoothstep(.15,.97,warmth));\n\n        // Integrate each pane over the pixel footprint. A wider, softer\n        // contribution catches light on the window reveals and spandrels.\n        vec2 footprint=vec2(floorHeight/windowWidth,1.)/max(floorPx,.01);\n        float opening=office?.79:.63;\n        float clearHeight=(office?.66:.60)-detail*.20*blind;\n        float mullions=litBand(grid.x-.5*(1.-opening),opening,footprint.x+.06);\n        float floorStrip=litBand(grid.y-.18,clearHeight,footprint.y+.07);\n        float soft=litBand(grid.y-.07,clearHeight+.22,footprint.y+.38);\n        float light=power*(.072+.18*soft+1.05*floorStrip*mullions);\n        // A cool wash on unlit glass and a warmer, patchy spill from the\n        // shopping and hotel levels keep the shoreline bright at 20:00.\n        float sky=smoothstep(12.,220.,height);\n        float shop=(1.-smoothstep(10.,podium?46.:31.,height))*(.24+.76*cluster);\n        vec3 city=ambient*(office?.34:.39)+vec3(.015,.039,.073)*sky*(.50+.50*buildingLight);\n        city+=lamp*light+mix(vec3(.5,.78,.97),vec3(1.,.64,.30),.18+.82*cluster)*shop*(.19+.60*floorStrip*mullions);\n"
+        },
+        {
+          "find": "            float roughness=.26*swell+detail*(.44*ripple+.30*crossWave);\n            uv+=vec2(.0045*(crossWave-ripple)*detail,.018*roughness);\n            // Nearby ripples spread a reflection across the water. Only bright windows\n            // and lamps leave conspicuous glints between the darker wave faces.\n            vec3 reflection=.5*texture2D(cloudDome,uv).rgb\n                +.25*texture2D(cloudDome,uv+vec2(.002,.007)).rgb\n                +.25*texture2D(cloudDome,uv-vec2(.002,.007)).rgb;\n            float glint=(.27+.50*smoothstep(-.45,.72,roughness))*mix(1.,.20,performanceFog);\n            color=vec3(.068,.14,.205)+vec3(.009,.013,.015)*roughness\n                +max(reflection-.075,0.)*glint;\n",
+          "replace": "            // Break up the long wave crests at different scales so nearby\n            // reflections fragment instead of moving in parallel ribbons.\n            float chop=sin(dot(metres,vec2(.89,.57))+2.3*crossWave+1.6*ripple-.86*clock);\n            float slope=.31*swell+.39*ripple+.30*crossWave;\n            float roughness=mix(slope,chop,.39*detail);\n            uv+=vec2(.005*(crossWave-ripple+.41*chop)*detail,(.02+.028*detail)*roughness);\n            vec2 spread=vec2(.0017,.009+.016*detail);\n            vec3 reflection=.50*texture2D(cloudDome,uv).rgb\n                +.27*texture2D(cloudDome,uv+spread).rgb\n                +.23*texture2D(cloudDome,uv-spread*1.52).rgb;\n            float glint=(.21+.78*smoothstep(-.19,.56,roughness))*mix(1.,.20,performanceFog);\n            color=vec3(.06,.13,.19)+vec3(.009,.013,.015)*roughness\n                +max(reflection-.067,0.)*glint;\n"
+        },
+        {
+          "find": "        return city;",
+          "replace": "        // A little harbour haze separates successive ridges of buildings.\n        float depth=smoothstep(16.,91.,dist);\n        return mix(city,vec3(.25,.27,.345),.29*depth);"
+        },
+        {
+          "find": "        // Pools of light follow the edges and chainage of the mapped road deck.\n",
+          "replace": "        // The waterfront halls sit on their own pier meshes. Leave the\n        // seawalls dark and pick out glazed galleries under a warm canopy.\n        if(wet>.255&&wet<.295){\n          bool ocean=wet<.275;\n          float span=(wet<.265||(wet>.275&&wet<.285)?loc.x:loc.z)/.022;\n          float pitch=ocean?4.25:3.8;\n          float px=.022*pixelFocal/max(.025,dist);\n          float count=ocean?3.:2.;\n          float row=wallLevel*count;\n          float width=1./max(.01,px*pitch);\n          float panes=litBand(span/pitch,.78,width+.065);\n          float floorStrip=litBand(row-.22,.54,width+.06);\n          float room=windowHash(vec2(floor(span/(pitch*4.)),floor(row)));\n          float blind=windowHash(vec2(floor(span/pitch),floor(row)+4.));\n          float level=smoothstep(.15,.28,wallLevel);\n          float interior=(.17+.70*smoothstep(.12,.83,room))*level*(.58+.51*blind);\n          vec3 lamps=mix(vec3(.68,.84,.98),vec3(1.,.70,.39),.23+.55*windowHash(vec2(floor(span/(pitch*5.)),8.))+.18*blind);\n          float canopy=smoothstep(.86,.92,wallLevel)*(1.-smoothstep(.94,1.,wallLevel));\n          return ambient*.58+lamps*interior*(.15+.98*floorStrip*panes)\n               +vec3(.79,.56,.31)*canopy*(.28+.30*room);\n        }\n        // Pools of light follow the edges and chainage of the mapped road deck.\n"
+        },
+        {
+          "find": "        drawPorts();drawHighways();drawNeighbourhoods();drawObservationWheel();drawShoreLamps();",
+          "replace": "        drawPorts();drawHighways();drawNeighbourhoods();drawRankedTowers();drawObservationWheel();drawShoreLamps();"
+        },
+        {
+          "find": "      for(const ring of rings)for(let i=1;i<ring.length;i++){\n        const a=ring[i-1],b=ring[i];\n        face([[a[0]*.022,0,a[1]*.022],[b[0]*.022,0,b[1]*.022],[b[0]*.022,y,b[1]*.022],[a[0]*.022,y,a[1]*.022]],wall);\n      }\n",
+          "replace": "      // Reserve the low material range for the night glazing. Preserve the\n      // daylight paint and pass wall height only on occupied halls.\n      const ocean=id==='ocean'&&kind==='cruiseHall';\n      const hall=kind==='hall'&&(id==='tst'||id==='central'||id==='wan-chai');\n      for(const ring of rings)for(let i=1;i<ring.length;i++){\n        const a=ring[i-1],b=ring[i];\n        const axis=Math.abs(b[1]-a[1])>Math.abs(b[0]-a[0]) ? .01 : 0;\n        const material=ocean ? .26+axis : hall ? .28+axis : 0;\n        face([[a[0]*.022,0,a[1]*.022],[b[0]*.022,0,b[1]*.022],[b[0]*.022,y,b[1]*.022],[a[0]*.022,y,a[1]*.022]],wall,1,material,ocean||hall);\n      }\n"
+        },
+        {
+          "find": "  const stageOrigin=parentOrigin==='null'?'*':parentOrigin;",
+          "replace": "  // A local srcdoc stage can see file:// or an opaque origin. Only the\n  // actual parent may control it, and network pages require an exact match.\n  const localStage=showStage&&(parentOrigin==='file://'||parentOrigin==='null');\n  const stageOrigin=localStage||parentOrigin==='null'?'*':parentOrigin;\n  function fromShowParent(event){\n    if(event.source!==window.parent)return false;\n    if(localStage)return event.origin==='null'||event.origin==='file://';\n    return event.origin===parentOrigin;\n  }"
+        },
+        {
+          "find": "        if(event.source!==window.parent||event.origin!==parentOrigin)return;\n        const frame=event.data;\n        if(frame?.type==='harbour-show-camera'){",
+          "replace": "        if(!fromShowParent(event))return;\n        const frame=event.data;\n        if(frame?.type==='harbour-show-camera'){"
+        },
+        {
+          "find": "      const gl=canvas.getContext?.('webgl',{alpha:true,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:automatic});",
+          "replace": "      let gl=canvas.getContext?.('webgl',{alpha:true,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:automatic});\n      if(!gl&&showStage)gl=canvas.getContext?.('webgl',{alpha:true,antialias:false});"
+        }
+      ]
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "741b51cc40320d476636c940bc71d1571c15ad01447def5127ea68a1884a0d16",
-    "dist/Harbour-Dispatch-Classroom.zip": "75bd458fe497ca31e5efd4d0c0564d4f15c0487b2f741827df34a978bde3d393",
-    "index.html": "22a614910725c51eb77ffb3509268c50fcf8568f9a4542e55339b3e2999eddb6",
-    "dist/index.html": "6b1cdb79152eeca535abf0faeedab918ad7d244f7437ed0797af6cdd3124b64e",
-    "dist/explore.html": "b4d6b339e4e17a541a256ee7a4e09096eec1157fcb7c78c8bfa09e6a60c6b216"
+    "dist/Harbour-Dispatch-Split-Shift.html": "0eaf80cdb12e215f90ace3e4e721a65c1952fad21aea47711474869c9d210332",
+    "dist/Harbour-Dispatch-Classroom.zip": "13a213e5ef320286658c0361969228e24683bd435adf1a374ae7a2c5d493a28a",
+    "index.html": "2ce54cd12926221df43795145b591c41078240fe3f0e8b637264182260ad3eed",
+    "dist/index.html": "cadf346b1d1953b2e0222241fcfadf8e89869e43a6091b070bd6adac0e8a6e59",
+    "dist/explore.html": "26f0df8656ba6a977f18d5e09d10057314bc66898025a55b37d020968c8696fc"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
-    "script_output": "59145f34d36cccb54d47995c5abe4e25c516f30c302acf4a710cf4a1e3b56fab",
+    "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
-    "page_output": "0dfa01f2b64b355ce6b2b4076a7f4853a5d7b2cf31623e514e65fbcbe9dc60a8",
-    "map_only_archive": "eafd1fa06ec6cdd3dd6f3b5a0c18fec81bf21bcb1e9be53430166867f02cb395"
+    "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
+    "map_only_archive": "390adf4e6202d271f10be163dd79bc7627da2928abeb50f682e639bea0a5faea",
+    "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
+    "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   }
 }
