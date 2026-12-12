@@ -765,6 +765,53 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         const half=HarbourTraffic.models[v.kind].length*displaySize/2;
         fit=clamp((20+half-Math.abs(p.x+2348))/10,0,1);
       }
+      // The remaining low spans use the same depth-tested symbol. Only the
+      // affected carriageway approaches are eligible, never elevated traffic.
+      let masks;
+      if(regional&&!p.rise&&p.x>=-4900&&p.x<=115&&p.z>=10145&&p.z<=10830){
+        const road=HarbourHighwayData.names[v.road]?.[0];
+        const reach=HarbourTraffic.models[v.kind].length*displaySize/2;
+        // Measure proximity to the mapped span, rather than the whole junction.
+        function nearSpan(ax,az,bx,bz,width){
+          const dx=bx-ax,dz=bz-az;
+          const t=clamp(((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz),0,1);
+          const edge=Math.hypot(p.x-ax-t*dx,p.z-az-t*dz)-width/2;
+          fit=Math.max(fit,clamp((reach+4-edge)/4,0,1));
+        }
+        // At zero-rise spans the two surfaces share depth. Subtract the
+        // actual straight deck rectangles from the lower symbol only.
+        // Each tuple is [start x,z, end x,z, full width] in chart metres.
+        if(road==='Lung Cheung Road'){
+          if(p.x<-4800&&Math.abs(c)>.9){ // Tai Po Road
+            nearSpan(-4857,10232,-4878,10219,5.6);
+            nearSpan(-4851,10216,-4852,10228,4.95);
+            nearSpan(-4852,10228,-4861,10239,4.95);
+          }
+          if(Math.abs(p.x+2062)<50){ // Chuk Yuen Road
+            nearSpan(-2074,10216,-2064,10200,14.9);
+            nearSpan(-2064,10200,-2039,10168,14.9);
+          }
+          if(Math.abs(p.x-55)<55){ // Hammer Hill Road
+            nearSpan(1,10797,60,10772,8.7);
+            nearSpan(60,10772,102,10742,8.7);
+            nearSpan(109,10750,67,10780,8.7);
+            nearSpan(67,10780,5,10807,8.7);
+          }
+          if(Math.abs(p.x+4070)<35&&Math.abs(p.z-10327)<40)
+            masks=[[-4072,10303,-4069,10352,8.7]]; // Nam Cheong Street
+          if(Math.abs(p.x+1535)<40&&Math.abs(p.z-10291)<45)
+            masks=[[-1542,10334,-1532,10265,5.6],[-1529,10265,-1539,10334,5.6]]; // Fung Mo Street
+          if(Math.abs(p.x+622)<45&&Math.abs(p.z-10368)<42)
+            masks=[[-631,10386,-624,10347,11.8],[-612,10351,-619,10390,11.8]]; // Po Kong Village Road
+        }else if(road==='Tai Po Road'&&Math.abs(s)>.8){
+          nearSpan(-4557,10379,-4587,10350,9.4);
+          if(Math.abs(p.x+4580)<35&&Math.abs(p.z-10334)<40)
+            masks=[[-4598,10318,-4557,10360,9.4]];
+        }else if(road==='Nam Cheong Street'&&Math.abs(p.x+4252)<30&&Math.abs(p.z-10375)<40){
+          masks=[[-4248,10379,-4259,10385,9.4],[-4259,10373,-4248,10367,12.85]];
+        }
+      }
+      const start=vertices.length;
       const mesh=vehicleMesh(v);
       for(let j=0;j<mesh.length;j+=7){
         // Omit vertical walls on the compact overhead symbol. Subpixel
@@ -782,6 +829,33 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           vy+=(compact-vy)*fit;
         }
         vertices.push(vx,vy,vz,mesh[j+3],mesh[j+4],mesh[j+5],0);
+      }
+      if(masks)for(const rect of masks)clipLowerTraffic(start,rect);
+    }
+    // Keep each triangle's outside pieces, passing only its inside portion
+    // on to the next edge. Interpolate all seven vertex components together.
+    function clipLowerTraffic(start,[x,z,endX,endZ,width]){
+      const length=Math.hypot(endX-x,endZ-z),c=(endX-x)/length,s=(endZ-z)/length;
+      const src=vertices.splice(start);
+      for(let k=0;k<src.length;k+=21){
+        let poly=[0,7,14].map(i=>src.slice(k+i,k+i+7));
+        for(const [u,v,margin] of [[c,s,0],[-c,-s,length],[s,-c,width/2],[-s,c,width/2]]){
+          if(poly.length<3)break;
+          const inside=[],outside=[];
+          const distance=p=>u*(p[0]/.022-x)+v*(p[2]/.022-z)+margin;
+          let a=poly.at(-1),da=distance(a);
+          for(const b of poly){
+            const db=distance(b);
+            if((da<0)!==(db<0)){
+              const t=da/(da-db),cut=a.map((n,i)=>n+t*(b[i]-n));
+              inside.push(cut);outside.push(cut);
+            }
+            (db<0?outside:inside).push(b);
+            a=b;da=db;
+          }
+          for(let j=2;j<outside.length;j++)vertices.push(...outside[0],...outside[j-1],...outside[j]);
+          poly=inside;
+        }
       }
     }
     for(const v of HarbourTraffic.fleet){

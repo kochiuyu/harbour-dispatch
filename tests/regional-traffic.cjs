@@ -83,3 +83,52 @@ test('Waterloo flyover fits only the underlying Lung Cheung traffic symbols into
   assert.ok(roof(upper)>.1+upper.p.rise*.022);
   assert.equal(roof(lower,{...lower.p,z:10150}),roof(car(5)));
 });
+
+test('Lung Cheung traffic masks match the actual straight, zero-rise flyover footprints',()=>{
+  const src=require('node:fs').readFileSync(require.resolve('../dist/harbour-orbit.js'),'utf8');
+  const body=src.slice(src.indexOf('    function drawVehicle('),src.indexOf('    for(const v of HarbourTraffic.fleet)'));
+  const spans=[...body.matchAll(/\[(-?\d+),(\d+),(-?\d+),(\d+),([\d.]+)\]/g)];
+  assert.equal(spans.length,8);
+  const {width}=require('../dist/highways.js');
+  for(const match of spans){
+    const [x,z,u,w,size]=match.slice(1).map(Number);
+    assert.ok(data.segments.some(s=>s.kind==='bridge'&&Math.abs(width(s)-size)<1e-6&&
+      s.paths.some(p=>p.length===2&&p[0][0]===x&&p[0][1]===z&&p[1][0]===u&&p[1][1]===w&&p.every(a=>a[2]===0))),match[0]);
+  }
+  const symbol=new Function('HarbourTraffic','HarbourHighwayData','vehicleMesh','vertices',`
+    const terrainHeight=()=>0,roadLift=.055,project=()=>[50,50,1],W=100,H=100,
+      view={sp:.85},map={zoom:4},pixelsPerUnit=600,clamp=(x,a,b)=>Math.max(a,Math.min(x,b));
+    ${body}
+    return drawVehicle;
+  `);
+  const draw=(road,x,z,angle=0,rise=0)=>{
+    const out=[],p={x,z,size:1,angle,rise};
+    const mesh=[[-1,0],[1,0],[0,1]].flatMap(([u,w])=>[u*.022,.132,w*.022,1,1,1,0]);
+    symbol(require('../dist/traffic'),data,()=>mesh,out)({road:data.names.findIndex(n=>n[0]===road),kind:'car'},p,rise*.022,true);
+    assert.ok(out.every(Number.isFinite));
+    return out;
+  };
+  const lower='Lung Cheung Road';
+  for(const [x,z] of [[-4070,10332],[-1536,10297],[-629,10374]])assert.equal(draw(lower,x,z).length,0);
+  assert.equal(draw('Tai Po Road',-4582,10334,1.34).length,0);
+  assert.equal(draw('Nam Cheong Street',-4252,10381,-1.54).length,0);
+  for(const [x,z] of [[-4853,10230],[-2060,10195],[52,10786]]){
+    const h=draw(lower,x,z)[1];assert.ok(h>.082&&h<.085);
+  }
+  assert.ok(draw(lower,-4100,10332)[1]>.1&&draw(lower,-4040,10332)[1]>.1);
+  assert.ok(draw('Nam Cheong Street',-4070,10332)[1]>.1);
+  assert.ok(draw(lower,-4070,10332,0,1)[1]>.1);
+  assert.ok(draw(lower,-116,10683)[1]>.1);
+});
+
+test('traffic depth transitions stay registered to the raised spans',()=>{
+  const src=require('node:fs').readFileSync(require.resolve('../dist/harbour-orbit.js'),'utf8');
+  const {width}=require('../dist/highways.js');
+  const matches=[...src.matchAll(/nearSpan\((-?\d+),(\d+),(-?\d+),(\d+),([\d.]+)\)/g)];
+  assert.equal(matches.length,10);
+  for(const match of matches){
+    const [x,z,u,w,size]=match.slice(1).map(Number);
+    assert.ok(data.segments.some(s=>s.kind==='bridge'&&Math.abs(width(s)-size)<1e-6&&
+      s.paths.some(p=>p.some(([a,b],i)=>a===x&&b===z&&p[i+1]?.[0]===u&&p[i+1][1]===w))),match[0]);
+  }
+});

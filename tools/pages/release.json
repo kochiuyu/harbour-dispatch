@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "runtime_tree_sha256": "3909a77fec35161b08e1f8f4797dd97ab901598e0e283c1e692139989fdcea5d",
+  "runtime_tree_sha256": "d287f1e5fcebb54d3a03c38cf42e1d2eb901a3fec8db0288a05ecb963920c8fa",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -76,20 +76,31 @@
         }
       ],
       "output": "25f8ac92d259826672ec3a5f2759f9c398834234c161dff3b3e565211829b175"
+    },
+    {
+      "name": "Lung Cheung corridor traffic occlusion",
+      "input": "25f8ac92d259826672ec3a5f2759f9c398834234c161dff3b3e565211829b175",
+      "edits": [
+        {
+          "find": "      // Lung Cheung Road beneath Waterloo Road. Fit the traffic symbol into\n      // the drawn gap and let the deck depth-test each fragment, even side-on.\n      // Coordinates are chart metres. The small offsets are display units.\n      let fit=0;\n      if(regional&&p.z>10075&&p.z<10098&&Math.abs(p.x+2348)<45&&\n          !p.rise&&Math.abs(c)>.95&&HarbourHighwayData.names[v.road]?.[0]==='Lung Cheung Road'){\n        const half=HarbourTraffic.models[v.kind].length*displaySize/2;\n        fit=clamp((20+half-Math.abs(p.x+2348))/10,0,1);\n      }\n      const mesh=vehicleMesh(v);\n      for(let j=0;j<mesh.length;j+=7){\n        // Omit vertical walls on the compact overhead symbol. Subpixel\n        // slivers can otherwise poke through the deck with multisampling.\n        if(fit===1&&view.sp>.5){\n          const k=j-j%21;\n          if(mesh[k+1]!==mesh[k+8]||mesh[k+1]!==mesh[k+15])continue;\n        }\n        const u=mesh[j]*displaySize,h=mesh[j+1]*displaySize,w=mesh[j+2]*displaySize;\n        const vx=x+u*c-w*s,vz=z+u*s+w*c;\n        let vy=y+h+slope*u;\n        if(fit){\n          const fraction=h/(HarbourTraffic.models[v.kind].height*.022*displaySize);\n          const compact=terrainHeight(vx,vz)+.082+.0005+.002*fraction;\n          vy+=(compact-vy)*fit;\n        }\n        vertices.push(vx,vy,vz,mesh[j+3],mesh[j+4],mesh[j+5],0);\n      }\n",
+          "replace": "      // Lung Cheung Road beneath Waterloo Road. Fit the traffic symbol into\n      // the drawn gap and let the deck depth-test each fragment, even side-on.\n      // Coordinates are chart metres. The small offsets are display units.\n      let fit=0;\n      if(regional&&p.z>10075&&p.z<10098&&Math.abs(p.x+2348)<45&&\n          !p.rise&&Math.abs(c)>.95&&HarbourHighwayData.names[v.road]?.[0]==='Lung Cheung Road'){\n        const half=HarbourTraffic.models[v.kind].length*displaySize/2;\n        fit=clamp((20+half-Math.abs(p.x+2348))/10,0,1);\n      }\n      // The remaining low spans use the same depth-tested symbol. Only the\n      // affected carriageway approaches are eligible, never elevated traffic.\n      let masks;\n      if(regional&&!p.rise&&p.x>=-4900&&p.x<=115&&p.z>=10145&&p.z<=10830){\n        const road=HarbourHighwayData.names[v.road]?.[0];\n        const reach=HarbourTraffic.models[v.kind].length*displaySize/2;\n        // Measure proximity to the mapped span, rather than the whole junction.\n        function nearSpan(ax,az,bx,bz,width){\n          const dx=bx-ax,dz=bz-az;\n          const t=clamp(((p.x-ax)*dx+(p.z-az)*dz)/(dx*dx+dz*dz),0,1);\n          const edge=Math.hypot(p.x-ax-t*dx,p.z-az-t*dz)-width/2;\n          fit=Math.max(fit,clamp((reach+4-edge)/4,0,1));\n        }\n        // At zero-rise spans the two surfaces share depth. Subtract the\n        // actual straight deck rectangles from the lower symbol only.\n        // Each tuple is [start x,z, end x,z, full width] in chart metres.\n        if(road==='Lung Cheung Road'){\n          if(p.x<-4800&&Math.abs(c)>.9){ // Tai Po Road\n            nearSpan(-4857,10232,-4878,10219,5.6);\n            nearSpan(-4851,10216,-4852,10228,4.95);\n            nearSpan(-4852,10228,-4861,10239,4.95);\n          }\n          if(Math.abs(p.x+2062)<50){ // Chuk Yuen Road\n            nearSpan(-2074,10216,-2064,10200,14.9);\n            nearSpan(-2064,10200,-2039,10168,14.9);\n          }\n          if(Math.abs(p.x-55)<55){ // Hammer Hill Road\n            nearSpan(1,10797,60,10772,8.7);\n            nearSpan(60,10772,102,10742,8.7);\n            nearSpan(109,10750,67,10780,8.7);\n            nearSpan(67,10780,5,10807,8.7);\n          }\n          if(Math.abs(p.x+4070)<35&&Math.abs(p.z-10327)<40)\n            masks=[[-4072,10303,-4069,10352,8.7]]; // Nam Cheong Street\n          if(Math.abs(p.x+1535)<40&&Math.abs(p.z-10291)<45)\n            masks=[[-1542,10334,-1532,10265,5.6],[-1529,10265,-1539,10334,5.6]]; // Fung Mo Street\n          if(Math.abs(p.x+622)<45&&Math.abs(p.z-10368)<42)\n            masks=[[-631,10386,-624,10347,11.8],[-612,10351,-619,10390,11.8]]; // Po Kong Village Road\n        }else if(road==='Tai Po Road'&&Math.abs(s)>.8){\n          nearSpan(-4557,10379,-4587,10350,9.4);\n          if(Math.abs(p.x+4580)<35&&Math.abs(p.z-10334)<40)\n            masks=[[-4598,10318,-4557,10360,9.4]];\n        }else if(road==='Nam Cheong Street'&&Math.abs(p.x+4252)<30&&Math.abs(p.z-10375)<40){\n          masks=[[-4248,10379,-4259,10385,9.4],[-4259,10373,-4248,10367,12.85]];\n        }\n      }\n      const start=vertices.length;\n      const mesh=vehicleMesh(v);\n      for(let j=0;j<mesh.length;j+=7){\n        // Omit vertical walls on the compact overhead symbol. Subpixel\n        // slivers can otherwise poke through the deck with multisampling.\n        if(fit===1&&view.sp>.5){\n          const k=j-j%21;\n          if(mesh[k+1]!==mesh[k+8]||mesh[k+1]!==mesh[k+15])continue;\n        }\n        const u=mesh[j]*displaySize,h=mesh[j+1]*displaySize,w=mesh[j+2]*displaySize;\n        const vx=x+u*c-w*s,vz=z+u*s+w*c;\n        let vy=y+h+slope*u;\n        if(fit){\n          const fraction=h/(HarbourTraffic.models[v.kind].height*.022*displaySize);\n          const compact=terrainHeight(vx,vz)+.082+.0005+.002*fraction;\n          vy+=(compact-vy)*fit;\n        }\n        vertices.push(vx,vy,vz,mesh[j+3],mesh[j+4],mesh[j+5],0);\n      }\n      if(masks)for(const rect of masks)clipLowerTraffic(start,rect);\n    }\n    // Keep each triangle's outside pieces, passing only its inside portion\n    // on to the next edge. Interpolate all seven vertex components together.\n    function clipLowerTraffic(start,[x,z,endX,endZ,width]){\n      const length=Math.hypot(endX-x,endZ-z),c=(endX-x)/length,s=(endZ-z)/length;\n      const src=vertices.splice(start);\n      for(let k=0;k<src.length;k+=21){\n        let poly=[0,7,14].map(i=>src.slice(k+i,k+i+7));\n        for(const [u,v,margin] of [[c,s,0],[-c,-s,length],[s,-c,width/2],[-s,c,width/2]]){\n          if(poly.length<3)break;\n          const inside=[],outside=[];\n          const distance=p=>u*(p[0]/.022-x)+v*(p[2]/.022-z)+margin;\n          let a=poly.at(-1),da=distance(a);\n          for(const b of poly){\n            const db=distance(b);\n            if((da<0)!==(db<0)){\n              const t=da/(da-db),cut=a.map((n,i)=>n+t*(b[i]-n));\n              inside.push(cut);outside.push(cut);\n            }\n            (db<0?outside:inside).push(b);\n            a=b;da=db;\n          }\n          for(let j=2;j<outside.length;j++)vertices.push(...outside[0],...outside[j-1],...outside[j]);\n          poly=inside;\n        }\n      }\n"
+        }
+      ],
+      "output": "5bb2177398893cbfbd47d96cf167abfa298c755e85e72d8b3ee3a2de22491b97"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "8822df366775dfd5d19078f64fbad26ec63a954c517c53a44e3810bdfedbaac0",
-    "dist/Harbour-Dispatch-Classroom.zip": "834e885e05692c0b44468e91bb6da151f6e96583a45d8593a4cf51447dbd58cf",
-    "index.html": "bbe082dad2fc5f2381757a839af2da6afce6598b6b4a293b537884b50d4139a4",
-    "dist/index.html": "4ba624fc0378603c541521027e5e1bd3554503f0a2af88be3c29a63ac9cd42f7",
-    "dist/explore.html": "a610ee5c9bb4b924b804b2a411411aa56cf8644ff78ff6af9765c3a6a047f360"
+    "dist/Harbour-Dispatch-Split-Shift.html": "961045b6eaa43c8b453d1f4fb74e704f0c9e6929e58bad8f085fbba4e30beb85",
+    "dist/Harbour-Dispatch-Classroom.zip": "5abdc94eba0a4eb1c468069e5765f212a4e7843cb48becd92340ef48c59f41b3",
+    "index.html": "be81138cec7eb1b13bf034a905991a850024f5d8160fee4ebf3b18a1b4fbaef3",
+    "dist/index.html": "fb52dd1190c65a9fef1c077fc7fdcf6e39a8215803a04b75e439f2cbd3e4b267",
+    "dist/explore.html": "c92c8b9731f1876ac394d8f95b85eb372be1bd947d23152e2134a72ce86baefd"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "59145f34d36cccb54d47995c5abe4e25c516f30c302acf4a710cf4a1e3b56fab",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "0dfa01f2b64b355ce6b2b4076a7f4853a5d7b2cf31623e514e65fbcbe9dc60a8",
-    "map_only_archive": "24dc3e2ff441d974d4758c8a31382d629655ae6dfc7f0acc428694bad49e4d11"
+    "map_only_archive": "92b130e097cf742bee77148616a513b2cb9cff3111138f1caacb7e0b1573677c"
   }
 }
