@@ -64,6 +64,10 @@ const HarbourRecreation=(()=>{
     greenHub.place,
     luiSengChun.site,
     taiFuTai.site,
+    // AMO plan KM 4, plan_45.pdf. LandsD Building 261017 in the CBD chart.
+    {id:'former-kowloon-british-school',name:'Former Kowloon British School',point:[-3329,14798],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'The former school at 136 Nathan Road, Tsim Sha Tsui, was declared a monument in 1991. The pin marks the school building.'},
     // Law Uk: existing Chai Wan station survey; heritage plan identifies the historic house, not the whole site.
     // https://www.amo.gov.hk/filemanager/amo/common/form/plan/plan_38.pdf | LandsD Building OID 75346.
     {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],

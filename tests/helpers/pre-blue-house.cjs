@@ -43,8 +43,23 @@ const edits={
     ]
   ]
 };
-exports.restore=(f,input)=>{
+// Only undo the three exact school insertions when replaying older digests.
+const school={
+  "dist/recreation-sites.js": "    // AMO plan KM 4, plan_45.pdf. LandsD Building 261017 in the CBD chart.\n    {id:'former-kowloon-british-school',name:'Former Kowloon British School',point:[-3329,14798],\n      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,\n      detail:'The former school at 136 Nathan Road, Tsim Sha Tsui, was declared a monument in 1991. The pin marks the school building.'},\n",
+  "dist/zh.js": "  [\"Former Kowloon British School\",\"前九龍英童學校\",\"前九龙英童学校\"],\n  [\"The former school at 136 Nathan Road, Tsim Sha Tsui, was declared a monument in 1991. The pin marks the school building.\",\"位於尖沙咀彌敦道136號的前九龍英童學校於1991年列為法定古蹟。圖釘標示校舍。\",\"位于尖沙咀弥敦道136号的前九龙英童学校于1991年列为法定古迹。图钉标示校舍。\"],\n",
+  "dist/ui.css": "[data-page=\"explorer\"] .scene[data-north-place=\"former-kowloon-british-school\"][data-orbit=\"false\"] #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene[data-north-place=\"former-kowloon-british-school\"][data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"former-kowloon-british-school\"][data-orbit=\"false\"] #place-marker i { width:5px;height:5px;left:-2.5px;top:-2.5px;border:1px solid #ffdd78;box-shadow:0 0 0 1px #533c26 }\n[data-page=\"explorer\"] .scene[data-north-place=\"former-kowloon-british-school\"][data-orbit=\"false\"][data-place-labels=\"on\"] #place-marker span { bottom:clamp(54px,8vw,100px) }\n"
+};
+exports.beforeSchool=(file,input)=>{
  let s=input.toString();
+ for(const [path,addition] of Object.entries(school)){
+   if(file!==path&&file!=='dist/Harbour-Dispatch-Split-Shift.html')continue;
+   assert.equal(s.split(addition).length,2,'One exact school addition in '+path);
+   s=s.replace(addition,'');
+ }
+ return s;
+};
+exports.restore=(f,input)=>{
+ let s=exports.beforeSchool(f,input);
  // The Peak preview is wrapped so the earlier map snapshots stay exact.
  if(f==='dist/play.js')s=s.replace(/\/\* peak-show-orbit \*\/[\s\S]*?\/\* \/peak-show-orbit \*\//g,'');
  for(const [old,added] of edits[f]||[]){assert.equal(s.split(added).length,2,'Only remove one exact reviewed change from '+f);s=s.replace(added,old)}

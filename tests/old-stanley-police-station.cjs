@@ -122,3 +122,38 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
   assert.notEqual(recreation,original);
   assert.equal(digest(original),'1fafa686a090cc077018360fb837829e8c1eec6ccb698b232c2daf1b18a7a33b');
 });
+
+test('Former Kowloon British School uses the existing 2D CBD outline and one trilingual bookmark',()=>{
+  // AMO KM 4 identifies the building on the east side of Nathan Road, south of St Andrew’s.
+  // https://www.amo.gov.hk/filemanager/amo/common/form/plan/plan_45.pdf
+  // LandsD Building 261017 (3578118068T20050430). The official named point
+  // E835786 N818069 and the pin are inside its long wing, clear of the recess.
+  const key='former-kowloon-british-school', name='Former Kowloon British School';
+  const matches=rec.heritageSites.filter(p=>p.id===key||p.name===name);
+  assert.equal(matches.length,1);
+  const [site]=matches;
+  assert.deepEqual([site.id,site.name,site.chartOnly,site.point],[key,name,true,[-3329,14798]]);
+  assert.equal(Object.hasOwn(rec.data,key),false);
+  const rows=require('../dist/zh.js');
+  assert.deepEqual(rows.filter(r=>r[0]===name),[[name,'前九龍英童學校','前九龙英童学校']]);
+  const details=rows.filter(r=>r[0]===site.detail);
+  assert.equal(details.length,1);
+  for(const text of details[0])assert.match(text,/136.+1991/);
+  const packet=file('dist/cbd-buildings.json');
+  assert.equal(digest(packet),'f16843eb4e80add82af599d7b9440ae1d55d7093bef20a2655c436c8a50c2a7f');
+  const path='M-3315,14776l-7,0 0,2 -15,2 1,3 -3,1 0,8 3,26 14,-1 -2,-26 6,0 1,4 3,0z';
+  assert.equal(JSON.parse(packet).chart.filter(([kind,d])=>kind==='shatin-low'&&d.includes(path)).length,1);
+  const ring=[];
+  for(const m of path.matchAll(/(-?\d+),(-?\d+)/g)){
+    const [x,y]=ring.at(-1)||[0,0];
+    ring.push([x+Number(m[1]),y+Number(m[2])]);
+  }
+  for(const [x,y] of [site.point,[835786-839111.8957254,832867.418826-818069]]){
+    let inside=false;
+    ring.forEach(([a,b],i)=>{
+      const [c,d]=ring[(i+1)%ring.length];
+      if((b>y)!==(d>y)&&x<a+(c-a)*(y-b)/(d-b))inside=!inside;
+    });
+    assert.ok(inside);
+  }
+});

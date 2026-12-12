@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "runtime_tree_sha256": "c187d36b80c765f88cce13e04ca3fa5e07926dc27c62e0837a61761aea2ff9bd",
+  "runtime_tree_sha256": "e6cd50e181984f51ec6bb2e47b3c5c7cd659fe153c97e53f40c82bba0d499f68",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -141,21 +141,40 @@
           "replace": "      let gl=canvas.getContext?.('webgl',{alpha:true,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:automatic});\n      if(!gl&&showStage)gl=canvas.getContext?.('webgl',{alpha:true,antialias:false});"
         }
       ]
+    },
+    {
+      "name": "Former Kowloon British School chart bookmark",
+      "input": "c4504b70c23c4bfb1e3efd3ebad1a50708a46da2a9429e93300c1258f709c85d",
+      "edits": [
+        {
+          "find": "    // Law Uk: existing Chai Wan",
+          "replace": "    // AMO plan KM 4, plan_45.pdf. LandsD Building 261017 in the CBD chart.\n    {id:'former-kowloon-british-school',name:'Former Kowloon British School',point:[-3329,14798],\n      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,\n      detail:'The former school at 136 Nathan Road, Tsim Sha Tsui, was declared a monument in 1991. The pin marks the school building.'},\n    // Law Uk: existing Chai Wan"
+        },
+        {
+          "find": "  [\"Law Uk Folk Museum\",",
+          "replace": "  [\"Former Kowloon British School\",\"\u524d\u4e5d\u9f8d\u82f1\u7ae5\u5b78\u6821\",\"\u524d\u4e5d\u9f99\u82f1\u7ae5\u5b66\u6821\"],\n  [\"The former school at 136 Nathan Road, Tsim Sha Tsui, was declared a monument in 1991. The pin marks the school building.\",\"\u4f4d\u65bc\u5c16\u6c99\u5480\u5f4c\u6566\u9053136\u865f\u7684\u524d\u4e5d\u9f8d\u82f1\u7ae5\u5b78\u6821\u65bc1991\u5e74\u5217\u70ba\u6cd5\u5b9a\u53e4\u8e5f\u3002\u5716\u91d8\u6a19\u793a\u6821\u820d\u3002\",\"\u4f4d\u4e8e\u5c16\u6c99\u5480\u5f25\u6566\u9053136\u53f7\u7684\u524d\u4e5d\u9f99\u82f1\u7ae5\u5b66\u6821\u4e8e1991\u5e74\u5217\u4e3a\u6cd5\u5b9a\u53e4\u8ff9\u3002\u56fe\u9489\u6807\u793a\u6821\u820d\u3002\"],\n  [\"Law Uk Folk Museum\","
+        },
+        {
+          "find": "/* Law Uk: keep both annotations",
+          "replace": "[data-page=\"explorer\"] .scene[data-north-place=\"former-kowloon-british-school\"][data-orbit=\"false\"] #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene[data-north-place=\"former-kowloon-british-school\"][data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"former-kowloon-british-school\"][data-orbit=\"false\"] #place-marker i { width:5px;height:5px;left:-2.5px;top:-2.5px;border:1px solid #ffdd78;box-shadow:0 0 0 1px #533c26 }\n[data-page=\"explorer\"] .scene[data-north-place=\"former-kowloon-british-school\"][data-orbit=\"false\"][data-place-labels=\"on\"] #place-marker span { bottom:clamp(54px,8vw,100px) }\n/* Law Uk: keep both annotations"
+        }
+      ],
+      "output": "b985745a30360bba8d83e659449f763a17daa8eb420f5f270ca0bb292b88b314"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "3653a39a2b8190c358fcc6a48abd0a2e65aeffea218d5372b6b9d0502ea4ff71",
-    "dist/Harbour-Dispatch-Classroom.zip": "13a213e5ef320286658c0361969228e24683bd435adf1a374ae7a2c5d493a28a",
-    "index.html": "b45802e3c05f00468b08e4843083d09cc08e4d5898f35d16c7a8cef504192be9",
-    "dist/index.html": "3b483a0897fe62ee1200a8060b77a05320acdecf05cc79e5397cb2f7676dde25",
-    "dist/explore.html": "af351deb2b6aef4fd3a0e2be4abdf0bf6ffa313b9063933c22789ae0552b085d"
+    "dist/Harbour-Dispatch-Split-Shift.html": "64376d0bda84a53354a27d0b778d0d13075a12641a7aa3a892469811a59b2990",
+    "dist/Harbour-Dispatch-Classroom.zip": "3d9c69d0cbbfa2eedb05fc5e1ebd9e757cbb387960014662b84d3d3b603fc1ec",
+    "index.html": "ea8309d9f47dcd09c4666d9484b64707486f7d83bb8bf7d927c5cb5d90eb21e0",
+    "dist/index.html": "2d50ff25165132ebcb102fd2e0f9d1c3e0dbed01c394ea1a8362dc26058715d9",
+    "dist/explore.html": "11be48d0842afd6bfc7dd0ec62afd1cf8e06a0e7309a45adcb5dc046b58cf71b"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "390adf4e6202d271f10be163dd79bc7627da2928abeb50f682e639bea0a5faea",
+    "map_only_archive": "8ffed010a7c0a0db98e6087b93eb03a8203d8ace13033da5d65aa009a5d2e481",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   }
