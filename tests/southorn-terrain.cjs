@@ -27,8 +27,8 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
   })){
     const src=s(file)
       .replace('marine-art.js?v=0bd3367cd92a','marine-art.js?v=5e149588c2bf')
-      .replace('play.js?v=7f7b76a37082','play.js?v=84f3421ef2f7')
-      .replace('harbour-orbit.js?v=d7bbfef4614f','harbour-orbit.js?v=3b736c3932ba')
+      .replace('play.js?v=54a4f02ff91b','play.js?v=84f3421ef2f7')
+      .replace('harbour-orbit.js?v=41ab6fd6154c','harbour-orbit.js?v=3b736c3932ba')
       .replace('teaching-studies.js?v=60430b2697b5','teaching-studies.js?v=adefc4806eef');
     assert.equal(src.split(tag).length,2);
     assert.equal(sha(src.replace(tag,'')),prior);
@@ -39,7 +39,23 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
       !i||x!==points[i-1][0]||z!==points[i-1][1]||lift!==points[i-1][2]):points;
     if(deckPoints.length<2)continue;
     const shaped=deckPoints.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);`;
-  const current=s('dist/Harbour-Dispatch-Split-Shift.html');
+  let current=s('dist/Harbour-Dispatch-Split-Shift.html');
+  // Undo only the fixed-shore camera changes to check the original snapshot.
+  current=current.replace(`    Object.assign(map,preset,{peakCamera:key,peakLookUp:!!preset.lookUp,
+      peakShore:preset.lookUp?null:{tilt:preset.tilt,zoom:preset.zoom}});`,`    Object.assign(map,preset,{peakCamera:key,peakLookUp:!!preset.lookUp});`);
+  current=current.replace(`      // Keep the selected shore on the first manual movement. Zoom the lens
+      // about its preset, and tilt without lowering the eye into the ground.
+      if(map.peakFramed===false&&map.peakShore){
+        const shore=map.peakShore;
+        const floor=Math.max(terrainHeight(x-s*across,z+c*across)+.45,.12+16*unit);
+        const pitch=clamp(Math.atan2(floor-target[1],across)+(shore.tilt-map.tilt)*Math.PI/160,-1.45,1.45);
+        const rise=across*Math.tan(pitch);
+        target[1]=Math.max(target[1],floor-rise);
+        const lens=.25+.75*map.zoom/shore.zoom;
+        return {target,distance:Math.hypot(across,rise),c,s,sp:Math.sin(pitch),cp:Math.cos(pitch),
+          f:W*.85*lens,centreY:.55};
+      }
+      const back=map.peakFramed!==false?across:Math.min(12,Math.max(across,frame.distance));`,`      const back=map.peakFramed!==false?across:Math.min(12,Math.max(across,frame.distance));`);
   assert.equal(current.split(tramDeck).length,2);
   const stand=current.replace(tramDeck,`    const shaped=points.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);`),marker='<script>\n'+data.toString()+'\n</script>';
   assert.equal(stand.split(marker).length,2);

@@ -34,7 +34,9 @@ test('Blue House offline downloads match either the retained or generated releas
   const corridorStandalone='961045b6eaa43c8b453d1f4fb74e704f0c9e6929e58bad8f085fbba4e30beb85';
   const tramStandalone='741b51cc40320d476636c940bc71d1571c15ad01447def5127ea68a1884a0d16';
   const nightLightsStandalone='0eaf80cdb12e215f90ace3e4e721a65c1952fad21aea47711474869c9d210332';
+  const shoreStandalone='3653a39a2b8190c358fcc6a48abd0a2e65aeffea218d5372b6b9d0502ea4ff71';
   const pairs={
+   [shoreStandalone]:'13a213e5ef320286658c0361969228e24683bd435adf1a374ae7a2c5d493a28a',
    [nightLightsStandalone]:'13a213e5ef320286658c0361969228e24683bd435adf1a374ae7a2c5d493a28a',
    [tramStandalone]:'75bd458fe497ca31e5efd4d0c0564d4f15c0487b2f741827df34a978bde3d393',
    [corridorStandalone]:'5abdc94eba0a4eb1c468069e5765f212a4e7843cb48becd92340ef48c59f41b3',
@@ -49,7 +51,7 @@ test('Blue House offline downloads match either the retained or generated releas
   };
   assert.ok(Object.hasOwn(pairs,standalone),'unexpected standalone SHA-256');
   assert.equal(classroom,pairs[standalone]);
-  if(standalone===nightLightsStandalone||standalone===tramStandalone||standalone===corridorStandalone||standalone===waterlooStandalone||standalone===latest||standalone===summitStandalone||standalone===followStandalone||standalone===southornStandalone||standalone===choreographyStandalone){
+  if(standalone===shoreStandalone||standalone===nightLightsStandalone||standalone===tramStandalone||standalone===corridorStandalone||standalone===waterlooStandalone||standalone===latest||standalone===summitStandalone||standalone===followStandalone||standalone===southornStandalone||standalone===choreographyStandalone){
    const adapter='// Site-only inspection. The existing map owns place, camera, view preference and history.';
    assert.equal(s(stand).split(adapter).length,2,'exact inspected adapter present once');
    for(const page of ['dist/explore.html','dist/index.html'])

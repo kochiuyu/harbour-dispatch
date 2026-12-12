@@ -116,3 +116,38 @@ test('all three viewpoints frame the real cues and have unobstructed rays to the
     }
   }
 });
+
+test('Repulse Bay manual controls start at each fixed shore and respond across the zoom and tilt ranges', () => {
+  const read = file => require('node:fs').readFileSync(require('node:path').join(__dirname,'..',file),'utf8');
+  const orbit = read('dist/harbour-orbit.js');
+  const play = read('dist/play.js');
+  const presetCode = play.slice(play.indexOf('function peakShowPresets()'), play.indexOf('/* /peak-show-orbit */const stage='));
+  const cameraCode = orbit.slice(orbit.indexOf('function camera(forPan=false)'), orbit.indexOf('function project(p)'));
+  const create = new Function('map', 'FlightView', 'terrainHeight', `
+    let peakPreset, peakFree, terrainHeading;
+    const HarbourStudies={performanceFrame:{place:'peak',origin:[-900,22052]}}, rad=Math.PI/180,
+      W=800,H=500,survey=[],clamp=(x,a,b)=>Math.max(a,Math.min(b,x));
+    ${presetCode}
+    ${cameraCode}
+    return {camera,writePeakPreset};
+  `);
+  for (const [key,back] of [['show',5],['beach',3.2],['bay',6.2]]) {
+    const map = {};
+    const {camera,writePeakPreset} = create(map,{horizonFrame:()=>({distance:20})},()=>0);
+    assert.ok(writePeakPreset(key));
+    const start = camera();
+    assert.ok(Math.abs(start.distance*start.cp-back)<1e-10);
+    map.peakFramed=false;
+    map.angle+=.01;
+    const first=camera();
+    for(const k of ['sp','cp','distance','f','centreY'])assert.ok(Math.abs(first[k]-start[k])<1e-10,k);
+    const lenses=[.11,2,4,5,6,8,10].map(zoom=>{map.zoom=zoom;return camera().f});
+    assert.ok(lenses.every((v,i)=>v>0&&v<2*start.f&&(!i||v>lenses[i-1])));
+    const slopes=[0,20,50,65,70,75,80].map(tilt=>{map.tilt=tilt;return camera().sp});
+    assert.ok(slopes.every((v,i)=>Number.isFinite(v)&&(!i||v<slopes[i-1])));
+    writePeakPreset(key);map.peakFramed=true;
+    assert.deepEqual(camera(),start);
+    writePeakPreset('lookup');
+    assert.equal(map.peakShore,null);
+  }
+});

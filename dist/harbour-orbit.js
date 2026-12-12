@@ -1398,6 +1398,18 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const target=[x,.12+100*unit,z];
       const frame=FlightView.horizonFrame(target,153/map.zoom,c,s,survey,terrainHeight,(80-map.tilt)*Math.PI/160);
       const across=map.peakLookUp?4.2:map.peakCamera==='bay'?6.2:map.peakCamera==='beach'?3.2:5;
+      // Keep the selected shore on the first manual movement. Zoom the lens
+      // about its preset, and tilt without lowering the eye into the ground.
+      if(map.peakFramed===false&&map.peakShore){
+        const shore=map.peakShore;
+        const floor=Math.max(terrainHeight(x-s*across,z+c*across)+.45,.12+16*unit);
+        const pitch=clamp(Math.atan2(floor-target[1],across)+(shore.tilt-map.tilt)*Math.PI/160,-1.45,1.45);
+        const rise=across*Math.tan(pitch);
+        target[1]=Math.max(target[1],floor-rise);
+        const lens=.25+.75*map.zoom/shore.zoom;
+        return {target,distance:Math.hypot(across,rise),c,s,sp:Math.sin(pitch),cp:Math.cos(pitch),
+          f:W*.85*lens,centreY:.55};
+      }
       const back=map.peakFramed!==false?across:Math.min(12,Math.max(across,frame.distance));
       const eyeY=Math.max(terrainHeight(x-s*back,z+c*back)+(map.peakLookUp?1.2:.45),.12+16*unit);
       const dy=target[1]-eyeY,pitch=-Math.atan2(dy,back),distance=Math.hypot(back,dy);

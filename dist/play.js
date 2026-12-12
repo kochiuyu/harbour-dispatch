@@ -176,7 +176,8 @@
   function writePeakPreset(key){
     const preset=peakShowPresets()[key];
     if(!preset)return false;
-    Object.assign(map,preset,{peakCamera:key,peakLookUp:!!preset.lookUp});
+    Object.assign(map,preset,{peakCamera:key,peakLookUp:!!preset.lookUp,
+      peakShore:preset.lookUp?null:{tilt:preset.tilt,zoom:preset.zoom}});
     terrainHeading=preset.angle;
     peakPreset={x:preset.x,y:preset.y,angle:preset.angle,tilt:preset.tilt,zoom:preset.zoom};
     peakFree=false;
