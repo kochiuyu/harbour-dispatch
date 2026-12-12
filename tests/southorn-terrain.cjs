@@ -31,7 +31,15 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     assert.equal(src.split(tag).length,2);
     assert.equal(sha(src.replace(tag,'')),prior);
   }
-  const stand=s('dist/Harbour-Dispatch-Split-Shift.html'),marker='<script>\n'+data.toString()+'\n</script>';
+  // Reconstruct the exact earlier tram loop for the historical standalone hash.
+  const tramDeck=`    // Repeated tram samples give the deck a zero-length normal. Keep the route intact.
+    const deckPoints=mode==='tram'?points.filter(([x,z,lift],i)=>
+      !i||x!==points[i-1][0]||z!==points[i-1][1]||lift!==points[i-1][2]):points;
+    if(deckPoints.length<2)continue;
+    const shaped=deckPoints.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);`;
+  const current=s('dist/Harbour-Dispatch-Split-Shift.html');
+  assert.equal(current.split(tramDeck).length,2);
+  const stand=current.replace(tramDeck,`    const shaped=points.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);`),marker='<script>\n'+data.toString()+'\n</script>';
   assert.equal(stand.split(marker).length,2);
   // Pin the pre-Southorn snapshot with the new harbour lights and the original traffic loop.
   const start=stand.indexOf('      // Lung Cheung Road beneath Waterloo Road.');
