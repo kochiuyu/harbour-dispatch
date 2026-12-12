@@ -20,6 +20,8 @@ const HarbourMessages = [
   ["The former school at 136 Nathan Road, Tsim Sha Tsui, was declared a monument in 1991. The pin marks the school building.","位於尖沙咀彌敦道136號的前九龍英童學校於1991年列為法定古蹟。圖釘標示校舍。","位于尖沙咀弥敦道136号的前九龙英童学校于1991年列为法定古迹。图钉标示校舍。"],
   ["Hong Kong Observatory (1883 Building)","香港天文台一八八三大樓","香港天文台一八八三大楼"],
   ["The 1883 Building at 134A Nathan Road has arched windows and long verandas. Hong Kong Observatory was declared a monument in 1984.","彌敦道134A號的一八八三大樓設有拱形窗和長廊。香港天文台於1984年列為法定古蹟。","弥敦道134A号的一八八三大楼设有拱形窗和长廊。香港天文台于1984年列为法定古迹。"],
+  ["Kowloon Union Church","九龍佑寧堂","九龙佑宁堂"],
+  ["This red-brick church at 4 Jordan Road opened in 1931. It was declared a monument in 2017.","這座位於佐敦道4號的紅磚教堂於1931年啟用，2017年列為法定古蹟。","这座位于佐敦道4号的红砖教堂于1931年启用，2017年列为法定古迹。"],
   ["Law Uk Folk Museum","羅屋民俗館","罗屋民俗馆"],
   ["The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.","圖中央是柴灣的客家古屋羅屋。2D 地圖上可見屋身輪廓的凹位；南面另一幢建築不屬於古屋。","图中央是柴湾的客家古屋罗屋。2D 地图上可以看到屋身轮廓的凹口；南面另一栋建筑不属于古屋。"],
   ["Old Stanley Police Station","舊赤柱警署","旧赤柱警署"],

@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "runtime_tree_sha256": "b9fad87e06c0c5b6232d7cafc54d20e8eda0c873f9e4934df44fa2b2a76b9b16",
+  "runtime_tree_sha256": "69221c98f3cfed4d154b88c4739378b2777182e056b0c60155e0a83662a7a190",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -179,21 +179,40 @@
         }
       ],
       "output": "20dca7bbf0567eac5f51ac2943540ed331915dd57cb5e53e38dc48f43cdf12b2"
+    },
+    {
+      "name": "Kowloon Union Church chart bookmark",
+      "input": "20dca7bbf0567eac5f51ac2943540ed331915dd57cb5e53e38dc48f43cdf12b2",
+      "edits": [
+        {
+          "find": "    // Law Uk: existing Chai Wan",
+          "replace": "    // AMO plan KM9818, plan_116.pdf. LandsD Building 223210 in the CBD chart.\n    {id:'kowloon-union-church',name:'Kowloon Union Church',point:[-3281,14356],\n      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,\n      detail:'This red-brick church at 4 Jordan Road opened in 1931. It was declared a monument in 2017.'},\n    // Law Uk: existing Chai Wan"
+        },
+        {
+          "find": "  [\"Law Uk Folk Museum\",",
+          "replace": "  [\"Kowloon Union Church\",\"\u4e5d\u9f8d\u4f51\u5be7\u5802\",\"\u4e5d\u9f99\u4f51\u5b81\u5802\"],\n  [\"This red-brick church at 4 Jordan Road opened in 1931. It was declared a monument in 2017.\",\"\u9019\u5ea7\u4f4d\u65bc\u4f50\u6566\u90534\u865f\u7684\u7d05\u78da\u6559\u5802\u65bc1931\u5e74\u555f\u7528\uff0c2017\u5e74\u5217\u70ba\u6cd5\u5b9a\u53e4\u8e5f\u3002\",\"\u8fd9\u5ea7\u4f4d\u4e8e\u4f50\u6566\u90534\u53f7\u7684\u7ea2\u7816\u6559\u5802\u4e8e1931\u5e74\u542f\u7528\uff0c2017\u5e74\u5217\u4e3a\u6cd5\u5b9a\u53e4\u8ff9\u3002\"],\n  [\"Law Uk Folk Museum\","
+        },
+        {
+          "find": "/* Law Uk: keep both annotations",
+          "replace": "[data-page=\"explorer\"] .scene[data-north-place=\"kowloon-union-church\"][data-orbit=\"false\"] #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene[data-north-place=\"kowloon-union-church\"][data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"kowloon-union-church\"][data-orbit=\"false\"] #place-marker i { width:5px;height:5px;left:-2.5px;top:-2.5px;border:1px solid #ffdd78;box-shadow:0 0 0 1px #533c26 }\n[data-page=\"explorer\"] .scene[data-north-place=\"kowloon-union-church\"][data-orbit=\"false\"][data-place-labels=\"on\"] #place-marker span { bottom:clamp(54px,8vw,100px) }\n/* Law Uk: keep both annotations"
+        }
+      ],
+      "output": "37087c0f7cf40d33bcadd72d29954f6274d559df83c51806eea3a25201f57afd"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "64622cf70cb91fdf25363636b9e773f6c0b10b872b48deeba6f29b18c720fa29",
-    "dist/Harbour-Dispatch-Classroom.zip": "eee99d08c117c61f5a076f4dc6dd8b096bf46a45fe2c7dcf4bcc55c48716e4c0",
-    "index.html": "6c13c7b73836bb22235a101f1c98d78d29346bc7070f69b6e263b909d9f6a053",
-    "dist/index.html": "e4edfe379bd03b0ced52b5c0cc7a71b8174f8ede05022598033d75d2b7fd2b4d",
-    "dist/explore.html": "1659799c1ba4e9176aee5cbe33242bf1d63f38c0ad45cba55d5251e4d16be403"
+    "dist/Harbour-Dispatch-Split-Shift.html": "107e6741dae51d03f6e907d9afc0d4c8dd2e3a4c4f819403f0b6b192c9dbfdf2",
+    "dist/Harbour-Dispatch-Classroom.zip": "9aa911e9cc0fdadb362b6306d9dd9499fcd9afd80a5d5e6ec1f95586c241fbc0",
+    "index.html": "8e43c7434882a7e59b52a13ff76d8b60ad6a0ad6c18996bcdda61ab3b7bc9fac",
+    "dist/index.html": "623c4aef6890504a1dfac77ac80e8b5a9677304dabf7652f0bc2f33e9beea270",
+    "dist/explore.html": "d8c40ac129219c8c36aaba0cd3ba364cd5d4c9e6292160e1356bc644a297d900"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "3f7714386b24ef87d1c9ae5b3f1c6b4f57232ee836731cbf3010a54580867cfc",
+    "map_only_archive": "53ee2f829ad9ab0d104072acb1299f36c1fbf88f1572e28d6fdb668334ab0256",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   }

@@ -72,6 +72,10 @@ const HarbourRecreation=(()=>{
     {id:'hong-kong-observatory-1883-building',name:'Hong Kong Observatory (1883 Building)',point:[-3124,14731],
       zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
       detail:'The 1883 Building at 134A Nathan Road has arched windows and long verandas. Hong Kong Observatory was declared a monument in 1984.'},
+    // AMO plan KM9818, plan_116.pdf. LandsD Building 223210 in the CBD chart.
+    {id:'kowloon-union-church',name:'Kowloon Union Church',point:[-3281,14356],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      detail:'This red-brick church at 4 Jordan Road opened in 1931. It was declared a monument in 2017.'},
     // Law Uk: existing Chai Wan station survey; heritage plan identifies the historic house, not the whole site.
     // https://www.amo.gov.hk/filemanager/amo/common/form/plan/plan_38.pdf | LandsD Building OID 75346.
     {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],

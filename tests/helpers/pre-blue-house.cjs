@@ -73,8 +73,23 @@ exports.beforeObservatory=(file,input)=>{
  }
  return s;
 };
+// Only undo the three exact church insertions when replaying older digests.
+const church={
+  "dist/recreation-sites.js": "    // AMO plan KM9818, plan_116.pdf. LandsD Building 223210 in the CBD chart.\n    {id:'kowloon-union-church',name:'Kowloon Union Church',point:[-3281,14356],\n      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,\n      detail:'This red-brick church at 4 Jordan Road opened in 1931. It was declared a monument in 2017.'},\n",
+  "dist/zh.js": "  [\"Kowloon Union Church\",\"九龍佑寧堂\",\"九龙佑宁堂\"],\n  [\"This red-brick church at 4 Jordan Road opened in 1931. It was declared a monument in 2017.\",\"這座位於佐敦道4號的紅磚教堂於1931年啟用，2017年列為法定古蹟。\",\"这座位于佐敦道4号的红砖教堂于1931年启用，2017年列为法定古迹。\"],\n",
+  "dist/ui.css": "[data-page=\"explorer\"] .scene[data-north-place=\"kowloon-union-church\"][data-orbit=\"false\"] #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene[data-north-place=\"kowloon-union-church\"][data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"kowloon-union-church\"][data-orbit=\"false\"] #place-marker i { width:5px;height:5px;left:-2.5px;top:-2.5px;border:1px solid #ffdd78;box-shadow:0 0 0 1px #533c26 }\n[data-page=\"explorer\"] .scene[data-north-place=\"kowloon-union-church\"][data-orbit=\"false\"][data-place-labels=\"on\"] #place-marker span { bottom:clamp(54px,8vw,100px) }\n"
+};
+exports.beforeChurch=(file,input)=>{
+ let s=input.toString();
+ for(const [path,addition] of Object.entries(church)){
+   if(file!==path&&file!=='dist/Harbour-Dispatch-Split-Shift.html')continue;
+   assert.equal(s.split(addition).length,2,'One exact church addition in '+path);
+   s=s.replace(addition,'');
+ }
+ return s;
+};
 exports.restore=(f,input)=>{
- let s=exports.beforeSchool(f,exports.beforeObservatory(f,input));
+ let s=exports.beforeSchool(f,exports.beforeObservatory(f,exports.beforeChurch(f,input)));
  // The Peak preview is wrapped so the earlier map snapshots stay exact.
  if(f==='dist/play.js')s=s.replace(/\/\* peak-show-orbit \*\/[\s\S]*?\/\* \/peak-show-orbit \*\//g,'');
  for(const [old,added] of edits[f]||[]){assert.equal(s.split(added).length,2,'Only remove one exact reviewed change from '+f);s=s.replace(added,old)}

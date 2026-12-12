@@ -191,3 +191,37 @@ test('Hong Kong Observatory (1883 Building) uses the existing 2D CBD outline and
     assert.ok(inside);
   }
 });
+
+test('Kowloon Union Church uses the existing 2D CBD outline and one trilingual bookmark',()=>{
+  // AMO KM9818, church on Jordan Road, southwest of the adjoining block.
+  // https://www.amo.gov.hk/filemanager/amo/common/form/plan/plan_116.pdf
+  // LandsD 223210 (3583018513T20050430), named point E835831 N818510.
+  const key='kowloon-union-church', name='Kowloon Union Church';
+  const matches=rec.heritageSites.filter(p=>p.id===key||p.name===name);
+  assert.equal(matches.length,1);
+  const [site]=matches;
+  assert.deepEqual([site.id,site.name,site.chartOnly,site.point],[key,name,true,[-3281,14356]]);
+  assert.equal(Object.hasOwn(rec.data,key),false);
+  const rows=require('../dist/zh.js');
+  assert.deepEqual(rows.filter(r=>r[0]===name),[[name,'九龍佑寧堂','九龙佑宁堂']]);
+  const details=rows.filter(r=>r[0]===site.detail);
+  assert.equal(details.length,1);
+  for(const text of details[0])assert.match(text,/1931.+2017/);
+  const packet=file('dist/cbd-buildings.json');
+  assert.equal(digest(packet),'f16843eb4e80add82af599d7b9440ae1d55d7093bef20a2655c436c8a50c2a7f');
+  const path='M-3275,14344l-3,2 -2,-3 -3,2 2,3 -6,4 -2,-3 -6,5 3,4 -2,1 5,6 -3,3 2,4 2,-3 21,-15z';
+  assert.equal(JSON.parse(packet).chart.filter(([kind,d])=>kind==='shatin-low'&&d.includes(path)).length,1);
+  const ring=[];
+  for(const m of path.matchAll(/(-?\d+),(-?\d+)/g)){
+    const [x,y]=ring.at(-1)||[0,0];
+    ring.push([x+Number(m[1]),y+Number(m[2])]);
+  }
+  for(const [x,y] of [site.point,[835831-839111.8957254,832867.418826-818510]]){
+    let inside=false;
+    ring.forEach(([a,b],i)=>{
+      const [c,d]=ring[(i+1)%ring.length];
+      if((b>y)!==(d>y)&&x<a+(c-a)*(y-b)/(d-b))inside=!inside;
+    });
+    assert.ok(inside);
+  }
+});
