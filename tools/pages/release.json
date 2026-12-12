@@ -1,6 +1,6 @@
 {
   "schema": 2,
-  "runtime_tree_sha256": "d287f1e5fcebb54d3a03c38cf42e1d2eb901a3fec8db0288a05ecb963920c8fa",
+  "runtime_tree_sha256": "460c57e12ff57080bfe1a600fa91a9cec6c5386e264ef1d8c862119956233250",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -87,20 +87,31 @@
         }
       ],
       "output": "5bb2177398893cbfbd47d96cf167abfa298c755e85e72d8b3ee3a2de22491b97"
+    },
+    {
+      "name": "Skip repeated tram deck samples in 3D",
+      "input": "5bb2177398893cbfbd47d96cf167abfa298c755e85e72d8b3ee3a2de22491b97",
+      "edits": [
+        {
+          "find": "    const shaped=points.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);",
+          "replace": "    // Repeated tram samples give the deck a zero-length normal. Keep the route intact.\n    const deckPoints=mode==='tram'?points.filter(([x,z,lift],i)=>\n      !i||x!==points[i-1][0]||z!==points[i-1][1]||lift!==points[i-1][2]):points;\n    if(deckPoints.length<2)continue;\n    const shaped=deckPoints.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);"
+        }
+      ],
+      "output": "baba2930f38c99997d054a9159f11d2acf493bf0ab592f2d695b78b411f6d7ba"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "961045b6eaa43c8b453d1f4fb74e704f0c9e6929e58bad8f085fbba4e30beb85",
-    "dist/Harbour-Dispatch-Classroom.zip": "5abdc94eba0a4eb1c468069e5765f212a4e7843cb48becd92340ef48c59f41b3",
-    "index.html": "be81138cec7eb1b13bf034a905991a850024f5d8160fee4ebf3b18a1b4fbaef3",
-    "dist/index.html": "fb52dd1190c65a9fef1c077fc7fdcf6e39a8215803a04b75e439f2cbd3e4b267",
-    "dist/explore.html": "c92c8b9731f1876ac394d8f95b85eb372be1bd947d23152e2134a72ce86baefd"
+    "dist/Harbour-Dispatch-Split-Shift.html": "741b51cc40320d476636c940bc71d1571c15ad01447def5127ea68a1884a0d16",
+    "dist/Harbour-Dispatch-Classroom.zip": "75bd458fe497ca31e5efd4d0c0564d4f15c0487b2f741827df34a978bde3d393",
+    "index.html": "22a614910725c51eb77ffb3509268c50fcf8568f9a4542e55339b3e2999eddb6",
+    "dist/index.html": "6b1cdb79152eeca535abf0faeedab918ad7d244f7437ed0797af6cdd3124b64e",
+    "dist/explore.html": "b4d6b339e4e17a541a256ee7a4e09096eec1157fcb7c78c8bfa09e6a60c6b216"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "59145f34d36cccb54d47995c5abe4e25c516f30c302acf4a710cf4a1e3b56fab",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "0dfa01f2b64b355ce6b2b4076a7f4853a5d7b2cf31623e514e65fbcbe9dc60a8",
-    "map_only_archive": "92b130e097cf742bee77148616a513b2cb9cff3111138f1caacb7e0b1573677c"
+    "map_only_archive": "eafd1fa06ec6cdd3dd6f3b5a0c18fec81bf21bcb1e9be53430166867f02cb395"
   }
 }

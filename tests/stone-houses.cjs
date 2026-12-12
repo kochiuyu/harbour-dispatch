@@ -49,7 +49,7 @@ test('trilingual Kowloon close-up is 2D-first only; no source mesh or terrain ed
   assert.match(phrase(site.place.detail,'zh-CN'),/五间旧石屋.*后来增建的部分。3D 画面保持原样/);
   assert.match(load('dist/explore.html').toString(),/stone-houses\.js\?v=[0-9a-f]{12}/);
   assert.match(load('build_offline.py').toString(),/stone-houses\.js/);
-  assert.equal(hash('dist/harbour-orbit.js'),'f557b33b0512354be2619a5cbd3e4bf02f3085d97118943a19567c58d9a45c14');
+  assert.equal(hash('dist/harbour-orbit.js'),'7ed4b973b6bacb605d5c6165dc49a786baa74094c13607b9a7ef3b319d44f484');
   assert.equal(hash('dist/kowloon-buildings.json'),'6c1602c9d91d86f0a008acfc473a907d63bae7cb62115a991456e8bd82625e80');
   assert.equal(hash('dist/terrain-data.json'),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
   assert.equal(hash('dist/city-hall-low-block.js'),'60afc749a1763891c3ea3d356294c4e27fc913281281797e91715a5ad1b2b640');

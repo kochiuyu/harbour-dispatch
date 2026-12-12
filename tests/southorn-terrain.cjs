@@ -26,7 +26,7 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     'dist/explore.html':'c400fd739883f01ce871bd36115123f787b3615e6102286a3fcf22ed2e68bab7'
   })){
     const src=s(file)
-      .replace('harbour-orbit.js?v=f557b33b0512','harbour-orbit.js?v=3b736c3932ba')
+      .replace('harbour-orbit.js?v=7ed4b973b6ba','harbour-orbit.js?v=3b736c3932ba')
       .replace('teaching-studies.js?v=60430b2697b5','teaching-studies.js?v=adefc4806eef');
     assert.equal(src.split(tag).length,2);
     assert.equal(sha(src.replace(tag,'')),prior);

@@ -644,7 +644,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   const railWidth={east:42,tuen:42,light:34,tram:28,tung:42,express:42};
   for(const {mode,kind,points} of HarbourRail.surfacePaths){
     if(kind===2||!railDeck[mode])continue;
-    const shaped=points.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);
+    // Repeated tram samples give the deck a zero-length normal. Keep the route intact.
+    const deckPoints=mode==='tram'?points.filter(([x,z,lift],i)=>
+      !i||x!==points[i-1][0]||z!==points[i-1][1]||lift!==points[i-1][2]):points;
+    if(deckPoints.length<2)continue;
+    const shaped=deckPoints.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);
     const bias=(Math.abs(points[0][0]|0)%5)*.0012;
     HarbourRoadMesh.appendDeck(vertices,data,terrainHeight,shaped,railWidth[mode],.10+bias,railDeck[mode],undefined,true);
     if(kind!==1)continue;
