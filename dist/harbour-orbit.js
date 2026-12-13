@@ -1244,17 +1244,21 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const lights=HarbourStudies.performanceFrame&&HarbourStudies.performanceFrame.lights;
     if(!lights||!lights.length)return null;
     const unit=.022;
+    // The long programme has a tilted picture and separate layers in depth.
+    // A box alone includes empty corners far in front of the actual lights.
+    const samples=HarbourStudies.performanceFrame.depths ? new Float32Array(3*lights.length) : null;
     let minA=Infinity,maxA=-Infinity,minY=Infinity,maxY=-Infinity,minF=Infinity,maxF=-Infinity;
     for(let i=0;i<lights.length;i++){
       const placed=HarbourStudies.lampPosition(lights[i],i);
       const lx=placed[0]*unit,lz=placed[1]*unit,ly=terrainHeight(lx,lz)+placed[2]*unit;
       const dx=lx-originX,dz=lz-originZ,across=dx*headingC+dz*headingS,forward=dx*headingS-dz*headingC;
+      if(samples){samples[3*i]=across;samples[3*i+1]=ly;samples[3*i+2]=forward;}
       if(across<minA)minA=across;if(across>maxA)maxA=across;
       if(ly<minY)minY=ly;if(ly>maxY)maxY=ly;
       if(forward<minF)minF=forward;if(forward>maxF)maxF=forward;
     }
     if(!Number.isFinite(minY))return null;
-    return {minA,maxA,minY,maxY,minF,maxF};
+    return {minA,maxA,minY,maxY,minF,maxF,samples};
   }
   // Frame the lamps. A low disk and the climb use a longer lens so the fleet stays
   // readable. An open picture steps back until the whole shape, including its top, fits.
@@ -1266,12 +1270,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const rise=clamp((midY-water)/5.6,0,1);
     const open=clamp((Math.max(spanA,spanY)-1.15)/3.3,0,1);
     const aspect=W/Math.max(1,H);
-    const tall=spanY*aspect>spanA*1.35;
-    const fill=tall?.74:.46+.36*open;
+    const tall=clamp((spanY*aspect/Math.max(.4,spanA)-1.1)*2,0,1);
+    const fill=(.46+.36*open)*(1-tall)+.74*tall;
     const centreY=.58-.18*rise*(1-.45*open);
-    let k=open>.35?.95+.32*open:1.05+1.15*rise;
-    // A close eye on the rising shore sits inside the beach buildings. Stay out over the water.
-    const minBack=rise>.3?4.8:1.65;
+    const wide=clamp((open-.15)/.4,0,1);
+    let k=(1.05+1.15*rise)*(1-wide)+(.95+.32*open)*wide;
+    // Ease away from the launch disk as the first rows climb.
+    const minBack=1.65+3.15*clamp(rise/.3,0,1);
     let eyeY=water+.48+rise*(1-open)*Math.max(0,midY-water)*.62;
     let dist=k*Math.max(spanA,spanY*aspect)/fill;
     // Stay above the shore. A low eye on the hillside looks into the slope and loses the picture.
@@ -1319,8 +1324,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         if(sy>.9&&.9-pose.centreY>.02)used=Math.max(used,(sy-pose.centreY)/(.9-pose.centreY));
       }
       // used > 1 is clipped. used < 1 still has room, so step closer until the shape fills the frame.
-      if(used>1.04&&onShore(pose.back+.4)){
-        k=Math.max(.42,k/used);
+      if(used>1&&(onShore(pose.back+.4)||pose.back>=13.99||n===4)){
+        k/=used;
         pose=build(dist);
         continue;
       }
@@ -1331,7 +1336,21 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       pose=build(dist);
     }
     clearEye(dist);
-    return build(dist);
+    pose=build(dist);
+    if(box.samples) {
+      // Fit the projected lights themselves. The four fixed stars prevent a
+      // moving prop or the changing length of the comet from pumping the lens.
+      let used=0;
+      for(let i=0;i<box.samples.length;i+=3){
+        const x=box.samples[i]-midA,y=box.samples[i+1]-midY,near=midF-box.samples[i+2];
+        const depth=pose.distance-near*pose.cp-y*pose.sp;
+        if(depth<=.15){used=1;break;}
+        const sx=x*pose.f/depth/W, sy=(near*pose.sp-y*pose.cp)*pose.f/depth/H;
+        used=Math.max(used,Math.abs(sx)/.427,sy/(.90-centreY),-sy/(centreY-.11));
+      }
+      pose.f*=1+open*(clamp(1/Math.max(.01,used),1,1.65)-1);
+    }
+    return pose;
   }
   function camera(forPan=false){
     if(map.onboard){
@@ -1457,7 +1476,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const depth=view.distance-near*view.cp-dy*view.sp;
     return [W*.5+across*view.f/depth,H*view.centreY+(near*view.sp-dy*view.cp)*view.f/depth,depth];
   }
-  let paint,studyTrail;
+  let paint,studyTrail,paintBayLights,bayKey='';
   function useWebGL(){
     const vertex=`attribute vec3 point; attribute vec3 tint; attribute float sea;
       attribute vec2 wheelArm; uniform vec2 wheelTurn; uniform vec2 wheelAxis;
@@ -2260,7 +2279,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE,gl.ZERO,gl.ONE);
       gl.depthMask(false);drawBuffer(shoreLamps.buffer,shoreLamps.count,gl.POINTS);
       const frame = HarbourStudies.performanceFrame;
-      if (!mirroring && frame?.place !== 'peak' && frame?.colours?.length) drawShowGlow(frame);
+      if (!bayKey && !mirroring && frame?.colours?.length && (frame.place !== 'peak' || frame.colours.every(colour => colour.startsWith('#')))) drawShowGlow(frame);
       gl.depthMask(true);gl.disable(gl.BLEND);
     }
     let glowBuffer, lastShowFrame;
@@ -2279,7 +2298,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         lastShowFrame = frame;
       }
       // Reuse the promenade lamp falloff and fog. Keep the halo behind the solid core.
-      gl.uniform1f(uniforms.pointScale,2.8*W/cssWidth);
+      gl.uniform1f(uniforms.pointScale,(frame.place === 'peak' ? 2.15 : 2.8)*W/cssWidth);
       drawBuffer(glowBuffer,frame.lights.length*7,gl.POINTS);
       gl.uniform1f(uniforms.pointScale,W/cssWidth);
     }
@@ -2834,6 +2853,72 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.bindTexture(gl.TEXTURE_2D,mirror.ready?mirror.texture:black);
       gl.viewport(0,0,W,H);
     }
+    // Once aloft, all seven scenes use the same four guide stars and camera.
+    // Keep the mapped coastline in one GPU texture. As seen from the beach,
+    // the airborne lights are entirely in front of that background. Project
+    // each 3D position once and draw its core and halo in a single point.
+    let backdrop,bayProgram,bayPoints;
+    paintBayLights=(capture,frame)=>{
+      gl.activeTexture(gl.TEXTURE5);
+      if(!backdrop){
+        bayProgram=gl.createProgram();
+        gl.attachShader(bayProgram,shader(gl.VERTEX_SHADER,`
+          attribute vec3 point, tint; attribute float size;
+          varying vec3 colour; varying vec2 uv; varying float diameter;
+          void main(){
+            gl_Position=vec4(point.xy, size<0. ? .999999 : point.z, 1.);
+            gl_PointSize=max(size,1.); diameter=size;
+            colour=tint; uv=point.xy*.5+.5;
+          }`));
+        gl.attachShader(bayProgram,shader(gl.FRAGMENT_SHADER,`
+          precision mediump float; uniform sampler2D coastline;
+          varying vec3 colour; varying vec2 uv; varying float diameter;
+          void main(){
+            if(diameter<0.){gl_FragColor=texture2D(coastline,uv);return;}
+            vec2 d=abs(2.*gl_PointCoord-1.);
+            float core=1.-smoothstep(.30,.48,d.x+d.y);
+            float halo=exp(-5.4*dot(d,d));
+            gl_FragColor=vec4(min(vec3(1.),colour*(1.03+.26*core)),core+(1.-core)*halo*.55);
+          }`));
+        ['point','tint','size'].forEach((name,i)=>gl.bindAttribLocation(bayProgram,attrs[i],name));
+        gl.linkProgram(bayProgram);
+        if(!gl.getProgramParameter(bayProgram,gl.LINK_STATUS))throw Error(gl.getProgramInfoLog(bayProgram));
+        gl.useProgram(bayProgram);
+        gl.uniform1i(gl.getUniformLocation(bayProgram,'coastline'),5);
+        bayPoints=new Float32Array(1200*7);
+        backdrop=gl.createTexture();
+        gl.bindTexture(gl.TEXTURE_2D,backdrop);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_S,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_WRAP_T,gl.CLAMP_TO_EDGE);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.NEAREST);
+        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MAG_FILTER,gl.NEAREST);
+      }
+      gl.useProgram(bayProgram);
+      gl.bindTexture(gl.TEXTURE_2D,backdrop);
+      if(capture){
+        gl.copyTexImage2D(gl.TEXTURE_2D,0,gl.RGBA,0,0,W,H,0);
+      }else{
+        gl.clear(gl.COLOR_BUFFER_BIT|gl.DEPTH_BUFFER_BIT);
+        drawBuffer(skyBuffer,21);
+      }
+      const scale=W/cssWidth;
+      for(let i=0;i<frame.lights.length;i++){
+        const [east,south,h]=HarbourStudies.lampPosition(frame.lights[i],i);
+        const x=east*.022,z=south*.022;
+        const [sx,sy,depth]=project([x,terrainHeight(x,z)+h*.022,z]);
+        const offset=i*7;
+        bayPoints[offset]=2*sx/W-1;bayPoints[offset+1]=1-2*sy/H;
+        bayPoints[offset+2]=depth/(depth+1);
+        bayPoints.set(pigment(frame.colours[i]),offset+3);
+        bayPoints[offset+6]=clamp(.19*view.f/depth,6.5*scale,24*scale);
+      }
+      gl.bindBuffer(gl.ARRAY_BUFFER,mobileBuffer);
+      gl.bufferData(gl.ARRAY_BUFFER,bayPoints.subarray(0,frame.lights.length*7),gl.DYNAMIC_DRAW);
+      gl.enable(gl.BLEND);gl.blendFuncSeparate(gl.SRC_ALPHA,gl.ONE_MINUS_SRC_ALPHA,gl.ZERO,gl.ONE);
+      gl.depthMask(false);drawBuffer(mobileBuffer,frame.lights.length*7,gl.POINTS);
+      gl.depthMask(true);gl.disable(gl.BLEND);
+      gl.useProgram(program);
+    };
     paint=()=>{
       gl.viewport(0,0,W,H);gl.clear(gl.DEPTH_BUFFER_BIT|gl.COLOR_BUFFER_BIT);
       gl.uniform3fv(uniforms.focus,view.target);gl.uniform4f(uniforms.axes,view.c,view.s,view.sp,view.cp);
@@ -2974,6 +3059,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   }
   canvas.dataset.terrainStep='100';
   function draw(){
+    const show=HarbourStudies.performanceFrame;
+    const locked=show?.place==='peak'&&show.depths&&show.colours&&show.lift===1&&
+      map.peakCamera==='lookup'&&map.peakFramed!==false&&!map.onboard&&!map.explorer;
+    const shot=locked?[W,H,cssWidth,map.x,map.y,map.angle,map.tilt,map.zoom,show.bearing,...show.origin].join():'';
+    if(shot&&bayKey===shot){
+      paintBayLights(false,show);
+      dirty=false;
+      return;
+    }
+    bayKey=shot;
     watch=scenery.time();view=camera();
     const [cx,,cz]=view.target,pad=500*.022;
     const nearRidge=(map.onboard||map.zoom>=2)&&area.overlaps(cx-pad,cz-pad,cx+pad,cz+pad);
@@ -2984,7 +3079,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(!map.onboard)routes(keys,scene.dataset.flying);
     if(!HarbourStudies.performanceFrame&&typeof HarbourWhatIf!=='undefined')HarbourWhatIf.drawRelief(ribbon,terrainHeight,disk);
     studyTrail=null;
-    HarbourStudies.drawRelief(ribbon,face,terrainHeight,disk,points=>{studyTrail=points},writeHarbourLamp);
+    if(!bayKey)HarbourStudies.drawRelief(ribbon,face,terrainHeight,disk,points=>{studyTrail=points},writeHarbourLamp);
     if(airTaxi)airTaxi.terrain(projectTaxi,taxiAircraft);
     roadTraffic();railway();airTraffic();marineTraffic();cableCars();racingHorses();
     const cableVisible=drawNgongPingCable();
@@ -3003,6 +3098,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const [x,,z]=ports[scene.dataset.flying];block(local(x,z,0),2,0,.84,1,.85,.9,'#b78b52','#f1c583');
     }
     paint();
+    if(bayKey)paintBayLights(true,show);
     if(typeof HarbourWhatIf!=='undefined')HarbourWhatIf.layoutLabels((east,south)=>{
       const x=east*.022,z=south*.022;
       const [sx,sy,depth]=project([x,terrainHeight(x,z)+.9,z]);
@@ -3076,14 +3172,16 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const delta=((map.angle-yaw+540)%360)-180;
     if(Math.abs(delta)>.04){yaw+=reduce.matches?delta:delta*(1-Math.exp(-dt*16));dirty=true}
     else yaw=map.angle;
-    if((dirty||moving())&&ts-lastDraw>=(gl?1000/30:1000/18)){draw();lastDraw=ts}
-    if(moving()||dirty||Math.abs(delta)>.04)schedule();
+    const animateScenery=!bayKey&&moving();
+    if((dirty||animateScenery)&&ts-lastDraw>=(gl?1000/30:1000/18)){draw();lastDraw=ts}
+    if(animateScenery||dirty||Math.abs(delta)>.04)schedule();
     else prev=0;
   }
   function schedule(){if(active&&!frame&&visible&&!document.hidden)frame=requestAnimationFrame(tick)}
   function sync(){prev=0;dirty=true;schedule()}
   function resize(){
     if(!active)return;
+    bayKey='';
     sightLayoutKey='';
     cssWidth=Math.max(1,scene.clientWidth);
     const cssHeight=Math.max(1,scene.clientHeight);
@@ -3114,6 +3212,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       else {cancelAnimationFrame(frame);frame=0;prev=0;setRidge(null)}
     },
     set(nextMap,nextPose,follow,activeKeys,place){
+      bayKey='';
       map={...nextMap};pose=nextPose;track=follow;keys=activeKeys;selected=place;dirty=true;schedule();
     },
     focus(){

@@ -79,7 +79,7 @@ const versions = [
   ]
 ];
 function restore(file, content) {
-  let s=content.toString();
+  let s=require('./pre-moonlit.cjs').restore(file,content);
   const changes=file==='host' ? versions : file==='standalone' ? Object.values(edits).flat() : edits[file] || [];
   for (const [added,previous,count] of changes) {
     const start=s.indexOf(added);

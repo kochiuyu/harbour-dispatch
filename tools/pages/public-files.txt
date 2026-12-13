@@ -360,6 +360,7 @@ dist/simulations/shared-corridors/index.html
 dist/simulations/the-peak-show/economics.js
 dist/simulations/the-peak-show/exercise.css
 dist/simulations/the-peak-show/index.html
+dist/simulations/the-peak-show/long-show.js
 dist/simulations/the-peak-show/show.js
 dist/simulations/time-critical-delivery/index.html
 dist/simulations/water-and-land-routing/index.html
@@ -540,6 +541,7 @@ tests/helpers/pre-blue-house.cjs
 tests/helpers/pre-cwb-pingshan.cjs
 tests/helpers/pre-kiu-tsui-tide-note.cjs
 tests/helpers/pre-lam-tsuen-frame.cjs
+tests/helpers/pre-moonlit.cjs
 tests/helpers/pre-phone-flight-card.cjs
 tests/helpers/pre-rescue.cjs
 tests/helpers/pre-shek-o-frame.cjs

@@ -3,6 +3,10 @@
   const H=Harbour, $=id=>document.getElementById(id), cash=n=>(n<0?'−':'')+'HK$'+Math.abs(n);
   const saveKey='harbour.dispatch.network.v1';
   const query=new URLSearchParams(window.location?.search);
+  if (document.documentElement.hasAttribute?.('data-repulse-stage')) {
+    query.set('peakShow','1');
+    query.set('place','outdoor-repulse-bay');
+  }
   const explorer=document.documentElement.dataset?.page==='explorer'||query.get('explore')==='1';
   const showStage=!explorer&&window.parent!==window&&(query.get('showStage')==='1'||document.documentElement.hasAttribute?.('data-show-stage'));
   /* peak-show-orbit */const peakShow=!explorer&&query.get('peakShow')==='1'&&window.parent!==window;
@@ -16,7 +20,7 @@
   const parentOrigin=window.origin||window.location?.origin;
   // A local srcdoc stage can see file:// or an opaque origin. Only the
   // actual parent may control it, and network pages require an exact match.
-  const localStage=showStage&&(parentOrigin==='file://'||parentOrigin==='null');
+  const localStage=(showStage||peakShow)&&(parentOrigin==='file://'||parentOrigin==='null');
   const stageOrigin=localStage||parentOrigin==='null'?'*':parentOrigin;
   function fromShowParent(event){
     if(event.source!==window.parent)return false;
@@ -1619,7 +1623,7 @@
     const lowMemory=typeof navigator!=='undefined'&&navigator.deviceMemory>0&&navigator.deviceMemory<=4;
     // First person is entered explicitly each visit. Direct place links open in an external view.
     /* peak-show-orbit */if(peakShow)window.addEventListener('message',event=>{
-      if(event.source!==window.parent||event.origin!==parentOrigin)return;
+      if(!fromShowParent(event))return;
       const frame=event.data;
       if(frame?.type!=='peak-show-camera')return;
       if((frame.command==='preset'||frame.command==='reset')&&writePeakPreset(frame.command==='reset'?'lookup':frame.viewpoint))updateMap();

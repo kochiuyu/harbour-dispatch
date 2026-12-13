@@ -3,11 +3,12 @@
 const PeakShow = (() => {
   'use strict';
   const quote = typeof module === 'undefined' ? KowloonParkEconomics.quote : require('./economics.js').quote;
+  const feature = typeof module === 'undefined' ? MoonlitBay : require('./long-show.js');
   const fleets = [400, 800, 1200];
   const programmes = {
     short: ['wave', 'junk', 'lantern'],
     standard: ['wave', 'junk', 'snowflake', 'comet', 'tree'],
-    long: ['wave', 'junk', 'comet', 'snowflake', 'clock', 'tree', 'lantern']
+    long: feature.shapes
   };
   const programmeOrder = ['short', 'standard', 'long'];
   const tau = 2 * Math.PI;
@@ -246,57 +247,39 @@ const PeakShow = (() => {
     return groups;
   }
   function cometGroups() {
-    const tail = (y0, bend) => along([
-      [2.15, y0], [-0.4, y0 + bend], [-2.4, y0 + bend * 1.3], [-4.2, y0 + bend * 1.6]
-    ]);
-    const tones = ['wave', 'flower', 'star', 'pad'];
-    const groups = [[], [], [], []];
-    groups[0].push(mark(ring(0.78, 2.05, -0.1), 'head', 'star'));
-    groups[0].push(mark(tail(-0.55, -0.25), 'tail', 'wave'));
-    groups[0].push(mark(tail(0.15, 0.12), 'tail', 'flower'));
-    groups[0].push(mark(tail(0.8, 0.28), 'tail', 'pad'));
-    groups[1].push(mark(ring(0.4, 2.05, -0.1), 'head', 'pad'));
-    groups[1].push(mark(tail(-1.25, -0.4), 'tail', 'star'));
-    groups[1].push(mark(tail(1.45, 0.35), 'tail', 'wave'));
-    let band = 2;
-    for (let i = 0; i < 28; i++) {
-      const y0 = -3.15 + i * 0.22;
-      if (i === 6) band = 3;
-      const stroke = tail(y0, y0 * 0.06);
-      groups[band].push(mark(stroke, 'tail', tones[i % 4]));
-      groups[3].push(mark(nudge(stroke, 0.28), 'tail', tones[(i + 1) % 4]));
+    // Fan each new pair of streamers out from the illuminated edge of the head.
+    const groups = [[], [], []];
+    groups[0].push(mark(ring(.78, 2.05, -.1), 'head', 'star'));
+    groups[1].push(mark(ring(.4, 2.05, -.1), 'head', 'pad'));
+    function streamer(layer, offset, tone) {
+      const start = offset * .23;
+      const x = 2.05 - Math.sqrt(.78 ** 2 - start ** 2);
+      const path = [[x, start - .1], [-.4, offset * .42 - .1], [-2.4, offset * .73], [-4.2, offset]];
+      groups[layer].push(mark(along(path), 'tail', tone));
     }
-    groups[3].push(mark(ring(1.15, 2.05, -0.1), 'head', 'flower'));
+    streamer(0, 0, 'flower');
+    for (const side of [-1, 1]) {
+      streamer(0, side * 1.25, 'wave');
+      streamer(1, side * 2.45, 'star');
+      streamer(2, side * .62, 'pad');
+      streamer(2, side * 1.85, 'flower');
+      streamer(2, side * 2.98, 'wave');
+    }
     return groups;
   }
   function treeGroups() {
-    const groups = [[], [], [], []];
+    const groups = [[], [], []];
     const chevron = (base, half, rise) => along([[-half, base], [0, base - rise], [half, base]]);
-    const silhouette = [[-4.8, 2.55], [0, -2.55], [4.8, 2.55]];
     groups[0].push(mark(chevron(-0.7, 1.15, 1.05), 'tier', 'flower'));
     groups[0].push(mark(chevron(0.45, 2.15, 1.15), 'tier', 'wave'));
     groups[0].push(mark(chevron(1.7, 3.15, 1.25), 'tier', 'wave'));
     groups[0].push(mark(along([[-0.18, 1.7], [0.18, 1.7], [0.18, 2.55], [-0.18, 2.55]], true), 'trunk', 'star'));
     groups[0].push(mark(along([[0, -2.15], [-0.3, -1.75], [0, -2.5], [0.3, -1.75]], true), 'star', 'star'));
-    const tones = ['flower', 'star', 'wave', 'pad'];
-    let row = 0;
-    for (const line of polyBands(silhouette, 0.2, 'h')) {
-      const band = row < 3 ? 1 : row < 7 ? 2 : 3;
-      groups[band].push(mark(line, 'branch', tones[row % 4]));
-      row++;
+    for (const [base, width, rise] of [[-.4, 1.04, .87], [.77, 2.05, 1.04], [2.02, 3.05, 1.15]]) {
+      groups[1].push(mark(chevron(base, width, rise), 'branch', 'pad'));
     }
-    for (const [x, y] of [[0, -0.85], [-0.55, -0.1], [0.6, 0.25], [-1.0, 0.7], [1.05, 1.05]]) {
-      groups[2].push(mark(ring(0.12, x, y), 'ornament', 'star'));
-    }
-    groups[3].push(mark(line([-1.4, 0.35], [1.4, 0.35]), 'branch', 'star'));
-    groups[3].push(mark(line([-0.9, -0.25], [0.9, -0.25]), 'branch', 'flower'));
-    for (const [x, y] of [[-1.8, 1.45], [1.8, 1.45], [0, 1.55], [-2.4, 1.85], [2.4, 1.85]]) {
-      groups[3].push(mark(ring(0.16, x, y), 'ornament', 'star'));
-    }
-    row = 0;
-    for (const line of polyBands(silhouette, 0.14, 'v')) {
-      groups[3].push(mark(line, 'branch', tones[row % 4]));
-      row++;
+    for (const [x, y] of [[0, -.85], [-.55, -.1], [.6, .25], [-1, .7], [1.05, 1.05], [-1.8, 1.45], [1.8, 1.45], [0, 1.55], [-2.4, 1.85], [2.4, 1.85]]) {
+      groups[2].push(mark(ring(.15, x, y), 'ornament', 'star'));
     }
     return groups;
   }
@@ -403,6 +386,9 @@ const PeakShow = (() => {
     return posed(shape, layersFor(count));
   }
   function timeline(forms) {
+    if (forms.length === feature.shapes.length && forms.every((form, i) => form === feature.shapes[i])) {
+      return {cues: feature.cues, end: feature.end};
+    }
     const cues = [[0, 'pad']];
     forms.forEach((form, i) => {
       const arrive = 3 + i * 5;
@@ -416,86 +402,175 @@ const PeakShow = (() => {
     let key = 1;
     while (key < cues.length - 1 && seconds > cues[key][0]) key++;
     const [fromTime, from] = cues[key - 1], [toTime, to] = cues[key];
-    const mix = smooth((seconds - fromTime) / (toTime - fromTime));
-    return {from, to, mix, form: mix < .5 ? from : to};
+    const progress = clamp((seconds - fromTime) / (toTime - fromTime), 0, 1);
+    const mix = smooth(progress);
+    return {from, to, mix, progress, form: mix < .5 ? from : to};
   }
-  function wobble(shape, point, seconds) {
-    if (shape === 'comet') return [point[0] + .045 * Math.sin(seconds * .58), point[1] - .018 * Math.sin(seconds * .58)];
-    if (shape === 'junk') {
-      const [x, y] = rotate([point[0], point[1] + .45], .060 * Math.sin(seconds * 1.3));
-      return [x, y - .45 + .007 * Math.cos(seconds * 1.3)];
+  // Index the expanding pictures once. Routes connect nearby lamps first. Where
+  // outlines have different lamp counts, neighbours part or meet at the same point.
+  const routes = new Map();
+  function routeBetween(from, to) {
+    const key = from + '>' + to;
+    if (routes.has(key)) return routes.get(key);
+    const a = pictures.get(from), b = pictures.get(to);
+    const forward = a.length <= b.length;
+    const small = forward ? a : b, large = forward ? b : a;
+    const owner = new Int16Array(large.length).fill(-1);
+    function nearest(point, candidates, unusedOnly) {
+      let best = -1, distance = Infinity;
+      for (let i = 0; i < candidates.length; i++) {
+        if (unusedOnly && owner[i] !== -1) continue;
+        const dx = point[0] - candidates[i][0], dy = point[1] - candidates[i][1];
+        const d = dx * dx + dy * dy;
+        if (d < distance) { best = i; distance = d; }
+      }
+      return best;
     }
-    return point;
-  }
-  // A larger fleet adds steps while the picture is on screen. It does not put every drone up at once.
-  function layersNow(cue, count, role) {
-    const layers = layersFor(count);
-    if (layers === 1) return 1;
-    if (cue.from === cue.to) return 1 + Math.min(layers - 1, Math.floor(cue.mix * layers));
-    if (role === 'from' && cue.mix < .5) return layers;
-    return 1;
-  }
-  // 800 sweeps the hands one hour while they are on screen. 1,200 sweeps them two.
-  function handSweep(count, cue) {
-    if (count < 800) return 0;
-    const sweep = count >= 1200 ? tau / 6 : tau / 12;
-    if (cue.from === 'clock' && cue.to === 'clock') return cue.mix * sweep;
-    if (cue.from === 'clock' && cue.mix < .5) return sweep;
-    return 0;
-  }
-  function turnHands(shape, layers, points, angle) {
-    if (!angle || shape !== 'clock') return points;
-    const roles = roleCache.get('clock/' + layers);
-    const c = Math.cos(angle), s = Math.sin(angle);
-    return points.map((point, index) => {
-      if (!roles || roles[index] !== 'hand') return point;
-      const x = point[0], y = point[1] + .45;
-      return [x * c - y * s, x * s + y * c - .45];
+    small.forEach((point, i) => { owner[nearest(point, large, true)] = i; });
+    const pairs = large.map((point, i) => {
+      const j = owner[i] === -1 ? nearest(point, small, false) : owner[i];
+      return forward ? [j, i] : [i, j];
     });
+    routes.set(key, pairs);
+    return pairs;
   }
-  // 0 rests on the ground pad. 1 is up in the sky picture. Pad cues ease between them.
-  function liftOf(cue, seconds, end) {
-    if (seconds == null || seconds <= 0) return 0;
-    if (seconds >= end) return cue && cue.to === 'pad' ? 0 : 1;
-    if (cue.from === 'pad' && cue.to === 'pad') return 0;
-    if (cue.from === 'pad') return cue.mix;
-    if (cue.to === 'pad') return 1 - cue.mix;
-    return 1;
+  const swatches = {wave: [28, 158, 231], flower: [244, 99, 145], star: [251, 171, 55], pad: [82, 212, 178]};
+  const highlights = {wave: [165, 254, 244], flower: [255, 217, 167], star: [255, 245, 204], pad: [211, 255, 238]};
+  function blendInk(a, b, t) {
+    // A finite palette also bounds the renderer's cached lamp materials on replay.
+    return '#' + a.map((v, i) => Math.round((v + (b[i] - v) * t) / 17).toString(16).repeat(2)).join('');
+  }
+  const inks = Object.fromEntries(Object.keys(swatches).map(tone => [tone,
+    Array.from({length: 17}, (_, i) => blendInk(swatches[tone], highlights[tone], i / 16))]));
+  function pictureAt(shape, layers, beat, seconds, count) {
+    const key = shape + '/' + layers, base = posed(shape, layers);
+    const roles = roleCache.get(key), tones = colourCache.get(key), colours = [];
+    const wind = Math.sin(seconds * 2);
+    const lights = base.map(([x, y], i) => {
+      const role = roles[i], h = y + .45;
+      let u = x, v = y, band = x * .85;
+      switch (shape) {
+        case 'wave':
+          v += .041 * Math.sin(tau * x - seconds * 2.8);
+          break;
+        case 'junk': {
+          const rocking = .045 * wind;
+          [u, v] = rotate([x, h], rocking);
+          v -= .45;
+          if (role === 'pennant') v += .022 * Math.sin(seconds * 4 - x * 10);
+          break;
+        }
+        case 'comet':
+          u += .04 * Math.sin(seconds * 1.1);
+          if (role === 'tail') {
+            v += .052 * Math.max(0, .3 - x) * Math.sin(seconds * 3 + x * 7);
+            band = -x * 1.3;
+          }
+          break;
+        case 'snowflake': {
+          const companion = role === 'mark' || role === 'detail';
+          const cx = companion ? 2.62 * .205 : 0, cy = companion ? -.2 * .205 : 0;
+          [u, v] = rotate([x - cx, h - cy], companion ? .42 * wind : .065 * wind);
+          u += cx; v += cy - .45;
+          band = Math.hypot(x - cx, h - cy) * 1.7;
+          break;
+        }
+        case 'clock':
+          if (role === 'hand') {
+            // Rotate in face coordinates before applying the screen's aspect correction.
+            const angle = beat * (count === 1200 ? tau / 6 : count === 800 ? tau / 12 : tau / 24);
+            [u, v] = rotate([x, h / 1.86], angle);
+            v = v * 1.86 - .45;
+          }
+          band = Math.atan2(x, -h / 1.86) / tau;
+          break;
+        case 'tree':
+          if (role === 'star' || role === 'ornament') u += .015 * wind;
+          band = h * 1.4;
+          break;
+        case 'lantern':
+          if (role === 'tassel' && h > 0) u += .07 * wind * Math.max(0, h - .45) / .14;
+          band = x * .8 + h * .25;
+          break;
+      }
+      const crest = (.5 + .5 * Math.cos(tau * (band - seconds * .45))) ** 3;
+      colours.push(inks[tones[i]][Math.round(crest * 16)]);
+      return [clamp(u, -1.19, 1.19), clamp(v, -1.19, 1.19)];
+    });
+    return {key, lights, colours};
+  }
+  function rgb(hex) {
+    return [1, 3, 5].map(k => parseInt(hex.slice(k, k + 2), 16));
+  }
+  function morph(a, b, mix) {
+    const lights = [], colours = [];
+    for (const [i, j] of routeBetween(a.key, b.key)) {
+      const [x, y] = a.lights[i], [tx, ty] = b.lights[j];
+      const dx = tx - x, dy = ty - y;
+      const delay = .16 * clamp(.5 + x * .4, 0, 1);
+      const t = smooth((mix - delay) / .84);
+      const bend = .32 * Math.sin(Math.PI * t);
+      lights.push([clamp(x + dx * t + dy * bend, -1.19, 1.19),
+        clamp(y + dy * t - dx * bend - .07 * Math.sin(Math.PI * t) * Math.min(1, Math.hypot(dx, dy)), -1.19, 1.19)]);
+      const start = a.colours[i], finish = b.colours[j];
+      if (t === 0 || t === 1) colours.push(t === 0 ? start : finish);
+      else {
+        colours.push(blendInk(rgb(start), rgb(finish), t));
+      }
+    }
+    return {lights, colours};
+  }
+  const padOrders = new Map();
+  function padPicture(picture, progress) {
+    // Keep the same partner on the beach for an entire cue, even as the picture moves.
+    if (!padOrders.has(picture.key)) {
+      const base = pictures.get(picture.key);
+      const order = base.map((_, i) => i).sort((i, j) => base[i][0] - base[j][0] || base[i][1] - base[j][1]);
+      padOrders.set(picture.key, order);
+    }
+    const order = padOrders.get(picture.key);
+    const lights = order.map(i => picture.lights[i]);
+    const lifts = order.map((_, i) => smooth((progress - .32 * i / (order.length - 1)) / .68));
+    const colours = order.map((i, rank) => blendInk([255, 198, 119], rgb(picture.colours[i]), lifts[rank]));
+    return {lights, lifts, colours};
   }
   function frame(count, cues, seconds) {
-    const standby = posed('pad', 1);
-    if (seconds == null) return {form: 'pad', lights: standby, colours: colourCache.get('pad/1'), phase: 'ready', lift: 0};
-    const end = cues[cues.length - 1][0];
-    const cue = cueAt(cues, Math.min(seconds, end));
-    const fromLayers = layersNow(cue, count, 'from');
-    const toLayers = layersNow(cue, count, 'to');
-    const sweep = handSweep(count, cue);
-    const fromPoints = turnHands(cue.from, fromLayers, posed(cue.from, fromLayers), sweep);
-    const toPoints = turnHands(cue.to, toLayers, posed(cue.to, toLayers), cue.from === cue.to ? sweep : 0);
-    const fromColours = colourCache.get(cue.from + '/' + fromLayers);
-    const toColours = colourCache.get(cue.to + '/' + toLayers);
-    const showing = cue.mix < .5 ? fromPoints : toPoints;
-    const colours = cue.mix < .5 ? fromColours : toColours;
-    const other = cue.mix < .5 ? toPoints : fromPoints;
-    const held = cue.from === cue.to;
-    const lights = showing.map((point, i) => {
-      const next = other[Math.min(i, other.length - 1)];
-      const mixed = held ? point : [
-        (1 - cue.mix) * (cue.mix < .5 ? point[0] : next[0]) + cue.mix * (cue.mix < .5 ? next[0] : point[0]),
-        (1 - cue.mix) * (cue.mix < .5 ? point[1] : next[1]) + cue.mix * (cue.mix < .5 ? next[1] : point[1])
-      ];
-      return wobble(cue.mix < .5 ? cue.from : cue.to, mixed, seconds || 0);
-    });
-    let phase = cue.form;
-    if (seconds <= 0) phase = 'ready';
-    else if (seconds >= end) phase = 'completed';
-    else if (cue.to === 'pad') phase = 'landing';
-    else if (cue.from === 'pad' && cue.mix < .5) phase = 'lifting';
-    return {form: cue.form, lights, colours, phase, cue, lift: liftOf(cue, seconds, end)};
+    if (cues.at(-1)[0] === feature.end) return feature.frame(count, seconds);
+    const end = cues.at(-1)[0], time = clamp(seconds || 0, 0, end);
+    const cue = cueAt(cues, time), layers = layersFor(count);
+    if (cue.from === 'pad' || cue.to === 'pad') {
+      const launch = cue.from === 'pad', form = launch ? cue.to : cue.from;
+      const lift = launch ? cue.mix : 1 - cue.mix;
+      const picture = pictureAt(form, launch ? 1 : layers, launch ? 0 : 1, time, count);
+      let phase = launch ? 'lifting' : 'landing';
+      if (time === 0) phase = 'ready';
+      else if (time === end) phase = 'completed';
+      else if (lift === 1) phase = form;
+      const progress = launch ? cue.progress : 1 - cue.progress;
+      return {...padPicture(picture, progress), form: cue.form, phase, cue, lift};
+    }
+    let picture;
+    if (cue.from !== cue.to) {
+      const a = pictureAt(cue.from, layers, 1, time, count);
+      const b = pictureAt(cue.to, 1, 0, time, count);
+      picture = morph(a, b, cue.progress);
+    } else {
+      const layer = 1 + Math.min(layers - 1, Math.floor(cue.mix * layers));
+      picture = pictureAt(cue.form, layer, cue.mix, time, count);
+      if (layer > 1) {
+        // New details unfold from the preceding outline without moving its anchors.
+        const enter = smooth((cue.mix * layers - (layer - 1)) / .38);
+        if (enter < 1) {
+          const previous = pictureAt(cue.form, layer - 1, cue.mix, time, count);
+          picture = morph(previous, picture, enter);
+        }
+      }
+    }
+    return {...picture, form: cue.form, phase: cue.form, cue, lift: 1};
   }
   function holdOf(cues, shape) {
     const index = cues.findIndex(([, form], i) => form === shape && cues[i - 1] && cues[i - 1][1] === shape);
-    return index >= 0 ? cues[index][0] + .2 : 0;
+    return index >= 0 ? (cues[index - 1][0] + cues[index][0]) / 2 : 0;
   }
   function programmeFor(shape, preferred) {
     if (programmes[preferred] && programmes[preferred].includes(shape)) return preferred;
@@ -530,6 +605,9 @@ const PeakShow = (() => {
       programme: 'Programme',
       fleet: 'Fleet',
       short: 'Short', standard: 'Standard', long: 'Long',
+      feature: 'Moonlit Bay', preview: 'Preview', jump: 'Jump to a scene',
+      scenes: ['Moonrise', 'Red sails', 'Comet trails', 'Ice crystals', 'Midnight', 'Winter lights', 'Lantern festival'],
+      featureNote: 'Each drone has its own light. Larger fleets add sail battens, comet trails and floating lanterns. Previewing or replaying the show leaves your budget unchanged.',
       formations: n => n + (n === 1 ? ' formation' : ' formations'),
       drones: 'drones',
       shapes: {
@@ -537,6 +615,7 @@ const PeakShow = (() => {
         clock: 'Clock', tree: 'Tree', lantern: 'Lantern'
       },
       ready: 'Fleet on standby', lifting: 'Lift-off', landing: 'Landing', completed: 'Show complete',
+      loading: 'Loading the 3D view of Repulse Bay…', retry: 'Reload 3D view',
       amount: 'These rates are classroom assumptions, not real prices.',
       watch: 'Watch the show', again: 'Watch again', pause: 'Pause', resume: 'Resume',
       skip: 'Skip to result', seek: 'Show time',
@@ -577,6 +656,9 @@ const PeakShow = (() => {
       programme: '節目',
       fleet: '機隊',
       short: '短節目', standard: '標準節目', long: '長節目',
+      feature: '月映淺水灣', preview: '預覽', jump: '跳至場景',
+      scenes: ['海上月升', '紅帆出海', '彗星劃空', '冰晶飛舞', '午夜鐘聲', '冬夜燈樹', '花燈盛會'],
+      featureNote: '每架無人機各有一盞燈。機隊越大，帆骨、彗星光尾和花燈就越多。預覽或重播不會改變預算。',
       formations: n => n + ' 個圖案',
       drones: '架無人機',
       shapes: {
@@ -584,6 +666,7 @@ const PeakShow = (() => {
         clock: '時鐘', tree: '聖誕樹', lantern: '燈籠'
       },
       ready: '機隊候命', lifting: '起飛', landing: '降落', completed: '演出完成',
+      loading: '正在載入淺水灣 3D 景觀…', retry: '重新載入 3D 景觀',
       amount: '以下收費規則是課堂假設，不是實際收費。',
       watch: '觀看演出', again: '再看一次', pause: '暫停', resume: '繼續',
       skip: '跳到結果', seek: '演出時間',
@@ -624,6 +707,9 @@ const PeakShow = (() => {
       programme: '节目',
       fleet: '机队',
       short: '短节目', standard: '标准节目', long: '长节目',
+      feature: '月映浅水湾', preview: '预览', jump: '跳至场景',
+      scenes: ['海上月升', '红帆出海', '彗星划空', '冰晶飞舞', '午夜钟声', '冬夜灯树', '花灯盛会'],
+      featureNote: '每架无人机各有一盏灯。机队越大，帆骨、彗星光尾和花灯就越多。预览或重播不会改变预算。',
       formations: n => n + ' 个图案',
       drones: '架无人机',
       shapes: {
@@ -631,6 +717,7 @@ const PeakShow = (() => {
         clock: '时钟', tree: '圣诞树', lantern: '灯笼'
       },
       ready: '机队待命', lifting: '起飞', landing: '降落', completed: '演出完成',
+      loading: '正在加载浅水湾 3D 景观…', retry: '重新加载 3D 景观',
       amount: '以下收费规则是课堂假设，不是实际收费。',
       watch: '观看演出', again: '再看一次', pause: '暂停', resume: '继续',
       skip: '跳到结果', seek: '演出时间',
@@ -715,9 +802,10 @@ const PeakShow = (() => {
   };
   function mount(host, language) {
     const params = new URL(location.href).searchParams;
-    const askedFleet = Number(params.get('fleet'));
+    const askedFleet = Number(params.get('fleet') || host.dataset.fleet);
     let fleet = fleets.includes(askedFleet) ? askedFleet : 800;
-    let programme = programmes[params.get('programme')] ? params.get('programme') : 'standard';
+    const requestedProgramme = params.get('programme') || host.dataset.programme;
+    let programme = programmeOrder.includes(requestedProgramme) ? requestedProgramme : 'standard';
     const askedShape = params.get('shape');
     if (askedShape && programmeOrder.some(name => programmes[name].includes(askedShape))) {
       programme = programmeFor(askedShape, programme);
@@ -755,9 +843,9 @@ const PeakShow = (() => {
       <fieldset class="choice-set"><legend></legend><div class="choice-row" id="programme-row"></div></fieldset>
       <fieldset class="choice-set"><legend></legend><div class="choice-row" id="fleet-row"></div></fieldset>
       <p class="shape-line"></p>
+      <button type="button" class="watch" data-action="watch"></button>
       <p class="amount-note"></p>
       <div class="rate-rules"><p class="fee-rule"></p><p class="cost-rule"></p><p class="payment-rule"></p></div>
-      <button type="button" class="watch" data-action="watch"></button>
       <div class="run-actions" hidden><button type="button" data-action="next" hidden></button><button type="button" data-action="restart" hidden></button></div>
       <div class="review" hidden><p class="review-title"></p><p class="review-line"><span class="review-stars" aria-hidden="true"></span><span class="review-score"></span></p><p class="review-note"></p></div>
       <div class="expert-detail"></div>
@@ -767,10 +855,16 @@ const PeakShow = (() => {
       <select class="viewpoint-select" aria-labelledby="peak-viewpoint-label"></select>
       <div class="camera-tools"></div><p class="move-hint"></p></div>
       <div class="stage-frame"><div class="park-viewport"><iframe class="park-map" title=""></iframe></div>
+      <div class="stage-loading" role="status"><span></span><button type="button" data-action="reload" hidden></button></div>
       <span class="stage-phase" role="status"></span><span class="stage-view"></span></div>
+      <div class="feature-bar" hidden><strong></strong><select class="chapter"></select>
+      <span class="elapsed"></span><button type="button" data-action="preview"></button></div>
       <div class="playback"></div>
       <p class="stage-credit"></p></section></div>`;
     const map = $('.park-map');
+    const featureBar = $('.feature-bar'), chapter = $('.chapter'), elapsed = $('.elapsed');
+    const preview = $('[data-action="preview"]');
+    const stamp = value => Math.floor(value / 60) + ':' + String(Math.floor(value % 60)).padStart(2, '0');
     const programmeRow = $('#programme-row');
     const fleetRow = $('#fleet-row');
     programmeRow.innerHTML = programmeOrder.map(name =>
@@ -783,7 +877,8 @@ const PeakShow = (() => {
       `<button type="button" data-mode="${name}" aria-pressed="false"><strong></strong><span class="mode-rounds"></span><span class="mode-budget"></span></button>`).join('');
     const viewOrder = ['lookup', 'show', 'beach', 'bay'];
     let viewpoint = 'lookup', freeView = false, dragMode = 'orbit';
-    const frameOrigin = location.origin === 'null' ? '*' : location.origin;
+    const frameOrigin = location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin;
+    const embeddedMap = document.getElementById('repulse-stage');
     const viewRow = $('.viewpoint-buttons');
     const viewSelect = $('.viewpoint-select');
     viewRow.innerHTML = viewOrder.map(key =>
@@ -867,40 +962,66 @@ const PeakShow = (() => {
         bridge.id = 'peak-show-bridge';
         // The map keeps HarbourStudies in the page, not on window. A script there can reach it.
         bridge.textContent = "window.addEventListener('message',function(event){"
-          + "var data=event.data;if(!data||data.type!=='peak-show'||!Array.isArray(data.lights))return;"
-          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,colours:data.colours,origin:[-900,22052],bearing:175,flat:!!data.flat,lift:data.lift})){"
+          + "if(event.source!==window.parent)return;var data=event.data;if(!data||data.type!=='peak-show'||!Array.isArray(data.lights))return;"
+          + "if(HarbourStudies.setPerformanceFrame({place:'peak',tone:data.tone,fog:0,lights:data.lights,colours:data.colours,origin:[-900,22052],bearing:175,flat:true,lift:data.lift,lifts:data.lifts,depths:data.depths})){"
           + "var scene=document.getElementById('scene');if(scene)scene.dispatchEvent(new Event('scenerychange'));"
           + "}});";
         doc.documentElement.appendChild(bridge);
       }
       return scene.dataset.orbit === 'true';
     }
-    function loadMap() {
-      const next = mapAddress();
-      if (map.src !== next) map.src = next;
-      else prepareMap();
+    let posted = '', stageReady = false, pollTimer, retryTimer;
+    const loading = $('.stage-loading'), retry = $('[data-action="reload"]');
+    async function loadMap() {
+      clearInterval(pollTimer);
+      clearTimeout(retryTimer);
+      stageReady = false;
+      loading.hidden = false;
+      retry.hidden = true;
+      retryTimer = setTimeout(() => { retry.hidden = false; }, 20000);
+      if (!embeddedMap) {
+        map.src = mapAddress();
+        return;
+      }
+      // Decode after the controls are usable. Only the map lives inside the compressed block.
+      try {
+        const encoded = embeddedMap.textContent;
+        const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(encoded)
+          : Uint8Array.from(atob(encoded), ch => ch.charCodeAt(0));
+        const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
+        map.srcdoc = await new Response(stream).text();
+      } catch {
+        retry.hidden = false;
+      }
     }
     map.addEventListener('load', () => {
-      let tries = 0;
+      if (!map.contentDocument?.getElementById('scene')) return;
+      clearInterval(pollTimer);
+      posted = '';
+      stageReady = false;
       let asked3d = 0;
-      const timer = setInterval(() => {
+      pollTimer = setInterval(() => {
         const ready = prepareMap();
+        if (ready) {
+          clearInterval(pollTimer);
+          clearTimeout(retryTimer);
+          loading.hidden = true;
+          stageReady = true;
+          cameraCommand('preset');
+          lastTick = null;
+        }
         const scene = map.contentDocument && map.contentDocument.getElementById('scene');
         if (scene && scene.dataset.orbit !== 'true' && asked3d < 3) {
           asked3d++;
           map.contentDocument.getElementById('view-3d')?.click();
         }
         draw();
-        if ((ready && scene && scene.dataset.orbit === 'true') || ++tries > 40) clearInterval(timer);
       }, 250);
     });
-    let posted = '';
     function draw() {
-      const view = frame(fleet, cues, seconds);
-      const travelling = view.cue && view.cue.from !== view.cue.to;
-      const shimmer = view.form === 'comet' || view.form === 'junk';
-      const stepping = fleet >= 800 && view.cue && view.cue.from === view.cue.to;
-      const signature = fleet + ':' + view.form + ':' + view.lights.length + ':' + (travelling || shimmer || stepping ? (seconds || 0).toFixed(2) : 'hold');
+      const poster = programme === 'long' && seconds == null;
+      const view = frame(fleet, cues, poster ? holdOf(cues, 'junk') : seconds);
+      const signature = fleet + ':' + programme + ':' + seconds;
       if (signature !== posted && map.contentWindow && map.contentDocument && map.contentDocument.getElementById('peak-show-bridge')) {
         posted = signature;
         map.contentWindow.postMessage({
@@ -908,13 +1029,22 @@ const PeakShow = (() => {
           tone: tones[view.form] || 'star',
           lights: view.lights,
           colours: view.colours,
+            depths: view.depths,
           lift: view.lift,
-          // Clock and snowflake rings share one depth, so a later ring is not shifted off the first.
-          flat: view.form === 'clock' || view.form === 'snowflake'
-        }, location.origin);
+          lifts: view.lifts
+        }, frameOrigin);
       }
       const w = words();
-      const label = w[view.phase] || w.shapes[view.phase] || w.ready;
+      let label = w[view.phase] || w.shapes[view.phase] || w.ready;
+      if (programme === 'long') {
+        const index = feature.shapes.indexOf(view.phase);
+        if (index >= 0) label = w.scenes[index];
+        if (poster) label = w.feature;
+        const stampText = stamp(seconds || 0) + ' / ' + stamp(end);
+        if (elapsed.textContent !== stampText) elapsed.textContent = stampText;
+        const current = poster ? '' : index < 0 ? '' : view.phase;
+        if (chapter.value !== current) chapter.value = current;
+      }
       if ($('.stage-phase').textContent !== label) $('.stage-phase').textContent = label;
       const seek = $('[data-scrub]');
       if (seek && document.activeElement !== seek) seek.value = seconds || 0;
@@ -927,6 +1057,7 @@ const PeakShow = (() => {
     }
     function tick(now) {
       if (!playing) return;
+      if (!stageReady) { frameId = requestAnimationFrame(tick); return; }
       if (lastTick != null) seconds += (now - lastTick) / 1000;
       lastTick = now;
       if (seconds >= end) { finish(); return; }
@@ -938,7 +1069,7 @@ const PeakShow = (() => {
       revealReview();
     }
     function start() {
-      if (!charged) return;
+      if (!charged && !revealed) return;
       stop();
       if (seconds == null || seconds >= end) seconds = 0;
       if (reduced) {
@@ -1029,7 +1160,22 @@ const PeakShow = (() => {
       const outcome = $('.outcome');
       outcome.hidden = !finishedRun;
       outcome.textContent = finishedRun ? (budget < 0 ? w.failed : w.survived) : '';
-      $('.shape-line').textContent = programmes[programme].map(shape => w.shapes[shape]).join(' · ');
+      const isLong = programme === 'long';
+      $('.shape-line').textContent = isLong ? w.scenes.join(' · ')
+        : programmes[programme].map(shape => w.shapes[shape]).join(' · ');
+      featureBar.hidden = !isLong;
+      if (isLong) {
+        featureBar.querySelector('strong').textContent = w.feature;
+        chapter.setAttribute('aria-label', w.jump);
+        if (chapter.dataset.lang !== language.value) {
+          chapter.dataset.lang = language.value;
+          chapter.replaceChildren(new Option(w.jump, ''));
+          chapter.options[0].disabled = true;
+          feature.shapes.forEach((shape, i) => chapter.add(new Option((i + 1) + ' · ' + w.scenes[i], shape)));
+        }
+        preview.hidden = charged || playing;
+        preview.textContent = '▶ ' + w.preview;
+      }
       $('.amount-note').textContent = w.amount;
       $('.fee-rule').textContent = w.feeLine(row);
       $('.cost-rule').textContent = w.costLine(row);
@@ -1050,8 +1196,10 @@ const PeakShow = (() => {
         $('.review-note').textContent = '';
       }
       const watch = $('[data-action="watch"]');
+      loading.querySelector('span').textContent = w.loading;
+      retry.textContent = w.retry;
       watch.hidden = !mode;
-      watch.textContent = revealed && !playing ? w.again : w.watch;
+      watch.textContent = charged && revealed && !playing ? w.again : w.watch;
       const next = $('[data-action="next"]');
       const restart = $('[data-action="restart"]');
       const showNext = Boolean(mode && settled && !finishedRun && !playing);
@@ -1061,7 +1209,8 @@ const PeakShow = (() => {
       next.textContent = w.nextRound;
       restart.textContent = w.newRun;
       $('.run-actions').hidden = !showNext && !showRestart;
-      $('.expert-detail').innerHTML = `<p>${w.lamps(facts)}</p><p><a href="../../explore.html?place=outdoor-repulse-bay&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
+      $('.expert-detail').innerHTML = `<p>${isLong ? w.featureNote : w.lamps(facts)}</p><p><a href="../../explore.html?place=outdoor-repulse-bay&lang=${language.value || 'en'}">${w.openMap}</a></p>`;
+      if (embeddedMap) $('.expert-detail a')?.parentElement.remove();
       map.title = w.mapTitle;
       $('.stage-credit').textContent = w.credit;
       $('.playback').innerHTML = revealed ? `<button type="button" data-action="toggle">${playing ? w.pause : w.resume}</button>
@@ -1107,6 +1256,12 @@ const PeakShow = (() => {
         retarget();
         remember();
         render();
+      } else if (button.dataset.action === 'reload') {
+        loadMap();
+      } else if (button.dataset.action === 'preview' && programme === 'long' && !charged) {
+        seconds = 0;
+        revealed = true;
+        start();
       } else if (button.dataset.action === 'watch') {
         if (!mode) return;
         if (!charged) {
@@ -1118,6 +1273,7 @@ const PeakShow = (() => {
         }
         seconds = 0;
         start();
+        if (matchMedia('(min-width: 701px)').matches) $('.stage-card').scrollIntoView({block: 'nearest'});
       } else if (button.dataset.action === 'next') {
         nextRound();
       } else if (button.dataset.action === 'restart') {
@@ -1129,6 +1285,13 @@ const PeakShow = (() => {
     });
     host.addEventListener('change', event => {
       if (event.target === viewSelect) selectView(event.target.value);
+      if (event.target === chapter && programme === 'long' && feature.shapes.includes(chapter.value)) {
+        seconds = holdOf(cues, chapter.value);
+        revealed = true;
+        lastTick = null;
+        if (playing) draw();
+        else render();
+      }
     });
     window.addEventListener('message', event => {
       if (event.source !== map.contentWindow || (frameOrigin !== '*' && event.origin !== frameOrigin)) return;
@@ -1165,7 +1328,11 @@ const PeakShow = (() => {
     applyDetail(savedDetail, false);
     simpleBtn?.addEventListener('click', () => applyDetail('simple', true));
     expertBtn?.addEventListener('click', () => applyDetail('expert', true));
-    language.addEventListener('change', () => { render(); loadMap(); });
+    language.addEventListener('change', () => {
+      render();
+      if (!embeddedMap) loadMap();
+      remember();
+    });
     document.addEventListener('visibilitychange', () => { if (document.hidden && playing) { stop(); render(); } });
     new ResizeObserver(() => draw()).observe($('.stage-frame'));
     if (params.get('at') != null && params.get('at') !== '') {
@@ -1176,7 +1343,9 @@ const PeakShow = (() => {
       revealed = true;
     }
     render();
-    loadMap();
+    if (embeddedMap && document.readyState !== 'complete') {
+      window.addEventListener('load', () => requestAnimationFrame(loadMap), {once: true});
+    } else loadMap();
     remember();
   }
   return {

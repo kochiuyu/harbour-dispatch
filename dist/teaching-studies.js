@@ -75,20 +75,26 @@ const HarbourStudies=(()=>{
     return Array.isArray(lights)&&lights.length<=limit&&
       lights.every(p=>Array.isArray(p)&&p.length===2&&p.every(n=>Number.isFinite(n)&&Math.abs(n)<=1.2));
   }
+  const rgbLamp = colour => typeof colour === 'string' && /^#[0-9a-f]{6}$/i.test(colour);
+  const validLift = lift => Number.isFinite(lift) && lift >= 0 && lift <= 1;
   function setPerformanceFrame(frame){
     if(!frame||!Object.hasOwn(lampColours,frame.tone)||!Number.isFinite(frame.fog)||frame.fog<0||frame.fog>1)return false;
-    // The Peak show uses the same lamps over the existing Peak place. The harbour show stays 0 or 80 lights.
+    // The Repulse Bay page can send an individual height and colour for each lamp.
     if(frame.place==='peak'){
       if(!lampListOk(frame.lights,1200)||!Array.isArray(frame.origin)||frame.origin.length!==2||
         !frame.origin.every(Number.isFinite)||!Number.isFinite(frame.bearing))return false;
       if(frame.colours!=null&&(!Array.isArray(frame.colours)||frame.colours.length!==frame.lights.length||
-        !frame.colours.every(colour=>Object.hasOwn(lampColours,colour))))return false;
-      if(frame.lift!=null&&!(Number.isFinite(frame.lift)&&frame.lift>=0&&frame.lift<=1))return false;
+        !frame.colours.every(colour=>rgbLamp(colour)||Object.hasOwn(lampColours,colour))))return false;
+      if(frame.lift!=null&&!validLift(frame.lift))return false;
+      if(frame.lifts!=null&&(!Array.isArray(frame.lifts)||frame.lifts.length!==frame.lights.length||
+        !frame.lifts.every(validLift)))return false;
+      if(frame.depths!=null&&(!Array.isArray(frame.depths)||frame.depths.length!==frame.lights.length||
+        !frame.depths.every(d=>Number.isFinite(d)&&Math.abs(d)<=30)))return false;
       performanceFrame=frame;return true;
     }
     if(![1,2].includes(frame.shore)||!lampListOk(frame.lights,80)||![0,80].includes(frame.lights.length))return false;
     if (frame.colours !== undefined && (!Array.isArray(frame.colours) || frame.colours.length !== frame.lights.length ||
-        !frame.colours.every(colour => typeof colour === 'string' && /^#[0-9a-f]{6}$/i.test(colour)))) return false;
+        !frame.colours.every(rgbLamp))) return false;
     performanceFrame=frame;return true;
   }
   let padCache=null;
@@ -107,30 +113,35 @@ const HarbourStudies=(()=>{
       if(cells.length>=count)break;
       gap*=.88;
     }
+    // Keep opposing sides of the launch and landing ripple on opposing sides of the disk.
+    cells = cells.slice(0,count).sort((a,b)=>a[0]-b[0] || a[1]-b[1]);
     padCache={count,cells};
     return cells;
   }
   function lampPosition([across,vertical],index){
-    const depth=performanceFrame?.flat?0:(Math.floor(index/20)-1.5)*3;
+    const depth=performanceFrame?.place==='peak' && performanceFrame.depths
+      ? performanceFrame.depths[index] : performanceFrame?.flat?0:(Math.floor(index/20)-1.5)*3;
     if(performanceFrame?.place==='peak'){
       const [east,south]=performanceFrame.origin;
       const bearing=performanceFrame.bearing*Math.PI/180;
       const face=[Math.sin(bearing),-Math.cos(bearing)];
-      // 220 m above the hillside. The top of the picture leans toward the Peak camera
-      // so a view looking up still sees the symbol face on, against the sky.
+      // Lean the top of the picture towards the beach so it reads well looking up.
       const fromCenter=-.45-vertical;
       const lean=fromCenter*80;
       const sky=[east-across*235*face[1]+depth*face[0]-Math.sin(bearing)*lean,
         south+across*235*face[0]+depth*face[1]+Math.cos(bearing)*lean,
         280+fromCenter*120];
-      const lift=performanceFrame.lift;
-      // Formations stay on the sky picture. On the ground the whole fleet shares one
-      // compact disk, then rises together before it opens into the picture.
+      const lift=performanceFrame.lifts?.[index] ?? performanceFrame.lift;
       if(!(lift>=0)||lift>=1)return sky;
       const cells=padCells(performanceFrame.lights.length);
       const [u,v]=cells[Math.min(index,cells.length-1)];
       const ground=[east-u*face[1]+v*face[0],south+u*face[0]+v*face[1],2];
       if(lift<=0)return ground;
+      if(performanceFrame.lifts){
+        const open=lift*lift, up=lift*(2-lift);
+        return [ground[0]+(sky[0]-ground[0])*open,ground[1]+(sky[1]-ground[1])*open,
+          ground[2]+(sky[2]-ground[2])*up];
+      }
       const spread=Math.max(0,Math.min(1,(lift-.42)/.58));
       const rise=Math.max(0,Math.min(1,lift/.62));
       const open=spread*spread*(3-2*spread),up=rise*rise*(3-2*rise);
@@ -779,10 +790,13 @@ const HarbourStudies=(()=>{
       const radius=tone==='pad' ? .021 : .037;
       lights.forEach((p,i)=>{
         const colour = colours?.[i];
-        const ink = performanceFrame.place === 'peak' ? lampColours[colour] || lampColours[tone] : colour || lampColours[tone];
+        const ink = lampColours[colour] || colour || lampColours[tone];
         const [east,south,altitude]=lampPosition(p,i);
         const x=east*.022,z=south*.022,y=ground(x,z)+altitude*.022;
-        if(writeLamp&&performanceFrame.place==='peak')writeLamp(x,y,z,radius,ink);
+        if(writeLamp&&performanceFrame.place==='peak'){
+          const size = performanceFrame.lifts ? .021 + .016 * performanceFrame.lifts[i] : radius;
+          writeLamp(x,y,z,size,ink);
+        }
         else drawLamp(face,x,y,z,radius,ink,ink);
       });
       return;

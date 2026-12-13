@@ -58,7 +58,7 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   assert.deepEqual(show.programmes.long, ['wave', 'junk', 'comet', 'snowflake', 'clock', 'tree', 'lantern']);
   assert.equal(show.timeline(show.programmes.standard).end, 31);
   assert.equal(show.timeline(show.programmes.short).end, 21);
-  assert.equal(show.timeline(show.programmes.long).end, 41);
+  assert.equal(show.timeline(show.programmes.long).end, 78);
   for (const shape of ['wave', 'junk', 'comet', 'snowflake', 'clock', 'tree', 'lantern', 'pad']) {
     const small = show.points(shape, 400).length;
     const mid = show.points(shape, 800).length;
@@ -71,7 +71,6 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
   assert.deepEqual(show.lampFacts(1200), {hub: 19, stemMin: 10, stemMax: 10, extra: 110, rim: 42, clockExtra: 93});
   assert.ok(show.lampFacts(400).extra < show.lampFacts(800).extra);
   assert.ok(show.lampFacts(800).extra < show.lampFacts(1200).extra);
-  const palette = new Set(['wave', 'flower', 'star', 'pad']);
   function closest(points) {
     let gap = Infinity;
     for (let i = 0; i < points.length; i++) {
@@ -94,33 +93,127 @@ test('programmes use the harbour show pictures, and a smaller fleet draws them w
     assert.equal(shared, small.size, shape + ' shared ' + shared + ' of ' + small.size);
     assert.ok(large.some(point => !small.has(point.join())));
   }
-  const snowColours = show.frame(800, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'snowflake' && cues[i - 1]?.[1] === 'snowflake')[0] + .2).colours;
-  assert.equal(snowColours[0], 'star');
-  assert.ok(snowColours.every(tone => palette.has(tone)));
-  assert.ok(new Set(snowColours).size >= 3);
-  const clockColours = show.frame(800, show.timeline(show.programmes.long).cues, show.timeline(show.programmes.long).cues.find(([, form], i, cues) => form === 'clock' && cues[i - 1]?.[1] === 'clock')[0] + .2).colours;
-  assert.equal(clockColours[0], 'star');
-  assert.ok(clockColours.every(tone => palette.has(tone)));
-  assert.ok(new Set(clockColours).size >= 3);
-  const clockCues = show.timeline(show.programmes.long).cues;
-  const clockStart = clockCues.find(([, form], i) => form === 'clock' && clockCues[i - 1]?.[1] !== 'clock')[0];
-  const coarse = show.frame(400, clockCues, clockStart + 0.3);
-  const fullEarly = show.frame(1200, clockCues, clockStart + 0.3);
-  const fullLate = show.frame(1200, clockCues, clockStart + 1.7);
-  assert.equal(coarse.phase, 'clock');
-  assert.equal(coarse.lights.length, fullEarly.lights.length);
-  assert.ok(fullLate.lights.length > fullEarly.lights.length);
-  assert.ok(fullLate.lights.length < 400);
-  assert.ok(show.frame(800, clockCues, clockStart + 1.7).lights.length > fullEarly.lights.length);
-  assert.ok(show.frame(800, clockCues, clockStart + 1.7).lights.length < fullLate.lights.length);
-  const starts = {snowflake: 18, clock: 23, junk: 8};
-  for (const shape of ['snowflake', 'clock', 'junk']) {
-    const early = time => show.frame(time, clockCues, starts[shape] + 0.3).lights;
-    const later = time => show.frame(time, clockCues, starts[shape] + 1.7).lights;
-    if (shape !== 'junk') assert.deepEqual(early(400), later(400));
-    assert.notDeepEqual(early(800), later(800));
-    assert.notDeepEqual(early(1200), later(1200));
-    assert.ok(later(1200).length > later(800).length);
+  // The shorter programme retains the original staged lamp additions.
+  const {cues} = show.timeline(show.programmes.standard);
+  for (const start of [8, 13]) {
+    const size = (count, dt) => show.frame(count, cues, start + dt).lights.length;
+    assert.equal(size(400, .3), size(400, 1.7));
+    assert.equal(size(400, .3), size(1200, .3));
+    assert.ok(size(1200, 1.7) > size(800, 1.7));
+    assert.ok(size(800, 1.7) > size(400, 1.7));
+  }
+});
+
+test('Long has seven extended scenes, the full fleet and continuous paths through every cut', () => {
+  const {cues, end} = show.timeline(show.programmes.long);
+  assert.deepEqual(cues.map(cue => cue[0]), [0,4,10,13,20,23,30,33,39,42,49,52,59,62,73,78]);
+  for (const count of show.fleets) {
+    for (const [time] of cues.slice(1, -1)) {
+      const a = show.frame(count, cues, time - .001);
+      const b = show.frame(count, cues, time + .001);
+      assert.equal(a.lights.length, count);
+      assert.equal(b.lights.length, count);
+      assert.equal(a.depths.length, count);
+      for (let i = 0; i < count; i++) {
+        const [x,y] = a.lights[i], [u,v] = b.lights[i];
+        assert.ok(Math.hypot(x-u,y-v) < .005, [count, time, i]);
+        assert.ok(Math.abs(a.depths[i] - b.depths[i]) < .1);
+      }
+    }
+    const finale = show.frame(count, cues, 71);
+    assert.equal(finale.phase, 'lantern');
+    assert.equal(finale.lights.length, count);
+    assert.ok(new Set(finale.colours).size > 10);
+    show.frame(count, cues, end);
+    assert.deepEqual(show.frame(count, cues, 71), finale);
+  }
+});
+
+test('the long show has a moving 3D foreground and no jumps within its animated holds', () => {
+  const {cues} = show.timeline(show.programmes.long);
+  for (const [index, form] of show.programmes.long.entries()) {
+    const start = cues[2 * index + 1][0], end = cues[2 * index + 2][0];
+    let before = show.frame(1200, cues, start);
+    for (let j = 1; j <= (end - start) * 10; j++) {
+      const next = show.frame(1200, cues, start + j / 10);
+      assert.ok(Math.max(...next.depths) - Math.min(...next.depths) >= 24);
+      assert.ok(next.lights.every(([x,y], i) => {
+        const [u,v] = before.lights[i];
+        return Math.hypot(x-u, y-v) < .25;
+      }), [form, j]);
+      before = next;
+    }
+  }
+});
+
+test('all pictures move and carry travelling colour at every fleet size', () => {
+  const {cues} = show.timeline(show.programmes.long);
+  for (const count of show.fleets) {
+    for (const [index, form] of show.programmes.long.entries()) {
+      const start = cues[2 * index + 1][0];
+      const first = show.frame(count, cues, start + .1);
+      const later = show.frame(count, cues, start + .6);
+      assert.equal(first.phase, form);
+      assert.equal(first.lights.length, later.lights.length);
+      assert.notDeepEqual(first.lights, later.lights, form);
+      assert.notDeepEqual(first.colours, later.colours, form);
+      assert.ok(new Set(first.colours).size > 4, form);
+      assert.ok(first.colours.every(ink => /^#[0-9a-f]{6}$/.test(ink)));
+      assert.deepEqual(show.frame(count, cues, start + .1), first);
+    }
+  }
+});
+
+test('the wave bends into the junk and a seek reproduces the same paths', () => {
+  const {cues} = show.timeline(show.programmes.standard);
+  for (const count of show.fleets) {
+    // Sample just inside the transition, where lamp indices follow the same routes.
+    const start = show.frame(count, cues, 5.001).lights;
+    const middle = show.frame(count, cues, 6.5);
+    const end = show.frame(count, cues, 7.999).lights;
+    assert.equal(start.length, end.length);
+    assert.equal(middle.lights.length, start.length);
+    const bowed = middle.lights.filter(([x, y], i) => {
+      const [a, b] = start[i], dx = end[i][0] - a, dy = end[i][1] - b;
+      const length = Math.hypot(dx, dy);
+      return length > .3 && Math.abs((x - a) * dy - (y - b) * dx) > .06 * length;
+    });
+    assert.ok(bowed.length > 10, count + ' drones');
+    show.frame(count, cues, 29);
+    assert.deepEqual(show.frame(count, cues, 6.5), middle);
+  }
+});
+
+test('the map accepts every cue and separates the first and last rows during lift and descent', () => {
+  const studies = require('../dist/teaching-studies.js');
+  const stage = {place: 'peak', origin: [-900, 22052], bearing: 175, flat: true, tone: 'star', fog: 0};
+  for (const count of show.fleets) {
+    for (const forms of Object.values(show.programmes)) {
+      const {cues, end} = show.timeline(forms);
+      for (let t = 0; t <= end; t += .25) {
+        const frame = show.frame(count, cues, t);
+        assert.ok(studies.setPerformanceFrame({...stage, ...frame}), [count, end, t]);
+        assert.ok(frame.lights.length > 0 && frame.lights.length <= count);
+        if (forms === show.programmes.long) assert.equal(frame.lights.length, count);
+        assert.equal(frame.colours.length, frame.lights.length);
+        if (t === 0 || t === end) assert.ok(frame.lifts.every(v => v === 0));
+        if (t === 1.5 || t === end - 3) {
+          const heights = frame.lights.map((point, i) => studies.lampPosition(point, i)[2]);
+          assert.ok(heights[0] > heights.at(-1) + 50);
+          assert.ok(frame.lifts.every((v, i) => !i || v <= frame.lifts[i - 1]));
+        }
+      }
+    }
+  }
+  const base = {...stage, lights: [[0, 0]], colours: ['#ddee00'], lifts: [.5]};
+  assert.ok(studies.setPerformanceFrame(base));
+  const flat = studies.lampPosition([0, 0], 0);
+  assert.ok(studies.setPerformanceFrame({...base, depths: [10]}));
+  assert.notDeepEqual(studies.lampPosition([0, 0], 0), flat);
+  assert.ok(studies.setPerformanceFrame(base));
+  for (const bad of [{lifts: []}, {lifts: [-.1]}, {lifts: [Infinity]}, {lifts: [1.1]}, {depths: [Infinity]}, {depths: []}, {depths: [31]}, {colours: ['invalid']}]) {
+    assert.equal(studies.setPerformanceFrame({...base, ...bad}), false);
+    assert.equal(studies.performanceFrame, base);
   }
 });
 
@@ -201,6 +294,8 @@ test('peak lamps use the harbour show lamp and stay over the water stage', () =>
 test('the page copy stays in three languages and does not borrow the harbour show weather round', () => {
   for (const lang of ['en', 'zh-HK', 'zh-CN']) {
     assert.equal(Object.keys(show.copy[lang]).join(), Object.keys(show.copy.en).join());
+    assert.equal(new Set(show.copy[lang].scenes).size, 7);
+    if (lang !== 'en') assert.ok(show.copy[lang].scenes.every(name => /[一-鿿]/u.test(name)));
     assert.equal(Object.keys(show.copy[lang].shapes).join(), Object.keys(show.copy.en.shapes).join());
   }
   const peakPage = read('dist/simulations/the-peak-show/index.html');
@@ -364,7 +459,7 @@ test('a finished show settles cost and the review-scaled fee together', () => {
 
 test('the classroom zip does not publish a Peak page the offline map cannot run', () => {
   const {execFileSync} = require('node:child_process');
-  const report = execFileSync('python3', ['-c', `
+  const report = execFileSync(process.platform === 'win32' ? 'python' : 'python3', ['-c', `
 import zipfile, sys
 bundle = zipfile.ZipFile(sys.argv[1])
 names = bundle.namelist()
@@ -380,7 +475,7 @@ for name in peak:
         src = page.split('data-map-src="', 1)[1].split('"', 1)[0]
         print('src', src)
 `, path.join(root, 'dist/Harbour-Dispatch-Classroom.zip')], {encoding: 'utf8'});
-  const fields = Object.fromEntries(report.trim().split('\n').map(line => line.split(' ', 2)));
+  const fields = Object.fromEntries(report.trim().split(/\r?\n/).map(line => line.split(' ', 2)));
   assert.equal(fields.blue, 'False');
   assert.equal(fields.tutorial, 'True');
   if (fields.camera !== 'True') {

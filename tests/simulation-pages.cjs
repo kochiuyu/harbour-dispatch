@@ -126,7 +126,7 @@ test('the menu groups the playable lessons and loads each exercise with its own 
     const scripts = assets.filter(asset => asset.endsWith('.js')).map(asset => path.basename(asset));
     const expectedScripts = show ? ['pages.js', 'economics.js', 'festival.js', 'performance.js']
       : rescue ? ['pages.js', 'service.js', 'copy.js', 'exercise.js']
-      : park ? ['pages.js', 'economics.js', 'show.js']
+      : park ? ['pages.js', 'economics.js', 'long-show.js', 'show.js']
       : ['pages.js', 'market.js', 'market-copy.js', 'airport-region.js', 'airport-map.js', 'fare-shift.js', 'pricing.js'];
     assert.deepEqual(scripts, expectedScripts);
     assert.ok(assets.includes(show || park || rescue ? 'exercise.css' : 'market.css'));

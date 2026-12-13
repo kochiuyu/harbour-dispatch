@@ -22,7 +22,7 @@ MAP_LINK = ("Open full map", "開啟完整地圖", "打开完整地图")
 LESSON_SCRIPTS = {
     "harbour-air-taxi": ("shift.js", "exercise.js"),
     "harbour-light-show": ("economics.js", "festival.js", "performance.js"),
-    "the-peak-show": ("economics.js", "show.js"),
+    "the-peak-show": ("economics.js", "long-show.js", "show.js"),
     "mountain-rescue": ("service.js", "copy.js", "exercise.js"),
 }
 YEAR_SCRIPTS = ("regions.js", "year-model.js", "year-copy.js", "year.js")
