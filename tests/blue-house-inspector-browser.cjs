@@ -1236,15 +1236,24 @@ test('Finder wraps directly opened standalone and both classroom maps without ne
       await until(()=>ev(d,"location.protocol==='file:'&&document.readyState==='complete'&&document.querySelector('#scene')?.dataset.northPlace==='tai-tam-tuk-memorial-stone'&&!!document.querySelector('#finder-name')"),'Direct-file memorial Finder',35000);
       phase='chart mode';await assertInPlace(d,'2d');
       phase='select park';await switchPlace(d,id);
-      phase='two animation frames';await stable(d);
-      phase='read wrapping and bounds';
-      assert.deepEqual(await ev(d,`(()=>{
-        const s=document.querySelector('#place-select'),n=document.querySelector('#finder-name');
-        const b=n.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(n);
-        return [s.selectedOptions[0].label,n.textContent,b.width>0&&b.height>0&&b.left>=0&&b.right<=innerWidth,
-          [...r.getClientRects()].every(x=>x.left>=b.left&&x.right<=b.right&&x.bottom<=b.bottom),
-          document.documentElement.scrollWidth<=innerWidth];
-      })()`),[names[i],names[i],true,true,true]);
+      phase='visible Finder conditions';
+      // The chart-only stop can return to the default/saved 3D view. Finder text
+      // is synced separately; check the actual laid-out control without waiting for terrain frames.
+      await until(async()=>{
+        const state=await ev(d,`(()=>{
+          const s=document.querySelector('#place-select'),n=document.querySelector('#finder-name');
+          if(!(s instanceof HTMLSelectElement)||!n||!s.selectedOptions.length)return null;
+          const b=n.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(n);
+          const lines=[...r.getClientRects()],css=getComputedStyle(n);
+          return [s.value,s.selectedOptions[0].label,n.textContent,!s.disabled&&!s.closest('[aria-hidden="true"],[inert]'),
+            n.getAttribute('aria-hidden'),css.visibility==='visible'&&Number(css.opacity)>0,
+            b.width>0&&b.height>0&&b.left>=0&&b.right<=innerWidth,
+            lines.length>0&&lines.every(x=>x.left>=b.left&&x.right<=b.right&&x.top>=b.top&&x.bottom<=b.bottom),
+            document.documentElement.scrollWidth<=innerWidth];
+        })()`);
+        assert.deepEqual(state,[id,names[i],names[i],true,'true',true,true,true,true]);
+        return true;
+      },'Localized Finder label is not readable on this offline map',10000);
     }
     phase='network isolation';
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[]);
