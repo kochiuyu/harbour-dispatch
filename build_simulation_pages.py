@@ -70,7 +70,12 @@ DISPATCH = ("Science Park drone dispatch", "科學園無人機配送", "科学�
 LANDING_TITLE = ("Choose a simulation", "選擇教學模擬", "选择教学模拟")
 EXPLORER = ("Hong Kong Map Explorer", "香港地圖漫遊", "香港地图漫游")
 # Menu copy describes the first decision students can actually make in each lesson.
+OPERATOR = ("Operator", "配送營運", "配送运营")
 LAUNCH_CARDS = {
+    "operator": ("operator", ("One drone, two bases, five days. Can faster deliveries pay for higher rent?",
+                              "一架無人機，兩個基地選項，五天營運。加快配送能抵銷較高的租金嗎？",
+                              "一架无人机，两个基地选项，五天运营。加快配送能抵销较高的租金吗？"),
+                 ("Choose a base", "選擇基地", "选择基地")),
     "dispatch": ("dispatch", ("Send the first lunch now or wait for a second order. Can you deliver both on time?",
                               "先送第一份午餐，還是等下一份備妥才出發？試試能否兩份都準時送到。",
                               "先送第一份午餐，还是等下一份备妥才出发？试试能否两份都准时送到。"),
@@ -140,6 +145,8 @@ def show_workspace():
 def launch_card(slug, title, prompt, href):
     cover, question, action = LAUNCH_CARDS.get(slug, ("explorer", prompt, ("Play", "開始", "开始")))
     poster = f'<img class="cover cover-{cover}" src="covers/{cover}.webp" width="700" height="700" alt="">'
+    if slug == "operator":
+        poster = '<img class="cover" src="covers/operator.svg" width="700" height="700" alt="">'
     game = " data-game" if slug == "dispatch" else ""
     return f"""<li><a data-nav{game} href="{href}" class="launch-card" aria-labelledby="{slug}-title {slug}-action" aria-describedby="{slug}-question">
 {poster}<div class="card-copy"><h2 id="{slug}-title">{localized(title)}</h2><p id="{slug}-question">{localized(question)}</p>
@@ -147,8 +154,13 @@ def launch_card(slug, title, prompt, href):
 
 
 def build():
-    directory = [f'<div class="menu-heading"><h1>{localized(LANDING_TITLE)}</h1>{DOWNLOAD}</div>',
-                 '<ul class="launch-grid">', launch_card("dispatch", DISPATCH, None, "../index.html")]
+    # The hosted file also runs by itself. Keep it outside the curated classroom ZIP.
+    operator_download = ('<a class="class-download" href="operator/index.html" download="Operator.html">'
+                         '<span aria-hidden="true">↓</span> '
+                         + localized(("Offline Operator (HTML)", "離線配送營運（HTML）", "离线配送运营（HTML）")) + '</a>')
+    directory = [f'<div class="menu-heading"><h1>{localized(LANDING_TITLE)}</h1>{DOWNLOAD}{operator_download}</div>',
+                 '<ul class="launch-grid">', launch_card("dispatch", DISPATCH, None, "../index.html"),
+                 launch_card("operator", OPERATOR, None, "operator/index.html")]
     previews = []
     for slug, title, prompt, views in LESSONS:
         playable = slug in LESSON_SCRIPTS or (PAGES / slug / "exercise.js").is_file()
