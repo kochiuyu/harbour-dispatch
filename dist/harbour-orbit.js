@@ -3013,7 +3013,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       highways.drawCrossing?.(false);
       if(map.explorer&&map.labels&&!atPeakTerrace())labelPeaks();
       const heading=(Math.round(Math.atan2(view.s,view.c)/rad)+360)%360;
-      el('pilot-bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+' '+String(heading).padStart(3,'0')+'Â°';
+      el('pilot-bearing').textContent=['N','NE','E','SE','S','SW','W','NW'][Math.round(heading/45)%8]+' '+String(heading).padStart(3,'0')+'\u00b0';
       dirty=false;return;
     }
     if(selected?.sight){

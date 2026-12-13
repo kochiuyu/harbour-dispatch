@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "runtime_tree_sha256": "a4b67222787a8df23bb170cfc76de936115d2ad20f6b4253715167f74fcd4ae3",
+  "runtime_tree_sha256": "6bb3acd7584c3323116bdc94fc96982118e4eec58270dd508f215d706febcc82",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -221,21 +221,32 @@
         }
       ],
       "output": "dccb896ce9e7bc1d3830ddae5c4e265c2832155f425457008046fb79dd5d19ce"
+    },
+    {
+      "name": "First-person compass degree sign",
+      "input": "dccb896ce9e7bc1d3830ddae5c4e265c2832155f425457008046fb79dd5d19ce",
+      "edits": [
+        {
+          "find": "String(heading).padStart(3,'0')+'\u00c2\u00b0';",
+          "replace": "String(heading).padStart(3,'0')+'\\u00b0';"
+        }
+      ],
+      "output": "7300e3877c84a002a42aa77785a08966c57cfc9df99f0eb921edb4bf0895ff49"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "baa189468ab111d01f13c6c2d5e72c8b8d196352d2836175da1e1097303b56f6",
-    "dist/Harbour-Dispatch-Classroom.zip": "fec9ff6393b7303abf1fb4a6e1fb29040d1c64005b0f6b79926cccd5c8341593",
-    "index.html": "f0977cb213c718505488e58a8b24c1d0df730e40c1ec8d17a5ec8275ca06133a",
-    "dist/index.html": "c1d0e34be825d76026a88267271d7a8778b4769609552f5af8b85b9beb696129",
-    "dist/explore.html": "d0c113c7c6a4166961b6b0b50f975bdab2660cab6c595ef76c21926fa69556f8"
+    "dist/Harbour-Dispatch-Split-Shift.html": "d08c1523366e570c9ec1f04f4a5b56a7d5060e01e360ef8e27b57297e7b2956e",
+    "dist/Harbour-Dispatch-Classroom.zip": "2017e70fe7963cf89a35576e2c91388aea1eb9b57069272ab02225da8141542f",
+    "index.html": "c0db9fc6feee98539da802870dd6ce752368f032f0ce85d7e1deee91c18dac24",
+    "dist/index.html": "fe6e5db8f050f655634e4314ba45e6cd5a15ce32195ee5e66c62a3b865cadaf7",
+    "dist/explore.html": "88a22773157a0fd3ed81d350bcbe10dd4ec6821fcc7155d914101974fe82b618"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "045307dd04b78f5a293506b521b6b05b0af1e54b5957c55f1eff37fbf7834eec",
+    "map_only_archive": "b2fde047ba4484b32a563b1cc50feae174a59c0efd9e15468981aa489f2fc74d",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   }
