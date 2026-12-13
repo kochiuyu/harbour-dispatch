@@ -270,29 +270,46 @@ async function tap(d,selector){
   return point;
 }
 async function iframeState(d, lang) {
+  const probe={polls:0,attempts:0,errors:0};
   return until(async()=>{
+    probe.polls++;
     const {frameTree}=await d.send('Page.getFrameTree');
     const children=frameTree.childFrames||[];
     // Opaque srcdoc runs out of process on some Chromium builds; fall back
     // to default contexts from auto-attached iframe targets, not the top page.
     const contexts=new Set(children.filter(f=>f.frame.url==='about:srcdoc').map(f=>d.c.contexts.get(f.frame.id)));
     for(const c of d.c.contexts.values())if(d.c.sessions.has(c.session))contexts.add(c);
+    probe.children=children.length;
+    probe.srcdoc=children.filter(f=>f.frame.url==='about:srcdoc').length;
+    probe.attached=d.c.sessions.size;
+    probe.defaults=d.c.contexts.size;
+    probe.candidates=[...contexts].filter(Boolean).length;
     for(const context of contexts){
       if(!context)continue;
-      const state=await ev(d,`(()=>{if(location.href!=='about:srcdoc')return null;const c=document.getElementById('scene'),ctx=c?.getContext('2d');
-        if(!ctx)return null;
+      probe.attempts++;
+      const state=await ev(d,`(()=>{if(location.href!=='about:srcdoc')return {phase:'not srcdoc'};
+        const c=document.getElementById('scene'),ctx=c?.getContext('2d');
+        if(!ctx)return {phase:c?'no 2D context':'no canvas',ready:document.readyState};
         const roof=new Set(['98,150,158','132,176,179','92,136,144','148,188,189']), seen=new Set();
         const data=ctx.getImageData(0,0,c.width,c.height).data;
         for(let i=0;i<data.length;i+=20){const color=[data[i],data[i+1],data[i+2]].join(',');if(roof.has(color))seen.add(color);if(seen.size===4)break}
-        return {lang:document.documentElement.lang,title:document.getElementById('title').textContent,
+        return {diagnostic:{phase:'sampled',lang:document.documentElement.lang,ready:document.readyState,
+          visibility:document.visibilityState,size:[c.width,c.height],seen:[...seen]},
+          lang:document.documentElement.lang,title:document.getElementById('title').textContent,
           scope:document.getElementById('scope').textContent,controls:[...document.querySelectorAll('button[data-act]')].map(n=>n.getAttribute('aria-label')),
           ids:[...document.querySelectorAll('#evidence tbody tr, #evidence tr')].map(x=>x.cells[0]?.textContent),colors:seen.size,
           active:document.activeElement?.id,focusSelect:document.getElementById('language')?.getAttribute('id')};
-          })()`,context).catch(()=>null);
+          })()`,context).catch(error=>{
+            probe.errors++;probe.lastError=error.message.split('\n')[0].slice(0,180);return null;
+          });
+      if(state?.diagnostic)probe.sample=state.diagnostic;
+      else if(state?.phase)probe.pending=state;
       if(state?.lang===lang&&state.colors===4)return {context,state};
     }
     return false;
-  },'Sandboxed iframe did not paint all four roof envelopes in '+lang,14000);
+  },'Sandboxed iframe did not paint all four roof envelopes in '+lang,14000).catch(error=>{
+    throw new Error(error.message+' | iframe probe '+JSON.stringify(probe),{cause:error});
+  });
 }
 async function switchPlace(d,key){
   assert.equal(await ev(d,`(()=>{const m=document.getElementById('place-select'),value=${JSON.stringify(key)};
@@ -1194,6 +1211,7 @@ test('native Explorer Finder keeps the selected name readable on narrow screens'
 
 test('Finder wraps directly opened standalone and both classroom maps without network',{timeout:waitBudget(180000)},async()=>{
   const profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-finder-offline-'));
+  let copy='setup',phase='archive verification';
   const id='outdoor-tai-tam-country-park-(quarry-bay-extension)';
   const names=['Tai Tam Country Park (Quarry Bay Extension)','大潭郊野公園（鰂魚涌擴建部分）','大潭郊野公园（鲗鱼涌扩建部分）'];
   let d;
@@ -1207,14 +1225,19 @@ test('Finder wraps directly opened standalone and both classroom maps without ne
     await d.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
     const start=d.c.requests.length;
     for(const [i,file] of files.entries()){
+      copy=['standalone/en/320','classroom/zh-HK/390','rescue/zh-CN/320'][i];
+      phase='dimensions';
       await dimensions(d,i===1?390:320);
       const url=pathToFileURL(file);
       url.searchParams.set('explore','1');url.searchParams.set('lang',['en','zh-HK','zh-CN'][i]);
       url.searchParams.set('place','tai-tam-tuk-memorial-stone');url.hash='scene';
-      await navigate(d,url.href);
+      phase='navigation';await navigate(d,url.href);
+      phase='memorial readiness';
       await until(()=>ev(d,"location.protocol==='file:'&&document.readyState==='complete'&&document.querySelector('#scene')?.dataset.northPlace==='tai-tam-tuk-memorial-stone'&&!!document.querySelector('#finder-name')"),'Direct-file memorial Finder',35000);
-      await assertInPlace(d,'2d');
-      await switchPlace(d,id);await stable(d);
+      phase='chart mode';await assertInPlace(d,'2d');
+      phase='select park';await switchPlace(d,id);
+      phase='two animation frames';await stable(d);
+      phase='read wrapping and bounds';
       assert.deepEqual(await ev(d,`(()=>{
         const s=document.querySelector('#place-select'),n=document.querySelector('#finder-name');
         const b=n.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(n);
@@ -1223,7 +1246,10 @@ test('Finder wraps directly opened standalone and both classroom maps without ne
           document.documentElement.scrollWidth<=innerWidth];
       })()`),[names[i],names[i],true,true,true]);
     }
+    phase='network isolation';
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[]);
+  }catch(error){
+    throw new Error('Offline Finder '+copy+' / '+phase+': '+error.message,{cause:error});
   }finally{
     d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
     fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
