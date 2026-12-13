@@ -74,7 +74,7 @@ test('native helpers build the literal Explorer deep link and extract only the e
   assert.throws(()=>classroomMap(zipFixture('other.html',html)),/missing/);
   assert.throws(()=>classroomMap(Buffer.from('invalid')),/footer/);
   const evil=zipFixture(STANDALONE,html,0);evil[30+Buffer.byteLength(STANDALONE)]^=255;assert.throws(()=>classroomMap(evil),/CRC/);
-  if(process.env.HARBOUR_CLASSROOM_FIXTURE)assert.equal(sha(classroomMap(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE))),'d744a695a4980d0bd58c8748be0c863822e53c841fb350711cccdfc856ce9cfb');
+  if(process.env.HARBOUR_CLASSROOM_FIXTURE)assert.equal(sha(classroomMap(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE))),'cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4');
 });
 
 function chromePath() {
@@ -604,8 +604,8 @@ async function summitOffline(d,profile,t){
   await activate('view-2d');
   await summitPanel(d,'en',false,'2d');
   const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
-  assert.equal(sha(bytes),'6166d10272691cfb6544319a748abd79cbfc6dfda2af143c39441ccefaa81ee1','Expected the reviewed classroom ZIP');
-  assert.equal(sha(classroomMap(bytes)),'d744a695a4980d0bd58c8748be0c863822e53c841fb350711cccdfc856ce9cfb','Original classroom map changed');
+  assert.equal(sha(bytes),'3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a910','Expected the reviewed classroom ZIP');
+  assert.equal(sha(classroomMap(bytes)),'cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4','Original classroom map changed');
   assert.ok(!classroomMap(bytes).includes(Buffer.from('summit-terrain-open')),'Classroom must stay free of the summit comparison');
   assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline summit view requested network assets');
   t.diagnostic('Verified summit standalone without HTTP; legacy classroom map stays unchanged and separately passes its Blue House check');
@@ -859,7 +859,7 @@ test('native Southorn ground comparison preserves the surrounding map and works 
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline Southorn tried to request network assets');
     t.diagnostic('Standalone offline opens and switches surfaces with the network disabled');
     const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
-    assert.equal(sha(bytes),'6166d10272691cfb6544319a748abd79cbfc6dfda2af143c39441ccefaa81ee1');
+    assert.equal(sha(bytes),'3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a910');
     assert.ok(!classroomMap(bytes).includes(Buffer.from('southorn-terrain-dialog')),'Classroom must stay free of the Southorn comparison');
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally{

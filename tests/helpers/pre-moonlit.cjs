@@ -169,6 +169,18 @@ const edits = {
 };
 exports.restore = (file, content) => {
   let s = content.toString();
+  // Undo only the two exact reviewed resize edits before the older receipts.
+  if (file === 'host') {
+    const tag = 'harbour-orbit.js?v=cc23f9b4770e';
+    assert.equal(s.split(tag).length, 2);
+    s = s.replace(tag, 'harbour-orbit.js?v=03d92d9de228');
+  }
+  if (file === 'dist/harbour-orbit.js' || file === 'standalone') {
+    for (const [current, previous] of [["  let lastCssHeight=0;\n  function resize(entries){\n    if(!active)return;\n    const previousWidth=cssWidth;\n    cssWidth=", "  function resize(){\n    if(!active)return;\n    bayKey='';\n    sightLayoutKey='';\n    cssWidth="], ["    // Activation already paints synchronously. ResizeObserver also reports the\n    // initial size before presentation. Keep forced activation and real resizes.\n    if(Array.isArray(entries)&&cssWidth===previousWidth&&cssHeight===lastCssHeight&&\n        canvas.width===W&&canvas.height===H)return;\n    lastCssHeight=cssHeight;\n    bayKey='';\n    sightLayoutKey='';\n    if(canvas.width!==W)canvas.width=W;", "    if(canvas.width!==W)canvas.width=W;"]]) {
+      assert.equal(s.split(current).length, 2);
+      s = s.replace(current, previous);
+    }
+  }
   if (file === 'host') {
     for (const [current, previous] of versions) {
       assert.equal(s.split(current).length, 2, 'One reviewed version tag for '+current);

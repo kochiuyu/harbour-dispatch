@@ -343,3 +343,24 @@ test('Kai Tak runway roofs and West Kowloon park grounds stay on surveyed source
   assert.match(kowloon.source,/Lands Department/);
   assert.match(kowloon.source,/illustrative/);
 });
+
+test('3D activation paints once before the same-size observer report and redraws for real changes',()=>{
+  const source=fs.readFileSync(path.join(dist,'harbour-orbit.js'),'utf8');
+  const start=source.indexOf('  let lastCssHeight=0;'),end=source.indexOf("  scene.addEventListener('scenerychange'",start);
+  assert.ok(start>0 && end>start);
+  const env={active:true,scene:{clientWidth:600,clientHeight:400},gl:{},viewport:[2048,2048],maxBuffer:2048,
+    FlightView:require('../dist/flight-view.js'),window:{devicePixelRatio:1},
+    canvas:{},count:0,schedule(){},cssWidth:450,draw:()=>env.count++};
+  vm.runInNewContext(source.slice(start,end),env);
+  env.resize();assert.equal(env.count,1);
+  env.resize([{}]);assert.equal(env.count,1);
+  env.window.devicePixelRatio=2;env.resize([{}]);assert.equal(env.count,2);
+  assert.deepEqual([env.canvas.width,env.canvas.height],[1200,800]);
+  env.scene.clientHeight++;env.resize([{}]);assert.equal(env.count,3);
+  env.scene.clientWidth++;env.resize([{}]);assert.equal(env.count,4);
+  // A capped drawing buffer must not suppress CSS layout updates.
+  env.scene.clientWidth=2048;env.scene.clientHeight=2048;env.resize([{}]);
+  env.scene.clientHeight++;env.resize([{}]);assert.equal(env.count,6);
+  env.resize();assert.equal(env.count,7);
+  env.active=false;env.resize([{}]);assert.equal(env.count,7);
+});

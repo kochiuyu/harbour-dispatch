@@ -44,7 +44,9 @@ test('Blue House offline downloads match either the retained or generated releas
   const rescueStandalone='cdd730a4907be27f6c13f4f62289fe86d2b0a7ee2d7896fe0bab6d534548b909';
   const moonlitStandalone='4c62e3b63505b6b72f338ad25fcd13a082318cb38a58b0e3cb7d3ef44f53017b';
   const lowerParkStandalone='392c7c7d554e14a407cd52bb9aea5ada6797fd052e7fabdbaeda4783c79ebeed';
+  const resizeStandalone='86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da';
   const pairs={
+   [resizeStandalone]:'3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a910',
    [lowerParkStandalone]:'6166d10272691cfb6544319a748abd79cbfc6dfda2af143c39441ccefaa81ee1',
    [moonlitStandalone]:'1bebab04dc1ddbcc75e7094574ed146457a808ee2756bcb3d53ebc5d57670ae3',
    [rescueStandalone]:'0e213927198b5ca4748a23ac915e3fa707beb1d6306e57e54ce6059f4b5c02c4',
@@ -69,7 +71,7 @@ test('Blue House offline downloads match either the retained or generated releas
   };
   assert.ok(Object.hasOwn(pairs,standalone),'unexpected standalone SHA-256');
   assert.equal(classroom,pairs[standalone]);
-  if(standalone===lowerParkStandalone||standalone===moonlitStandalone||standalone===rescueStandalone||standalone===compassStandalone||standalone===wanTsaiStandalone||standalone===hoiHaStandalone||standalone===churchStandalone||standalone===observatoryStandalone||standalone===schoolStandalone||standalone===shoreStandalone||standalone===nightLightsStandalone||standalone===tramStandalone||standalone===corridorStandalone||standalone===waterlooStandalone||standalone===latest||standalone===summitStandalone||standalone===followStandalone||standalone===southornStandalone||standalone===choreographyStandalone){
+  if(standalone===resizeStandalone||standalone===lowerParkStandalone||standalone===moonlitStandalone||standalone===rescueStandalone||standalone===compassStandalone||standalone===wanTsaiStandalone||standalone===hoiHaStandalone||standalone===churchStandalone||standalone===observatoryStandalone||standalone===schoolStandalone||standalone===shoreStandalone||standalone===nightLightsStandalone||standalone===tramStandalone||standalone===corridorStandalone||standalone===waterlooStandalone||standalone===latest||standalone===summitStandalone||standalone===followStandalone||standalone===southornStandalone||standalone===choreographyStandalone){
    const adapter='// Site-only inspection. The existing map owns place, camera, view preference and history.';
    assert.equal(s(stand).split(adapter).length,2,'exact inspected adapter present once');
    for(const page of ['dist/explore.html','dist/index.html'])

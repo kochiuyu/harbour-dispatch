@@ -1,6 +1,6 @@
 {
   "schema": 5,
-  "runtime_tree_sha256": "426dcb965c3bf742ab2f20b3725bd520fb83935e40844850df7f393bd2dc7852",
+  "runtime_tree_sha256": "79aba8ec16e499958776eeb20048afde2e638ef1e1ed0e2b5574f625ccc68a09",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -262,28 +262,43 @@
         }
       ],
       "output": "d744a695a4980d0bd58c8748be0c863822e53c841fb350711cccdfc856ce9cfb"
+    },
+    {
+      "name": "Skip duplicate same-size orbit resize draw",
+      "input": "d744a695a4980d0bd58c8748be0c863822e53c841fb350711cccdfc856ce9cfb",
+      "edits": [
+        {
+          "find": "  function resize(){\n    if(!active)return;\n    sightLayoutKey='';\n    cssWidth=",
+          "replace": "  let lastCssHeight=0;\n  function resize(entries){\n    if(!active)return;\n    const previousWidth=cssWidth;\n    cssWidth="
+        },
+        {
+          "find": "    if(canvas.width!==W)canvas.width=W;",
+          "replace": "    // Activation already paints synchronously. ResizeObserver also reports the\n    // initial size before presentation. Keep forced activation and real resizes.\n    if(Array.isArray(entries)&&cssWidth===previousWidth&&cssHeight===lastCssHeight&&\n        canvas.width===W&&canvas.height===H)return;\n    lastCssHeight=cssHeight;\n    sightLayoutKey='';\n    if(canvas.width!==W)canvas.width=W;"
+        }
+      ],
+      "output": "cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "392c7c7d554e14a407cd52bb9aea5ada6797fd052e7fabdbaeda4783c79ebeed",
-    "dist/Harbour-Dispatch-Classroom.zip": "6166d10272691cfb6544319a748abd79cbfc6dfda2af143c39441ccefaa81ee1",
-    "index.html": "c68cf6de1f91bd3e69b2aa99ada55166c1922c46ccdc2d372746dcc97a4884db",
-    "dist/index.html": "b65e8e78a909748ba295be6436b97ba260058785d37d34c509df1241f7809cca",
-    "dist/explore.html": "e22dab62a72d0e44e3462e977bf90668053c2f223b4d7e95df760cc04cd50b5f"
+    "dist/Harbour-Dispatch-Split-Shift.html": "86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da",
+    "dist/Harbour-Dispatch-Classroom.zip": "3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a910",
+    "index.html": "377f90813343998aed4e95a63a463932f10ed5f245adae836f45cf95dae28a2e",
+    "dist/index.html": "f3fb5b10bdd92e3decc7f6f250d838332316e8172372973e2ca2ef44947c2d47",
+    "dist/explore.html": "a1ff698ffe4ceecff20897c4a651fcc522d760803453005516173359c8d4cfd7"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "e94d5d341b97204fcb95731506a30006de792472bc25206c0ecf0bcd1faa3aa9",
+    "map_only_archive": "d5f57e296a07011daaa18abb4f6051ed4485542442a0fff4b229fc418d07cfc3",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   },
   "rescue": {
-    "base_sha256": "3dc8288a644174efec0f9eec29fba1dec257b91fb5edee927ffb2d3f86516a81",
+    "base_sha256": "5a6d06887b59564f7430815db902c8539fde25e96b042c391b8df21230669bf3",
     "files": {
-      "Mountain-Rescue-Map.html": "392c7c7d554e14a407cd52bb9aea5ada6797fd052e7fabdbaeda4783c79ebeed",
+      "Mountain-Rescue-Map.html": "86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da",
       "simulations/covers/lion-rock.svg": "1e55a2852318a809be8a7ebbeb6216572fe5556d9f190b746d1d78caeff1ac36",
       "simulations/index.html": "e6e652317e2022fba19e4ee8944f8f9002f3835d1b19c7ba6e2dd2df0c8034eb",
       "simulations/mountain-rescue/copy.js": "39e9bddd7d5ff563ec063e423bfdbb02baa63f84509ce2ddbcce41d339f88681",
@@ -309,7 +324,7 @@
     }
   },
   "air_taxi": {
-    "base_sha256": "1ff550d949ce2b9cfc5a9c04793e2540f092fa092aa460db559424c58719a0f8",
+    "base_sha256": "e2c87d5ef22f2e5cae2c5190e5dc9e760747067c9c68801d31971e64316f49a6",
     "files": {
       "simulations/harbour-air-taxi/airport-map.js": "fe066af1ab095ce1493f41456878dc50ad0236ea568f1dbb223a5997a8f85716",
       "simulations/harbour-air-taxi/flight-window.js": "07a59521d479f291d425654c937dec055ad6e65a965fd31554fbb6183a1a71b6",

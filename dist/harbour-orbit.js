@@ -3179,10 +3179,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   }
   function schedule(){if(active&&!frame&&visible&&!document.hidden)frame=requestAnimationFrame(tick)}
   function sync(){prev=0;dirty=true;schedule()}
-  function resize(){
+  let lastCssHeight=0;
+  function resize(entries){
     if(!active)return;
-    bayKey='';
-    sightLayoutKey='';
+    const previousWidth=cssWidth;
     cssWidth=Math.max(1,scene.clientWidth);
     const cssHeight=Math.max(1,scene.clientHeight);
     if(gl){
@@ -3192,6 +3192,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       W=Math.max(2,Math.round(Math.min(680,cssWidth*1.25)));
       H=Math.max(2,Math.round(cssHeight*W/cssWidth));
     }
+    // Activation already paints synchronously. ResizeObserver also reports the
+    // initial size before presentation. Keep forced activation and real resizes.
+    if(Array.isArray(entries)&&cssWidth===previousWidth&&cssHeight===lastCssHeight&&
+        canvas.width===W&&canvas.height===H)return;
+    lastCssHeight=cssHeight;
+    bayKey='';
+    sightLayoutKey='';
     if(canvas.width!==W)canvas.width=W;
     if(canvas.height!==H)canvas.height=H;
     dirty=true;draw();schedule();
