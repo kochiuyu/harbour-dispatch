@@ -1,6 +1,10 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+  ["Lake Ad Excellentiam","未圓湖","未圆湖"],
+  ["Pond of Virtue","養德池","养德池"],
+  ["The Crooked Bridge crosses the east side of Chung Chi College’s lake. The Arched Bridge crosses its western arm.","曲橋橫跨崇基學院校湖東面，拱橋則跨過西面水道。","曲桥横跨崇基学院校湖东面，拱桥则跨过西面水道。"],
+  ["The Pond of Virtue is the duck pond in the western corner of Lake Ad Excellentiam, beside the Lions Pavilion.","養德池位於未圓湖西角，在獅子亭旁，是昔日養鴨的池塘。","养德池位于未圆湖西角，在狮子亭旁，是昔日养鸭的池塘。"],
   ["Mei Ho House","美荷樓","美荷楼"],
   ["Two parallel wings meet at a central link, giving Mei Ho House its H-shaped outline.","圖中央的美荷樓呈 H 字形：兩排平行的樓翼在中段相連。","图中央的美荷楼呈 H 形：两排平行的楼翼在中部相连。"],
   ["Lei Cheng Uk Han Tomb Museum (Exhibition Hall)","李鄭屋漢墓博物館（展覽廳）","李郑屋汉墓博物馆（展览厅）"],

@@ -176,7 +176,7 @@ function beforeHillsideRings(input){
 }
 exports.beforeHillsideRings=beforeHillsideRings;
 exports.restore = (file, content) => {
-  let s = content.toString();
+  let s = require('./pre-cuhk-water.cjs')(file,content);
   if(file==='dist/ui.css'||file==='standalone')s=beforeHillsideRings(s);
   if(file==='host'){
     const tag='ui.css?v=550a11350be8';assert.equal(s.split(tag).length,2,'One reviewed current Explorer stylesheet tag');

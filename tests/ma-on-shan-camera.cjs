@@ -33,6 +33,7 @@ test('Ma On Shan retains its chart point and only the external park camera is ne
     'dist/highway-paths.js':'8018dc3de1ccdccd59fc421de60ebe97636600a3390301cccc64ad859d35bac7',
     'dist/mtr-data.js':'49b4c8f96106a0a60fe6f973ac4843a4c4c70ae1249201a888db34c61c0c9e76',
   }))assert.equal(sha(name==='dist/outdoors.js'?require('./helpers/pre-sheung-yiu.cjs')(file(name)):
+    name==='dist/outdoor-data.js'?require('./helpers/pre-cuhk-water.cjs')(name,file(name)):
     name==='dist/harbour-orbit.js'?require('./helpers/pre-moonlit.cjs').restore(name,file(name)):file(name)),digest,name);
 });
 

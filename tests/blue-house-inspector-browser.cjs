@@ -53,10 +53,16 @@ const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f9
 function checkedClassroom(bytes){
   const actual=sha(bytes),original='cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4',rescue='86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da';
   if(actual===oldChartZip){assert.equal(sha(classroomMap(bytes)),original);assert.equal(sha(classroomMap(bytes,'Mountain-Rescue-Map.html')),rescue);return;}
-  assert.equal(actual,newChartZip,'Unknown classroom ZIP');
+  const cuhk=actual==='77062ae1ee96b3e37cb2de211e8050e9aaf0b55566d5e77ad5a12da0c26c7f32';
+  if(!cuhk)assert.equal(actual,newChartZip,'Unknown classroom ZIP');
   const restore=require('./helpers/pre-moonlit.cjs').beforeHillsideRings;
   for(const [name,fresh,parent] of [[STANDALONE,'2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d',original],['Mountain-Rescue-Map.html','35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed',rescue]]){
-    const b=classroomMap(bytes,name);assert.equal(sha(b),fresh);assert.equal(sha(restore(b)),parent,'Original map must be fully recoverable');
+    let b=classroomMap(bytes,name);
+    if(cuhk){
+      assert.equal(sha(b),name===STANDALONE?'3eff8a4d4ec48dc109659035d4cceba85dedf6fee0d09dcb9f3a5a89930a1bd3':'65e64088e5c8778cdb2644bafc7172ebf43ad086bbcf1c89a06490e4e5a1b12e');
+      b=Buffer.from(require('./helpers/pre-cuhk-water.cjs')('standalone',b));
+    }
+    assert.equal(sha(b),fresh);assert.equal(sha(restore(b)),parent,'Original map must be fully recoverable');
   }
 }
 function zipFixture(name,body,method=8) {

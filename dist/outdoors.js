@@ -118,6 +118,10 @@ const HarbourOutdoors = (() => {
       detail:'Follow the paths around the lake in Tsing Yi Park, then look east towards the waterfront towers.'}
   ];
   const shoreTowns=[
+    {name:'Lake Ad Excellentiam',point:[545,2123],zoom:21,detailZoom:16,bearing:0,tilt:38,recreationSite:true,
+      detail:'The Crooked Bridge crosses the east side of Chung Chi College’s lake. The Arched Bridge crosses its western arm.'},
+    {name:'Pond of Virtue',point:[448,2141],zoom:35,detailZoom:24,bearing:0,tilt:38,recreationSite:true,
+      detail:'The Pond of Virtue is the duck pond in the western corner of Lake Ad Excellentiam, beside the Lions Pavilion.'},
     {name:'Tai Po',point:[-3435,-1573],bearing:128,tilt:50,detailZoom:4.4,
       detail:'Surveyed roofs fill the streets between Tai Wo and Tai Po Market. Tai Po Waterfront Park faces the harbour.'},
     {id:'outdoor-ma-on-shan-town',name:'Ma On Shan',point:[2795,1150],bearing:200,tilt:48,detailZoom:4.4,

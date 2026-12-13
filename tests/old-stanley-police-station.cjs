@@ -64,6 +64,7 @@ test('the stock exterior and inner outline remain exact and the pin stays off ev
     'dist/blake-pier.js':'5720b91fc8d168cb1b17d0b49cb49bd8c07400f9ddb910ba64a2220a49a46019',
   }))assert.equal(digest(source==='dist/outdoors.js'?require('./helpers/pre-sheung-yiu.cjs')(file(source)):
     source==='dist/play.js'?require('./helpers/pre-shek-o-frame.cjs').runtime(file(source)):
+    source==='dist/outdoor-data.js'?require('./helpers/pre-cuhk-water.cjs')(source,file(source)):
     source==='dist/harbour-orbit.js'?require('./helpers/pre-moonlit.cjs').restore(source,file(source)):file(source)),expected,source);
   // Ignore exactly the separately tested Law Uk bookmark when reconstructing the previous release.
   const lawUk=`    // Law Uk: existing Chai Wan station survey; heritage plan identifies the historic house, not the whole site.

@@ -1,6 +1,6 @@
 {
   "schema": 5,
-  "runtime_tree_sha256": "fd2835fbcd53444bc139a93ef95568da020d82b059aec34c4d6dc65844abf6f2",
+  "runtime_tree_sha256": "9a4d555c44bff413efc1bc2a8beb20037083c158ba68faad173fa7d4605986fb",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -288,28 +288,47 @@
         }
       ],
       "output": "2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d"
+    },
+    {
+      "name": "Chung Chi College lake, western pond and Finder entries",
+      "input": "2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d",
+      "edits": [
+        {
+          "find": "18],[-3109,-1124],[-3105,-1126],[-3105,-1124]]]]],\"paths\":[[\"pa",
+          "replace": "18],[-3109,-1124],[-3105,-1126],[-3105,-1124]]]],[\"water\",[[[463,2120],[460,2128],[459,2130],[449,2123],[454,2118],[458,2114],[463,2109],[466,2104],[470,2100],[475,2097],[481,2095],[486,2094],[492,2094],[536,2095],[542,2096],[551,2098],[562,2103],[575,2112],[586,2120],[594,2127],[595,2139],[590,2150],[581,2165],[579,2174],[583,2184],[581,2194],[577,2201],[575,2207],[576,2217],[578,2226],[580,2241],[580,2257],[566,2256],[565,2242],[565,2221],[563,2191],[561,2179],[553,2168],[540,2158],[525,2150],[506,2146],[487,2147],[454,2154],[446,2152],[438,2146],[436,2138],[441,2130],[449,2128],[457,2132],[461,2135],[493,2133],[499,2134],[504,2133],[507,2128],[509,2124],[510,2116],[509,2112],[508,2111],[505,2108],[499,2107],[495,2106],[489,2106],[484,2106],[478,2107],[473,2109],[469,2112],[465,2116],[463,2120]]]]],\"paths\":[[\"pa"
+        },
+        {
+          "find": "  const shoreTowns=[\n",
+          "replace": "  const shoreTowns=[\n    {name:'Lake Ad Excellentiam',point:[545,2123],zoom:21,detailZoom:16,bearing:0,tilt:38,recreationSite:true,\n      detail:'The Crooked Bridge crosses the east side of Chung Chi College\u2019s lake. The Arched Bridge crosses its western arm.'},\n    {name:'Pond of Virtue',point:[448,2141],zoom:35,detailZoom:24,bearing:0,tilt:38,recreationSite:true,\n      detail:'The Pond of Virtue is the duck pond in the western corner of Lake Ad Excellentiam, beside the Lions Pavilion.'},\n"
+        },
+        {
+          "find": "const HarbourMessages = [\n",
+          "replace": "const HarbourMessages = [\n  [\"Lake Ad Excellentiam\",\"\u672a\u5713\u6e56\",\"\u672a\u5706\u6e56\"],\n  [\"Pond of Virtue\",\"\u990a\u5fb7\u6c60\",\"\u517b\u5fb7\u6c60\"],\n  [\"The Crooked Bridge crosses the east side of Chung Chi College\u2019s lake. The Arched Bridge crosses its western arm.\",\"\u66f2\u6a4b\u6a6b\u8de8\u5d07\u57fa\u5b78\u9662\u6821\u6e56\u6771\u9762\uff0c\u62f1\u6a4b\u5247\u8de8\u904e\u897f\u9762\u6c34\u9053\u3002\",\"\u66f2\u6865\u6a2a\u8de8\u5d07\u57fa\u5b66\u9662\u6821\u6e56\u4e1c\u9762\uff0c\u62f1\u6865\u5219\u8de8\u8fc7\u897f\u9762\u6c34\u9053\u3002\"],\n  [\"The Pond of Virtue is the duck pond in the western corner of Lake Ad Excellentiam, beside the Lions Pavilion.\",\"\u990a\u5fb7\u6c60\u4f4d\u65bc\u672a\u5713\u6e56\u897f\u89d2\uff0c\u5728\u7345\u5b50\u4ead\u65c1\uff0c\u662f\u6614\u65e5\u990a\u9d28\u7684\u6c60\u5858\u3002\",\"\u517b\u5fb7\u6c60\u4f4d\u4e8e\u672a\u5706\u6e56\u897f\u89d2\uff0c\u5728\u72ee\u5b50\u4ead\u65c1\uff0c\u662f\u6614\u65e5\u517b\u9e2d\u7684\u6c60\u5858\u3002\"],\n"
+        }
+      ],
+      "output": "3eff8a4d4ec48dc109659035d4cceba85dedf6fee0d09dcb9f3a5a89930a1bd3"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed",
-    "dist/Harbour-Dispatch-Classroom.zip": "8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c",
-    "index.html": "45b543a324295a1606c0b1b483e80ab8bf88e87eb6bc60df13fbc9956309e1be",
-    "dist/index.html": "690cf95ffe237d0c71d02c330d8f7697642d31ce3d66f4f132332a414514db61",
-    "dist/explore.html": "bc9deab3b5a82a2a145b8fccb50453a321a439a94cf6ad43c6dbc1957d7ac758"
+    "dist/Harbour-Dispatch-Split-Shift.html": "65e64088e5c8778cdb2644bafc7172ebf43ad086bbcf1c89a06490e4e5a1b12e",
+    "dist/Harbour-Dispatch-Classroom.zip": "77062ae1ee96b3e37cb2de211e8050e9aaf0b55566d5e77ad5a12da0c26c7f32",
+    "index.html": "b8da1dddd63047049e367d68ccae0f5ba1cbceb7280c0dae863155247258a626",
+    "dist/index.html": "5f3b4d4a05be158ff72c3602a2e44d0a2a566fdc540e56c04a6c6a48fa5883d9",
+    "dist/explore.html": "ee4239c48f81ebc523ca81762f5e6b39a36b2216e5a49b64828a1b50417b3c38"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "73f6ca759ff4cdcc123d94e233989b7c724e4dbe526079e7370ac38b46b3f06e",
+    "map_only_archive": "a951bd98dd22418c37bee060509d32a233b3763394343ba124ef051654498392",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   },
   "rescue": {
-    "base_sha256": "3fc9fcdae8d3631eb620f9067817f5b0a221a7e2ec19efdd8dce21a7048b6bec",
+    "base_sha256": "f31646a7a26c24c4485f31812165a74303bd595206926cd8894dca506455a107",
     "files": {
-      "Mountain-Rescue-Map.html": "35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed",
+      "Mountain-Rescue-Map.html": "65e64088e5c8778cdb2644bafc7172ebf43ad086bbcf1c89a06490e4e5a1b12e",
       "simulations/covers/lion-rock.svg": "1e55a2852318a809be8a7ebbeb6216572fe5556d9f190b746d1d78caeff1ac36",
       "simulations/index.html": "e6e652317e2022fba19e4ee8944f8f9002f3835d1b19c7ba6e2dd2df0c8034eb",
       "simulations/mountain-rescue/copy.js": "39e9bddd7d5ff563ec063e423bfdbb02baa63f84509ce2ddbcce41d339f88681",
@@ -335,7 +354,7 @@
     }
   },
   "air_taxi": {
-    "base_sha256": "7aa515d1102be540907d75eb9c60566e772a7f323b55a28bcf4790b3666ce4f5",
+    "base_sha256": "563b9d4ff6ed0112d9cd70373d5072102d2f1d977088d780f5816d443e0dad2e",
     "files": {
       "simulations/harbour-air-taxi/airport-map.js": "fe066af1ab095ce1493f41456878dc50ad0236ea568f1dbb223a5997a8f85716",
       "simulations/harbour-air-taxi/flight-window.js": "07a59521d479f291d425654c937dec055ad6e65a965fd31554fbb6183a1a71b6",

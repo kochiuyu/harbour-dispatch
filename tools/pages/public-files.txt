@@ -524,6 +524,7 @@ tests/cityu-campus.cjs
 tests/civic-landmarks.cjs
 tests/clear-water-bay-ping-shan.cjs
 tests/coast.cjs
+tests/cuhk-water.cjs
 tests/desk-boot.cjs
 tests/dispatch-detail.cjs
 tests/estuary-airports.cjs
@@ -539,6 +540,7 @@ tests/harbour-air-taxi.cjs
 tests/harbour-detail.cjs
 tests/helpers/pre-aberdeen-kom-tong.cjs
 tests/helpers/pre-blue-house.cjs
+tests/helpers/pre-cuhk-water.cjs
 tests/helpers/pre-cwb-pingshan.cjs
 tests/helpers/pre-kiu-tsui-tide-note.cjs
 tests/helpers/pre-lam-tsuen-frame.cjs

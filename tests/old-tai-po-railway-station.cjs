@@ -5,7 +5,7 @@ const site=require('../dist/old-tai-po-railway-station.js');
 const {phrase}=require('../dist/language.js');
 const data=require('../dist/terrain-data.json');
 const load=p=>fs.readFileSync(path.resolve(__dirname,'..',p));
-const hash=p=>crypto.createHash('sha256').update(load(p)).digest('hex');
+const hash=p=>crypto.createHash('sha256').update(p==='dist/outdoor-data.js'?require('./helpers/pre-cuhk-water.cjs')(p,load(p)):load(p)).digest('hex');
 const stock='M-4125,-1368l-6,-10 -1,1 -3,-4 -9,6 2,5 8,8z';
 const m=.022;
 function* packed(encoded){

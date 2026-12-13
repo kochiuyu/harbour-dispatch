@@ -356,12 +356,13 @@ def load_mapped(cache):
   way["highway"~"footway|path|pedestrian|steps"](22.412,114.220,22.432,114.242);
   way["highway"~"footway|path|pedestrian|steps"](22.374,114.184,22.386,114.196);
   way(1430209137);
+  way(33411938);  // Lake Ad Excellentiam, including its western duck pond
   node["railway"="subway_entrance"](around:450,22.4139,114.2102);
   node["railway"="subway_entrance"](around:450,22.3827,114.1878);
 );
 out geom;
 """
-    data = overpass(query, cache / "tolo-osm.json")
+    data = overpass(query, cache / "tolo-osm-cuhk-lake.json")
     return data["elements"]
 
 
@@ -375,6 +376,8 @@ def shore_features(elements):
             continue
         if key in PARKS or (tags.get("leisure") == "park" and key not in PIERS):
             parks.append((PARKS.get(key, "park"), tags.get("name:en") or tags.get("name") or "", geometry))
+        elif key == "w33411938" and tags.get("natural") == "water":
+            extras.append(("water", "Lake Ad Excellentiam", geometry))
         elif element.get("id") == 1430209137:
             continue
         elif key in PIERS or tags.get("man_made") == "pier":
@@ -393,7 +396,7 @@ def shore_features(elements):
     for kind, name, geom in extras:
         if kind == "path":
             geom = geom.intersection(grounds.buffer(0.00015))
-        elif kind != "pier":
+        elif kind not in ("pier", "water"):
             geom = geom.intersection(grounds)
         if geom.is_empty:
             continue
