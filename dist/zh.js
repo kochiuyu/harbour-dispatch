@@ -26,6 +26,8 @@ const HarbourMessages = [
   ["The 1883 Building at 134A Nathan Road has arched windows and long verandas. Hong Kong Observatory was declared a monument in 1984.","彌敦道134A號的一八八三大樓設有拱形窗和長廊。香港天文台於1984年列為法定古蹟。","弥敦道134A号的一八八三大楼设有拱形窗和长廊。香港天文台于1984年列为法定古迹。"],
   ["Kowloon Union Church","九龍佑寧堂","九龙佑宁堂"],
   ["This red-brick church at 4 Jordan Road opened in 1931. It was declared a monument in 2017.","這座位於佐敦道4號的紅磚教堂於1931年啟用，2017年列為法定古蹟。","这座位于佐敦道4号的红砖教堂于1931年启用，2017年列为法定古迹。"],
+  ["Tai Tam Tuk Reservoir Memorial Stone","大潭篤水塘紀念碑","大潭笃水塘纪念碑"],
+  ["The stone commemorates the completion of the Tai Tam Reservoir Scheme in 1918. The marker locates the stone, not the nearby valve house. Source: Antiquities and Monuments Office via CSDI.","這座紀念碑是為紀念大潭水塘計劃於1918年落成而豎立。圖上的標記指向紀念碑，並非附近的水掣房。資料來源：古物古蹟辦事處（空間數據共享平台）。","这座纪念碑是为纪念大潭水塘计划于1918年竣工而设立的。图上的标记指向纪念碑，并非附近的阀门房。资料来源：古物古迹办事处（空间数据共享平台）。"],
   ["Hoi Ha Visitor Centre","海下遊客中心","海下游客中心"],
   ["The outline shows one surveyed building at 333 Hoi Ha Road. © Hong Kong SAR Government, Lands Department via CSDI.","圖中標示海下路333號其中一座建築物的測繪輪廓。© 香港特別行政區政府地政總署，經 CSDI 提供。","图中标示海下路333号其中一座建筑物的测绘轮廓。© 香港特别行政区政府地政总署，经 CSDI 提供。"],
   ["Law Uk Folk Museum","羅屋民俗館","罗屋民俗馆"],

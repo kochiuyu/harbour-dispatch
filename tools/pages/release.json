@@ -1,6 +1,6 @@
 {
   "schema": 5,
-  "runtime_tree_sha256": "35af0d4d4d6e86d1b7796e39ada862d93d6e459700c086f474464c5e8144afcc",
+  "runtime_tree_sha256": "2e9aa46f75403be23a6654fedf531435678abc4a66c0f654e19fe3b9b7f90496",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -318,28 +318,47 @@
         }
       ],
       "output": "ed7b62dffd1f91ca31668060e0c624db42b1ff80ffdff722902269783dadcfd8"
+    },
+    {
+      "name": "Tai Tam Tuk Reservoir memorial chart bookmark",
+      "input": "ed7b62dffd1f91ca31668060e0c624db42b1ff80ffdff722902269783dadcfd8",
+      "edits": [
+        {
+          "find": "/* The surveyed row is narrow: keep the optional name above it instead of masking it with a pin. */\n",
+          "replace": "/* The small memorial point stays visible on the chart independently of optional names. */\n[data-page=\"explorer\"] .scene[data-north-place=\"tai-tam-tuk-memorial-stone\"][data-orbit=\"false\"] #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene[data-north-place=\"tai-tam-tuk-memorial-stone\"][data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"tai-tam-tuk-memorial-stone\"][data-orbit=\"false\"] #place-marker i { width:9px;height:9px;left:-4.5px;top:-4.5px; }\n/* The ring points to the stone beside the road; it does not delineate the dam or the stone's boundary. */\n/* The surveyed row is narrow: keep the optional name above it instead of masking it with a pin. */\n"
+        },
+        {
+          "find": "    // Law Uk: existing Chai Wan station survey;",
+          "replace": "    // AMO declared-monument polygon 23 (AM94-0563(02)); a point, not a footprint.\n    // Interior point EPSG:2326 E840924.4777254467 N811587.4748125352. See docs/recreation-sites.md.\n    {id:'tai-tam-tuk-memorial-stone',name:'Tai Tam Tuk Reservoir Memorial Stone',point:[1812.58,21279.94],\n      zoom:24,detailZoom:24,chartOnly:true,\n      detail:'The stone commemorates the completion of the Tai Tam Reservoir Scheme in 1918. The marker locates the stone, not the nearby valve house. Source: Antiquities and Monuments Office via CSDI.'},\n    // Law Uk: existing Chai Wan station survey;"
+        },
+        {
+          "find": "  [\"Hoi Ha Visitor Centre\",\"\u6d77\u4e0b\u904a\u5ba2\u4e2d\u5fc3\",\"\u6d77\u4e0b\u6e38\u5ba2\u4e2d\u5fc3\"],\n",
+          "replace": "  [\"Tai Tam Tuk Reservoir Memorial Stone\",\"\u5927\u6f6d\u7be4\u6c34\u5858\u7d00\u5ff5\u7891\",\"\u5927\u6f6d\u7b03\u6c34\u5858\u7eaa\u5ff5\u7891\"],\n  [\"The stone commemorates the completion of the Tai Tam Reservoir Scheme in 1918. The marker locates the stone, not the nearby valve house. Source: Antiquities and Monuments Office via CSDI.\",\"\u9019\u5ea7\u7d00\u5ff5\u7891\u662f\u70ba\u7d00\u5ff5\u5927\u6f6d\u6c34\u5858\u8a08\u5283\u65bc1918\u5e74\u843d\u6210\u800c\u8c4e\u7acb\u3002\u5716\u4e0a\u7684\u6a19\u8a18\u6307\u5411\u7d00\u5ff5\u7891\uff0c\u4e26\u975e\u9644\u8fd1\u7684\u6c34\u63a3\u623f\u3002\u8cc7\u6599\u4f86\u6e90\uff1a\u53e4\u7269\u53e4\u8e5f\u8fa6\u4e8b\u8655\uff08\u7a7a\u9593\u6578\u64da\u5171\u4eab\u5e73\u53f0\uff09\u3002\",\"\u8fd9\u5ea7\u7eaa\u5ff5\u7891\u662f\u4e3a\u7eaa\u5ff5\u5927\u6f6d\u6c34\u5858\u8ba1\u5212\u4e8e1918\u5e74\u7ae3\u5de5\u800c\u8bbe\u7acb\u7684\u3002\u56fe\u4e0a\u7684\u6807\u8bb0\u6307\u5411\u7eaa\u5ff5\u7891\uff0c\u5e76\u975e\u9644\u8fd1\u7684\u9600\u95e8\u623f\u3002\u8d44\u6599\u6765\u6e90\uff1a\u53e4\u7269\u53e4\u8ff9\u529e\u4e8b\u5904\uff08\u7a7a\u95f4\u6570\u636e\u5171\u4eab\u5e73\u53f0\uff09\u3002\"],\n  [\"Hoi Ha Visitor Centre\",\"\u6d77\u4e0b\u904a\u5ba2\u4e2d\u5fc3\",\"\u6d77\u4e0b\u6e38\u5ba2\u4e2d\u5fc3\"],\n"
+        }
+      ],
+      "output": "889377728040eff5fd5199a83c1d1ef525dfd45bc24b235ac1c8b9a00d700b99"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "1fb681eddeb26790d2d8e1d52733ffa462d338a20836c580a154ed9063e0cffb",
-    "dist/Harbour-Dispatch-Classroom.zip": "1464b4a44cdfb0bc505cf4731492022e4ac568e4cefd7308579a3bccb6f40ba9",
-    "index.html": "c2b9e7437153cea1fbeceee18ee48c4984f087bd3d3b335a7942b813e55d0eba",
-    "dist/index.html": "a81d6eb0f5d3a63ddb7eb75bdf66f692e9eebab34b42b19dc4e2c6ba51a05fa3",
-    "dist/explore.html": "b4c5c0ed8074036f09e7b407752978acdc01c7f68b522a334e747ecbdac0c2ab"
+    "dist/Harbour-Dispatch-Split-Shift.html": "3f03dff99e9a4cbbb2d62a12a0700b2c2309b6d9a9d99b511e431df3132a5fd5",
+    "dist/Harbour-Dispatch-Classroom.zip": "d6313356af6972527b9025f1086537d98b19424443d005e955b971504987e12f",
+    "index.html": "485bb7f70395256cd73a80c46302c28f96311cf0a90c7d8fc0dcfafbcf8ea025",
+    "dist/index.html": "feced47c0ad6eff8733c7bd2fe01b3274f97e963a7dc18ca3f91bef1933bf1e0",
+    "dist/explore.html": "4ec250f6c3548790cbc380a0acb32c7790b19b931965b9e8002c64ac70b3cf49"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "f12fa65ea167b46f8f895355edf83326257e92574d721f3de9e8a283a8bd872c",
+    "map_only_archive": "11a9fc75d988af15a1701058c8b8cdc0d0daea355fcbeb8cc5fc291e9c7729eb",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   },
   "rescue": {
-    "base_sha256": "132dc6c3051346870939d8a9eb1396a9195a016da8e152a64f6979f1e841da3a",
+    "base_sha256": "628ce6d7287c92377ba1ff11a359743cca3e460c30b536751f7a956f3b67c366",
     "files": {
-      "Mountain-Rescue-Map.html": "1fb681eddeb26790d2d8e1d52733ffa462d338a20836c580a154ed9063e0cffb",
+      "Mountain-Rescue-Map.html": "3f03dff99e9a4cbbb2d62a12a0700b2c2309b6d9a9d99b511e431df3132a5fd5",
       "simulations/covers/lion-rock.svg": "1e55a2852318a809be8a7ebbeb6216572fe5556d9f190b746d1d78caeff1ac36",
       "simulations/index.html": "e6e652317e2022fba19e4ee8944f8f9002f3835d1b19c7ba6e2dd2df0c8034eb",
       "simulations/mountain-rescue/class-copy.js": "e1721f7b7dde2666dde8d0cd36a180a4502f9e4e1dd2bc37fde9143a2f5c6c8d",
@@ -369,7 +388,7 @@
     }
   },
   "air_taxi": {
-    "base_sha256": "c1a85da69c9f3c0d556070805acc3f6eb11255baefc8abb4c7b273a4892674bf",
+    "base_sha256": "3fa8410390da5313470ac63c428a2f14c16cc0e82e55bae1b4bbf93fb02bb5c8",
     "files": {
       "simulations/harbour-air-taxi/airport-map.js": "d6f8c939b24b3f5e4e53fa9fb7cdb69ea088747450a20e52719b8a0ca6386176",
       "simulations/harbour-air-taxi/flight-window.js": "5d88f3b590379d1cf49f4e6882774fb337910ec7d94d82859c156eeba257c56a",

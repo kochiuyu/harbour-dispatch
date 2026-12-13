@@ -105,3 +105,17 @@ test('each recreation destination is translated and all baked facilities reach t
     assert.notEqual(phrase(site.detail,lang),site.detail);
   }
 });
+
+test('Tai Tam Tuk memorial adds one attributed chart point, with no terrain or monument geometry',()=>{
+  const id='tai-tam-tuk-memorial-stone',sites=rec.heritageSites.filter(x=>x.id===id);
+  assert.equal(sites.length,1);
+  const p=sites[0];assert.deepEqual(p.point,[1812.58,21279.94]);
+  assert.deepEqual(p.point,[+(840924.4777254467-839111.8957254).toFixed(2),+(832867.418826-811587.4748125352).toFixed(2)]);
+  assert.deepEqual(Object.keys(p).sort(),['chartOnly','detail','detailZoom','id','name','point','zoom']);
+  assert.equal(p.chartOnly,true);assert.equal(rec.chartLandmark(id,()=>assert.fail('Do not create a monument polygon')),false);
+  assert.equal(phrase(p.name,'zh-HK'),'大潭篤水塘紀念碑');
+  assert.equal(phrase(p.name,'zh-CN'),'大潭笃水塘纪念碑');
+  assert.match(p.detail,/1918.*not the nearby valve house.*Antiquities and Monuments Office/);
+  assert.match(phrase(p.detail,'zh-HK'),/1918年落成.*並非附近的水掣房.*古物古蹟辦事處/);
+  assert.match(phrase(p.detail,'zh-CN'),/1918年竣工.*并非附近的阀门房.*古物古迹办事处/);
+});

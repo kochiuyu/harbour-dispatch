@@ -82,6 +82,11 @@ const HarbourRecreation=(()=>{
       zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
       chartOutline:'M12487.34273,-2591.03343L12492.19652,-2588.23985L12496.99691,-2585.47701L12489.41657,-2571.58636L12479.52262,-2577.08727L12484.56274,-2586.07568Z',
       detail:'The outline shows one surveyed building at 333 Hoi Ha Road. © Hong Kong SAR Government, Lands Department via CSDI.'},
+    // AMO declared-monument polygon 23 (AM94-0563(02)); a point, not a footprint.
+    // Interior point EPSG:2326 E840924.4777254467 N811587.4748125352. See docs/recreation-sites.md.
+    {id:'tai-tam-tuk-memorial-stone',name:'Tai Tam Tuk Reservoir Memorial Stone',point:[1812.58,21279.94],
+      zoom:24,detailZoom:24,chartOnly:true,
+      detail:'The stone commemorates the completion of the Tai Tam Reservoir Scheme in 1918. The marker locates the stone, not the nearby valve house. Source: Antiquities and Monuments Office via CSDI.'},
     // Law Uk: existing Chai Wan station survey; heritage plan identifies the historic house, not the whole site.
     // https://www.amo.gov.hk/filemanager/amo/common/form/plan/plan_38.pdf | LandsD Building OID 75346.
     {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],

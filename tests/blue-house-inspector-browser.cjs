@@ -51,7 +51,10 @@ function classroomMap(z, name=STANDALONE) {
 const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a910';
 const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
 function checkedClassroom(bytes){
-  const actual=sha(bytes),original='cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4',rescue='86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da';
+  let actual=sha(bytes);
+  const memorial=actual==='d6313356af6972527b9025f1086537d98b19424443d005e955b971504987e12f';
+  if(memorial)actual='1464b4a44cdfb0bc505cf4731492022e4ac568e4cefd7308579a3bccb6f40ba9';
+  const original='cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4',rescue='86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da';
   if(actual===oldChartZip){assert.equal(sha(classroomMap(bytes)),original);assert.equal(sha(classroomMap(bytes,'Mountain-Rescue-Map.html')),rescue);return;}
   const pending=actual==='1464b4a44cdfb0bc505cf4731492022e4ac568e4cefd7308579a3bccb6f40ba9';
   const cuhk=pending||actual==='2d40767085a3fb06bd6cf3f0e30e26cf3e38f06754db6bfcad19e40a724721cb';
@@ -59,13 +62,18 @@ function checkedClassroom(bytes){
   const restore=require('./helpers/pre-moonlit.cjs').beforeHillsideRings;
   for(const [name,fresh,parent] of [[STANDALONE,'2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d',original],['Mountain-Rescue-Map.html','35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed',rescue]]){
     let b=classroomMap(bytes,name);
+    if(memorial){
+      assert.equal(sha(b),name===STANDALONE?'889377728040eff5fd5199a83c1d1ef525dfd45bc24b235ac1c8b9a00d700b99':'3f03dff99e9a4cbbb2d62a12a0700b2c2309b6d9a9d99b511e431df3132a5fd5');
+      b=Buffer.from(require('./helpers/pre-cuhk-water.cjs').beforeMemorial('standalone',b));
+    }
     if(pending){
       assert.equal(sha(b),name===STANDALONE?'ed7b62dffd1f91ca31668060e0c624db42b1ff80ffdff722902269783dadcfd8':'1fb681eddeb26790d2d8e1d52733ffa462d338a20836c580a154ed9063e0cffb');
       b=Buffer.from(require('./helpers/pre-moonlit.cjs').beforeEarlyChoice(b));
     }
     if(cuhk){
       assert.equal(sha(b),name===STANDALONE?'3eff8a4d4ec48dc109659035d4cceba85dedf6fee0d09dcb9f3a5a89930a1bd3':'65e64088e5c8778cdb2644bafc7172ebf43ad086bbcf1c89a06490e4e5a1b12e');
-      b=Buffer.from(require('./helpers/pre-cuhk-water.cjs')('standalone',b));
+      const cuhkProof=require('./helpers/pre-cuhk-water.cjs');
+      b=Buffer.from(cuhkProof.beforeCUHKOnly('standalone',b));
     }
     assert.equal(sha(b),fresh);assert.equal(sha(restore(b)),parent,'Original map must be fully recoverable');
   }
@@ -1034,6 +1042,87 @@ test('Explorer honors the last toolbar choice while play.js is still loading',{t
   }finally{
     release?.();d?.socket.close();
     if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
+    server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
+  }
+});
+
+test('native Tai Tam Tuk memorial permalink, labels, keyboard selection and offline chart',{timeout:waitBudget(240000)},async t=>{
+  const point='tai-tam-tuk-memorial-stone',park='outdoor-tai-tam-country-park';
+  const names={en:'Tai Tam Tuk Reservoir Memorial Stone','zh-HK':'大潭篤水塘紀念碑','zh-CN':'大潭笃水塘纪念碑'};
+  const notices={en:'not the nearby valve house','zh-HK':'並非附近的水掣房','zh-CN':'并非附近的阀门房'};
+  const binary=chromePath(),server=localServer(),profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-tai-tam-memorial-'));
+  let d;
+  const state=()=>ev(d,`(()=>{const q=s=>document.querySelector(s),scene=q('#scene'),m=q('#place-marker'),i=m.querySelector('i'),label=m.querySelector('span');
+    const rect=x=>{const b=x?.getBoundingClientRect();return b?[b.x,b.y,b.width,b.height]:[0,0,0,0]};
+    const select=q('#place-select');
+    return {place:scene.dataset.northPlace,mode:scene.dataset.orbit,labels:q('#map-labels').getAttribute('aria-pressed'),
+      left:m.attributeStyleMap.get('left').value,top:m.attributeStyleMap.get('top').value,ring:rect(i),name:rect(label),nameText:select.selectedOptions[0]?.text,note:q('#place-note').textContent,
+      view:rect(scene),viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,url:location.href,
+      pref:(()=>{try{return localStorage.getItem('harbour.map.display')}catch{return null}})()};})()`);
+  async function open(url,lang,w){
+    await dimensions(d,w);await navigate(d,url);
+    await until(()=>ev(d,`document.readyState==='complete'&&document.documentElement.lang===${JSON.stringify(lang)}&&document.documentElement.dataset.page==='explorer'&&document.querySelector('#scene')?.dataset.northPlace===${JSON.stringify(point)}&&document.querySelector('#scene').dataset.orbit==='false'`),'Memorial link failed to settle',35000);
+  }
+  async function press(id,mobile){
+    if(mobile)await tap(d,'#'+id);
+    else{await ev(d,`document.getElementById(${JSON.stringify(id)}).focus({preventScroll:true})`);await key(d,'Enter','Enter',13)}
+    await stable(d);
+  }
+  async function verify(lang,visible=false){
+    const a=await state();
+    assert.equal(a.place,point);assert.equal(a.mode,'false');assert.equal(a.labels,String(visible));
+    assert.equal(a.nameText,names[lang]);assert.ok(a.note.includes(notices[lang])&&a.note.includes('1918'));
+    assert.ok(Math.abs(a.left-(50+1812.58/87))<.0001&&Math.abs(a.top-(50+21279.94/58))<.0001,'Exact bookmark point');
+    assert.ok(a.ring[2]>0&&a.ring[3]>0&&a.ring[2]<=12&&a.ring[3]<=12,'one small hollow ring');
+    const [x,y,w,h]=a.view,[rx,ry,rw,rh]=a.ring;
+    assert.ok(rx>=x&&ry>=y&&rx+rw<=x+w&&ry+rh<=y+h,'No clipped or off-chart selected marker');
+    assert.equal(a.name[2]>0&&a.name[3]>0,visible,'Only the selected name follows Labels');
+    if(visible)assert.ok(a.name[0]>=x&&a.name[0]+a.name[2]<=x+w,'No clipped selected name at tested width');
+    assert.ok(a.documentWidth<=a.viewport+1,'No page-wide overflow');
+  }
+  async function filterByKeyboard(){
+    const previous=await ev(d,`(()=>{const opts=[...document.querySelector('#place-select').options],i=opts.findIndex(o=>o.value===${JSON.stringify(point)});return opts[i-1]?.value})()`);
+    assert.ok(previous&&previous!==point);
+    await switchPlace(d,previous);
+    await ev(d,"document.querySelector('#place-select').focus({preventScroll:true})");
+    await key(d,'ArrowDown','ArrowDown',40);
+    await until(async()=>(await state()).place===point,'Keyboard selection did not reach the localized memorial',15000);
+    assert.equal(new URL((await state()).url).searchParams.get('place'),point);
+  }
+  try{
+    await new Promise((resolve,reject)=>{server.on('error',reject);server.listen(0,'127.0.0.1',resolve)});
+    d=await openClient(binary,profile);
+    const origin='http://127.0.0.1:'+server.address().port;
+    const preference=await d.send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('harbour.map.display','2d')}catch{}"});
+    for(const w of [1180,390])for(const lang of Object.keys(names)){
+      await open(candidateUrl(origin,lang,point),lang,w);
+      await verify(lang);await press('map-labels',w===390);await verify(lang,true);
+      await press('map-labels',w===390);await verify(lang);
+      await filterByKeyboard();await verify(lang);
+      await switchPlace(d,park);assert.equal((await state()).ring[2],0,'No new ring on the existing broad park');
+      await switchPlace(d,'outdoor-tai-tam-country-park-(quarry-bay-extension)');assert.equal((await state()).ring[2],0);
+    }
+    await d.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:preference.identifier});
+    const prev=await d.send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('harbour.map.display','3d')}catch{}"});
+    await open(candidateUrl(origin,'en',point),'en',1180);await verify('en');
+    assert.equal((await state()).pref,'3d','Selected chart bookmark must not overwrite saved 3D');
+    await switchPlace(d,park);await assertInPlace(d,'3d',40000);
+    await switchPlace(d,point);await assertInPlace(d,'2d');await verify('en');
+    await d.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:prev.identifier});
+    await d.send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('harbour.map.display','2d')}catch{}"});
+    await navigate(d,'about:blank');await until(()=>ev(d,"location.href==='about:blank'&&document.readyState==='complete'"),'Offline handoff');
+    await d.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    const start=d.c.requests.length,z=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));checkedClassroom(z);
+    for(const [i,file] of [path.join(ROOT,'dist',STANDALONE),...[STANDALONE,'Mountain-Rescue-Map.html'].map((name,i)=>{
+      const p=path.join(profile,'memorial-'+i+'.html');fs.writeFileSync(p,classroomMap(z,name));return p})].entries()){
+      const lang=Object.keys(names)[i],url=pathToFileURL(file);url.searchParams.set('explore','1');url.searchParams.set('lang',lang);
+      url.searchParams.set('place',point);url.hash='scene';
+      await open(url.href,lang,390);await verify(lang);
+    }
+    assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline map requested network assets');
+    t.diagnostic('Marker-only chart checked on the exact hosted and offline artefacts');
+  }finally{
+    d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
     server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
 });

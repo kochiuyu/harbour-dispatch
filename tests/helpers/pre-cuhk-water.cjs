@@ -20,7 +20,37 @@ const tags=[
     "zh.js?v=97c70ee7e3aa"
   ]
 ];
-module.exports=function beforeCUHK(file,content){
+// Undo the exact new chart-only bookmark before replaying older releases.
+const memorialInsertions={
+  "dist/ui.css": "/* The small memorial point stays visible on the chart independently of optional names. */\n[data-page=\"explorer\"] .scene[data-north-place=\"tai-tam-tuk-memorial-stone\"][data-orbit=\"false\"] #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene[data-north-place=\"tai-tam-tuk-memorial-stone\"][data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"tai-tam-tuk-memorial-stone\"][data-orbit=\"false\"] #place-marker i { width:9px;height:9px;left:-4.5px;top:-4.5px; }\n/* The ring points to the stone beside the road; it does not delineate the dam or the stone's boundary. */\n",
+  "dist/recreation-sites.js": "    // AMO declared-monument polygon 23 (AM94-0563(02)); a point, not a footprint.\n    // Interior point EPSG:2326 E840924.4777254467 N811587.4748125352. See docs/recreation-sites.md.\n    {id:'tai-tam-tuk-memorial-stone',name:'Tai Tam Tuk Reservoir Memorial Stone',point:[1812.58,21279.94],\n      zoom:24,detailZoom:24,chartOnly:true,\n      detail:'The stone commemorates the completion of the Tai Tam Reservoir Scheme in 1918. The marker locates the stone, not the nearby valve house. Source: Antiquities and Monuments Office via CSDI.'},\n",
+  "dist/zh.js": "  [\"Tai Tam Tuk Reservoir Memorial Stone\",\"大潭篤水塘紀念碑\",\"大潭笃水塘纪念碑\"],\n  [\"The stone commemorates the completion of the Tai Tam Reservoir Scheme in 1918. The marker locates the stone, not the nearby valve house. Source: Antiquities and Monuments Office via CSDI.\",\"這座紀念碑是為紀念大潭水塘計劃於1918年落成而豎立。圖上的標記指向紀念碑，並非附近的水掣房。資料來源：古物古蹟辦事處（空間數據共享平台）。\",\"这座纪念碑是为纪念大潭水塘计划于1918年竣工而设立的。图上的标记指向纪念碑，并非附近的阀门房。资料来源：古物古迹办事处（空间数据共享平台）。\"],\n"
+};
+const memorialTags=[
+  [
+    "ui.css?v=15213f38117b",
+    "ui.css?v=550a11350be8"
+  ],
+  [
+    "recreation-sites.js?v=b2372af39eb0",
+    "recreation-sites.js?v=877077668834"
+  ],
+  [
+    "zh.js?v=35660d6d94f7",
+    "zh.js?v=3dcc83f13191"
+  ]
+];
+function beforeMemorial(file,input){
+  let s=input.toString();
+  const edits=file==='host'?memorialTags:file==='standalone'?Object.values(memorialInsertions).map(x=>[x,'']):
+    memorialInsertions[file]?[[memorialInsertions[file],'']]:[];
+  for(const [added,previous] of edits){
+    assert.equal(s.split(added).length,2,'One exact Tai Tam memorial addition in '+file);
+    s=s.replace(added,previous);
+  }
+  return s;
+}
+function beforeCUHKOnly(file,content){
   let s=content.toString();
   const undo=file==='host'?tags:
     file==='standalone'?Object.values(additions).map(x=>[x,'']):
@@ -30,4 +60,7 @@ module.exports=function beforeCUHK(file,content){
     s=s.replace(added,old);
   }
   return s;
-};
+}
+module.exports=(file,content)=>beforeCUHKOnly(file,beforeMemorial(file,content));
+module.exports.beforeMemorial=beforeMemorial;
+module.exports.beforeCUHKOnly=beforeCUHKOnly;
