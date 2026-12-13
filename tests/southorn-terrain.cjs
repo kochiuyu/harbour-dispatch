@@ -26,6 +26,8 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     'dist/explore.html':'c400fd739883f01ce871bd36115123f787b3615e6102286a3fcf22ed2e68bab7'
   })){
     const src=s(file)
+      .replace('territory-detail.js?v=6a65baad7434','territory-detail.js?v=5bff6578f359')
+      .replace('play.js?v=5de5fb42f719','play.js?v=54a4f02ff91b')
       .replace('urban-parks.js?v=67b3541be8e7','urban-parks.js?v=fddb74b0db36')
       .replace('recreation-sites.js?v=877077668834','recreation-sites.js?v=cbf75154ad80')
       .replace('zh.js?v=97c70ee7e3aa','zh.js?v=20949f74c2b2')
@@ -53,7 +55,7 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     if(deckPoints.length<2)continue;
     const shaped=deckPoints.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);`;
   const page='dist/Harbour-Dispatch-Split-Shift.html';
-  let current=require('./helpers/pre-blue-house.cjs').beforeSchool(page,require('./helpers/pre-blue-house.cjs').beforeObservatory(page,require('./helpers/pre-blue-house.cjs').beforeChurch(page,require('./helpers/pre-blue-house.cjs').beforeHoiHa(page,s(page)))));
+  let current=require('./helpers/pre-blue-house.cjs').beforeSchool(page,require('./helpers/pre-blue-house.cjs').beforeObservatory(page,require('./helpers/pre-blue-house.cjs').beforeChurch(page,require('./helpers/pre-blue-house.cjs').beforeHoiHa(page,require('./helpers/pre-blue-house.cjs').beforeWanTsai(page,s(page))))));
   // Undo only the fixed-shore camera changes to check the original snapshot.
   current=current.replace(`    Object.assign(map,preset,{peakCamera:key,peakLookUp:!!preset.lookUp,
       peakShore:preset.lookUp?null:{tilt:preset.tilt,zoom:preset.zoom}});`,`    Object.assign(map,preset,{peakCamera:key,peakLookUp:!!preset.lookUp});`);

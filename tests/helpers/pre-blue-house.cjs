@@ -104,8 +104,22 @@ exports.beforeHoiHa=(file,input)=>{
  }
  return s;
 };
+// Only undo the two exact Wan Tsai insertions when replaying older digests.
+const wanTsai={
+  "dist/territory-detail.js": ",\"orbitView\":{\"point\":[14000,-3800],\"zoom\":2.7,\"bearing\":90,\"tilt\":41}",
+  "dist/play.js": "      selectedPlace===places['outdoor-sai-kung-west-country-park-(wan-tsai-extension)']?'Sai Kung West Country Park (Wan Tsai Extension)':\n"
+};
+exports.beforeWanTsai=(file,input)=>{
+ let s=input.toString();
+ for(const [path,addition] of Object.entries(wanTsai)){
+   if(file!==path&&file!=='dist/Harbour-Dispatch-Split-Shift.html')continue;
+   assert.equal(s.split(addition).length,2,'One exact wanTsai addition in '+path);
+   s=s.replace(addition,'');
+ }
+ return s;
+};
 exports.restore=(f,input)=>{
- let s=exports.beforeSchool(f,exports.beforeObservatory(f,exports.beforeChurch(f,exports.beforeHoiHa(f,input))));
+ let s=exports.beforeSchool(f,exports.beforeObservatory(f,exports.beforeChurch(f,exports.beforeHoiHa(f,exports.beforeWanTsai(f,input)))));
  // The Peak preview is wrapped so the earlier map snapshots stay exact.
  if(f==='dist/play.js')s=s.replace(/\/\* peak-show-orbit \*\/[\s\S]*?\/\* \/peak-show-orbit \*\//g,'');
  for(const [old,added] of edits[f]||[]){assert.equal(s.split(added).length,2,'Only remove one exact reviewed change from '+f);s=s.replace(added,old)}

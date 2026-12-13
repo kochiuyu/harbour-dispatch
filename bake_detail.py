@@ -449,6 +449,7 @@ AREAS = (
     dict(id="sai-kung-west-wan-tsai", bboxes=("114.3305,22.4605,114.3473,22.4809",), min_area=40, min_roofs=0,
          named=True, relation_place=7930807, outline_relation=7930807,
          group="New Territories", bearing=210, detail_zoom=5.0,
+         orbit_view=dict(point=[14000, -3800], zoom=2.7, bearing=90, tilt=41),
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True,
          clip_paths=("sai-kung", "sai-sha"),

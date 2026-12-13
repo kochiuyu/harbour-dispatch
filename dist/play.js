@@ -202,6 +202,7 @@
       selectedPlace===places['outdoor-lam-tsuen-country-park']?'Lam Tsuen Country Park':
       selectedPlace===places['outdoor-shek-o-country-park']?'Shek O Country Park':
       selectedPlace===places['outdoor-clear-water-bay-country-park']?'Clear Water Bay Country Park':
+      selectedPlace===places['outdoor-sai-kung-west-country-park-(wan-tsai-extension)']?'Sai Kung West Country Park (Wan Tsai Extension)':
       selectedPlace===places['outdoor-aberdeen-country-park']?'Aberdeen Country Park':null;
     if(!parkName)return null;
     const preset=HarbourTerritoryDetail.places.find(p=>p.name===parkName)?.orbitView;
