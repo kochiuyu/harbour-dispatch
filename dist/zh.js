@@ -22,6 +22,8 @@ const HarbourMessages = [
   ["The 1883 Building at 134A Nathan Road has arched windows and long verandas. Hong Kong Observatory was declared a monument in 1984.","彌敦道134A號的一八八三大樓設有拱形窗和長廊。香港天文台於1984年列為法定古蹟。","弥敦道134A号的一八八三大楼设有拱形窗和长廊。香港天文台于1984年列为法定古迹。"],
   ["Kowloon Union Church","九龍佑寧堂","九龙佑宁堂"],
   ["This red-brick church at 4 Jordan Road opened in 1931. It was declared a monument in 2017.","這座位於佐敦道4號的紅磚教堂於1931年啟用，2017年列為法定古蹟。","这座位于佐敦道4号的红砖教堂于1931年启用，2017年列为法定古迹。"],
+  ["Hoi Ha Visitor Centre","海下遊客中心","海下游客中心"],
+  ["The outline shows one surveyed building at 333 Hoi Ha Road. © Hong Kong SAR Government, Lands Department via CSDI.","圖中標示海下路333號其中一座建築物的測繪輪廓。© 香港特別行政區政府地政總署，經 CSDI 提供。","图中标示海下路333号其中一座建筑物的测绘轮廓。© 香港特别行政区政府地政总署，经 CSDI 提供。"],
   ["Law Uk Folk Museum","羅屋民俗館","罗屋民俗馆"],
   ["The building at the centre is Law Uk, a Hakka house in Chai Wan. Its indented outline is shown on the 2D map; the separate building to the south is not part of the historic house.","圖中央是柴灣的客家古屋羅屋。2D 地圖上可見屋身輪廓的凹位；南面另一幢建築不屬於古屋。","图中央是柴湾的客家古屋罗屋。2D 地图上可以看到屋身轮廓的凹口；南面另一栋建筑不属于古屋。"],
   ["Old Stanley Police Station","舊赤柱警署","旧赤柱警署"],

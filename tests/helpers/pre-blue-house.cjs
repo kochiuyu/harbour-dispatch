@@ -88,8 +88,24 @@ exports.beforeChurch=(file,input)=>{
  }
  return s;
 };
+// Only undo the four exact Hoi Ha insertions when replaying older digests.
+const hoiHa={
+  "dist/urban-parks.js": "    const centre=recreation.heritageSites.find(site=>site.id==='hoi-ha-visitor-centre');\n    element('path',{d:centre.chartOutline,fill:'#c3b79f',stroke:'#685e50','stroke-width':.25,\n      'pointer-events':'none','data-building-id':'307416'},rooftops||parent);\n    // Keep the locator and the surveyed outline in the same SVG coordinate space.\n    element('circle',{cx:centre.point[0],cy:centre.point[1],r:1.15,fill:'#ffdd78',stroke:'#533c26',\n      'stroke-width':.55,'pointer-events':'none',display:'none','data-locator':centre.id},rooftops||parent);\n",
+  "dist/recreation-sites.js": "    // LandsD via CSDI landsd_rcd_1637211194312_35158, layer 0, Building 5160035449T20210324.\n    // EPSG:2326 to chart metres [E-839111.8957254,832867.418826-N]. AFCD point E851596 N835445.\n    {id:'hoi-ha-visitor-centre',name:'Hoi Ha Visitor Centre',point:[12484.10427,-2577.58117],\n      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,\n      chartOutline:'M12487.34273,-2591.03343L12492.19652,-2588.23985L12496.99691,-2585.47701L12489.41657,-2571.58636L12479.52262,-2577.08727L12484.56274,-2586.07568Z',\n      detail:'The outline shows one surveyed building at 333 Hoi Ha Road. © Hong Kong SAR Government, Lands Department via CSDI.'},\n",
+  "dist/zh.js": "  [\"Hoi Ha Visitor Centre\",\"海下遊客中心\",\"海下游客中心\"],\n  [\"The outline shows one surveyed building at 333 Hoi Ha Road. © Hong Kong SAR Government, Lands Department via CSDI.\",\"圖中標示海下路333號其中一座建築物的測繪輪廓。© 香港特別行政區政府地政總署，經 CSDI 提供。\",\"图中标示海下路333号其中一座建筑物的测绘轮廓。© 香港特别行政区政府地政总署，经 CSDI 提供。\"],\n",
+  "dist/ui.css": "[data-page=\"explorer\"] .scene[data-north-place=\"hoi-ha-visitor-centre\"][data-orbit=\"false\"] #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene[data-north-place=\"hoi-ha-visitor-centre\"][data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"hoi-ha-visitor-centre\"][data-orbit=\"false\"][data-place-labels=\"on\"] #place-marker span { bottom:clamp(54px,8vw,100px) }\n.scene[data-north-place=\"hoi-ha-visitor-centre\"][data-orbit=\"false\"] #place-marker i { display:none }\n.scene[data-north-place=\"hoi-ha-visitor-centre\"][data-orbit=\"false\"] [data-locator=\"hoi-ha-visitor-centre\"] { display:inline }\n"
+};
+exports.beforeHoiHa=(file,input)=>{
+ let s=input.toString();
+ for(const [path,addition] of Object.entries(hoiHa)){
+   if(file!==path&&file!=='dist/Harbour-Dispatch-Split-Shift.html')continue;
+   assert.equal(s.split(addition).length,2,'One exact hoiHa addition in '+path);
+   s=s.replace(addition,'');
+ }
+ return s;
+};
 exports.restore=(f,input)=>{
- let s=exports.beforeSchool(f,exports.beforeObservatory(f,exports.beforeChurch(f,input)));
+ let s=exports.beforeSchool(f,exports.beforeObservatory(f,exports.beforeChurch(f,exports.beforeHoiHa(f,input))));
  // The Peak preview is wrapped so the earlier map snapshots stay exact.
  if(f==='dist/play.js')s=s.replace(/\/\* peak-show-orbit \*\/[\s\S]*?\/\* \/peak-show-orbit \*\//g,'');
  for(const [old,added] of edits[f]||[]){assert.equal(s.split(added).length,2,'Only remove one exact reviewed change from '+f);s=s.replace(added,old)}

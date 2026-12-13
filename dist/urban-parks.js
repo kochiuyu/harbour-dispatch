@@ -314,6 +314,12 @@ const HarbourUrbanParks=(()=>{
   const order=Object.keys(styles);
   function areas(park){return park.areas.slice().sort(([a],[b])=>order.indexOf(a)-order.indexOf(b))}
   function chart(parent,element,rooftops){
+    const centre=recreation.heritageSites.find(site=>site.id==='hoi-ha-visitor-centre');
+    element('path',{d:centre.chartOutline,fill:'#c3b79f',stroke:'#685e50','stroke-width':.25,
+      'pointer-events':'none','data-building-id':'307416'},rooftops||parent);
+    // Keep the locator and the surveyed outline in the same SVG coordinate space.
+    element('circle',{cx:centre.point[0],cy:centre.point[1],r:1.15,fill:'#ffdd78',stroke:'#533c26',
+      'stroke-width':.55,'pointer-events':'none',display:'none','data-locator':centre.id},rooftops||parent);
     for(const [key,park] of Object.entries(scenery)){
       if(Object.hasOwn(tunnels.scenery,key))continue; // Painted in the road layer.
       const g=element('g',{'data-urban-park':key,stroke:'none','fill-rule':'evenodd'},park.roof&&rooftops?rooftops:parent);

@@ -225,3 +225,34 @@ test('Kowloon Union Church uses the existing 2D CBD outline and one trilingual b
     assert.ok(inside);
   }
 });
+
+test('Hoi Ha Visitor Centre uses one measured 2D outline and one trilingual bookmark',()=>{
+  // AFCD locator and LandsD CSDI 307416, EPSG:2326. ArchSD exhibition 8386 site plan at 00:28.
+  const key='hoi-ha-visitor-centre', name='Hoi Ha Visitor Centre';
+  const matches=rec.heritageSites.filter(p=>p.id===key||p.name===name);
+  assert.equal(matches.length,1);
+  const [site]=matches;
+  assert.deepEqual([site.id,site.name,site.chartOnly,site.point],[key,name,true,[12484.10427,-2577.58117]]);
+  assert.equal(Object.hasOwn(rec.data,key),false);
+  const rows=require('../dist/zh.js');
+  assert.deepEqual(rows.filter(r=>r[0]===name),[[name,'海下遊客中心','海下游客中心']]);
+  const details=rows.filter(r=>r[0]===site.detail);
+  assert.equal(details.length,1);
+  for(const text of details[0])assert.match(text,/333.+CSDI/);
+  const survey=[[851599.23846, 835458.45226], [851604.09225, 835455.65868], [851608.89264, 835452.89584], [851601.3123, 835439.00519], [851591.41835, 835444.5061], [851596.45847, 835453.49451]];
+  const ring=survey.map(([e,n])=>[+(e-839111.8957254).toFixed(5),+(832867.418826-n).toFixed(5)]);
+  assert.equal(site.chartOutline,'M'+ring.join('L')+'Z');
+  const area=ring.reduce((sum,[x,y],i)=>{
+    const [u,v]=ring[(i+1)%ring.length];
+    return sum+(x*v-y*u)/2;
+  },0);
+  assert.ok(Math.abs(area-178.611363)<1e-6);
+  for(const [x,y] of [site.point,[851596-839111.8957254,832867.418826-835445]]){
+    let inside=false;
+    ring.forEach(([a,b],i)=>{
+      const [c,d]=ring[(i+1)%ring.length];
+      if((b>y)!==(d>y)&&x<a+(c-a)*(y-b)/(d-b))inside=!inside;
+    });
+    assert.ok(inside);
+  }
+});

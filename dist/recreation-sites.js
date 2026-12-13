@@ -76,6 +76,12 @@ const HarbourRecreation=(()=>{
     {id:'kowloon-union-church',name:'Kowloon Union Church',point:[-3281,14356],
       zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
       detail:'This red-brick church at 4 Jordan Road opened in 1931. It was declared a monument in 2017.'},
+    // LandsD via CSDI landsd_rcd_1637211194312_35158, layer 0, Building 5160035449T20210324.
+    // EPSG:2326 to chart metres [E-839111.8957254,832867.418826-N]. AFCD point E851596 N835445.
+    {id:'hoi-ha-visitor-centre',name:'Hoi Ha Visitor Centre',point:[12484.10427,-2577.58117],
+      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,
+      chartOutline:'M12487.34273,-2591.03343L12492.19652,-2588.23985L12496.99691,-2585.47701L12489.41657,-2571.58636L12479.52262,-2577.08727L12484.56274,-2586.07568Z',
+      detail:'The outline shows one surveyed building at 333 Hoi Ha Road. © Hong Kong SAR Government, Lands Department via CSDI.'},
     // Law Uk: existing Chai Wan station survey; heritage plan identifies the historic house, not the whole site.
     // https://www.amo.gov.hk/filemanager/amo/common/form/plan/plan_38.pdf | LandsD Building OID 75346.
     {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],

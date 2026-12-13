@@ -1,6 +1,6 @@
 {
   "schema": 3,
-  "runtime_tree_sha256": "69221c98f3cfed4d154b88c4739378b2777182e056b0c60155e0a83662a7a190",
+  "runtime_tree_sha256": "a4b67222787a8df23bb170cfc76de936115d2ad20f6b4253715167f74fcd4ae3",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -198,21 +198,44 @@
         }
       ],
       "output": "37087c0f7cf40d33bcadd72d29954f6274d559df83c51806eea3a25201f57afd"
+    },
+    {
+      "name": "Hoi Ha Visitor Centre chart bookmark",
+      "input": "37087c0f7cf40d33bcadd72d29954f6274d559df83c51806eea3a25201f57afd",
+      "edits": [
+        {
+          "find": "    for(const [key,park] of Object.entries(scenery)){\n      if(Object.hasOwn(tunnels.scenery,key))continue; // Painted in the road layer.",
+          "replace": "    const centre=recreation.heritageSites.find(site=>site.id==='hoi-ha-visitor-centre');\n    element('path',{d:centre.chartOutline,fill:'#c3b79f',stroke:'#685e50','stroke-width':.25,\n      'pointer-events':'none','data-building-id':'307416'},rooftops||parent);\n    // Keep the locator and the surveyed outline in the same SVG coordinate space.\n    element('circle',{cx:centre.point[0],cy:centre.point[1],r:1.15,fill:'#ffdd78',stroke:'#533c26',\n      'stroke-width':.55,'pointer-events':'none',display:'none','data-locator':centre.id},rooftops||parent);\n    for(const [key,park] of Object.entries(scenery)){\n      if(Object.hasOwn(tunnels.scenery,key))continue; // Painted in the road layer."
+        },
+        {
+          "find": "    // Law Uk: existing Chai Wan",
+          "replace": "    // LandsD via CSDI landsd_rcd_1637211194312_35158, layer 0, Building 5160035449T20210324.\n    // EPSG:2326 to chart metres [E-839111.8957254,832867.418826-N]. AFCD point E851596 N835445.\n    {id:'hoi-ha-visitor-centre',name:'Hoi Ha Visitor Centre',point:[12484.10427,-2577.58117],\n      zoom:40,detailZoom:5,bearing:15,tilt:47,chartOnly:true,\n      chartOutline:'M12487.34273,-2591.03343L12492.19652,-2588.23985L12496.99691,-2585.47701L12489.41657,-2571.58636L12479.52262,-2577.08727L12484.56274,-2586.07568Z',\n      detail:'The outline shows one surveyed building at 333 Hoi Ha Road. \u00a9 Hong Kong SAR Government, Lands Department via CSDI.'},\n    // Law Uk: existing Chai Wan"
+        },
+        {
+          "find": "  [\"Law Uk Folk Museum\",",
+          "replace": "  [\"Hoi Ha Visitor Centre\",\"\u6d77\u4e0b\u904a\u5ba2\u4e2d\u5fc3\",\"\u6d77\u4e0b\u6e38\u5ba2\u4e2d\u5fc3\"],\n  [\"The outline shows one surveyed building at 333 Hoi Ha Road. \u00a9 Hong Kong SAR Government, Lands Department via CSDI.\",\"\u5716\u4e2d\u6a19\u793a\u6d77\u4e0b\u8def333\u865f\u5176\u4e2d\u4e00\u5ea7\u5efa\u7bc9\u7269\u7684\u6e2c\u7e6a\u8f2a\u5ed3\u3002\u00a9 \u9999\u6e2f\u7279\u5225\u884c\u653f\u5340\u653f\u5e9c\u5730\u653f\u7e3d\u7f72\uff0c\u7d93 CSDI \u63d0\u4f9b\u3002\",\"\u56fe\u4e2d\u6807\u793a\u6d77\u4e0b\u8def333\u53f7\u5176\u4e2d\u4e00\u5ea7\u5efa\u7b51\u7269\u7684\u6d4b\u7ed8\u8f6e\u5ed3\u3002\u00a9 \u9999\u6e2f\u7279\u522b\u884c\u653f\u533a\u653f\u5e9c\u5730\u653f\u603b\u7f72\uff0c\u7ecf CSDI \u63d0\u4f9b\u3002\"],\n  [\"Law Uk Folk Museum\","
+        },
+        {
+          "find": "/* Law Uk: keep both annotations",
+          "replace": "[data-page=\"explorer\"] .scene[data-north-place=\"hoi-ha-visitor-centre\"][data-orbit=\"false\"] #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene[data-north-place=\"hoi-ha-visitor-centre\"][data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"hoi-ha-visitor-centre\"][data-orbit=\"false\"][data-place-labels=\"on\"] #place-marker span { bottom:clamp(54px,8vw,100px) }\n.scene[data-north-place=\"hoi-ha-visitor-centre\"][data-orbit=\"false\"] #place-marker i { display:none }\n.scene[data-north-place=\"hoi-ha-visitor-centre\"][data-orbit=\"false\"] [data-locator=\"hoi-ha-visitor-centre\"] { display:inline }\n/* Law Uk: keep both annotations"
+        }
+      ],
+      "output": "dccb896ce9e7bc1d3830ddae5c4e265c2832155f425457008046fb79dd5d19ce"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "107e6741dae51d03f6e907d9afc0d4c8dd2e3a4c4f819403f0b6b192c9dbfdf2",
-    "dist/Harbour-Dispatch-Classroom.zip": "9aa911e9cc0fdadb362b6306d9dd9499fcd9afd80a5d5e6ec1f95586c241fbc0",
-    "index.html": "8e43c7434882a7e59b52a13ff76d8b60ad6a0ad6c18996bcdda61ab3b7bc9fac",
-    "dist/index.html": "623c4aef6890504a1dfac77ac80e8b5a9677304dabf7652f0bc2f33e9beea270",
-    "dist/explore.html": "d8c40ac129219c8c36aaba0cd3ba364cd5d4c9e6292160e1356bc644a297d900"
+    "dist/Harbour-Dispatch-Split-Shift.html": "baa189468ab111d01f13c6c2d5e72c8b8d196352d2836175da1e1097303b56f6",
+    "dist/Harbour-Dispatch-Classroom.zip": "fec9ff6393b7303abf1fb4a6e1fb29040d1c64005b0f6b79926cccd5c8341593",
+    "index.html": "f0977cb213c718505488e58a8b24c1d0df730e40c1ec8d17a5ec8275ca06133a",
+    "dist/index.html": "c1d0e34be825d76026a88267271d7a8778b4769609552f5af8b85b9beb696129",
+    "dist/explore.html": "d0c113c7c6a4166961b6b0b50f975bdab2660cab6c595ef76c21926fa69556f8"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "53ee2f829ad9ab0d104072acb1299f36c1fbf88f1572e28d6fdb668334ab0256",
+    "map_only_archive": "045307dd04b78f5a293506b521b6b05b0af1e54b5957c55f1eff37fbf7834eec",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   }
