@@ -28,6 +28,7 @@ async function onboard(browser) {
   await scene.scrollIntoViewIfNeeded();await draw();
   const pad=await page.evaluate(currentView);
   assert.equal(pad.lens[0],0);
+  assert.match(await el('pilot-bearing').innerText(),/^(N|NE|E|SE|S|SW|W|NW) \d{3}\u00b0$/);
   assert.ok(await el('map-tilt').isHidden());
   assert.ok(await el('pin-ma').isHidden());
   await scene.press('ArrowRight');await scene.press('ArrowUp');await el('map-in').click();await draw();
