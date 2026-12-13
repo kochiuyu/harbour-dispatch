@@ -1660,9 +1660,19 @@
       chooseDisplay('3d',false,false);
     }else if(!selectedPlace?.terrace){
       const mode=preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d';
+      // Consume a toolbar choice only once, after the bookmark has its camera.
+      const pending=explorer&&$('map-view-note').dataset.pendingView;
       if(selectedPlace?.chartOnly)chartOnlyReturn=mode==='3d'?'3d':null;
-      else chooseDisplay(mode,false,!preferred);
+      else if(['2d','3d','first'].includes(pending)){
+        const attempt=requestId+1;
+        chooseDisplay(pending,false).then(()=>{
+          // Failed or superseded loads must not replace the saved display.
+          if(requestId!==attempt||lessonMap||$('view-'+pending).getAttribute('aria-pressed')!=='true')return;
+          try{localStorage.setItem(preferenceKey,pending)}catch{}
+        });
+      }else chooseDisplay(mode,false,!preferred);
     }
+    if(explorer)delete $('map-view-note').dataset.pendingView;
     HarbourLanguage.init();
     if(lessonMap){
       $('what-if-note').textContent='This map shows illustrative classroom scenarios. Aircraft paths and sites are hypothetical.';

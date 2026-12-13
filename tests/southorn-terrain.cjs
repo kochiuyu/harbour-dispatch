@@ -25,9 +25,15 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     'dist/index.html':'0ed9e9e74a26fadec164be55a184812214db3ab881dc9ab67627fd45584a1b96',
     'dist/explore.html':'c400fd739883f01ce871bd36115123f787b3615e6102286a3fcf22ed2e68bab7'
   })){
-    const src=require('./helpers/pre-rescue.cjs').restore('host',s(file)
+    let hosted=s(file);
+    if(file==='dist/explore.html'){
+      const bootstrap="<script>\n  // play.js replaces these handlers as soon as the map is interactive.\n  (()=>{\n    const note=document.getElementById('map-view-note');\n    const modes=['2d','3d','first'];\n    const buttons=modes.map(mode=>document.getElementById('view-'+mode));\n    function announce(index){\n      const query=new URL(location.href).searchParams.get('lang');\n      let saved;\n      try{saved=localStorage.getItem('harbour.language')}catch{}\n      const locale=[query,saved].find(v=>['en','zh-HK','zh-CN'].includes(v))||\n        (navigator.languages||[navigator.language]).find(tag=>/^(zh|en)(-|$)/i.test(tag))||'en';\n      if(/^zh/i.test(locale)){\n        note.textContent=/Hant|HK|TW|MO/i.test(locale)?\n          ['已要求 2D · 地圖載入中⋯','已要求 3D · 地圖載入中⋯','已要求第一身視角 · 地圖載入中⋯','地圖未能載入，請重新整理。'][index]:\n          ['已请求 2D · 地图加载中……','已请求 3D · 地图加载中……','已请求第一人称视角 · 地图加载中……','地图加载失败，请刷新。'][index];\n      }else note.textContent=['2D requested · loading map…','3D requested · loading map…','First person requested · loading map…','Map unavailable. Reload the page.'][index];\n    }\n    function queue(){\n      const index=buttons.indexOf(this);\n      note.dataset.pendingView=modes[index];\n      announce(index);\n    }\n    for(const button of buttons)button.onclick=queue;\n    document.addEventListener('DOMContentLoaded',()=>{\n      if(!buttons.some(button=>button.onclick===queue)&&!note.dataset.pendingView)return;\n      delete note.dataset.pendingView;\n      for(const button of buttons){\n        if(button.onclick===queue){button.onclick=null;button.disabled=true}\n      }\n      announce(3);\n    },{once:true});\n  })();\n</script>\n";
+      assert.equal(hosted.split(bootstrap).length,2);
+      hosted=hosted.replace(bootstrap,'');
+    }
+    const src=require('./helpers/pre-rescue.cjs').restore('host',hosted
       .replace('territory-detail.js?v=673ac7ff55a3','territory-detail.js?v=6a65baad7434')
-      .replace('play.js?v=1da28c213762','play.js?v=0defeccda6d2'))
+      .replace('play.js?v=17c252fd33fa','play.js?v=0defeccda6d2'))
       .replace('territory-detail.js?v=6a65baad7434','territory-detail.js?v=5bff6578f359')
       .replace('play.js?v=5de5fb42f719','play.js?v=54a4f02ff91b')
       .replace('urban-parks.js?v=67b3541be8e7','urban-parks.js?v=fddb74b0db36')

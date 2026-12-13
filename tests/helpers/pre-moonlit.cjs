@@ -175,8 +175,15 @@ function beforeHillsideRings(input){
   return s.replace(hillsideRingCss,'');
 }
 exports.beforeHillsideRings=beforeHillsideRings;
+
+exports.beforeEarlyChoice=input=>{
+  const s=input.toString(),current="    }else if(!selectedPlace?.terrace){\n      const mode=preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d';\n      // Consume a toolbar choice only once, after the bookmark has its camera.\n      const pending=explorer&&$('map-view-note').dataset.pendingView;\n      if(selectedPlace?.chartOnly)chartOnlyReturn=mode==='3d'?'3d':null;\n      else if(['2d','3d','first'].includes(pending)){\n        const attempt=requestId+1;\n        chooseDisplay(pending,false).then(()=>{\n          // Failed or superseded loads must not replace the saved display.\n          if(requestId!==attempt||lessonMap||$('view-'+pending).getAttribute('aria-pressed')!=='true')return;\n          try{localStorage.setItem(preferenceKey,pending)}catch{}\n        });\n      }else chooseDisplay(mode,false,!preferred);\n    }\n    if(explorer)delete $('map-view-note').dataset.pendingView;";
+  assert.equal(s.split(current).length,2,'One exact pending-view change');
+  return s.replace(current,"    }else if(!selectedPlace?.terrace){\n      const mode=preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d';\n      if(selectedPlace?.chartOnly)chartOnlyReturn=mode==='3d'?'3d':null;\n      else chooseDisplay(mode,false,!preferred);\n    }");
+};
 exports.restore = (file, content) => {
   let s = require('./pre-cuhk-water.cjs')(file,content);
+  if(file==='dist/play.js'||file==='standalone')s=exports.beforeEarlyChoice(s);
   if(file==='dist/ui.css'||file==='standalone')s=beforeHillsideRings(s);
   if(file==='host'){
     const tag='ui.css?v=550a11350be8';assert.equal(s.split(tag).length,2,'One reviewed current Explorer stylesheet tag');

@@ -1,6 +1,6 @@
 {
   "schema": 5,
-  "runtime_tree_sha256": "f1676d43b08f48044cebc857ae842106f68aec12a876bbab2d9d8daa40f5a4b1",
+  "runtime_tree_sha256": "35af0d4d4d6e86d1b7796e39ada862d93d6e459700c086f474464c5e8144afcc",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -307,28 +307,39 @@
         }
       ],
       "output": "3eff8a4d4ec48dc109659035d4cceba85dedf6fee0d09dcb9f3a5a89930a1bd3"
+    },
+    {
+      "name": "Honor Explorer display choices during initial loading",
+      "input": "3eff8a4d4ec48dc109659035d4cceba85dedf6fee0d09dcb9f3a5a89930a1bd3",
+      "edits": [
+        {
+          "find": "    }else if(!selectedPlace?.terrace){\n      const mode=preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d';\n      if(selectedPlace?.chartOnly)chartOnlyReturn=mode==='3d'?'3d':null;\n      else chooseDisplay(mode,false,!preferred);\n    }",
+          "replace": "    }else if(!selectedPlace?.terrace){\n      const mode=preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d';\n      // Consume a toolbar choice only once, after the bookmark has its camera.\n      const pending=explorer&&$('map-view-note').dataset.pendingView;\n      if(selectedPlace?.chartOnly)chartOnlyReturn=mode==='3d'?'3d':null;\n      else if(['2d','3d','first'].includes(pending)){\n        const attempt=requestId+1;\n        chooseDisplay(pending,false).then(()=>{\n          // Failed or superseded loads must not replace the saved display.\n          if(requestId!==attempt||lessonMap||$('view-'+pending).getAttribute('aria-pressed')!=='true')return;\n          try{localStorage.setItem(preferenceKey,pending)}catch{}\n        });\n      }else chooseDisplay(mode,false,!preferred);\n    }\n    if(explorer)delete $('map-view-note').dataset.pendingView;"
+        }
+      ],
+      "output": "ed7b62dffd1f91ca31668060e0c624db42b1ff80ffdff722902269783dadcfd8"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "65e64088e5c8778cdb2644bafc7172ebf43ad086bbcf1c89a06490e4e5a1b12e",
-    "dist/Harbour-Dispatch-Classroom.zip": "2d40767085a3fb06bd6cf3f0e30e26cf3e38f06754db6bfcad19e40a724721cb",
-    "index.html": "b8da1dddd63047049e367d68ccae0f5ba1cbceb7280c0dae863155247258a626",
-    "dist/index.html": "5f3b4d4a05be158ff72c3602a2e44d0a2a566fdc540e56c04a6c6a48fa5883d9",
-    "dist/explore.html": "ee4239c48f81ebc523ca81762f5e6b39a36b2216e5a49b64828a1b50417b3c38"
+    "dist/Harbour-Dispatch-Split-Shift.html": "1fb681eddeb26790d2d8e1d52733ffa462d338a20836c580a154ed9063e0cffb",
+    "dist/Harbour-Dispatch-Classroom.zip": "1464b4a44cdfb0bc505cf4731492022e4ac568e4cefd7308579a3bccb6f40ba9",
+    "index.html": "c2b9e7437153cea1fbeceee18ee48c4984f087bd3d3b335a7942b813e55d0eba",
+    "dist/index.html": "a81d6eb0f5d3a63ddb7eb75bdf66f692e9eebab34b42b19dc4e2c6ba51a05fa3",
+    "dist/explore.html": "b4c5c0ed8074036f09e7b407752978acdc01c7f68b522a334e747ecbdac0c2ab"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "a951bd98dd22418c37bee060509d32a233b3763394343ba124ef051654498392",
+    "map_only_archive": "f12fa65ea167b46f8f895355edf83326257e92574d721f3de9e8a283a8bd872c",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   },
   "rescue": {
-    "base_sha256": "f31646a7a26c24c4485f31812165a74303bd595206926cd8894dca506455a107",
+    "base_sha256": "132dc6c3051346870939d8a9eb1396a9195a016da8e152a64f6979f1e841da3a",
     "files": {
-      "Mountain-Rescue-Map.html": "65e64088e5c8778cdb2644bafc7172ebf43ad086bbcf1c89a06490e4e5a1b12e",
+      "Mountain-Rescue-Map.html": "1fb681eddeb26790d2d8e1d52733ffa462d338a20836c580a154ed9063e0cffb",
       "simulations/covers/lion-rock.svg": "1e55a2852318a809be8a7ebbeb6216572fe5556d9f190b746d1d78caeff1ac36",
       "simulations/index.html": "e6e652317e2022fba19e4ee8944f8f9002f3835d1b19c7ba6e2dd2df0c8034eb",
       "simulations/mountain-rescue/class-copy.js": "e1721f7b7dde2666dde8d0cd36a180a4502f9e4e1dd2bc37fde9143a2f5c6c8d",
@@ -358,7 +369,7 @@
     }
   },
   "air_taxi": {
-    "base_sha256": "ea38e0c283006eb57ab3b45d2db3ba51361fb66fac890efa2f166b1ddab197a9",
+    "base_sha256": "c1a85da69c9f3c0d556070805acc3f6eb11255baefc8abb4c7b273a4892674bf",
     "files": {
       "simulations/harbour-air-taxi/airport-map.js": "d6f8c939b24b3f5e4e53fa9fb7cdb69ea088747450a20e52719b8a0ca6386176",
       "simulations/harbour-air-taxi/flight-window.js": "5d88f3b590379d1cf49f4e6882774fb337910ec7d94d82859c156eeba257c56a",

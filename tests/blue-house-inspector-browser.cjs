@@ -53,11 +53,16 @@ const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f9
 function checkedClassroom(bytes){
   const actual=sha(bytes),original='cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4',rescue='86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da';
   if(actual===oldChartZip){assert.equal(sha(classroomMap(bytes)),original);assert.equal(sha(classroomMap(bytes,'Mountain-Rescue-Map.html')),rescue);return;}
-  const cuhk=actual==='2d40767085a3fb06bd6cf3f0e30e26cf3e38f06754db6bfcad19e40a724721cb';
+  const pending=actual==='1464b4a44cdfb0bc505cf4731492022e4ac568e4cefd7308579a3bccb6f40ba9';
+  const cuhk=pending||actual==='2d40767085a3fb06bd6cf3f0e30e26cf3e38f06754db6bfcad19e40a724721cb';
   if(!cuhk)assert.equal(actual,newChartZip,'Unknown classroom ZIP');
   const restore=require('./helpers/pre-moonlit.cjs').beforeHillsideRings;
   for(const [name,fresh,parent] of [[STANDALONE,'2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d',original],['Mountain-Rescue-Map.html','35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed',rescue]]){
     let b=classroomMap(bytes,name);
+    if(pending){
+      assert.equal(sha(b),name===STANDALONE?'ed7b62dffd1f91ca31668060e0c624db42b1ff80ffdff722902269783dadcfd8':'1fb681eddeb26790d2d8e1d52733ffa462d338a20836c580a154ed9063e0cffb');
+      b=Buffer.from(require('./helpers/pre-moonlit.cjs').beforeEarlyChoice(b));
+    }
     if(cuhk){
       assert.equal(sha(b),name===STANDALONE?'3eff8a4d4ec48dc109659035d4cceba85dedf6fee0d09dcb9f3a5a89930a1bd3':'65e64088e5c8778cdb2644bafc7172ebf43ad086bbcf1c89a06490e4e5a1b12e');
       b=Buffer.from(require('./helpers/pre-cuhk-water.cjs')('standalone',b));
@@ -969,6 +974,66 @@ test('native hillside bookmark rings stay visible with labels off without changi
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline maps tried to request HTTP resources');
   }finally{
     d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
+    server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
+  }
+});
+
+test('Explorer honors the last toolbar choice while play.js is still loading',{timeout:waitBudget(150000)},async t=>{
+  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-toolbar-'));
+  let d,release,gate,fail,waiting=false,terrain=0;
+  const server=localServer(async u=>{
+    if(u.pathname==='/dist/play.js'){waiting=true;await gate}
+    if(u.pathname===fail)throw Error('Simulated unavailable resource');
+    if(u.pathname==='/dist/terrain-data.json')terrain++;
+  });
+  try{
+    await new Promise((resolve,reject)=>{server.on('error',reject);server.listen(0,'127.0.0.1',resolve)});
+    const origin='http://127.0.0.1:'+server.address().port;
+    d=await openClient(chromePath(),profile);
+    await d.send('Network.setCacheDisabled',{cacheDisabled:true});
+    for(const [width,id,lang,saved,target,zoom] of [
+      [390,'outdoor-repulse-bay','en','2d','3d','460%'],
+      [1180,'southorn-playground','zh-HK','3d','2d','3100%'],
+      [390,'southorn-playground','zh-CN','2d','2d','3100%']]){
+      await dimensions(d,width);
+      terrain=0;waiting=false;gate=new Promise(resolve=>{release=resolve});
+      const init=await d.send('Page.addScriptToEvaluateOnNewDocument',{source:
+        `if(window===top)localStorage.setItem('harbour.map.display',${JSON.stringify(saved)})`});
+      await navigate(d,candidateUrl(origin,lang,id));
+      await until(async()=>waiting&&await ev(d,"document.readyState==='loading'&&!!document.querySelector('#map-view-note')&&!document.querySelector('#place-select')?.value"),'Missing pre-start window',20000);
+      if(lang==='zh-CN')await tap(d,'#view-3d');
+      if(width===390)await tap(d,'#view-'+target);
+      else{
+        await ev(d,"document.querySelector('#view-2d').focus()");
+        await key(d,'Enter','Enter',13);
+      }
+      await until(()=>ev(d,`document.querySelector('#map-view-note').dataset.pendingView==='${target}'`),'Early input lost');
+      assert.equal(await ev(d,"localStorage.getItem('harbour.map.display')"),saved);
+      assert.equal(terrain,0);
+      release();
+      await until(()=>ev(d,`document.readyState==='complete'&&document.querySelector('#place-select').value==='${id}'`),'Bookmark lost',40000);
+      await assertInPlace(d,target,40000);
+      assert.deepEqual(await ev(d,"[localStorage.getItem('harbour.map.display'),document.querySelector('#map-zoom').textContent,document.querySelector('#map-view-note').hasAttribute('data-pending-view')]"),[target,zoom,false]);
+      assert.equal(terrain,target==='3d'?1:0);
+      await d.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init.identifier});
+      t.diagnostic(id+' / '+width+' / '+lang+' / '+target);
+    }
+    for(const resource of ['/dist/terrain-data.json','/dist/play.js']){
+      fail=resource;waiting=false;gate=new Promise(resolve=>{release=resolve});
+      const url=candidateUrl(origin,'en',resource.endsWith('.js')?'southorn-playground':'outdoor-repulse-bay');
+      await navigate(d,url);
+      await until(async()=>waiting&&await ev(d,"document.readyState==='loading'&&!!document.querySelector('#map-view-note')"),'Missing failure fixture',20000);
+      await tap(d,'#view-3d');
+      await until(()=>ev(d,"document.querySelector('#map-view-note').dataset.pendingView==='3d'"),'Missing 3D intent');
+      assert.deepEqual(await ev(d,"['2d','3d','first'].map(id=>document.getElementById('view-'+id).getAttribute('aria-pressed'))"),['true','false','false']);
+      release();
+      const expected=resource.endsWith('.js')?'Map unavailable. Reload the page.':'2D map · terrain could not load';
+      await until(()=>ev(d,`document.querySelector('#map-view-note').textContent===${JSON.stringify(expected)}`),'Failure did not settle',35000);
+      assert.deepEqual(await ev(d,"[location.href,localStorage.getItem('harbour.map.display'),document.querySelector('#map-view-note').hasAttribute('data-pending-view'),document.querySelector('#view-3d').disabled]"),[url,'2d',false,resource.endsWith('.js')]);
+    }
+  }finally{
+    release?.();d?.socket.close();
+    if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
     server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
 });

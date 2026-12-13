@@ -33,6 +33,44 @@ if hosted != source:
 def explorer_page(shared):
     """Build a full-page map with the same versioned resources as the desk."""
     html = re.sub(r"<!-- dispatch-only -->.*?<!-- /dispatch-only -->\s*", "", shared, flags=re.S)
+    # Install early mode selection only on the hosted Explorer.
+    controls = '  <div id="flight-controls" hidden>'
+    assert html.count(controls) == 1
+    html = html.replace(controls, """<script>
+  // play.js replaces these handlers as soon as the map is interactive.
+  (()=>{
+    const note=document.getElementById('map-view-note');
+    const modes=['2d','3d','first'];
+    const buttons=modes.map(mode=>document.getElementById('view-'+mode));
+    function announce(index){
+      const query=new URL(location.href).searchParams.get('lang');
+      let saved;
+      try{saved=localStorage.getItem('harbour.language')}catch{}
+      const locale=[query,saved].find(v=>['en','zh-HK','zh-CN'].includes(v))||
+        (navigator.languages||[navigator.language]).find(tag=>/^(zh|en)(-|$)/i.test(tag))||'en';
+      if(/^zh/i.test(locale)){
+        note.textContent=/Hant|HK|TW|MO/i.test(locale)?
+          ['已要求 2D · 地圖載入中⋯','已要求 3D · 地圖載入中⋯','已要求第一身視角 · 地圖載入中⋯','地圖未能載入，請重新整理。'][index]:
+          ['已请求 2D · 地图加载中……','已请求 3D · 地图加载中……','已请求第一人称视角 · 地图加载中……','地图加载失败，请刷新。'][index];
+      }else note.textContent=['2D requested · loading map…','3D requested · loading map…','First person requested · loading map…','Map unavailable. Reload the page.'][index];
+    }
+    function queue(){
+      const index=buttons.indexOf(this);
+      note.dataset.pendingView=modes[index];
+      announce(index);
+    }
+    for(const button of buttons)button.onclick=queue;
+    document.addEventListener('DOMContentLoaded',()=>{
+      if(!buttons.some(button=>button.onclick===queue)&&!note.dataset.pendingView)return;
+      delete note.dataset.pendingView;
+      for(const button of buttons){
+        if(button.onclick===queue){button.onclick=null;button.disabled=true}
+      }
+      announce(3);
+    },{once:true});
+  })();
+</script>
+""" + controls, 1)
     return html.replace('<html lang="en">', '<html lang="en" data-page="explorer">', 1).replace(
         "Harbour Dispatch Â· Route training</title>", "Hong Kong Map Explorer Â· Harbour Dispatch</title>", 1)
 
