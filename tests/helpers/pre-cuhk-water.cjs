@@ -61,6 +61,34 @@ function beforeCUHKOnly(file,content){
   }
   return s;
 }
-module.exports=(file,content)=>beforeCUHKOnly(file,beforeMemorial(file,content));
+module.exports=(file,content)=>beforeCUHKOnly(file,beforeMemorial(file,beforeFinder(file,content)));
 module.exports.beforeMemorial=beforeMemorial;
 module.exports.beforeCUHKOnly=beforeCUHKOnly;
+
+// Undo only the Finder display. Each insertion must be unique before historical checks.
+const finderCSS=["\n#finder-name{display:none}\n@media(max-width:520px){\n  .place-finder:has(#finder-name) label{grid-area:1/1}\n  .place-finder:has(#finder-name) #place-select,#finder-name{\n    grid-area:1/1/2/-1;align-self:stretch;justify-self:end;\n    width:calc(100% - 7em);margin:0;font-size:.88rem;box-sizing:border-box;\n  }\n  #finder-name:not(:empty){\n    display:flex;align-items:center;position:relative;pointer-events:none;\n    background:#f1f1de;color:#173d35;border:1px solid #95ad92;border-radius:4px;\n    padding:7px 24px 7px 9px;line-height:1.35;overflow-wrap:anywhere;\n  }\n  #finder-name::after{\n    content:\"\";position:absolute;right:9px;width:6px;height:6px;\n    border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);\n  }\n  #place-select:focus-visible + #finder-name{outline:2px solid #f1c86a;outline-offset:2px}\n}\n",''];
+const finderJS=[
+  [
+    "  function syncFinderName(){\n    const name=$('finder-name');\n    if(name)name.textContent=$('place-select').selectedOptions[0]?.label||'';\n  }\n  function describeMap(){",
+    "  function describeMap(){"
+  ],
+  [
+    "      syncFinderName();\n      const view=map.onboard?",
+    "      const view=map.onboard?"
+  ],
+  [
+    "    HarbourLanguage.init();\n    if(explorer){\n      // Keep the native picker and accessible value. Mirror its localized text only for wrapping.\n      const select=$('place-select'),name=document.createElement('span');\n      name.id='finder-name';name.setAttribute('aria-hidden','true');name.translate=false;\n      select.after(name);\n      select.addEventListener('input',syncFinderName);\n      $('language').addEventListener('change',syncFinderName);\n      syncFinderName();\n    }",
+    "    HarbourLanguage.init();"
+  ]
+];
+function beforeFinder(file,input){
+  let s=input.toString();
+  const edits=file==='host'?[['ui.css?v=d7d3d46196c9','ui.css?v=15213f38117b']]:
+    (file==='standalone'?[finderCSS,...finderJS]:file==='dist/ui.css'?[finderCSS]:file==='dist/play.js'?finderJS:[]);
+  for(const [added,old] of edits){
+    assert.equal(s.split(added).length,2,'One exact narrow Finder insertion in '+file);
+    s=s.replace(added,old);
+  }
+  return s;
+}
+module.exports.beforeFinder=beforeFinder;

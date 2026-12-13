@@ -1,6 +1,6 @@
 {
   "schema": 5,
-  "runtime_tree_sha256": "2e9aa46f75403be23a6654fedf531435678abc4a66c0f654e19fe3b9b7f90496",
+  "runtime_tree_sha256": "d396fc0816064d5c56f843d1e2fb7a25c5a8e675c7f20becdff4f2ee7be10377",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -337,28 +337,51 @@
         }
       ],
       "output": "889377728040eff5fd5199a83c1d1ef525dfd45bc24b235ac1c8b9a00d700b99"
+    },
+    {
+      "name": "Wrap narrow Explorer Finder names",
+      "input": "889377728040eff5fd5199a83c1d1ef525dfd45bc24b235ac1c8b9a00d700b99",
+      "edits": [
+        {
+          "find": "\n</style>",
+          "replace": "\n#finder-name{display:none}\n@media(max-width:520px){\n  .place-finder:has(#finder-name) label{grid-area:1/1}\n  .place-finder:has(#finder-name) #place-select,#finder-name{\n    grid-area:1/1/2/-1;align-self:stretch;justify-self:end;\n    width:calc(100% - 7em);margin:0;font-size:.88rem;box-sizing:border-box;\n  }\n  #finder-name:not(:empty){\n    display:flex;align-items:center;position:relative;pointer-events:none;\n    background:#f1f1de;color:#173d35;border:1px solid #95ad92;border-radius:4px;\n    padding:7px 24px 7px 9px;line-height:1.35;overflow-wrap:anywhere;\n  }\n  #finder-name::after{\n    content:\"\";position:absolute;right:9px;width:6px;height:6px;\n    border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px);\n  }\n  #place-select:focus-visible + #finder-name{outline:2px solid #f1c86a;outline-offset:2px}\n}\n\n</style>"
+        },
+        {
+          "find": "  function describeMap(){",
+          "replace": "  function syncFinderName(){\n    const name=$('finder-name');\n    if(name)name.textContent=$('place-select').selectedOptions[0]?.label||'';\n  }\n  function describeMap(){"
+        },
+        {
+          "find": "      const view=map.onboard?",
+          "replace": "      syncFinderName();\n      const view=map.onboard?"
+        },
+        {
+          "find": "    HarbourLanguage.init();",
+          "replace": "    HarbourLanguage.init();\n    if(explorer){\n      // Keep the native picker and accessible value. Mirror its localized text only for wrapping.\n      const select=$('place-select'),name=document.createElement('span');\n      name.id='finder-name';name.setAttribute('aria-hidden','true');name.translate=false;\n      select.after(name);\n      select.addEventListener('input',syncFinderName);\n      $('language').addEventListener('change',syncFinderName);\n      syncFinderName();\n    }"
+        }
+      ],
+      "output": "7e654edf99b0a6be17456fc3fe14169cfa4d920a78e117bdf4589e9ab1c60c3b"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "3f03dff99e9a4cbbb2d62a12a0700b2c2309b6d9a9d99b511e431df3132a5fd5",
-    "dist/Harbour-Dispatch-Classroom.zip": "d6313356af6972527b9025f1086537d98b19424443d005e955b971504987e12f",
-    "index.html": "485bb7f70395256cd73a80c46302c28f96311cf0a90c7d8fc0dcfafbcf8ea025",
-    "dist/index.html": "feced47c0ad6eff8733c7bd2fe01b3274f97e963a7dc18ca3f91bef1933bf1e0",
-    "dist/explore.html": "4ec250f6c3548790cbc380a0acb32c7790b19b931965b9e8002c64ac70b3cf49"
+    "dist/Harbour-Dispatch-Split-Shift.html": "a82356e95abb66b2bfb609d6726231ebc393454559ee91b8c13fd7b476750b8e",
+    "dist/Harbour-Dispatch-Classroom.zip": "0f06e81ee902976b0b5f810b38ec4e3688e7dc087f50bd04aca715e5b5457766",
+    "index.html": "41e438e22094c2e223c65277bb7d887ea398bcfbcaf8c2981e2f70e4c7f1cf55",
+    "dist/index.html": "8071c20b5daea43fc1b746f1c799853a508af0668fcd87349f958c7d451d36d8",
+    "dist/explore.html": "719a8ed6c6a20d24da44e7f9f49e043044fe9a31d354c5928efd0e4d82005083"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "11a9fc75d988af15a1701058c8b8cdc0d0daea355fcbeb8cc5fc291e9c7729eb",
+    "map_only_archive": "a10e5a95f681a6a21e835d9c9d6b2ed4b784f9b80cd9535fe465d2b14d8a6ded",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   },
   "rescue": {
-    "base_sha256": "628ce6d7287c92377ba1ff11a359743cca3e460c30b536751f7a956f3b67c366",
+    "base_sha256": "cdc020d506408da26fe67be6faeb8ff6d4f3cf86a3daf7b1d8e9ef8cf6719621",
     "files": {
-      "Mountain-Rescue-Map.html": "3f03dff99e9a4cbbb2d62a12a0700b2c2309b6d9a9d99b511e431df3132a5fd5",
+      "Mountain-Rescue-Map.html": "a82356e95abb66b2bfb609d6726231ebc393454559ee91b8c13fd7b476750b8e",
       "simulations/covers/lion-rock.svg": "1e55a2852318a809be8a7ebbeb6216572fe5556d9f190b746d1d78caeff1ac36",
       "simulations/index.html": "e6e652317e2022fba19e4ee8944f8f9002f3835d1b19c7ba6e2dd2df0c8034eb",
       "simulations/mountain-rescue/class-copy.js": "e1721f7b7dde2666dde8d0cd36a180a4502f9e4e1dd2bc37fde9143a2f5c6c8d",
@@ -388,7 +411,7 @@
     }
   },
   "air_taxi": {
-    "base_sha256": "3fa8410390da5313470ac63c428a2f14c16cc0e82e55bae1b4bbf93fb02bb5c8",
+    "base_sha256": "2711e90c2b562e8d61247c6e8bea61a85fe19d00a5cbc897e24e396090cabed0",
     "files": {
       "simulations/harbour-air-taxi/airport-map.js": "d6f8c939b24b3f5e4e53fa9fb7cdb69ea088747450a20e52719b8a0ca6386176",
       "simulations/harbour-air-taxi/flight-window.js": "5d88f3b590379d1cf49f4e6882774fb337910ec7d94d82859c156eeba257c56a",

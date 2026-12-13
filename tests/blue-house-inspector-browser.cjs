@@ -52,7 +52,8 @@ const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a
 const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
 function checkedClassroom(bytes){
   let actual=sha(bytes);
-  const memorial=actual==='d6313356af6972527b9025f1086537d98b19424443d005e955b971504987e12f';
+  const finder=actual==='0f06e81ee902976b0b5f810b38ec4e3688e7dc087f50bd04aca715e5b5457766';
+  const memorial=finder||actual==='d6313356af6972527b9025f1086537d98b19424443d005e955b971504987e12f';
   if(memorial)actual='1464b4a44cdfb0bc505cf4731492022e4ac568e4cefd7308579a3bccb6f40ba9';
   const original='cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4',rescue='86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da';
   if(actual===oldChartZip){assert.equal(sha(classroomMap(bytes)),original);assert.equal(sha(classroomMap(bytes,'Mountain-Rescue-Map.html')),rescue);return;}
@@ -62,6 +63,10 @@ function checkedClassroom(bytes){
   const restore=require('./helpers/pre-moonlit.cjs').beforeHillsideRings;
   for(const [name,fresh,parent] of [[STANDALONE,'2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d',original],['Mountain-Rescue-Map.html','35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed',rescue]]){
     let b=classroomMap(bytes,name);
+    if(finder){
+      assert.equal(sha(b),name===STANDALONE?'7e654edf99b0a6be17456fc3fe14169cfa4d920a78e117bdf4589e9ab1c60c3b':'a82356e95abb66b2bfb609d6726231ebc393454559ee91b8c13fd7b476750b8e');
+      b=Buffer.from(require('./helpers/pre-cuhk-water.cjs').beforeFinder('standalone',b));
+    }
     if(memorial){
       assert.equal(sha(b),name===STANDALONE?'889377728040eff5fd5199a83c1d1ef525dfd45bc24b235ac1c8b9a00d700b99':'3f03dff99e9a4cbbb2d62a12a0700b2c2309b6d9a9d99b511e431df3132a5fd5');
       b=Buffer.from(require('./helpers/pre-cuhk-water.cjs').beforeMemorial('standalone',b));
@@ -1124,5 +1129,103 @@ test('native Tai Tam Tuk memorial permalink, labels, keyboard selection and offl
   }finally{
     d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
     server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
+  }
+});
+
+test('native Explorer Finder keeps the selected name readable on narrow screens',{timeout:waitBudget(180000)},async()=>{
+  const park='outdoor-tai-tam-country-park',extension=park+'-(quarry-bay-extension)';
+  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-finder-')),server=localServer();
+  let d;
+  async function check(id){
+    const result=await ev(d,`(()=>{
+      const s=document.querySelector('#place-select'),name=document.querySelector('#finder-name');
+      s.scrollIntoView({block:'center',behavior:'instant'});
+      const box=name.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(name);
+      const hit=document.elementFromPoint(box.x+box.width/2,box.y+box.height/2);
+      return [s.value,name.textContent===s.selectedOptions[0].label,name.getAttribute('aria-hidden'),
+        hit===s,box.width>0&&box.height>0&&box.left>=0&&box.right<=innerWidth,
+        [...r.getClientRects()].every(b=>b.left>=box.left&&b.right<=box.right&&b.bottom<=box.bottom),
+        document.documentElement.scrollWidth<=innerWidth];
+    })()`);
+    assert.deepEqual(result,[id,true,'true',true,true,true,true]);
+  }
+  try{
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    d=await openClient(chromePath(),profile);
+    await dimensions(d,320);
+    await d.send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('harbour.map.display','2d')"});
+    await navigate(d,candidateUrl('http://127.0.0.1:'+server.address().port,'en',park));
+    await assertInPlace(d,'2d');
+    await ev(d,"document.querySelector('#place-select').scrollIntoView({block:'center',behavior:'instant'})");
+    const order=await ev(d,"Array.from(document.querySelector('#place-select').options,o=>o.value)");
+    for(const width of [320,390]){
+      await dimensions(d,width);
+      for(const lang of ['en','zh-HK','zh-CN']){
+        await ev(d,`(()=>{const l=document.querySelector('#language');l.value='${lang}';l.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+        await switchPlace(d,park);await check(park);
+        await switchPlace(d,order[order.indexOf(extension)-1]);
+        await ev(d,"document.querySelector('#place-select').focus({preventScroll:true})");
+        await key(d,'ArrowDown','ArrowDown',40);await stable(d);
+        await check(extension);
+        await switchPlace(d,'southorn-playground');await check('southorn-playground');
+      }
+    }
+    assert.deepEqual(await ev(d,"Array.from(document.querySelector('#place-select').options,o=>o.value)"),order);
+    await tap(d,'#view-3d');await assertInPlace(d,'3d',60000);
+    await ev(d,"document.querySelector('#place-select').scrollIntoView({block:'center',behavior:'instant'})");
+    await check('southorn-playground');
+    const camera=()=>ev(d,"['map-zoom','map-angle','tilt-angle'].map(id=>document.getElementById(id).textContent)");
+    const initial=await camera();
+    await tap(d,'#map-out');await stable(d);
+    const manual=await camera();assert.notEqual(manual[0],initial[0]);
+    for(const lang of ['en','zh-HK','zh-CN']){
+      await ev(d,`(()=>{const l=document.querySelector('#language');l.value='${lang}';l.dispatchEvent(new Event('change',{bubbles:true}))})()`);
+      await check('southorn-playground');await assertInPlace(d,'3d');
+      assert.deepEqual(await camera(),manual);
+    }
+    await tap(d,'#place-select');await key(d,'Escape','Escape',27);
+    assert.equal(await ev(d,"document.activeElement.id"),'place-select');
+    await check('southorn-playground');
+  }finally{
+    d?.socket.close();if(d?.browser&&d.browser.exitCode===null)d.browser.kill('SIGKILL');
+    server.close();fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+  }
+});
+
+test('Finder wraps directly opened standalone and both classroom maps without network',{timeout:waitBudget(180000)},async()=>{
+  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-finder-offline-'));
+  const id='outdoor-tai-tam-country-park-(quarry-bay-extension)';
+  const names=['Tai Tam Country Park (Quarry Bay Extension)','大潭郊野公園（鰂魚涌擴建部分）','大潭郊野公园（鲗鱼涌扩建部分）'];
+  let d;
+  try{
+    const archive=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));checkedClassroom(archive);
+    const files=[path.join(ROOT,'dist',STANDALONE)];
+    for(const name of [STANDALONE,'Mountain-Rescue-Map.html']){
+      const file=path.join(profile,name);fs.writeFileSync(file,classroomMap(archive,name));files.push(file);
+    }
+    d=await openClient(chromePath(),profile);
+    await d.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    const start=d.c.requests.length;
+    for(const [i,file] of files.entries()){
+      await dimensions(d,i===1?390:320);
+      const url=pathToFileURL(file);
+      url.searchParams.set('explore','1');url.searchParams.set('lang',['en','zh-HK','zh-CN'][i]);
+      url.searchParams.set('place','tai-tam-tuk-memorial-stone');url.hash='scene';
+      await navigate(d,url.href);
+      await until(()=>ev(d,"location.protocol==='file:'&&document.readyState==='complete'&&document.querySelector('#scene')?.dataset.northPlace==='tai-tam-tuk-memorial-stone'&&!!document.querySelector('#finder-name')"),'Direct-file memorial Finder',35000);
+      await assertInPlace(d,'2d');
+      await switchPlace(d,id);await stable(d);
+      assert.deepEqual(await ev(d,`(()=>{
+        const s=document.querySelector('#place-select'),n=document.querySelector('#finder-name');
+        const b=n.getBoundingClientRect(),r=document.createRange();r.selectNodeContents(n);
+        return [s.selectedOptions[0].label,n.textContent,b.width>0&&b.height>0&&b.left>=0&&b.right<=innerWidth,
+          [...r.getClientRects()].every(x=>x.left>=b.left&&x.right<=b.right&&x.bottom<=b.bottom),
+          document.documentElement.scrollWidth<=innerWidth];
+      })()`),[names[i],names[i],true,true,true]);
+    }
+    assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[]);
+  }finally{
+    d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
+    fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
   }
 });

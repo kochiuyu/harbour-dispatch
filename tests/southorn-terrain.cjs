@@ -33,6 +33,7 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     }
     const src=require('./helpers/pre-rescue.cjs').restore('host',hosted
       .replace('territory-detail.js?v=673ac7ff55a3','territory-detail.js?v=6a65baad7434')
+      .replace('play.js?v=ab75766fff35','play.js?v=17c252fd33fa')
       .replace('play.js?v=17c252fd33fa','play.js?v=0defeccda6d2'))
       .replace('territory-detail.js?v=6a65baad7434','territory-detail.js?v=5bff6578f359')
       .replace('play.js?v=5de5fb42f719','play.js?v=54a4f02ff91b')

@@ -69,6 +69,13 @@ function bootDesk(storage, query=''){
         parent.children.splice(at,1,...flat);
         for(const item of flat)item.parentElement=parent;
       },
+      after(child){
+        const parent=this.parentElement;
+        if(!parent)return;
+        parent.insertBefore(child,parent.children[parent.children.indexOf(this)+1]||null);
+        if(child.id)byId.set(child.id,child);
+      },
+      get selectedOptions(){return this.querySelectorAll('option').filter(o=>o.value===this.value)},
       before(...nodes){
         const parent=this.parentElement;
         if(!parent)return;

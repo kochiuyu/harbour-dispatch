@@ -201,8 +201,13 @@
   /* /peak-show-orbit */const stage=$('map-stage'),cameraDialog=$('camera-dialog');
   const mapKeys=$('map-keys').textContent;
   const preferenceKey='harbour.map.display';
+  function syncFinderName(){
+    const name=$('finder-name');
+    if(name)name.textContent=$('place-select').selectedOptions[0]?.label||'';
+  }
   function describeMap(){
     if(explorer){
+      syncFinderName();
       const view=map.onboard?'First person':in3D?'3D terrain':'2D map';
       scene.setAttribute('aria-label',view+' · '+(selectedPlace?.name||'Hong Kong'));
       return;
@@ -1674,6 +1679,15 @@
     }
     if(explorer)delete $('map-view-note').dataset.pendingView;
     HarbourLanguage.init();
+    if(explorer){
+      // Keep the native picker and accessible value. Mirror its localized text only for wrapping.
+      const select=$('place-select'),name=document.createElement('span');
+      name.id='finder-name';name.setAttribute('aria-hidden','true');name.translate=false;
+      select.after(name);
+      select.addEventListener('input',syncFinderName);
+      $('language').addEventListener('change',syncFinderName);
+      syncFinderName();
+    }
     if(lessonMap){
       $('what-if-note').textContent='This map shows illustrative classroom scenarios. Aircraft paths and sites are hypothetical.';
       if(!showStage&&window.parent!==window){
