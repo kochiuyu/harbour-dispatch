@@ -82,6 +82,14 @@ Country-park outlines and trails needed for this lab are live through Robin’s 
 
 ### 9. Mountain rescue service management (local preview)
 
+#### Classroom pilot
+
+Start with **Learning goals** and **Try one call**. **Guided mission · two calls** sets a 10-credit budget and a grounded forecast. Leave the forecast unchanged for the class comparison. Follow the on-screen prompts, replay with a second roster and discuss the standby cost. To compare missions, agree on one mission number first.
+
+Open **Assessment & report** after a full single shift, annual plan or three-day run. It compares two automatic runs on the same draw so students can separate roster effects from their own dispatch choices. For a mission with fixed staffing, the alternative is an investment experiment, outside the fixed mission roster. The three questions assess missed targets, roster comparisons and standby costs. The first check per run stays visible. Use a team code and two figures to defend a decision. Export the readable HTML for printing and the JSON for the teacher. **Save & resume** stores the current activity in this browser or exports a separate progress file. Use a file on shared devices.
+
+Open **Teacher dashboard** in any rescue activity. Set the expected number of teams and load their JSON reports together. Each team code has one entry per activity and scenario. For repeated reports the last import replaces the entry. Different budgets, random draws, missions and weather conditions stay separate. Select a service measure to rank teams. Discuss other measures alongside that ranking. The teacher can review the first quiz mark, question totals and written evidence, then download a class file to reopen later. Dashboard entries stay in the current page until exported. There is no login, upload or live tracking. Replaying the decisions checks consistency, but students can restart and files are unsigned. Use this for formative discussion.
+
 #### Lion Rock · single shift
 
 Students budget for coverage before calls arrive. Choose a ground team for 4 credits, a scout for 2 and a rescue aircraft for 4. Each unit is paid for the full 60-minute shift, including idle time and any weather closure. The service target is completion within 35 minutes of each call. These costs, times, weather, call locations and aircraft eligibility are classroom assumptions. They give no guidance on landing suitability or actual rescue procedures.

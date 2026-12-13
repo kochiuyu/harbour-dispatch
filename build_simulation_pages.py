@@ -19,14 +19,17 @@ LANGUAGE = ("Language", "語言", "语言")
 PREVIEW = ("Map preview", "地圖預覽", "地图预览")
 PLAYABLE = ("Playable simulation", "可遊玩的模擬", "可游玩的模拟")
 MAP_LINK = ("Open full map", "開啟完整地圖", "打开完整地图")
+CLASS_SCRIPTS = ("service.js", "copy.js", "regions.js", "year-model.js", "year-copy.js",
+                 "days-model.js", "days-copy.js", "missions.js", "mission-copy.js",
+                 "class-model.js", "class-copy.js", "classroom.js")
 LESSON_SCRIPTS = {
     "harbour-air-taxi": ("shift.js", "exercise.js"),
     "harbour-light-show": ("economics.js", "festival.js", "performance.js"),
     "the-peak-show": ("economics.js", "long-show.js", "show.js"),
-    "mountain-rescue": ("service.js", "copy.js", "exercise.js"),
+    "mountain-rescue": (*CLASS_SCRIPTS, "exercise.js"),
 }
-YEAR_SCRIPTS = ("regions.js", "year-model.js", "year-copy.js", "year.js")
-DAYS_SCRIPTS = ("days-model.js", "days-copy.js", "missions.js", "mission-copy.js", "mission-view.js", "days.js")
+YEAR_SCRIPTS = (*CLASS_SCRIPTS, "year.js")
+DAYS_SCRIPTS = ("mission-view.js", "days.js")
 DAYS_TITLE = ("Three days on duty", "搜救值勤三天", "搜救值班三天")
 DAYS_LINK = ("Missions · Three days", "任務 · 三天挑戰", "任务 · 三天挑战")
 YEAR_TITLE = ("Annual rescue budget", "年度搜救預算", "年度搜救预算")
@@ -183,7 +186,7 @@ def build_rescue_year(days=False):
     folder = PAGES / "mountain-rescue"
     page_name = 'days' if days else 'year'
     title = DAYS_TITLE if days else YEAR_TITLE
-    styles = ("exercise.css", "year.css") + (("days.css",) if days else ())
+    styles = ("exercise.css", "year.css") + (("days.css",) if days else ()) + ("class.css",)
     scripts = (*YEAR_SCRIPTS[:-1], *DAYS_SCRIPTS, YEAR_SCRIPTS[-1]) if days else YEAR_SCRIPTS
     head = "".join(f'<link rel="stylesheet" href="{asset(css, folder)}">' for css in styles)
     head += f'<script defer src="../../{asset("study-data.js", DIST)}"></script>'
@@ -234,6 +237,8 @@ def build(rescue_only=False):
 <footer class="full"><a data-game id="full-map" href="../../index.html?place={place}#scene">{localized(MAP_LINK)} ↗</a>
 <small>{localized(("Map data © OpenStreetMap contributors and Hong Kong Lands Department.","地圖資料 © OpenStreetMap 貢獻者及香港地政總署。","地图数据 © OpenStreetMap 贡献者及香港地政总署。"))}</small></footer>"""
         if slug == "mountain-rescue":
+            extra_head = (f'<script defer src="../../{asset("study-data.js", DIST)}"></script>' + extra_head
+                          + f'<link rel="stylesheet" href="{asset("class.css", PAGES / slug)}">')
             frame = frame.replace('<iframe ', '<iframe loading="lazy" ')
             footer = footer.replace('#scene', '&amp;rescue=1#scene')
             workspace = ('<section id="rescue"><div id="desk"></div>'
@@ -411,7 +416,7 @@ def rescue_members(dist, original_menu):
     members = {"simulations/index.html": (menu[:end] + card + menu[end:]).encode()}
     members["simulations/covers/lion-rock.svg"] = (dist / "simulations" / "covers/lion-rock.svg").read_bytes()
     members["study-data.js"] = (dist / "study-data.js").read_bytes()
-    for name in ("index.html", "exercise.css", *LESSON_SCRIPTS[slug], "year.html", "year.css", *YEAR_SCRIPTS,
+    for name in ("index.html", "exercise.css", "class.css", *LESSON_SCRIPTS[slug], "year.html", "year.css", *YEAR_SCRIPTS,
                  "days.html", "days.css", *DAYS_SCRIPTS):
         content = (dist / "simulations" / slug / name).read_bytes()
         if name.endswith(".html"):

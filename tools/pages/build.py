@@ -160,8 +160,8 @@ def stages():
             print("### Static Harbour Map build\n", file=report)
             for name, expected in release["expected"].items():
                 print(f"- `{name}`: `{expected}`", file=report)
-            print(f"- Classroom map member: `{sha(html)}`. The light-show script, styles and page are separately verified. The air taxi update preserves all 53 other records, including both maps, the tutorial and the light show.", file=report)
-    print(f"{len(files)} public paths. 60 ZIP members CRC-checked. 53 unchanged records from the rescue release.")
+            print(f"- Classroom map member: `{sha(html)}`. The light-show script, styles and page are separately verified. The air taxi update preserves all 57 other records, including both maps, the tutorial and the light show.", file=report)
+    print(f"{len(files)} public paths. 64 ZIP members CRC-checked. 57 unchanged records from the rescue release.")
 
 
 if __name__ == "__main__":

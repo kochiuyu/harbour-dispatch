@@ -146,6 +146,55 @@ module.exports = async function rescueRelease(t, d, origin, profile, {
   await press(cmd('finish'));
   await find('.score');
   await fit('390 report');
+  // Exercise the same local-file download and re-import paths as a class with no network.
+  // Capture the object URLs instead of leaving test reports in the user's Downloads folder.
+  const evidence=await ev(d,`(async()=>{
+    const one=selector=>document.querySelector(selector);
+    const press=name=>one('[data-class="'+name+'"]').click();
+    const change=(selector,value)=>{
+      const el=one(selector);el.value=value;el.dispatchEvent(new Event('input',{bubbles:true}));
+    };
+    const capture=[],original=HTMLAnchorElement.prototype.click;
+    HTMLAnchorElement.prototype.click=function(){
+      if(!this.download)return original.call(this);
+      capture.push([this.download,fetch(this.href).then(r=>r.text())]);
+    };
+    try{
+      press('assess');
+      const fit=()=>one('dialog').scrollWidth<=one('dialog').clientWidth+1;
+      const quizFit=fit();
+      for(const [i,n] of [6,2,1].entries())change('#answer-'+i,String(n));
+      press('mark');
+      change('#class-code','TEAM7');
+      change('#class-note','Used 100 credits, waited 3 min. <b>Evidence</b>');
+      press('handIn');press('readReport');press('close');
+      press('save');press('download');press('close');
+      const [json,html,save]=await Promise.all(capture.map(x=>x[1]));
+      const file=(id,name,content)=>{
+        const el=one('#class-'+id),dt=new DataTransfer();
+        dt.items.add(new File([content],name,{type:'application/json'}));
+        el.files=dt.files;el.dispatchEvent(new Event('change',{bubbles:true}));
+      };
+      press('teacher');
+      file('import','team.json',json);
+      window.classTest={file,save,json};
+      const doc=new DOMParser().parseFromString(html,'text/html');
+      return {quizFit,mark:JSON.parse(json).mark,files:capture.map(x=>x[0]),safe:!doc.querySelector('script')&&
+        doc.querySelector('.note').textContent.includes('<b>Evidence</b>')};
+    }finally{HTMLAnchorElement.prototype.click=original}
+  })()`);
+  assert.deepEqual(evidence,{quizFit:true,mark:3,files:['Rescue-days-TEAM7.json','Rescue-days-TEAM7.html','Rescue-days-save.json'],safe:true});
+  await find('.class-table');
+  assert.ok(await ev(d,`document.querySelector('.class-table').innerText.includes('TEAM7')&&
+    document.querySelector('dialog').scrollWidth<=document.querySelector('dialog').clientWidth+1`));
+  await ev(d,`document.querySelector('[data-class=close]').click();
+    document.querySelector('[data-do=retryMission]').click();
+    document.querySelector('[data-class=save]').click();
+    window.classTest.file('restore','save.json',window.classTest.save);true`);
+  await find('[data-class=assess]');
+  await ev(d,"document.querySelector('[data-class=assess]').click();true");
+  assert.deepEqual(await ev(d,"[document.querySelector('.class-mark b').textContent,document.querySelector('#class-code').value]"),['3 / 3','TEAM7']);
+  t.diagnostic('Disconnected assessment, original mark, report and save file exports, teacher import and file resume passed');
   assert.deepEqual(d.c.requests.slice(index).filter(url=>/^https?:/i.test(url)),[]);
   t.diagnostic('Offline mission 4, 64 vs 45 min, report and zero HTTP requests');
 

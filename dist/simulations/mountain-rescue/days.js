@@ -78,8 +78,8 @@ function createDaysDesk(ui) {
     mission=next;
     board=saved?.board||[];team=saved?.team||team;
     if(!mission){
-      scenario=saved.scenario;record=null;
-      return ui.load(saved.plan,saved.prior,false);
+      scenario=saved?.scenario||D.draw(ui.number,'winter');record=null;
+      return ui.load(saved?.plan||Y.preset('rotor'),saved?.prior||null,false);
     }
     const valid=saved&&Y.valid(saved.plan,regions,mission.limit);
     const state=M.begin(mission,regions,valid?saved.plan:undefined);
@@ -293,6 +293,8 @@ function createDaysDesk(ui) {
       'mission','exit','advance','rewind','watchRun','impact','manual','hold','charge','respond','retryMission'].includes(name);
   }
   function action(name,n) {
+    // Continuing a paused booking should still stop when the chosen team returns.
+    if(name==='watchRun'&&autoWatch&&stopAt!=null)return watch();
     manual();
     switch(name){
       case 'book':D.reserve(s,selected,n);break;
@@ -408,7 +410,43 @@ function createDaysDesk(ui) {
       ${utilisation()}
     </div>`;
   }
-  const api={menu:()=>mission?'':view.menu(cleared),key,setup,forecast,progress,operations,action,change,tick,start,results,limit,preset,presetKey,launchURL,watchTick,manual,handles,
+  function save(C,stage){
+    const log=stage==='plan'?{kind:'days',season:scenario.season,number:scenario.number,
+      plan:ui.plan(),mission:mission?.id??null}:C.daysLog(s,mission);
+    const row=r=>({log:C.daysLog(r,mission),team:r.team});
+    return {log,stage,selected,team,brief,reached,stopAt,autoWatch,branch,cleared:[...cleared],
+      board:board.map(row),prior:ui.previous()?row(ui.previous()):null};
+  }
+  function restore(C,v){
+    const planning=v.stage==='plan',data=C.replay(v.log,planning);
+    C.check(v.log.kind==='days'&&groups.includes(v.team)&&Array.isArray(v.cleared)&&
+      v.cleared.every(i=>C.whole(i,0,M.list.length-1))&&Array.isArray(v.board)&&v.board.length<=groups.length);
+    function row(o){
+      C.check(C.key(o.log)===C.key(v.log)&&groups.includes(o.team));
+      const r=C.replay(o.log).r;
+      C.check(r);
+      return {...r,team:o.team};
+    }
+    const prior=v.prior?row(v.prior):null,restored=v.board.map(row);
+    if(!planning){
+      C.check(C.whole(v.selected,0,data.s.calls.length-1)&&data.s.calls[v.selected].at<=data.s.now);
+      C.check(v.stage!=='results'||data.r);
+      if(v.brief)C.check(data.mission?.start&&data.s.now===data.mission.start&&
+        C.equal(data.s.orders,M.begin(data.mission,regions).orders));
+      if(v.stopAt!=null)C.check(data.mission?.id==='local'&&C.whole(v.stopAt,data.s.now+1,D.end));
+      if(v.reached)C.check(data.mission?.id==='local'&&data.s.calls[data.mission.call].recovery?.end===data.s.now);
+    }
+    stop();slots.clear();cleared.clear();v.cleared.forEach(i=>cleared.add(i));
+    mission=data.mission||null;team=v.team;board=restored;scenario=data.scenario;record=null;
+    extraKind='ground';extraHome=7;
+    if(!planning){
+      reset(data.s,C.whole(v.branch,0,D.end)?v.branch:null);
+      selected=v.selected;brief=!!v.brief;reached=!!v.reached;stopAt=v.stopAt;autoWatch=!!v.autoWatch;
+    }
+    return {plan:data.plan,prior,finished:!!data.r};
+  }
+  const api={save,restore,complete,team:()=>team,log:C=>C.daysLog(s,mission),
+    menu:()=>mission?'':view.menu(cleared),key,setup,forecast,progress,operations,action,change,tick,start,results,limit,preset,presetKey,launchURL,watchTick,manual,handles,
     watching:()=>autoWatch,foci:()=>scenario.forecast,canPlay:()=>!brief&&s.now<D.end&&(isPlaying()||D.decision(s)<0),
     remember:()=>{if($('closed-list'))expanded=$('closed-list').open;}};
   return api;

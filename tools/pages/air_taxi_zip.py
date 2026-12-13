@@ -76,13 +76,13 @@ def migrate_air_taxi(original, dist, recipe):
     replacements = set(changes) - {addition}
     with ZipFile(BytesIO(original)) as old:
         names = old.namelist()
-        check(len(names) == len(set(names)) == 59 and old.testzip() is None, 'Invalid classroom ZIP')
+        check(len(names) == len(set(names)) == 63 and old.testzip() is None, 'Invalid classroom ZIP')
         check(len(replacements) == 6 and replacements <= set(names) and addition not in names,
               'Unexpected classroom flight changes')
         before, comment = records(old, original), old.comment
     bundle = original
     for name in sorted(replacements):
-        bundle = change_one(bundle, name, changes[name], expected_count=59)
+        bundle = change_one(bundle, name, changes[name], expected_count=63)
     output = BytesIO(bundle)
     with ZipFile(output, 'a') as new:
         info = ZipInfo(addition, (1980, 1, 1, 0, 0, 0))

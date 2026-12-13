@@ -26,7 +26,7 @@ def records(z, raw):
 
 
 def migrate(original, changes, recipe):
-    """Require the exact 38-member release, two replacements, and 21 named additions."""
+    """Require the exact 38-member release, two replacements, and 25 named additions."""
     check(digest(original) == recipe["base_sha256"], "Unexpected pre-migration ZIP")
     check({name: digest(data) for name, data in changes.items()} == recipe["files"],
           "Rescue member list or contents differ from review")
@@ -36,7 +36,7 @@ def migrate(original, changes, recipe):
         check(len(set(names)) == len(names) == 38 and old.testzip() is None, "Invalid classroom base")
         check(set(changes).intersection(names) == replace, "Unexpected replacement")
         additions = sorted(set(changes).difference(names))
-        check(len(additions) == 21 and NEW_MAP in additions, "Unexpected rescue additions")
+        check(len(additions) == 25 and NEW_MAP in additions, "Unexpected rescue additions")
         for name in additions:
             check(name in {NEW_MAP, "study-data.js", "simulations/covers/lion-rock.svg"} or
                   (name.startswith("simulations/mountain-rescue/") and name.count("/") == 2

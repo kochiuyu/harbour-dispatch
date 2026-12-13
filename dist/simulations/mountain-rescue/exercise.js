@@ -35,6 +35,42 @@
   }
   // Keep this practice run separate so backing out always restores the student's plan.
   let practice = null;
+  let coach=false,lastAttempt=null;
+  const school=window.RescueClass?.mount({kind:'lion',root:$('rescue'),pause(){stop();render()},save,restore});
+  const tip=k=>school&&coach?school.tip(k):'';
+  function save(C){
+    const planning=scene==='management';
+    const log=planning?{kind:'lion',cap,plan,scenario:locked||L.draw(mode,forecast,()=>0)}:C.lionLog(run);
+    return {scene,log,locked:!!locked,coach,follow,prior:previous?lastAttempt:null,
+      practice:!practice?null:practice.run?C.lionLog(practice.run):true};
+  }
+  function restore(C,v){
+    const planning=v.scene==='management';
+    C.check(['management','operations','debrief'].includes(v.scene)&&v.log.kind==='lion');
+    const data=C.replay(v.log,planning),r=data.r;
+    C.check(planning||C.whole(v.follow,0,data.s.calls.length-1));
+    C.check(v.scene!=='debrief'||r);
+    const prev=v.prior?C.replay(v.prior):null;
+    if(prev)C.check(v.prior.kind==='lion'&&prev.r&&C.equal(prev.scenario,data.scenario));
+    let warmup=null;
+    if(v.practice){
+      C.check(planning&&!v.locked);
+      warmup={};
+      if(v.practice!==true){
+        C.check(v.practice.kind==='lion'&&v.practice.scenario.mode==='guided');
+        warmup.run=C.replay(v.practice).s;
+        C.check(L.pending(warmup.run)||L.ended(warmup.run));
+      }
+    }
+    stop();
+    ({plan,cap}=data);
+    ({mode,forecast}=data.scenario);
+    scene=v.scene;practice=warmup;coach=!!v.coach;study=logOpen=false;
+    locked=v.locked?data.scenario:null;previous=prev?.r;lastAttempt=prev?.log;
+    run=data.s;result=r;follow=planning?0:v.follow;
+    if(!planning)frame.loading='eager';
+    render(true);
+  }
   function firstShift() {
     const s = practice.run;
     const c = s?.calls[0];
@@ -110,7 +146,7 @@
         <div class="stepper">${adjust('minus','−',!plan[k])}<strong>${plan[k]}</strong>${adjust('plus','+',left<price)}</div>
       </div>`;
     }).join('');
-    return `${locked?'':`<aside class="try-invite"><div><strong>${text('first')}</strong><small>${text('firstTip')}</small></div>
+    return `${tip(locked?'retryTip':'planTip')}${locked?'':`<aside class="try-invite"><div><strong>${text('first')}</strong><small>${text('firstTip')}</small></div>
         ${button('practice',text('practise')+' →','primary')}</aside>`}
       <div class="planning">
       <div class="panel forecast">
@@ -211,7 +247,7 @@
       return `<div class="unit">${icon(u.kind)}<span>${name(u)}</span><b>${desc}</b></div>`;
     }).join('');
     return `<div class="ops-head between"><h2>${text('operations')}</h2><div class="actions">${button('replan',text('newPlan'),'link')}${button('restart',text('reset'),'link')}</div></div>
-      <div class="panel live">${controls()}
+      <div class="panel live">${tip(L.ended(run)?'endTip':decision?'sendTip':run.now<10?'searchTip':'queueTip')}${controls()}
       <div class="queue"><b>${text(run.open?'available':'unavailable')}${L.nextOpening(run)?' · '+text('lifting'):''}</b>
         <span>${text('queue')} ${stats.queue} · ${text('help')} ${stats.awaiting}</span></div>
       ${run.calls.map(c=>callCard(c,decision)).join('')}
@@ -309,6 +345,8 @@
     const owned = desk.contains(active) || $('follow').contains(active);
     document.body.dataset.scene = scene;
     desk.innerHTML = practice ? firstShift() : banner() + (scene==='management'?planning():scene==='operations'?operations():debrief());
+    school?.sync(scene==='debrief'?run:null,()=>RescueClassModel.lionLog(run),null,scene==='management'&&!practice&&!locked);
+    if(scene==='debrief'&&coach)desk.querySelector('.replay').insertAdjacentHTML('afterend',tip(previous?'compareTip':'resultTip'));
     paintMap();
     if ($('log')) $('log').ontoggle = e => { logOpen = e.target.open; };
     if (top) {
@@ -324,11 +362,13 @@
   function toPlan(action) {
     stop();
     if (action==='replay'||action==='extra') {
+      if(school)lastAttempt=RescueClassModel.lionLog(run);
       locked=result.scenario;
       previous=result;
       cap=action==='extra'?14:result.cap;
       if (action==='extra') plan={...L.presets.backup};
     } else {
+      coach=action==='pair';
       locked=previous=null;
       cap=10;
       if (action==='pair') { mode='pair'; forecast='chance'; }
@@ -403,6 +443,12 @@
     $('language').setAttribute('aria-label',document.querySelector('.bar label [data-copy="'+document.documentElement.lang+'"]').textContent);
   };
   $('language').addEventListener('change',setNote);
+  if(school)school.guide(()=>{
+    stop();coach=true;practice=null;mode='pair';forecast='closed';cap=10;
+    plan={...L.presets.mixed};scene='management';study=false;follow=0;locked=previous=null;
+    render(true);
+    desk.querySelector('.class-tip')?.scrollIntoView({block:'center'});
+  });
   setNote();
   render();
 })();

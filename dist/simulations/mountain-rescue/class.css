@@ -1,0 +1,74 @@
+/* Shared student and teacher tools. Stay out of the map and the lesson's live updates. */
+.class-bar { margin:12px 0 18px; border-block:1px solid var(--edge); padding:8px 0 }
+.class-tools { display:flex; flex-wrap:wrap; align-items:center; gap:8px 16px }
+.class-bar p { margin:3px 0; font-size:.93rem }
+.class-bar .class-tools button:last-child { margin-inline-start:auto }
+.class-gold { background:#fae7b1; border-color:#c29b53; color:#48300e }
+.class-tip { margin:6px 0 14px; padding:12px 16px; background:#fff0cb; color:#533a18; border-inline-start:4px solid #b67025; grid-column:1/-1 }
+.live .class-tip { margin:0 }
+.class-dialog { padding:0; border:0; border-radius:16px; color:var(--ink); background:#fafbf5;
+  width:min(820px,96vw); max-width:96vw; max-height:92vh; max-height:92dvh; overscroll-behavior:contain;
+  overflow-wrap:anywhere; box-shadow:0 22px 90px #052f32a1; font-size:1rem; text-align:start; margin:auto }
+.class-dialog::backdrop { background:#102f31ab }
+.class-dialog [tabindex="-1"]:focus { outline:0 }
+.class-dialog :focus-visible,.class-bar :focus-visible { outline:3px solid #b35e1d; outline-offset:3px }
+.class-header { display:flex; align-items:center; justify-content:space-between; gap:10px; background:#143e38; color:white;
+  position:sticky; top:0; z-index:2; padding:10px clamp(12px,3vw,24px); border-bottom:3px solid #e7bc74 }
+.class-header h2 { color:inherit; font-size:clamp(1.25rem,3.6vw,1.7rem) }
+.class-header button { padding:8px 12px; flex-shrink:0 }
+.class-body { padding:clamp(12px,3vw,24px) }
+.class-dialog h3 { font-size:1.12rem; margin:18px 0 12px; line-height:1.35; letter-spacing:normal }
+.class-dialog h3 i { color:#96511b; font-style:normal; margin-right:.45em; font-size:.9em }
+.class-dialog p,.class-dialog small { max-width:none }
+.class-dialog p { color:#35534e }
+.class-dialog label { display:block; color:var(--ink); margin:12px 0; font-weight:620; font-size:.95rem }
+.class-dialog :is(textarea,input,select) { box-sizing:border-box; display:block; color:var(--ink); background:white;
+  width:100%; max-width:100%; min-height:44px; min-width:0; border-radius:6px; border:1px solid #819d95; margin:6px 0;
+  padding:9px 11px; font:inherit; font-weight:450; cursor:auto; scroll-margin-top:90px }
+.class-dialog select { cursor:pointer; font-size:1rem }
+.class-dialog input { max-width:250px }
+.class-dialog .import { position:relative; overflow:hidden; padding:10px 12px; border:1px solid #7e9b93;
+  line-height:1.4; background:white; border-radius:7px; margin:0; cursor:pointer }
+.class-dialog .import:focus-within { outline:3px solid #b35e1d; outline-offset:2px }
+.class-dialog input[type=file] { position:absolute; inset:0; opacity:0; width:100%; height:100%; max-width:none; margin:0; cursor:pointer }
+.class-dialog textarea { resize:vertical; min-height:7em; font-size:1rem }
+.class-dialog summary { font-size:1rem; padding:12px 0; color:var(--pine); font-weight:650; cursor:pointer }
+.class-dialog details { border-bottom:1px solid var(--edge); margin:0; padding:0 }
+.class-dialog blockquote { margin:0 0 16px; padding:12px; border-left:3px solid var(--pine); background:#fff; white-space:pre-wrap }
+.class-dialog li { margin-block:10px }
+.class-result,.class-roster,.feedback { background:#e3efe6; padding:14px; border-radius:10px; margin-bottom:10px; break-inside:avoid }
+.class-roster { background:white; border:1px solid var(--edge) }
+.class-roster p,.class-result p { font-size:.89rem; margin:6px 0 }
+.class-stats { display:grid; grid-template-columns:repeat(auto-fit,minmax(108px,1fr)); gap:8px 14px; margin-block:10px }
+.class-stats strong { display:block; font-size:1.09rem }
+.class-stats small { font-weight:500; line-height:1.25 }
+.class-block { margin:18px 0 14px; border-top:1px solid var(--edge); scroll-margin-top:80px; padding-top:4px }
+.class-block>.class-tools,.class-dialog>.class-tools,.class-dialog .class-tools { margin:14px 0 }
+.class-cases { display:grid; grid-template-columns:repeat(auto-fit,minmax(min(275px,100%),1fr)); gap:8px }
+.class-cases>div { padding:8px; border:1px solid var(--edge); border-radius:6px }
+.feedback.no { background:#fceccb; color:#623a18 }
+.class-mark { display:flex; align-items:center; justify-content:space-between; background:#164940; color:white; padding:12px 16px; margin-block:12px; border-radius:8px }
+.class-mark b { font-size:1.35rem }
+.class-dialog [role=status]:not(:empty) { border-inline-start:4px solid #ae5b24; background:#fff1cd; padding:10px }
+.class-dialog .class-table table { border-collapse:collapse; width:100%; font-size:.9rem; margin:14px 0; table-layout:fixed }
+.class-dialog .class-table :is(th,td) { text-align:start; white-space:normal; padding:8px 5px; border-bottom:1px solid var(--edge); color:var(--ink); font-size:.86rem }
+.class-dialog .class-table th:first-child { width:6% }
+.class-dialog .class-table .sort-key { background:#e0efe6; font-weight:700 }
+.class-progress { display:flex; align-items:center; gap:16px }
+.class-progress label { flex:1 }
+.class-progress progress { width:100%; height:10px; display:block; margin:8px 0 0; accent-color:var(--pine) }
+@media(max-width:680px){
+  .class-bar .class-tools { gap:4px 12px }
+  .class-bar button { font-size:.86rem; padding-inline:9px }
+  .class-bar .class-tools button:last-child { margin:0 }
+  .class-dialog .class-table table,.class-dialog .class-table tbody { display:block }
+  .class-dialog .class-table thead { position:absolute; width:1px; height:1px; clip-path:inset(50%); overflow:hidden }
+  .class-dialog .class-table tr { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); margin:12px 0; background:#fff; border:1px solid var(--edge) }
+  .class-dialog .class-table td { display:block; padding:8px 10px; font-size:.93rem }
+  .class-dialog .class-table td:before { content:attr(data-label); display:block; font-size:.8rem; color:var(--muted) }
+  .class-stats { grid-template-columns:repeat(2,minmax(0,1fr)) }
+  .class-tools>button,.class-dialog .import { max-width:100%; white-space:normal }
+  .class-header { min-height:64px }
+  .class-dialog .class-tools { gap:8px }
+}
+@media print { .class-bar,.class-tip { display:none!important } }

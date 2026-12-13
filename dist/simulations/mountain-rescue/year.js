@@ -66,6 +66,36 @@
     }
   }
   const limit=()=>days?.limit()??Y.budget;
+  const school=window.RescueClass?.mount({kind:days?'days':'annual',root:$('year'),pause(){stop();render()},save,restore});
+  function save(C){
+    if(days)return days.save(C,stage);
+    return {stage,log:C.annualLog(plan,year.number),prior:previous?C.annualLog(previous.plan,year.number):null,
+      shiftIndex,clock,selected};
+  }
+  function restore(C,v){
+    C.check(['plan','shifts','results'].includes(v.stage));
+    if(days){
+      const data=days.restore(C,v);
+      plan=data.plan;previous=data.prior;result=null;stage=v.stage;mapIndex=null;
+      if(stage==='shifts')frame.loading='eager';
+      if(data.finished){
+        days.complete();
+        if(v.stage==='results')return;
+        stage='shifts';
+      }
+      return render(true);
+    }
+    C.check(v.log.kind==='annual'&&(!v.prior||C.key(v.prior)===C.key(v.log)));
+    const data=C.replay(v.log,v.stage==='plan'),prior=v.prior?C.replay(v.prior).r:null;
+    if(v.stage!=='plan'){
+      C.check(C.whole(v.shiftIndex,0,3)&&C.whole(v.clock,0,Y.horizon));
+      C.check(C.whole(v.selected,0,data.r.shifts[v.shiftIndex].calls.length-1)&&
+        data.r.shifts[v.shiftIndex].calls[v.selected].at<=v.clock);
+    }
+    stop();mapIndex=null;year=data.year;plan=data.plan;result=data.r;previous=prior;stage=v.stage;
+    if(stage==='shifts')return begin(v.shiftIndex,v.clock,v.selected);
+    shiftIndex=clock=selected=0;render(true);
+  }
   const preset=k=>days?.preset(k)??Y.preset(k);
   const presetKey=k=>days?.presetKey(k)??k;
   function linkRoster(){
@@ -295,6 +325,7 @@
     document.body.dataset.year=stage;
     if(days&&stage==='shifts')days.remember();
     desk.innerHTML=(days&&stage==='plan'?days.menu():'')+header()+(stage==='plan'?planning():stage==='shifts'?operations():results());
+    school?.sync(stage==='results'?result:null,()=>days?days.log(RescueClassModel):RescueClassModel.annualLog(plan,year.number),days?.team(),stage==='plan');
     if($('rules')) $('rules').ontoggle=e=>{if(e.target.isConnected)rulesOpen=e.target.open;};
     $('language').setAttribute('aria-label',document.querySelector('.bar label [data-copy="'+lang()+'"]').textContent);
     $('year-note').textContent=t('facts');

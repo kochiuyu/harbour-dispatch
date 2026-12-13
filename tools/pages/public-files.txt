@@ -335,6 +335,10 @@ dist/simulations/harbour-light-show/performance.js
 dist/simulations/hill-fire/index.html
 dist/simulations/index.html
 dist/simulations/landing.css
+dist/simulations/mountain-rescue/class-copy.js
+dist/simulations/mountain-rescue/class-model.js
+dist/simulations/mountain-rescue/class.css
+dist/simulations/mountain-rescue/classroom.js
 dist/simulations/mountain-rescue/copy.js
 dist/simulations/mountain-rescue/days-copy.js
 dist/simulations/mountain-rescue/days-model.js
@@ -594,6 +598,7 @@ tests/rail.cjs
 tests/ranked-skyline.cjs
 tests/recreation-sites.cjs
 tests/regional-traffic.cjs
+tests/rescue-class.cjs
 tests/rescue-days.cjs
 tests/rescue-missions.cjs
 tests/rescue-motion.cjs
