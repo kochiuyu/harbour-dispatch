@@ -61,7 +61,38 @@ function beforeCUHKOnly(file,content){
   }
   return s;
 }
-module.exports=(file,content)=>beforeCUHKOnly(file,beforeMemorial(file,beforeFinder(file,content)));
+// Restore the exact Bride’s Pool chart point before replaying older releases.
+const bridesPoolInsertions={
+  "dist/outdoors.js": "      // AFCD CSDI nature trail 84 (nat_5), common start/finish; see docs/recreation-sites.md.\n      regional.push({id:'brides-pool-nature-trail',name:\"Bride's Pool Nature Trail (Start and Finish)\",point:[3294.17,-7532.97],\n        zoom:24,detailZoom:24,chartOnly:true,\n        detail:\"The Agriculture, Fisheries and Conservation Department identifies this as both the start and finish of the trail. The marker does not show the waterfall.\"});\n",
+  "dist/zh.js": "  [\"Bride's Pool Nature Trail (Start and Finish)\",\"新娘潭自然教育徑（起點及終點）\",\"新娘潭自然教育径（起点及终点）\"],\n  [\"The Agriculture, Fisheries and Conservation Department identifies this as both the start and finish of the trail. The marker does not show the waterfall.\",\"漁農自然護理署把這裡標示為自然教育徑的起點和終點。圖上的標記並非瀑布的位置。\",\"渔农自然护理署将这里标为自然教育径的起点和终点。图中的标记并不是瀑布的位置。\"],\n",
+  "dist/ui.css": "/* This chart-only ring identifies the shared trail endpoint, not the waterfall. */\n[data-page=\"explorer\"] .scene[data-north-place=\"brides-pool-nature-trail\"][data-orbit=\"false\"] #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene[data-north-place=\"brides-pool-nature-trail\"][data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"brides-pool-nature-trail\"][data-orbit=\"false\"] #place-marker i { width:9px;height:9px;left:-4.5px;top:-4.5px; }\n[data-page=\"explorer\"] .scene[data-north-place=\"brides-pool-nature-trail\"][data-orbit=\"false\"] #place-marker span { width:max-content;max-width:min(230px,65vw);white-space:normal;text-align:center }\n"
+};
+const bridesPoolTags=[
+  [
+    "outdoors.js?v=0ddf2a805db2",
+    "outdoors.js?v=09f70b47e811"
+  ],
+  [
+    "zh.js?v=c8896418a3ea",
+    "zh.js?v=35660d6d94f7"
+  ],
+  [
+    "ui.css?v=7b209483c261",
+    "ui.css?v=d7d3d46196c9"
+  ]
+];
+function beforeBridesPool(file,input){
+  let s=input.toString();
+  const edits=file==='host'?bridesPoolTags:file==='standalone'?Object.values(bridesPoolInsertions).map(x=>[x,'']):
+    bridesPoolInsertions[file]?[[bridesPoolInsertions[file],'']]:[];
+  for(const [added,previous] of edits){
+    assert.equal(s.split(added).length,2,'One exact Bride’s Pool addition in '+file);
+    s=s.replace(added,previous);
+  }
+  return s;
+}
+module.exports=(file,content)=>beforeCUHKOnly(file,beforeMemorial(file,beforeFinder(file,beforeBridesPool(file,content))));
+module.exports.beforeBridesPool=beforeBridesPool;
 module.exports.beforeMemorial=beforeMemorial;
 module.exports.beforeCUHKOnly=beforeCUHKOnly;
 

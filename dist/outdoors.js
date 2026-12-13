@@ -379,6 +379,10 @@ const HarbourOutdoors = (() => {
     }
     if(region==='New Territories'){
       regional.push(...ntTowns.map(p=>({zoom:6,...p})));
+      // AFCD CSDI nature trail 84 (nat_5), common start/finish; see docs/recreation-sites.md.
+      regional.push({id:'brides-pool-nature-trail',name:"Bride's Pool Nature Trail (Start and Finish)",point:[3294.17,-7532.97],
+        zoom:24,detailZoom:24,chartOnly:true,
+        detail:"The Agriculture, Fisheries and Conservation Department identifies this as both the start and finish of the trail. The marker does not show the waterfall."});
       if(typeof HarbourYuenLongTheatre!=='undefined')regional.push(HarbourYuenLongTheatre.place);
       if(typeof HarbourOldTaiPoRailwayStation!=='undefined')regional.push(HarbourOldTaiPoRailwayStation.place);
       if(typeof HarbourSheungYiu!=='undefined')regional.push(HarbourSheungYiu.place);

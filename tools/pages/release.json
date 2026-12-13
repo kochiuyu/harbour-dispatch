@@ -1,6 +1,6 @@
 {
   "schema": 5,
-  "runtime_tree_sha256": "d396fc0816064d5c56f843d1e2fb7a25c5a8e675c7f20becdff4f2ee7be10377",
+  "runtime_tree_sha256": "85cc40c561fff5d620e8c12a3ecc617c2cf5e0d72c42ccdbfa3ed60bbcbfaf7b",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -360,28 +360,47 @@
         }
       ],
       "output": "7e654edf99b0a6be17456fc3fe14169cfa4d920a78e117bdf4589e9ab1c60c3b"
+    },
+    {
+      "name": "Bride\u2019s Pool Nature Trail, exact shared chart endpoint",
+      "input": "7e654edf99b0a6be17456fc3fe14169cfa4d920a78e117bdf4589e9ab1c60c3b",
+      "edits": [
+        {
+          "find": "      regional.push(...ntTowns.map(p=>({zoom:6,...p})));\n",
+          "replace": "      regional.push(...ntTowns.map(p=>({zoom:6,...p})));\n      // AFCD CSDI nature trail 84 (nat_5), common start/finish; see docs/recreation-sites.md.\n      regional.push({id:'brides-pool-nature-trail',name:\"Bride's Pool Nature Trail (Start and Finish)\",point:[3294.17,-7532.97],\n        zoom:24,detailZoom:24,chartOnly:true,\n        detail:\"The Agriculture, Fisheries and Conservation Department identifies this as both the start and finish of the trail. The marker does not show the waterfall.\"});\n"
+        },
+        {
+          "find": "  [\"Tai Tam Tuk Reservoir Memorial Stone\",",
+          "replace": "  [\"Bride's Pool Nature Trail (Start and Finish)\",\"\u65b0\u5a18\u6f6d\u81ea\u7136\u6559\u80b2\u5f91\uff08\u8d77\u9ede\u53ca\u7d42\u9ede\uff09\",\"\u65b0\u5a18\u6f6d\u81ea\u7136\u6559\u80b2\u5f84\uff08\u8d77\u70b9\u53ca\u7ec8\u70b9\uff09\"],\n  [\"The Agriculture, Fisheries and Conservation Department identifies this as both the start and finish of the trail. The marker does not show the waterfall.\",\"\u6f01\u8fb2\u81ea\u7136\u8b77\u7406\u7f72\u628a\u9019\u88e1\u6a19\u793a\u70ba\u81ea\u7136\u6559\u80b2\u5f91\u7684\u8d77\u9ede\u548c\u7d42\u9ede\u3002\u5716\u4e0a\u7684\u6a19\u8a18\u4e26\u975e\u7011\u5e03\u7684\u4f4d\u7f6e\u3002\",\"\u6e14\u519c\u81ea\u7136\u62a4\u7406\u7f72\u5c06\u8fd9\u91cc\u6807\u4e3a\u81ea\u7136\u6559\u80b2\u5f84\u7684\u8d77\u70b9\u548c\u7ec8\u70b9\u3002\u56fe\u4e2d\u7684\u6807\u8bb0\u5e76\u4e0d\u662f\u7011\u5e03\u7684\u4f4d\u7f6e\u3002\"],\n  [\"Tai Tam Tuk Reservoir Memorial Stone\","
+        },
+        {
+          "find": "/* The ring points to the stone beside the road; it does not delineate the dam or the stone's boundary. */\n",
+          "replace": "/* The ring points to the stone beside the road; it does not delineate the dam or the stone's boundary. */\n/* This chart-only ring identifies the shared trail endpoint, not the waterfall. */\n[data-page=\"explorer\"] .scene[data-north-place=\"brides-pool-nature-trail\"][data-orbit=\"false\"] #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene[data-north-place=\"brides-pool-nature-trail\"][data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n[data-page=\"explorer\"] .scene[data-north-place=\"brides-pool-nature-trail\"][data-orbit=\"false\"] #place-marker i { width:9px;height:9px;left:-4.5px;top:-4.5px; }\n[data-page=\"explorer\"] .scene[data-north-place=\"brides-pool-nature-trail\"][data-orbit=\"false\"] #place-marker span { width:max-content;max-width:min(230px,65vw);white-space:normal;text-align:center }\n"
+        }
+      ],
+      "output": "842b3edf345b9bbdd4adf1110c2fc9b6d214b0c82f227439d5d5791d5bd20e89"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "a82356e95abb66b2bfb609d6726231ebc393454559ee91b8c13fd7b476750b8e",
-    "dist/Harbour-Dispatch-Classroom.zip": "0f06e81ee902976b0b5f810b38ec4e3688e7dc087f50bd04aca715e5b5457766",
-    "index.html": "41e438e22094c2e223c65277bb7d887ea398bcfbcaf8c2981e2f70e4c7f1cf55",
-    "dist/index.html": "8071c20b5daea43fc1b746f1c799853a508af0668fcd87349f958c7d451d36d8",
-    "dist/explore.html": "719a8ed6c6a20d24da44e7f9f49e043044fe9a31d354c5928efd0e4d82005083"
+    "dist/Harbour-Dispatch-Split-Shift.html": "78cee6390870422be4d5fb98b612d02f97a2bca7e839fc7999303d8f8a17fbba",
+    "dist/Harbour-Dispatch-Classroom.zip": "15b320fc84a86cc6911c2c58a80a88f9c78671af541a245769d8b9b301c6fa4b",
+    "index.html": "0252eaee4f0cb85783a3cdc22a503822158b65312e6dbae84b0b3ad79b929959",
+    "dist/index.html": "5c5afe7cae599d242e769bd0c1a309d9fcff6d4e6c1adbe34953cfe0e7eb5587",
+    "dist/explore.html": "0bb21cfe4578aa48b6d37ec5b9a7931bd548d6a88ff03b1d9eae89509ac9decb"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "a10e5a95f681a6a21e835d9c9d6b2ed4b784f9b80cd9535fe465d2b14d8a6ded",
+    "map_only_archive": "14f25a70aba2c2d2f5ce873b43629bd7acddeafe7650fe5f6e86d37a034209c8",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   },
   "rescue": {
-    "base_sha256": "cdc020d506408da26fe67be6faeb8ff6d4f3cf86a3daf7b1d8e9ef8cf6719621",
+    "base_sha256": "b70139ba3a61a03deffd27b4f3fa6ae324656a6dad785c4018b063ef8f4c766c",
     "files": {
-      "Mountain-Rescue-Map.html": "a82356e95abb66b2bfb609d6726231ebc393454559ee91b8c13fd7b476750b8e",
+      "Mountain-Rescue-Map.html": "78cee6390870422be4d5fb98b612d02f97a2bca7e839fc7999303d8f8a17fbba",
       "simulations/covers/lion-rock.svg": "1e55a2852318a809be8a7ebbeb6216572fe5556d9f190b746d1d78caeff1ac36",
       "simulations/index.html": "e6e652317e2022fba19e4ee8944f8f9002f3835d1b19c7ba6e2dd2df0c8034eb",
       "simulations/mountain-rescue/class-copy.js": "e1721f7b7dde2666dde8d0cd36a180a4502f9e4e1dd2bc37fde9143a2f5c6c8d",
@@ -411,7 +430,7 @@
     }
   },
   "air_taxi": {
-    "base_sha256": "2711e90c2b562e8d61247c6e8bea61a85fe19d00a5cbc897e24e396090cabed0",
+    "base_sha256": "be2aaadbbff64ec1b36f1edcbae00e3aff258dfba351141a3934d075a78c3c11",
     "files": {
       "simulations/harbour-air-taxi/airport-map.js": "d6f8c939b24b3f5e4e53fa9fb7cdb69ea088747450a20e52719b8a0ca6386176",
       "simulations/harbour-air-taxi/flight-window.js": "5d88f3b590379d1cf49f4e6882774fb337910ec7d94d82859c156eeba257c56a",

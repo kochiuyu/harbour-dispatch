@@ -302,3 +302,42 @@ test('Central and Western promenade finders keep confirmed characters in both sc
   assert.equal(outdoors.labels.filter(p=>p.name==='Admiralty').length,1);
   assert.equal(outdoors.labels.filter(p=>p.name==='Kennedy Town').length,1);
 });
+
+{
+const {createHash}=require('node:crypto');
+const root=path.resolve(__dirname,'..'),read=f=>fs.readFileSync(path.join(root,f),'utf8');
+const outdoorsSource=read('dist/outdoors.js'),point='brides-pool-nature-trail';
+const translations=require('../dist/zh.js'),territory=require('../dist/territory-detail.js');
+const title=["Bride's Pool Nature Trail (Start and Finish)", "新娘潭自然教育徑（起點及終點）", "新娘潭自然教育径（起点及终点）"],note=["The Agriculture, Fisheries and Conservation Department identifies this as both the start and finish of the trail. The marker does not show the waterfall.", "漁農自然護理署把這裡標示為自然教育徑的起點和終點。圖上的標記並非瀑布的位置。", "渔农自然护理署将这里标为自然教育径的起点和终点。图中的标记并不是瀑布的位置。"];
+const before=require('./helpers/pre-cuhk-water.cjs').beforeBridesPool;
+test('Bride’s Pool: one attributed chart-only shared endpoint and two unchanged parks',()=>{
+  const registration=outdoorsSource.match(/if\(region==='New Territories'\)\{\n.*\n.*\n\s*regional\.push\((\{id:'brides-pool-nature-trail'[\s\S]+?\})\);/g);
+  assert.equal(registration?.length,1,'Exactly one New Territories Finder entry');
+  const site=vm.runInNewContext('('+registration[0].split('regional.push(').at(-1).slice(0,-2)+')');
+  const xy=[+(842406.0674-839111.8957254).toFixed(2),+(832867.418826-840400.3933000006).toFixed(2)];
+  assert.deepEqual(JSON.parse(JSON.stringify(site)),{id:point,name:title[0],point:xy,zoom:24,detailZoom:24,chartOnly:true,detail:note[0]});
+  const registered=outdoors.places[point];
+  assert.equal(registered?.chartOnly,true);assert.equal(registered.x,50+xy[0]/87);assert.equal(registered.y,50+xy[1]/58);
+  assert.equal(registered?.name,title[0]);assert.equal(registered?.detail,note[0]);
+  assert.ok(!Object.hasOwn(registered,'groundMetres')&&!Object.hasOwn(registered,'orbitView')&&!Object.hasOwn(registered,'recreationSite'));
+  for(const entry of [title,note])assert.deepEqual(translations.filter(t=>t[0]===entry[0]),[entry]);
+  for(const [name,position,ground] of [['Plover Cove Country Park',[6998,-7134],150],['Plover Cove Country Park (Extension)',[9206,-11384],20]]) {
+    const matches=territory.places.filter(x=>x.name===name);
+    assert.equal(matches.length,1);assert.equal(matches[0].group,'New Territories');
+    assert.deepEqual(matches[0].point,position);assert.equal(matches[0].groundMetres,ground);assert.equal(matches[0].chartOnly,undefined);
+    assert.ok(Math.hypot(position[0]-xy[0],position[1]-xy[1])>3500);
+  }
+  assert.match(read('docs/recreation-sites.md'),/AFCD CSDI record 84, trail nat_5/);
+  assert.ok(read('docs/recreation-sites.md').includes("https://www.hiking.gov.hk/trail/info/id/T2lic3MxTlFSUnVjZUQ2dGxOb25iQT09"));
+  const css=read('dist/ui.css'),lines=css.split('\n').filter(x=>x.includes('data-north-place="'+point+'"'));
+  assert.equal(lines.length,4);assert.ok(lines.every(x=>x.startsWith('[data-page="explorer"] .scene[data-north-place="'+point+'"][data-orbit="false"]')));
+  assert.match(lines[0],/#place-marker:not\(\[hidden\]\) \{ display:block!important \}/);
+  assert.match(lines[1],/:not\(\[data-place-labels="on"\]\) #place-marker span \{ display:none \}/);
+  for(const f of ['dist/ui.css','dist/outdoors.js','dist/zh.js','dist/index.html','dist/explore.html']) {
+    const text=read(f),prev={"dist/outdoors.js": "09f70b47e811052e94bbdf78d67a4741bdf96228c80968b09385f6b6b5592248", "dist/zh.js": "35660d6d94f702231bfcc048aadc0021a3b923a2f3dd0c278be9ef537c60bd1c", "dist/ui.css": "d7d3d46196c91370e1ad78fb705de838533b3c3436289ef73b8b6fda754b8c79", "dist/index.html": "8071c20b5daea43fc1b746f1c799853a508af0668fcd87349f958c7d451d36d8", "dist/explore.html": "719a8ed6c6a20d24da44e7f9f49e043044fe9a31d354c5928efd0e4d82005083"},stamp=x=>createHash('sha256').update(x).digest('hex');
+    assert.equal(stamp(before(f.endsWith('.html')?'host':f,text)),prev[f],f+' inverse must recover the exact Finder source');
+    if(f.endsWith('.html'))for(const asset of ['ui.css','outdoors.js','zh.js'])
+      assert.equal(text.split(asset+'?v='+stamp(read('dist/'+asset)).slice(0,12)).length,2);
+  }
+});
+}

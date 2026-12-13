@@ -52,7 +52,8 @@ const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a
 const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
 function checkedClassroom(bytes){
   let actual=sha(bytes);
-  const finder=actual==='0f06e81ee902976b0b5f810b38ec4e3688e7dc087f50bd04aca715e5b5457766';
+  const bridesPool=actual==='15b320fc84a86cc6911c2c58a80a88f9c78671af541a245769d8b9b301c6fa4b';
+  const finder=bridesPool||actual==='0f06e81ee902976b0b5f810b38ec4e3688e7dc087f50bd04aca715e5b5457766';
   const memorial=finder||actual==='d6313356af6972527b9025f1086537d98b19424443d005e955b971504987e12f';
   if(memorial)actual='1464b4a44cdfb0bc505cf4731492022e4ac568e4cefd7308579a3bccb6f40ba9';
   const original='cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4',rescue='86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da';
@@ -63,6 +64,10 @@ function checkedClassroom(bytes){
   const restore=require('./helpers/pre-moonlit.cjs').beforeHillsideRings;
   for(const [name,fresh,parent] of [[STANDALONE,'2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d',original],['Mountain-Rescue-Map.html','35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed',rescue]]){
     let b=classroomMap(bytes,name);
+    if(bridesPool){
+      assert.equal(sha(b),name===STANDALONE?'842b3edf345b9bbdd4adf1110c2fc9b6d214b0c82f227439d5d5791d5bd20e89':'78cee6390870422be4d5fb98b612d02f97a2bca7e839fc7999303d8f8a17fbba');
+      b=Buffer.from(require('./helpers/pre-cuhk-water.cjs').beforeBridesPool('standalone',b));
+    }
     if(finder){
       assert.equal(sha(b),name===STANDALONE?'7e654edf99b0a6be17456fc3fe14169cfa4d920a78e117bdf4589e9ab1c60c3b':'a82356e95abb66b2bfb609d6726231ebc393454559ee91b8c13fd7b476750b8e');
       b=Buffer.from(require('./helpers/pre-cuhk-water.cjs').beforeFinder('standalone',b));
@@ -1264,3 +1269,97 @@ test('Finder wraps directly opened standalone and both classroom maps without ne
     fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
   }
 });
+
+test('native Bride’s Pool Finder: exact 2D point, localized choice, labels and offline copies',{timeout:waitBudget(240000)},async t=>{
+  const id='brides-pool-nature-trail',parks=['outdoor-plover-cove-country-park','outdoor-plover-cove-country-park-(extension)'];
+  const names={en:"Bride's Pool Nature Trail (Start and Finish)",'zh-HK':'新娘潭自然教育徑（起點及終點）','zh-CN':'新娘潭自然教育径（起点及终点）'};
+  const notes={en:'does not show the waterfall','zh-HK':'並非瀑布的位置','zh-CN':'并不是瀑布的位置'};
+  const binary=chromePath(),server=localServer(),profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-brides-pool-'));
+  let d;
+  const qid=JSON.stringify(id);
+  const snapshot=()=>ev(d,"(()=>{const q=s=>document.querySelector(s),scene=q('#scene'),s=q('#place-select'),m=q('#place-marker'),i=m.querySelector('i'),label=m.querySelector('span');const rect=x=>{const b=x?.getBoundingClientRect();return b?[b.x,b.y,b.width,b.height]:[0,0,0,0]};return {selected:s.value,title:s.selectedOptions[0]?.label,group:s.selectedOptions[0]?.parentElement.label,entries:[...s.options].filter(o=>o.value===" + qid + ").map(o=>o.label),finder:q('#finder-name')?.textContent,place:scene.dataset.northPlace,mode:scene.dataset.orbit,labels:q('#map-labels').getAttribute('aria-pressed'),left:m.attributeStyleMap.get('left')?.value,top:m.attributeStyleMap.get('top')?.value,hollow:getComputedStyle(i).backgroundColor,ring:rect(i),label:rect(label),note:q('#place-note').textContent,view:rect(scene),viewport:innerWidth,documentWidth:document.documentElement.scrollWidth,url:location.href,pref:(()=>{try{return localStorage.getItem('harbour.map.display')}catch{return null}})()}})()");
+  async function open(url,lang,w){
+    await dimensions(d,w);await navigate(d,url);
+    await until(()=>ev(d,"document.readyState==='complete'&&document.documentElement.lang==="+JSON.stringify(lang)+"&&document.documentElement.dataset.page==='explorer'&&document.querySelector('#scene')?.dataset.northPlace==="+qid+"&&document.querySelector('#scene').dataset.orbit==='false'"),'Bride’s Pool 2D link failed to settle',35000);
+  }
+  async function verify(lang,visible=false){
+    const a=await snapshot();
+    assert.equal(a.selected,id);assert.equal(a.place,id);assert.equal(a.mode,'false');
+    assert.deepEqual(a.entries,[names[lang]],'The localized Finder name occurs exactly once for this point');
+    assert.equal(a.title,names[lang]);assert.equal(a.finder,names[lang]);
+    assert.equal(a.group,{en:'New Territories','zh-HK':'新界','zh-CN':'新界'}[lang]);
+    assert.ok(a.note.includes(notes[lang]));assert.equal(new URL(a.url).searchParams.get('place'),id);
+    assert.ok(Math.abs(a.left-(50+3294.17/87))<.0001&&Math.abs(a.top-(50-7532.97/58))<.0001,'Exact EPSG:2326-derived bookmark');
+    assert.equal(a.labels,String(visible));
+    assert.equal(a.hollow,'rgba(0, 0, 0, 0)','The marker does not fill its interior');
+    const [x,y,w,h]=a.view,[rx,ry,rw,rh]=a.ring;
+    assert.ok(rw>0&&rh>0&&rw<=12&&rh<=12,'One small visible ring');
+    assert.ok(rx>=x&&ry>=y&&rx+rw<=x+w&&ry+rh<=y+h,'Ring must be inside the map');
+    const [lx,,lw,lh]=a.label;
+    assert.equal(lw>0&&lh>0,visible,'Only optional text follows Labels');
+    if(visible)assert.ok(lx>=x&&lx+lw<=x+w&&lw<=230,'Selected label fits in the chart');
+    assert.ok(a.documentWidth<=a.viewport+1,'No page-wide horizontal overflow');
+  }
+  async function labels(mobile){
+    if(mobile)await tap(d,'#map-labels');
+    else{await ev(d,"document.querySelector('#map-labels').focus({preventScroll:true})");await key(d,'Enter','Enter',13)}
+    await stable(d);
+  }
+  async function findByArrow(){
+    const previous=await ev(d,"(()=>{const a=[...document.querySelector('#place-select').options],i=a.findIndex(o=>o.value==="+qid+");return a[i-1]?.value})()");
+    assert.ok(previous&&previous!==id);await switchPlace(d,previous);
+    await ev(d,"document.querySelector('#place-select').focus({preventScroll:true})");
+    await key(d,'ArrowDown','ArrowDown',40);
+    await until(async()=>(await snapshot()).place===id,'Finder keyboard navigation did not select the localized trail');
+  }
+  async function findByNativeTypeahead(){
+    await switchPlace(d,parks[0]);
+    await ev(d,"document.querySelector('#place-select').focus({preventScroll:true})");
+    for(const ch of 'bride'){
+      const upper=ch.toUpperCase(),vk=upper.charCodeAt(0),p={key:ch,code:'Key'+upper,windowsVirtualKeyCode:vk,nativeVirtualKeyCode:vk};
+      await d.send('Input.dispatchKeyEvent',{type:'rawKeyDown',...p});
+      await d.send('Input.dispatchKeyEvent',{type:'char',...p,text:ch,unmodifiedText:ch});
+      await d.send('Input.dispatchKeyEvent',{type:'keyUp',...p});
+    }
+    await until(async()=>(await snapshot()).place===id,'English native Finder name search did not select Bride’s Pool');
+  }
+  try{
+    await new Promise((resolve,reject)=>{server.on('error',reject);server.listen(0,'127.0.0.1',resolve)});
+    d=await openClient(binary,profile);
+    const origin='http://127.0.0.1:'+server.address().port;
+    const pref=await d.send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('harbour.map.display','2d')}catch{}"});
+    for(const w of [1180,390])for(const lang of Object.keys(names)){
+      await open(candidateUrl(origin,lang,id),lang,w);await verify(lang);
+      await labels(w===390);await verify(lang,true);await labels(w===390);await verify(lang);
+      await findByArrow();await verify(lang);
+      if(lang==='en'&&w===1180){await findByNativeTypeahead();await verify(lang)}
+      for(const [index,park] of parks.entries()){
+        await switchPlace(d,park);await assertInPlace(d,'2d');
+        const a=await snapshot(),[ex,ny]=[[6998,-7134],[9206,-11384]][index];
+        assert.equal(a.place,park);assert.equal(a.ring[2],0,'No new ring on the broad country-park bookmark');
+        assert.ok(Math.abs(a.left-(50+ex/87))<.0001&&Math.abs(a.top-(50+ny/58))<.0001,'Broad country-park anchor retained');
+      }
+    }
+    await d.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:pref.identifier});
+    const pref3d=await d.send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('harbour.map.display','3d')}catch{}"});
+    await open(candidateUrl(origin,'en',id),'en',390);await verify('en');
+    assert.equal((await snapshot()).pref,'3d','Chart-only point does not replace the saved 3D preference');
+    await d.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:pref3d.identifier});
+    await d.send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('harbour.map.display','2d')}catch{}"});
+    await navigate(d,'about:blank');await until(()=>ev(d,"location.href==='about:blank'&&document.readyState==='complete'"),'Offline handoff');
+    await d.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    const start=d.c.requests.length,z=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));checkedClassroom(z);
+    for(const [index,file] of [path.join(ROOT,'dist',STANDALONE),...[STANDALONE,'Mountain-Rescue-Map.html'].map((name,n)=>{
+      const p=path.join(profile,'brides-pool-'+n+'.html');fs.writeFileSync(p,classroomMap(z,name));return p})].entries()){
+      const lang=Object.keys(names)[index],url=pathToFileURL(file);
+      url.searchParams.set('explore','1');url.searchParams.set('lang',lang);url.searchParams.set('place',id);url.hash='scene';
+      await open(url.href,lang,390);await verify(lang);
+    }
+    assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline map requested network assets');
+    t.diagnostic('Desktop and phone-width chart, native Finder and all three offline map copies checked');
+  }finally{
+    d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
+    server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
+  }
+});
+
