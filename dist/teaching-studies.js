@@ -285,6 +285,427 @@ const HarbourStudies=(()=>{
     }
     return {chart,terrain,connect};
   }
+  // The badge represents progress, not a proposed flight track or a landing location.
+  function rescuePoint(index,phase,progress,air){
+    const trail=trails[index];
+    const section=phase==='recovering'&&!air?trail.path:trail.ray;
+    const fraction=phase==='recovering'?1-progress:phase==='complete'?0:progress;
+    const distance=fraction*section.length,rows=section.rows;
+    const i=rows.findIndex(row=>row[2]>=distance);
+    if(i<=0)return rows[i===0?0:rows.length-1].slice(0,2);
+    const a=rows[i-1],b=rows[i],t=(distance-a[2])/(b[2]-a[2]||1);
+    return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  }
+  // The annual desk supplies only a bounded trail segment and an existing vertex of it.
+  function annualFrame(frame){
+    if(frame?.type!=='rescue-year'||!Array.isArray(frame.line)||frame.line.length<2||frame.line.length>320||
+       !Number.isInteger(frame.vertex)||frame.vertex<0||frame.vertex>=frame.line.length||
+       typeof frame.label!=='string'||!/^(?:[123]?[A-E]|\+)$/.test(frame.label)||
+       !['planning','searchWait','searching','queued','recovering','complete'].includes(frame.phase)||
+       !Number.isFinite(frame.progress)||frame.progress<0||frame.progress>1)return null;
+    if(!Array.from(frame.line).every(p=>Array.isArray(p)&&p.length===2&&
+      Number.isFinite(p[0])&&Math.abs(p[0])<=39000&&Number.isFinite(p[1])&&Math.abs(p[1])<=34000))return null;
+    const [east,south]=frame.line[frame.vertex];
+    const span=Math.max(...frame.line.map(([x,y])=>Math.max(Math.abs(x-east),Math.abs(y-south)*1.5)));
+    if(!span||span>5000)return null;
+    const zoom=Math.min(8,2600/span);
+    return {x:50+east/87,y:50+south/58,zoom,detailZoom:Math.min(6,zoom),bearing:18,tilt:43};
+  }
+  // Draw one selected call only. Trail endpoints stand for the extent of this
+  // illustrative journey. They are not rescue facilities or proposed air routes.
+  function rescueLeg(frame,kind){
+    const annual=frame.type==='rescue-year';
+    let line;
+    if(annual){
+      const a=frame.line.slice(0,frame.vertex+1),b=frame.line.slice(frame.vertex).reverse();
+      const reach=p=>Math.hypot(p[0][0]-p.at(-1)[0],p[0][1]-p.at(-1)[1]);
+      line=reach(a)>=reach(b)?a:b;
+      if(kind==='heli'||kind==='evtol')line=[line[0],line.at(-1)];
+    }else{
+      const trail=trails[frame.trail];
+      const section=kind==='ground'?trail.path:trail.ray;
+      return {line:section.rows.map(r=>r.slice(0,2)),at:section.rows.map(r=>r[2]),length:section.length};
+    }
+    const at=[0];
+    for(let i=1;i<line.length;i++){
+      const [x,y]=line[i],p=line[i-1];
+      at.push(at[i-1]+Math.hypot(x-p[0],y-p[1]));
+    }
+    return {line,at,length:at.at(-1)};
+  }
+  function rescueSample(leg,fraction){
+    const {line,at,length}=leg, d=Math.max(0,Math.min(1,fraction))*length;
+    let i=1;
+    while(i<line.length-1&&at[i]<d)i++;
+    const a=line[i-1],b=line[i],t=(d-at[i-1])/(at[i]-at[i-1]||1);
+    return [a[0]+(b[0]-a[0])*t,a[1]+(b[1]-a[1])*t];
+  }
+  function rescueUnit(s){
+    if(s.phase==='searching')return 'scout';
+    if(s.phase!=='recovering')return '';
+    if(s.kind==='evtol')return 'evtol';
+    if(s.kind==='heli'||s.kind==='helicopter'||s.air===true)return 'heli';
+    return 'ground';
+  }
+  // The tiny rescue models are projected into a transparent overlay. Keep
+  // their scale readable at classroom zoom without redrawing the terrain.
+  function rescueArtist(canvas){
+    const ctx=canvas.getContext('2d');
+    const ink='#0c2731',cream='#fffdf0',red='#ff5729',gold='#ffdc55',ice='#79f4ff';
+    const tau=2*Math.PI;
+    const dot=([x,y],r,col,border=0,outline=ink)=>{
+      ctx.beginPath();ctx.arc(x,y,r,0,tau);ctx.fillStyle=col;ctx.fill();
+      if(border){ctx.lineWidth=border;ctx.strokeStyle=outline;ctx.stroke()}
+    };
+    function path(points,col,width=0){
+      ctx.beginPath();
+      let started=false;
+      for(const p of points){
+        if(!p){started=false;continue}
+        if(started)ctx.lineTo(...p);
+        else ctx.moveTo(...p);
+        started=true;
+      }
+      if(!width){ctx.closePath();ctx.fillStyle=col;ctx.fill()}
+      else{ctx.strokeStyle=col;ctx.lineWidth=width;ctx.stroke()}
+    }
+    function shaft(points,col,w){
+      path(points,ink,w+2.3);path(points,col,w);
+    }
+    function disc(p,r,ratio,col){
+      ctx.beginPath();ctx.ellipse(p[0],p[1],r,r*ratio,0,0,tau);
+      ctx.fillStyle=col;ctx.fill();
+    }
+    function rotor(p,r,ratio,angle,large=false){
+      disc(p,r,ratio,'#0a26393b');
+      ctx.lineWidth=1;ctx.strokeStyle='#f8fffc99';ctx.stroke();
+      const axis=(a,t)=>[p[0]+r*t*Math.cos(a),p[1]+ratio*r*t*Math.sin(a)];
+      for(let i=0;i<(large?4:2);i++){
+        const a=angle+i*(large?tau/4:Math.PI);
+        path([axis(a,.06),axis(a,.95)],ink,large?2.3:1.5);
+        path([axis(a,.77),axis(a,.96)],cream,large?1.8:1.2);
+      }
+      dot(p,large?2.6:1.6,gold,1);
+    }
+    // Paired litter bearers. Each foot alternates between a planted stance
+    // and a lifted swing. Their hands stay attached to the carrying rails.
+    function walkers(P,t){
+      const sway=.7*Math.sin(2*t);
+      const crew=[-1,1].sort((a,b)=>P(a*14,0)[1]-P(b*14,0)[1]);
+      for(const side of crew)for(const foot of [-1,1]){
+        const a=t+(foot===side?0:Math.PI);
+        const x=side*14;
+        const boot=P(x+4.1*Math.sin(a),foot*2.5,1+Math.max(0,2.3*Math.cos(a)));
+        path([P(x,foot*1.6,8+sway),P(x+2+1.8*Math.sin(a),foot*2.5,5),boot],ink,3.4);
+        dot(boot,1.5,'#444943');
+      }
+      for(const side of [-1,1])shaft([P(-14,side*3.6,8+sway),P(14,side*3.6,8+sway)],gold,1.5);
+      shaft([P(-7,0,9+sway),P(7,0,9+sway)],red,8);
+      shaft([P(-6,0,10+sway),P(2,0,10+sway)],cream,5);
+      dot(P(6,0,11+sway),2.5,'#edbd8d',1);
+      for(const side of crew){
+        const x=side*14;
+        const shoulder=P(x+.7,0,13+sway);
+        for(const v of [-1,1])shaft([shoulder,P(x,v*4,11+sway),P(x-side*1.4,v*3.6,8+sway)],red,2.8);
+        shaft([P(x,0,9+sway),shoulder],red,6.4);
+        path([P(x+.4,-3,12+sway),P(x+.4,3,12+sway)],cream,1.6);
+        dot(P(x+1.5,0,15+sway),3.2,'#e5a172',1.1);
+        dot(P(x+.9,0,17+sway),4.1,gold,1.4);
+        dot(P(x+.6,-1,18+sway),1.45,cream);
+      }
+    }
+    function aircraft(P,kind,ratio,t){
+      const arms=[];
+      if(kind==='scout'){
+        for(const i of [-1,1])for(const j of [-1,1]){
+          shaft([P(0,0),P(11*i,11*j,1)],cream,2.7);
+          arms.push([P(11*i,11*j,2),7.4,i*j]);
+        }
+        shaft([P(-3,0),P(4,0)],red,10);
+        shaft([P(-2,0,2),P(2,0,2)],cream,6);
+        dot(P(6,0,-1),3.3,ink,1,cream);
+        dot(P(6,0,-1),1.7,ice);
+      }else{
+        const heli=kind==='heli',body=heli?red:'#12b4b5';
+        if(heli){
+          for(const v of [-5,5])shaft([P(-8,v,-6),P(9,v,-6),P(11,v,-4)],cream,1.4);
+          shaft([P(-5,0),P(-24,0,3)],body,3.4);
+          shaft([P(-24,0,2),P(-26,0,9)],red,3.5);
+          shaft([P(-20,-5,3),P(-20,5,3)],cream,1.8);
+          rotor(P(-25,1,6),4.3,.95,t*1.7);
+        }else{
+          shaft([P(-3,-17,1),P(0,0,2),P(-3,17,1)],cream,5);
+          shaft([P(-16,-9,3),P(-14,0,1),P(-16,9,3)],body,3);
+          for(const j of [-1,1]){
+            shaft([P(-11,j*14,2),P(10,j*14,2)],body,2.7);
+            for(const i of [-1,1])arms.push([P(i*10,j*14,4),8.7,i*j]);
+          }
+        }
+        shaft([P(heli?-5:-11,0),P(8,0)],body,13);
+        shaft([P(-4,0,2),P(7,0,2)],cream,10.5);
+        shaft([P(6,0,2),P(10,0,1)],'#19495d',9);
+        path([P(9,-3,3),P(11,0,3),P(9,2,3)],ice,1.5);
+        for(const v of [-1,1])path([P(-6,v*5.5,1),P(1,v*5.5,1)],red,2);
+        if(heli)rotor(P(0,0,8),21,ratio,t,true);
+      }
+      for(const [p,r,dir] of arms)rotor(p,r,ratio,t*dir);
+    }
+    function draw(o){
+      const {w,h,phase,kind,position,from,to,track,terrain,progress,elapsed}=o;
+      const dpr=Math.min(2,window.devicePixelRatio||1);
+      const width=Math.round(w*dpr),height=Math.round(h*dpr);
+      if(canvas.width!==width||canvas.height!==height){canvas.width=width;canvas.height=height}
+      ctx.setTransform(dpr,0,0,dpr,0,0);ctx.clearRect(0,0,w,h);
+      if(!position||!kind||!w||!h)return;
+      ctx.lineCap='round';ctx.lineJoin='round';
+      const ground=kind==='ground',search=phase==='searching';
+      const tint=search?ice:'#96ffbe';
+      const scale=w<400?.91:1.18;
+      const [x,y]=position;
+      const angle=from&&to?Math.atan2(to[1]-from[1],to[0]-from[0]):0;
+      const c=Math.cos(angle),s=Math.sin(angle);
+      // Local ground plane is foreshortened in terrain mode. A small lift
+      // separates the aircraft from its ground footprint in the oblique view.
+      const ratio=terrain?.64:1;
+      const a=Math.atan2(s/ratio,c),u=Math.cos(a),v=Math.sin(a);
+      const lift=ground?0:terrain?Math.min(Math.max(y-32,0),scale*(search?30:37)*(search?1:Math.min(1,progress*7))):0;
+      const P=(i,j,z=0)=>[x+scale*(u*i-v*j),y-lift+scale*((v*i+u*j)*ratio-z*(terrain?.85:ground?.34:.22))];
+      if(track.length>1){
+        ctx.setLineDash([]);
+        path(track,'#0b2834ed',6.4);path(track,tint,3.5);
+        ctx.setLineDash([1,8]);path(track,'#143a43',1.6);ctx.setLineDash([]);
+      }
+      if(search){
+        const sweep=angle+.94*Math.sin(elapsed*.0034);
+        const ray=(a,r)=>[x+r*Math.cos(a),y+r*Math.sin(a)*ratio];
+        const fan=Array.from({length:19},(_,i)=>ray(sweep-.52+i*.058,46*scale));
+        path([[x,y],...fan],'#86ffff52');
+        path(fan,'#bbffff',1.8);
+        path([fan[0],[x,y],fan.at(-1)],'#b7fffaab',1.2);
+        path([[x,y],ray(sweep,46*scale)],'#eaffff',1.5);
+      }
+      disc([x,y+1],ground?16:13,ground?.37:.45,'#00191865');
+      if(lift>3){
+        path([[x,y],P(0,0)],'#ffffffcf',1.6);
+        dot([x,y],4,tint,1.8);
+      }
+      ctx.save();
+      ctx.shadowColor='#07262b55';ctx.shadowBlur=1;ctx.shadowOffsetY=.95;
+      if(ground)walkers(P,elapsed*.008);
+      else aircraft(P,kind,ratio,elapsed*.011);
+      ctx.restore();
+    }
+    return draw;
+  }
+  function createRescueMap(scene,redraw,annualFocus){
+    const root=document.documentElement;
+    root.classList.add('rescue-map');
+    const overlay=svg('svg',{id:'rescue-overlay','aria-hidden':'true',focusable:'false'},scene);
+    const route=annualFocus?['#153e38','#ffd274'].map((stroke,i)=>svg('polyline',{
+      stroke,'stroke-width':i?3:6,'stroke-linejoin':'round','stroke-linecap':'round',fill:'none'
+    },overlay)):null;
+    const foot=route?null:svg('g',{'data-contact':'',display:'none'},overlay);
+    if(foot)svg('circle',{r:3,fill:'#e5fcfa',stroke:'#0d333b','stroke-width':1.5},foot);
+    const pin=svg('g',{'data-incident':'',display:'none'},overlay);
+    const stem=svg('path',{stroke:'white','stroke-width':2,fill:'none'},pin);
+    const fill=svg('circle',{r:17.5,stroke:'white','stroke-width':2},pin);
+    const ring=svg('circle',{r:14,pathLength:100,fill:'none','stroke-width':2.8,'stroke-linecap':'round'},pin);
+    const label=svg('text',{'text-anchor':'middle',fill:'white','font-size':13,'font-weight':800},pin);
+    const target=svg('circle',{r:4.5,stroke:'white','stroke-width':1.6},pin);
+    const pulse=svg('circle',{fill:'none',stroke:'#ffecaa','stroke-width':2},pin);
+    const tick=svg('path',{d:'M-3 0l2.4 2.5L4 -3',stroke:'white','stroke-width':2,fill:'none'},pin);
+    const canvas=document.createElement?.('canvas');
+    let draw,tag;
+    if(canvas){
+      canvas.id='rescue-units';canvas.setAttribute('aria-hidden','true');
+      scene.appendChild(canvas);
+      draw=rescueArtist(canvas);
+      tag=document.createElement('span');
+      tag.id='rescue-caption';tag.hidden=true;tag.setAttribute('aria-hidden','true');
+      scene.appendChild(tag);
+    }
+    const names={
+      ground:['Ground team','地面隊','地面队'],heli:['Helicopter','直升機','直升机'],
+      scout:['Scout drone','搜索無人機','搜索无人机'],evtol:['eVTOL','電動垂直起降機','电动垂直起降机'],
+      queued:['Hiker located','已找到求助者','已找到求助者'],complete:['Rescue complete','搜救完成','搜救完成'],
+      searchWait:['Awaiting search','等待搜索','等待搜索']
+    };
+    const reduced=window.matchMedia?.('(prefers-reduced-motion: reduce)');
+    let state,leg,kind,projection,projected,view,w,h,request=0,start=0,elapsed=0,baseTime=0;
+    const show=(el,on)=>{if(on)el.removeAttribute('display');else el.setAttribute('display','none')};
+    const translating=([x,y])=>'translate('+x+' '+y+')';
+    // Choose one side for the entire leg. A steady leader stays clear of
+    // both the trail and the rotor envelope while the unit travels past it.
+    function badgeOffset(point){
+      const [x,y]=point;
+      const lift=kind&&view==='3d'&&kind!=='ground'?36:0;
+      const candidates=kind?[[48,-36],[-48,-36],[54,12],[-54,12],[0,-54-lift],[42,40],[-42,40],[0,53]]:[[0,-35],[0,35]];
+      let best=-Infinity,choice=candidates[0];
+      for(const pair of candidates){
+        const [dx,dy]=pair,px=x+dx,py=y+dy;
+        let score=66;
+        for(const p of projected)if(p){
+          score=Math.min(score,Math.hypot(px-p[0],py-p[1]),Math.hypot(px-p[0],py-p[1]+lift));
+        }
+        if(px<23||px>w-23||py<22||py>h-22)score-=150;
+        if((px<150||px>w-68)&&py<62)score-=90;
+        if(dy>0)score-=4;
+        if(score>best){best=score;choice=pair}
+      }
+      return choice;
+    }
+    let offset;
+    function layout(project,mode){
+      view=mode;projection=project;overlay.dataset.view=mode;
+      w=scene.clientWidth;h=scene.clientHeight;
+      if(!state?.phase)return;
+      if(route){
+        const points=state.line.map(([x,y])=>project(x,y,2)).filter(Boolean).map(p=>p.join(',')).join(' ');
+        for(const path of route)path.setAttribute('points',points);
+      }
+      projected=leg.line.map(([x,y])=>project(x,y,2));
+      offset=projected.at(-1)&&badgeOffset(projected.at(-1));
+      paint();
+    }
+    function locate(point,phase,p){
+      show(pin,!!point);
+      if(!point)return;
+      const done=phase==='complete',wait=phase==='queued'||phase==='searchWait'||phase==='unsearched';
+      const colour=done?'#087650':wait?'#9a3b1b':phase==='searching'?'#13517a':'#064c46';
+      const accent=wait?'#ffcb69':phase==='searching'?'#82f7ff':'#98ffc4';
+      const [dx,dy]=offset;
+      pin.setAttribute('transform',translating(point));
+      stem.setAttribute('d','M0 0L'+dx+' '+dy);
+      for(const c of [fill,ring]){c.setAttribute('cx',dx);c.setAttribute('cy',dy)}
+      fill.setAttribute('fill',colour);
+      target.setAttribute('fill',colour);target.setAttribute('r',done?8:4.5);
+      tick.setAttribute('display',done?'inline':'none');
+      label.setAttribute('x',dx);label.setAttribute('y',dy+4.5);
+      label.textContent=route?state.label:state.trail?'B':'A';
+      ring.setAttribute('transform','rotate(-90 '+dx+' '+dy+')');
+      ring.setAttribute('stroke',accent);
+      ring.setAttribute('stroke-dasharray',p*100+' 100');
+      const wave=(elapsed%1500)/1500;
+      show(pulse,wait);
+      if(wait){
+        pulse.setAttribute('r',10+wave*11);
+        pulse.setAttribute('opacity',.95*(1-wave));
+      }
+    }
+    function paint(){
+      if(!state?.phase||!projection||!projected)return;
+      const {phase}=state;
+      const dt=elapsed-baseTime;
+      const duration=Number.isFinite(state.stepMs)&&state.stepMs>=40&&state.stepMs<=5000?state.stepMs:0;
+      const delta=Number.isFinite(state.stepProgress)&&state.stepProgress>0&&state.stepProgress<=1?state.stepProgress:0;
+      const p=kind&&duration?Math.min(1,state.progress+Math.min(1,dt/duration)*delta):state.progress;
+      const back=phase==='recovering',f=back?1-p:phase==='searching'?p:phase==='complete'?0:1;
+      const sample=q=>projection(...rescueSample(leg,q),2);
+      const position=sample(f);
+      const incident=projected.at(-1);
+      locate(incident,phase,p);
+      if(foot){
+        show(foot,!!position&&!!kind);
+        if(position)foot.setAttribute('transform',translating(position));
+      }
+      overlay.dataset.progress=p.toFixed(5);
+      if(!draw)return;
+      const side=back?-1:1,look=.045*side;
+      const track=[];
+      if(kind){
+        for(let j=0;j<leg.line.length;j++){
+          const i=back?leg.line.length-1-j:j;
+          if(side*(leg.at[i]-leg.length*f)>0)break;
+          track.push(projected[i]);
+        }
+        track.push(position);
+      }
+      draw({w,h,kind,phase,position,from:sample(f-look),to:sample(f+look),track,
+        terrain:view==='3d',progress:p,elapsed});
+    }
+    function cancel(){
+      if(request)window.cancelAnimationFrame(request);
+      request=0;
+    }
+    function animate(){
+      cancel();
+      const play=state?.playing===true&&!!state.phase&&!reduced?.matches&&!document.hidden;
+      const moving=play&&(kind||['searchWait','queued','unsearched'].includes(state.phase));
+      overlay.dataset.playing=String(!!moving);
+      baseTime=elapsed;
+      if(moving&&window.requestAnimationFrame){
+        start=performance.now();
+        const frame=now=>{
+          elapsed=baseTime+Math.max(0,now-start);
+          paint();
+          request=window.requestAnimationFrame(frame);
+        };
+        request=window.requestAnimationFrame(frame);
+      }
+    }
+    function update(frame,focus){
+      const same=state&&state.trail===frame.trail&&state.label===frame.label&&state.phase===frame.phase&&
+        frame.progress>=state.progress&&!focus;
+      if(!same)elapsed=0;
+      state=frame;
+      kind=rescueUnit(state);
+      leg=rescueLeg(state,kind);
+      overlay.dataset.phase=state.phase||'study';
+      overlay.dataset.unit=kind;
+      if(tag){
+        const word=names[kind||state.phase]||(state.phase==='unsearched'?names.searchWait:null);
+        tag.hidden=!word;
+        const i=['en','zh-HK','zh-CN'].indexOf(root.lang);
+        tag.textContent=word?word[Math.max(i,0)]:'';
+        tag.dataset.tone=kind==='scout'?'search':kind||state.phase==='complete'?'return':'wait';
+      }
+      animate();
+      if(!state.phase){
+        show(pin,false);
+        if(foot)show(foot,false);
+        if(draw)draw({w:scene.clientWidth,h:scene.clientHeight});
+      }
+      if(focus){
+        projection=projected=null;
+        if(annualFocus)annualFocus(focus);
+        else jump(id('trail',frame.trail));
+      }else if(projection)layout(projection,view);
+      else redraw();
+    }
+    function connect(){
+      const local=location.protocol==='file:';
+      reduced?.addEventListener?.('change',()=>{animate();paint()});
+      document.addEventListener?.('visibilitychange',()=>{if(document.hidden)cancel();else animate()});
+      window.addEventListener('message',event=>{
+        if(event.source!==window.parent)return;
+        if(local?!['null','file://'].includes(event.origin):event.origin!==location.origin)return;
+        const frame=event.data;
+        if(annualFocus){
+          const next=annualFrame(frame);
+          if(!next)return;
+          const previous=state?.line[state.vertex], point=frame.line[frame.vertex];
+          const change=!previous||point[0]!==previous[0]||point[1]!==previous[1];
+          if(change&&next.detailZoom===6){
+            const [x,y]=rescueLeg(frame,'ground').line[0];
+            // Look across short routes so a steep slope cannot hide most of the motion.
+            next.bearing=(Math.atan2(point[1]-y,point[0]-x)*180/Math.PI+360)%360;
+            next.tilt=37;
+            next.detailZoom=Math.min(10,next.zoom*1.25);
+          }
+          update(frame,change?next:null);
+          return;
+        }
+        if(frame?.type!=='lion-progress'||![0,1].includes(frame.trail)||
+           ![null,'searching','recovering','queued','complete','unsearched'].includes(frame.phase)||
+           typeof frame.study!=='boolean'||typeof frame.air!=='boolean'||
+           !Number.isFinite(frame.progress)||frame.progress<0||frame.progress>1)return;
+        root.classList.toggle('rescue-study',frame.study);
+        update(frame,variant!==frame.trail);
+      });
+      window.parent.postMessage({type:annualFocus?'rescue-year-ready':'lion-map-ready'},local?'*':location.origin);
+    }
+    return {connect,chart:view=>layout(view.project,'2d'),terrain:project=>layout(project,'3d')};
+  }
   function sightProfile(trail){
     const {rows,length}=trail.ray,from=rows[0][3]+25,to=rows.at(-1)[3]+2;
     return rows.map(r=>from+(to-from)*r[2]/length);
@@ -510,7 +931,7 @@ const HarbourStudies=(()=>{
     setEnabled(HarbourWhatIf.enabled());
   }
   return {modes,init,select,setEnabled,setTrailSurface,drawRelief,spectator,isNightShow,showTime,ferryTime,aircraftProfile,sightProfile,constraintIndex,corners,chartPlace,
-    createAirTaxiMap,setPerformanceFrame,lampPosition,showStations,showCameraFrame,showCameraPreset,get performanceFrame(){return performanceFrame},
+    annualFrame,createRescueMap,rescuePoint,rescueLeg,rescueSample,rescueUnit,createAirTaxiMap,setPerformanceFrame,lampPosition,showStations,showCameraFrame,showCameraPreset,get performanceFrame(){return performanceFrame},
     get festivalLighting(){return festivalLights.get(performanceFrame?.festival)||0}};
 })();
 if(typeof module!=='undefined')module.exports=HarbourStudies;

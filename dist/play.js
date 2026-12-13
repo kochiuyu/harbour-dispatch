@@ -7,7 +7,8 @@
   const showStage=!explorer&&window.parent!==window&&(query.get('showStage')==='1'||document.documentElement.hasAttribute?.('data-show-stage'));
   /* peak-show-orbit */const peakShow=!explorer&&query.get('peakShow')==='1'&&window.parent!==window;
   /* /peak-show-orbit */const targetPlace=showStage?'study-show-2':query.get('place');
-  const lessonMap=showStage||!explorer&&query.get('lessonMap')==='1' && HarbourStudies.modes.some(mode=>
+  const yearMap=!explorer&&window.parent!==window&&targetPlace==='rescue-year'&&query.get('lessonMap')==='1';
+  const lessonMap=showStage||yearMap||!explorer&&query.get('lessonMap')==='1' && HarbourStudies.modes.some(mode=>
     mode.options.some((_,i)=>targetPlace==='study-'+mode.key+'-'+i));
   const livePier=lessonMap&&targetPlace==='study-flight-0'&&query.get('airTaxi')==='1'&&window.parent!==window;
   if(lessonMap)document.documentElement.classList.add('lesson-map');
@@ -52,7 +53,13 @@
   let phoneFlightLock=true, phoneFlightSize='';
   const gimbal={yaw:0,pitch:4,zoom:1};
   const scene=$('scene'),world=$('flight-world');
-  const airTaxi=livePier?HarbourStudies.createAirTaxiMap(scene,redrawAirTaxis,reducedMotion):null;
+  const liveRescue=lessonMap&&targetPlace==='study-trail-0'&&query.get('rescue')==='1'&&window.parent!==window;
+  const lessonOverlay=livePier?HarbourStudies.createAirTaxiMap(scene,redrawLesson,reducedMotion):
+    liveRescue?HarbourStudies.createRescueMap(scene,redrawLesson):
+    yearMap?HarbourStudies.createRescueMap(scene,redrawLesson,view=>{
+      Object.assign(places[targetPlace],view);
+      focusPlace(targetPlace);
+    }):null;
   const transit=HarbourTransitGuide.init($('place-select'),focusPlace);
   const airportView=createAirportView(scene);
   const parkGuide=HarbourUrbanParks.makeGuide($('urban-park-guide'),$('park-picker'),$('park-stop'),$('park-visitor'),focusPlace);
@@ -104,6 +111,10 @@
     wks:{...HarbourMtr.places.wks,...HarbourRail.place('tuen','Wu Kai Sha','This is the end of the Tuen Ma Line. Watch a train stop, change ends and head back towards Tai Wai.')},
     heng:{...HarbourMtr.places.heng,...HarbourRail.place('tuen','Heng On','Watch eight-car Tuen Ma trains stop at Heng On. Follow the tracks northeast towards Ma On Shan and Wu Kai Sha.')}
   };
+  if(yearMap){
+    const {x,y,zoom,detailZoom,bearing,tilt}=HarbourStudies.chartPlace('trail',0);
+    places[targetPlace]={x,y,zoom,detailZoom,bearing,tilt,name:'',detail:''};
+  }
   const peakViewId='peak-harbour-panorama';
   if(explorer){
     // Both existing Central models keep their camera presets and deep links.
@@ -311,7 +322,7 @@
       const northern=$('northern-art');
       await northern.decode();
       if(id!==requestId)return;
-      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern,estuary:!lessonMap&&HarbourEstuary},lostContext,scenery,campuses,mtr,highways,transit,airportView,marineView,sightGuide,showPlaceHeight,airTaxi);
+      orbit=window.createHarbourOrbit(canvas,gl,data,{surface,streetInk,photos,canopy,shade,sky,northern,estuary:!lessonMap&&HarbourEstuary},lostContext,scenery,campuses,mtr,highways,transit,airportView,marineView,sightGuide,showPlaceHeight,lessonOverlay);
       display3D(true,null,value==='first');
     }catch{
       if(id!==requestId)return;
@@ -344,9 +355,9 @@
     HarbourOutdoors.loadDistrictsNear((x-50)*87,(y-50)*58,margin,paintMap);
     $('district-error').hidden=!(selectedPlace?.bearing!==undefined&&HarbourOutdoors.districtUnavailable);
   }
-  function redrawAirTaxis(){
+  function redrawLesson(){
     if(in3D)orbit.invalidate();
-    else airTaxi.chart(frameView);
+    else lessonOverlay.chart(frameView);
   }
   function paintMap(){
     $('district-error').hidden=true;
@@ -387,7 +398,7 @@
     frameView=FlightView.mapCamera(mapPose,mapFollow,map,w,h,HarbourOutdoors.extensionFrame);
     const {x,y,scale,worldWidth,worldHeight,project,pixelsPerMetre,halfEast,halfSouth}=frameView;
     updateChartSurface(frameView);
-    if(airTaxi)airTaxi.chart(frameView);
+    lessonOverlay?.chart(frameView);
     airportView.setChart(frameView);marineView.setChart(frameView);sightGuide.setChart(frameView);
     sightGuide.layoutCable(w,h,project);
     if(selectedPlace?.sight)sightGuide.layout(w,h,project);
@@ -579,7 +590,7 @@
     focusPlace(key,validSelection?exits[0]:null,validSelection?buildings[0]:null);
   }
   function focusPlace(key,exitRef,buildingName){
-    if(livePier&&key!==targetPlace)return;
+    if((livePier||yearMap)&&key!==targetPlace)return;
     if(lessonMap && places[key]?.study!==places[targetPlace].study)return;
     const previous=selectedPlace;
     if(!places[key]?.chartOnly&&(map.onboard||(selectedPlace?.terrace&&!orbit&&key!==peakViewId)))chooseDisplay('3d',false);
@@ -650,7 +661,7 @@
     const marker=$('place-marker');
     const markerLabel=marker.querySelector('span');
     markerLabel.textContent=selectedPlace.name;
-    marker.hidden=!!(selectedPlace.trainMode||selectedPlace.tunnelGuide||selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.waterfront||selectedPlace.airportEvent||selectedPlace.whatIf);
+    marker.hidden=!!(yearMap||selectedPlace.trainMode||selectedPlace.tunnelGuide||selectedPlace.campus||selectedPlace.overview||selectedPlace.sight||selectedPlace.marine||selectedPlace.waterfront||selectedPlace.airportEvent||selectedPlace.whatIf);
     $('place-note').textContent=selectedPlace.detail;showPlaceHeight();
     $('place-note').hidden=!!(selectedPlace.campus||selectedPlace.sight)||!$('place-note').textContent;
     const zoom=in3D?(selectedPlace.detailZoom||(selectedPlace.campus?6:selectedPlace.zoom)||3):(selectedPlace.zoom||3);
@@ -1659,5 +1670,5 @@
     }
     paintMap();
   }
-  airTaxi?.connect();
+  lessonOverlay?.connect();
 })();

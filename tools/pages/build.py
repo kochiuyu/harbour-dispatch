@@ -12,6 +12,7 @@ import sys
 import zipfile
 import zlib
 
+from rescue_zip import migrate, MENU, NEW_MAP
 from zip_member import change_one
 
 
@@ -95,7 +96,7 @@ def stages():
             "Output must be separate from the checkout")
     require(not out.exists(), "Output exists; supply a new directory")
     release = json.loads((here / "release.json").read_text())
-    require(release.get("schema") == 3, "Unknown release recipe")
+    require(release.get("schema") == 4, "Unknown release recipe")
     files = (here / "public-files.txt").read_text().splitlines()
     require(files and files == sorted(set(files)), "Public list must be sorted and unique")
     for name in files:
@@ -139,7 +140,13 @@ def stages():
         match(html, layer["output"], "Layer result: " + layer["name"])
     map_only = change_one(seed, member, html)
     revised = update_light_show(map_only, out / "dist", release["light_show"])
-    (out / archive).write_bytes(revised)
+    # Retain the fully verified classroom release as the input to the separate lesson migration.
+    sys.path.insert(0, str(source))
+    from build_simulation_pages import rescue_members
+    with zipfile.ZipFile(io.BytesIO(revised)) as baseline:
+        changes = rescue_members(out / "dist", baseline.read(MENU))
+    changes[NEW_MAP] = (out / stand).read_bytes()
+    (out / archive).write_bytes(migrate(revised, changes, release["rescue"]))
     built = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
     require(built == set(files), "Build added or omitted a public file")
     require(set(release["expected"]) == {stand, archive, "index.html", "dist/index.html", "dist/explore.html"},
@@ -151,8 +158,8 @@ def stages():
             print("### Static Harbour Map build\n", file=report)
             for name, expected in release["expected"].items():
                 print(f"- `{name}`: `{expected}`", file=report)
-            print(f"- Classroom map member: `{sha(html)}`. The light-show script, styles and page are separately verified. The other 34 records match the seed byte for byte.", file=report)
-    print(f"{len(files)} public paths. 38 ZIP members CRC-checked; 37 other raw records verified per pass, 34 identical across all passes.")
+            print(f"- Classroom map member: `{sha(html)}`. The light-show script, styles and page are separately verified. The rescue migration preserves 36 records from the preceding release, including the map and the light show.", file=report)
+    print(f"{len(files)} public paths. 59 ZIP members CRC-checked. 36 records preserved from the map and light-show release.")
 
 
 if __name__ == "__main__":

@@ -1,6 +1,6 @@
 {
-  "schema": 3,
-  "runtime_tree_sha256": "0d706fa5aff73223176df452dbcf1689b5414f8be3f56acf01856f08b8135d1d",
+  "schema": 4,
+  "runtime_tree_sha256": "e105dda6d111f3b86e974128fcdbc0579ff241651778e4048bde90f35bbddb4c",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -250,11 +250,11 @@
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "a302e41654b1037a8877fcdfa1483765ea99032cdb954000f085023da48bda57",
-    "dist/Harbour-Dispatch-Classroom.zip": "54d66c7bf752b92b8b7b1d8f18795112c31a4161b3f4a99b23fb342f50127820",
-    "index.html": "b1bbd3fa9ef71be5071a43603f17fde845c9571a7b4e7f73f73d4595980990d0",
-    "dist/index.html": "5f1a201123fefe9f72ab8d02df92ae52af9458f32334de1e60097c5c0555199b",
-    "dist/explore.html": "fbde27b85c5a08cb599e04f2121965e2c2d523ea36ef4c960c7d4de2d14ceccc"
+    "dist/Harbour-Dispatch-Split-Shift.html": "cdd730a4907be27f6c13f4f62289fe86d2b0a7ee2d7896fe0bab6d534548b909",
+    "dist/Harbour-Dispatch-Classroom.zip": "0e213927198b5ca4748a23ac915e3fa707beb1d6306e57e54ce6059f4b5c02c4",
+    "index.html": "66b6c22ed59b6b0d2ee0e57115e121ba12d04b7ba362bc61b38df8d7ef73965c",
+    "dist/index.html": "de3fcc23d0f0f5cc3a7c8d4811076f61dd8b717966cff37cb3b4610e9e69dfb2",
+    "dist/explore.html": "e285c036e8d712d7cf97a6de14e53e9e20be8d6dfa3b7d9850c9a4c24e9376cd"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
@@ -264,5 +264,33 @@
     "map_only_archive": "1e124556362f224d7b9fc0c72af6fa76dfdaafb120a9c2ec299808c06b9d83b0",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
+  },
+  "rescue": {
+    "base_sha256": "54d66c7bf752b92b8b7b1d8f18795112c31a4161b3f4a99b23fb342f50127820",
+    "files": {
+      "Mountain-Rescue-Map.html": "cdd730a4907be27f6c13f4f62289fe86d2b0a7ee2d7896fe0bab6d534548b909",
+      "simulations/covers/lion-rock.svg": "1e55a2852318a809be8a7ebbeb6216572fe5556d9f190b746d1d78caeff1ac36",
+      "simulations/index.html": "e6e652317e2022fba19e4ee8944f8f9002f3835d1b19c7ba6e2dd2df0c8034eb",
+      "simulations/mountain-rescue/copy.js": "39e9bddd7d5ff563ec063e423bfdbb02baa63f84509ce2ddbcce41d339f88681",
+      "simulations/mountain-rescue/days-copy.js": "5a158561a038208a2e96ce0bde7fd6660351da2e195b5c5d31498d4f39b5e3f3",
+      "simulations/mountain-rescue/days-model.js": "440571926d39036f9e579ff4d1e86cd11111bc475e6a168d456473e4790b26cf",
+      "simulations/mountain-rescue/days.css": "d5c876a1d7cdb0dc1578135bae93a62f75d37d9929b931492a3b07cc7e412bc6",
+      "simulations/mountain-rescue/days.html": "f294afafbd1811da343937e844c6e7e0d79172e2843bbfe2dd6eb34e7064a25f",
+      "simulations/mountain-rescue/days.js": "b0d66fe74461804550e6bb558e22d4c8f07f8a65dd501d872e2f35a4ef40beb3",
+      "simulations/mountain-rescue/exercise.css": "eb6dec5636fd25c68173b2f2f7c32c58a3eec93b0d06d042fce4b61f108031b2",
+      "simulations/mountain-rescue/exercise.js": "932fae25ee984ce76697bf25ce51193dd61135589f97266e4cc73f6c62adaebb",
+      "simulations/mountain-rescue/index.html": "eaa86ab20dbaada0460753735f0587433bc75be0fadb270a267db92bc421d368",
+      "simulations/mountain-rescue/mission-copy.js": "5735872a8106448f0a0d8a2df2f3927810841f38b03decf1c6d100542a140ca6",
+      "simulations/mountain-rescue/mission-view.js": "dc4c071f5d101e9fb8d1565eef5d92a2642f52222d07513b6712b32bb4e67bbc",
+      "simulations/mountain-rescue/missions.js": "c6e360570497bc64819964f8c5572846ad93e3cf4feae62f90de128926a76096",
+      "simulations/mountain-rescue/regions.js": "1f4c795582485ade262dab33556c36fa0f31833b8aa21851423ae22b7e0efb69",
+      "simulations/mountain-rescue/service.js": "ec30a3c44bfd4061a587e59fdecf35fab322d31e0f2deb20501b5a3145539f68",
+      "simulations/mountain-rescue/year-copy.js": "f3e0b8e4e45c7c9ab1edbb90a6bff4e8fdedafc7f7244a87992153652290e21e",
+      "simulations/mountain-rescue/year-model.js": "387b832b372ae34f2a77d44cbc127e30b3e2d8b692611e0c99cca9b81ae5ebf7",
+      "simulations/mountain-rescue/year.css": "393f0eb0ccd220429d7c388ec84f3d95114cba8482f88ab27077565c4183f3e1",
+      "simulations/mountain-rescue/year.html": "c075aeedc12a269f455612d1f339211b862162ed8ae8894c37ab9c81e1aab59e",
+      "simulations/mountain-rescue/year.js": "864bc6806cc1cf7d83a54e93a137ab3724628343d916d5107be04f45e53d0ee5",
+      "study-data.js": "4847ac6c6501d5f4d337149416e05b9e53010d50dfb37eedf2832f754c924588"
+    }
   }
 }

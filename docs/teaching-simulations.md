@@ -40,7 +40,7 @@ The homepage opens the [teaching directory](../dist/simulations/index.html). Thr
 | Time-critical delivery | [Delivery](../dist/simulations/time-critical-delivery/index.html) |
 | Over-water versus over-land routing | [Route comparison](../dist/simulations/water-and-land-routing/index.html) |
 | Hill-fire drones | [Hill-fire patrol](../dist/simulations/hill-fire/index.html) |
-| Mountain-rescue eVTOL with a scout drone | [Mountain rescue](../dist/simulations/mountain-rescue/index.html) |
+| Mountain rescue service management | [Mountain rescue](../dist/simulations/mountain-rescue/index.html) |
 
 After that ask, start with the harbour light show and the harbour eVTOL network, which use the 3D view already on the live map. Then add either shared corridors (airspace scarcity) or hill fire / mountain rescue (public-service operations), depending on the next teaching need. Harbour eVTOL and mountain rescue can share a lot of the same aircraft and landing logic.
 
@@ -80,9 +80,68 @@ Teaches scarce coverage over ridges and valleys on country-park terrain, and pub
 
 Country-park outlines and trails needed for this lab are live through Robin’s Nest and Lantau South, Lantau North, and Lantau North (Extension) (pull requests #27 and #31–#35). Pat Sin Leng was left out of that remaining-parks list on purpose. Shek O village, beach, and Big Wave Bay are not their own window yet; Shek O Country Park is live.
 
-### 9. Mountain-rescue eVTOL with a scout drone (not built)
+### 9. Mountain rescue service management (local preview)
 
-A hiker is lost on a trail or ridge. Students search first with a drone, then decide whether an eVTOL can land, must hover, or should leave the extraction to a ground team. Score on time to locate and extract, under weather and darkness. The hard teaching moment is when the eVTOL cannot put down and a trail evacuation is better. Teaches sparse demand, high social value, standby cost, and landing-site scarcity — why profit is the wrong sole metric. Do not invent official helipads on the reserves.
+#### Lion Rock · single shift
+
+Students budget for coverage before calls arrive. Choose a ground team for 4 credits, a scout for 2 and a rescue aircraft for 4. Each unit is paid for the full 60-minute shift, including idle time and any weather closure. The service target is completion within 35 minutes of each call. These costs, times, weather, call locations and aircraft eligibility are classroom assumptions. They give no guidance on landing suitability or actual rescue procedures.
+
+For a one-minute introduction, choose **Try one call**. Spend the last four credits, dispatch a unit after the scout reports back and check the total against 35 minutes. **Back to my plan** leaves the original draft intact. **Use this roster for two calls** opens the overlapping exercise with a fresh weather draw when you confirm the roster.
+
+For the full simulation start with **Guided · single call**. In **Overlapping calls**, try both 10-credit rosters with **Auto-dispatch**. The scout searches for 10 minutes per call. Calls A and B arrive at minutes 0 and 15. A takes 30 minutes by ground or 10 by air. B needs 20 minutes by ground. Recovery starts after location and unit availability. Auto-dispatch assigns the fastest eligible unit free at that instant. In the clearing-cloud exercise, manual dispatch can hold A until minute 20. **Uncertain demand** draws one or two calls with equal probability, independently of the weather draw.
+
+Use **Next event** to see the queue, then compare total time from each call with time to locate. The map marker illustrates progress along the existing sightline or trail study. It uses the same projection as the 2D chart and 3D terrain. The debrief divides each unit's cost across busy, standby and grounded minutes. The 14-credit replay buys a second ground team while retaining the aircraft. Replays reuse the exact same exercise draw. The separate 50/50 comparison always uses the two-call exercise with auto-dispatch.
+
+#### [Annual budget · eight regions](../dist/simulations/mountain-rescue/year.html)
+
+Plan for four independent 75-minute shifts, one per season. The forecast shows likely hotspots and flight availability before commitment. The four shifts illustrate 16 cases in total. They are a sample for comparing plans, with no extrapolation to annual demand. The same 100-credit ceiling applies throughout the year. The annual contract is paid once, including standby and weather holds.
+
+| Capacity | Annual credits | Illustrative classroom assumptions |
+| --- | ---: | --- |
+| Ground team | 20 | Station by region. Recovery takes 23, 33 or 45 minutes. |
+| Scout | 10 | Station separately. Search takes 8, 13 or 19 minutes. |
+| Helicopter | 40 | Shared. A 14-minute recovery can start in open or restricted windows. |
+| eVTOL | 30 | Shared. An 11-minute electric aircraft recovery can start only in open windows. |
+| Mobile command | 10 | Shared support shortens cross-region searches by 4 minutes and cross-region ground recoveries by 8 minutes. |
+
+The three time bands are local, another region within 12 km, and farther. Distance means a straight line between sample points. Quoted times include returning to readiness. Each plan needs at least one ground team and one scout. The oldest eligible call receives the fastest free scout, then the fastest free eligible recovery unit after location. Air eligibility belongs to a fictional case. Weather changes apply to new aircraft assignments only. A unit cannot start another assignment until the first ends.
+
+Follow a call on the 2D or 3D map, pause, move to the next event or scrub back. Each shift starts with the same contracted roster free again. Compare completion within 45 minutes of each call, people still awaiting help at minute 75, and the longest combined search and recovery queue for any call. Regional means include only reached milestones. Active cost assigns busy time to the region served. For each unit, busy, standby and weather-hold minutes over the 300 sampled minutes allocate the same annual charge. Command support is separate.
+
+**Try Year 1.** Choose Helicopter, then replay the same year moving only ground team 2 from Lantau Peak to Pat Sin Leng. On-time cases increase from 5 to 7 and unfinished cases fall from 5 to 3. Both cost 100. From the original plan, the separate 20-credit backup estimate at Pat Sin Leng gives 9 on time and 3 unfinished. Ask which regions benefited and which still had to wait. A new year changes the draw. A replay fixes calls, eligibility and weather.
+
+Lion Rock uses the existing trail study. The seven other sample paths are Tai Mo Shan, Sai Kung East, Lantau Peak, Sunset Peak, Victoria Peak Garden, Dragon’s Back and Pat Sin Leng. See `regions.js` for source paths and vertex ranges. All incidents, station assignments, costs, availability, aircraft performance and targets are fictional. The map identifies no rescue facilities or landing sites.
+
+#### [Three days on duty](../dist/simulations/mountain-rescue/days.html)
+
+Use the annual planning page to bring a roster into the challenge, or choose one here. The three-day case is a separate workload using the same annual contract, travel bands, eight sample regions and 45-minute target. For a fair comparison, all teams should choose the same season and case number. Calls, eligibility, one unannounced surge and the timing of weather changes are fixed by these two choices. Winter has 10 calls, spring 11, summer 13 and autumn 12. These are fictional samples.
+
+Each compressed day has two consecutive 45-minute shifts. Clock 0 to 270 runs continuously. A handover retains the same roster, current jobs, queued calls, power and crew availability. A case remains with the day it was received even if completed later. Only cases still awaiting help at the end of day 3 count as unfinished.
+
+Select an open call, assign a scout, then choose an eligible unit after location. Wait for the next event to hold capacity for a different call. Playback stops at the next decision or handover. Auto-assign now fills free units once. Auto to handover fills jobs up to the next shift boundary. Auto-finish run handles the rest of the case. Automatic assignments follow the oldest eligible call first with the fastest available unit. A weather change blocks new flights but lets active assignments finish.
+
+After every second assignment, a ground team rests for 12 minutes, a scout recharges for 8 and an aircraft receives a 16-minute check. A student can schedule this break after one job instead, resetting that unit’s count. Idle time alone does not reset it. The annual cost is charged once. Each unit’s cost is divided between busy time, rest or checks, weather holds and standby over the 270 sampled minutes. Mobile command remains a fixed support cost.
+
+**Two-team exercise.** Use Spring case 1 with the Helicopter preset. Team A selects Auto-finish run. Select Next team. Team B keeps the same roster and selects Auto to handover. At minute 45 start an early recharge on scout 2. Then select Auto-finish run. Team A finishes 6 of 11 cases on time, leaves one unfinished and has a longest queue of 21 minutes. Team B finishes 5 on time, leaves none unfinished and has a longest queue of 9 minutes. Both cost 100 credits. Ask which result students would defend and whose wait changed.
+
+**Investment exercise.** Compare the actual run with automatic dispatch on the same roster. Then test a ground team, scout, helicopter or eVTOL against a fully automatic baseline across the four seasons. The estimate may exceed the annual ceiling. It leaves the contracted roster unchanged. Review differences in on-time service, unfinished demand and waits. The number of regions with any on-time rescue is a coverage indicator. The regional table shows the distribution within it. Credits per completion divide committed cost by completed sample cases, with no extrapolation to actual annual performance.
+
+The team comparison holds the latest result per letter on the current page. Print or record results before a reload or a change of season or case. Separate devices can use the same case settings independently. There is no shared online scoreboard.
+
+#### Quick missions and decision replay
+
+On **Missions · Three days**, use a short mission or scroll down to free play. Each mission uses the three-day model and acts on real events in that fictional case. The brief gives the service targets. Completion is assessed at minute 270. The mission menu remembers clears while this page stays loaded. It keeps the free-play roster and the comparison for each mission separate.
+
+- **Recharge or wait?** Spring 1 starts at minute 45 with the helicopter roster. End with nobody waiting and a maximum combined queue of 10 minutes. The choice affects which ground crew rests later. Inspect calls 2C and 3C.
+- **One helicopter.** Autumn 18 starts at minute 19 with the same roster. Finish every call with seven on time across at least five regions. The faster choice for 1A can delay 1D and 1E. Compare response times and explain the trade-off.
+- **The budget cut.** Summer 1 starts with an editable roster and an enforced 90-credit ceiling. Finish every call with at least seven on time across five or more regions. The standard free-play ceiling remains 100.
+- **Wait for the local team?** Autumn 20 starts at minute 28 with a four-team ground network. Finish all 12 calls, at least six on time, with a maximum combined queue of three minutes. For call 1C, compare an immediate assignment from Sai Kung East with reserving the returning Lion Rock team. Playback stops when 1C finishes. Select Try the other choice to return to the same moment.
+
+Across the three-day mode, reserve one next job for a busy ground team or scout. Reservations cover the current phase only, and start after the existing job and any mandatory downtime. They can be cancelled before starting. A queued case still accumulates waiting time. Booked jobs take precedence over simultaneous automatic dispatch. Air units remain subject to changing availability and cannot be booked in advance. Time estimates use already committed jobs and breaks, without looking ahead at the next incident.
+
+After a run, choose a dispatch or reservation in Replay a decision. When more than one unit was available immediately or later, the comparison shows the service result of each choice with the same earlier orders and automatic dispatch afterwards. Select Play this choice to try it. The comparison includes the entire sample, so compare the individual caller with the wider service. The alternative results can differ from a run involving later manual interventions.
+
+In the first two missions a choice starts automatic playback. Pause to intervene, or choose Auto-finish run to skip ahead. On the review screen use Replay a decision to restore the same weather, demand and roster. The engine reapplies all orders strictly before that point in the original sequence, even when several share the same minute. The comparison uses the previous run or, on the first attempt, automatic dispatch on the current roster. Bars measure minutes after the call and stop at completion or the observation limit. Use the per-call results alongside the totals.
 
 ## Classroom map studies
 
@@ -138,8 +197,10 @@ Do not start these unless the owner asks: Shek O village / beach / Big Wave Bay 
 
 ## Build notes
 
-- Playable assets live under `dist/`. Tests: `node --test tests/*.cjs`. Rebuild the offline HTML with `python build_offline.py`. This repository has no `.github/workflows` of its own.
-- Edit the page titles, prompts and initial views in `build_simulation_pages.py`. Run `python build_simulation_pages.py` to regenerate the directory and eight lesson pages. To package the whole suite, rebuild the standalone game first, then run `python build_simulation_pages.py --archive Harbour-Dispatch-Teaching.zip`. Extract the ZIP and open its top-level `index.html`. All pages use the same offline map.
+- Playable assets live under `dist/`. The release workflow in `.github/workflows/harbour-pages.yml` builds the website and both downloads in a separate folder. Run `node --test --test-concurrency=2 tests/*.cjs` there so the tests check the generated downloads.
+- Build a local draft using a new filename such as `python -B build_simulation_pages.py --rescue-preview .rescue-preview/Rescue-Draft.zip`. This rebuilds only the rescue pages and menu in the checkout and creates a separate offline preview. It is not the reviewed download.
+- For release use the Pages build guide in `tools/pages/README.md` in the source checkout. The builder preserves the original map for earlier lessons, adds the dedicated rescue map and verifies the whole classroom archive. Extract the complete ZIP and open its top-level `index.html`. Choose **Mountain rescue** to reach Lion Rock, the annual budget and **Missions · Three days**. Keep both HTML maps in place.
+- Edit page titles, prompts and initial views in `build_simulation_pages.py`. Keep the original tracked classroom ZIP intact. The preview and Pages build both use `rescue_members` for the menu and the lesson files.
 - `bake_detail.py` refuses to run twice in the same tree: delete `dist/territory-detail.js` before a rebuild that needs that step.
 - Coordinate origin: EPSG:2326 metres relative to (114.2045, 22.4352); *z* is south-positive. A simple equirectangular lon/lat conversion is only approximate for water/land probes.
 - Lazy-load clearance is against camera squares (centre ± 5000/`detailZoom`), not merely overlapping survey boxes.
@@ -175,3 +236,9 @@ Pre-existing 彎 / 弯 in `zh.js` are Happy Valley / East Rail “bend” senten
 - Follow this file when planning or implementing map work or teaching modes.
 - Update status in place when an item lands on `main` or when the plan itself changes.
 - Do not merge unrelated previews just because this file exists. Merge only what the user has approved for that specific item.
+
+### Watching a mountain rescue
+
+Choose **Missions · Three days** and open **One helicopter** or **Wait for the local team?**. The first decision starts a close view of the selected call. The scout sweeps the search area. A ground team follows the trail or an aircraft carries out the recovery. Switch between the 2D map and 3D terrain without restarting the call. The call number stays at the incident. The moving symbols and paths illustrate time spent on the job. They do not represent actual flight routes, facilities or landing sites.
+
+The simulation clock pauses for a cold map during automatic playback. Choose **Play without map** to proceed immediately. If the map fails to start, the clock proceeds after one minute. A reduced-motion preference shows the position at each clock tick without the continuous movement. Playback speed, view and animation do not change the dispatch model or the scores.

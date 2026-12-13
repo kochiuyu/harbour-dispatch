@@ -119,6 +119,7 @@ exports.beforeWanTsai=(file,input)=>{
  return s;
 };
 exports.restore=(f,input)=>{
+ input=require('./pre-rescue.cjs').restore(f,input);
  let s=exports.beforeSchool(f,exports.beforeObservatory(f,exports.beforeChurch(f,exports.beforeHoiHa(f,exports.beforeWanTsai(f,input)))));
  // The Peak preview is wrapped so the earlier map snapshots stay exact.
  if(f==='dist/play.js')s=s.replace(/\/\* peak-show-orbit \*\/[\s\S]*?\/\* \/peak-show-orbit \*\//g,'');

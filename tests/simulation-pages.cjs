@@ -80,7 +80,7 @@ test('the directory has the playable lessons and each map study links to its own
 test('the landing page gives each playable simulation one illustrated, translated launch card', () => {
   const menu = read('index.html');
   const cards = [...menu.matchAll(/<li><a [^>]*href="([^"]+)" class="launch-card"[^>]*>([\s\S]*?)<\/a><\/li>/g)];
-  assert.deepEqual(cards.map(card => card[1]), ['../index.html', 'operator/index.html', 'harbour-air-taxi/index.html', 'harbour-light-show/index.html', 'the-peak-show/index.html']);
+  assert.deepEqual(cards.map(card => card[1]), ['../index.html', 'operator/index.html', 'harbour-air-taxi/index.html', 'harbour-light-show/index.html', 'the-peak-show/index.html', 'mountain-rescue/index.html']);
   for (const [, , markup] of cards) {
     const image = markup.match(/<img [^>]*src="([^"]+)"/)[1];
     assert.ok(fs.statSync(path.join(directory, image)).size > 0, image);
@@ -100,7 +100,7 @@ test('the landing page gives each playable simulation one illustrated, translate
   assert.match(beachCard, /浅水湾泳滩/);
   assert.match(cards.find(card => card[1] === 'harbour-light-show/index.html')[2], /covers\/light-show\.webp/);
   const previews = menu.match(/<details class="preview-list">([\s\S]*?)<\/details>/)[1];
-  assert.equal((previews.match(/<li>/g) || []).length, 6);
+  assert.equal((previews.match(/<li>/g) || []).length, 5);
 });
 
 test('the menu groups the playable lessons and loads each exercise with its own dependencies', () => {
@@ -111,7 +111,8 @@ test('the menu groups the playable lessons and loads each exercise with its own 
     const lesson = read(file);
     const show = file.startsWith('harbour-light-show/');
     const park = file.startsWith('the-peak-show/');
-    const isPlayable = show || park || file.startsWith('harbour-air-taxi/');
+    const rescue = file.startsWith('mountain-rescue/');
+    const isPlayable = show || park || rescue || file.startsWith('harbour-air-taxi/');
     assert.equal(playable.includes('href="' + file + '"'), isPlayable);
     assert.equal(previews.includes('href="' + file + '"'), !isPlayable);
     assert.ok(lesson.includes(isPlayable ? '>Playable simulation<' : '>Map preview<'));
@@ -119,15 +120,16 @@ test('the menu groups the playable lessons and loads each exercise with its own 
       assert.doesNotMatch(lesson, /exercise\.js/);
       continue;
     }
-    assert.ok(lesson.includes(show ? 'id="performance"' : park ? 'id="park-show"' : 'id="airport-market"'));
+    assert.ok(lesson.includes(show ? 'id="performance"' : park ? 'id="park-show"' : rescue ? 'id="rescue"' : 'id="airport-market"'));
     const assets = [...lesson.matchAll(/(?:src|href)="([^"]+)\?v=[a-f0-9]+"/g)].map(m => m[1]);
     for (const asset of assets) assert.ok(read(path.join(path.dirname(file), asset)).length);
     const scripts = assets.filter(asset => asset.endsWith('.js')).map(asset => path.basename(asset));
     const expectedScripts = show ? ['pages.js', 'economics.js', 'festival.js', 'performance.js']
+      : rescue ? ['pages.js', 'service.js', 'copy.js', 'exercise.js']
       : park ? ['pages.js', 'economics.js', 'show.js']
       : ['pages.js', 'market.js', 'market-copy.js', 'airport-region.js', 'airport-map.js', 'fare-shift.js', 'pricing.js'];
     assert.deepEqual(scripts, expectedScripts);
-    assert.ok(assets.includes(show || park ? 'exercise.css' : 'market.css'));
+    assert.ok(assets.includes(show || park || rescue ? 'exercise.css' : 'market.css'));
   }
 });
 

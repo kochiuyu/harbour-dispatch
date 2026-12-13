@@ -9,6 +9,9 @@ const sha=b=>require('node:crypto').createHash('sha256').update(b).digest('hex')
 const ROOT=path.resolve(process.env.HARBOUR_TEST_ROOT||path.join(__dirname,'..'));
 const STANDALONE='Harbour-Dispatch-Split-Shift.html',CLASSROOM='Harbour-Dispatch-Classroom.zip';
 const PROOF_KEY='harbour.map.display',PLACE='blue-house-wan-chai';
+// Windows software-rendered terrain can take longer to start than the hosted Linux runner.
+// Change waiting budgets only. Keep all assertions, inputs and the Linux limits intact.
+const waitBudget=ms=>process.platform==='win32'?ms*4:ms;
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 
 function classroomMap(z, name=STANDALONE) {
@@ -71,10 +74,11 @@ test('native helpers build the literal Explorer deep link and extract only the e
   assert.throws(()=>classroomMap(zipFixture('other.html',html)),/missing/);
   assert.throws(()=>classroomMap(Buffer.from('invalid')),/footer/);
   const evil=zipFixture(STANDALONE,html,0);evil[30+Buffer.byteLength(STANDALONE)]^=255;assert.throws(()=>classroomMap(evil),/CRC/);
-  if(process.env.HARBOUR_CLASSROOM_FIXTURE)assert.equal(sha(classroomMap(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE))),'c4504b70c23c4bfb1e3efd3ebad1a50708a46da2a9429e93300c1258f709c85d');
+  if(process.env.HARBOUR_CLASSROOM_FIXTURE)assert.equal(sha(classroomMap(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE))),'5ceb3d6f025b2da7bf7d182ed8e0ea6c1ecda3eb505d530a380e6ccb49f6081a');
 });
 
 function chromePath() {
+  if (process.env.CHROME_BIN && fs.existsSync(process.env.CHROME_BIN)) return process.env.CHROME_BIN;
   for(const name of [process.env.CHROME_BIN,'google-chrome','google-chrome-stable','chromium','chromium-browser'].filter(Boolean)){
     const r=spawnSync(name,['--version'],{stdio:'ignore',timeout:3000});
     if(r.status===0)return name;
@@ -95,7 +99,7 @@ function localServer(beforeSend=null) {
   });
 }
 async function until(fn,label,ms=10000) {
-  const stop=Date.now()+ms;let fail;
+  const stop=Date.now()+waitBudget(ms);let fail;
   do {try{let a=await fn();if(a)return a}catch(e){fail=e}await delay(40)}while(Date.now()<stop);
   throw new Error(label+(fail?' ('+fail.message+')':''));
 }
@@ -131,7 +135,7 @@ function client(socket) {
   function send(method,params={},session=''){
     return new Promise((resolve,reject)=>{
       const id=++next;
-      const timeout=method==='Input.dispatchTouchEvent'?35000:15000;
+      const timeout=waitBudget(method==='Input.dispatchTouchEvent'?35000:15000);
       const timer=setTimeout(()=>{pending.delete(id);reject(new Error(method+' CDP timeout'))},timeout);timer.unref();
       pending.set(id,{resolve,reject,timer,method});
       try{socket.send(JSON.stringify({id,method,params,...(session?{sessionId:session}:{})}))}
@@ -144,9 +148,11 @@ function client(socket) {
   return {send,contexts,sessions,requests};
 }
 async function openClient(binary,profile){
-  const browser=spawn(binary,['--headless=new','--no-sandbox','--disable-dev-shm-usage','--no-first-run','--disable-default-apps','--disable-background-networking','--no-proxy-server',
+  const browser=spawn(binary,['--headless=new',...(process.platform==='win32'?[]:['--no-sandbox']),'--disable-dev-shm-usage','--no-first-run','--disable-default-apps','--disable-background-networking','--no-proxy-server',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,
-    '--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader','about:blank'],
+    ...(process.platform==='win32'?['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling']:[]),
+    // Use native ANGLE on Windows. Keep the software renderer on headless Linux.
+    ...(process.platform==='win32'?[]:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']),'about:blank'],
     {stdio:['ignore','ignore','pipe']});
   let log='';browser.stderr.on('data',b=>log=(log+b).slice(-3500));browser.on('error',e=>log+=(e.message+'\n'));
   let socket;
@@ -208,6 +214,9 @@ async function tap(d,selector){
     for(const name of ['pointerdown','pointerup','click'])document.addEventListener(name,e=>{
       window.__blueTouch.push({type:e.type,id:e.target?.id,tag:e.target?.tagName,x:e.clientX,y:e.clientY,trusted:e.isTrusted});
     },{capture:true,once:true,passive:true});return true})()`);
+  // On Windows the renderer can hit the new position before the compositor has scrolled.
+  // Let the visual scroll settle before measuring the trusted tap position.
+  if(process.platform==='win32')await delay(350);
   // Sample the browser's hit target, then send real touch input immediately.
   // Avoid requiring a second animation frame in headless CI when no frame is scheduled.
   // The trusted click receipt below still proves the actual touch hit this opener.
@@ -595,13 +604,14 @@ async function summitOffline(d,profile,t){
   await activate('view-2d');
   await summitPanel(d,'en',false,'2d');
   const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
-  assert.equal(sha(bytes),'54d66c7bf752b92b8b7b1d8f18795112c31a4161b3f4a99b23fb342f50127820','Verify the classroom archive with the Victoria Harbour animation');
+  assert.equal(sha(bytes),'0e213927198b5ca4748a23ac915e3fa707beb1d6306e57e54ce6059f4b5c02c4','Expected the reviewed rescue ZIP');
+  assert.equal(sha(classroomMap(bytes)),'5ceb3d6f025b2da7bf7d182ed8e0ea6c1ecda3eb505d530a380e6ccb49f6081a','Original classroom map changed');
   assert.ok(!classroomMap(bytes).includes(Buffer.from('summit-terrain-open')),'Classroom must stay free of the summit comparison');
   assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline summit view requested network assets');
-  t.diagnostic('Verified summit standalone without HTTP; classroom omits the summit panel and separately passes its Blue House check');
+  t.diagnostic('Verified summit standalone without HTTP; legacy classroom map stays unchanged and separately passes its Blue House check');
 }
 
-test('native Blue House Explorer, map and both offline editions preserve regional map, focus and history',{timeout:420000},async t=>{
+test('native Blue House Explorer, map and both offline editions preserve regional map, focus and history',{timeout:waitBudget(420000)},async t=>{
   const binary=chromePath();
   const probe=fs.readFileSync(path.join(ROOT,'dist/explore.html'),'utf8');
   assert.match(probe,/blue-house-inspector\.js\?v=[0-9a-f]{12}/,'Run on the separately built release candidate, not the public baseline');
@@ -637,7 +647,7 @@ test('native Blue House Explorer, map and both offline editions preserve regiona
   }
 });
 
-test('native summit comparison works on the hosted map and exact offline standalone',{timeout:300000},async t=>{
+test('native summit comparison works on the hosted map and exact offline standalone',{timeout:waitBudget(300000)},async t=>{
   const gate=heldTerrain(),binary=chromePath(),server=localServer(gate.beforeSend),profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-summit-native-'));
   let d;
   try{
@@ -809,7 +819,7 @@ async function southornPanel(d,lang,mobile,mode){
   assert.deepEqual(await snapshot(d),initial);assert.deepEqual(await browserHistory(d),history);
 }
 
-test('native Southorn ground comparison preserves the surrounding map and works offline',{timeout:300000},async t=>{
+test('native Southorn ground comparison preserves the surrounding map and works offline',{timeout:waitBudget(300000)},async t=>{
   const binary=chromePath(),server=localServer(),profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-southorn-native-'));
   let d;
   try{
@@ -849,12 +859,38 @@ test('native Southorn ground comparison preserves the surrounding map and works 
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline Southorn tried to request network assets');
     t.diagnostic('Standalone offline opens and switches surfaces with the network disabled');
     const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
-    assert.equal(sha(bytes),'54d66c7bf752b92b8b7b1d8f18795112c31a4161b3f4a99b23fb342f50127820');
+    assert.equal(sha(bytes),'0e213927198b5ca4748a23ac915e3fa707beb1d6306e57e54ce6059f4b5c02c4');
     assert.ok(!classroomMap(bytes).includes(Buffer.from('southorn-terrain-dialog')),'Classroom must stay free of the Southorn comparison');
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally{
     d?.socket.close();
     if(d?.browser&&d.browser.exitCode===null){const done=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([done,delay(1500)])}
     server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
+  }
+});
+
+test('Mountain Rescue release opens on desktop, touch and disconnected classroom files',{timeout:waitBudget(420000)},async t=>{
+  const verify=require('./browser/rescue-release.cjs');
+  const binary=chromePath(), server=localServer();
+  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-rescue-'));
+  let d;
+  try {
+    await new Promise((resolve,reject)=>{server.on('error',reject);server.listen(0,'127.0.0.1',resolve)});
+    d=await openClient(binary,profile);
+    await verify(t,d,'http://127.0.0.1:'+server.address().port,profile,{
+      ROOT,CLASSROOM,STANDALONE,classroomMap,sha,until,ev,navigate,dimensions,tap
+    });
+  } catch(e) {
+    if(d)e.message+='\nBrowser log:\n'+d.log();
+    throw e;
+  } finally {
+    d?.socket.close();
+    if(d?.browser&&d.browser.exitCode===null){
+      const done=new Promise(resolve=>d.browser.once('exit',resolve));
+      d.browser.kill('SIGKILL');
+      await Promise.race([done,delay(1500)]);
+    }
+    server.close();
+    try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
 });

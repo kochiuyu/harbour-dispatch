@@ -1,0 +1,275 @@
+/* Continuous service and classroom comparison */
+.challenge { display:grid; grid-template-columns:1fr 1fr; gap:24px; align-items:center; margin:0 0 16px; border-left:5px solid #d88d48 }
+.challenge details { grid-column:1/-1; border:0; border-top:1px solid var(--edge); padding:9px 0 0; font-size:.9rem }
+.challenge { row-gap:10px }
+.challenge h2 { margin-bottom:5px; font-size:1.3rem }
+.settings { display:grid; grid-template-columns:1.3fr 1.25fr .8fr; gap:10px }
+.settings label,.invest label { min-width:0; font-size:.85rem; font-weight:650 }
+.settings input,.settings select,.invest select { display:block; margin-top:4px; font-weight:500; font-size:.94rem; padding:6px 8px }
+.settings input { width:100%; border:1px solid #93aba3; border-radius:6px; height:40px; color:var(--ink); cursor:text }
+.settings input:invalid { border-color:#a83c24; background:#fff0d7 }
+.year-number { white-space:normal; text-align:right }
+.days-strip { display:flex; gap:10px; flex:1 }
+.days-strip span { display:grid; grid-template-columns:1fr 1fr; gap:5px; font-size:.84rem; color:#53655d; flex:1; max-width:125px }
+.days-strip span.active { color:var(--pine); font-weight:760 }
+.days-strip i { grid-row:2; background:#d2ddd8; height:6px; border-radius:4px }
+.days-strip i.past { background:#117261 }
+.active i.past:last-of-type,.active i.past:has(+i:not(.past)) { background:#e6a139 }
+.flight-line,.cohort,.log-row,.team-row { display:flex; flex-wrap:wrap; justify-content:space-between; align-items:center; gap:6px }
+.flight-line { margin:10px 0; color:#ffe1a8; font-size:.92rem }
+.clock .phone { width:100%; margin-top:8px }
+.clock small { margin-top:8px }
+.handoff { display:flex; flex-wrap:wrap; gap:6px 14px; background:#f7ecd5; padding:12px 16px; font-size:.83rem; color:#664522 }
+.handoff b { flex-basis:100% }
+.assign { scroll-margin-top:12px; padding:13px 17px; background:#fff4dc; border-left:5px solid #d38948 }
+.assign h3 { font-size:1.06rem; margin:0 }
+.assign .between { font-size:.84rem }
+.assign p { margin-bottom:0; font-size:.89rem }
+.offer { display:flex; width:100%; align-items:center; justify-content:space-between; gap:10px; margin-top:8px; text-align:left; font-size:.9rem; min-height:48px; border-color:#87a497 }
+.offer strong { white-space:nowrap; color:var(--pine) }
+.offer small { margin-top:5px; font-size:.8rem }
+.surge { color:#973817 }
+.call-key { width:2.1em; border-radius:7px }
+.duty { padding:9px 0; border-top:1px solid var(--edge); margin-top:6px; font-size:.86rem }
+.duty button.link { min-height:32px; font-size:.85rem }
+.duty .between b { text-align:right }
+.duty small { text-align:right }
+.timeline .downtime { background:#876899 }
+.days-results .score small { margin-top:10px }
+.secondary { padding-top:12px; border-top:1px solid #557773 }
+.secondary strong { font-size:1.1rem }
+.policy .annual-stats { grid-template-columns:1fr 1fr; gap:8px; margin:10px 0 15px; padding:10px; background:#e9f1e8; border-radius:6px }
+.policy .annual-stats strong { color:var(--pine); font-size:1.1rem }
+.cohort,.team-row,.log-row { padding:9px 0; margin-top:6px; border-top:1px solid var(--edge); font-size:.9rem }
+.team-board { grid-column:1/-1 }
+.team-row small,.log-row small { flex:1 0 100% }
+.team-row > b { padding:4px 9px; background:#e3efea; border-radius:4px }
+.daily details { padding:12px 0 }
+.daily .handoff { margin-top:6px }
+.invest label:not([hidden]) { display:block; margin:10px 0 }
+.invest table { table-layout:fixed; margin-top:10px }
+.invest th,.invest td { padding:8px 2px; font-size:.85rem; font-weight:600; text-align:center }
+.invest th small { color:var(--muted); font-weight:450; font-size:.76rem }
+.invest tr.highlight { background:#e3efe6; color:#064b40 }
+.invest-data { margin-top:16px }
+.usage .breakdown { grid-template-columns:repeat(3,1fr) }
+@media(max-width:900px) {
+  .challenge { gap:12px; grid-template-columns:1fr }
+  .year-top { flex-wrap:wrap; gap:5px }
+  .days-strip { min-width:190px }
+  .year-number { font-size:.82rem }
+  .shift-nav { flex-wrap:wrap }
+  .days-strip { flex-basis:100% }
+}
+@media(max-width:760px) {
+  .year-top .steps { flex-basis:100%; order:1 }
+  .year-number { margin-left:auto }
+  .year-pitch { margin:3px 0 }
+  .challenge { padding:14px; margin:0 }
+  .settings { gap:6px }
+  .settings select,.settings input { padding:5px; font-size:.88rem }
+  .days-strip { flex-basis:100% }
+  .days-strip span { max-width:none }
+  .assign { padding:10px }
+  .assign h3 { font-size:.95rem }
+  .offer { font-size:.84rem; padding:8px }
+  .team-row { display:grid; grid-template-columns:1fr 1fr; font-size:.84rem }
+  .team-row small,.team-row>b { grid-column:1/-1 }
+  .usage .breakdown { grid-template-columns:1fr 1fr }
+  .invest td,.invest th { font-size:.78rem }
+  .daily .handoff { padding:9px }
+  .shift-nav .actions:last-child { gap:6px }
+  .shift-nav .actions:last-child button { padding-inline:7px; flex:1 }
+  .cohort { font-size:.84rem }
+  .annual-stats.secondary strong { font-size:1rem }
+}
+@media print {
+  header,.rescue-nav,.steps,.actions,.year-top,#year-map { display:none!important }
+  main { width:100%; padding:0 }
+  .annual-results { display:block }
+  .annual-results section { break-inside:avoid; margin-bottom:10px; box-shadow:none }
+  .annual-results .score,.score p,.annual-results .score small,.annual-stats strong { color:#143d39; background:white }
+  .annual-results button.link { text-decoration:none; color:inherit }
+  .regional table { font-size:.82rem }
+}
+
+/* Missions share the clock, calls and map with free play. */
+.missions { margin:16px 0 22px }
+.missions h2 { font-size:1.48rem }
+.missions .between small { font-weight:620 }
+.course { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:12px; margin-top:10px }
+.trail {
+  display:grid; grid-template-columns:auto 1fr auto; gap:13px; align-items:center;
+  text-align:left; padding:18px 16px; border:0; border-radius:13px; color:#fffef9;
+  background:radial-gradient(ellipse 64% 195% at 0 100%,#ffffff0f 0 40%,transparent 41% 47%,#ffffff0c 48% 49%,transparent 50% 54%,#ffffff0a 55% 56%,transparent 57%),var(--hue);
+  box-shadow:inset 0 -4px #072c341f; transition:transform .16s ease
+}
+.trail-0 { --hue:#105750 }
+.trail-1 { --hue:#234965 }
+.trail-2 { --hue:#713e2e }
+.trail:hover:enabled { background:var(--hue); box-shadow:inset 0 -4px #eaaa55; transform:translateY(-2px) }
+.patch { display:grid; place-items:center; border:1px solid #ffdc94; border-radius:50%; width:50px; height:50px; background:#0c263045 }
+.patch svg { width:36px; stroke:#ffe2a1; stroke-width:2.3; stroke-linecap:round; stroke-linejoin:round; fill:none }
+.mission-line { display:grid; gap:5px; font-size:.89rem; line-height:1.38; font-weight:480 }
+.mission-line small { text-transform:uppercase; letter-spacing:.1em; font-weight:700; font-size:.73rem; color:#ffdf96 }
+.mission-line strong { font-family:Georgia,serif; font-size:1.25rem; line-height:1.2 }
+.trail>b { font-size:1.2rem; color:#ffdf96 }
+.mandate,.retry-box,.impact { grid-column:1/-1 }
+.mandate { padding:13px 20px 16px; border:1px solid #b5c9bb; border-left:5px solid var(--pine); border-radius:12px; background:#edf5e9; margin-bottom:14px }
+.mandate h2 { font-size:1.45rem }
+.mandate>small { margin-top:8px }
+.mandate p { margin:7px 0 }
+.mandate.try { background:#fff1d8; border-color:#ce9954 }
+.annual-results .mandate { margin-bottom:0 }
+.goal-set,.live-figures { display:flex; flex-wrap:wrap; align-items:center; gap:6px 9px; font-size:.86rem }
+.goal-set span { padding:4px 8px; background:#fffffb; border:1px solid #cbdbd4; border-radius:5px; font-weight:560 }
+.goal-set .met { color:#13544a; background:#ddf3e6; border-color:#87b8a5 }
+.goal-set .miss { color:#863017; background:#ffede5; border-color:#e2a085 }
+.mission-live { padding:10px 16px; background:#e7f0e6; border-bottom:1px solid #c4d5cd }
+.mission-live .between { margin-bottom:5px }
+.mission-live .link,.mandate .link { min-height:32px; font-size:.85rem }
+.live-figures .goal-set { font-size:.79rem; gap:4px }
+.live-figures .goal-set span { padding:4px 5px }
+.live-figures small { font-size:.8rem; font-weight:700 }
+.branch-time { font-size:.84rem; color:#814322; display:block; margin-bottom:4px }
+.dilemma { padding:17px 19px; background:linear-gradient(130deg,#123c37,#174e47); color:#fffef7 }
+.dilemma .between { color:#f9d489; font-size:.88rem }
+.dilemma h3 { font-size:1.18rem; line-height:1.35; margin:14px 0 9px; font-weight:600 }
+.dilemma>small { color:#d5e6db }
+.dilemma .link,.dilemma .link:hover:enabled { color:#ffdc93 }
+.forks { display:flex; gap:8px; flex-wrap:wrap; margin:15px 0 }
+.forks button { flex:1 0 auto; min-height:48px; padding:9px; border-color:#ecc36a; background:#ffefca }
+.forks button:hover:enabled { background:#fff9eb }
+.forks small { margin-top:3px }
+.offer span:last-child { text-align:right }
+.offer span:last-child small { white-space:nowrap }
+.shift-panel .clock .actions button { font-size:.86rem; padding-inline:10px }
+.retry-box { display:grid; gap:20px; grid-template-columns:1fr 1.15fr; padding:18px 22px; align-items:center; background:#e6f0e8 }
+.retry-box h2 { font-size:1.36rem }
+.retry-box p { margin:5px 0 0 }
+.checkpoint { min-width:0; display:flex; flex-wrap:wrap; gap:8px }
+.checkpoint select { flex:1 1 245px }
+.checkpoint button { flex:1 0 auto }
+.impact .pair { display:grid; grid-template-columns:1fr 1fr; gap:18px; margin-bottom:14px }
+.impact .between>b { font-size:.87rem }
+.call-pickers { display:flex; flex-wrap:wrap; gap:6px; margin:12px 0 }
+.call-pickers button { padding:7px 8px; min-width:45px }
+.call-pickers .better { color:#145647; background:#e1f1e7 }
+.call-pickers .worse { color:#803719; background:#ffebd6 }
+.call-pickers .moved { background:#eaf3f9 }
+.call-pickers button[aria-pressed=true] { color:white; background:#143d39; border-color:#143d39 }
+.compare-line { background:#f3f5ee; border:1px solid #dee6df; padding:15px; border-radius:9px; font-size:.9rem }
+.bar-path { position:relative; display:flex; height:19px; background:#dfe6df; border-radius:3px; margin:13px 0 }
+.bar-path b { height:calc(100% + 12px); top:-6px; position:absolute; border-left:2px dashed #4b2820; filter:drop-shadow(1px 0 0 #fff) }
+.phase-key { display:flex; flex-wrap:wrap; gap:4px 12px; font-size:.8rem; margin-bottom:7px }
+.phase-key i { display:inline-block; width:.75em; height:.75em; margin-right:4px; border-radius:2px }
+.part-0 { background:repeating-linear-gradient(45deg,#b65322 0 4px,#ffd7ab 4px 6px) }
+.part-1 { background:#366b99 }
+.part-2 { background:repeating-linear-gradient(135deg,#955017 0 4px,#ffdb9d 4px 6px) }
+.part-3 { background:#157164 }
+@media(max-width:1100px) {
+  .trail { gap:8px; padding:14px 12px }
+  .mission-line strong { font-size:1.14rem }
+  .patch { width:41px; height:41px }
+  .patch svg { width:29px }
+  .trail>b { display:none }
+}
+@media(max-width:820px) {
+  .course { grid-template-columns:1fr; gap:7px }
+  .trail { gap:12px; padding:11px 13px; border-radius:10px }
+  .trail>b { display:inline }
+  .mission-line { gap:2px; font-size:.83rem }
+  .mission-line small { font-size:.7rem }
+  .missions { margin:8px 0 15px }
+  .missions h2 { font-size:1.27rem }
+  .missions .between small { font-size:.76rem }
+  .retry-box,.impact .pair { grid-template-columns:1fr; gap:10px }
+  .retry-box,.mandate,.dilemma,.mission-live,.compare-line { padding:12px }
+  .mandate h2 { font-size:1.15rem }
+  .goal-set,.compare-line,.mandate p { font-size:.84rem }
+  .dilemma h3 { font-size:1rem }
+  .dilemma .between,.forks button { font-size:.82rem }
+  .impact .link { min-height:36px }
+  .call-pickers { gap:5px }
+  .call-pickers button { padding-inline:6px; font-size:.82rem }
+  .mission-live .between { gap:3px 8px; font-size:.91rem }
+  .mission-live .link { font-size:.8rem }
+  .offer span:last-child small { white-space:normal }
+}
+@media(prefers-reduced-motion:reduce){ .trail { transition:none } .trail:hover:enabled { transform:none } }
+@media print {
+  .retry-box,.mandate .link,.impact button.link { display:none }
+  .impact,.mandate { print-color-adjust:exact; -webkit-print-color-adjust:exact }
+}
+
+
+/* Show the wait and work components separately when a unit is still busy. */
+.course { grid-template-columns:repeat(2,minmax(0,1fr)) }
+.trail-3 { --hue:#443f72 }
+.trail { padding-block:14px }
+.trail>b { display:inline }
+.local-case .local-pick { display:block; width:100%; margin-block:11px; padding:12px 15px; background:#fffdf3; text-align:left; border-color:transparent }
+.local-case .local-pick:hover { background:#fff2d2; border-color:#ffd087 }
+.local-pick .between { font-size:.96rem; color:var(--ink) }
+.local-pick .bar-path { height:14px }
+.local-pick .elapsed { background:#83938b }
+.local-pick .phase-key { font-weight:480; gap:5px 13px; margin:6px 0 }
+.local-pick small { font-weight:540 }
+.coming,.booked { margin-top:10px; border-top:1px solid #d8c49c; padding-top:9px; font-size:.88rem }
+.coming>small { margin-top:8px; font-size:.8rem }
+.coming .saves { background:#e8f3e7; border-color:#4b8b72 }
+.coming .saves:hover { background:#d5e9d6 }
+.booked { display:grid; gap:4px; justify-items:start }
+.booked .link { min-height:32px }
+.duty .book-note { font-weight:720; color:var(--pine) }
+.decision-stop { padding:16px; background:#fff6df; border-left:5px solid #d59344 }
+.decision-stop p { margin:7px 0 12px; font-size:.92rem }
+.decision-stop .actions button { flex:1 0 auto }
+#alternatives { grid-column:1/-1; min-width:0; border-top:1px solid #b6ccbc; padding-top:12px }
+#alternatives:empty { display:none }
+#alternatives h3 { margin:0; font-size:1.08rem }
+#alternatives p { font-size:.89rem }
+.branch-key { display:flex; gap:6px 16px; justify-content:space-between; flex-wrap:wrap; font-size:.89rem; margin:13px 0 8px }
+.alternative-list { display:grid; gap:6px }
+.alternative { display:grid; gap:8px; grid-template-columns:minmax(0,2fr) 1fr .75fr .85fr 1fr auto; padding:11px 14px; background:#fffef9; align-items:center; border-radius:7px; font-size:.88rem }
+.alternative strong { font-size:.93rem }
+.alternative small { margin-top:3px; font-size:.78rem }
+.alternative small b { color:var(--pine) }
+.alternative>span { color:var(--muted); font-size:.79rem }
+.alternative>span>b { display:block; font-size:.97rem }
+.alternative button { padding:7px; font-size:.84rem }
+@media(max-width:940px) {
+  .alternative-list { grid-template-columns:1fr 1fr; gap:9px }
+  .alternative { grid-template-columns:1fr 1fr; padding:12px }
+  .alternative>div,.alternative button { grid-column:1/-1 }
+}
+@media(max-width:690px) {
+  .course,.alternative-list { grid-template-columns:1fr }
+  .trail { padding-block:10px }
+  .local-pick .between { font-size:.85rem }
+  .local-case .local-pick { padding:10px 12px }
+  .local-pick .phase-key { font-size:.76rem; gap:4px 9px }
+  .decision-stop { padding:12px }
+  .decision-stop .actions button { padding:8px; font-size:.85rem }
+  .decision-stop .between { font-size:.91rem }
+}
+
+
+/* Keep the map and both choices in view while the mission is paused. */
+body[data-year=shifts]:has(.mission-live) main { padding-top:9px }
+body[data-year=shifts]:has(.mission-live) main h1 { font-size:1.6rem; margin-bottom:3px }
+body[data-year=shifts]:has(.mission-live) .rescue-nav { margin-bottom:7px }
+body[data-year=shifts]:has(.mission-live) .year-top { margin-bottom:7px }
+.local-case .local-pick { padding-block:10px; margin-block:9px }
+.local-case h3 { margin-block:9px 6px; font-size:1.05rem }
+.local-case .bar-path { margin-block:9px }
+.local-case .local-pick:hover:enabled { background:#fff1ca }
+.shift-panel { scroll-margin-top:8px }
+@media(max-width:760px) {
+  body[data-year=shifts]:has(.mission-live) .year-top .steps { display:none }
+  body[data-year=shifts]:has(.mission-live) .year-top { margin:0; padding-bottom:4px }
+  body[data-year=shifts]:has(.mission-live) main h1 { font-size:1.35rem }
+  .local-case h3 { font-size:.97rem }
+  .local-case .local-pick { padding-block:9px }
+}
+

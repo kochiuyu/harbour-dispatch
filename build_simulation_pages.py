@@ -6,6 +6,10 @@ from html import escape
 from pathlib import Path
 import argparse
 import zipfile
+import shutil
+import subprocess
+import sys
+import tempfile
 
 DIST = Path(__file__).resolve().parent / "dist"
 PAGES = DIST / "simulations"
@@ -19,7 +23,15 @@ LESSON_SCRIPTS = {
     "harbour-air-taxi": ("shift.js", "exercise.js"),
     "harbour-light-show": ("economics.js", "festival.js", "performance.js"),
     "the-peak-show": ("economics.js", "show.js"),
+    "mountain-rescue": ("service.js", "copy.js", "exercise.js"),
 }
+YEAR_SCRIPTS = ("regions.js", "year-model.js", "year-copy.js", "year.js")
+DAYS_SCRIPTS = ("days-model.js", "days-copy.js", "missions.js", "mission-copy.js", "mission-view.js", "days.js")
+DAYS_TITLE = ("Three days on duty", "搜救值勤三天", "搜救值班三天")
+DAYS_LINK = ("Missions · Three days", "任務 · 三天挑戰", "任务 · 三天挑战")
+YEAR_TITLE = ("Annual rescue budget", "年度搜救預算", "年度搜救预算")
+YEAR_LINK = ("Annual budget · 8 regions", "年度預算 · 八個地區", "年度预算 · 八个地区")
+SHIFT_LINK = ("Lion Rock · single shift", "獅子山 · 單一更次", "狮子山 · 单班练习")
 VIEWS = {
     "show": ("Spectator views and ferries", "觀眾視角與渡輪", "观众视角与渡轮"),
     "flight": ("Pier and rooftop approaches", "碼頭與天台進場", "码头与天台进场"),
@@ -37,10 +49,10 @@ LESSONS = [
      ("Use the simulated forecast to decide before tonight’s weather is revealed.",
       "根據模擬預報，在今晚的天氣揭曉前決定怎樣安排演出。",
       "根据模拟预报，在今晚的天气揭晓前决定怎样安排演出。"), [("show",1)]),
-    ("the-peak-show", ("The Peak drone show", "太平山頂無人機表演", "太平山顶无人机表演"),
-     ("Choose a programme and a fleet, then watch the show. The Peak is an illustrative classroom site, not a real drone-show venue.",
-      "選擇節目和機隊，然後觀看演出。太平山頂是課堂示意場地，並非真實的無人機表演場地。",
-      "选择节目和机队，然后观看演出。太平山顶是课堂示意场地，并非真实的无人机表演场地。"), [("show",0)]),
+    ("the-peak-show", ("Repulse Bay drone show", "淺水灣無人機表演", "浅水湾无人机表演"),
+     ("Choose a programme and a fleet, then watch the show. Repulse Bay beach is an illustrative classroom site, not a real drone-show venue.",
+      "選擇節目和機隊，然後觀看演出。淺水灣沙灘是課堂示意場地，並非真實的無人機表演場地。",
+      "选择节目和机队，然后观看演出。浅水湾沙滩是课堂示意场地，并非真实的无人机表演场地。"), [("show",0)]),
     ("shared-corridors", ("Shared low-altitude corridors", "共享低空走廊", "共享低空走廊"),
      ("Two operators want the same stretch of harbour airspace. Compare alternative routes, then inspect when a ferry crosses the proposed show area. Which use would you move?",
       "兩個營運者想使用維港同一段空域。比較備選航線，再查看渡輪何時駛經假設的表演範圍。你會調整哪項安排？",
@@ -62,9 +74,9 @@ LESSONS = [
       "一個觀察點能看見山脊兩側嗎？比較獅子山的兩段山徑，從地形剖面找出巡查時看不見對面山坡的位置。",
       "一个观察点能看见山脊两侧吗？比较狮子山的两段山径，从地形剖面找出巡查时看不见对面山坡的位置。"), [("trail",1)]),
     ("mountain-rescue", ("Mountain rescue", "山嶺搜救", "山岭搜救"),
-     ("A walker is out of sight on Lion Rock. Compare the scout’s direct sightline with the ground team’s walk. How much farther must the team travel along the trail?",
-      "獅子山上一名行山人士不在視線範圍內。比較偵察機的直線視距與地面隊的步行路線。地面隊沿山徑要多走多遠？",
-      "狮子山上一名徒步者不在视线范围内。比较侦察机的直线视距与地面队的步行路线。地面队沿山径要多走多远？"), [("trail",0)]),
+     ("Staff a shift at Lion Rock. Can you complete each rescue within 35 minutes of the call?",
+      "為獅子山的搜救服務編更。你能在每次接報後 35 分鐘內完成救援嗎？",
+      "为狮子山的搜救服务排班。你能在每次接报后 35 分钟内完成救援吗？"), [("trail",0)]),
 ]
 DISPATCH = ("Science Park drone dispatch", "科學園無人機配送", "科学园无人机配送")
 LANDING_TITLE = ("Choose a simulation", "選擇教學模擬", "选择教学模拟")
@@ -76,6 +88,10 @@ LAUNCH_CARDS = {
                               "一架無人機，兩個基地選項，五天營運。加快配送能抵銷較高的租金嗎？",
                               "一架无人机，两个基地选项，五天运营。加快配送能抵销较高的租金吗？"),
                  ("Choose a base", "選擇基地", "选择基地")),
+    "mountain-rescue": ("lion-rock", ("Staff Lion Rock, plan annual coverage across eight regions or run six connected rescue shifts.",
+                                     "為獅子山搜救服務編更、規劃八區全年預算，或連續調派六更搜救工作。",
+                                     "为狮子山搜救服务排班、规划八区全年预算，或连续调派六班搜救工作。"),
+                        ("Manage a rescue service", "管理搜救服務", "管理搜救服务")),
     "dispatch": ("dispatch", ("Send the first lunch now or wait for a second order. Can you deliver both on time?",
                               "先送第一份午餐，還是等下一份備妥才出發？試試能否兩份都準時送到。",
                               "先送第一份午餐，还是等下一份备妥才出发？试试能否两份都准时送到。"),
@@ -88,9 +104,9 @@ LAUNCH_CARDS = {
                                           "比較兩個晚間時段的天氣預報，決定維港無人機表演如期上演、延遲還是取消。",
                                           "比较两个晚间时段的天气预报，决定维港无人机表演如期上演、推迟还是取消。"),
                            ("Plan the show", "安排演出", "安排演出")),
-    "the-peak-show": ("light-show", ("Choose a programme and a fleet for an illustrative show at The Peak, then read the fee, the cost and the net.",
-                                     "為太平山頂的課堂示意演出選擇節目和機隊，然後讀演出費、成本和淨收益。",
-                                     "为太平山顶的课堂示意演出选择节目和机队，然后读演出费、成本和净收益。"),
+    "the-peak-show": ("repulse-bay", ("Choose a programme and a fleet for an illustrative show on Repulse Bay beach.",
+                                     "為淺水灣泳灘的課堂示意演出選擇節目和機隊。",
+                                     "为浅水湾泳滩的课堂示意演出选择节目和机队。"),
                       ("Design the show", "設計演出", "设计演出")),
 }
 
@@ -131,7 +147,7 @@ def page(title, content, lesson=False, extra_head="", landing=False, detail_swit
 
 
 def park_workspace():
-    return ('<section id="park-show" data-map-src="../../index.html?place=the-peak&amp;peakShow=1" '
+    return ('<section id="park-show" data-map-src="../../index.html?place=outdoor-repulse-bay&amp;peakShow=1" '
             'aria-labelledby="park-show-title"></section>')
 
 
@@ -144,7 +160,8 @@ def show_workspace():
 
 def launch_card(slug, title, prompt, href):
     cover, question, action = LAUNCH_CARDS.get(slug, ("explorer", prompt, ("Play", "開始", "开始")))
-    poster = f'<img class="cover cover-{cover}" src="covers/{cover}.webp" width="700" height="700" alt="">'
+    extension = "svg" if cover == "lion-rock" else "webp"
+    poster = f'<img class="cover cover-{cover}" src="covers/{cover}.{extension}" width="700" height="700" alt="">'
     if slug == "operator":
         poster = '<img class="cover" src="covers/operator.svg" width="700" height="700" alt="">'
     game = " data-game" if slug == "dispatch" else ""
@@ -153,7 +170,34 @@ def launch_card(slug, title, prompt, href):
 <span class="card-action" id="{slug}-action">{localized(action)} <span class="go" aria-hidden="true">→</span></span></div></a></li>"""
 
 
-def build():
+def rescue_nav(current_page):
+    def item(href, label, current):
+        selected = ' aria-current="page"' if current else ''
+        return f'<a data-nav href="{href}"{selected}>{localized(label)}</a>'
+    return ('<nav class="rescue-nav">' + item('index.html', SHIFT_LINK, current_page == 'index') +
+            item('year.html', YEAR_LINK, current_page == 'year') +
+            item('days.html', DAYS_LINK, current_page == 'days') + '</nav>')
+
+
+def build_rescue_year(days=False):
+    folder = PAGES / "mountain-rescue"
+    page_name = 'days' if days else 'year'
+    title = DAYS_TITLE if days else YEAR_TITLE
+    styles = ("exercise.css", "year.css") + (("days.css",) if days else ())
+    scripts = (*YEAR_SCRIPTS[:-1], *DAYS_SCRIPTS, YEAR_SCRIPTS[-1]) if days else YEAR_SCRIPTS
+    head = "".join(f'<link rel="stylesheet" href="{asset(css, folder)}">' for css in styles)
+    head += f'<script defer src="../../{asset("study-data.js", DIST)}"></script>'
+    head += "".join(f'<script defer src="{asset(name, folder)}"></script>' for name in scripts)
+    content = (rescue_nav(page_name) + f'<h1>{localized(title)}</h1>'
+               '<div id="year"><section id="year-desk"></section>'
+               '<section class="panel" id="year-map" hidden><div id="year-follow"></div>'
+               '<iframe loading="lazy" id="lesson-map" data-initial="rescue-year" title="Rescue"></iframe>'
+               '<a hidden id="full-map" href="../../index.html?place=rescue-year"></a>'
+               '<small id="year-credit"></small></section></div><p id="year-note"></p>')
+    (folder / f'{page_name}.html').write_bytes(page(title, content, lesson=True, extra_head=head).encode())
+
+
+def build(rescue_only=False):
     # The hosted file also runs by itself. Keep it outside the curated classroom ZIP.
     operator_download = ('<a class="class-download" href="operator/index.html" download="Operator.html">'
                          '<span aria-hidden="true">↓</span> '
@@ -168,6 +212,8 @@ def build():
             directory.append(launch_card(slug, title, prompt, f"{slug}/index.html"))
         else:
             previews.append(f'<li><a data-nav href="{slug}/index.html">{localized(title)}<span aria-hidden="true">→</span></a></li>')
+        if rescue_only and slug != "mountain-rescue":
+            continue
         kind, index = views[0]
         place = f"study-{kind}-{index}"
         taxi = playable and slug == "harbour-air-taxi"
@@ -187,6 +233,13 @@ def build():
         footer = f"""
 <footer class="full"><a data-game id="full-map" href="../../index.html?place={place}#scene">{localized(MAP_LINK)} ↗</a>
 <small>{localized(("Map data © OpenStreetMap contributors and Hong Kong Lands Department.","地圖資料 © OpenStreetMap 貢獻者及香港地政總署。","地图数据 © OpenStreetMap 贡献者及香港地政总署。"))}</small></footer>"""
+        if slug == "mountain-rescue":
+            frame = frame.replace('<iframe ', '<iframe loading="lazy" ')
+            footer = footer.replace('#scene', '&amp;rescue=1#scene')
+            workspace = ('<section id="rescue"><div id="desk"></div>'
+                         '<section id="terrain" hidden><div id="follow"></div>'
+                         f'{frame}{footer}</section></section>')
+            footer = ""
         case_picker = ""
         if show:
             workspace = show_workspace()
@@ -223,6 +276,10 @@ def build():
         heading = f'<span class="status">{localized(PLAYABLE if playable else PREVIEW)}</span><h1>{localized(title)}</h1>'
         if taxi:
             heading = f'<div class="fare-page-heading"><div>{heading}</div>{case_picker}</div>'
+        if slug == "mountain-rescue":
+            build_rescue_year()
+            build_rescue_year(days=True)
+            heading = rescue_nav('index') + heading
         content = f"""{heading}
 <p class="lead">{localized(prompt)}</p>{workspace}{footer}"""
         dest = PAGES / slug / "index.html"
@@ -309,21 +366,72 @@ def archive(path):
         if file.suffix == ".html":
             html = content.decode("utf-8").replace(DOWNLOAD, "")
             html = html.replace(
-                'data-map-src="../../index.html?place=the-peak&amp;peakShow=1"',
-                'data-map-src="../../Harbour-Dispatch-Split-Shift.html?place=the-peak&amp;peakShow=1"',
+                'data-map-src="../../index.html?place=outdoor-repulse-bay&amp;peakShow=1"',
+                'data-map-src="../../Harbour-Dispatch-Split-Shift.html?place=outdoor-repulse-bay&amp;peakShow=1"',
             )
-            if 'data-map-src="../../Harbour-Dispatch-Split-Shift.html?place=the-peak&amp;peakShow=1"' not in html:
+            if 'data-map-src="../../Harbour-Dispatch-Split-Shift.html?place=outdoor-repulse-bay&amp;peakShow=1"' not in html:
                 raise SystemExit("The offline Peak page does not point at the classroom map.")
             content = html.encode("utf-8")
         members[f"simulations/the-peak-show/{file.name}"] = content
     _write_zip(path, members)
 
 
+def rescue_preview(path):
+    """Build a review copy. Never replace the release seed or its older classroom map."""
+    if (path.resolve() == SUITE.resolve() or path.suffix.lower() != ".zip"
+            or (path.exists() and path.name.lower() in {"lion-rock-classroom.zip", "mountain-rescue-year-classroom.zip", "mountain-rescue-three-days-classroom.zip", "mountain-rescue-missions-classroom.zip", "mountain-rescue-readiness-classroom.zip", "mountain-rescue-release-candidate.zip"})):
+        raise SystemExit("Choose a separate review ZIP.")
+    members = _zip_members(SUITE)
+    path.parent.mkdir(parents=True, exist_ok=True)
+    # Run the normal offline builder in isolation. It writes both entry points and the standalone.
+    with tempfile.TemporaryDirectory(dir=DIST.parent) as tmp:
+        stage = Path(tmp)
+        for name in ("index.html", "build_offline.py"):
+            copyfile(DIST.parent / name, stage / name)
+        shutil.copytree(DIST, stage / "dist", ignore=shutil.ignore_patterns(
+            "Harbour-Dispatch-Split-Shift.html", SUITE.name, "simulations"))
+        subprocess.run([sys.executable, "-B", "build_offline.py"], cwd=stage, check=True)
+        members["Mountain-Rescue-Map.html"] = (stage / "dist/Harbour-Dispatch-Split-Shift.html").read_bytes()
+    members.update(rescue_members(DIST, members["simulations/index.html"]))
+    _write_zip(path, members)
+
+
+def rescue_members(dist, original_menu):
+    """Only the two replacements and lesson assets. The caller supplies the separate rescue map."""
+    slug = "mountain-rescue"
+    _, title, prompt, _ = next(item for item in LESSONS if item[0] == slug)
+    menu = original_menu.decode("utf-8")
+    link = f'<li><a data-nav href="{slug}/index.html">'
+    if menu.count(link) != 1 or menu.count('<ul class="launch-grid">') != 1:
+        raise ValueError("Unexpected classroom menu")
+    start = menu.index(link)
+    menu = menu[:start] + menu[menu.index("</li>", start) + 5:]
+    end = menu.index("</ul>", menu.index('<ul class="launch-grid">'))
+    card = launch_card(slug, title, prompt, f"{slug}/index.html")
+    members = {"simulations/index.html": (menu[:end] + card + menu[end:]).encode()}
+    members["simulations/covers/lion-rock.svg"] = (dist / "simulations" / "covers/lion-rock.svg").read_bytes()
+    members["study-data.js"] = (dist / "study-data.js").read_bytes()
+    for name in ("index.html", "exercise.css", *LESSON_SCRIPTS[slug], "year.html", "year.css", *YEAR_SCRIPTS,
+                 "days.html", "days.css", *DAYS_SCRIPTS):
+        content = (dist / "simulations" / slug / name).read_bytes()
+        if name.endswith(".html"):
+            if content.count(b"../../index.html?place=") != 1:
+                raise ValueError(f"Expected exactly one map link in {name}")
+            content = content.replace(b"../../index.html?place=", b"../../Mountain-Rescue-Map.html?place=")
+        members[f"simulations/{slug}/{name}"] = content
+    return members
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("--archive", type=Path, help="also write a self-contained ZIP")
     parser.add_argument("--weather-preview", type=Path, help="also write the self-contained playable light show")
+    parser.add_argument("--rescue-preview", type=Path, help="build just the rescue lesson, menu and a separate review ZIP")
     args = parser.parse_args()
+    if args.rescue_preview:
+        build(rescue_only=True)
+        rescue_preview(args.rescue_preview)
+        sys.exit(0)
     build()
     archive(SUITE)
     if args.archive and args.archive.resolve() != SUITE.resolve():

@@ -29,6 +29,7 @@ test('phone Simple mode stacks the challenge status row and keeps the detail swi
 });
 
 function chromePath() {
+  if (process.env.CHROME_BIN && fs.existsSync(process.env.CHROME_BIN)) return process.env.CHROME_BIN;
   for (const candidate of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
     try {
       const probe = spawn(candidate, ['--version'], {stdio: 'ignore'});
@@ -56,7 +57,7 @@ test('a 390px profit challenge shows every status label and both detail words', 
   const debug = 9400 + Math.floor(Math.random() * 400);
   const chromeLog = [];
   const chrome = spawn(binary, [
-    '--headless=new', '--disable-gpu', '--no-sandbox', '--disable-dev-shm-usage', '--no-first-run',
+    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']), '--disable-dev-shm-usage', '--no-first-run',
     `--remote-debugging-port=${debug}`, `--user-data-dir=${profile}`, 'about:blank',
   ], {stdio: ['ignore', 'ignore', 'pipe']});
   chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));

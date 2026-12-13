@@ -1,0 +1,163 @@
+main { padding-top:20px }
+main h1,body[data-year] main h1 { font-size:clamp(2rem,3.4vw,2.85rem); max-width:none; margin-bottom:10px }
+.rescue-nav { margin-bottom:14px }
+#year-desk:focus { outline:0 }
+#year-map[hidden] { display:none }
+.year-top { display:flex; align-items:center; gap:16px; border-bottom:2px solid var(--edge); margin-bottom:12px }
+.year-top .steps { border:0; flex:1; margin:0 }
+.year-number { font-size:.89rem; color:var(--pine); white-space:nowrap; letter-spacing:.025em }
+.year-pitch { font-size:1.03rem; margin:8px 0 18px }
+.year-grid,.annual-results { display:grid; gap:18px; grid-template-columns:minmax(0,.94fr) minmax(0,1.06fr); align-items:start }
+.rail { display:grid; min-width:0; gap:18px }
+.rail .panel,.budget-panel,.shift-panel { overflow:hidden }
+.rail .ridge { min-height:148px; padding:16px 22px; background-position:center 36% }
+.rail .ridge h2 { font-size:1.7rem }
+.inner,.account { padding:clamp(16px,1.75vw,22px) }
+.inner h2,.account h2 { font-size:clamp(1.3rem,2vw,1.62rem) }
+.rail .inner p,.annual-results p { font-size:.93rem }
+.rail p:first-child { margin-top:0 }
+.outlook,.estimate { display:grid; grid-template-columns:25% 1fr; border-top:1px solid var(--edge); align-items:center; padding:10px 0; gap:0 6px; font-size:.95rem }
+.outlook strong { grid-row:span 2; color:var(--pine) }
+.outlook span { font-weight:660 }
+.rail details,.shift-panel details { border-top:1px solid var(--edge); padding:12px 0 0; font-size:.9rem }
+.estimate { grid-template-columns:1fr auto; width:100%; border:0; border-radius:0; padding:7px; border-top:1px solid var(--edge); text-align:left; font-size:.88rem }
+.estimate b { display:inline-block; min-width:1.65rem; padding-left:5px; text-align:right }
+.estimate span span { color:#527771 }
+.account { background:var(--ink); color:white; border-bottom:4px solid #e4c689 }
+.account .between strong { font-size:1.24rem; color:var(--gold) }
+.account .between b { color:#fce2ab }
+.account small { color:#dcece3; margin-top:10px }
+.account .allocation { background:#375955; height:11px }
+.account .allocation .ground { background:#76c6a3 }
+.account .allocation .scout { background:#ffce73 }
+.account .allocation .heli { background:#a2c9ef }
+.account .allocation .evtol { background:#e9b4dc }
+.account .allocation .command { background:#f88f66 }
+.heli { background:#386795 }
+.evtol { background:#a55388 }
+.command { background:#be552a }
+.dot { width:10px; height:10px; display:inline-block; border-radius:50%; margin-right:7px }
+.presets { gap:7px; margin:12px 0 }
+.presets button { flex:1 1 auto; padding:6px 9px; font-size:.87rem }
+.purchase { display:flex; justify-content:space-between; align-items:center; gap:10px }
+.purchase b { display:inline-block; margin-right:8px }
+.purchase span { color:#52665e; font-size:.82rem }
+.contract { padding:12px 0; border-bottom:1px solid var(--edge) }
+.homes { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:7px; margin-top:9px }
+.station { display:flex; gap:6px; align-items:center; min-width:0; font-size:.86rem; font-weight:600 }
+.station span { color:var(--pine); font-size:.8rem }
+#year select { background:white; min-width:0; width:100%; border:1px solid #93aba3; border-radius:6px; color:var(--ink); min-height:40px; text-overflow:ellipsis }
+#year .stepper strong { width:18px }
+#year .step { min-height:40px; width:40px }
+.balance { margin-top:14px; font-size:.94rem }
+.loading { padding:10px; background:#faedcd; font-size:.85rem; margin-bottom:8px }
+.annual-results .score small { color:#dcece3 }
+.budget-panel .wide { margin-top:16px }
+#year-note { font-size:.82rem; max-width:104ch; margin:18px 0 }
+#year-map { padding:15px; margin-top:14px; scroll-margin-top:12px; min-width:0 }
+#year-map h2 { font-size:1.38rem }
+#year-follow .between { margin-bottom:6px }
+#year-follow small { margin-bottom:10px }
+#year-credit { margin-top:8px; font-size:.8rem }
+#year-map iframe { height:440px }
+body[data-year=shifts] #year { display:grid; grid-template-columns:minmax(0,.86fr) minmax(0,1.14fr); gap:0 18px; align-items:start }
+body[data-year=shifts] #year-desk { display:contents }
+body[data-year=shifts] #year-map { position:sticky; margin:0; top:8px }
+.shift-nav,.year-top,.annual-results>.score,.annual-results>.actions,.contrast,.regional { grid-column:1/-1 }
+.shift-nav { margin:0 0 14px }
+.shift-nav .actions:last-child { gap:16px }
+.shift-nav button[aria-pressed=true] { background:var(--ink); color:white }
+.shift-panel .clock>small { margin-top:10px }
+#minute { display:block; cursor:pointer; width:100%; accent-color:var(--gold); height:23px; margin:7px 0 11px }
+.annual-call { width:100%; display:block; border:0; border-radius:0; border-bottom:1px solid var(--edge); text-align:left; padding:11px 17px }
+.annual-call[aria-pressed=true] { box-shadow:inset 5px 0 var(--pine); background:#e5f1e9 }
+.call-key { display:inline-block; text-align:center; line-height:1.75; width:1.75em; border-radius:50%; background:var(--ink); color:white; margin-right:4px; font-weight:750 }
+.annual-call small { font-weight:450; margin:4px 0 }
+.annual-call .between:last-of-type { font-size:.83rem; font-weight:600 }
+.annual-call progress { margin-bottom:0 }
+.shift-panel details { padding:12px 18px; border:0 }
+.unit { justify-content:space-between }
+.unit b { white-space:nowrap }
+#year .units { background:#f4f6ee }
+.annual-results { grid-template-columns:minmax(0, .9fr) minmax(0,1.1fr) }
+.annual-results .score { background:linear-gradient(108deg,#123a37 56%,#235d50) }
+.annual-results .score h2 { font-size:1.5rem }
+.annual-stats { display:grid; grid-template-columns:repeat(4,1fr); gap:10px; margin-top:14px; font-size:.91rem }
+.annual-stats strong { display:block; font-size:1.55rem; color:#ffda93 }
+.contrast>div { padding-top:10px; border-top:1px solid var(--edge); margin-top:10px }
+.contrast .annual-stats { margin-top:6px }
+.contrast .annual-stats strong { color:var(--pine); font-size:1.05rem }
+.annual-results>.actions { gap:12px }
+.regional .link { min-height:34px; padding-block:2px; text-align:left; font-size:.9rem }
+.regional td small { display:none }
+.regional td,.regional th { padding:6px 7px; font-size:.9rem }
+.regional em { font-size:.8rem; font-style:normal; font-weight:700; color:var(--pine) }
+.regional .late { font-weight:750 }
+.marginal label { display:block; font-size:.9rem; font-weight:700 }
+.marginal select { margin-top:6px }
+.what { margin:16px 0 8px; border-radius:9px; padding:15px; background:#faedcd; font-size:.95rem }
+.what .between { border-top:1px solid #dbcda9; margin-top:8px; padding-top:8px }
+.usage .use-row { margin-top:15px }
+.usage .timeline { background:#e1e9df; height:13px }
+.usage .breakdown { grid-template-columns:repeat(4,1fr) }
+@media(max-width:950px){
+  .year-grid,.annual-results { gap:12px }
+  .homes { grid-template-columns:1fr }
+  .stepper { gap:3px }
+  .rail .ridge { min-height:130px }
+  .regional th,.regional td { padding:5px }
+  .usage .breakdown { grid-template-columns:1fr 1fr }
+  #year-map { padding:10px }
+  .annual-call { padding:10px 12px }
+  .shift-nav button { padding:7px 10px }
+}
+@media(max-width:760px){
+  body[data-year=shifts] #year,.year-grid,.annual-results { display:flex; flex-direction:column; align-items:stretch; gap:12px }
+  body[data-year=shifts] #year-map { position:static }
+  .rail { display:contents }
+  .rail .panel:last-child { order:1 }
+  .year-number { font-size:.8rem }
+  .year-top { gap:8px }
+  .year-top .steps { flex:1; gap:9px }
+  .steps span { font-size:.8rem; line-height:1.2 }
+  .steps span:first-child { flex:1 }
+  .year-pitch { font-size:.93rem }
+  .rail .ridge { min-height:105px; padding:12px 15px }
+  .outlook { padding:7px 0 }
+  .forecast .inner,.rail .inner { padding:13px 15px }
+  .outlook small { font-size:.8rem }
+  #year .step { width:37px }
+  #year .presets { display:grid; grid-template-columns:1fr 1fr }
+  .year-top,.shift-nav { margin-bottom:0 }
+  .shift-nav>.actions { width:100%; display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:5px }
+  .shift-nav button { font-size:.83rem; padding:6px 3px }
+  .shift-nav .actions:last-child { display:flex; justify-content:space-between }
+  .shift-nav .actions:last-child .primary { padding-inline:12px }
+  .annual-stats { grid-template-columns:1fr 1fr }
+  .annual-stats strong { font-size:1.24rem }
+  .regional table,.regional tbody { display:block }
+  .regional thead { display:none }
+  .regional tr { display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:5px; padding:8px 0 12px; border-top:1px solid var(--edge) }
+  .regional th { grid-column:1/-1 }
+  .regional td,.regional th { border:0; padding:0; text-align:left }
+  .regional td small { display:block; font-size:.76rem }
+  .regional td { font-weight:620 }
+  .annual-results>.actions { gap:10px }
+  .annual-results>.actions button { padding:9px; flex:1 0 auto; font-size:.86rem }
+  .phone.actions { display:flex }
+  button.phone { display:block }
+  .phone.actions { margin-top:8px }
+  .clock .actions { gap:6px }
+  .clock .actions button { font-size:.84rem; padding:7px 8px }
+  #year-follow .between { font-size:.9rem }
+  #year-follow h2 { font-size:1.14rem }
+}
+@media(max-width:390px){
+  #year .purchase { gap:4px }
+  .purchase span { display:block }
+  .steps span { font-size:.74rem }
+  .stepper { gap:2px }
+  .year-number { font-size:.74rem }
+  .account .between strong { font-size:1rem }
+  .unit { font-size:.8rem }
+}
