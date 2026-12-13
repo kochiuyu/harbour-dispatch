@@ -27,9 +27,10 @@ exports.restore=(file,source)=>{
  if(file==='dist/play.js'){
   const stripped=s.replace(/\/\* peak-show-orbit \*\/[\s\S]*?\/\* \/peak-show-orbit \*\//g,'');
   assert.notEqual(stripped,s,'Peak show orbit block should be present before restore');
-  s=stripped;
+  // pre-blue-house strips the orbit block after pre-moonlit verifies its exact contents.
  }
  s=require('./pre-wan-chai-yuk-hui.cjs').restore(file,require('./pre-lam-tsuen-frame.cjs').restore(file,s));
+ if(file==='dist/play.js')assert.ok(!s.includes('/* peak-show-orbit */'));
  const [before,after]=blocks[file];
  assert.equal(s.split(after).length,2,'Exactly one audited map change in '+file);
  return s.replace(after,before);
