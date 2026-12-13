@@ -1,6 +1,6 @@
 {
   "schema": 4,
-  "runtime_tree_sha256": "e105dda6d111f3b86e974128fcdbc0579ff241651778e4048bde90f35bbddb4c",
+  "runtime_tree_sha256": "962090660e28711d0d08753901ad666de8b41d4908bb8d9211a92f201328f834",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -247,28 +247,43 @@
         }
       ],
       "output": "5ceb3d6f025b2da7bf7d182ed8e0ea6c1ecda3eb505d530a380e6ccb49f6081a"
+    },
+    {
+      "name": "Tai Mo Shan lower park exterior camera",
+      "input": "5ceb3d6f025b2da7bf7d182ed8e0ea6c1ecda3eb505d530a380e6ccb49f6081a",
+      "edits": [
+        {
+          "find": "},{\"name\":\"Tai Lam Country Park\",\"group\":\"New Territories\",\"point\":[",
+          "replace": ",\"orbitView\":{\"point\":[-10080,3450],\"zoom\":8,\"bearing\":0,\"tilt\":56}},{\"name\":\"Tai Lam Country Park\",\"group\":\"New Territories\",\"point\":["
+        },
+        {
+          "find": "      selectedPlace===places['outdoor-aberdeen-country-park']?'Aberdeen Country Park':null;",
+          "replace": "      selectedPlace===places['outdoor-tai-mo-shan-country-park']?'Tai Mo Shan Country Park':\n      selectedPlace===places['outdoor-aberdeen-country-park']?'Aberdeen Country Park':null;"
+        }
+      ],
+      "output": "d744a695a4980d0bd58c8748be0c863822e53c841fb350711cccdfc856ce9cfb"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "cdd730a4907be27f6c13f4f62289fe86d2b0a7ee2d7896fe0bab6d534548b909",
-    "dist/Harbour-Dispatch-Classroom.zip": "0e213927198b5ca4748a23ac915e3fa707beb1d6306e57e54ce6059f4b5c02c4",
-    "index.html": "66b6c22ed59b6b0d2ee0e57115e121ba12d04b7ba362bc61b38df8d7ef73965c",
-    "dist/index.html": "de3fcc23d0f0f5cc3a7c8d4811076f61dd8b717966cff37cb3b4610e9e69dfb2",
-    "dist/explore.html": "e285c036e8d712d7cf97a6de14e53e9e20be8d6dfa3b7d9850c9a4c24e9376cd"
+    "dist/Harbour-Dispatch-Split-Shift.html": "152474e146bb1bb8ad9ac0007d02514f2a6258b5deaf57583e88f9e67e75abe2",
+    "dist/Harbour-Dispatch-Classroom.zip": "96cea5a9db02d3a6be072ad10c05c3bc3917573b6a51247fe212ca88b7436d54",
+    "index.html": "5cc376155d53de5c6aff9a1f4411309fe72101d65e7893d200a275df0f24fa31",
+    "dist/index.html": "fe44d82037c42bc611fc3f922428f6fe1aa42f0c41ce4c124d1737783e94d101",
+    "dist/explore.html": "98f7faea0568a8f6f3ab0c446c9f149d833095c0734566d28c5f0d807c5b60c9"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "1e124556362f224d7b9fc0c72af6fa76dfdaafb120a9c2ec299808c06b9d83b0",
+    "map_only_archive": "e94d5d341b97204fcb95731506a30006de792472bc25206c0ecf0bcd1faa3aa9",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   },
   "rescue": {
-    "base_sha256": "54d66c7bf752b92b8b7b1d8f18795112c31a4161b3f4a99b23fb342f50127820",
+    "base_sha256": "3dc8288a644174efec0f9eec29fba1dec257b91fb5edee927ffb2d3f86516a81",
     "files": {
-      "Mountain-Rescue-Map.html": "cdd730a4907be27f6c13f4f62289fe86d2b0a7ee2d7896fe0bab6d534548b909",
+      "Mountain-Rescue-Map.html": "152474e146bb1bb8ad9ac0007d02514f2a6258b5deaf57583e88f9e67e75abe2",
       "simulations/covers/lion-rock.svg": "1e55a2852318a809be8a7ebbeb6216572fe5556d9f190b746d1d78caeff1ac36",
       "simulations/index.html": "e6e652317e2022fba19e4ee8944f8f9002f3835d1b19c7ba6e2dd2df0c8034eb",
       "simulations/mountain-rescue/copy.js": "39e9bddd7d5ff563ec063e423bfdbb02baa63f84509ce2ddbcce41d339f88681",

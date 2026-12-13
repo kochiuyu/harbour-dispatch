@@ -25,7 +25,9 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     'dist/index.html':'0ed9e9e74a26fadec164be55a184812214db3ab881dc9ab67627fd45584a1b96',
     'dist/explore.html':'c400fd739883f01ce871bd36115123f787b3615e6102286a3fcf22ed2e68bab7'
   })){
-    const src=require('./helpers/pre-rescue.cjs').restore('host',s(file))
+    const src=require('./helpers/pre-rescue.cjs').restore('host',s(file)
+      .replace('territory-detail.js?v=673ac7ff55a3','territory-detail.js?v=6a65baad7434')
+      .replace('play.js?v=80ce9eb353ba','play.js?v=5debe70fe5cd'))
       .replace('territory-detail.js?v=6a65baad7434','territory-detail.js?v=5bff6578f359')
       .replace('play.js?v=5de5fb42f719','play.js?v=54a4f02ff91b')
       .replace('urban-parks.js?v=67b3541be8e7','urban-parks.js?v=fddb74b0db36')
@@ -55,7 +57,7 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     if(deckPoints.length<2)continue;
     const shaped=deckPoints.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);`;
   const page='dist/Harbour-Dispatch-Split-Shift.html';
-  let current=require('./helpers/pre-blue-house.cjs').beforeSchool(page,require('./helpers/pre-blue-house.cjs').beforeObservatory(page,require('./helpers/pre-blue-house.cjs').beforeChurch(page,require('./helpers/pre-blue-house.cjs').beforeHoiHa(page,require('./helpers/pre-blue-house.cjs').beforeWanTsai(page,require('./helpers/pre-rescue.cjs').restore('standalone',s(page)))))));
+  let current=require('./helpers/pre-blue-house.cjs').beforeSchool(page,require('./helpers/pre-blue-house.cjs').beforeObservatory(page,require('./helpers/pre-blue-house.cjs').beforeChurch(page,require('./helpers/pre-blue-house.cjs').beforeHoiHa(page,require('./helpers/pre-blue-house.cjs').beforeWanTsai(page,require('./helpers/pre-rescue.cjs').restore('standalone',require('./helpers/pre-blue-house.cjs').beforeLowerPark(page,s(page))))))));
   // Reconstruct the historical degree-sign bytes before comparing the old snapshot.
   current=current.replace("String(heading).padStart(3,'0')+'\\u00b0';","String(heading).padStart(3,'0')+'\u00c2\u00b0';");
   // Undo the fixed-shore camera changes to check the original snapshot.

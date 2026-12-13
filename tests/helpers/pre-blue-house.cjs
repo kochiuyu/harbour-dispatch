@@ -118,9 +118,23 @@ exports.beforeWanTsai=(file,input)=>{
  }
  return s;
 };
+// Only undo the two exact Tai Mo Shan lower park insertions when replaying older digests.
+const lowerPark={
+  "dist/territory-detail.js": ",\"orbitView\":{\"point\":[-10080,3450],\"zoom\":8,\"bearing\":0,\"tilt\":56}",
+  "dist/play.js": "      selectedPlace===places['outdoor-tai-mo-shan-country-park']?'Tai Mo Shan Country Park':\n"
+};
+exports.beforeLowerPark=(file,input)=>{
+ let s=input.toString();
+ for(const [path,addition] of Object.entries(lowerPark)){
+   if(file!==path&&file!=='dist/Harbour-Dispatch-Split-Shift.html')continue;
+   assert.equal(s.split(addition).length,2,'One exact lowerPark addition in '+path);
+   s=s.replace(addition,'');
+ }
+ return s;
+};
 exports.restore=(f,input)=>{
  input=require('./pre-rescue.cjs').restore(f,input);
- let s=exports.beforeSchool(f,exports.beforeObservatory(f,exports.beforeChurch(f,exports.beforeHoiHa(f,exports.beforeWanTsai(f,input)))));
+ let s=exports.beforeSchool(f,exports.beforeObservatory(f,exports.beforeChurch(f,exports.beforeHoiHa(f,exports.beforeWanTsai(f,exports.beforeLowerPark(f,input))))));
  // The Peak preview is wrapped so the earlier map snapshots stay exact.
  if(f==='dist/play.js')s=s.replace(/\/\* peak-show-orbit \*\/[\s\S]*?\/\* \/peak-show-orbit \*\//g,'');
  for(const [old,added] of edits[f]||[]){assert.equal(s.split(added).length,2,'Only remove one exact reviewed change from '+f);s=s.replace(added,old)}
