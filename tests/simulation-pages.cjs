@@ -8,7 +8,20 @@ const {modes} = require('../dist/teaching-studies.js');
 const directory = path.join(__dirname, '../dist/simulations');
 const labels = ['en', 'zh-HK', 'zh-CN'];
 const read = file => fs.readFileSync(path.join(directory, file), 'utf8');
-const lessons = [...read('index.html').matchAll(/<li><a data-nav href="([^"]+)"/g)].map(match => match[1]);
+const entries = [...read('index.html').matchAll(/<li><a data-nav href="([^"]+)"/g)].map(match => match[1]);
+
+// Nine shared lesson pages plus the self-contained Operator document.
+const lessons = entries.filter(file => file !== 'operator/index.html');
+
+test('Operator launches and downloads the same standalone file in three languages', () => {
+  assert.equal(entries.length, 10);
+  assert.equal(entries.filter(file => file === 'operator/index.html').length, 1);
+  assert.match(read('index.html'), /href="operator\/index.html" download="Operator.html"/);
+  const html = read('operator/index.html');
+  assert.doesNotMatch(html, /<script[^>]+src=|<iframe|<link |fetch\(/);
+  assert.match(html, /href="\.\.\/index.html"/);
+  for (const lang of labels) assert.ok(html.includes('value="' + lang + '"'));
+});
 
 test('the directory has the playable lessons and each map study links to its own page', () => {
   assert.equal(new Set(lessons).size, 9);
@@ -67,7 +80,7 @@ test('the directory has the playable lessons and each map study links to its own
 test('the landing page gives each playable simulation one illustrated, translated launch card', () => {
   const menu = read('index.html');
   const cards = [...menu.matchAll(/<li><a [^>]*href="([^"]+)" class="launch-card"[^>]*>([\s\S]*?)<\/a><\/li>/g)];
-  assert.deepEqual(cards.map(card => card[1]), ['../index.html', 'harbour-air-taxi/index.html', 'harbour-light-show/index.html', 'the-peak-show/index.html']);
+  assert.deepEqual(cards.map(card => card[1]), ['../index.html', 'operator/index.html', 'harbour-air-taxi/index.html', 'harbour-light-show/index.html', 'the-peak-show/index.html']);
   for (const [, , markup] of cards) {
     const image = markup.match(/<img [^>]*src="([^"]+)"/)[1];
     assert.ok(fs.statSync(path.join(directory, image)).size > 0, image);
