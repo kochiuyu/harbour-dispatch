@@ -63,6 +63,7 @@
     const edge = Math.min(fraction, 1 - fraction);
     return {
       along: ease((fraction - .10) / .80),
+      turn: ease((fraction - .01) / .09),
       lift: .38 * ease(edge / .10) + .62 * ease((edge - .10) / .16),
       phase: fraction < .19 ? 'liftOff' : fraction > .81 ? 'landing' : 'cruise'
     };
@@ -345,24 +346,21 @@
       }
       paintAircraft = () => {
         const state = flightAt(minute,legs);
-        const leg = state.leg || legs.find(l => l.departure > minute) || legs.at(-1);
+        const arrived = legs.findLast(l => l.arrival <= minute);
+        const leg = state.leg || arrived || legs[0];
         const fraction = state.leg ? state.fraction : leg && minute >= leg.arrival ? 1 : 0;
         const airport = airports[state.at || 'HKG'];
         const p = state.leg ? pointOnLeg(leg,fraction,grid) : {...airport,h:elevation(grid,airport.x,airport.z)};
         const pos = cam.project(p.x,p.z,p.h);
-        const lift = flightProfile(fraction).lift;
+        const {lift,turn} = flightProfile(fraction);
         const ground = cam.project(p.x,p.z,elevation(grid,p.x,p.z));
         shadow.setAttribute('cx',ground[0]+lift*4);
         shadow.setAttribute('cy',ground[1]+lift*5);
         shadow.setAttribute('opacity',.3-lift*.15);
         let heading = leg ? trackHeading(leg,fraction) : -45;
-        if (!state.leg && leg && minute < leg.departure) {
-          const prior = legs.findLast(l => l.arrival <= minute && l.to === state.at);
-          if (prior) {
-            const approach = trackHeading(prior,1);
-            const turn = Math.min(1,(minute-prior.arrival)/(leg.departure-prior.arrival));
-            heading = approach + ((heading-approach+540)%360-180)*turn*turn*(3-2*turn);
-          }
+        if (state.leg && arrived?.to === leg.from && turn < 1) {
+          const approach = trackHeading(arrived,1);
+          heading = approach + ((heading-approach+540)%360-180)*turn;
         }
         craft.setAttribute('transform','translate('+pos[0]+' '+pos[1]+')');
         body.setAttribute('transform','rotate('+heading+') scale('+(1+lift*.10)+')');

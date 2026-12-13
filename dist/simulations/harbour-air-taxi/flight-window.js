@@ -13,14 +13,15 @@
       const walkers = Array.from({length:out.load}, (_,i) => clamp((t-.04-i*.27)/.50));
       const onboard = walkers.filter(p => boarding ? p >= 1 : p <= 0).length;
       return {phase:boarding?'boardingNow':'disembarking', at:boarding?out.from:out.to,
-        lift:0, distance:boarding?0:1, onboard, walkers, boarding, door:smooth(t/.11)*smooth((1-t)/.14),
+        lift:0, position:boarding?0:1, heading:0, onboard, walkers, boarding, door:smooth(t/.11)*smooth((1-t)/.14),
         power:boarding?smooth((t-.76)/.24):1-smooth(t/.18)+smooth((t-.84)/.16)};
     }
-    if (minute >= back.arrival) return {phase:'parked',at:back.to,lift:0,distance:2,onboard:0,walkers:[],door:0,power:0};
+    if (minute >= back.arrival) return {phase:'parked',at:back.to,lift:0,position:0,heading:Math.PI,onboard:0,walkers:[],door:0,power:0};
     const leg = minute < out.arrival ? out : back;
     const t = clamp((minute-leg.departure)/(leg.arrival-leg.departure));
-    const {phase, lift, along} = profile(t);
-    return {phase, at:phase==='liftOff'?leg.from:leg.to, lift, distance:(leg===out?0:1)+along,
+    const {phase, lift, along, turn} = profile(t);
+    return {phase, at:phase==='liftOff'?leg.from:leg.to, lift,
+      position:leg===out?along:1-along, heading:leg===out?0:Math.PI*turn,
       onboard:leg.load, walkers:[], door:0, power:1};
   }
 
@@ -89,8 +90,17 @@
     nacelle(ctx,-52,-30,power,time+1.1);nacelle(ctx,39,-30,power,time);
     oval(ctx,-17,4,1.7,1,'#fff7c1');
   }
-  function background(ctx,w,distance) {
-    const scroll=distance*820;
+  function frontProfile(ctx,power,time) {
+    // Show the cabin and the rotor span as the side profile turns into view.
+    shape(ctx,'M-29 -24H29L26 -20H-26Z M-24 -22L-8 -9H-4L-17 -22Z M24 -22L8 -9H4L17 -22Z','#97b0a5','#34535b',1.4);
+    nacelle(ctx,-30,-25,power,time);nacelle(ctx,30,-25,power,time+1.7);
+    shape(ctx,'M-9 7L-13 17H-17 M9 7L13 17H17',null,'#263f46',2.6);
+    shape(ctx,'M-15 -6Q-14 -20 0 -20Q14 -20 15 -6L14 4Q12 12 0 12Q-12 12 -14 4Z','#f6f6df','#26464c',1.6);
+    shape(ctx,'M-12 -7Q-11 -16 -2 -17V-6Z M2 -17Q11 -16 12 -7L2 -6Z','#265364');
+    shape(ctx,'M-13 3Q0 7 13 3Q10 11 0 11Q-10 11 -13 3Z','#da8943');
+  }
+  function background(ctx,w,position) {
+    const scroll=position*820;
     const sky=ctx.createLinearGradient(0,0,0,111);
     sky.addColorStop(0,'#89bdd0');sky.addColorStop(.65,'#d8e1cf');sky.addColorStop(1,'#ffe7bf');
     ctx.fillStyle=sky;ctx.fillRect(0,0,w,146);
@@ -113,7 +123,7 @@
       for (let x=-shift;x<w;x+=gap) ctx.fillRect(x,97+row*7,8+row*2,.9);
     }
     // Each end of the crossing has an apron. The view tracks the aircraft over water.
-    const span=w+180, travel=(distance%1)*4*span;
+    const span=w+180, travel=position*4*span;
     const deck=(left,right)=>{
       ctx.fillStyle='#c3ccc1';ctx.fillRect(left,117,right-left,5);
       ctx.fillStyle='#929f98';ctx.fillRect(left,122,right-left,24);
@@ -134,14 +144,20 @@
       if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
       const scale=ph/146,w=pw/scale;
       ctx.setTransform(scale,0,0,scale,0,0);
-      background(ctx,w,frame.distance);
-      const x=w*.51+frame.lift*9, ground=121;
+      background(ctx,w,frame.position);
+      const side=Math.cos(frame.heading),front=Math.sin(frame.heading);
+      const x=w*.51+side*frame.lift*9, ground=121;
       const scaleCraft=Math.min(1.28,w/230);
       const y=ground-17*scaleCraft-frame.lift*43;
       oval(ctx,x+5+frame.lift*10,ground+1,Math.max(9,45-23*frame.lift),2.8,'rgba(34,60,63,'+(.28*(1-frame.lift))+')');
-      ctx.save();ctx.translate(x,y);ctx.scale(scaleCraft,scaleCraft);
-      aircraft(ctx,frame,minute*3.8);
-      ctx.restore();
+      if (front>.001) {
+        ctx.save();ctx.translate(x,y);ctx.scale(scaleCraft*front,scaleCraft);
+        frontProfile(ctx,frame.power,minute*3.8);ctx.restore();
+      }
+      if (Math.abs(side)>.001) {
+        ctx.save();ctx.translate(x,y);ctx.scale(scaleCraft*side,scaleCraft);
+        aircraft(ctx,frame,minute*3.8);ctx.restore();
+      }
       frame.walkers.forEach((p,i)=>{
         const approach=frame.boarding?p:1-p;
         if (approach>=1 || (!frame.boarding&&p>=1)) return;

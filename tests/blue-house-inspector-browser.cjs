@@ -53,7 +53,7 @@ const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f9
 function checkedClassroom(bytes){
   const actual=sha(bytes),original='cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4',rescue='86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da';
   if(actual===oldChartZip){assert.equal(sha(classroomMap(bytes)),original);assert.equal(sha(classroomMap(bytes,'Mountain-Rescue-Map.html')),rescue);return;}
-  const cuhk=actual==='77062ae1ee96b3e37cb2de211e8050e9aaf0b55566d5e77ad5a12da0c26c7f32';
+  const cuhk=actual==='f534d34c72036b77e71c2f9b9088e795fc3596e3eded6f59dfbff1eeb1631b9c';
   if(!cuhk)assert.equal(actual,newChartZip,'Unknown classroom ZIP');
   const restore=require('./helpers/pre-moonlit.cjs').beforeHillsideRings;
   for(const [name,fresh,parent] of [[STANDALONE,'2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d',original],['Mountain-Rescue-Map.html','35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed',rescue]]){

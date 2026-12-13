@@ -48,7 +48,7 @@ test('Blue House offline downloads match either the retained or generated releas
   const hillsideStandalone='35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed';
   const cuhkStandalone='65e64088e5c8778cdb2644bafc7172ebf43ad086bbcf1c89a06490e4e5a1b12e';
   const pairs={
-   [cuhkStandalone]:'77062ae1ee96b3e37cb2de211e8050e9aaf0b55566d5e77ad5a12da0c26c7f32',
+   [cuhkStandalone]:'f534d34c72036b77e71c2f9b9088e795fc3596e3eded6f59dfbff1eeb1631b9c',
    [hillsideStandalone]:'8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c',
    [resizeStandalone]:'3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a910',
    [lowerParkStandalone]:'6166d10272691cfb6544319a748abd79cbfc6dfda2af143c39441ccefaa81ee1',

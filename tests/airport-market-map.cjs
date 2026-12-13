@@ -33,8 +33,27 @@ test('the close-up follows paid bookings, empties at turnaround and ends with th
     assert.equal(at(30).onboard,load);assert.equal(at(30).phase,'disembarking');
     assert.equal(at(39.9).onboard,0);assert.equal(at(50).onboard,0);
     assert.equal(at(60).phase,'parked');assert.equal(at(60).at,'HKG');
-    assert.equal(at(30).distance,at(40).distance);
-    assert.equal(at(50).distance,1.5);
+    assert.equal(at(30).position,at(40).position);
+  }
+});
+
+test('on both routes the empty aircraft turns during the vertical lift and travels back through the scenery',()=>{
+  for (const [out,home] of [[szx,back],[mfm,macauBack]]) {
+    const at=minute=>windowView.sceneAt(minute,[out,home],map.flightProfile);
+    const outbound=t=>at(out.departure+t*(out.arrival-out.departure));
+    const returning=t=>at(home.departure+t*(home.arrival-home.departure));
+    assert.equal(outbound(.5).heading,0);
+    assert.equal(at(out.arrival).heading,0);
+    assert.equal(returning(0).position,1);
+    const pivot=returning(.055);
+    assert.ok(pivot.lift>0 && Math.abs(pivot.heading-Math.PI/2)<1e-8);
+    assert.equal(pivot.position,1);
+    assert.equal(returning(.10).heading,Math.PI);
+    assert.ok(returning(.25).position>returning(.75).position);
+    assert.ok(Math.abs(returning(.75).position-outbound(.25).position)<1e-8);
+    assert.equal(at(home.arrival).position,0);
+    assert.equal(at(home.arrival).heading,Math.PI);
+    assert.equal(returning(.5).onboard,0);
   }
 });
 
