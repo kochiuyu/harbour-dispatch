@@ -396,6 +396,7 @@ AREAS = (
     dict(id="tai-mo-shan", bboxes=("114.1036,22.3805,114.1715,22.4415",), min_area=40, min_roofs=0,
          named=True, relation_place=7929049, outline_relation=7929049,
          group="New Territories", bearing=60, detail_zoom=4.2, camera_tilt=76,
+         orbit_view=dict(point=[-10080, 3450], zoom=8, bearing=0, tilt=56),
          scenery="reserve", hard_clip=True, civic_profile="country", light_reserve=True,
          cut_inners=True, require_supporter=True, clip_paths=("tsuen-wan",),
          afcd_ha=1440),

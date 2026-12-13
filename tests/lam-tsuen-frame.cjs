@@ -51,3 +51,30 @@ test('Lam Tsuen mode changes restore exact stock chart and first-person frames a
    run('display3D(false)');assert.deepEqual(state(),[selectedPlace.x+1,selectedPlace.y,6,0,73]);
   });
 }
+
+{
+  const id='outdoor-tai-mo-shan-country-park';
+  const name='Tai Mo Shan Country Park';
+  const park=registry.places.find(e=>e.name===name);
+  test('Tai Mo Shan lower park keeps its chart and first-person defaults with a separate verified exterior frame',()=>{
+   assert.deepEqual([park.point,park.detailZoom,park.bearing,park.tilt],[[-10080,3335],4.2,60,76]);
+   assert.deepEqual(park.orbitView,{point:[-10080,3450],zoom:8,bearing:0,tilt:56});
+  });
+  test('Tai Mo Shan lower park mode changes restore exact stock chart and first-person frames and keep manual pans',()=>{
+   const a=source.indexOf('  function stockParkOrbit('), b=source.indexOf('    if(on)updateChartSurface(null);',a);
+   assert.ok(a>=0&&b>a);
+   const selectedPlace={name,x:50-10080/87,y:50+3335/58,zoom:6,detailZoom:4.2,bearing:60,tilt:76};
+   const map={x:selectedPlace.x,y:selectedPlace.y,zoom:6,angle:0,tilt:76,onboard:null};
+   const c=vm.createContext({map,selectedPlace,places:{[id]:selectedPlace},in3D:false,requestedDisplay:null,terrainHeading:60,HarbourTerritoryDetail:registry});
+   const run=s=>vm.runInContext(s,c);
+   const state=()=>[map.x,map.y,map.zoom,map.angle,map.tilt];
+   run(source.slice(a,b)+'map.onboard=first&&on?{}:null;if(!on)map.angle=0;in3D=on;}');
+   const stock=[selectedPlace.x,selectedPlace.y,6,0,76],ext=[50-10080/87,50+3450/58,8,0,56],fp=[selectedPlace.x,selectedPlace.y,4.2,60,76];
+   run('display3D(true)');assert.deepEqual(state(),ext);
+   run('display3D(true,null,true)');assert.deepEqual(state(),fp);
+   run('display3D(true)');assert.deepEqual(state(),ext);
+   run('display3D(false)');assert.deepEqual(state(),stock);
+   run('map.x+=1;display3D(true)');assert.deepEqual(state(),[selectedPlace.x+1,selectedPlace.y,6,60,76]);
+   run('display3D(false)');assert.deepEqual(state(),[selectedPlace.x+1,selectedPlace.y,6,0,76]);
+  });
+}
