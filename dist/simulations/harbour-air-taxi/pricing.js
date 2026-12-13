@@ -62,6 +62,14 @@
     return MarketWords[key][index].replace(/\{(\w+)\}/g, (_, name) => fields[name]);
   }
   const map = AirportMarketMap.mount(get('airport-map'));
+  const windowPanel = document.createElement('div');
+  windowPanel.className = 'flight-window';
+  windowPanel.hidden = true;
+  windowPanel.innerHTML = '<canvas aria-hidden="true"></canvas><div class="flight-caption"><strong></strong><span></span></div>';
+  get('airport-map').querySelector('.amm-stage').after(windowPanel);
+  const drawWindow = AirportFlightWindow.mount(windowPanel.querySelector('canvas'));
+  const phaseLabel = windowPanel.querySelector('strong');
+  const seatLabel = windowPanel.querySelector('span');
   // Keep the route caption and its view controls on the same line.
   const mapToolbar = get('airport-map').querySelector('.amm-tools');
   mapToolbar.prepend(root.querySelector('.market-map-title'));
@@ -125,16 +133,32 @@
     settled = round.last !== null;
   }
   function pause() {
-    window.clearInterval(timer);
+    window.cancelAnimationFrame(timer);
     timer = 0;
+  }
+  function paintWindow(result) {
+    if (windowPanel.hidden) return;
+    const frame = AirportFlightWindow.sceneAt(minute,result.legs,AirportMarketMap.flightProfile);
+    const phase = text(frame.phase,{at:frame.at});
+    const load = text('cabinLoad',{n:frame.onboard});
+    if (phaseLabel.textContent !== phase) phaseLabel.textContent = phase;
+    if (seatLabel.textContent !== load) seatLabel.textContent = load;
+    drawWindow(frame,minute);
+  }
+  if (typeof ResizeObserver === 'function') {
+    new ResizeObserver(() => {
+      if (!windowPanel.hidden) paintWindow(outcomes[currentRound().last]);
+    }).observe(windowPanel);
   }
   function renderPlayback() {
     const round = currentRound();
     const result = outcomes[round.last];
     const ended = result ? minute >= result.legs.at(-1).arrival : true;
     root.dataset.airborne = String(!!result && !ended);
+    windowPanel.hidden = ended;
     map.update({minute, lang:document.documentElement.lang, legs:result?.legs ?? [], previewRoute:route, framePair:narrowDesk.matches});
     placePhoneSheet();
+    if (!ended) paintWindow(result);
     get('pricing-controls').hidden = !result;
     let message = '';
     if (result) {
@@ -272,8 +296,11 @@
     get('shift-settlement').hidden = !complete;
     if (complete) settlement(accounts);
     const actions = get('result-actions');
-    const before = (complete || (!active && round.both)) ? null : get('pricing-math');
-    if (actions.nextElementSibling !== before) get('pricing-score').insertBefore(actions,before);
+    const report = get('pricing-score');
+    // On the phone the fare calculation lives inside the expandable result detail.
+    const before = (complete || (!active && round.both)) ? null :
+      report.querySelector(':scope > #pricing-math, :scope > #phone-expert-detail');
+    if (actions.nextElementSibling !== before) report.insertBefore(actions,before);
     actions.dataset.final = String(complete);
     get('pricing-comparison').hidden = true;
     if (!active) comparison();
@@ -492,13 +519,21 @@
   function play() {
     const result = outcomes[currentRound().last];
     if (!result) return;
-    if (minute >= result.legs.at(-1).arrival) minute = result.flights[0].departure;
-    timer = window.setInterval(() => {
-      minute++;
-      if (minute >= result.legs.at(-1).arrival) pause();
-      if (minute === result.flights[0].arrival) renderReport();
-      renderPlayback();
-    }, 120);
+    const end = result.legs.at(-1).arrival;
+    if (minute >= end) minute = result.flights[0].departure - AirportFlightWindow.boardingMinutes;
+    const started = performance.now();
+    const startMinute = minute;
+    function advance(now) {
+      const last = minute;
+      // Slow displays may skip frames, but the flight and the map share one clock.
+      minute = Math.min(end,startMinute + Math.max(0,now-started)/230);
+      if (minute >= end) { finish(); return; }
+      timer = window.requestAnimationFrame(advance);
+      if (last < result.flights[0].arrival && minute >= result.flights[0].arrival) renderReport();
+      if (Math.floor(last) !== Math.floor(minute)) renderPlayback();
+      else { map.seek(minute); paintWindow(result); }
+    }
+    timer = window.requestAnimationFrame(advance);
     renderReport();
     renderPlayback();
   }
@@ -512,7 +547,7 @@
       round.last = fare;
     }
     settled = false;
-    minute = outcomes[fare].flights[0].departure;
+    minute = outcomes[fare].flights[0].departure - AirportFlightWindow.boardingMinutes;
     save();
     render();
     if (motion.matches) finish();

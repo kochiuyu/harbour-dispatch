@@ -604,7 +604,7 @@ async function summitOffline(d,profile,t){
   await activate('view-2d');
   await summitPanel(d,'en',false,'2d');
   const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
-  assert.equal(sha(bytes),'1ff550d949ce2b9cfc5a9c04793e2540f092fa092aa460db559424c58719a0f8','Expected the reviewed classroom ZIP');
+  assert.equal(sha(bytes),'6166d10272691cfb6544319a748abd79cbfc6dfda2af143c39441ccefaa81ee1','Expected the reviewed classroom ZIP');
   assert.equal(sha(classroomMap(bytes)),'d744a695a4980d0bd58c8748be0c863822e53c841fb350711cccdfc856ce9cfb','Original classroom map changed');
   assert.ok(!classroomMap(bytes).includes(Buffer.from('summit-terrain-open')),'Classroom must stay free of the summit comparison');
   assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline summit view requested network assets');
@@ -859,7 +859,7 @@ test('native Southorn ground comparison preserves the surrounding map and works 
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline Southorn tried to request network assets');
     t.diagnostic('Standalone offline opens and switches surfaces with the network disabled');
     const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
-    assert.equal(sha(bytes),'1ff550d949ce2b9cfc5a9c04793e2540f092fa092aa460db559424c58719a0f8');
+    assert.equal(sha(bytes),'6166d10272691cfb6544319a748abd79cbfc6dfda2af143c39441ccefaa81ee1');
     assert.ok(!classroomMap(bytes).includes(Buffer.from('southorn-terrain-dialog')),'Classroom must stay free of the Southorn comparison');
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally{

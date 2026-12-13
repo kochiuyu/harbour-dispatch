@@ -1,6 +1,6 @@
 {
-  "schema": 4,
-  "runtime_tree_sha256": "939e6591509b6361da6fbebc64f179d03f7895e4ecec46715f2cfa11c5716ced",
+  "schema": 5,
+  "runtime_tree_sha256": "426dcb965c3bf742ab2f20b3725bd520fb83935e40844850df7f393bd2dc7852",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -266,7 +266,7 @@
   ],
   "expected": {
     "dist/Harbour-Dispatch-Split-Shift.html": "392c7c7d554e14a407cd52bb9aea5ada6797fd052e7fabdbaeda4783c79ebeed",
-    "dist/Harbour-Dispatch-Classroom.zip": "1ff550d949ce2b9cfc5a9c04793e2540f092fa092aa460db559424c58719a0f8",
+    "dist/Harbour-Dispatch-Classroom.zip": "6166d10272691cfb6544319a748abd79cbfc6dfda2af143c39441ccefaa81ee1",
     "index.html": "c68cf6de1f91bd3e69b2aa99ada55166c1922c46ccdc2d372746dcc97a4884db",
     "dist/index.html": "b65e8e78a909748ba295be6436b97ba260058785d37d34c509df1241f7809cca",
     "dist/explore.html": "e22dab62a72d0e44e3462e977bf90668053c2f223b4d7e95df760cc04cd50b5f"
@@ -306,6 +306,18 @@
       "simulations/mountain-rescue/year.html": "c075aeedc12a269f455612d1f339211b862162ed8ae8894c37ab9c81e1aab59e",
       "simulations/mountain-rescue/year.js": "864bc6806cc1cf7d83a54e93a137ab3724628343d916d5107be04f45e53d0ee5",
       "study-data.js": "4847ac6c6501d5f4d337149416e05b9e53010d50dfb37eedf2832f754c924588"
+    }
+  },
+  "air_taxi": {
+    "base_sha256": "1ff550d949ce2b9cfc5a9c04793e2540f092fa092aa460db559424c58719a0f8",
+    "files": {
+      "simulations/harbour-air-taxi/airport-map.js": "fe066af1ab095ce1493f41456878dc50ad0236ea568f1dbb223a5997a8f85716",
+      "simulations/harbour-air-taxi/flight-window.js": "07a59521d479f291d425654c937dec055ad6e65a965fd31554fbb6183a1a71b6",
+      "simulations/harbour-air-taxi/index.html": "067cb56f97938bdac012b4f7b349d6487547f29c83ff764e014477ecd3493716",
+      "simulations/harbour-air-taxi/market-copy.js": "2b0e20ef81154bf09660f8fc408a9b6300280ba83eb28479ea5cc60b393b3911",
+      "simulations/harbour-air-taxi/market.css": "d0e68d562bd2d5aa04017f6e87b2eb167072993d780b6ecea2fe44115c5fbd4e",
+      "simulations/harbour-air-taxi/planner.html": "6dd481035853ca7504e5e7c01c4802733dd6e2a2d257e91ffeebd45985fa516a",
+      "simulations/harbour-air-taxi/pricing.js": "9d4892d560030a700b1266868f3954bf46668c787eb3701ce99ceb1bace6e8cf"
     }
   }
 }

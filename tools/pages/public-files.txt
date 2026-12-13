@@ -315,6 +315,7 @@ dist/simulations/harbour-air-taxi/airport-region.js
 dist/simulations/harbour-air-taxi/exercise.css
 dist/simulations/harbour-air-taxi/exercise.js
 dist/simulations/harbour-air-taxi/fare-shift.js
+dist/simulations/harbour-air-taxi/flight-window.js
 dist/simulations/harbour-air-taxi/index.html
 dist/simulations/harbour-air-taxi/market-copy.js
 dist/simulations/harbour-air-taxi/market-desk.js

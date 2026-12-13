@@ -3,6 +3,7 @@ const assert=require('node:assert/strict');
 const fs=require('node:fs'),path=require('node:path'),vm=require('node:vm');
 const here=path.join(__dirname,'../dist/simulations/harbour-air-taxi');
 const map=require(path.join(here,'airport-map.js'));
+const windowView=require(path.join(here,'flight-window.js'));
 const ctx={window:{}};
 vm.runInNewContext(fs.readFileSync(path.join(here,'airport-region.js'),'utf8'),ctx);
 const region=ctx.window.AirportMarketRegion;
@@ -10,6 +11,32 @@ const grid={...region,samples:Buffer.from(region.heights,'base64')};
 const leg=(from,to,departure,arrival,load)=>({from,to,departure,arrival,load});
 const szx=leg('HKG','SZX',10,30,3),back=leg('SZX','HKG',40,60,0);
 const mfm=leg('HKG','MFM',85,105,1),macauBack=leg('MFM','HKG',120,140,0);
+
+test('the air taxi lifts and settles vertically at both ends of each leg',()=>{
+  for (const l of [szx,back,mfm,macauBack]) {
+    const origin=map.pointOnLeg(l,0,grid), rising=map.pointOnLeg(l,.07,grid);
+    const landing=map.pointOnLeg(l,.94,grid), destination=map.pointOnLeg(l,1,grid);
+    assert.equal(rising.x,origin.x);assert.equal(rising.z,origin.z);assert.ok(rising.h>origin.h);
+    assert.equal(landing.x,destination.x);assert.equal(landing.z,destination.z);assert.ok(landing.h>destination.h);
+    assert.equal(map.flightProfile(.5).phase,'cruise');
+  }
+});
+
+test('the close-up follows paid bookings, empties at turnaround and ends with the return',()=>{
+  for (const load of [1,2]) {
+    const legs=[{...szx,load},back];
+    const at=t=>windowView.sceneAt(t,legs,map.flightProfile);
+    assert.equal(at(szx.departure-windowView.boardingMinutes).onboard,0);
+    assert.equal(at(9.9).onboard,load);
+    assert.equal(at(10).phase,'liftOff');assert.equal(at(10).lift,0);
+    assert.equal(at(20).onboard,load);assert.equal(at(29).phase,'landing');
+    assert.equal(at(30).onboard,load);assert.equal(at(30).phase,'disembarking');
+    assert.equal(at(39.9).onboard,0);assert.equal(at(50).onboard,0);
+    assert.equal(at(60).phase,'parked');assert.equal(at(60).at,'HKG');
+    assert.equal(at(30).distance,at(40).distance);
+    assert.equal(at(50).distance,1.5);
+  }
+});
 
 test('the one aircraft waits at the actual airport, flies each selected leg and stays at HKG after minute 180',()=>{
   const input=[macauBack,szx,mfm,back],legs=map.schedule(input);

@@ -148,4 +148,33 @@ module.exports = async function rescueRelease(t, d, origin, profile, {
   await fit('390 report');
   assert.deepEqual(d.c.requests.slice(index).filter(url=>/^https?:/i.test(url)),[]);
   t.diagnostic('Offline mission 4, 64 vs 45 min, report and zero HTTP requests');
+
+  // Use the same disconnected profile to check the fare desk in the delivered ZIP.
+  const taxi = 'simulations/harbour-air-taxi/';
+  const folder = path.join(offline,taxi);
+  fs.mkdirSync(folder,{recursive:true});
+  for (const name of ['index.html','market.css','airport-map.css','market.js','market-copy.js',
+    'airport-region.js','airport-map.js','fare-shift.js','flight-window.js','pricing.js']) {
+    fs.writeFileSync(path.join(folder,name),classroomMap(bytes,taxi+name));
+  }
+  await dimensions(d,1180);
+  await d.send('Emulation.setEmulatedMedia',{features:[{name:'prefers-reduced-motion',value:'no-preference'}]});
+  await navigate(d,pathToFileURL(path.join(folder,'index.html')).href+'?lang=en');
+  await find('#pricing-low');
+  await ev(d,"document.querySelector('#pricing-low').click()");
+  const caption = part => ev(d,"document.querySelector('.flight-caption "+part+"').textContent");
+  await until(async()=> (await caption('strong')).endsWith('to SZX'),'Offline outbound flight',16000);
+  const paid = Number((await caption('span'))[0]);
+  assert.ok(paid===1 || paid===2);
+  assert.ok(await ev(d,"document.querySelector('.flight-window canvas').offsetWidth > 0"));
+  await until(async()=> (await caption('strong')).endsWith('to HKG'),'Offline return flight',20000);
+  assert.equal(await caption('span'),'0 / 2 seats occupied');
+  const result = id => ev(d,"document.getElementById('"+id+"').textContent");
+  assert.equal(await result('flight-seats'),paid+' / 2');
+  const profit = paid===2 ? 'HK$100' : '−HK$700';
+  assert.equal(await result('pricing-profit'),profit);
+  await until(()=>ev(d,"document.querySelector('.flight-window').hidden"),'Return to Hong Kong',12000);
+  assert.equal(await result('shift-total'),profit);
+  assert.deepEqual(d.c.requests.slice(index).filter(url=>/^https?:/i.test(url)),[]);
+  t.diagnostic('Disconnected air taxi: '+paid+' paid outbound, empty return, '+profit+' credited once');
 };

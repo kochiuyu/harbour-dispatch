@@ -15,9 +15,13 @@ The builder writes only into a new directory outside the checkout. No package in
 
 The first stage reproduces the earlier 38-member classroom release, including the reviewed map layers and the three Victoria Harbour light-show files. Each replacement verifies all 37 other raw records. The second stage in `rescue_zip.py` requires that exact reviewed archive. It replaces only the classroom menu and the Lion Rock page, then appends 21 named files. The three rescue pages use `Mountain-Rescue-Map.html`, a copy of the newly built standalone. Other lessons keep their existing classroom map. Neither tracked download is a build output.
 
-The migration checks the names and SHA-256 values in `release.json` before writing the archive. It then checks order, the archive comment, all 59 CRCs and the raw local records of the 36 unchanged members, including the earlier map and the light show. Changes to the menu, the lesson or the standalone require review of both downloads and the exact member digests. Never substitute a preview ZIP for the release artifact.
+The rescue migration checks the names and SHA-256 values in `release.json` before writing the archive. It then checks order, the archive comment, all 59 CRCs and the raw local records of the 36 unchanged members, including the earlier map and the light show. Changes to the menu, the lesson or the standalone require review of both downloads and the exact member digests. Never substitute a preview ZIP for the release artifact.
 
 Use an LF checkout for release checks. On Windows the native tests accept the installed browser executable in `CHROME_BIN`. The rescue release test exercises the desktop page, 320 and 390 pixel layouts, the extracted menu and lesson with the network and browser cache disabled, both map views, annual replay and the fourth mission. Phone emulation does not verify a physical device.
+
+### Air taxi flight update
+
+Schema 5 first reproduces the reviewed 59-file classroom ZIP. The flight step takes the shared map script and flight window from the web lesson and applies only the flight controls, captions and styles to the classroom desk. It updates the script and stylesheet tags in the two offline pages, keeping their tutorial links and navigation. The original timetable planner, tutorial, fare model and both maps stay intact. The build checks the six replacements, the new flight script, all 53 unchanged records and all 60 CRCs. Test the extracted pages as well as the hosted fare exercise.
 
 ## First switch and rollback
 

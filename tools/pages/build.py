@@ -12,6 +12,7 @@ import sys
 import zipfile
 import zlib
 
+from air_taxi_zip import migrate_air_taxi
 from rescue_zip import migrate, MENU, NEW_MAP
 from zip_member import change_one
 
@@ -96,7 +97,7 @@ def stages():
             "Output must be separate from the checkout")
     require(not out.exists(), "Output exists; supply a new directory")
     release = json.loads((here / "release.json").read_text())
-    require(release.get("schema") == 4, "Unknown release recipe")
+    require(release.get("schema") == 5, "Unknown release recipe")
     files = (here / "public-files.txt").read_text().splitlines()
     require(files and files == sorted(set(files)), "Public list must be sorted and unique")
     for name in files:
@@ -146,7 +147,8 @@ def stages():
     with zipfile.ZipFile(io.BytesIO(revised)) as baseline:
         changes = rescue_members(out / "dist", baseline.read(MENU))
     changes[NEW_MAP] = (out / stand).read_bytes()
-    (out / archive).write_bytes(migrate(revised, changes, release["rescue"]))
+    rescue = migrate(revised, changes, release["rescue"])
+    (out / archive).write_bytes(migrate_air_taxi(rescue, out / "dist", release["air_taxi"]))
     built = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
     require(built == set(files), "Build added or omitted a public file")
     require(set(release["expected"]) == {stand, archive, "index.html", "dist/index.html", "dist/explore.html"},
@@ -158,8 +160,8 @@ def stages():
             print("### Static Harbour Map build\n", file=report)
             for name, expected in release["expected"].items():
                 print(f"- `{name}`: `{expected}`", file=report)
-            print(f"- Classroom map member: `{sha(html)}`. The light-show script, styles and page are separately verified. The rescue migration preserves 36 records from the preceding release, including the map and the light show.", file=report)
-    print(f"{len(files)} public paths. 59 ZIP members CRC-checked. 36 records preserved from the map and light-show release.")
+            print(f"- Classroom map member: `{sha(html)}`. The light-show script, styles and page are separately verified. The air taxi update preserves all 53 other records, including both maps, the tutorial and the light show.", file=report)
+    print(f"{len(files)} public paths. 60 ZIP members CRC-checked. 53 unchanged records from the rescue release.")
 
 
 if __name__ == "__main__":

@@ -55,12 +55,25 @@
     return grid.heightStep*(a+b<=1 ? h[k]*(1-a-b)+h[k+1]*a+h[k+grid.n]*b :
       h[k+grid.n+1]*(a+b-1)+h[k+1]*(1-b)+h[k+grid.n]*(1-a));
   }
-  function pointOnLeg(leg,t,grid) {
+  function flightProfile(fraction) {
+    const ease = value => {
+      const v = Math.max(0, Math.min(1, value));
+      return v * v * (3 - 2 * v);
+    };
+    const edge = Math.min(fraction, 1 - fraction);
+    return {
+      along: ease((fraction - .10) / .80),
+      lift: .38 * ease(edge / .10) + .62 * ease((edge - .10) / .16),
+      phase: fraction < .19 ? 'liftOff' : fraction > .81 ? 'landing' : 'cruise'
+    };
+  }
+  function pointOnLeg(leg,fraction,grid) {
+    const {along:t,lift} = flightProfile(fraction);
     const a=airports[leg.from],b=airports[leg.to], dx=b.x-a.x,dz=b.z-a.z;
     // Opposing tracks bow to opposite sides so the return remains legible.
     const arc=4*t*(1-t), bend=arc*(leg.load===0 ? .09 : .055);
     const x=a.x+dx*t-dz*bend, z=a.z+dz*t+dx*bend;
-    return {x,z,h:elevation(grid,x,z)+760*arc};
+    return {x,z,h:elevation(grid,x,z)+760*lift};
   }
   function camera(w,h,view,pair) {
     const oblique=view.mode==='3d', yaw=(oblique?view.angle:0)*rad, tilt=(oblique?49:0)*rad;
@@ -253,6 +266,11 @@
       cover.append(' · Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium · ');
       link(cover,'CC BY 4.0','https://creativecommons.org/licenses/by/4.0/');
     }
+    let paintAircraft;
+    function seek(time) {
+      minute = minutes(time);
+      paintAircraft?.();
+    }
     function render() {
       if (disposed) return;
       const w=stage.clientWidth,h=stage.clientHeight;
@@ -274,7 +292,7 @@
         mapKey=key;
       }
       badge.hidden=!!grid;badge.textContent=grid?'':t(failed?'failed':'waiting');
-      const state=flightAt(minute,legs),locale=index();
+      const locale=index();
       layer.setAttribute('viewBox','0 0 '+w+' '+h);layer.replaceChildren();
       const estuary=cam.project(-50700,10000);
       const water=svg('text',{x:estuary[0],y:estuary[1],'class':'amm-water','text-anchor':'middle'},layer,t('water'));
@@ -304,30 +322,58 @@
         const label=code+' · '+a.city[locale],left=x+16+label.length*7.4>w-reserve;
         svg('text',{x:left?-11:11,y:16,'text-anchor':left?'end':'start','class':'amm-airport-name'},g,label);
       }
-      let pos,heading=-45;
-      if (state.leg) {
-        const p=pointOnLeg(state.leg,state.fraction,grid);
-        const next=pointOnLeg(state.leg,Math.min(1,state.fraction+.002),grid);
-        pos=cam.project(p.x,p.z,p.h);const ahead=cam.project(next.x,next.z,next.h);
-        heading=Math.atan2(ahead[1]-pos[1],ahead[0]-pos[0])/rad;
-      } else {
-        const a=airports[state.at];pos=cam.project(a.x,a.z,elevation(grid,a.x,a.z));
-      }
       const waterBox=water.getBBox();
       const tools=root.querySelector('.amm-tools').getBoundingClientRect();
       const stageBox=stage.getBoundingClientRect();
       const panel=tools.bottom>stageBox.top&&tools.top<stageBox.bottom&&tools.left<stageBox.right&&tools.right>stageBox.left
         ?{x:tools.left-stageBox.left,y:tools.top-stageBox.top,w:tools.width,h:tools.height}:null;
-      const fitted=fitWaterLabel(
-        {x:waterBox.x,y:waterBox.y,width:waterBox.width,height:waterBox.height},
-        {w,h},{x:pos[0],y:pos[1],r:24},panel);
-      water.setAttribute('x',estuary[0]+(fitted.x-waterBox.x));
-      water.setAttribute('y',estuary[1]+(fitted.y-waterBox.y));
-      const craft=svg('g',{'data-plane':'1',transform:'translate('+pos[0]+' '+pos[1]+')'},layer);
-      svg('path',{d:'M14 0Q10 -3 4 -2.5L-2 -11 -5 -11 -4 -2.5 -9 -2 -12 -5 -14 -5 -12 0 -14 5 -12 5 -9 2 -4 2.5 -5 11 -2 11 4 2.5Q10 3 14 0Z',
-        transform:'rotate('+heading+')','class':'amm-plane'},craft);
-      svg('circle',{cx:-11,cy:-10,r:7.5,'class':'amm-id'},craft);
-      svg('text',{x:-11,y:-6.5,'class':'amm-id-text','text-anchor':'middle'},craft,'1');
+      const shadow = svg('ellipse',{rx:11,ry:4,fill:'#233e42','pointer-events':'none'},layer);
+      const craft = svg('g',{'data-plane':'1'},layer);
+      const body = svg('g',{},craft);
+      svg('path',{d:'M-10 -9 H8 M-10 9 H8 M-1 -9 V9',fill:'none',stroke:'#21484b','stroke-width':2.8},body);
+      for (const x of [-10,8]) for (const y of [-9,9]) {
+        svg('circle',{cx:x,cy:y,r:4.4,fill:'#e1f0e9','fill-opacity':.8,stroke:'#24494b','stroke-width':1.2},body);
+      }
+      svg('path',{d:'M15 0Q13 -4 6 -4H-5L-12 -2H-16V2H-12L-5 4H6Q13 4 15 0Z','class':'amm-plane'},body);
+      svg('path',{d:'M4 -2.9Q11 -3 12 0Q11 3 4 2.9Z',fill:'#183f4b'},body);
+      function trackHeading(leg,fraction) {
+        // Keep the nose aligned with the route during the vertical part of a flight.
+        const t = Math.max(.11,Math.min(.88,fraction));
+        const a = pointOnLeg(leg,t,grid), b = pointOnLeg(leg,t+.005,grid);
+        const start = cam.project(a.x,a.z), end = cam.project(b.x,b.z);
+        return Math.atan2(end[1]-start[1],end[0]-start[0])/rad;
+      }
+      paintAircraft = () => {
+        const state = flightAt(minute,legs);
+        const leg = state.leg || legs.find(l => l.departure > minute) || legs.at(-1);
+        const fraction = state.leg ? state.fraction : leg && minute >= leg.arrival ? 1 : 0;
+        const airport = airports[state.at || 'HKG'];
+        const p = state.leg ? pointOnLeg(leg,fraction,grid) : {...airport,h:elevation(grid,airport.x,airport.z)};
+        const pos = cam.project(p.x,p.z,p.h);
+        const lift = flightProfile(fraction).lift;
+        const ground = cam.project(p.x,p.z,elevation(grid,p.x,p.z));
+        shadow.setAttribute('cx',ground[0]+lift*4);
+        shadow.setAttribute('cy',ground[1]+lift*5);
+        shadow.setAttribute('opacity',.3-lift*.15);
+        let heading = leg ? trackHeading(leg,fraction) : -45;
+        if (!state.leg && leg && minute < leg.departure) {
+          const prior = legs.findLast(l => l.arrival <= minute && l.to === state.at);
+          if (prior) {
+            const approach = trackHeading(prior,1);
+            const turn = Math.min(1,(minute-prior.arrival)/(leg.departure-prior.arrival));
+            heading = approach + ((heading-approach+540)%360-180)*turn*turn*(3-2*turn);
+          }
+        }
+        craft.setAttribute('transform','translate('+pos[0]+' '+pos[1]+')');
+        body.setAttribute('transform','rotate('+heading+') scale('+(1+lift*.10)+')');
+        const fitted = fitWaterLabel(waterBox,{w,h},{x:pos[0],y:pos[1],r:24},panel);
+        water.setAttribute('x',estuary[0]+fitted.x-waterBox.x);
+        water.setAttribute('y',estuary[1]+fitted.y-waterBox.y);
+        const n=state.leg?.load||0,occupancy=n===1?t('one'):n?t('seats',{n}):t('empty');
+        const message=clock(minute)+' HKT · '+(state.leg?t('flying',state.leg)+' · '+occupancy:t('parked',{at:airports[state.at].name[locale]}));
+        if (status.textContent!==message) status.textContent=message;
+      };
+      paintAircraft();
       const north=cam.project(-46508,3421),centre=cam.project(-46508,4421);
       const bearing=Math.atan2(north[1]-centre[1],north[0]-centre[0])/rad+90;
       const compass=svg('g',{transform:'translate('+(w-22)+' 27)'},layer);
@@ -337,9 +383,6 @@
       const bar=svg('g',{transform:'translate(12 '+(h-9)+')'},layer);
       svg('path',{d:'M0 -4V0H'+10000*cam.scale+'V-4','class':'amm-ruler'},bar);
       svg('text',{x:5000*cam.scale,y:-6,'text-anchor':'middle','class':'amm-metric'},bar,locale?'10 公里':'10 km');
-      const n=state.leg?.load||0,occupancy=n===1?t('one'):n?t('seats',{n}):t('empty');
-      const message=clock(minute)+' HKT · '+(state.leg?t('flying',state.leg)+' · '+occupancy:t('parked',{at:airports[state.at].name[locale]}));
-      if (status.textContent!==message) status.textContent=message;
       legend.replaceChildren();
       if (previewRoute) el('span','amm-key amm-planned',legend).textContent=t('planned')+' · HKG → '+previewRoute;
       if (legs.length) {
@@ -361,8 +404,8 @@
         for (const leg of next) { ends.add(leg.from); ends.add(leg.to); }
       }
       const framed=input.framePair===true && ends.size===2 ? [...ends] : null;
-      const signature=JSON.stringify([language,time,next,proposed,framed]);
-      if (lastState===signature) return;
+      const signature=JSON.stringify([language,next,proposed,framed]);
+      if (lastState===signature) {seek(time);return;}
       const translate=!lastState||lang!==language;
       lang=language;minute=time;legs=next;previewRoute=proposed;frameCodes=framed;lastState=signature;
       if (translate) text();
@@ -379,10 +422,10 @@
       disposed=true;observer?.disconnect();window.removeEventListener('resize',render);
       root.remove();mounted.delete(host);
     }
-    const api={update,destroy};mounted.set(host,api);update({});
+    const api={update,seek,destroy};mounted.set(host,api);update({});
     loadRegion().then(result=>{grid=result;render()},()=>{failed=true;render()});
     return api;
   }
-  if (typeof window!=='undefined') window.AirportMarketMap={mount};
-  if (typeof module!=='undefined'&&module.exports) module.exports={mount,airports,schedule,flightAt,pointOnLeg,camera,elevation,drawTerrain,fitWaterLabel};
+  if (typeof window!=='undefined') window.AirportMarketMap={mount,flightProfile};
+  if (typeof module!=='undefined'&&module.exports) module.exports={mount,airports,schedule,flightAt,flightProfile,pointOnLeg,camera,elevation,drawTerrain,fitWaterLabel};
 })();
