@@ -1,6 +1,6 @@
 {
   "schema": 5,
-  "runtime_tree_sha256": "79aba8ec16e499958776eeb20048afde2e638ef1e1ed0e2b5574f625ccc68a09",
+  "runtime_tree_sha256": "fd2835fbcd53444bc139a93ef95568da020d82b059aec34c4d6dc65844abf6f2",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -277,28 +277,39 @@
         }
       ],
       "output": "cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4"
+    },
+    {
+      "name": "Selected 2D chart points at Tai Mo Shan, Lion Rock and Ma On Shan country parks",
+      "input": "cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4",
+      "edits": [
+        {
+          "find": "/* The surveyed row is narrow:",
+          "replace": "/* These hillside bookmarks describe ground at a point. Keep its ring, not the optional map names. */\n[data-page=\"explorer\"] .scene:is(\n  [data-north-place=\"outdoor-tai-mo-shan-country-park\"],\n  [data-north-place=\"outdoor-lion-rock-country-park\"],\n  [data-north-place=\"outdoor-ma-on-shan-country-park\"]\n)[data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene:is(\n  [data-north-place=\"outdoor-tai-mo-shan-country-park\"],\n  [data-north-place=\"outdoor-lion-rock-country-park\"],\n  [data-north-place=\"outdoor-ma-on-shan-country-park\"]\n)[data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n/* The surveyed row is narrow:"
+        }
+      ],
+      "output": "2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da",
-    "dist/Harbour-Dispatch-Classroom.zip": "3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a910",
-    "index.html": "377f90813343998aed4e95a63a463932f10ed5f245adae836f45cf95dae28a2e",
-    "dist/index.html": "f3fb5b10bdd92e3decc7f6f250d838332316e8172372973e2ca2ef44947c2d47",
-    "dist/explore.html": "a1ff698ffe4ceecff20897c4a651fcc522d760803453005516173359c8d4cfd7"
+    "dist/Harbour-Dispatch-Split-Shift.html": "35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed",
+    "dist/Harbour-Dispatch-Classroom.zip": "8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c",
+    "index.html": "45b543a324295a1606c0b1b483e80ab8bf88e87eb6bc60df13fbc9956309e1be",
+    "dist/index.html": "690cf95ffe237d0c71d02c330d8f7697642d31ce3d66f4f132332a414514db61",
+    "dist/explore.html": "bc9deab3b5a82a2a145b8fccb50453a321a439a94cf6ad43c6dbc1957d7ac758"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "d5f57e296a07011daaa18abb4f6051ed4485542442a0fff4b229fc418d07cfc3",
+    "map_only_archive": "73f6ca759ff4cdcc123d94e233989b7c724e4dbe526079e7370ac38b46b3f06e",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   },
   "rescue": {
-    "base_sha256": "5a6d06887b59564f7430815db902c8539fde25e96b042c391b8df21230669bf3",
+    "base_sha256": "3fc9fcdae8d3631eb620f9067817f5b0a221a7e2ec19efdd8dce21a7048b6bec",
     "files": {
-      "Mountain-Rescue-Map.html": "86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da",
+      "Mountain-Rescue-Map.html": "35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed",
       "simulations/covers/lion-rock.svg": "1e55a2852318a809be8a7ebbeb6216572fe5556d9f190b746d1d78caeff1ac36",
       "simulations/index.html": "e6e652317e2022fba19e4ee8944f8f9002f3835d1b19c7ba6e2dd2df0c8034eb",
       "simulations/mountain-rescue/copy.js": "39e9bddd7d5ff563ec063e423bfdbb02baa63f84509ce2ddbcce41d339f88681",
@@ -324,7 +335,7 @@
     }
   },
   "air_taxi": {
-    "base_sha256": "e2c87d5ef22f2e5cae2c5190e5dc9e760747067c9c68801d31971e64316f49a6",
+    "base_sha256": "7aa515d1102be540907d75eb9c60566e772a7f323b55a28bcf4790b3666ce4f5",
     "files": {
       "simulations/harbour-air-taxi/airport-map.js": "fe066af1ab095ce1493f41456878dc50ad0236ea568f1dbb223a5997a8f85716",
       "simulations/harbour-air-taxi/flight-window.js": "07a59521d479f291d425654c937dec055ad6e65a965fd31554fbb6183a1a71b6",

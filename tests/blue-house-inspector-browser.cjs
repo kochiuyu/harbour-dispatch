@@ -46,6 +46,19 @@ function classroomMap(z, name=STANDALONE) {
   }
   assert.equal(at,centralEnd);assert.ok(proposal,'Expected classroom map member missing');return proposal;
 }
+// The new ZIP must match the independently rebuilt archive exactly; removing only
+// the two chart rules must recover each signed parent map byte-for-byte.
+const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a910';
+const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
+function checkedClassroom(bytes){
+  const actual=sha(bytes),original='cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4',rescue='86b177a5041a62a4e76037e7e54fe9562d46b5af5fc381fcb75ec10ec8c281da';
+  if(actual===oldChartZip){assert.equal(sha(classroomMap(bytes)),original);assert.equal(sha(classroomMap(bytes,'Mountain-Rescue-Map.html')),rescue);return;}
+  assert.equal(actual,newChartZip,'Unknown classroom ZIP');
+  const restore=require('./helpers/pre-moonlit.cjs').beforeHillsideRings;
+  for(const [name,fresh,parent] of [[STANDALONE,'2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d',original],['Mountain-Rescue-Map.html','35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed',rescue]]){
+    const b=classroomMap(bytes,name);assert.equal(sha(b),fresh);assert.equal(sha(restore(b)),parent,'Original map must be fully recoverable');
+  }
+}
 function zipFixture(name,body,method=8) {
   const n=Buffer.from(name),raw=Buffer.from(body),zip=method===8?deflateRawSync(raw):raw;
   const hdr=Buffer.alloc(30),central=Buffer.alloc(46),end=Buffer.alloc(22);
@@ -74,7 +87,7 @@ test('native helpers build the literal Explorer deep link and extract only the e
   assert.throws(()=>classroomMap(zipFixture('other.html',html)),/missing/);
   assert.throws(()=>classroomMap(Buffer.from('invalid')),/footer/);
   const evil=zipFixture(STANDALONE,html,0);evil[30+Buffer.byteLength(STANDALONE)]^=255;assert.throws(()=>classroomMap(evil),/CRC/);
-  if(process.env.HARBOUR_CLASSROOM_FIXTURE)assert.equal(sha(classroomMap(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE))),'cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4');
+  if(process.env.HARBOUR_CLASSROOM_FIXTURE)checkedClassroom(fs.readFileSync(process.env.HARBOUR_CLASSROOM_FIXTURE));
 });
 
 function chromePath() {
@@ -604,8 +617,7 @@ async function summitOffline(d,profile,t){
   await activate('view-2d');
   await summitPanel(d,'en',false,'2d');
   const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
-  assert.equal(sha(bytes),'3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a910','Expected the reviewed classroom ZIP');
-  assert.equal(sha(classroomMap(bytes)),'cd9d9b3082ebe8d1d9b071c328b42c5fffcbdbe382adf2221f1bee9160a768e4','Original classroom map changed');
+  checkedClassroom(bytes);
   assert.ok(!classroomMap(bytes).includes(Buffer.from('summit-terrain-open')),'Classroom must stay free of the summit comparison');
   assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline summit view requested network assets');
   t.diagnostic('Verified summit standalone without HTTP; legacy classroom map stays unchanged and separately passes its Blue House check');
@@ -859,7 +871,7 @@ test('native Southorn ground comparison preserves the surrounding map and works 
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline Southorn tried to request network assets');
     t.diagnostic('Standalone offline opens and switches surfaces with the network disabled');
     const bytes=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
-    assert.equal(sha(bytes),'3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a910');
+    checkedClassroom(bytes);
     assert.ok(!classroomMap(bytes).includes(Buffer.from('southorn-terrain-dialog')),'Classroom must stay free of the Southorn comparison');
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally{
@@ -892,5 +904,65 @@ test('Mountain Rescue release opens on desktop, touch and disconnected classroom
     }
     server.close();
     try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
+  }
+});
+
+test('native hillside bookmark rings stay visible with labels off without changing other chart locators',{timeout:waitBudget(280000)},async t=>{
+  const places=['outdoor-tai-mo-shan-country-park','outdoor-lion-rock-country-park','outdoor-ma-on-shan-country-park'];
+  const binary=chromePath(),server=localServer(),profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-hillside-native-'));
+  let d;
+  const state=()=>ev(d,`(()=>{const q=s=>document.querySelector(s),s=q('#scene'),m=q('#place-marker'),r=m.querySelector('i').getBoundingClientRect(),c=s.getBoundingClientRect();
+    const rect=e=>{const r=e?.getBoundingClientRect();return r?[r.width,r.height]:[0,0]};
+    return {width:innerWidth,doc:document.documentElement.scrollWidth,choice:q('#place-select').value,mode:s.dataset.orbit,labels:q('#map-labels').getAttribute('aria-pressed'),pin:[r.width,r.height],relativeX:r.x-c.x,relativeY:r.y-c.y,name:rect(m.querySelector('span')),coast:rect(q('[data-locator="hoi-ha-visitor-centre"]')),other:[...s.querySelectorAll('.north-symbol,.summit-symbol,.terrain-peak,.skyline-name')].filter(n=>n.getClientRects().length).length}})()`);
+  async function enter(url,lang,w){
+    await dimensions(d,w);await navigate(d,url);
+    await until(()=>ev(d,`document.readyState==='complete'&&document.documentElement.lang===${JSON.stringify(lang)}&&document.documentElement.dataset.page==='explorer'&&document.querySelector('#scene')?.dataset.northPlace===${JSON.stringify(places[0])}`),'Direct park link did not settle',35000);
+  }
+  async function press(id,mobile){
+    if(mobile)await tap(d,'#'+id);
+    else {await ev(d,`document.getElementById(${JSON.stringify(id)}).focus({preventScroll:true})`);await key(d,'Enter','Enter',13)}
+    await stable(d);
+  }
+  async function checkOff(id,w){
+    const a=await state();assert.equal(a.choice,id);assert.equal(a.mode,'false');assert.equal(a.labels,'false');
+    assert.ok(a.pin.every(x=>x>0&&x<=17),'Visible bounded hollow ring');assert.deepEqual(a.name,[0,0]);assert.equal(a.other,0);
+    assert.ok(a.doc<=a.width+1,'The chart must not introduce horizontal scrolling at '+w);return a;
+  }
+  function urlFor(base,lang){const u=new URL(base);u.searchParams.set('explore','1');u.searchParams.set('lang',lang);u.searchParams.set('place',places[0]);u.hash='scene';return u.href}
+  try{
+    await new Promise((resolve,reject)=>{server.on('error',reject);server.listen(0,'127.0.0.1',resolve)});
+    d=await openClient(binary,profile);
+    const origin='http://127.0.0.1:'+server.address().port;
+    await d.send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('harbour.map.display','2d')}catch{}"});
+    for(const w of [390,1180])for(const lang of ['en','zh-HK','zh-CN']){
+      await enter(urlFor(origin+'/dist/explore.html',lang),lang,w);
+      for(const [i,id] of places.entries()){
+        if(i)await switchPlace(d,id);const before=await checkOff(id,w);
+        if(i===1){
+          await ev(d,"document.querySelector('#scene').focus({preventScroll:true})");await key(d,'ArrowRight','ArrowRight',39);await stable(d);
+          const after=await checkOff(id,w);assert.ok(Math.abs(before.relativeX-after.relativeX)>1||Math.abs(before.relativeY-after.relativeY)>1,'Pin must follow map pan');
+        }
+        await press('map-labels',w===390);const on=await state();assert.equal(on.labels,'true');assert.ok(on.pin.every(n=>n>0)&&on.name.every(n=>n>0));
+        await press('map-labels',w===390);await checkOff(id,w);
+      }
+      await switchPlace(d,'kowloon-union-church');const k=await checkOff('kowloon-union-church',w);assert.ok(k.pin.every(n=>Math.abs(n-5)<.5),'Keep urban church ring size');
+      await switchPlace(d,'hoi-ha-visitor-centre');await until(async()=>(await state()).coast.every(n=>n>0),'Coastal custom locator missing');const h=await state();
+      assert.deepEqual(h.pin,[0,0]);assert.deepEqual(h.name,[0,0]);assert.ok(h.coast.every(n=>n>0),'Coastal locator must not be covered by a generic point');
+      await switchPlace(d,places[2]);await press('view-3d',w===390);await assertInPlace(d,'3d',40000);
+      assert.deepEqual((await state()).pin,[0,0],'No new park ring in 3D');await press('view-2d',w===390);await assertInPlace(d,'2d');await checkOff(places[2],w);
+      t.diagnostic('Three hillside bookmarks and urban/coastal controls: '+lang+' / '+w);
+    }
+    await navigate(d,'about:blank');await until(()=>ev(d,"location.href==='about:blank'&&document.readyState==='complete'"),'Offline handoff');
+    await d.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    const start=d.c.requests.length,archive=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
+    for(const [i,file] of [path.join(ROOT,'dist',STANDALONE),...['Harbour-Dispatch-Split-Shift.html','Mountain-Rescue-Map.html'].map((name,i)=>{
+      const p=path.join(profile,'park-map-'+i+'.html');fs.writeFileSync(p,classroomMap(archive,name));return p})].entries()){
+      const lang=['en','zh-HK','zh-CN'][i];await enter(urlFor(pathToFileURL(file).href,lang),lang,390);
+      for(const [j,id] of places.entries()){if(j)await switchPlace(d,id);await checkOff(id,390)}
+    }
+    assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline maps tried to request HTTP resources');
+  }finally{
+    d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
+    server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
 });

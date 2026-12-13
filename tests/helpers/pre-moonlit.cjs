@@ -167,8 +167,21 @@ const edits = {
     ]
   ]
 };
+// Exact 2D park insertion: fail on a missing, duplicate, or altered rule before
+// replaying any historical expectations. No optional labels or CSS outside this block are ignored.
+const hillsideRingCss = "/* These hillside bookmarks describe ground at a point. Keep its ring, not the optional map names. */\n[data-page=\"explorer\"] .scene:is(\n  [data-north-place=\"outdoor-tai-mo-shan-country-park\"],\n  [data-north-place=\"outdoor-lion-rock-country-park\"],\n  [data-north-place=\"outdoor-ma-on-shan-country-park\"]\n)[data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker:not([hidden]) { display:block!important }\n[data-page=\"explorer\"] .scene:is(\n  [data-north-place=\"outdoor-tai-mo-shan-country-park\"],\n  [data-north-place=\"outdoor-lion-rock-country-park\"],\n  [data-north-place=\"outdoor-ma-on-shan-country-park\"]\n)[data-orbit=\"false\"]:not([data-place-labels=\"on\"]) #place-marker span { display:none }\n";
+function beforeHillsideRings(input){
+  const s=input.toString();assert.equal(s.split(hillsideRingCss).length,2,'One reviewed 2D hillside pin insertion');
+  return s.replace(hillsideRingCss,'');
+}
+exports.beforeHillsideRings=beforeHillsideRings;
 exports.restore = (file, content) => {
   let s = content.toString();
+  if(file==='dist/ui.css'||file==='standalone')s=beforeHillsideRings(s);
+  if(file==='host'){
+    const tag='ui.css?v=550a11350be8';assert.equal(s.split(tag).length,2,'One reviewed current Explorer stylesheet tag');
+    s=s.replace(tag,'ui.css?v=684f7092d0ec');
+  }
   // Undo only the two exact reviewed resize edits before the older receipts.
   if (file === 'host') {
     const tag = 'harbour-orbit.js?v=cc23f9b4770e';
