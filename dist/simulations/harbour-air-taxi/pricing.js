@@ -493,6 +493,7 @@
       report.append(detail);
       sheet.replaceChildren(report);
     } else sheet.replaceChildren(decision, detail);
+    if (phase === 'fly') root.closest('main').scrollTop = 0;
     phoneSheetKey = key;
   }
   placeExerciseControl();
@@ -507,6 +508,12 @@
     if (result) minute = result.legs.at(-1).arrival;
     renderReport();
     renderPlayback();
+    if (narrowDesk.matches && result) {
+      const next = get('pricing-next');
+      const action = next.hidden ? get('pricing-reset') : next;
+      action.focus({preventScroll:true});
+      get('result-actions').scrollIntoView({block:'nearest', behavior:'instant'});
+    }
   }
   function play() {
     const result = outcomes[currentRound().last];

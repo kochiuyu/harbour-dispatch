@@ -273,18 +273,18 @@ html[data-detail="simple"] :is(#pricing-cost, #pricing-demand, #odds-label, #pri
   body:has(.fare-page-heading) .bar .detail-switch { margin-left: 2px; height: 34px; }
   body:has(.fare-page-heading) .bar .detail-switch button { height: 28px; padding: 0 7px; font-size: .75rem; }
   main:has(.fare-page-heading) {
-    flex: 1; min-height: 0; overflow: hidden; display: flex; flex-direction: column;
+    flex: 1; min-height: 0; overflow-y: auto; display: flex; flex-direction: column;
     width: 100%; padding: 0;
   }
   #airport-market {
-    flex: 1; min-height: 0; display: flex; flex-direction: column; overflow: hidden;
+    flex: 1 0 auto; display: flex; flex-direction: column;
   }
   .pricing-shift-bar { flex: none; margin: 0; min-height: 0; padding: 3px 10px; }
   .pricing-desk {
-    display: flex; flex-direction: column; align-items: stretch; flex: 1; min-height: 0; gap: 0; width: 100%;
+    display: flex; flex-direction: column; align-items: stretch; flex: 1 0 auto; gap: 0; width: 100%;
   }
   .pricing-desk .market-map-card {
-    flex: 1; min-height: 0; display: flex; flex-direction: column; border-radius: 0; border-left: 0; border-right: 0;
+    flex: 1 0 98px; display: flex; flex-direction: column; border-radius: 0; border-left: 0; border-right: 0;
   }
   .pricing-desk .market-map-card > #airport-map,
   .pricing-desk .airport-market-map {
@@ -318,6 +318,10 @@ html[data-detail="simple"] :is(#pricing-cost, #pricing-demand, #odds-label, #pri
   }
   #airport-market[data-airborne="true"] .flight-window {
     height: min(33svh, 65vw, 320px);
+  }
+  /* Keep a usable map while allowing long reports to scroll past the fold. */
+  #airport-market[data-airborne="true"] .market-map-card {
+    flex-basis: calc(98px + min(33svh, 65vw, 320px));
   }
   .pricing-phone-sheet .pricing-offer { padding: 0 0 4px; box-shadow: none; }
   .pricing-phone-sheet .pricing-offer h2 { font-size: .95rem; line-height: 1.2; }
