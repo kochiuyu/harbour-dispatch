@@ -1,6 +1,8 @@
 # CUHK campus guide
 
-Select CUHK or one of the 23 stops in Find a place. The panel below the map groups the stops by Central Campus, the hilltop colleges, Chung Chi College and Eastern Campus. Arrows wrap at either end. The CUHK button restores the overview. Away from these 24 viewpoints the panel is hidden. The main Finder, shareable place URL, labels and camera use the same selection. The 2D view highlights the selected building footprint.
+Select CUHK or one of the 35 stops in Find a place. The panel below the map groups the stops by Central Campus, the hilltop colleges, Chung Chi College and Eastern Campus. Arrows wrap at either end. The CUHK button restores the overview. Away from these 36 viewpoints the panel is hidden. The main Finder, shareable place URL, labels and camera use the same selection. The 2D view highlights the selected building footprint.
+
+The [architecture guide](cuhk-campus-preview.md) describes the 12 additional stops and three refreshed views.
 
 ## Locating the buildings
 

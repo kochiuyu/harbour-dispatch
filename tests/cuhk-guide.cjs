@@ -11,7 +11,7 @@ for(const f of ['landmark-data.js','campuses.js']){
 const {CUHKGuide:guide,HarbourCampuses:campus}=vm.runInContext('({CUHKGuide,HarbourCampuses})',ctx);
 test('the campus tour connects all landmark, lakeside and existing outdoor views exactly once',()=>{
   const ids=guide.sections.flatMap(([,items])=>items);
-  assert.equal(ids.length,23);
+  assert.equal(ids.length,35);
   assert.deepEqual(new Set(ids),new Set([...Object.keys(guide.places),...lakeside.sites.map(s=>s.id),
     'outdoor-lingnan-stadium','outdoor-lake-ad-excellentiam','outdoor-pond-of-virtue']));
   assert.equal(campus.places.cuhk.campus,'cuhk');
@@ -22,7 +22,7 @@ test('the campus tour connects all landmark, lakeside and existing outdoor views
     }
   }
 });
-test('fifteen building stops resolve to distinct CUHK footprints and two outdoor stops have no roof',()=>{
+test('campus stops resolve to distinct CUHK footprints and two outdoor stops have no roof',()=>{
   const buildings=new Set();
   for(const [id,p] of Object.entries(guide.places)){
     assert.ok([p.x,p.y,p.zoom,p.detailZoom,p.bearing,p.tilt,p.lookHeight].every(Number.isFinite),id);
@@ -30,7 +30,7 @@ test('fifteen building stops resolve to distinct CUHK footprints and two outdoor
     if(['cuhk-gate','cuhk-mall'].includes(id))assert.ok(!ring,id);
     else {assert.ok(ring?.length>=3,id);buildings.add(ring)}
   }
-  assert.equal(buildings.size,15);
+  assert.equal(buildings.size,27);
 });
 test('the avenue, sculpture and library stay on Central Campus with finite heights',()=>{
   const anchors=new Set();
@@ -194,4 +194,63 @@ test('Eastern Campus surfaces include the staggered fins, room bands, outdoor po
   assert.ok(models[1].get('#b4cfcd').size>=20);
   assert.ok(models[2].get('#7c9858').has(33.5));
   assert.ok(models[2].get('#92a1a8').has(71.8));
+});
+const architecture=vm.runInContext('CUHKArchitecture',ctx);
+test('all 15 detailed exteriors draw at their own anchors on the chart and in terrain',()=>{
+ const ids=new Set();
+ architecture.chart((type,ink,attrs)=>{
+   if(attrs.d)assert.doesNotMatch(attrs.d,/NaN|undefined|Infinity/);
+   if(attrs['data-cuhk-detail'])ids.add(attrs['data-cuhk-detail']);
+ });
+ assert.equal(ids.size,15);
+ for(const site of architecture.sites){
+   const {id,anchor:[x,z]}=site;
+   assert.ok(ids.has(id));
+   const p=guide.places[id];
+   assert.ok(Math.abs((p.x-50)*87-x)<.001&&Math.abs((p.y-50)*58-z)<.001);
+   assert.equal(campus.footprint(x,z),site.roof);
+   const ink=new Set(),ys=[];
+   architecture.draw(site,(ps,color)=>{
+     assert.match(color,/^#[0-9a-f]{6}$/i);
+     ink.add(color);
+     for(const [e,h,s] of ps){
+       assert.ok([e,h,s].every(Number.isFinite));
+       assert.ok(Math.abs(x-e)<80&&Math.abs(z-s)<80,id);
+       ys.push(h);
+     }
+   });
+   assert.ok(ys.length>100&&ink.size>=3,id+' '+ink.size+' '+ys.length);
+   if(site.model==='clock')assert.ok(Math.max(...ys)<11);
+   if(site.model==='morning')assert.ok(Math.max(...ys)>50);
+   if(site.model==='courtyard')assert.ok(ink.has('#648e83'));
+   if(site.model==='harmony')assert.ok(ink.has('#83b3bd'));
+   if(site.model==='chapel')assert.ok(ys.length>1400);
+ }
+});
+test('replacement keys remove only the reviewed geometry and never a neighbour or a changed packet',()=>{
+ const terrain=require('../dist/terrain-data.json');
+ const touched=[];
+ function scan(tile){
+   if(typeof tile!=='object'||!tile)return;
+   for(const [key,value]of Object.entries(tile)){
+     if(typeof value==='object'){scan(value);continue}
+     if(!['skyline','detail','buildings','neighbourhoods','cuhk'].includes(key)||typeof value!=='string')continue;
+     const data=Buffer.from(value,'base64');
+     for(let i=0;i+10<=data.length;){
+       const h=data.readInt16LE(i)/10,rings=data.readInt16LE(i+4),n=data.readInt16LE(i+6),ix=data.readInt16LE(i+8);
+       if(rings<1||n<3||n>3000)break;
+       i+=10+2*rings;
+       const base=Array.from({length:n},(_,j)=>[data.readInt16LE(i+4*j)*.022,0,data.readInt16LE(i+4*j+2)*.022]);
+       if(architecture.replaces(base,h)){
+         touched.push(h);
+         assert.equal(architecture.replaces(base,h+.1),false);
+         base[n-1][0]+=.022;
+         assert.equal(architecture.replaces(base,h),false);
+       }
+       i+=4*n+ix*2;
+     }
+   }
+ }
+ scan(terrain);
+ assert.deepEqual(touched.sort((a,b)=>a-b),[4.4,6.3,14.5,15.2,16.1,16.7,18,18.2,18.9,21.2,22.8,22.9,25.1,25.2,26.2,29,36,50.9]);
 });

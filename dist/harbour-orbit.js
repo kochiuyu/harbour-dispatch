@@ -478,6 +478,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      if(east>-250&&east<790&&south>1300&&south<2480&&CUHKArchitecture.replaces(base,height/.022)){
+        pos+=indexCount*2;continue;
+      }
       if(east>600&&east<780&&south>2340&&south<2695&&CUHKEast.replaces(base,height/.022)){
         pos+=indexCount*2;continue;
       }
@@ -699,6 +702,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   const localDecks=ridge.capture;
   ridge.capture=null;terrainHeight.ridge=null;
   cityBlocks(data.buildings);
+  CUHKArchitecture.hall((points,ink)=>face(points.map(([a,h,b])=>
+    [a*.022,terrainHeight(582*.022,1549*.022)+h*.022,b*.022]),ink));
+  for(const site of CUHKArchitecture.sites){
+    const [x,z]=site.anchor,floor=terrainHeight(x*.022,z*.022);
+    CUHKArchitecture.draw(site,(points,ink)=>
+      face(points.map(([a,h,b])=>[a*.022,floor+h*.022,b*.022]),ink));
+  }
   for(const {id,anchor:[x,z]} of CUHKEast.sites){
     const floor=terrainHeight(x*.022,z*.022);
     CUHKEast.draw(id,(points,ink,mat=0)=>
@@ -2977,7 +2987,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       gl.uniform1i(uniforms.nightShow,night?1:0);
       gl.uniform1i(uniforms.explorerNight,map.explorer&&night?1:0);
       gl.uniform1f(uniforms.performanceFog,HarbourStudies.performanceFrame?.fog||0);
-      const near=map.onboard||view.spectator||HarbourStudies.performanceFrame ? .025 : Math.max(.8,view.distance*.001);
+      // The campus clock and bamboo canopy are closer than the regional
+      // near plane. Keep the foreground hillside in the portrait frame.
+      const near=map.onboard||view.spectator||HarbourStudies.performanceFrame ? .025 :
+        selected?.campusExterior && view.distance<2.3 ? .12 : Math.max(.8,view.distance*.001);
       const far=Math.max(1400,view.distance+Math.hypot(data.width,data.depth));
       gl.uniform2f(uniforms.clipDepth,(far+near)/(far-near),2*far*near/(far-near));
       gl.uniform2f(uniforms.eyeXZ,view.target[0]-view.distance*view.cp*view.s,view.target[2]+view.distance*view.cp*view.c);
