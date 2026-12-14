@@ -1218,3 +1218,11 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
   }
   #place-select:focus-visible + #finder-name{outline:2px solid #f1c86a;outline-offset:2px}
 }
+
+#cuhk-selected-name{display:none}
+@container (max-width:495px){
+  #cuhk-stop:has(+ #cuhk-selected-name:not(:empty)){height:auto;min-height:40px;align-self:stretch}
+  #cuhk-selected-name:not(:empty){grid-area:1/1/2/-1;align-self:stretch;display:flex;position:relative;align-items:center;pointer-events:none;min-width:0;overflow-wrap:anywhere;background:#fffef8;color:#213d36;border:1px solid #b5bfad;border-radius:5px;font:650 1rem/1.3 system-ui;padding:7px 28px 7px 9px}
+  #cuhk-selected-name::after{content:"";position:absolute;right:10px;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}
+  #cuhk-stop:focus-visible + #cuhk-selected-name{outline:3px solid #bd7928;outline-offset:1px}
+}

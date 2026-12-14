@@ -1197,7 +1197,15 @@ const CUHKGuide=(()=>{
     picker.id='cuhk-stop';picker.setAttribute('aria-label','CUHK landmarks');
     const count=document.createElement('span');
     count.className='cuhk-count';count.setAttribute('aria-hidden','true');
-    nav.append(picker,count);
+    const selected=document.createElement('span');
+    selected.id='cuhk-selected-name';selected.setAttribute('aria-hidden','true');selected.translate=false;
+    nav.append(picker,selected,count);
+    function syncName(){
+      const label=picker.selectedOptions[0]?.label||'';
+      if(selected.textContent!==label)selected.textContent=label;
+    }
+    // Translations may update option text after the first selection.
+    new MutationObserver(syncName).observe(picker,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['label']});
     const back=button('Previous campus stop','back'),next=button('Next campus stop','next');
     scene.parentElement.querySelector('.map-controls').prepend(nav);
     const ids=['cuhk'];
@@ -1226,6 +1234,7 @@ const CUHKGuide=(()=>{
       if(i<0){delete scene.dataset.cuhkStop;return}
       scene.dataset.cuhkStop=key;
       picker.value=key;
+      syncName();
       count.textContent=(i+1)+' / '+ids.length;
       home.setAttribute('aria-pressed',String(i===0));
       for(const [tab,items] of links)tab.setAttribute('aria-pressed',String(items.includes(key)));

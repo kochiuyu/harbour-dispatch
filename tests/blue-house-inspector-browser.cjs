@@ -52,7 +52,8 @@ const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a
 const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
 function checkedClassroom(bytes){
   let actual=sha(bytes);
-  const guide=actual==='62124de85bfe6807b133f31ae710c7d4756037fde1757d7745e6bd1ce781d374';
+  const labels=actual==='a1229019ccadf0b9e9e99e24ecf744235cda5fecbc08e27e6200f4ed8ca86ddb';
+  const guide=labels||actual==='62124de85bfe6807b133f31ae710c7d4756037fde1757d7745e6bd1ce781d374';
   const bridesPool=guide||actual==='c5454e0399e6f95af727ccd85e2de508c87dd1f9129f1d37bce2612203023643';
   const finder=bridesPool||actual==='0f06e81ee902976b0b5f810b38ec4e3688e7dc087f50bd04aca715e5b5457766';
   const memorial=finder||actual==='d6313356af6972527b9025f1086537d98b19424443d005e955b971504987e12f';
@@ -65,6 +66,10 @@ function checkedClassroom(bytes){
   const restore=require('./helpers/pre-moonlit.cjs').beforeHillsideRings;
   for(const [name,fresh,parent] of [[STANDALONE,'2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d',original],['Mountain-Rescue-Map.html','35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed',rescue]]){
     let b=classroomMap(bytes,name);
+    if(labels){
+      assert.equal(sha(b),name===STANDALONE?'1f78e61622b36e9abae0b2ff8ecc07de5bfac0d67839b8e5996e6b62938d1914':'6b09e7a3074749934f53b3d80d4522e730e00740136e2a0c0ad93e44755be0ba');
+      b=Buffer.from(require('./helpers/pre-cuhk-guide.cjs').beforeLabels('standalone',b));
+    }
     if(guide){
       assert.equal(sha(b),name===STANDALONE?'de4860193014cf2cc71b5877b1e7b5b9c53875d064f738dc151b13684111e4b6':'44446ea231ab66b1f1795cc5862a34416df4642f82d03912facf105a2531137d');
       b=Buffer.from(require('./helpers/pre-cuhk-guide.cjs')('standalone',b));
@@ -1368,3 +1373,44 @@ test('native Bride’s Pool Finder: exact 2D point, localized choice, labels and
   }
 });
 
+
+test('CUHK phone picker shows the full localized stop on each disconnected map',{timeout:waitBudget(180000)},async()=>{
+  const profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-cuhk-label-'));
+  let d;
+  try{
+    const archive=fs.readFileSync(path.join(ROOT,'dist',CLASSROOM));
+    const files=[path.join(ROOT,'dist',STANDALONE)];
+    for(const name of [STANDALONE,'Mountain-Rescue-Map.html']){
+      const file=path.join(profile,name);fs.writeFileSync(file,classroomMap(archive,name));files.push(file);
+    }
+    d=await openClient(chromePath(),profile);
+    await d.send('Network.emulateNetworkConditions',{offline:true,latency:0,downloadThroughput:0,uploadThroughput:0});
+    const start=d.c.requests.length;
+    await dimensions(d,320);
+    for(const [i,file] of files.entries()){
+      const url=pathToFileURL(file),lang=['en','zh-HK','zh-CN'][i];
+      url.search=new URLSearchParams({explore:'1',lang,place:'cuhk-shaw-science'}).toString();
+      url.hash='scene';
+      await navigate(d,url.href);
+      const expected=['Run Run Shaw Science Building','逸夫科學大樓','逸夫科学大楼'][i];
+      await until(()=>ev(d,`location.protocol==='file:'&&document.readyState==='complete'&&
+        document.querySelector('#cuhk-selected-name')?.textContent===${JSON.stringify(expected)}`),
+        'Missing translated CUHK selection '+lang,30000);
+      const result=await ev(d,`(()=>{
+        const s=document.querySelector('#cuhk-stop'),n=document.querySelector('#cuhk-selected-name');
+        const a=s.getBoundingClientRect(),b=n.getBoundingClientRect();
+        const range=document.createRange();range.selectNodeContents(n);
+        const lines=Array.from(range.getClientRects());
+        return [s.value,s.selectedOptions[0].label,n.getAttribute('aria-hidden'),getComputedStyle(n).pointerEvents,
+          a.height>=40&&a.width>0&&a.height===b.height&&a.width===b.width,
+          lines.length>0&&lines.every(r=>r.left>=b.left&&r.right<=b.right&&r.top>=b.top&&r.bottom<=b.bottom),
+          document.documentElement.scrollWidth<=innerWidth];
+      })()`);
+      assert.deepEqual(result,['cuhk-shaw-science',expected,'true','none',true,true,true],lang);
+    }
+    assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[]);
+  }finally{
+    d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await end}
+    fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
+  }
+});

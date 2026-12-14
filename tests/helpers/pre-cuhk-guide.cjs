@@ -55,8 +55,47 @@ const changes={
     ["<script>\n/* CUHK lakeside in east/south metres. Source ", "", 6078, "3adc12d6bc8d155b01d8c5e9354ccf4c6c9793a82c137cd188eff3b892ba4609"],
   ],
 };
-module.exports=(file,content)=>{
+
+const labels={
+  "host": [
+    [
+      "campuses.js?v=846e038d8a04",
+      "campuses.js?v=3dfeed4bff57"
+    ],
+    [
+      "ui.css?v=caf18dad7ff1",
+      "ui.css?v=68087abf1ac6"
+    ]
+  ],
+  "dist/campuses.js": [
+    [
+      "    nav.append(picker,count);",
+      "    const selected=document.createElement('span');\n    selected.id='cuhk-selected-name';selected.setAttribute('aria-hidden','true');selected.translate=false;\n    nav.append(picker,selected,count);\n    function syncName(){\n      const label=picker.selectedOptions[0]?.label||'';\n      if(selected.textContent!==label)selected.textContent=label;\n    }\n    // Translations may update option text after the first selection.\n    new MutationObserver(syncName).observe(picker,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['label']});"
+    ],
+    [
+      "      picker.value=key;",
+      "      picker.value=key;\n      syncName();"
+    ]
+  ],
+  "dist/ui.css": [
+    [
+      "#place-select:focus-visible + #finder-name{outline:2px solid #f1c86a;outline-offset:2px}\n}\n",
+      "#place-select:focus-visible + #finder-name{outline:2px solid #f1c86a;outline-offset:2px}\n}\n\n#cuhk-selected-name{display:none}\n@container (max-width:495px){\n  #cuhk-stop:has(+ #cuhk-selected-name:not(:empty)){height:auto;min-height:40px;align-self:stretch}\n  #cuhk-selected-name:not(:empty){grid-area:1/1/2/-1;align-self:stretch;display:flex;position:relative;align-items:center;pointer-events:none;min-width:0;overflow-wrap:anywhere;background:#fffef8;color:#213d36;border:1px solid #b5bfad;border-radius:5px;font:650 1rem/1.3 system-ui;padding:7px 28px 7px 9px}\n  #cuhk-selected-name::after{content:\"\";position:absolute;right:10px;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}\n  #cuhk-stop:focus-visible + #cuhk-selected-name{outline:3px solid #bd7928;outline-offset:1px}\n}\n"
+    ]
+  ]
+};
+function beforeLabels(file,content){
   let src=content.toString();
+  if(!(file==='host'?src.includes(labels.host[0][1]):src.includes('cuhk-selected-name')))return src;
+  const entries=file==='standalone'?[...labels['dist/campuses.js'],...labels['dist/ui.css']]:labels[file];
+  for(const [prev,current] of entries){
+    assert.equal(src.split(current).length,2,'Exact mobile label change in '+file);
+    src=src.replace(current,()=>prev);
+  }
+  return src;
+}
+module.exports=(file,content)=>{
+  let src=beforeLabels(file,content);
   const edits=file==='standalone'?Object.entries(changes).filter(([key])=>key!=='host').flatMap(([,rows])=>rows):changes[file]||[];
   for(const [marker,previous,size,digest] of edits){
     const i=src.indexOf(marker);
@@ -67,3 +106,4 @@ module.exports=(file,content)=>{
   }
   return src;
 };
+module.exports.beforeLabels=beforeLabels;
