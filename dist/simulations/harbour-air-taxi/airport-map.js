@@ -8,7 +8,8 @@
     MFM: {lon:113.592003, lat:22.149599, x:-63176.220, z:31510.008, name:['Macau International Airport','澳門國際機場','澳门国际机场'], city:['Macau','澳門','澳门']}
   };
   const words = {
-    name:['Pearl River Estuary airport map','珠江口機場地圖','珠江口机场地图'],
+    name:['Simulated vertiports in the Pearl River Estuary','珠江口模擬垂直起降場','珠江口模拟垂直起降场'],
+    vertiport:['{city} vertiport (simulated)','{city}垂直起降場（模擬）','{city}垂直起降场（模拟）'],
     chart:['2D map','平面地圖','平面地图'], relief:['3D terrain','立體地形','立体地形'],
     left:['Rotate left','向左旋轉','向左旋转'], right:['Rotate right','向右旋轉','向右旋转'],
     water:['Pearl River Estuary','珠江口','珠江口'],
@@ -55,6 +56,7 @@
     return grid.heightStep*(a+b<=1 ? h[k]*(1-a-b)+h[k+1]*a+h[k+grid.n]*b :
       h[k+grid.n+1]*(a+b-1)+h[k+1]*(1-b)+h[k+grid.n]*(1-a));
   }
+  const verticalFraction = .19;
   function flightProfile(fraction) {
     const ease = value => {
       const v = Math.max(0, Math.min(1, value));
@@ -62,10 +64,10 @@
     };
     const edge = Math.min(fraction, 1 - fraction);
     return {
-      along: ease((fraction - .10) / .80),
+      along: ease((fraction - verticalFraction) / (1 - 2*verticalFraction)),
       turn: ease((fraction - .01) / .09),
       lift: .38 * ease(edge / .10) + .62 * ease((edge - .10) / .16),
-      phase: fraction < .19 ? 'liftOff' : fraction > .81 ? 'landing' : 'cruise'
+      phase: fraction < verticalFraction ? 'liftOff' : fraction > 1-verticalFraction ? 'landing' : 'cruise'
     };
   }
   function pointOnLeg(leg,fraction,grid) {
@@ -332,7 +334,9 @@
       for (const [code,a] of Object.entries(airports)) {
         const [x,y]=cam.project(a.x,a.z,elevation(grid,a.x,a.z));
         const g=svg('g',{transform:'translate('+x+' '+y+')','data-airport':code},layer);
-        svg('circle',{r:5,'class':'amm-port'},g);
+        svg('title',{},g,t('vertiport',{city:a.city[locale]}));
+        svg('circle',{r:7,'class':'amm-port'},g);
+        svg('path',{d:'M-3 -2.5 0 3 3 -2.5',fill:'none',stroke:'#fff4c7','stroke-width':1.6},g);
         const underTools=frameCodes&&y<56;
         const reserve=underTools?172:4;
         const label=code+' · '+a.city[locale],left=x+16+label.length*7.4>w-reserve;
@@ -354,7 +358,7 @@
       svg('path',{d:'M4 -2.9Q11 -3 12 0Q11 3 4 2.9Z',fill:'#183f4b'},body);
       function trackHeading(leg,fraction) {
         // Keep the nose aligned with the route during the vertical part of a flight.
-        const t = Math.max(.11,Math.min(.88,fraction));
+        const t = Math.max(verticalFraction,Math.min(1-verticalFraction-.005,fraction));
         const a = pointOnLeg(leg,t,grid), b = pointOnLeg(leg,t+.005,grid);
         const start = cam.project(a.x,a.z), end = cam.project(b.x,b.z);
         return Math.atan2(end[1]-start[1],end[0]-start[0])/rad;
@@ -383,7 +387,7 @@
         water.setAttribute('x',estuary[0]+fitted.x-waterBox.x);
         water.setAttribute('y',estuary[1]+fitted.y-waterBox.y);
         const n=state.leg?.load||0,occupancy=n===1?t('one'):n?t('seats',{n}):t('empty');
-        const message=clock(minute)+' HKT · '+(state.leg?t('flying',state.leg)+' · '+occupancy:t('parked',{at:airports[state.at].name[locale]}));
+        const message=clock(minute)+' HKT · '+(state.leg?t('flying',state.leg)+' · '+occupancy:t('parked',{at:t('vertiport',{city:airports[state.at].city[locale]})}));
         if (status.textContent!==message) status.textContent=message;
       };
       paintAircraft();
@@ -422,7 +426,7 @@
       const translate=!lastState||lang!==language;
       lang=language;minute=time;legs=next;previewRoute=proposed;frameCodes=framed;lastState=signature;
       if (translate) text();
-      const names=Object.entries(airports).map(([code,a])=>code+' · '+a.name[index()]);
+      const names=Object.entries(airports).map(([code,a])=>code+' · '+t('vertiport',{city:a.city[index()]}));
       const selected=legs.map(l=>l.from+' → '+l.to+' · '+clock(l.departure)+'–'+clock(l.arrival)+' · '+
         (l.load===0?t('empty'):l.load===1?t('one'):t('seats',{n:l.load})));
       const descriptionText=[...names,...selected].join('. ');

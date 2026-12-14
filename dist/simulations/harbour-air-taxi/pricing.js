@@ -140,7 +140,7 @@
   function paintWindow(result) {
     if (windowPanel.hidden) return;
     const frame = AirportFlightWindow.sceneAt(minute,result.legs,AirportMarketMap.flightProfile);
-    const phase = text(frame.phase,{at:frame.at});
+    const phase = text(frame.phase,{at:text(frame.at)});
     const load = text('cabinLoad',{n:frame.onboard});
     if (phaseLabel.textContent !== phase) phaseLabel.textContent = phase;
     if (seatLabel.textContent !== load) seatLabel.textContent = load;

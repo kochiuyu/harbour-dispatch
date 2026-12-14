@@ -14,8 +14,8 @@ const mfm=leg('HKG','MFM',85,105,1),macauBack=leg('MFM','HKG',120,140,0);
 
 test('the air taxi lifts and settles vertically at both ends of each leg',()=>{
   for (const l of [szx,back,mfm,macauBack]) {
-    const origin=map.pointOnLeg(l,0,grid), rising=map.pointOnLeg(l,.07,grid);
-    const landing=map.pointOnLeg(l,.94,grid), destination=map.pointOnLeg(l,1,grid);
+    const origin=map.pointOnLeg(l,0,grid), rising=map.pointOnLeg(l,.18,grid);
+    const landing=map.pointOnLeg(l,.82,grid), destination=map.pointOnLeg(l,1,grid);
     assert.equal(rising.x,origin.x);assert.equal(rising.z,origin.z);assert.ok(rising.h>origin.h);
     assert.equal(landing.x,destination.x);assert.equal(landing.z,destination.z);assert.ok(landing.h>destination.h);
     assert.equal(map.flightProfile(.5).phase,'cruise');

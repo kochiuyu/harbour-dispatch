@@ -31,6 +31,13 @@ def flight_members(original, dist):
 
         files = {name: hosted(name) for name in (WINDOW, 'airport-map.js', 'airport-map.css')}
         words = read('market-copy.js')
+        # The older offline planner and tutorial use their own copy. Transfer only
+        # the reviewed route, pad and simulation captions shared with that edition.
+        for key in ('sector', 'fixedFlight', 'pricingAssumptions', 'readyAt', 'turningAt'):
+            def line(text):
+                row, = (row for row in text.splitlines(True) if row.startswith('  ' + key + ':'))
+                return row
+            words = once(words, line(words), line(hosted('market-copy.js')))
         files['market-copy.js'] = once(words, section(words, '  boarding:[', '  arrived:['),
                                       section(hosted('market-copy.js'), '  boarding:[', '  arrived:['))
         style = section(hosted('market.css'), '.flight-window {', '.pricing-desk .market-playback {')

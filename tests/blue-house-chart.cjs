@@ -53,7 +53,7 @@ test('Blue House offline downloads match either the retained or generated releas
   const bridesPoolStandalone='78cee6390870422be4d5fb98b612d02f97a2bca7e839fc7999303d8f8a17fbba';
   const guideStandalone='d217cf7edc8564edae450d9c90c8bb66379e522689c744534566e4145d0fe854';
   const pairs={
-   [guideStandalone]:'2011047edfe79727b88870df6283c71e3b6b01eda2c0f8fa031537b093ae2138',
+   [guideStandalone]:'a1a49abe47e92a8384080b42dff71376f30c2d111b60e64559f73cc71948c148',
    [bridesPoolStandalone]:'c5454e0399e6f95af727ccd85e2de508c87dd1f9129f1d37bce2612203023643',
    [finderStandalone]:'0f06e81ee902976b0b5f810b38ec4e3688e7dc087f50bd04aca715e5b5457766',
    [memorialStandalone]:'d6313356af6972527b9025f1086537d98b19424443d005e955b971504987e12f',

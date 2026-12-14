@@ -99,7 +99,28 @@
     shape(ctx,'M-12 -7Q-11 -16 -2 -17V-6Z M2 -17Q11 -16 12 -7L2 -6Z','#265364');
     shape(ctx,'M-13 3Q0 7 13 3Q10 11 0 11Q-10 11 -13 3Z','#da8943');
   }
-  function background(ctx,w,position) {
+  function vertiport(ctx, x, size) {
+    ctx.save();
+    ctx.translate(x, 121);
+    ctx.scale(size, 1);
+    // A compact raised pad and a short boarding platform, seen from the side.
+    shape(ctx,'M-123 -3H-94V4H-123Z','#809895');
+    shape(ctx,'M-120 -3V-19H-101V-3Z','#496d70');
+    shape(ctx,'M-122 -19L-104 -23H-98V-19Z','#d6e3d8');
+    shape(ctx,'M-118 -16H-105V-8H-118Z','#a9d3d2');
+    shape(ctx,'M-77 16H-70V28H-77Z M70 16H77V28H70Z','#456869');
+    shape(ctx,'M-95 -1L-72 -12H72L95 -1V9L72 18H-72L-95 9Z','#48686a');
+    shape(ctx,'M-95 -1L-72 -12H72L95 -1L72 11H-72Z','#769693','#dce6d6',1.2);
+    ctx.beginPath();ctx.ellipse(0,0,69,8,0,0,2*Math.PI);
+    ctx.strokeStyle='#fff4c7';ctx.lineWidth=1.7;ctx.stroke();
+    shape(ctx,'M-14 -4H-7L0 3L7 -4H14L3 6H-3Z','#fff4c7');
+    for (const light of [-70, 70]) {
+      oval(ctx,light,-11,2,1.3,'#d7ffea');
+      oval(ctx,light,11,2,1.3,'#d7ffea');
+    }
+    ctx.restore();
+  }
+  function background(ctx,w,position,scaleCraft) {
     const scroll=position*820;
     const sky=ctx.createLinearGradient(0,0,0,111);
     sky.addColorStop(0,'#89bdd0');sky.addColorStop(.65,'#d8e1cf');sky.addColorStop(1,'#ffe7bf');
@@ -122,17 +143,11 @@
       ctx.fillStyle=row%2?'#a8ccc0':'#c0d7c8';
       for (let x=-shift;x<w;x+=gap) ctx.fillRect(x,97+row*7,8+row*2,.9);
     }
-    // Each end of the crossing has an apron. The view tracks the aircraft over water.
-    const span=w+180, travel=position*4*span;
-    const deck=(left,right)=>{
-      ctx.fillStyle='#c3ccc1';ctx.fillRect(left,117,right-left,5);
-      ctx.fillStyle='#929f98';ctx.fillRect(left,122,right-left,24);
-      ctx.fillStyle='#e9d595';
-      for(let x=left+15;x<right-15;x+=43) ctx.fillRect(x,132,21,2);
-      ctx.fillStyle='#dae3d5';ctx.fillRect(left,117,right-left,1.5);
-    };
-    deck(-span-travel,span-travel);
-    deck(3*span-travel,5*span-travel);
+    const distance = 4*(w+180);
+    for (const end of [0,1]) {
+      const x = w*.51+(end-position)*distance;
+      if (x+95*scaleCraft>=0 && x-123*scaleCraft<=w) vertiport(ctx,x,scaleCraft);
+    }
   }
   function mount(canvas) {
     const ctx=canvas.getContext('2d');
@@ -144,10 +159,10 @@
       if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
       const scale=ph/146,w=pw/scale;
       ctx.setTransform(scale,0,0,scale,0,0);
-      background(ctx,w,frame.position);
-      const side=Math.cos(frame.heading),front=Math.sin(frame.heading);
-      const x=w*.51+side*frame.lift*9, ground=121;
       const scaleCraft=Math.min(1.28,w/230);
+      background(ctx,w,frame.position,scaleCraft);
+      const side=Math.cos(frame.heading),front=Math.sin(frame.heading);
+      const x=w*.51, ground=121;
       const y=ground-17*scaleCraft-frame.lift*43;
       oval(ctx,x+5+frame.lift*10,ground+1,Math.max(9,45-23*frame.lift),2.8,'rgba(34,60,63,'+(.28*(1-frame.lift))+')');
       if (front>.001) {
