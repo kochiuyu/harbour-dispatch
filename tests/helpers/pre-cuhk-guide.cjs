@@ -136,8 +136,46 @@ function beforeExpansion(file,src){
   }
   return src;
 }
+// Restore the reviewed 68-view release before replaying the original mobile-label checks.
+const campus156={
+  "dist/zh.js":[
+    ["  [\"Fung King Hey Building\",\"馮景禧樓\",\"冯景禧楼\"],\n  [\"The long teaching wing", "  [\"Ying Lin Tang\",\"應林堂\",\"应林堂\"],\n", 18255, "3737a6601102bc5bb32f9bf74de96a7cc1c6ff6eeb4570fe73f534154886ae2c"]
+  ],
+  "dist/harbour-orbit.js":[
+    ["      if(east>-550&&east<1100&&south>760&&south<2480&&CUHKArchitecture", "      if(east>-340&&east<990&&south>1300&&south<2480&&CUHKArchitecture.replaces(base,height/.022)){\n", 100, "e6bebee9963efe5e371b785073f2edf67a7a273c242227b45e9bfd29d5b7c33c"]
+  ],
+  "dist/campuses.js":[
+    ["      'cuhk-lions-pavilion','outdoor-lake-ad-excellentiam','cuhk-crook", "      'cuhk-lions-pavilion','outdoor-lake-ad-excellentiam','cuhk-crooked-bridge','outdoor-lingnan-stadium','cuhk-yasumoto','cuhk-chung-chi-tang','cuhk-architecture','cuhk-innoport',\"cuhk-ying-lin\",\"cuhk-sports-centre\",\"cuhk-hua-lien\",\"cuhk-staff-quarters-a\",\"cuhk-esther-lee\",\"cuhk-kwok-sports\",\"cuhk-staff-club\",\"cuhk-madam-ho\",\"cuhk-ming-hua\",\"cuhk-wong-foo-yuan\",\"cuhk-hui-yeung-shing\",\"cuhk-lee-shu-pui\"]],\n    ['Eastern Campus',['cuhk-cheng-yu-tung','cuhk-hyatt-sha-tin','cuhk-medical-centre',\"cuhk-biotechnology\"]]\n", 1528, "7b4845316c2f988cd99a2582d96b4398308fab5b28295af02c854e5e7694a8d7"],
+    ["    ['Central Campus',['cuhk-mall','cuhk-gate','cuhk-library','cuhk-ar", "    ['Central Campus',['cuhk-mall','cuhk-gate','cuhk-library','cuhk-art-museum','cuhk-shaw-hall','cuhk-shaw-science','cuhk-lo-kwee-seong','cuhk-chinese-studies','cuhk-science-centre','cuhk-ho-sin-hang','cuhk-mong-engineering',\"cuhk-chiang\",\"cuhk-john-fulton\",\"cuhk-sui-loong-pao\",\"cuhk-pi-chiu\",\"cuhk-yc-liang\",\"cuhk-health-centre\",\"cuhk-tin-ka-ping\",\"cuhk-mong-man-wai\"]],\n    ['Hilltop colleges',['cuhk-wu-chung','cuhk-united-water-tower','cuhk-new-asia-water-tower','cuhk-cheng-ming','cuhk-chien-mu','cuhk-new-asia-clock','cuhk-harmony','cuhk-amphitheatre','cuhk-wu-yee-sun','cuhk-lee-woo-sing','cuhk-morningside',\"cuhk-leung-hung-kee\",\"cuhk-xuesi\",\"cuhk-hang-seng\",\"cuhk-tsang-shiu-tim\",\"cuhk-shaw-lecture\",\"cuhk-grace-tien\",\"cuhk-na-humanities\",\"cuhk-tc-cheng\",\"cuhk-ya-qun\"]],\n", 2629, "8bc58c86a9e285d3463a033c36a08366bec2bcc61096674fa0689ee0a1ff9080"],
+    ["      'Li Dak Sum Yip Yio Chin Building is the Library Extension. Its ", "      'The main entrance faces the piazza at the west end of University Mall. The library also extends beneath the square.'],\n", 132, "1afa4f62c5f0d88edf9bbec62eff9cd6944c751bc1b9549f8ff9f155682b5cd7"],
+    ["      \"The existing east and west wings flank the courtyard. The new h", "      \"The hostel wings face the central courtyard. The sky garden on the fifth floor opens between the balconies.\"],\n", 126, "92571511524c6ed81de531e0a0075a8ba21ccbc96a948d602986e56c99828bf4"],
+    ["      \"R.C. Lee Lecture Hall links the north and south blocks of the S", "      \"The lecture theatres project from the centre between long rows of recessed windows. The coloured glass of Run Run Shaw Science Building is farther south.\"],\n", 123, "f1c10ea38c0ba4fa2dbbfade2624e624efb6aeeb3216ff11c43993b92b1d2b94"],
+    ["    [\"fung-king-hey-building\",\"Fung King Hey Building\",-117.25,1738.13", "    [\"ying-lin\",\"Ying Lin Tang\",642.02,2057.71,43,82,25,51,1,\"The rose-coloured east wing steps along the hill above a short covered entrance.\"],\n", 16569, "562faca9b74e2a2829af3d252746ac1a758c54602d78b3682b0d5bede00821dc"],
+    ["case 'H27':\n        ribs(.5,L-.5,0,h,12,ice,.84);\n        stairs(.38*L", "      case 'ying':\n", 8928, "7fd63525b73d1b8eaa425d0c819dfc8eb0776345e70168104ee308ec4b8b9da4"],
+    ["    for(const [shape,tri,y] of t.wings||[])shell(shape,tri,y,'#b6b8af'", "    shell(r,t.cap,h,top);\n", 487, "6fdb548a2a16dcd61a9dd1477ab232e624af1935f1c6f1e57782b27e2debb4a7"],
+    ["    const pair=byKey.get(Math.round(x/.022)+'/'+Math.round(z/.022)+'/'", "    const pair=byKey.get(Math.round(x/.022)+'/'+Math.round(z/.022)+'/'+base.length);\n", 149, "20b93788379afc806d073abc2887ca9e3f51a5ea1f3b5f8a082973e3cb002c28"],
+    ["  sites.push(\n    {\"id\":\"cuhk-fung-king-hey-building\",\"model\":\"H27\",\"a", "  const byKey=new Map(packets.map(([h,r])=>[r[0].join('/')+'/'+r.length,[h,r]]));\n", 75047, "d371e73ed987d51fadfc0f0aee73b1533fd14bb432eef871aeefbcd2d955ca88"]
+  ],
+  "host":[
+    ["harbour-orbit.js?v=ef088f8385f1", "harbour-orbit.js?v=c74a9d7ceb75", 31, "79f5110c9698b72ca6ce27fa2145d89787ee00ca48e88f328a8f8c79c39ff572"],
+    ["campuses.js?v=794e70922794", "campuses.js?v=a5316931fa65", 26, "3cd6de2142800473bde26550094184b9b019a7ccb64e12445046afa21ee3dc47"],
+    ["zh.js?v=c95230fae91e", "zh.js?v=380b7942662c", 20, "c34b42219e29e85668939443aa0469409d8fe0a716e0efef37192d9c4b2ff1c3"]
+  ]
+};
+const studyKeys={"dist/zh.js": "  [\"Fung King Hey Building\",\"馮景禧樓\",\"冯景禧楼\"],\n  [\"The long teaching wing", "dist/harbour-orbit.js": "      if(east>-550&&east<1100&&south>760&&south<2480&&CUHKArchitecture", "dist/campuses.js": "      'Li Dak Sum Yip Yio Chin Building is the Library Extension. Its ", "host": "harbour-orbit.js?v=ef088f8385f1", "standalone": "cuhk-mona-shaw-hall"};
+function beforeStudy(file,src){
+  const rows=file==='standalone'?Object.entries(campus156).filter(([k])=>k!=='host').flatMap(([,v])=>v):campus156[file]||[];
+  if(!rows.length||!src.includes(studyKeys[file]))return src;
+  for(const [marker,previous,size,digest] of rows){
+    const i=src.indexOf(marker);
+    assert.ok(i>=0&&src.indexOf(marker,i+1)<0,'Unique campus change in '+file+' near '+marker.slice(0,45));
+    assert.equal(createHash('sha256').update(src.slice(i,i+size)).digest('hex'),digest,file);
+    src=src.slice(0,i)+previous+src.slice(i+size);
+  }
+  return src;
+}
 function beforeLabels(file,content){
-  let src=beforeExpansion(file,content.toString());
+  let src=beforeExpansion(file,beforeStudy(file,content.toString()));
   if(!(file==='host'?src.includes(labels.host[0][1]):src.includes('cuhk-selected-name')))return src;
   const entries=file==='standalone'?[...labels['dist/campuses.js'],...labels['dist/ui.css']]:labels[file];
   for(const [prev,current] of entries){

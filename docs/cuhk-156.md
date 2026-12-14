@@ -1,0 +1,94 @@
+# CUHK campus guide
+
+The 156 viewpoints include the original 68 and 88 additional stops. One viewpoint can cover several connected buildings. The classroom maps retain the same names and the same estimated details.
+
+## Additional viewpoints
+
+- H27 · Fung King Hey Building (survey 24781). Business School entrance illustration and access guide. Location along the long wall estimated.
+- H28 · Leung Kau Kui Building (survey 23945). Business School illustration and access guide. Ramp slope and rail placement estimated.
+- H23 · Li Dak Sum Building (survey 239184). Access guide confirms linked access. Fins, setback and colour unverified.
+- H23a · Lee Shau Kee Building (survey 87733). Survey plan and access guide. Link position, glass grid and entrance finish illustrative.
+- H2 · University Administration Building (survey 329387). Campus plan, 1971 calendar and drill p.9. Colonnade and recess estimated.
+- MAP8 · Cho Yiu Conference Hall (survey 329390). Central map 8 and drill p.9. Canopy design unverified. Separate from Sir Cho Yiu Hall at Chung Chi.
+- H1 · Benjamin Franklin Centre (survey 243313). Drill p.2 plaza and 1971 calendar. Frontage bands and lower gallery estimated.
+- H40a · Fok Ying Tung Remote Sensing Science Building (survey 17954). Drill p.3 area photo. Blue edge and cladding inferred. Separate small utility footprint excluded.
+- H10.K · Charles Kuen Kao Building (survey 24144). Drill p.2 science precinct and campus plan 22. Window rhythm and projections estimated.
+- H10a · Science Centre East Block (survey 82061). Campus plan 26 and access guide. Vertical glass bay and divisions illustrative.
+- H11 · Choh-Ming Li Basic Medical Sciences Building (survey 246030). The campus pin for H11a lies inside survey 246030. The wing boundary is uncertain.
+- H12 · Lady Ho Tung Hall (survey 82039). Drill p.8 context. Masonry panels and porch unverified.
+- H17 · Yali Guest House (survey 246031). Map 32 and drill p.14. Terrace shape, shutters and colours estimated.
+- H26 · Security and Transport Building (survey 246217). Drill p.2 context. Glazing and entrance overhang unverified.
+- H15 · Chan Chun Ha Hall (survey 82820). Campus plan S.H. Ho 3 and directory H15. Bay layout, wall finish and canopy unverified.
+- C2 · Chung Chi College Administration Building (survey 245028). Survey plan and height. The arcade treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C3 · Li Wai Chun Building (survey 334593). Survey plan and height. The ribbon treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C3c · Chen Kou Bun Building (survey 336095). Survey plan and height. The shaft treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C3d · Sino Building (survey 336096). Survey plan and height. The glass treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C5 · Theology Building (survey 29804). College hostel photo supports the main features. Exact bay placement and dimensions estimated.
+- C5a · President Chi-Tung Yung Memorial Building (survey 159654). Survey plan and height. The screen treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C8 · Ho Tim Building (survey 267054). Survey plan and height. The gallery treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C9 · Orchid Lodge (survey 30793). Survey plan and height. The lodge treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C13 · Fong Yun Wah Hall (survey 246219). Survey plan and height. The arcade treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C14 · Fong Shu Chuen Building (survey 244185). Survey plan and height. The ribbon treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C16 · Chung Chi Staff Quarters B (survey 269612). Survey plan and height. The screen treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C17 · Chung Chi Staff Quarters C (survey 120021). Survey plan and height. The veranda treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C24 · Wen Chih Tang (survey 11673). College hostel photo supports the main features. Exact bay placement and dimensions estimated.
+- C25 · Chung Chi Staff Quarters S (survey 12162). Survey plan and height. The shaft treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C34a · Pentecostal Mission Hall High Block (Sir Cho Yiu Hall) (survey 82015). College hostel photo supports the main features. Exact bay placement and dimensions estimated.
+- C34b · Pentecostal Mission Hall Low Block (survey 246033). College hostel photo supports the main features. Exact bay placement and dimensions estimated.
+- C39b · Wu Ho Man Yuen Building (survey 105370). Survey plan and height. The glass treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C41a · Leung Fung Yee Building (survey 331186). Survey plan and height. The shaft treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- C41b · Kunkle Student Centre (survey 331187). Survey plan and height. The arcade treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- N5 · Chih Hsing Hall (survey 123745). Survey plan and height. The veranda treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- N6 · Friendship Lodge (survey 22539). Survey plan and height. The gallery treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- N9 · Daisy Li Hall (survey 68307). Survey plan and height. The shaft treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. Main block only. Small ancillary portions have no new model.
+- N12 · Mei Yun Tang (survey 311545). Survey plan and height. The ribbon treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. Tin Ka Ping Hall belongs to this complex. No separate block boundary is assumed.
+- U4 · Cheung Chuk Shan Amenities Building (survey 111920). Survey plan and height. The arcade treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- U5 · Adam Schall Residence (survey 82943). Survey plan and height. The gallery treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- U6 · Bethlehem Hall (survey 42517). Survey plan and height. The veranda treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- U7 · U.C. Staff Residence (survey 243572). Survey plan and height. The lodge treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- U9 · Choi Kai Yau Residence (survey 284860). Survey plan and height. The glass treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- U11 · Chan Chun Ha Hostel (survey 22541). Survey plan and height. The shaft treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. Main block only. Small ancillary portions have no new model.
+- S1 · Kuo Mou Hall (High Block) (survey 244054). Survey plan and height. The screen treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- S2 · Kuo Mou Hall (Low Block) (survey 108368). Survey plan and height. The veranda treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- S3 · Wen Lan Tang (survey 108366). Survey plan and height. The gallery treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- S4a · Huen Wing Ming Building (survey 237395). Survey plan and height. The lodge treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- S6 · Yat Sen Hall (survey 237396). Survey plan and height. The ribbon treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- S8 · Student Hostel II (Low Block) (survey 108358). Survey plan and height. The shaft treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- SH1 · Ho Tim Hall (survey 321968). Survey plan and height. The veranda treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- SH2 · Lee Quo Wei Hall (survey 321969). Survey plan and height. The screen treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- PGH1 · Jockey Club Postgraduate Hall 1 (survey 245369). Survey plan and height. The arcade treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. Number inferred from mapped location.
+- IH3 · International House 3 (survey 251646). Earlier survey name cross-referenced by the directory. Survey plan and height. The ribbon treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. Light walls and horizontal reveals follow the group photo on p.5 of the CUHK drill schedule. The individual façade is uncertain.
+- IH4 · International House 4 (survey 245854). Earlier survey name cross-referenced by the directory. Survey plan and height. The ribbon treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. Light walls and horizontal reveals follow the group photo on p.5 of the CUHK drill schedule. The individual façade is uncertain.
+- IH5 · International House 5 (survey 246029). Earlier survey name cross-referenced by the directory. Survey plan and height. The ribbon treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. Light walls and horizontal reveals follow the group photo on p.5 of the CUHK drill schedule. The individual façade is uncertain.
+- V1 · Vice-Chancellor’s Residence (survey 171543). Survey plan and height. The lodge treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- H33 · Academic Building No.1 (survey 272621). Survey plan and height. The gallery treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- E2 · Academic Building No.2 (survey 243394). Survey plan and height. The shaft treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. The pale end wall is consistent with the assembly area on p.16. Its identity within that photo remains uncertain.
+- E3 · Simon F.S. Li Marine Science Laboratory (survey 244805). Survey plan and height. The ribbon treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- E5 · Shanghai Fraternity Association Research Services Centre (survey 244184). Survey plan and height. The glass treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. Main block only. Small ancillary portions have no new model.
+- E5a · Physical Geography Experimental Station (survey 82455). Survey plan and height. The lodge treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- H24 · Lady Shaw Building (survey 257987). Survey plan and height. The arcade treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. Surveyed inner court left open.
+- H20a · Panacea Lodge (survey 245647). Survey plan and height. The ribbon treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. Light walls and horizontal reveals follow the group photo on p.5 of the CUHK drill schedule. The individual façade is uncertain.
+- C38 · Pommerenke Student Centre (survey 135300). Survey plan and height. The gallery treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. Detailed tallest section. The other three surveyed wings (135301 to 135303) are plain stepped volumes.
+- PGH2 · Jockey Club Postgraduate Hall 2 (survey 329821). Survey plan and height. The glass treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- PGH4 · Postgraduate Hall No.4 (survey 22456). Survey plan and height. The shaft treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- PGH5 · Postgraduate Hall No.5 (survey 324825). Survey plan and height. The veranda treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- PGH6 · Postgraduate Hall No.6 (survey 324826). Survey plan and height. The screen treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- IH1 · International House 1 (survey 22413). Survey plan and height. The ribbon treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- IH2 · International House 2 (survey 22585). Survey plan and height. The gallery treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- R3 · University Residence No.3 (survey 73556). Survey plan and height. The gallery treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- R10 · University Residence No.10 (survey 22637). White cladding, blue glazing and an open base are based on the group photo in the CUHK drill schedule p.7. Exact block, bays and ground level are estimates.
+- R11 · University Residence No.11 (survey 81369). White cladding, blue glazing and an open base are based on the group photo in the CUHK drill schedule p.7. Exact block, bays and ground level are estimates.
+- R12 · University Residence No.12 (survey 22698). Survey plan and height. The shaft treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- R13 · University Residence No.13 (survey 55139). Survey plan and height. The shaft treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- R14 · University Residence No.14 (survey 243390). Survey plan and height. The screen treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- R15 · University Residence No.15 (survey 83118). Survey plan and height. The gallery treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- R16 · University Residence No.16 (survey 22524). White cladding, blue glazing and an open base are based on the group photo in the CUHK drill schedule p.7. Exact block, bays and ground level are estimates.
+- R17 · University Residence No.17 (survey 22648). White cladding, blue glazing and an open base are based on the group photo in the CUHK drill schedule p.7. Exact block, bays and ground level are estimates.
+- PGH3 · Jockey Club Postgraduate Hall 3 (survey 329822). Survey plan and height. The gallery treatment, openings, colours and floor divisions are illustrative, without direct photographic verification.
+- A9 · Centralized General Research Laboratory Complex (Block 2) (survey 286641). Survey plan and height. The glass treatment, openings, colours and floor divisions are illustrative, without direct photographic verification. The directory lists construction. A surveyed building exists, occupancy has not been assessed.
+- A8 · Lo Kwee-Seong Integrated Biomedical Sciences Building (survey 168968). Faculty of Medicine booklet p.34. Horizontal bands, roof frame and planting shown. Orientation and dimensions estimated. Lettering omitted.
+- CW1 · C.W. Chu College Piazza (survey 99397). One surveyed outline for all three linked buildings. Wing names and positions follow the college. Connecting galleries follow the assembly photograph on page 5. Storeys, finishes and piazza paving are estimates.
+- C31 · Wen Lin Tang (survey 129291). Chung Chi hostel photograph and three-storey register. Window spacing and ground-level recesses estimated.
+- H17a · Chan Kwan Tung Inter-University Hall (survey 246028). The campus pin falls inside the named main survey polygon. The adjoining low profile is survey 12216. No verified elevation.
+- E4 · Water Sports Centre (survey 11684). Campus map 47 and aerial view support a site-level stop. Adjacent survey outlines 11684 and 11682 are unnamed. The pin overlaps 230619 with no measured height. No specific boathouse assignment.
+- S7 · Mona Shaw Hall (survey 286640). Shaw College confirms completion and five residential floors. The photo guides the pale grid and timber-coloured portals. Opening depth, alignment and lower floors estimated.

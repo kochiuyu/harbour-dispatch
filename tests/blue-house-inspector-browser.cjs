@@ -52,7 +52,7 @@ const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a
 const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
 function checkedClassroom(bytes){
   let actual=sha(bytes);
-  const labels=actual==='19effa7ed7a6c08255c07fdcd8baa25ee492e49e8a21146bfabec7aa193fab4c';
+  const labels=actual==='ba0e1f1fb434ba95614855ab862b5448d6772d13c86e2908616a696ac8c8b4ca';
   const guide=labels||actual==='62124de85bfe6807b133f31ae710c7d4756037fde1757d7745e6bd1ce781d374';
   const bridesPool=guide||actual==='c5454e0399e6f95af727ccd85e2de508c87dd1f9129f1d37bce2612203023643';
   const finder=bridesPool||actual==='0f06e81ee902976b0b5f810b38ec4e3688e7dc087f50bd04aca715e5b5457766';
@@ -67,7 +67,7 @@ function checkedClassroom(bytes){
   for(const [name,fresh,parent] of [[STANDALONE,'2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d',original],['Mountain-Rescue-Map.html','35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed',rescue]]){
     let b=classroomMap(bytes,name);
     if(labels){
-      assert.equal(sha(b),name===STANDALONE?'87b7424e5a482ff43a2720fa366dff3c6b72b53488e315ca76c2d9a743eeee1c':'58b9a43b548d41aa169ec9eeed6cd1b0864d4d1dc3ca604cc5887a728ce5428b');
+      assert.equal(sha(b),name===STANDALONE?'0cc0bc6cb12bb67e82a7b1036a3083515e057175a665edc19fa5cd5b18800a55':'d2abeed9cb3e3333c499bbda5b9a76d62ea84ce40d0137437115a06406e219a4');
       b=Buffer.from(require('./helpers/pre-cuhk-guide.cjs').beforeLabels('standalone',b));
     }
     if(guide){

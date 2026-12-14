@@ -478,7 +478,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
-      if(east>-340&&east<990&&south>1300&&south<2480&&CUHKArchitecture.replaces(base,height/.022)){
+      if(east>-550&&east<1100&&south>760&&south<2480&&CUHKArchitecture.replaces(base,height/.022)){
         pos+=indexCount*2;continue;
       }
       if(east>600&&east<780&&south>2340&&south<2695&&CUHKEast.replaces(base,height/.022)){

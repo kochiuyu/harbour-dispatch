@@ -11,7 +11,7 @@ for(const f of ['landmark-data.js','campuses.js']){
 const {CUHKGuide:guide,HarbourCampuses:campus}=vm.runInContext('({CUHKGuide,HarbourCampuses})',ctx);
 test('the campus tour connects all landmark, lakeside and existing outdoor views exactly once',()=>{
   const ids=guide.sections.flatMap(([,items])=>items);
-  assert.equal(ids.length,67);
+  assert.equal(ids.length,155);
   assert.deepEqual(new Set(ids),new Set([...Object.keys(guide.places),...lakeside.sites.map(s=>s.id),
     'outdoor-lingnan-stadium','outdoor-lake-ad-excellentiam','outdoor-pond-of-virtue']));
   assert.equal(campus.places.cuhk.campus,'cuhk');
@@ -30,7 +30,7 @@ test('campus stops resolve to distinct CUHK footprints and two outdoor stops hav
     if(['cuhk-gate','cuhk-mall'].includes(id))assert.ok(!ring,id);
     else {assert.ok(ring?.length>=3,id);buildings.add(ring)}
   }
-  assert.equal(buildings.size,59);
+  assert.equal(buildings.size,147);
 });
 test('the avenue, sculpture and library stay on Central Campus with finite heights',()=>{
   const anchors=new Set();
@@ -217,13 +217,13 @@ test('each named campus view has a renderer, including the five formerly generic
     assert.equal(guide.places[id].campusExterior,true);
   }
 });
-test('all 52 detailed exteriors draw at their own anchors on the chart and in terrain',()=>{
+test('all 140 detailed exteriors draw at their own anchors on the chart and in terrain',()=>{
  const ids=new Set();
  architecture.chart((type,ink,attrs)=>{
    if(attrs.d)assert.doesNotMatch(attrs.d,/NaN|undefined|Infinity/);
    if(attrs['data-cuhk-detail'])ids.add(attrs['data-cuhk-detail']);
  });
- assert.equal(ids.size,52);
+ assert.equal(ids.size,140);
  for(const site of architecture.sites){
    const {id,anchor:[x,z]}=site;
    assert.ok(ids.has(id));
@@ -273,7 +273,7 @@ test('replacement keys remove only the reviewed geometry and never a neighbour o
    }
  }
  scan(terrain);
- assert.deepEqual(touched.sort((a,b)=>a-b),[4.4,6.3,6.6,8.9,9.0,9.2,9.4,9.7,9.8,10.6,11.6,12.6,13.0,14.4,14.5,14.7,14.8,15.0,15.2,15.2,15.3,15.5,15.9,16.1,16.2,16.7,16.8,17.0,17.4,17.5,17.7,18,18.1,18.2,18.6,18.9,19.1,21.0,21.2,22.3,22.7,22.8,22.9,25.1,25.2,26.2,26.4,29,30.0,34.0,36,36.2,43.0,50.9,54.5,55.7,67]);
+ assert.deepEqual(touched.sort((a,b)=>a-b),[3.4,3.7,4.4,5.1,5.1,6.0,6.0,6.3,6.6,6.6,7.6,7.7,8.9,9.0,9.0,9.1,9.2,9.4,9.6,9.7,9.8,9.9,10.2,10.4,10.6,10.6,11.2,11.6,12.5,12.6,12.8,13.0,13.2,13.2,13.5,13.8,14.4,14.5,14.5,14.7,14.7,14.8,15.0,15.2,15.2,15.3,15.3,15.4,15.5,15.6,15.7,15.9,16.1,16.1,16.2,16.4,16.7,16.8,17.0,17.1,17.4,17.4,17.5,17.7,17.8,18,18.1,18.2,18.5,18.6,18.9,19.1,19.2,19.5,19.5,20.0,20.3,20.7,21.0,21.2,21.8,22.3,22.5,22.5,22.6,22.7,22.7,22.8,22.9,24.6,24.9,25.1,25.2,25.2,25.2,25.4,26.2,26.4,26.5,26.6,27.1,28.7,29,29.0,29.0,29.0,29.1,29.9,30.0,30.1,30.5,30.7,30.8,31.7,32.0,33.0,33.5,34.0,34.3,35.2,35.5,36,36.2,36.9,37.8,38.2,39.2,39.9,40.3,42.2,43.0,45.5,46.3,50.9,53.6,54.1,54.5,55.7,67]);
 });
 test('one level bridge joins SHB 5/F and the downhill ERB 9/F at their north ends',()=>{
   const a=architecture.place('cuhk-ho-sin-hang'),b=architecture.place('cuhk-mong-engineering');
