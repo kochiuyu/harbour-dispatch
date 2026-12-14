@@ -53,7 +53,9 @@ test('Blue House offline downloads match either the retained or generated releas
   const bridesPoolStandalone='78cee6390870422be4d5fb98b612d02f97a2bca7e839fc7999303d8f8a17fbba';
   const labelsStandalone='d2abeed9cb3e3333c499bbda5b9a76d62ea84ce40d0137437115a06406e219a4';
   const guideStandalone='44446ea231ab66b1f1795cc5862a34416df4642f82d03912facf105a2531137d';
+  const polyuStandalone='e9096aab23775a06e0c15bd279673a8d4ae27d6162f7ea924df6e7f77204497a';
   const pairs={
+   [polyuStandalone]:'4b1b03e1b3511bb47a756dd83e8433fcb8c4bc85eed3ad83a18b04da4b26c8ea',
    [labelsStandalone]:'ba0e1f1fb434ba95614855ab862b5448d6772d13c86e2908616a696ac8c8b4ca',
    [guideStandalone]:'62124de85bfe6807b133f31ae710c7d4756037fde1757d7745e6bd1ce781d374',
    [bridesPoolStandalone]:'c5454e0399e6f95af727ccd85e2de508c87dd1f9129f1d37bce2612203023643',
@@ -87,6 +89,10 @@ test('Blue House offline downloads match either the retained or generated releas
   };
   assert.ok(Object.hasOwn(pairs,standalone),'unexpected standalone SHA-256');
   assert.equal(classroom,pairs[standalone]);
+  if(standalone===polyuStandalone){
+   const plain=require('./helpers/pre-polyu-guide.cjs').restore('standalone',s(stand));
+   assert.equal(sha(plain),labelsStandalone,'Remove only PolyU edits to recover the prior standalone');
+  }
   if(standalone===labelsStandalone){
    const history=require('./helpers/pre-cuhk-guide.cjs');
    const previous=history.beforeLabels('standalone',s(stand));

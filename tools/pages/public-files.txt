@@ -481,6 +481,7 @@ docs/lui-seng-chun.md
 docs/nam-shan.md
 docs/north-district-lake.md
 docs/old-tai-po-police-station.md
+docs/polyu-guide.md
 docs/ranked-skyline.md
 docs/recreation-sites.md
 docs/sam-tung-uk.md
@@ -555,6 +556,7 @@ tests/helpers/pre-kiu-tsui-tide-note.cjs
 tests/helpers/pre-lam-tsuen-frame.cjs
 tests/helpers/pre-moonlit.cjs
 tests/helpers/pre-phone-flight-card.cjs
+tests/helpers/pre-polyu-guide.cjs
 tests/helpers/pre-rescue.cjs
 tests/helpers/pre-shek-o-frame.cjs
 tests/helpers/pre-sheung-yiu.cjs
@@ -599,6 +601,7 @@ tests/outdoors.cjs
 tests/phone-flight-card.cjs
 tests/phone-status-layout.cjs
 tests/ping-shan-library.cjs
+tests/polyu-guide.cjs
 tests/rail.cjs
 tests/ranked-skyline.cjs
 tests/recreation-sites.cjs
