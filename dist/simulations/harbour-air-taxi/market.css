@@ -117,7 +117,7 @@ html[data-detail="simple"] :is(#pricing-cost, #pricing-demand, #odds-label, #pri
 #pricing-radio:empty { display:none; }
 .pricing-desk .amm-track.amm-planned { stroke:#705215; stroke-dasharray:2 5; }
 .pricing-desk .amm-arrow.amm-planned { stroke:#705215; }
-.pricing-desk .amm-key.amm-planned::before { border-top:3px dotted #705215; }
+.amm-key.amm-planned::before { border-top:3px dotted #705215; }
 
 .pricing-desk .pricing-report { border-top:3px solid #497860; }
 .flight-figures { display:flex; gap:clamp(20px,3vw,42px); margin:12px 0 8px; padding-block:9px; border-block:1px solid #ced8ce; font-variant-numeric:tabular-nums; }
@@ -303,10 +303,8 @@ html[data-detail="simple"] :is(#pricing-cost, #pricing-demand, #odds-label, #pri
   .pricing-desk .amm-tools button {
     min-height: 34px; padding: 3px 7px; font-size: .75rem; white-space: nowrap;
   }
-  .pricing-desk .amm-credits { padding: 0 8px 4px; }
-  .pricing-desk .amm-credits summary {
-    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; font-size: .75rem;
-  }
+  #fare-scenario .amm-credits { padding:6px 10px; font-size:.75rem; }
+  #fare-scenario .amm-credits[open] { max-height:30svh; overflow:auto; }
   .pricing-phone-sheet {
     flex: none; max-height: none; overflow: visible; margin: 0;
     padding: 6px 8px 8px; background: #fffef7f5; border-top: 1px solid #c9d5cb;
@@ -393,8 +391,6 @@ html[data-detail="simple"] :is(#pricing-cost, #pricing-demand, #odds-label, #pri
   html[data-detail="expert"] .pricing-shift-bar { padding: 1px 8px; }
   html[data-detail="expert"] #shift-goal { padding: 0 10px 1px; line-height: 1.15; }
   html[data-detail="expert"] #fare-scenario > summary { min-height: 28px; padding: 2px 10px; }
-  html[data-detail="expert"] .pricing-desk .amm-credits { padding: 0 8px; }
-  html[data-detail="expert"] .pricing-desk .amm-credits summary { font-size: .68rem; line-height: 1.15; }
   html[data-detail="expert"] .pricing-phone-sheet { padding: 3px 8px 3px; }
   html[data-detail="expert"] .pricing-phone-sheet .pricing-offer { padding: 0; }
   html[data-detail="expert"] .pricing-phone-sheet #pricing-score h2 { font-size: .8rem; line-height: 1.1; }

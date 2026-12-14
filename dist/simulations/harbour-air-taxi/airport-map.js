@@ -220,7 +220,7 @@
     if (content!==undefined) node.textContent=content;parent.append(node);return node;
   }
   const mounted=new WeakMap();
-  function mount(host) {
+  function mount(host, {phoneCreditsHost, foldPhoneLegend = false} = {}) {
     if (mounted.has(host)) return mounted.get(host);
     const root=el('section','airport-market-map',host);
     const bar=el('div','amm-tools',root),modes=el('div','amm-modes',bar);
@@ -240,6 +240,21 @@
     const description=el('p','amm-sr',root);
     const legend=el('div','amm-legend',root),details=el('details','amm-credits',root);
     const summary=el('summary','',details),references=el('div','',details);
+    const phone = phoneCreditsHost && window.matchMedia('(max-width: 700px)');
+    function placeCredits() {
+      details.open = false;
+      if (phone.matches) {
+        phoneCreditsHost.append(details);
+        if (foldPhoneLegend) details.append(legend);
+      } else {
+        root.append(details);
+        if (foldPhoneLegend) details.before(legend);
+      }
+    }
+    if (phone) {
+      placeCredits();
+      phone.addEventListener('change',placeCredits);
+    }
     let lang='en',minute=0,legs=[],previewRoute=null,frameCodes=null,grid=null,failed=false,disposed=false,lastState='',mapKey='';
     const t=(key,vars={})=>words[key][index()].replace(/\{(\w+)\}/g,(_,k)=>vars[k]);
     const index=()=>lang==='zh-HK'?1:lang==='zh-CN'?2:0;
@@ -417,6 +432,8 @@
     const observer=typeof ResizeObserver==='function'?new ResizeObserver(render):null;
     if (observer) observer.observe(stage);else window.addEventListener('resize',render);
     function destroy() {
+      phone?.removeEventListener('change',placeCredits);
+      details.remove();
       disposed=true;observer?.disconnect();window.removeEventListener('resize',render);
       root.remove();mounted.delete(host);
     }

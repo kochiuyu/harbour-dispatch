@@ -29,16 +29,27 @@ def flight_members(original, dist):
         def hosted(name):
             return (local / name).read_bytes().decode()
 
-        files = {name: hosted(name) for name in (WINDOW, 'airport-map.js')}
+        files = {name: hosted(name) for name in (WINDOW, 'airport-map.js', 'airport-map.css')}
         words = read('market-copy.js')
         files['market-copy.js'] = once(words, section(words, '  boarding:[', '  arrived:['),
                                       section(hosted('market-copy.js'), '  boarding:[', '  arrived:['))
         style = section(hosted('market.css'), '.flight-window {', '.pricing-desk .market-playback {')
-        files['market.css'] = read('market.css').rstrip() + '\n' + style
+        credits = section(hosted('market.css'), '  #fare-scenario .amm-credits {', '  .pricing-phone-sheet {')
+        theme = once(read('market.css'), '.pricing-desk .amm-key.amm-planned::before', '.amm-key.amm-planned::before')
+        files['market.css'] = theme.rstrip() + '\n' + style + '@media (max-width: 700px) {\n' + credits + '}\n'
+
+        # Only move the credits. Keep the classroom timetable and its tutorial navigation.
+        planner = "  const map = AirportMarketMap.mount(find('#airport-map'));"
+        mount = section(hosted('market-desk.js'), '  const map = AirportMarketMap.mount(', '  const storageKey')
+        files['market-desk.js'] = once(read('market-desk.js'), planner, mount.rstrip())
 
         # Copy just the animation from the web desk. The classroom has its own layout.
         source = hosted('pricing.js')
-        pricing = read('pricing.js')
+        pricing = once(read('pricing.js'), "  const fareScenario = document.getElementById('fare-scenario');\n", '')
+        mount = section(source, "  const fareScenario = get('fare-scenario');", '  const windowPanel = ')
+        pricing = once(pricing, "  const map = AirportMarketMap.mount(get('airport-map'));\n", mount)
+        pricing = once(pricing, 'fareScenario.append(exercisePicker);',
+                       "fareScenario.querySelector('.pricing-cases').after(exercisePicker);")
         anchor = '  // Keep the route caption'
         pricing = once(pricing, anchor, section(source, '  const windowPanel = ', anchor) + anchor)
         start, end = '  function pause() {', "    get('pricing-controls').hidden"
@@ -54,7 +65,8 @@ def flight_members(original, dist):
 
         for page in ('index.html', 'planner.html'):
             html = read(page)
-            for name in ['market.css', 'market-copy.js', 'airport-map.js'] + (['pricing.js'] if page == 'index.html' else []):
+            desk = 'pricing.js' if page == 'index.html' else 'market-desk.js'
+            for name in ['market.css', 'airport-map.css', 'market-copy.js', 'airport-map.js', desk]:
                 old = name + '?v=' + digest(archive.read(LESSON + name))[:12]
                 new = name + '?v=' + digest(files[name].encode())[:12]
                 html = once(html, old, new)
@@ -77,7 +89,7 @@ def migrate_air_taxi(original, dist, recipe):
     with ZipFile(BytesIO(original)) as old:
         names = old.namelist()
         check(len(names) == len(set(names)) == 63 and old.testzip() is None, 'Invalid classroom ZIP')
-        check(len(replacements) == 6 and replacements <= set(names) and addition not in names,
+        check(len(replacements) == 8 and replacements <= set(names) and addition not in names,
               'Unexpected classroom flight changes')
         before, comment = records(old, original), old.comment
     bundle = original

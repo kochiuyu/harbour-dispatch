@@ -21,7 +21,7 @@ Use an LF checkout for release checks. On Windows the native tests accept the in
 
 ### Air taxi flight update
 
-Schema 5 first reproduces the reviewed 63-file classroom ZIP. The flight step takes the shared map script and flight window from the web lesson and applies only the flight controls, captions and styles to the classroom desk. It updates the script and stylesheet tags in the two offline pages, keeping their tutorial links and navigation. The original timetable planner, tutorial, fare model and both maps stay intact. The build checks the six replacements, the new flight script, all 57 unchanged records and all 64 CRCs. Test the extracted pages as well as the hosted fare exercise.
+Schema 5 first reproduces the reviewed 63-file classroom ZIP. The flight step takes the shared map script and flight window from the web lesson and applies only the flight controls, captions and styles to the classroom desk. It updates the script and stylesheet tags in the two offline pages, keeping their tutorial links and navigation. On phones the fare menu and planner notes contain the map credits. Both desks keep their classroom-specific controls and navigation. The tutorial, fare model and both maps stay intact. The build checks the eight replacements, the new flight script, all 55 unchanged records and all 64 CRCs. Test the extracted pages as well as the hosted fare exercise.
 
 ## First switch and rollback
 

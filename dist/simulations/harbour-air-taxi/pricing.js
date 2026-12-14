@@ -61,7 +61,8 @@
     const index = lang === 'zh-HK' ? 1 : lang === 'zh-CN' ? 2 : 0;
     return MarketWords[key][index].replace(/\{(\w+)\}/g, (_, name) => fields[name]);
   }
-  const map = AirportMarketMap.mount(get('airport-map'));
+  const fareScenario = get('fare-scenario');
+  const map = AirportMarketMap.mount(get('airport-map'), {phoneCreditsHost:fareScenario, foldPhoneLegend:true});
   const windowPanel = document.createElement('div');
   windowPanel.className = 'flight-window';
   windowPanel.hidden = true;
@@ -347,13 +348,12 @@
     renderPlayback();
     syncFareScenario();
   }
-  const fareScenario = document.getElementById('fare-scenario');
   const exercisePicker = document.querySelector('.exercise-picker');
   const shiftBar = document.querySelector('.pricing-shift-bar');
   const narrowDesk = window.matchMedia('(max-width: 700px)');
   function placeExerciseControl() {
     if (!fareScenario || !exercisePicker || !shiftBar) return;
-    if (narrowDesk.matches) fareScenario.append(exercisePicker);
+    if (narrowDesk.matches) fareScenario.querySelector('.pricing-cases').after(exercisePicker);
     else shiftBar.prepend(exercisePicker);
   }
   function syncFareScenario() {
@@ -458,13 +458,9 @@
     desk.insertBefore(decision, mapCard);
     mapCard.after(report);
     restoreLessonPieces();
-    const mapRoot = document.querySelector('#airport-map .airport-market-map');
-    const legend = mapRoot?.querySelector('.amm-legend');
-    const credits = mapRoot?.querySelector('.amm-credits');
     let sheet = root.querySelector('.pricing-phone-sheet');
     const oldFold = document.getElementById('phone-assumptions');
     if (phase === 'desk') {
-      if (legend && credits?.contains(legend)) mapRoot.querySelector('.amm-status')?.after(legend);
       oldFold?.remove();
       document.getElementById('phone-expert-detail')?.remove();
       sheet?.remove();
@@ -497,10 +493,6 @@
       report.append(detail);
       sheet.replaceChildren(report);
     } else sheet.replaceChildren(decision, detail);
-    if (credits && legend && !credits.contains(legend)) {
-      credits.open = false;
-      credits.append(legend);
-    }
     phoneSheetKey = key;
   }
   placeExerciseControl();

@@ -54,7 +54,7 @@
     <h3 data-t="choices"></h3><div id="airport-choices"></div>
   </section>`;
   root.insertBefore(find('.market-conditions'),find('.market-work'));
-  const map = AirportMarketMap.mount(find('#airport-map'));
+  const map = AirportMarketMap.mount(find('#airport-map'), {phoneCreditsHost:find('.market-conditions > details')});
   const storageKey = 'harbour.air-taxi.airports.v1';
   let memory = {};
   try { memory=JSON.parse(sessionStorage.getItem(storageKey)) || {}; } catch {}
