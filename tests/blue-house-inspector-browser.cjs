@@ -52,7 +52,8 @@ const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a
 const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
 function checkedClassroom(bytes){
   let actual=sha(bytes);
-  const labels=actual==='ba0e1f1fb434ba95614855ab862b5448d6772d13c86e2908616a696ac8c8b4ca';
+  const polyu=actual==='4b1b03e1b3511bb47a756dd83e8433fcb8c4bc85eed3ad83a18b04da4b26c8ea';
+  const labels=polyu||actual==='ba0e1f1fb434ba95614855ab862b5448d6772d13c86e2908616a696ac8c8b4ca';
   const guide=labels||actual==='62124de85bfe6807b133f31ae710c7d4756037fde1757d7745e6bd1ce781d374';
   const bridesPool=guide||actual==='c5454e0399e6f95af727ccd85e2de508c87dd1f9129f1d37bce2612203023643';
   const finder=bridesPool||actual==='0f06e81ee902976b0b5f810b38ec4e3688e7dc087f50bd04aca715e5b5457766';
@@ -66,6 +67,10 @@ function checkedClassroom(bytes){
   const restore=require('./helpers/pre-moonlit.cjs').beforeHillsideRings;
   for(const [name,fresh,parent] of [[STANDALONE,'2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d',original],['Mountain-Rescue-Map.html','35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed',rescue]]){
     let b=classroomMap(bytes,name);
+    if(polyu){
+      assert.equal(sha(b),name===STANDALONE?'d16a7ea6dc63517c03d2d408a6eac898e634f346930a974b998fa40886114d5f':'e9096aab23775a06e0c15bd279673a8d4ae27d6162f7ea924df6e7f77204497a');
+      b=Buffer.from(require('./helpers/pre-polyu-guide.cjs').restore('standalone',b));
+    }
     if(labels){
       assert.equal(sha(b),name===STANDALONE?'0cc0bc6cb12bb67e82a7b1036a3083515e057175a665edc19fa5cd5b18800a55':'d2abeed9cb3e3333c499bbda5b9a76d62ea84ce40d0137437115a06406e219a4');
       b=Buffer.from(require('./helpers/pre-cuhk-guide.cjs').beforeLabels('standalone',b));
