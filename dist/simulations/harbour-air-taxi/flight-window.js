@@ -1,10 +1,15 @@
-/* A side view of the same illustrative flight shown on the regional chart.
+/* A tracking view of the same illustrative flight shown on the regional chart.
    The timetable is the only clock, including when the player pauses or replays. */
 (() => {
   'use strict';
   const boardingMinutes = 8;
   const clamp = v => Math.min(1, Math.max(0, v));
   const smooth = v => { const x = clamp(v); return x*x*(3-2*x); };
+  // Integral of smoothstep, used to stop the blades while the door is open.
+  function spinUp(t) {
+    const x=clamp(t);
+    return x*x*x*(1-.5*x);
+  }
   function sceneAt(minute, legs, profile) {
     const [out, back] = legs;
     if (minute < out.departure || (minute >= out.arrival && minute < back.departure)) {
@@ -12,7 +17,11 @@
       const t = boarding ? 1-(out.departure-minute)/boardingMinutes : (minute-out.arrival)/(back.departure-out.arrival);
       const walkers = Array.from({length:out.load}, (_,i) => clamp((t-.04-i*.27)/.50));
       const onboard = walkers.filter(p => boarding ? p >= 1 : p <= 0).length;
-      return {phase:boarding?'boardingNow':'disembarking', at:boarding?out.from:out.to,
+      const stop = back.departure-out.arrival;
+      const rotorTime = boarding
+        ? out.departure + boardingMinutes*.24*(spinUp((t-.76)/.24)-.5)
+        : out.arrival + stop*(.18*(.5-spinUp(1-t/.18)) + .16*spinUp((t-.84)/.16));
+      return {rotorTime,phase:boarding?'boardingNow':'disembarking', at:boarding?out.from:out.to,
         lift:0, position:boarding?0:1, heading:0, onboard, walkers, boarding, door:smooth(t/.11)*smooth((1-t)/.14),
         power:boarding?smooth((t-.76)/.24):1-smooth(t/.18)+smooth((t-.84)/.16)};
     }
@@ -20,7 +29,8 @@
     const leg = minute < out.arrival ? out : back;
     const t = clamp((minute-leg.departure)/(leg.arrival-leg.departure));
     const {phase, lift, along, turn} = profile(t);
-    return {phase, at:phase==='liftOff'?leg.from:leg.to, lift,
+    const rotorTime = leg===out ? minute : minute-.83*(back.departure-out.arrival);
+    return {rotorTime,phase, at:phase==='liftOff'?leg.from:leg.to, lift,
       position:leg===out?along:1-along, heading:leg===out?0:Math.PI*turn,
       onboard:leg.load, walkers:[], door:0, power:1};
   }
@@ -46,58 +56,150 @@
     oval(ctx,0,-19,2.8,3.1,index?'#b97954':'#7c4e3e');
     ctx.restore();
   }
-  function nacelle(ctx,x,y,power,turn) {
-    ctx.save();ctx.translate(x,y);
-    const blur = power*.28;
-    oval(ctx,0,-3,23,2.4,'rgba(215,242,232,'+blur+')');
-    const length = 21-power*16*(1-Math.abs(Math.cos(turn)));
-    oval(ctx,0,-3,length,1.1,'#33525a');
-    shape(ctx,'M-4 2L-3 -1Q0 -4 3 -1L4 2Z','#d9e7df','#304c51');
-    ctx.restore();
-  }
-  function aircraft(ctx,frame,time) {
-    const {lift,onboard,door,power} = frame;
-    ctx.rotate(-.026*lift);
+  // Model space: x points towards the nose, y down, z towards the boarding side.
+  // Project the same airframe throughout the turn, with the camera above the pad.
+  function drawTaxi(ctx, frame, minute, size) {
+    const {power, door, heading} = frame;
+    const travel = Math.sin(Math.PI*frame.position);
+    const angle = heading + (.16 + .46*travel)*Math.cos(heading);
+    const elevation = .125 + .12*travel;
+    const c = Math.cos(angle), s = Math.sin(angle);
+    const up = Math.sin(elevation), flat = Math.cos(elevation);
+    const project = ([x,y,z]) => {
+      const depth = s*x+c*z;
+      const zoom = 420/(420-depth*flat+y*up);
+      return [(c*x-s*z)*zoom, (y*flat+depth*up)*zoom];
+    };
+    function polygon(points, color, edge, width=.36) {
+      ctx.beginPath();
+      for (const p of points) ctx.lineTo(...project(p));
+      ctx.closePath();
+      ctx.fillStyle=color;ctx.fill();
+      if (edge) {ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke();}
+    }
+    function strut(a,b,width,color,shine) {
+      const [x,y]=project(a), [u,v]=project(b);
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);
+      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
+      if (shine) {
+        ctx.beginPath();ctx.moveTo(x,y-width*.25);ctx.lineTo(u,v-width*.25);
+        ctx.strokeStyle=shine;ctx.lineWidth=width*.32;ctx.stroke();
+      }
+    }
+    function dot(point,r,color) {
+      const [x,y]=project(point);
+      oval(ctx,x,y,r,r,color);
+    }
+    ctx.save();
+    ctx.scale(size,size);
     ctx.lineJoin='round';ctx.lineCap='round';
-    // Far boom, skids and twin lift beams behind a two-window passenger cabin.
-    shape(ctx,'M-46 -24H37L34 -21H-46Z M-26 -21H-20L-9 -12H-16Z','#88a49e','#31565e',1.4);
-    nacelle(ctx,-47,-24,power,time+.9);nacelle(ctx,36,-24,power,time+1.7);
-    shape(ctx,'M-19 7L-24 17 M19 7L15 17 M-34 17H23Q28 17 30 14',null,'#263f46',2.6);
-    shape(ctx,'M-33 -5L-62 -9L-73 -26L-69 -27L-52 -14L-27 -11Z','#e7efe7','#2a4b4e',1.5);
-    // A rear propeller supplies forward thrust in cruise.
-    shape(ctx,'M-40 -6L-50 -5V-2L-38 -1Z','#517377','#2a4b4e',1);
-    oval(ctx,-51,-4,1.5,5+6*Math.abs(Math.cos(time))*lift,'#415d61');
-    shape(ctx,'M-40 -7Q-34 -18 -18 -19L9 -19Q21 -17 33 -9L47 -3Q52 1 45 5Q32 11 5 12H-20Q-35 11 -40 3Z','#f6f6df','#26464c',1.7);
-    shape(ctx,'M-38 3Q-9 8 47 0L46 5Q28 12 -15 12Q-32 11 -38 6Z','#da8943');
-    shape(ctx,'M-31 -11Q-29 -15 -24 -16H-17L-18 -4H-32Z M-14 -16H-2L-3 -4H-15Z M2 -16L12 -15Q24 -11 31 -6L1 -4Z','#265364');
-    shape(ctx,'M5 -15L10 -15L3 -5H1Z M17 -12L19 -11L14 -5H11Z','#699598');
-    for (let i=0;i<2;i++) {
-      const inSeat = frame.walkers.length
-        ? frame.boarding ? frame.walkers[i]===1 : frame.walkers[i]===0
-        : i<onboard;
-      if (!inSeat) continue;
-      const x = -25+i*15;
-      oval(ctx,x,-10,2.4,2.4,'#eac09a');
-      oval(ctx,x,-6.4,3.4,1.9,paint[i]);
+    const near = c>=0?1:-1;
+    const ink='#142f40', silver='#dce9e6', amber='#ff922e';
+    function gear(side) {
+      const z=side*12;
+      for(const x of [-19,18]) strut([x,5,z*.6],[x-4,16,z],2,ink,'#91a9ad');
+      strut([-29,16,z],[25,16,z],2.3,ink,'#8eabad');
+      strut([25,16,z],[29,13,z],2.3,ink,'#8eabad');
     }
-    // The door slides alongside the fuselage while passengers cross the apron.
-    if (door>.01) {
-      ctx.fillStyle='#23444a';ctx.fillRect(-7,-14,8*door,21);
-      ctx.fillStyle='#dce6d8';ctx.fillRect(-7+8*door,-14,1.3,21);
+    function arm(side) {
+      const z=side*34;
+      for(const x of [-19,12]) {
+        strut([x,-15,side*6],[x-5,-21,z],4.1,'#385266',silver);
+      }
+      strut([-42,-21,z],[36,-21,z],3.5,'#264559',silver);
+      strut([-37,-22,z],[31,-22,z],1,'#eff6ec');
     }
-    shape(ctx,'M-16 -14L-26 -27L-22 -28L-6 -16Z','#b9cec8','#34535b',1.3);
-    shape(ctx,'M-54 -28H39L41 -25H-55Z','#e9eddb','#36575b',1.3);
-    nacelle(ctx,-52,-30,power,time+1.1);nacelle(ctx,39,-30,power,time);
-    oval(ctx,-17,4,1.7,1,'#fff7c1');
-  }
-  function frontProfile(ctx,power,time) {
-    // Show the cabin and the rotor span as the side profile turns into view.
-    shape(ctx,'M-29 -24H29L26 -20H-26Z M-24 -22L-8 -9H-4L-17 -22Z M24 -22L8 -9H4L17 -22Z','#97b0a5','#34535b',1.4);
-    nacelle(ctx,-30,-25,power,time);nacelle(ctx,30,-25,power,time+1.7);
-    shape(ctx,'M-9 7L-13 17H-17 M9 7L13 17H17',null,'#263f46',2.6);
-    shape(ctx,'M-15 -6Q-14 -20 0 -20Q14 -20 15 -6L14 4Q12 12 0 12Q-12 12 -14 4Z','#f6f6df','#26464c',1.6);
-    shape(ctx,'M-12 -7Q-11 -16 -2 -17V-6Z M2 -17Q11 -16 12 -7L2 -6Z','#265364');
-    shape(ctx,'M-13 3Q0 7 13 3Q10 11 0 11Q-10 11 -13 3Z','#da8943');
+    gear(-near);
+    gear(near);
+    if(Math.abs(c)>.32) arm(-near);
+    // Swept twin fins and stabiliser.
+    polygon([[-35,-8,0],[-63,-10,-21],[-71,-10,-20],[-56,-10,0],[-71,-10,20],[-63,-10,21]],silver,ink);
+    for (const side of [-near,near]) {
+      const z=side*18;
+      polygon([[-57,-10,z],[-72,-28,z],[-78,-28,z],[-70,-9,z]],side===near?'#245065':'#527081',ink);
+      polygon([[-72,-28,z],[-78,-28,z],[-76,-23,z],[-68,-23,z]],amber);
+      dot([-75,-28,z],.95,'#fff9da');
+    }
+    strut([-28,-4,0],[-60,-10,0],7,'#466376',silver);
+    // Each station describes the centre, vertical radius and half-width of a
+    // cross section. The canopy follows the curved shell around the nose.
+    const stations=[
+      [-43,-5,2,2],[-36,-5,9,8],[-28,-5,13,12],[-24,-5,14,13],
+      [-12,-5,15,14],[-10,-5,15,14],[2,-5,15,14],[5,-5,15,14],
+      [16,-4,14,13],[26,-2,11.5,11],[35,0,8,8],[41,1,5,5],[44,1,1,1]
+    ];
+    const rings=stations.map(([x,y,h,r])=>Array.from({length:24},(_,j)=>{
+      const a=j*Math.PI/12;
+      return [x,y-h*Math.cos(a),r*Math.sin(a)];
+    }));
+    const shade=['#fffef5','#f4faf4','#e5eeeb','#dbe8e6','#c7dcda','#aac6c9','#f5f7ed','#ff9c38','#ec7629','#294e62','#1e394c','#122c40'];
+    const faces=[];
+    for(let i=0;i<rings.length-1;i++) for(let j=0;j<24;j++) {
+      const k=(j+1)%24;
+      const points=[rings[i][j],rings[i+1][j],rings[i+1][k],rings[i][k]];
+      const [a,b,d]=points.map(project);
+      if((b[0]-a[0])*(d[1]-a[1]) <= (b[1]-a[1])*(d[0]-a[0])) continue;
+      const band=j<12?j:23-j;
+      const glass=(i===3||i===5||i>=7&&i<=10)&&band>=2&&band<=5;
+      const color=glass?['#79b9c8','#386d85','#1c445f','#102c41'][band-2]:shade[band];
+      faces.push({points,color,depth:points.reduce((sum,[x,y,z])=>sum+s*x+c*z,0)});
+    }
+    faces.sort((a,b)=>a.depth-b.depth);
+    for(const face of faces) polygon(face.points,face.color,face.color,.64);
+    // Window reflections, occupants and the sliding boarding door.
+    if(Math.abs(c)>.27) {
+      for(const i of [3,5,7,8,9]) {
+        const j=near>0?3:21;
+        strut(rings[i][j],rings[i+1][j],.65,'#96d5db');
+      }
+      for(let i=0;i<2;i++){
+        const seated=frame.walkers.length ? (frame.boarding?frame.walkers[i]===1:frame.walkers[i]===0) : i<frame.onboard;
+        if(!seated) continue;
+        const [x,y]=project([-18+14*i,-10,near*13]);
+        oval(ctx,x,y+3,3.5*Math.abs(c),1.9,paint[i]);
+        oval(ctx,x,y-1,2.25,2.5,i?'#d49063':'#f4bc87');
+        oval(ctx,x-.2,y-2.5,2.25,1.35,'#312e35');
+      }
+      if(door>.01){
+        const x=3-12*door;
+        polygon([[x,-16,12],[3,-16,12],[3,5,13],[x,5,13]],ink,'#adc1bf');
+        strut([x,-16,12],[x,5,13],1.1,silver);
+        strut([x,5,13],[3,5,13],1.2,amber);
+      }
+    }
+    // Centre windscreen post and a glint along the curved leading edge.
+    if(s>.2) {
+      strut(rings[10][0],rings[11][0],1.15,'#d3ebec');
+      for(const j of [3,21]) strut(rings[9][j],rings[10][j],.85,'#a0d7dd');
+    }
+    for(const side of [-1,1]) dot([39,2,side*5],1.2,'#fff9d4');
+    if(Math.abs(c)<=.32) arm(-near);
+    arm(near);
+    // Blades sweep a horizontal disc. Integrate a smooth start and stop so
+    // returning to a paused frame also restores the exact rotor positions.
+    const motors=[[-42,-34],[-42,34],[36,-34],[36,34]];
+    motors.sort(([x,z],[u,v])=>s*(x-u)+c*(z-v));
+    for(const [x,z] of motors){
+      strut([x,-21,z],[x,-25,z],6,'#25475a',silver);
+      strut([x,-25,z],[x,-27,z],2.6,ink);
+      const blade=(a,r)=>[x+r*Math.cos(a),-27,z+r*Math.sin(a)];
+      if(power>.02){
+        const disc=Array.from({length:32},(_,j)=>blade(j*Math.PI/16,22));
+        polygon(disc,'rgba(36,77,91,'+power*.15+')','rgba(241,255,255,'+power*.64+')',.65);
+      }
+      const rotation=(x*z>0?1:-1)*(frame.rotorTime ?? minute)*4.5+x+z;
+      ctx.globalAlpha=1-.63*power;
+      for(let j=0;j<3;j++){
+        const a=rotation+j*Math.PI*2/3;
+        strut(blade(a,1),blade(a,21),1.55,ink);
+        strut(blade(a,19),blade(a,21),1.5,amber);
+      }
+      ctx.globalAlpha=1;
+      dot([x,-27,z],2.1,silver);
+      dot([x,-28,z],1.1,'#ffffff');
+      dot([x,-20,z],1.25,z>0?'#ff6249':'#6affca');
+    }
+    ctx.restore();
   }
   function vertiport(ctx, x, size) {
     ctx.save();
@@ -135,6 +237,17 @@
       }
       ctx.lineTo(w,112);ctx.closePath();ctx.fillStyle=layer?'#85a9a4':'#b4c9bc';ctx.fill();
     }
+    // Distant waterfront moves more slowly than the foreground water.
+    const drift=scroll*.18;
+    for(let i=Math.floor(drift/9);i<(w+drift)/9;i++) {
+      const x=i*9-drift;
+      const h=(5+9*Math.sin(i*1.75)**2)*(.55+.45*Math.cos(i*.27));
+      ctx.fillStyle='#75979a';
+      ctx.fillRect(x,95-h,7,h);
+      ctx.fillStyle='#b6ccc2';
+      ctx.fillRect(x,95-h,2,h);
+      if(h>8) ctx.fillRect(x+3,92-h,1,3);
+    }
     const water=ctx.createLinearGradient(0,95,0,146);
     water.addColorStop(0,'#9bc3ba');water.addColorStop(1,'#538f95');
     ctx.fillStyle=water;ctx.fillRect(0,95,w,51);
@@ -159,20 +272,15 @@
       if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
       const scale=ph/146,w=pw/scale;
       ctx.setTransform(scale,0,0,scale,0,0);
-      const scaleCraft=Math.min(1.28,w/230);
+      const scaleCraft=Math.min(1.16,w/203);
       background(ctx,w,frame.position,scaleCraft);
-      const side=Math.cos(frame.heading),front=Math.sin(frame.heading);
       const x=w*.51, ground=121;
-      const y=ground-17*scaleCraft-frame.lift*43;
+      const y=ground-16*scaleCraft-frame.lift*30;
       oval(ctx,x+5+frame.lift*10,ground+1,Math.max(9,45-23*frame.lift),2.8,'rgba(34,60,63,'+(.28*(1-frame.lift))+')');
-      if (front>.001) {
-        ctx.save();ctx.translate(x,y);ctx.scale(scaleCraft*front,scaleCraft);
-        frontProfile(ctx,frame.power,minute*3.8);ctx.restore();
-      }
-      if (Math.abs(side)>.001) {
-        ctx.save();ctx.translate(x,y);ctx.scale(scaleCraft*side,scaleCraft);
-        aircraft(ctx,frame,minute*3.8);ctx.restore();
-      }
+      ctx.save();
+      ctx.translate(x,y);
+      drawTaxi(ctx,frame,minute,scaleCraft);
+      ctx.restore();
       frame.walkers.forEach((p,i)=>{
         const approach=frame.boarding?p:1-p;
         if (approach>=1 || (!frame.boarding&&p>=1)) return;
