@@ -671,7 +671,8 @@ const HarbourOutdoors = (() => {
     }
     if(HarbourOutdoorData.shores){
       const shoreLayer=element('g',{'data-district':'tolo-shores'});
-      paintSpaces(shoreLayer,[...HarbourOutdoorData.shores.areas,...HarbourOutdoorData.shores.paths]);
+      const {areas,paths}=HarbourOutdoorData.shores;
+      paintSpaces(shoreLayer,[...areas,...(typeof CUHKArchitecture==='undefined'?paths:CUHKArchitecture.outdoorPaths(paths))]);
       if(typeof HarbourCuhkLakeside!=='undefined')HarbourCuhkLakeside.chart(element,shoreLayer);
     }
     trails.forEach((trail,i)=>{
@@ -737,7 +738,8 @@ const HarbourOutdoors = (() => {
       const shores=HarbourOutdoorData.shores;
       const paths=typeof HarbourCuhkLakeside==='undefined'?shores.paths:
         shores.paths.filter(path=>!HarbourCuhkLakeside.replacesPath(path));
-      buildPublicSpaces(vertices,data,height,{areas:shores.areas,paths});
+      buildPublicSpaces(vertices,data,height,{areas:shores.areas,
+        paths:typeof CUHKArchitecture==='undefined'?paths:CUHKArchitecture.outdoorPaths(paths)});
     }
     for(const {point:[x,z]} of peaks){
       const tri=[[x,z-19],[x+17,z+12],[x-17,z+12],[x,z-19]];

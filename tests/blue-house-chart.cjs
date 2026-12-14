@@ -51,10 +51,10 @@ test('Blue House offline downloads match either the retained or generated releas
   const memorialStandalone='3f03dff99e9a4cbbb2d62a12a0700b2c2309b6d9a9d99b511e431df3132a5fd5';
   const finderStandalone='a82356e95abb66b2bfb609d6726231ebc393454559ee91b8c13fd7b476750b8e';
   const bridesPoolStandalone='78cee6390870422be4d5fb98b612d02f97a2bca7e839fc7999303d8f8a17fbba';
-  const labelsStandalone='6b09e7a3074749934f53b3d80d4522e730e00740136e2a0c0ad93e44755be0ba';
+  const labelsStandalone='58b9a43b548d41aa169ec9eeed6cd1b0864d4d1dc3ca604cc5887a728ce5428b';
   const guideStandalone='44446ea231ab66b1f1795cc5862a34416df4642f82d03912facf105a2531137d';
   const pairs={
-   [labelsStandalone]:'adbff0fed4e0eedbeff911a90ecf66536fd42dece092dc540934b4f7a81e6aab',
+   [labelsStandalone]:'19effa7ed7a6c08255c07fdcd8baa25ee492e49e8a21146bfabec7aa193fab4c',
    [guideStandalone]:'62124de85bfe6807b133f31ae710c7d4756037fde1757d7745e6bd1ce781d374',
    [bridesPoolStandalone]:'c5454e0399e6f95af727ccd85e2de508c87dd1f9129f1d37bce2612203023643',
    [finderStandalone]:'0f06e81ee902976b0b5f810b38ec4e3688e7dc087f50bd04aca715e5b5457766',

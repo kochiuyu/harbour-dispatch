@@ -478,7 +478,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
-      if(east>-250&&east<790&&south>1300&&south<2480&&CUHKArchitecture.replaces(base,height/.022)){
+      if(east>-340&&east<990&&south>1300&&south<2480&&CUHKArchitecture.replaces(base,height/.022)){
         pos+=indexCount*2;continue;
       }
       if(east>600&&east<780&&south>2340&&south<2695&&CUHKEast.replaces(base,height/.022)){
@@ -704,8 +704,20 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   cityBlocks(data.buildings);
   CUHKArchitecture.hall((points,ink)=>face(points.map(([a,h,b])=>
     [a*.022,terrainHeight(582*.022,1549*.022)+h*.022,b*.022]),ink));
+  // The pool deck uses its own ground sample, downhill from the centre.
+  {
+    const y=Math.max(...[[69,1894],[125,1894],[69,1918],[125,1918]].map(([x,z])=>terrainHeight(x*.022,z*.022)));
+    function poolRect(x,z,w,d,height,ink){
+      face([[x,z],[x+w,z],[x+w,z+d],[x,z+d]].map(([a,b])=>[a*.022,y+height*.022,b*.022]),ink);
+    }
+    poolRect(69,1894,56,24,1.1,'#e2ded1');
+    poolRect(72,1896,50,20,1.2,'#55b2c4');
+    for(let i=1;i<8;i++)poolRect(72,1896+2.5*i,50,.14,1.31,'#d5f2ed');
+    for(const [x,z,w,d] of [[69,1894,56,0],[69,1918,56,0],[69,1894,0,24],[125,1894,0,24]])
+      face([[x,-18,z],[x+w,-18,z+d],[x+w,1.1,z+d],[x,1.1,z]].map(([a,h,b])=>[a*.022,y+h*.022,b*.022]),'#c0bbac');
+  }
   for(const site of CUHKArchitecture.sites){
-    const [x,z]=site.anchor,floor=terrainHeight(x*.022,z*.022);
+    const [x,z]=site.datum||site.anchor,floor=terrainHeight(x*.022,z*.022);
     CUHKArchitecture.draw(site,(points,ink)=>
       face(points.map(([a,h,b])=>[a*.022,floor+h*.022,b*.022]),ink));
   }
@@ -1512,6 +1524,11 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const target=aim.map((n,i)=>n+(craft[i]-n)*follow);
     const defaultLift=train ? .14+train.lift*.029 : selected?.stadium ? .88 : (selected?.urbanPark||selected?.recreationSite||selected?.museumExterior) ? .09+(selected.lookHeight||0)*.022 : selected?.waterfront ? Math.max(.12,(selected.lookHeight||0)*.022) : 2;
     target[1]=terrainHeight(target[0],target[2])+(subject?subject.altitude*.022+.15:selected?.sight?selected.lookHeight*.022:defaultLift)+pose.lift*.55*follow;
+    // Shift the close-up toward the chosen entrance without changing the 2D marker or ground sample.
+    if(selected?.campusAim&&map.tilt>0&&!follow){
+      target[0]+=selected.campusAim[0]*.022;
+      target[2]+=selected.campusAim[1]*.022;
+    }
     if(!subject&&!train&&!selected?.sight&&!selected?.waterfront&&!selected?.urbanPark&&!selected?.recreationSite&&!selected?.museumExterior&&!selected?.stadium&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);
     if(map.tilt===0&&map.zoom<=FlightView.overviewZoom&&map.angle===0&&(!estuary||FlightView.hongKongOverview(map))){
       const b=FlightView.bounds;

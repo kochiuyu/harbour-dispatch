@@ -529,6 +529,7 @@ tests/cityu-campus.cjs
 tests/civic-landmarks.cjs
 tests/clear-water-bay-ping-shan.cjs
 tests/coast.cjs
+tests/cuhk-expansion.cjs
 tests/cuhk-guide.cjs
 tests/cuhk-lakeside.cjs
 tests/cuhk-water.cjs

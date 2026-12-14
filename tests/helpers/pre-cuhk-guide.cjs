@@ -84,8 +84,60 @@ const labels={
     ]
   ]
 };
+// Restore the reviewed 36-view release before replaying the original mobile-label checks.
+const campus68={
+  "dist/zh.js":[
+    ["  [\"Tall north windows light the main gallery above the recessed glass", "  [\"The Art Museum stands just south of University Mall, beside the Institute of Chinese Studies.\",\"文物館位於林蔭大道南面，毗鄰中國文化研究所。\",\"文物馆位于林荫大道南面，毗邻中国文化研究所。\"],\n  [\"The auditorium stands on Central Avenue, north of University Mall.\",\"邵逸夫堂位於林蔭大道以北的中央大道。\",\"邵逸夫堂位于林荫大道以北的中央大道。\"],\n  [\"This long, narrow building at New Asia College lies west of Ch’ien Mu Library.\",\"新亞書院這座狹長的樓宇位於錢穆圖書館西面。\",\"新亚书院这座狭长的楼宇位于钱穆图书馆西面。\"],\n  [\"New Asia College’s library houses collections on Chinese art and literature.\",\"新亞書院的圖書館收藏中國藝術及文學書籍。\",\"新亚书院的图书馆收藏中国艺术及文学书籍。\"],\n  [\"The tall teaching block stands between the lake and University Station.\",\"這座高層教學大樓位於未圓湖與大學站之間。\",\"这座高层教学大楼位于未圆湖与大学站之间。\"],\n", 949, "71b9d3a7d30e0db7f1a0a43fff779d53276b6994fecf154394143063469a9d23"],
+    ["  [\"Ho Sin Hang Engineering Building\",\"何善衡工程學大樓\",\"何善衡工程学大楼\"],\n  [\"The ", "  [\"Look along the ridge of the roof. Repeated concrete A-frames carry the dining hall beside the lake.\",\"沿着屋脊望去，一列混凝土人字架承托着湖畔的膳堂。\",\"沿着屋脊望去，一列混凝土人字架承托着湖畔的膳堂。\"],\n", 744, "61a8673ab58ac832c98be8ade01dd4f3fd73f69f277661e43b3e80508f918815"],
+    ["  [\"Ying Lin Tang\",\"應林堂\",\"应林堂\"],\n  [\"The rose-coloured east wing steps", "  [\"Chung Chi Tang Student Centre\",\"眾志堂\",\"众志堂\"],\n", 5356, "7cf12bfe0d83d11bc8d38bac489e7ba5d542c7fae5318254926a1bd02c1fa4dc"]
+  ],
+  "dist/outdoors.js":[
+    ["      buildPublicSpaces(vertices,data,height,{areas:shores.areas,\n    ", "      buildPublicSpaces(vertices,data,height,{areas:shores.areas,paths});\n", 164, "8de338f6118bbd32e56c083f242816e6faab66f9f7958d7bcf48cddde18fdfd3"],
+    ["      const {areas,paths}=HarbourOutdoorData.shores;\n      paintSpaces", "      paintSpaces(shoreLayer,[...HarbourOutdoorData.shores.areas,...HarbourOutdoorData.shores.paths]);\n", 181, "8afb5cdaccdc3d4f234e88c7560432df4ecba7ee0d33ee4d8fa4017afbab39fc"]
+  ],
+  "dist/harbour-orbit.js":[
+    ["    // Shift the close-up toward the chosen entrance without changing ", "    if(!subject&&!train&&!selected?.sight&&!selected?.waterfront&&!selected?.urbanPark&&!selected?.recreationSite&&!selected?.museumExterior&&!selected?.stadium&&selected?.bearing!==undefined&&map.tilt>0)target[1]+=Math.max(1.4,(selected.railBuilding?.height||0)*.012);\n", 518, "adb7cd9d9cdc46f7dc61c79d1407a25c22d4eacf5ce7b3a55594e35dbdb8dbb4"],
+    ["    const [x,z]=site.datum||site.anchor,floor=terrainHeight(x*.022,z*.", "    const [x,z]=site.anchor,floor=terrainHeight(x*.022,z*.022);\n", 76, "e7034d3839571a706cbfc1c1a4bc034fa8f40cbbb7b639f47d519986af65b72c"],
+    ["  // The pool deck uses its own ground sample, downhill from the centr", "  for(const site of CUHKArchitecture.sites){\n", 745, "1634a11afc7c0af49c623c9bc98d79904209ca84e5c31e5826f2e475d9e467d7"],
+    ["      if(east>-340&&east<990&&south>1300&&south<2480&&CUHKArchitecture", "      if(east>-250&&east<790&&south>1300&&south<2480&&CUHKArchitecture.replaces(base,height/.022)){\n", 100, "5a28cd27773f0ede03c75b6132db85d46902a35301408b6dc035e2ebbb37e333"]
+  ],
+  "dist/campuses.js":[
+    ["    // University pool, east of Fulton. Water and lane spacing are sch", "    shape('path','#d7c5a9',{d:'M67 1729H107V1732L304 1733V1744L107 1743V1766H67Z'});\n", 376, "6470c423ba63ffd8a5cdd9b2e69839776634f293b12d9c60bec8c8151dfd0369"],
+    ["      'cuhk-lions-pavilion','outdoor-lake-ad-excellentiam','cuhk-crook", "      'cuhk-lions-pavilion','outdoor-lake-ad-excellentiam','cuhk-crooked-bridge','outdoor-lingnan-stadium','cuhk-yasumoto','cuhk-chung-chi-tang','cuhk-architecture','cuhk-innoport']],\n    ['Eastern Campus',['cuhk-cheng-yu-tung','cuhk-hyatt-sha-tin','cuhk-medical-centre']]\n", 521, "9d863fbe9d21256aedb5c54b4dbbc10c20476228f54806c1bc682bd660769018"],
+    ["    ['Central Campus',['cuhk-mall','cuhk-gate','cuhk-library','cuhk-ar", "    ['Central Campus',['cuhk-mall','cuhk-gate','cuhk-library','cuhk-art-museum','cuhk-shaw-hall','cuhk-shaw-science','cuhk-lo-kwee-seong','cuhk-chinese-studies','cuhk-science-centre']],\n    ['Hilltop colleges',['cuhk-wu-chung','cuhk-united-water-tower','cuhk-new-asia-water-tower','cuhk-cheng-ming','cuhk-chien-mu','cuhk-new-asia-clock','cuhk-harmony','cuhk-amphitheatre','cuhk-wu-yee-sun','cuhk-lee-woo-sing','cuhk-morningside']],\n", 783, "bcef9fa50ee839237af7b59d25efbdfcb702d88774407ce5d6cf75b2cf6c30f8"],
+    ["  for(const t of CUHKArchitecture.sites){places[t.id].campusExterior=t", "  for(const t of CUHKArchitecture.sites)places[t.id].campusExterior=true;\n", 114, "eadf49c896817e31574fa3029ec37668280311f487a178d529c0b02f1ba5391c"],
+    ["    ['yasumoto','Yasumoto International Academic Park',679.5,2092,38,2", "    ['yasumoto','Yasumoto International Academic Park',679.5,2092,22,22,24,48,25,\n      'The tall teaching block stands between the lake and University Station.'],\n", 198, "8b400edd1af1d270de1f82f1709b1d09533b775900e8b710b7e939312f6d466b"],
+    ["    ['cheng-ming','Cheng Ming Building',361.5,1540,43,57,23,65,2,\n    ", "    ['cheng-ming','Cheng Ming Building',361.5,1540,32,38,340,43,4,\n      'This long, narrow building at New Asia College lies west of Ch’ien Mu Library.'],\n    ['chien-mu','Ch’ien Mu Library',417,1522,32,38,332,42,6,\n      'New Asia College’s library houses collections on Chinese art and literature.'],\n", 379, "0ea9135902fcdace3b01adb31c9a9bfd314b5766593348f69fcd0cc7cc840653"],
+    ["    ['art-museum','Art Museum',173,1772,53,64,180,63,3,\n      'Tall no", "    ['art-museum','Art Museum',173,1772,35,42,170,48,6,\n      'The Art Museum stands just south of University Mall, beside the Institute of Chinese Studies.'],\n    ['shaw-hall','Sir Run Run Shaw Hall',273,1667,32,34,342,47,7,\n      'The auditorium stands on Central Avenue, north of University Mall.'],\n", 370, "1b1fa5465317d21ad36b7d025789358d33f80b5506155e702222cd931b0305ea"],
+    ["    [\"ying-lin\",\"Ying Lin Tang\",642.02,2057.71,43,82,25,51,1,\"The rose", "    ['chung-chi-tang',\"Chung Chi Tang Student Centre\",542.5,2053.5,48,67,269,74,8,\n", 5177, "a9ac64c27e2a33156f12eed19cb60c49bf5b28c7b5f213d9c2f0cdb7624c45c5"],
+    ["  return {sites,place,replaces,draw,chart,hall,trees,outdoorPaths};\n", "  return {sites,place,replaces,draw,chart,hall,trees};\n", 68, "74d4b4330fc8bdff1990903ccda7aac6b7b00756bed95e2c72668d91ca3c84fe"],
+    ["    [315,1880],[322,1878],[329,1879],[316,1889],[324,1891],[329,1893],", "    [423,2085],[447,2080],[470,2074],[505,2464],[501,2444],[530,2420]].map(([x,z],i)=>\n", 371, "5965978b7b566a27d73c609b1754bfd4817b806d00b7cfc3ce8813bb6947ce83"],
+    ["        case 'shaw':\n          rect(-25,7,49,13,'#b6afa3');rect(-26,18", "        case 'inno':\n", 1981, "db1119a2e1121e59a83225181ca1f52539a5c3aa12da9c3a6848ef545c98833b"],
+    ["      if(t.survey){exterior(t,null,patch);continue}\n      patch(t.roof", "      patch(t.roof,'#ded5c1',.68);\n", 87, "02056ee118fd3ee69f2e8882d5383eb60509cb45ce05831646a6879859afd779"],
+    ["  function rooftop({plan,slab},x,z,h,rows){\n    // Panel banks stop sh", "  const models={harmony,inno,sun,clock,sing,amphi,moore,tang,pavilion,courtyard,chapel,wu,architecture,science,morning};\n  function draw(t,emit){models[t.model](frame(t,emit))}\n", 29553, "8850114e6059ebcdc1cc99e727377c40a9f962c45f510733c0fcfb8eab49d221"],
+    ["  // The engineering wings share one elevation reference. Their two en", "  const byKey=new Map(packets.map(([h,r])=>[r[0].join('/')+'/'+r.length,[h,r]]));\n", 33671, "5b7df9dd198fe8a9c49a4e440298254842dce887f17be79343b0fafc03ee9be5"]
+  ],
+  "host":[
+    ["outdoors.js?v=d7b7e1fdd16b", "outdoors.js?v=8b815c89ffa1", 26, "06d00a128b4cc3de9daecc069b8b54973d40a5a1189575dbeb65b6491303a1fa"],
+    ["zh.js?v=380b7942662c", "zh.js?v=73175c4ae4f6", 20, "7e7313d6277ed7a08b2ad56ec419d3d4af4574623dbc6e9df10850a5f636adab"],
+    ["campuses.js?v=a5316931fa65", "campuses.js?v=3dfeed4bff57", 26, "68478332f73f6f36dfedcaabb3f1026a24442725638c17702f2bd8c85a80cda6"],
+    ["harbour-orbit.js?v=c74a9d7ceb75", "harbour-orbit.js?v=176b3ff2a21f", 31, "c85e25a44e1fc0da6bcf6711c411f0828b8b6dce86af8e7fe7311d1b25502d7a"]
+  ]
+};
+const expansionKeys={"dist/zh.js": "  [\"Tall north windows light the main gallery above the recessed glass", "dist/outdoors.js": "      buildPublicSpaces(vertices,data,height,{areas:shores.areas,\n    ", "dist/harbour-orbit.js": "    // Shift the close-up toward the chosen entrance without changing ", "dist/campuses.js": "    // University pool, east of Fulton. Water and lane spacing are sch", "host": "outdoors.js?v=d7b7e1fdd16b", "standalone": "cuhk-tin-ka-ping"};
+function beforeExpansion(file,src){
+  const rows=file==='standalone'?Object.entries(campus68).filter(([k])=>k!=='host').flatMap(([,v])=>v):campus68[file]||[];
+  if(!rows.length||!src.includes(expansionKeys[file]))return src;
+  for(const [marker,previous,size,digest] of rows){
+    const i=src.indexOf(marker);
+    assert.ok(i>=0&&src.indexOf(marker,i+1)<0,'Unique campus change in '+file+' near '+marker.slice(0,45));
+    assert.equal(createHash('sha256').update(src.slice(i,i+size)).digest('hex'),digest,file);
+    src=src.slice(0,i)+previous+src.slice(i+size);
+  }
+  return src;
+}
 function beforeLabels(file,content){
-  let src=content.toString();
+  let src=beforeExpansion(file,content.toString());
   if(!(file==='host'?src.includes(labels.host[0][1]):src.includes('cuhk-selected-name')))return src;
   const entries=file==='standalone'?[...labels['dist/campuses.js'],...labels['dist/ui.css']]:labels[file];
   for(const [prev,current] of entries){

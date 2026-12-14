@@ -1,8 +1,42 @@
 # CUHK campus guide
 
-Select CUHK or one of the 35 stops in Find a place. The panel below the map groups the stops by Central Campus, the hilltop colleges, Chung Chi College and Eastern Campus. Arrows wrap at either end. The CUHK button restores the overview. Away from these 36 viewpoints the panel is hidden. The main Finder, shareable place URL, labels and camera use the same selection. The 2D view highlights the selected building footprint.
+Select CUHK or one of the 67 stops in Find a place. The panel below the map groups the stops by Central Campus, the hilltop colleges, Chung Chi College and Eastern Campus. Arrows wrap at either end. The CUHK button restores the overview. Away from these 68 viewpoints the panel is hidden. The main Finder, shareable place URL, labels and camera use the same selection. The 2D view highlights the selected building footprint.
 
 The [architecture guide](cuhk-campus-preview.md) describes the 12 additional stops and three refreshed views.
+
+## Exterior review
+
+Open [CUHK in Explorer](https://kochiuyu.github.io/harbour-dispatch/dist/explore.html?place=cuhk#scene) or either map in the classroom ZIP. Choose a building in CUHK landmarks and switch between 2D map and 3D terrain. The [30 new exteriors](cuhk-30-exteriors.md) have individual survey references and model notes. The two engineering buildings and all earlier views remain available.
+
+Five original stops still used the general building renderer. Their names and links are unchanged. The 2D roofs and 3D models now share each stop's anchor.
+
+| Building | What to look for | Visual reference |
+| --- | --- | --- |
+| Sir Run Run Shaw Hall | Projecting auditorium, ribbed wall, banners and glazed side foyer | [CUHK entrance photos](https://www.res.cuhk.edu.hk/wp-content/uploads/teaching-timetable/RRS.pdf) and [1981 building profile, p. 12](https://www.iso.cuhk.edu.hk/images/publication/archive/bulletin/198101/html5/english/files/assets/common/downloads/bulletin202001_en.pdf#page=14) |
+| Cheng Ming Building | Stone retaining wall, approach steps, projecting white window bands and concrete piers | [New Asia campus map, photo 2](https://www.cuhk.edu.hk/na/NA_brochure_2011.pdf#page=10) |
+| Ch’ien Mu Library | Pair of recessed square openings, narrow glass strip and shaded entrance | [New Asia campus map, photo 4](https://www.cuhk.edu.hk/na/NA_brochure_2011.pdf#page=10) |
+| Yasumoto International Academic Park | White grid on the teaching block and horizontal sunshades around the curved glass entrance | [CUHK directions, photos 6–8](https://www.ccs.cuhk.edu.hk/wp-content/uploads/YIA-direction-map.pdf#page=2) |
+| Art Museum | Tall north windows, concrete entrance visor and inset glazed doors. The existing Lo Kwee Seong Pavilion is a separate view. | [CUHK Bulletin, spring and summer 2006, p. 5 of the PDF](https://www.iso.cuhk.edu.hk/images/publication/archive/bulletin/200601/html5/english/files/assets/common/downloads/bulletin202001_en.pdf#page=5) |
+
+### Other 30 original stops
+
+The review checked the model and map drawing functions as well as the 3D building selection rules. The University Library already has a glazed entrance, projecting canopy, façade grid and roof lights. The library view still uses the original dedicated model.
+
+- The 15 existing architectural models cover Chung Chi Tang, Lo Kwee Seong Pavilion, the Institute of Chinese Studies, Chung Chi College Chapel, Wu Chung Library, the Architecture Building, the University Science Centre, Morningside residences, the Pavilion of Harmony, InnoPort, Wu Yee Sun College, New Asia Clock Tower, Lee Woo Sing College, New Asia Amphitheatre and Elisabeth Luce Moore Library.
+- The two water towers and Run Run Shaw Science Building have separate models. The Eastern Campus renderer covers Cheng Yu Tung Building, Hyatt Regency and CUHK Medical Centre.
+- University Mall and the Gate of Wisdom have their own landscape and sculpture. The Arched Bridge, Crooked Bridge and Lions Pavilion use the lakeside models. The Pond of Virtue and Lake Ad Excellentiam share the mapped water polygon. Lingnan Stadium uses the track and field layer.
+
+The new models replace six matching building outlines, including two levels of detail at the museum. The shared University Station podium remains in place. Heights, colour, window counts, roof fittings, stairs, vegetation and local ground transitions are illustrative. The photographs span different years. This is an exterior preview and does not model interior routes.
+
+## Engineering buildings
+
+Under Central Campus, switch between Ho Sin Hang Engineering Building (何善衡工程學大樓) and William M.W. Mong Engineering Building (蒙民偉工程學大樓). The latter is separate from Mong Man Wai Building. The two engineering buildings previously had generic outlines and no individual stops.
+
+The [CUHK route guide and photos](https://www.ie.cuhk.edu.hk/wp-content/uploads/2023/07/Route-to-SHB-ERB.pdf) identify H25 and H32. Follow the bridge from 5/F of the striped uphill building to 9/F of the white and turquoise building downhill. The [campus map](https://www.ie.cuhk.edu.hk/wp-content/uploads/download/map.pdf) shows both on the south side of University Avenue.
+
+The Finder keys are `cuhk-ho-sin-hang` and `cuhk-mong-engineering`. Their map anchors are (290, 1906) and (352, 1896) in east and south metres. The [Lands Department survey](https://portal.csdi.gov.hk/geoportal/?datasetId=landsd_rcd_1637211194312_35158) identifies the blocks as 246036 and 246218. The models replace only the two matching footprints and heights in the existing terrain. The [Lands Department aerial imagery](https://portal.csdi.gov.hk/csdi-webpage/apidoc/ImageryMapAPI) places the bridge near the northern ends at about 1884 metres south. The map keeps exterior path approaches and omits indoor segments and a duplicate ground crossing.
+
+Both models use one local elevation reference to keep the bridge level on the simplified hillside. Floor spacing, exact heights, glazing, roof equipment, bridge details and planting are estimates. The preview shows the exteriors only.
 
 ## Locating the buildings
 

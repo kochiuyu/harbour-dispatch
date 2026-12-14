@@ -11,7 +11,7 @@ for(const f of ['landmark-data.js','campuses.js']){
 const {CUHKGuide:guide,HarbourCampuses:campus}=vm.runInContext('({CUHKGuide,HarbourCampuses})',ctx);
 test('the campus tour connects all landmark, lakeside and existing outdoor views exactly once',()=>{
   const ids=guide.sections.flatMap(([,items])=>items);
-  assert.equal(ids.length,35);
+  assert.equal(ids.length,67);
   assert.deepEqual(new Set(ids),new Set([...Object.keys(guide.places),...lakeside.sites.map(s=>s.id),
     'outdoor-lingnan-stadium','outdoor-lake-ad-excellentiam','outdoor-pond-of-virtue']));
   assert.equal(campus.places.cuhk.campus,'cuhk');
@@ -30,7 +30,7 @@ test('campus stops resolve to distinct CUHK footprints and two outdoor stops hav
     if(['cuhk-gate','cuhk-mall'].includes(id))assert.ok(!ring,id);
     else {assert.ok(ring?.length>=3,id);buildings.add(ring)}
   }
-  assert.equal(buildings.size,27);
+  assert.equal(buildings.size,59);
 });
 test('the avenue, sculpture and library stay on Central Campus with finite heights',()=>{
   const anchors=new Set();
@@ -196,13 +196,34 @@ test('Eastern Campus surfaces include the staggered fins, room bands, outdoor po
   assert.ok(models[2].get('#92a1a8').has(71.8));
 });
 const architecture=vm.runInContext('CUHKArchitecture',ctx);
-test('all 15 detailed exteriors draw at their own anchors on the chart and in terrain',()=>{
+test('each named campus view has a renderer, including the five formerly generic blocks',()=>{
+  const custom=new Set([...architecture.sites,...east.sites,...upper.towers,...lakeside.sites].map(t=>t.id));
+  for(const id of ['cuhk-mall','cuhk-gate','cuhk-library','cuhk-shaw-science',
+                   'outdoor-lingnan-stadium','outdoor-lake-ad-excellentiam','outdoor-pond-of-virtue'])custom.add(id);
+  assert.deepEqual(custom,new Set(guide.sections.flatMap(s=>s[1])));
+  const plan=new Map();
+  architecture.chart((_,ink,a)=>{
+    const id=a['data-cuhk-detail'];
+    if(!plan.has(id))plan.set(id,new Set());
+    plan.get(id).add(a.d);
+  });
+  for(const [key,ink,min] of [['shaw-hall','#746f68',106],['cheng-ming','#597785',80],
+    ['chien-mu','#42616d',2],['art-museum','#7b827b',7],['yasumoto','#a1afb3',336]]){
+    const id='cuhk-'+key,site=architecture.place(id);
+    let hits=0;
+    architecture.draw(site,(ps,colour)=>{if(colour===ink)hits++});
+    assert.ok(hits>=min,id+' feature faces '+hits);
+    assert.ok(plan.get(id).size>=5,id+' plan');
+    assert.equal(guide.places[id].campusExterior,true);
+  }
+});
+test('all 52 detailed exteriors draw at their own anchors on the chart and in terrain',()=>{
  const ids=new Set();
  architecture.chart((type,ink,attrs)=>{
    if(attrs.d)assert.doesNotMatch(attrs.d,/NaN|undefined|Infinity/);
    if(attrs['data-cuhk-detail'])ids.add(attrs['data-cuhk-detail']);
  });
- assert.equal(ids.size,15);
+ assert.equal(ids.size,52);
  for(const site of architecture.sites){
    const {id,anchor:[x,z]}=site;
    assert.ok(ids.has(id));
@@ -252,5 +273,33 @@ test('replacement keys remove only the reviewed geometry and never a neighbour o
    }
  }
  scan(terrain);
- assert.deepEqual(touched.sort((a,b)=>a-b),[4.4,6.3,14.5,15.2,16.1,16.7,18,18.2,18.9,21.2,22.8,22.9,25.1,25.2,26.2,29,36,50.9]);
+ assert.deepEqual(touched.sort((a,b)=>a-b),[4.4,6.3,6.6,8.9,9.0,9.2,9.4,9.7,9.8,10.6,11.6,12.6,13.0,14.4,14.5,14.7,14.8,15.0,15.2,15.2,15.3,15.5,15.9,16.1,16.2,16.7,16.8,17.0,17.4,17.5,17.7,18,18.1,18.2,18.6,18.9,19.1,21.0,21.2,22.3,22.7,22.8,22.9,25.1,25.2,26.2,26.4,29,30.0,34.0,36,36.2,43.0,50.9,54.5,55.7,67]);
+});
+test('one level bridge joins SHB 5/F and the downhill ERB 9/F at their north ends',()=>{
+  const a=architecture.place('cuhk-ho-sin-hang'),b=architecture.place('cuhk-mong-engineering');
+  assert.deepEqual(a.datum,b.datum);
+  const spans=[],landings=[];
+  for(const site of [a,b])architecture.draw(site,points=>{
+    if(!points.every(([,y])=>y===26))return;
+    const xs=points.map(p=>p[0]),zs=points.map(p=>p[2]);
+    if(Math.min(...zs)>1884||Math.max(...zs)<1884)return;
+    if(Math.min(...xs)<312&&Math.max(...xs)>337)spans.push(points);
+    else landings.push([Math.min(...xs),Math.max(...xs)]);
+  });
+  assert.equal(spans.length,1);
+  for(const [x,,z] of spans[0]){
+    assert.ok(z>=1881&&z<=1887);
+    assert.ok(landings.some(([lo,hi])=>lo<=x&&x<=hi));
+  }
+});
+test('the six indoor and bridge paths leave three exterior approaches and no duplicate crossing',()=>{
+  const source=fs.readFileSync(path.join(__dirname,'../dist/outdoor-data.js'),'utf8');
+  const paths=vm.runInNewContext(source+';HarbourOutdoorData.shores.paths');
+  const original=new Set(paths),outdoor=architecture.outdoorPaths(paths);
+  assert.equal(paths.length-outdoor.length,3);
+  assert.deepEqual(Array.from(outdoor.filter(p=>!original.has(p)),p=>String(p[1])).sort(),
+    ['291,1836,291,1881.2','360.7,1877,359,1861','368,1904,377,1904']);
+  const other=['path',[[318,1889],[339,1890]]];
+  assert.equal(architecture.outdoorPaths([other])[0],other);
+  assert.equal(outdoor.filter(lakeside.replacesPath).length,2);
 });
