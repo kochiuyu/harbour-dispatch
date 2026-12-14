@@ -52,7 +52,7 @@ const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a
 const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
 function checkedClassroom(bytes){
   let actual=sha(bytes);
-  const labels=actual==='a1229019ccadf0b9e9e99e24ecf744235cda5fecbc08e27e6200f4ed8ca86ddb';
+  const labels=actual==='adbff0fed4e0eedbeff911a90ecf66536fd42dece092dc540934b4f7a81e6aab';
   const guide=labels||actual==='62124de85bfe6807b133f31ae710c7d4756037fde1757d7745e6bd1ce781d374';
   const bridesPool=guide||actual==='c5454e0399e6f95af727ccd85e2de508c87dd1f9129f1d37bce2612203023643';
   const finder=bridesPool||actual==='0f06e81ee902976b0b5f810b38ec4e3688e7dc087f50bd04aca715e5b5457766';

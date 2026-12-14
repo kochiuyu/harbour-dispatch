@@ -43,7 +43,11 @@ def flight_members(original, dist):
         style = section(hosted('market.css'), '.flight-window {', '.pricing-desk .market-playback {')
         credits = section(hosted('market.css'), '  #fare-scenario .amm-credits {', '  .pricing-phone-sheet {')
         theme = once(read('market.css'), '.pricing-desk .amm-key.amm-planned::before', '.amm-key.amm-planned::before')
-        files['market.css'] = theme.rstrip() + '\n' + style + '@media (max-width: 700px) {\n' + credits + '}\n'
+        # This edition already scrolls the whole page. Only share the mobile
+        # close-up, not the flex sizing for the web-only bottom sheet.
+        closeup = section(hosted('market.css'), '  /* Use the space above the map',
+                          '  /* Keep a usable map')
+        files['market.css'] = theme.rstrip() + '\n' + style + '@media (max-width: 700px) {\n' + credits + closeup + '}\n'
 
         # Only move the credits. Keep the classroom timetable and its tutorial navigation.
         planner = "  const map = AirportMarketMap.mount(find('#airport-map'));"
@@ -65,7 +69,7 @@ def flight_members(original, dist):
         player = once(player, '    placePhoneSheet();\n', '')
         pricing = once(pricing, section(pricing, start, end), player)
         pricing = once(pricing, '      const ended = minute >= result.legs.at(-1).arrival;\n', '')
-        start, end = '  function play() {', '  function choose(fare) {'
+        start, end = '  function finish() {', '  function choose(fare) {'
         pricing = once(pricing, section(pricing, start, end), section(source, start, end))
         files['pricing.js'] = once(pricing, 'minute = outcomes[fare].flights[0].departure;',
                                     'minute = outcomes[fare].flights[0].departure - AirportFlightWindow.boardingMinutes;')
