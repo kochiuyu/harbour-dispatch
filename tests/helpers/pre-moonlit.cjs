@@ -186,6 +186,7 @@ exports.restore = (file, content) => {
   if(file==='dist/play.js'||file==='standalone')s=exports.beforeEarlyChoice(s);
   if(file==='dist/ui.css'||file==='standalone')s=beforeHillsideRings(s);
   if(file==='host'){
+    s=s.replace('play.js?v=ab75766fff35','play.js?v=17c252fd33fa').replace('play.js?v=17c252fd33fa','play.js?v=0defeccda6d2');
     const tag='ui.css?v=550a11350be8';assert.equal(s.split(tag).length,2,'One reviewed current Explorer stylesheet tag');
     s=s.replace(tag,'ui.css?v=684f7092d0ec');
   }

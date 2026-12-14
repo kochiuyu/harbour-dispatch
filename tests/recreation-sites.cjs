@@ -82,11 +82,20 @@ test('the Wan Chai quay follows both linked walking ways, with open pavilions an
 test('each recreation destination is translated and all baked facilities reach the chart and 3D renderer',()=>{
   const ground={},roofs={},nodes=[];
   art.chart(ground,(tag,attrs,parent)=>{const n={tag,attrs,parent};nodes.push(n);return n},roofs);
+  // The two decks and pavilion must paint over the Tolo shore paths.
+  const shoreNodes=[];
+  require('../dist/cuhk-lakeside').chart((tag,attrs,parent)=>{
+    const n={tag,attrs,parent};shoreNodes.push(n);return n;
+  },ground);
   for(const [key,site] of Object.entries(rec.data)){
     const g=nodes.find(n=>n.attrs['data-urban-park']===key);
     assert.equal(g.parent,site.roof?roofs:ground);
     // A roof-only footprint needs one surveyed chart outline, not a duplicate facility slab.
-    if(!site.areas.length&&site.chartRoofPlan?.length){
+    if(site.chartLayer==='tolo-shores'){
+      const shore=shoreNodes.find(n=>n.attrs['data-cuhk-lakeside']===key);
+      assert.equal(shore.parent,ground);
+      assert.ok(shoreNodes.some(n=>n.parent===shore&&n.tag==='path'&&n.attrs.d));
+    }else if(!site.areas.length&&site.chartRoofPlan?.length){
       assert.equal(nodes.filter(n=>n.parent===roofs&&n.attrs['data-roof-plan']===key).length,site.chartRoofPlan.length);
     }else assert.ok(nodes.some(n=>n.parent===g&&n.attrs['data-facility']));
     for(const [kind,rings] of site.areas){

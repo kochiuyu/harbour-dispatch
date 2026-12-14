@@ -89,6 +89,7 @@ dist/coast-data.js
 dist/coast-land.webp
 dist/coast-water.webp
 dist/coast.js
+dist/cuhk-lakeside.js
 dist/cuhk-landmark.webp
 dist/discovery-bay-buildings.json
 dist/discovery-bay-golf.webp
@@ -528,6 +529,8 @@ tests/cityu-campus.cjs
 tests/civic-landmarks.cjs
 tests/clear-water-bay-ping-shan.cjs
 tests/coast.cjs
+tests/cuhk-guide.cjs
+tests/cuhk-lakeside.cjs
 tests/cuhk-water.cjs
 tests/desk-boot.cjs
 tests/dispatch-detail.cjs
@@ -544,6 +547,7 @@ tests/harbour-air-taxi.cjs
 tests/harbour-detail.cjs
 tests/helpers/pre-aberdeen-kom-tong.cjs
 tests/helpers/pre-blue-house.cjs
+tests/helpers/pre-cuhk-guide.cjs
 tests/helpers/pre-cuhk-water.cjs
 tests/helpers/pre-cwb-pingshan.cjs
 tests/helpers/pre-kiu-tsui-tide-note.cjs

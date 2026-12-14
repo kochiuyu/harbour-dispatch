@@ -17,6 +17,7 @@ const HarbourRecreation=(()=>{
   const riviera=typeof module==='undefined'?HarbourRivieraPark:require('./riviera-park.js');
   const tungEast=typeof module==='undefined'?HarbourTungEast:require('./tung-chung-east.js');
   const blake=typeof module==='undefined'?HarbourBlakePier:require('./blake-pier.js');
+  const lakeside=typeof module==='undefined'?HarbourCuhkLakeside:require('./cuhk-lakeside.js');
   const filmArchive=typeof module==='undefined'?HarbourFilmArchive:require('./film-archive.js');
   const pagoda='ping-shan-tsui-sing-lau-pagoda';
   // Lands Department Building object 269296, 4.3 to 17.0 mPD. Surveyed
@@ -124,10 +125,11 @@ const HarbourRecreation=(()=>{
     {id:pagoda,name:'Tsui Sing Lau Pagoda',point:pagodaPoint,zoom:40,detailZoom:140,bearing:30,tilt:72,lookHeight:5,
       detail:'This three-storey grey-brick pagoda on the Ping Shan Heritage Trail stands about 13 metres high. Look for the hexagonal plan and zigzag brick eaves. The upper storeys are illustrative. Footprint and height © Hong Kong SAR Government, Lands Department, via the Common Spatial Data Infrastructure (CSDI) Portal.'}
   ];
-  const data={...tungEast.data,...filmArchive.data,...riviera.data,...luiSengChun.data,...greenHub.data,...taiFuTai.data,...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
+  const data={...lakeside.data,...tungEast.data,...filmArchive.data,...riviera.data,...luiSengChun.data,...greenHub.data,...taiFuTai.data,...laiChiWo.data,...grounds,...venues,...kowloon.data,...lantau.data,...airportPlaces.data,...southern.data,
     [pagoda]:{bounds:[-20424,-1518,-20416,-1509],areas:[['pagoda-footprint',[[...pagodaRing,pagodaRing[0]]]]],lines:[],points:[],trees:[],chartRoof:true}};
   const neighbourhood=typeof module==='undefined'?HarbourNeighbourhoodParks:require('./neighbourhood-parks.js');
   const sites=[
+    ...lakeside.sites,
     tungEast.site,tungEast.clc,riviera.site,...neighbourhood.sites,...westK.sites,...kowloon.sites,...lantau.golf,...southern.sites,...laiChiWo.sites,
     {id:'wan-chai-sports-ground',name:'Wan Chai Sports Ground',point:[-2730,17043],zoom:21,detailZoom:17,bearing:264,tilt:39,
       detail:'An eight-lane 400-metre track surrounds the grass infield. The covered stand faces the home straight, with field-event runways at the ends.'},
@@ -751,6 +753,7 @@ const HarbourRecreation=(()=>{
   }
 
   function chartLandmark(key,emit){
+    if(Object.hasOwn(lakeside.data,key))return true; // Drawn over the Tolo shore paths.
     if(key!==pagoda)return false;
     // Clean, nested rooflines at 2D finder scale; use the same surveyed hexagon.
     for(const [i,[,,size]] of pagodaTiers.entries()){
@@ -762,6 +765,7 @@ const HarbourRecreation=(()=>{
 
   const neighbourhoodMeshes=new Set([...neighbourhood.sites.map(s=>s.id),'wan-chai-pierside']);
   function fixtures(key,site,put,prism,bar){
+    if(Object.hasOwn(lakeside.data,key))return lakeside.fixtures(key,put);
     if(key===tungEast.clc.id)return tungEast.draw(put);
     if(key===filmArchive.id)return filmArchive.draw(put);
     if(key===pagoda)return drawPagoda(put);

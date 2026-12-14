@@ -478,6 +478,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      if(east>600&&east<780&&south>2340&&south<2695&&CUHKEast.replaces(base,height/.022)){
+        pos+=indexCount*2;continue;
+      }
       if(oldTaiPoStation&&HarbourOldTaiPoRailwayStation.matches(style,height/.022,lengths,base)){
         // Use the ground mesh's vertical datum and scale, not its horizontal .022 scale.
         HarbourOldTaiPoRailwayStation.draw((points,ink)=>face(points.map(([x,h,z])=>[x*.022,.12+h*.029,z*.022]),ink),
@@ -587,11 +590,24 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       // Styles 12â€“17 are illustrative harbour exteriors. They are not measured copies.
       const varied={12:['#9aafbc','#c5d0d6'],13:['#c4b5a4','#ddd2c4'],14:['#9aa39c','#cfd4cf'],
         15:['#8d98a1','#d5dde2'],16:['#c4a27a','#d8c3a2'],17:['#e7eef2','#f7f8f6']};
-      const wall=varied[style]?varied[style][0]:campus==='cuhk'?'#bba9a8':campus==='science'?'#aac5bc':campus==='cityu'?'#c2a79c':campus==='hkbu'?'#6f8caf':campus==='polyu'?'#b85c68':campus==='lingnan'?'#5f8f62':campus==='eduhk'?'#c19645':walls[style];
+      // Keep the original roof triangulation. Replace just the south wall
+      // on the matching Tolo block, including its five curved glass storeys.
+      const shawScience=pointCount===26&&east>364&&east<365&&south>1810&&south<1811&&
+        CUHKUpper.scienceMatch(base,height/.022);
+      if(shawScience){
+        const P=local(0,0,0,y);
+        CUHKUpper.science((ps,ink,material)=>face(ps.map(([x,h,z])=>P(x*.022,z*.022,h*.022)),ink,1,material),
+          (x,z,h,w,d,r,ink,cap)=>block(P,x*.022,z*.022,h*.022,w*.022,d*.022,r*.022,ink,cap));
+      }
+      const libraryWing=campus==='cuhk'&&east>=7&&east<61&&south>=1714&&south<1741&&
+        ((pointCount===15&&Math.abs(east-59.93)<.1&&Math.abs(south-1740.13)<.1&&Math.abs(height/.022-17.6)<.01)
+        ||(pointCount===4&&Math.abs(east-7.5)<.01&&Math.abs(height/.022-43)<.01)
+        ||(pointCount===5&&Math.abs(east-26.6)<.1&&Math.abs(height/.022-16.5)<.01));
+      const wall=libraryWing?'#e8e5da':varied[style]?varied[style][0]:campus==='cuhk'?'#bba9a8':campus==='science'?'#aac5bc':campus==='cityu'?'#c2a79c':campus==='hkbu'?'#6f8caf':campus==='polyu'?'#b85c68':campus==='lingnan'?'#5f8f62':campus==='eduhk'?'#c19645':walls[style];
       if(Math.abs(east+1962.75)<.10&&Math.abs(south-13404.57)<.10&&Math.abs(height/.022-16.8)<.05){
         HarbourKowloonGardens.theatreGarden((ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,y+h*.022,z*.022]),ink));
       }
-      const roof=varied[style]?varied[style][1]:campus==='cuhk'?'#cdc0d0':campus==='science'?'#b0cfc9':campus==='cityu'?'#d8c4b8':campus==='hkbu'?'#c5d3e4':campus==='polyu'?'#e7b7be':campus==='lingnan'?'#c3dcb4':campus==='eduhk'?'#f0d7a2':roofs[style];
+      const roof=shawScience?'#b5b8b4':libraryWing?'#ded8c5':varied[style]?varied[style][1]:campus==='cuhk'?'#cdc0d0':campus==='science'?'#b0cfc9':campus==='cityu'?'#d8c4b8':campus==='hkbu'?'#c5d3e4':campus==='polyu'?'#e7b7be':campus==='lingnan'?'#c3dcb4':campus==='eduhk'?'#f0d7a2':roofs[style];
       // The integer selects the wall's horizontal axis. Its fraction aligns the
       // repeated 3.6-metre floor bands with this roof, including on hillsides.
       const floorPhase=.45*((y/(.022*3.6))%1);
@@ -602,6 +618,12 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       for(const length of lengths){
         for(let i=0;i<length;i++){
           const j=start+i,k=start+(i+1)%length;
+          if(shawScience){
+            if(j>=15&&j<20)continue;
+            const end=j>=11&&j<=14||j>=20&&j<=22;
+            face([base[j],base[k],top[k],top[j]],end?'#464f54':'#c6c8c2',1,end?0:5,true);
+            continue;
+          }
           const runsNorth=Math.abs(base[j][2]-base[k][2])>Math.abs(base[j][0]-base[k][0]);
           const wallType=style>=4&&style<=6?12+2*(style-4):5;
           let material=wallType+Number(runsNorth)+floorPhase;
@@ -617,6 +639,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           else if(style!==16)face([base[j],base[k],top[k],top[j]],wall,1,material+128*frontage,true);
         }
         start+=length;
+      }
+      // The eastern wing is one specific block in the original Tolo packet.
+      if(libraryWing&&pointCount===15){
+        const P=local(0,0,0,y);
+        CUHKGuide.library((x,z,h,w,d,r,ink,cap)=>block(P,x*.022,z*.022,h*.022,w*.022,d*.022,r*.022,ink,cap));
+      }
+      if(pointCount===4&&Math.abs(east-70.5)<.01&&Math.abs(south-1740.5)<.01&&Math.abs(height/.022-6)<.01){
+        const P=local(0,0,0,y);
+        CUHKGuide.entrance((x,z,h,w,d,r,ink,cap)=>block(P,x*.022,z*.022,h*.022,w*.022,d*.022,r*.022,ink,cap));
       }
       if(style===16)museumStacks(base,lengths,y,wall,roof,49+floorPhase);
       for(let i=0;i<indexCount;i+=3)face([top[next()],top[next()],top[next()]],roof,1,style===7?19:4);
@@ -668,6 +699,22 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   const localDecks=ridge.capture;
   ridge.capture=null;terrainHeight.ridge=null;
   cityBlocks(data.buildings);
+  for(const {id,anchor:[x,z]} of CUHKEast.sites){
+    const floor=terrainHeight(x*.022,z*.022);
+    CUHKEast.draw(id,(points,ink,mat=0)=>
+      face(points.map(([a,h,b])=>[a*.022,floor+h*.022,b*.022]),ink,1,mat),HarbourOutdoors.strips);
+  }
+  // The tower footprints are present on the chart but have no 3D packet.
+  for(const t of CUHKUpper.towers){
+    const floor=terrainHeight(t.x*.022,t.z*.022);
+    CUHKUpper.waterTower(t,(points,ink)=>face(points.map(([x,h,z])=>[x*.022,floor+h*.022,z*.022]),ink));
+  }
+  function campusFace(points,ink,east,south){
+    const floor=east==null?null:terrainHeight(east*.022,south*.022);
+    face(points.map(([x,h,z])=>[x*.022,(floor??terrainHeight(x*.022,z*.022))+h*.022,z*.022]),ink);
+  }
+  CUHKGuide.landscape(campusFace);
+  CUHKGuide.hillside(campusFace);
   function landmark(x,z){return local(x,z,0,gridAt(x,z).y)}
   const science=HarbourCampuses.places.science,auditorium=ground(science.x,science.y);
   const egg=local(auditorium[0],auditorium[2],-.62,terrainHeight(auditorium[0],auditorium[2]));

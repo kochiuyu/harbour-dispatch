@@ -91,7 +91,7 @@ function beforeBridesPool(file,input){
   }
   return s;
 }
-module.exports=(file,content)=>beforeCUHKOnly(file,beforeMemorial(file,beforeFinder(file,beforeBridesPool(file,content))));
+module.exports=(file,content)=>beforeCUHKOnly(file,beforeMemorial(file,beforeFinder(file,beforeBridesPool(file,require('./pre-cuhk-guide.cjs')(file,content)))));
 module.exports.beforeBridesPool=beforeBridesPool;
 module.exports.beforeMemorial=beforeMemorial;
 module.exports.beforeCUHKOnly=beforeCUHKOnly;
