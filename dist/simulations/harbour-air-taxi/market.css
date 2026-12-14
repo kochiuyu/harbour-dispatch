@@ -309,6 +309,16 @@ html[data-detail="simple"] :is(#pricing-cost, #pricing-demand, #odds-label, #pri
     flex: none; max-height: none; overflow: visible; margin: 0;
     padding: 6px 8px 8px; background: #fffef7f5; border-top: 1px solid #c9d5cb;
   }
+  /* Use the space above the map for the flight close-up, including pause and replay. */
+  main:has(#airport-market[data-airborne="true"]) { padding: 0; }
+  body:has(#airport-market[data-airborne="true"]) > header,
+  main:has(#airport-market[data-airborne="true"]) > .fare-page-heading,
+  #airport-market[data-airborne="true"] :is(.pricing-shift-bar, #shift-goal, .phone-expert-detail) {
+    display: none;
+  }
+  #airport-market[data-airborne="true"] .flight-window {
+    height: min(33svh, 65vw, 320px);
+  }
   .pricing-phone-sheet .pricing-offer { padding: 0 0 4px; box-shadow: none; }
   .pricing-phone-sheet .pricing-offer h2 { font-size: .95rem; line-height: 1.2; }
   .pricing-phone-sheet #pricing-cost { margin: 0 0 4px; font-size: .78rem; }
