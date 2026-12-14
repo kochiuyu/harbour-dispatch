@@ -201,7 +201,7 @@
     }
     ctx.restore();
   }
-  function vertiport(ctx, x, size) {
+  function vertiport(ctx, x, size, label) {
     ctx.save();
     ctx.translate(x, 121);
     ctx.scale(size, 1);
@@ -216,18 +216,134 @@
     ctx.beginPath();ctx.ellipse(0,0,69,8,0,0,2*Math.PI);
     ctx.strokeStyle='#fff4c7';ctx.lineWidth=1.7;ctx.stroke();
     shape(ctx,'M-14 -4H-7L0 3L7 -4H14L3 6H-3Z','#fff4c7');
+    if (label) {
+      ctx.textAlign='center';
+      ctx.font='bold 6px system-ui,sans-serif';
+      ctx.fillStyle='#fff6cf';
+      ctx.fillText(label.toUpperCase(),0,17,100);
+    }
     for (const light of [-70, 70]) {
       oval(ctx,light,-11,2,1.3,'#d7ffea');
       oval(ctx,light,11,2,1.3,'#d7ffea');
     }
     ctx.restore();
   }
-  function background(ctx,w,position,scaleCraft) {
+  // Illustrative city portraits, compressed to keep landmarks on either side
+  // of the taxi. Distances and bearings belong to the regional map.
+  function landmark(ctx, x, scale, draw) {
+    ctx.save();
+    ctx.translate(x,95);
+    ctx.scale(scale,scale);
+    draw();
+    ctx.restore();
+  }
+  function waterfront(ctx,w,city,offset) {
+    const size=Math.min(1,w/215);
+    const left=w*.105, right=w*.835;
+    const glass='#44798c',lit='#c6e2dd',dark='#305368',gold='#e9aa52';
+    ctx.save();
+    ctx.translate(offset,0);
+    // Layered foothills behind the towers of Victoria Harbour.
+    if(city==='HKG') {
+      landmark(ctx,w*.53,1,()=>{
+        ctx.scale(w/230,1);
+        shape(ctx,'M-118 0V-19L-93 -24L-76 -23L-54 -34L-40 -32L-15 -44L-3 -43L9 -51L22 -48L41 -35L54 -36L76 -23L116 -17V0Z','#719d94');
+        shape(ctx,'M-90 0L-35 -28L-20 -26L9 -47L1 -31L28 -22L73 0Z','#54877f');
+        shape(ctx,'M9 -51V-58M12 -50V-55',null,dark,.65);
+      });
+    }
+    // Recessed office blocks and sunlit edges along the quay.
+    for(let i=0;i<w/8;i++) {
+      const x=i*8, h=(9+15*Math.sin(i*1.87)**2)*(city==='MFM'?.55:1);
+      ctx.fillStyle=i%2?'#6996a1':'#80a7a9';ctx.fillRect(x,95-h,7,h);
+      ctx.fillStyle='#d4dfcd';ctx.fillRect(x,95-h,1.5,h);
+      for(let y=98-h;y<94;y+=4) ctx.fillRect(x+3,y,3,.55);
+    }
+    if(city==='HKG') {
+      // Bank of China Tower with its stepped prism and diagonal bracing.
+      landmark(ctx,left,size,()=>{
+        shape(ctx,'M-12 0V-37L-6 -32V-51L5 -41V-29L11 -23V0Z',dark);
+        shape(ctx,'M-6 -51L5 -41L-6 -30ZM-12 -36L5 -20L-12 -4ZM5 -41V-20L-6 -30Z',glass);
+        shape(ctx,'M-6 -51V-60M-3 -48V-58',null,dark,.8);
+        shape(ctx,'M-12 -36L5 -20L-12 -4M-6 -51L5 -41L-6 -30L11 -14L-3 0M-6 -51V-30M5 -41V0M-12 -20L5 -4',null,lit,1);
+      });
+      // Two IFC, with a ribbed facade and scalloped crown.
+      landmark(ctx,right,size,()=>{
+        shape(ctx,'M-11 0L-9 -49L-6 -56V-59H-3V-56H3V-59H6V-56L9 -49L11 0Z',glass);
+        shape(ctx,'M2 -56H6L9 -49L11 0H2Z',dark);
+        for(let i=-6;i<=6;i+=3) {
+          ctx.fillStyle=lit;ctx.fillRect(i,-54,.75,54);
+        }
+        shape(ctx,'M-10 -37H10M-10 -17H10',null,lit,1);
+      });
+      landmark(ctx,w*.35,size,()=>{
+        shape(ctx,'M-23 -5Q-14 -19 -4 -18Q8 -14 21 -18L13 -5Z','#d8e7db',glass,.8);
+        shape(ctx,'M-20 -6L-3 -16L15 -8H-4Z','#83aab4');
+      });
+    } else if(city==='SZX') {
+      // Ping An Finance Centre and the tapered China Resources "Bamboo Shoot".
+      landmark(ctx,right,size,()=>{
+        shape(ctx,'M-13 0L-8 -50L0 -69L8 -50L13 0Z',dark);
+        shape(ctx,'M-12 0L-8 -50L0 -69V0Z','#6596ad');
+        shape(ctx,'M-10 0L-6 -49L0 -69L6 -49L10 0M-4 0L-2 -49L0 -69L2 -49L4 0',null,lit,1);
+        for(let y=-45;y<0;y+=6){ctx.fillStyle='#a9c8c8';ctx.fillRect(-7,y,14,.5);}
+      });
+      landmark(ctx,left,size,()=>{
+        shape(ctx,'M-10 0Q-17 -35 0 -55Q17 -35 10 0Z',glass);
+        shape(ctx,'M0 -55Q17 -35 10 0H4Q11 -35 0 -55',dark);
+        shape(ctx,'M-9 0Q-10 -38 0 -55Q10 -38 9 0M-3 0Q-7 -30 0 -55Q7 -30 3 0',null,lit,.85);
+      });
+      landmark(ctx,w*.5,size,()=>{
+        shape(ctx,'M-30 0V-25H-17V0Z','#c46545');
+        shape(ctx,'M17 0V-26H30V0Z',gold);
+        shape(ctx,'M-48 -35Q-16 -26 0 -30T48 -35L38 -28Q0 -22 -38 -28Z','#356387',lit,.8);
+      });
+    } else if(city==='MFM') {
+      // Macau Tower and the golden lotus silhouette of Grand Lisboa.
+      landmark(ctx,right,size,()=>{
+        shape(ctx,'M-5 0L-1 -52H1L5 0Z','#ece6d4','#556e78',.8);
+        shape(ctx,'M0 -46V-69',null,dark,1.6);
+        shape(ctx,'M0 -62V-66M0 -53V-57',null,'#ea8153',1.8);
+        shape(ctx,'M-9 -48H9L6 -41L2 -38H-2L-6 -41Z',dark);
+        oval(ctx,0,-48,9.5,2,'#f2ecdc');
+        shape(ctx,'M-8 -44H8M-4 -40H4',null,gold,1.2);
+      });
+      landmark(ctx,left,size,()=>{
+        shape(ctx,'M-6 -9Q-20 -30 -14 -48L-8 -39L-6 -55L0 -43L6 -55L8 -39L14 -48Q20 -30 6 -9Z','#bc753b');
+        shape(ctx,'M0 -9L-13 -46L-4 -33L0 -51L4 -33L13 -46L6 -16Z',gold);
+        shape(ctx,'M-5 -10L-14 -46M0 -10L-6 -53M0 -10L6 -53M5 -10L14 -46',null,'#fff2ae',1.1);
+        oval(ctx,0,-6,16,10,'#d49043');
+        oval(ctx,-3,-9,10,5,'#ffe39a');
+      });
+      landmark(ctx,w*.52,size,()=>{
+        shape(ctx,'M-65 -5Q-30 -6 -18 -17Q0 -25 18 -17Q30 -6 65 -5',null,'#f8edd1',3);
+        shape(ctx,'M-20 0V-16M20 0V-16M-38 0V-9M38 0V-9',null,dark,2);
+      });
+    }
+    ctx.fillStyle='#446f78';ctx.fillRect(0,92,w,3);
+    ctx.restore();
+  }
+  function harbourBoat(ctx,x,city,size) {
+    ctx.save();ctx.translate(x,101);ctx.scale(size,size);
+    shape(ctx,'M-21 1H15M-13 3H9',null,'#f3f1d9',.8);
+    if(city==='HKG'){
+      shape(ctx,'M-12 -4L12 -5L8 0H-8Z','#543e36');
+      shape(ctx,'M-1 -4V-25M6 -5V-20',null,'#573f35',1);
+      shape(ctx,'M-2 -24Q-11 -21 -11 -7L-2 -6ZM6 -19Q0 -17 0 -7H6Z','#c74931');
+      shape(ctx,'M-7 -19L-2 -18M-10 -14L-2 -13M-11 -10L-2 -9M2 -14L6 -13',null,'#f79860',.8);
+    } else {
+      shape(ctx,'M-13 -4H15L9 0H-10Z',city==='MFM'?'#bc5138':'#235572');
+      shape(ctx,'M-9 -4V-9H5L11 -4Z','#f6f3db');
+      shape(ctx,'M-7 -7H5',null,'#386576',1.6);
+    }
+    ctx.restore();
+  }
+  function background(ctx,w,position,scaleCraft,destination,label) {
     const scroll=position*820;
     const sky=ctx.createLinearGradient(0,0,0,111);
     sky.addColorStop(0,'#89bdd0');sky.addColorStop(.65,'#d8e1cf');sky.addColorStop(1,'#ffe7bf');
     ctx.fillStyle=sky;ctx.fillRect(0,0,w,146);
-    oval(ctx,w*.79-scroll*.014,37,13,13,'#ffefd0');
+    oval(ctx,w*.64-scroll*.014,40,13,13,'#ffefd0');
     for (let layer=0;layer<2;layer++) {
       const base=layer?93:87;
       ctx.beginPath();ctx.moveTo(0,112);
@@ -237,16 +353,13 @@
       }
       ctx.lineTo(w,112);ctx.closePath();ctx.fillStyle=layer?'#85a9a4':'#b4c9bc';ctx.fill();
     }
-    // Distant waterfront moves more slowly than the foreground water.
-    const drift=scroll*.18;
-    for(let i=Math.floor(drift/9);i<(w+drift)/9;i++) {
-      const x=i*9-drift;
-      const h=(5+9*Math.sin(i*1.75)**2)*(.55+.45*Math.cos(i*.27));
-      ctx.fillStyle='#75979a';
-      ctx.fillRect(x,95-h,7,h);
-      ctx.fillStyle='#b6ccc2';
-      ctx.fillRect(x,95-h,2,h);
-      if(h>8) ctx.fillRect(x+3,92-h,1,3);
+    const city = position < .5 ? 'HKG' : destination;
+    const offset = (position < .5 ? -position : 1-position)*w*1.85;
+    const strength = 1-smooth((Math.abs(offset)/w-.19)/.56);
+    if (strength>0) {
+      ctx.save();ctx.globalAlpha=strength;
+      waterfront(ctx,w,city,offset);
+      ctx.restore();
     }
     const water=ctx.createLinearGradient(0,95,0,146);
     water.addColorStop(0,'#9bc3ba');water.addColorStop(1,'#538f95');
@@ -256,15 +369,20 @@
       ctx.fillStyle=row%2?'#a8ccc0':'#c0d7c8';
       for (let x=-shift;x<w;x+=gap) ctx.fillRect(x,97+row*7,8+row*2,.9);
     }
+    if (strength>0) {
+      ctx.save();ctx.globalAlpha=strength;
+      harbourBoat(ctx,w*.935+offset*1.32,city,Math.min(1,w/240));
+      ctx.restore();
+    }
     const distance = 4*(w+180);
     for (const end of [0,1]) {
       const x = w*.51+(end-position)*distance;
-      if (x+95*scaleCraft>=0 && x-123*scaleCraft<=w) vertiport(ctx,x,scaleCraft);
+      if (x+95*scaleCraft>=0 && x-123*scaleCraft<=w) vertiport(ctx,x,scaleCraft,label);
     }
   }
   function mount(canvas) {
     const ctx=canvas.getContext('2d');
-    return (frame,minute) => {
+    return (frame,minute,destination,label) => {
       const width=canvas.clientWidth,height=canvas.clientHeight;
       if (!ctx||!width||!height) return;
       const ratio=Math.min(window.devicePixelRatio||1,2);
@@ -273,7 +391,7 @@
       const scale=ph/146,w=pw/scale;
       ctx.setTransform(scale,0,0,scale,0,0);
       const scaleCraft=Math.min(1.16,w/203);
-      background(ctx,w,frame.position,scaleCraft);
+      background(ctx,w,frame.position,scaleCraft,destination,label);
       const x=w*.51, ground=121;
       const y=ground-16*scaleCraft-frame.lift*30;
       oval(ctx,x+5+frame.lift*10,ground+1,Math.max(9,45-23*frame.lift),2.8,'rgba(34,60,63,'+(.28*(1-frame.lift))+')');

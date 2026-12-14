@@ -144,7 +144,7 @@
     const load = text('cabinLoad',{n:frame.onboard});
     if (phaseLabel.textContent !== phase) phaseLabel.textContent = phase;
     if (seatLabel.textContent !== load) seatLabel.textContent = load;
-    drawWindow(frame,minute);
+    drawWindow(frame,minute,result.legs[0].to,text(frame.position < .5 ? 'HKG' : result.legs[0].to));
   }
   if (typeof ResizeObserver === 'function') {
     new ResizeObserver(() => {
