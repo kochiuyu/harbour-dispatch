@@ -212,11 +212,11 @@ module.exports = async function rescueRelease(t, d, origin, profile, {
   await find('#pricing-low');
   await ev(d,"document.querySelector('#pricing-low').click()");
   const caption = part => ev(d,"document.querySelector('.flight-caption "+part+"').textContent");
-  await until(async()=> (await caption('strong')).endsWith('to SZX'),'Offline outbound flight',16000);
+  await until(async()=> (await caption('strong'))==='Crossing the estuary to Shenzhen','Offline outbound flight',16000);
   const paid = Number((await caption('span'))[0]);
   assert.ok(paid===1 || paid===2);
   assert.ok(await ev(d,"document.querySelector('.flight-window canvas').offsetWidth > 0"));
-  await until(async()=> (await caption('strong')).endsWith('to HKG'),'Offline return flight',20000);
+  await until(async()=> (await caption('strong'))==='Crossing the estuary to Hong Kong','Offline return flight',20000);
   assert.equal(await caption('span'),'0 / 2 seats occupied');
   const result = id => ev(d,"document.getElementById('"+id+"').textContent");
   assert.equal(await result('flight-seats'),paid+' / 2');
