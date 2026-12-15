@@ -1,5 +1,6 @@
 <!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Surveyed Terrain · Harbour Map</title><style>
 *{box-sizing:border-box}body{background:#ecf1ed;color:#183c41;margin:0;font:15px/1.42 system-ui}main,header{max-width:880px;margin:auto;padding:14px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{color:#fff;background:#123d43;border-radius:0 0 12px 12px;letter-spacing:.04em}h1{font-size:clamp(20px,4vw,28px);margin:0}small,footer,p{font-size:13px}p{margin:6px 0 12px}button,select{font:inherit;font-size:14px;min-height:42px;border:1px solid #acc6bd;background:white;border-radius:9px;color:#153b42;padding:5px 9px;max-width:100%}button{flex:1;cursor:pointer}button[aria-pressed=true]{background:#00665f;color:white}nav{margin:10px 0}select{height:40px}#region{width:100%}section{padding:12px;background:white;border-radius:14px;margin:10px 0;box-shadow:0 2px 5px #142d3310}canvas{display:block;width:100%;touch-action:pan-y}#map{background:repeating-linear-gradient(135deg,#e0e8e7 0 2px,#edf2f1 2px 7px);cursor:crosshair;border-radius:6px}input{width:100%;accent-color:#00665f;min-height:28px;margin:0}.read{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}.key{font-size:13px;display:flex;gap:8px;flex-wrap:wrap}.key b{color:#00665f}.key strong{color:#ac491d}#status{font-size:13px;color:#804014}a{color:#075f69}footer{padding:6px;line-height:1.6}summary{cursor:pointer;font-weight:bold}#graph{height:161px}label{font-size:13px}#coords{font-size:12px}#h{font-weight:bold}#scale{height:6px;background:linear-gradient(90deg,#14545c,#7bae86,#e5c482,#fff2df);flex:1}#pick{font-size:12px}#state{margin-top:4px}
+#match:not([hidden]){display:flex;align-items:center;gap:8px;min-height:44px;cursor:pointer}#same{width:19px;height:19px;min-height:0}
 </style><header><b>HARBOUR MAP</b><select aria-label="Language" id="lang"><option value="0">English</option><option value="1">繁體中文</option><option value="2">简体中文</option></select></header>
 <main><h1 data-i="Surveyed Terrain|實測地形|实测地形"></h1><p data-i="Survey layer only · 20 Dec 2019 – 2 Feb 2020|僅供比較 · 2019年12月20日至2020年2月2日|仅供比较 · 2019年12月20日至2020年2月2日"></p>
 <small style="display:block;margin-bottom:10px" data-i="9 sites · 51,439 paired points · Parts of 11 of 3,253 catalogue sheets · Default terrain unchanged · HK1980 grid · HKPD heights|9 個地點 · 51,439 個配對點 · 目錄共 3,253 幅，僅涵蓋其中 11 幅的部分地區 · 預設地形不變 · 香港1980方格網 · 香港主水平基準|9 个地点 · 51,439 个配对点 · 目录共 3,253 幅，仅涵盖其中 11 幅的部分地区 · 默认地形不变 · 香港1980方格网 · 香港主水平基准"></small>
@@ -10,6 +11,7 @@
 <p id="grass" hidden data-i="The profile starts at 360 m. Gaps include the trail, stream and summit exclusions.|剖面圖從360米起。步道、溪流及山頂周邊留空。|剖面图从360米起。步道、溪流及山顶周边留空。"></p>
 <p id="hold" hidden data-i="Historical ridge samples only. The survey beacon and its 60 m buffer are excluded. Current grades are unverified.|僅顯示歷史山脊樣本。已排除測量標及周邊60米，現況高度未經核實。|仅显示历史山脊样本。已排除测量标及周边60米，现况高度未经核实。"></p>
 <nav><button id=sur data-i="Survey|實測|实测"></button><button id=old data-i="Explorer|原地圖|原地图"></button><button id=diff data-i="Difference|差值|差值"></button></nav>
+<label id=match hidden><input type=checkbox id=same autocomplete=off><span data-i="Same scale across sites|各地點使用相同色階|各地点使用相同色阶"></span></label>
 <div class=row><small id=tiles></small><small>↑ N</small></div>
 <canvas id=map aria-label="Terrain relief"></canvas><div class=row><small id=low></small><div id=scale></div><small id=high></small></div>
 <div id=status role=status></div><label for=row data-i="Move cross-section ↕|移動剖面線 ↕|移动剖面线 ↕"></label><input type=range id=row min=0 max=119 value=43>
@@ -62,7 +64,8 @@ async function load(){
 function paint(){
  buttons.forEach((k,i)=>$(k).setAttribute('aria-pressed',String(i===mode)));
  $('tiles').textContent=area.keys.join(' · ')+'   /   5 m';
- const floor=area.floor||0,ceiling=area.ceiling||260,delta=area.delta||45;
+ const floor=area.floor||0,ceiling=area.ceiling||260,delta=mode===2&&$('same').checked?50:(area.delta||45);
+ $('match').hidden=mode!==2;
  $('low').textContent=mode===2?'−'+delta+' m':floor+' m';$('high').textContent=mode===2?'+'+delta+' m':ceiling+' m';
  $('scale').style.background=mode===2?'linear-gradient(90deg,#46528d,#f6f4df,#a73b1c)':'';
  off.width=w;off.height=120;let c=off.getContext('2d'),im=c.createImageData(w,120);
@@ -89,7 +92,7 @@ function draw(){
  }
  $('coords').textContent='E '+(area.left+x*5).toFixed(2)+'  N '+(area.top-y*5).toFixed(2);
  $('state').textContent=isFinite(a)?$('sur').textContent+' '+a.toFixed(2)+' m · '+$('old').textContent+' '+b.toFixed(2)+' m · Δ '+(a-b>0?'+':'')+(a-b).toFixed(2)+' m':tr('No paired sample|沒有配對樣本|没有配对样本');
- $('status').textContent=phase==='error'?tr('Survey unavailable. No substitute shown.|無法載入，未使用替代數據。|无法载入，未使用替代数据。'):phase==='loading'?tr('Loading…|載入中…|载入中…'):tr('North up · Shaded relief|上北 · 地形陰影|上北 · 地形阴影');
+ $('status').textContent=phase==='error'?tr('Survey unavailable. No substitute shown.|無法載入，未使用替代數據。|无法载入，未使用替代数据。'):phase==='loading'?tr('Loading…|載入中…|载入中…'):mode===2?tr('Survey − Explorer · 0 m in cream|實測減原地圖 · 米白色表示 0 米|实测减原地图 · 米白色表示 0 米'):tr('North up · Shaded relief|上北 · 地形陰影|上北 · 地形阴影');
  Y.disabled=X.disabled=!data
 }
 function translate(){
@@ -105,6 +108,9 @@ const langs=['en','zh-HK','zh-CN'], params=new URLSearchParams(location.search);
 L.value=Math.max(0,langs.indexOf(params.get('lang')));
 const slugs=['west','ne','stenhouse','grassy-hill','sunset-peak','shing-mun','tai-lam','lantau-north-10sw16b','lantau-north-10sw11d','lantau-north-9se17a'];
 sel.selectedIndex=Math.max(0,slugs.indexOf(params.get('area')));
+$('same').checked=params.get('scale')==='shared';
+if($('same').checked)mode=2;
+$('same').onchange=paint;
 if($('back')){
  function syncLinks(){
    const query=new URLSearchParams({lang:langs[L.value]});
@@ -112,8 +118,11 @@ if($('back')){
    if(place && /^[a-z0-9-]+$/.test(place))query.set('place',place);
    $('back').href='../explore.html?'+query+'#scene';
    if(sel.selectedIndex)query.set('area',slugs[sel.selectedIndex]);
+   if(mode===2&&$('same').checked)query.set('scale','shared');
    history.replaceState(null,'','?'+query);
  }
+ buttons.forEach(k=>$(k).addEventListener('click',syncLinks));
+ $('same').addEventListener('change',syncLinks);
  sel.addEventListener('change',syncLinks);
  L.addEventListener('change',syncLinks);
  syncLinks();

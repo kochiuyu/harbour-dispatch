@@ -139,6 +139,7 @@ function url(page,area){
  const q=new URLSearchParams({lang:locale.value}),place=params.get('place');
  if(place&&/^[a-z0-9-]+$/.test(place))q.set('place',place);
  if(sites.some(s=>s[1]===area))q.set('area',area);
+ if(params.get('scale')==='shared')q.set('scale','shared');
  return page+'?'+q;
 }
 function localize(){
