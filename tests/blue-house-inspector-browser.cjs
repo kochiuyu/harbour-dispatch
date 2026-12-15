@@ -55,7 +55,7 @@ const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a
 const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
 function checkedClassroom(bytes){
   let actual=sha(bytes);
-  const universities=actual==='279ddbf89c7fa45fd6a72b4aa41b5e22d9417cc1e864d71d2a7bf28ceb4d783c'||actual==='bfc8d1e4c02cc1345ab338253371a02d082cfab6b3ee205d107389af36c3b19f'||actual==='7d2641d454f97db616a2855cddc184ec3eab0e6b77295d719d3a6532795ec24f'||actual==='059f6da10ecf7156815e0cb6760d79926ad70e58484c1d21ff8dbe576044e9ba'||actual==='4d65c7f89688d8cdce7b2521ef18f42c931b17cc030277fce775591cf80003da'||actual==='e680a94e64eb580d4f73eebe512dfb1504d1e9a195af972728a29d7868bdc40b';
+  const universities=actual==='0644ba822461f3319f84287c1fcb894947254dea5f97f47b6ebb4e8ca72b56fe'||actual==='bfc8d1e4c02cc1345ab338253371a02d082cfab6b3ee205d107389af36c3b19f'||actual==='7d2641d454f97db616a2855cddc184ec3eab0e6b77295d719d3a6532795ec24f'||actual==='059f6da10ecf7156815e0cb6760d79926ad70e58484c1d21ff8dbe576044e9ba'||actual==='4d65c7f89688d8cdce7b2521ef18f42c931b17cc030277fce775591cf80003da'||actual==='e680a94e64eb580d4f73eebe512dfb1504d1e9a195af972728a29d7868bdc40b';
   const polyu=universities||actual==='a172ab33b17de6612797533f3450ce9b2e24044e6573336fbacc57de11e562c6';
   const labels=polyu||actual==='898ebed4e7f38e316c990d3fc1487cbecc9a65abc1f5854fb6fe4ec9fdddc01a';
   const guide=labels||actual==='62124de85bfe6807b133f31ae710c7d4756037fde1757d7745e6bd1ce781d374';
