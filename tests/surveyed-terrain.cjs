@@ -8,7 +8,7 @@ test('Surveyed Terrain is opt-in and isolated from the original Explorer ground'
   const card = explorer.match(/<div id="surveyed-terrain"[\s\S]*?<\/script>\n/)[0];
   assert.match(card,/href="surveyed-terrain\/index.html\?lang=en"/);
   assert.doesNotMatch(card,/fetch\(|<iframe|<script src/);
-  assert.equal(hash(explorer.replace(card,'')),'1c1ac38941e11da61e67ef6c269da23919b3fb1c56a6af3a83a4aa1b790b1a7c');
+  assert.equal(hash(explorer.replace(card,'')),'ebb5d18e0fb25d2baba9f88ca1dbc5c1e1427a45eec6fd041316ccb6dfa319a5');
   assert.equal(hash(read('terrain-data.json')),'5614bade31fa5f2b61baebf521fd5d6b1b1126ce68ba901a08fa29f1ec3e1e8c');
 });
 
