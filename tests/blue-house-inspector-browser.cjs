@@ -218,7 +218,7 @@ function client(socket) {
 async function openClient(binary,profile){
   const browser=spawn(binary,['--headless=new',...(process.platform==='win32'?[]:['--no-sandbox']),'--disable-dev-shm-usage','--no-first-run','--disable-default-apps','--disable-background-networking','--no-proxy-server',
     '--host-resolver-rules=MAP * ~NOTFOUND, EXCLUDE localhost, EXCLUDE 127.0.0.1','--remote-debugging-address=127.0.0.1','--remote-debugging-port=0','--user-data-dir='+profile,
-    ...(process.platform==='win32'?['--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling']:[]),
+    '--disable-backgrounding-occluded-windows','--disable-renderer-backgrounding','--disable-background-timer-throttling',
     // Use native ANGLE on Windows. Keep the software renderer on headless Linux.
     ...(process.platform==='win32'?[]:['--use-gl=angle','--use-angle=swiftshader','--enable-unsafe-swiftshader']),'about:blank'],
     {stdio:['ignore','ignore','pipe']});
@@ -238,6 +238,23 @@ async function openClient(binary,profile){
     await send('Page.bringToFront');
     return {browser,socket,c,send,sessionId,log:()=>log};
   }catch(e){socket?.close();browser.kill('SIGKILL');throw chromeStartupError(e,log)}
+}
+// Ask Chrome to shut down its renderer/GPU children before removing the profile.
+async function closeClient(d){
+  if(!d)return;
+  const {browser,socket,c}=d;
+  if(browser.exitCode===null&&browser.signalCode===null){
+    const exited=new Promise(resolve=>browser.once('exit',()=>resolve(true)));
+    void c.send('Browser.close').catch(()=>{});
+    if(!await Promise.race([exited,delay(2500).then(()=>false)])){
+      browser.kill('SIGTERM');
+      if(!await Promise.race([exited,delay(1200).then(()=>false)])){
+        browser.kill('SIGKILL');
+        await Promise.race([exited,delay(1500)]);
+      }
+    }
+  }
+  socket.close();
 }
 async function ev(d,expression,context=null){
   const r=await d.c.send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,...(context?{contextId:context.id}:{})},context?.session||d.sessionId);
@@ -724,8 +741,7 @@ test('native Blue House Explorer, map and both offline editions preserve regiona
     t.diagnostic('Verified both built offline editions without HTTP requests');
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally {
-    d?.socket.close();
-    if(d?.browser&&d.browser.exitCode===null){const done=new Promise(resolve=>d.browser.once('exit',resolve));d.browser.kill('SIGKILL');await Promise.race([done,delay(1500)])}
+    await closeClient(d);
     server.close();
     try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
@@ -743,8 +759,7 @@ test('native summit comparison works on the hosted map and exact offline standal
     await summitOffline(d,profile,t);
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally{
-    d?.socket.close();
-    if(d?.browser&&d.browser.exitCode===null){const done=new Promise(resolve=>d.browser.once('exit',resolve));d.browser.kill('SIGKILL');await Promise.race([done,delay(1500)])}
+    await closeClient(d);
     server.close();
     try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
@@ -947,8 +962,7 @@ test('native Southorn ground comparison preserves the surrounding map and works 
     assert.ok(!classroomMap(bytes).includes(Buffer.from('southorn-terrain-dialog')),'Classroom must stay free of the Southorn comparison');
   }catch(e){if(d)e.message+='\nBrowser log:\n'+d.log();throw e}
   finally{
-    d?.socket.close();
-    if(d?.browser&&d.browser.exitCode===null){const done=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([done,delay(1500)])}
+    await closeClient(d);
     server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
 });
@@ -968,12 +982,7 @@ test('Mountain Rescue release opens on desktop, touch and disconnected classroom
     if(d)e.message+='\nBrowser log:\n'+d.log();
     throw e;
   } finally {
-    d?.socket.close();
-    if(d?.browser&&d.browser.exitCode===null){
-      const done=new Promise(resolve=>d.browser.once('exit',resolve));
-      d.browser.kill('SIGKILL');
-      await Promise.race([done,delay(1500)]);
-    }
+    await closeClient(d);
     server.close();
     try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
@@ -1034,7 +1043,7 @@ test('native hillside bookmark rings stay visible with labels off without changi
     }
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline maps tried to request HTTP resources');
   }finally{
-    d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
+    await closeClient(d);
     server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
 });
@@ -1093,8 +1102,7 @@ test('Explorer honors the last toolbar choice while play.js is still loading',{t
       assert.deepEqual(await ev(d,"[location.href,localStorage.getItem('harbour.map.display'),document.querySelector('#map-view-note').hasAttribute('data-pending-view'),document.querySelector('#view-3d').disabled]"),[url,'2d',false,resource.endsWith('.js')]);
     }
   }finally{
-    release?.();d?.socket.close();
-    if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
+    release?.();await closeClient(d);
     server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
 });
@@ -1175,7 +1183,7 @@ test('native Tai Tam Tuk memorial permalink, labels, keyboard selection and offl
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline map requested network assets');
     t.diagnostic('Marker-only chart checked on the exact hosted and offline artefacts');
   }finally{
-    d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
+    await closeClient(d);
     server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
 });
@@ -1235,7 +1243,7 @@ test('native Explorer Finder keeps the selected name readable on narrow screens'
     assert.equal(await ev(d,"document.activeElement.id"),'place-select');
     await check('southorn-playground');
   }finally{
-    d?.socket.close();if(d?.browser&&d.browser.exitCode===null)d.browser.kill('SIGKILL');
+    await closeClient(d);
     server.close();fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
   }
 });
@@ -1291,7 +1299,7 @@ test('Finder wraps directly opened standalone and both classroom maps without ne
   }catch(error){
     throw new Error('Offline Finder '+copy+' / '+phase+': '+error.message,{cause:error});
   }finally{
-    d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
+    await closeClient(d);
     fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
   }
 });
@@ -1384,7 +1392,7 @@ test('native Bride’s Pool Finder: exact 2D point, localized choice, labels and
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[],'Offline map requested network assets');
     t.diagnostic('Desktop and phone-width chart, native Finder and all three offline map copies checked');
   }finally{
-    d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await Promise.race([end,delay(1500)])}
+    await closeClient(d);
     server.close();try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
   }
 });
@@ -1426,7 +1434,7 @@ test('CUHK phone picker shows the full localized stop on each disconnected map',
     }
     assert.deepEqual(d.c.requests.slice(start).filter(x=>/^https?:/i.test(x)),[]);
   }finally{
-    d?.socket.close();if(d?.browser&&d.browser.exitCode===null){const end=new Promise(r=>d.browser.once('exit',r));d.browser.kill('SIGKILL');await end}
+    await closeClient(d);
     fs.rmSync(profile,{recursive:true,force:true,maxRetries:5,retryDelay:100});
   }
 });
