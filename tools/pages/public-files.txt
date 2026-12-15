@@ -453,6 +453,7 @@ dist/surveyed-terrain/7SW7D.bin
 dist/surveyed-terrain/9SE17A.bin
 dist/surveyed-terrain/9SE25C.bin
 dist/surveyed-terrain/Surveyed-Terrain.html
+dist/surveyed-terrain/coverage.html
 dist/surveyed-terrain/index.html
 dist/tai-fu-tai.js
 dist/tai-lam-buildings.json
