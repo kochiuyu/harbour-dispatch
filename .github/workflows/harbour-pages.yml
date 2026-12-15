@@ -31,6 +31,15 @@ jobs:
         run: |
           cd "$RUNNER_TEMP/harbour-public"
           node --test --test-concurrency=2 tests/*.cjs
+      - name: Generate and verify the optional 3D classroom and lesson maps
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends blender python3-pil
+          stage="$RUNNER_TEMP/harbour-public/dist"
+          bundle="$RUNNER_TEMP/Adaptive.zip"
+          /usr/bin/python3 -B tools/sync/preview.py "$stage" "$bundle"
+          /usr/bin/python3 -B tools/sync/preview.py "$stage" "$bundle" --check
+          /usr/bin/python3 -B tools/publish_adaptive.py "$stage" "$bundle"
       - name: Package the exact public tree, including its .nojekyll marker
         run: |
           tar --format=posix --dereference --hard-dereference -C "$RUNNER_TEMP/harbour-public" -cf "$RUNNER_TEMP/artifact.tar" .

@@ -1,0 +1,48 @@
+﻿"""Apply the checked classroom renderer to the staged Pages tree."""
+from pathlib import Path
+import re, sys, shutil, zipfile, hashlib, subprocess
+sys.path.insert(0,str(Path(__file__).resolve().parent/'sync'))
+from preview import TAXI, ARCHIVE, SCRIPTS, digest, lesson, MAPS
+d=Path(sys.argv[1]).resolve()
+bundle=Path(sys.argv[2]).resolve()
+if not __debug__ or d==Path(__file__).resolve().parents[1]/'dist':
+    raise ValueError('Only run on a staging tree')
+subprocess.run([sys.executable,'-B',Path(__file__).with_name('check_adaptive.py'),d/ARCHIVE,bundle],check=True)
+with zipfile.ZipFile(bundle) as z:
+    for n in [*SCRIPTS,'vendor/three-LICENSE.txt','Fly.html','Notes.txt','Launch.html']:
+        z.extract(n,d)
+    for n in z.namelist():
+        if n.startswith('districts/') or (n.startswith(TAXI) and Path(n).name in {
+              'airframe.js','taxi-terrain.js','airport-map.js','airport-region.js',
+              'airport-map.css','pricing.js','flight-window.js'}):
+            z.extract(n,d)
+    # Keep the standalone single HTML download independent of sibling files.
+    # The classroom ZIP includes both complete optional 3D adapters.
+lesson(d)
+for n in ['play.js','teaching-studies.js']:
+    p=d/n
+    a,b=(('function paintMap(){','window.lensPose=()=>({map,pose:mapPose,flight:flying});\n  function paintMap(){')
+         if n=='play.js' else ('leg=rescueLeg(state,kind);','leg=rescueLeg(state,kind);window.lensRescue=state;window.lensLeg=leg;'))
+    assert p.read_bytes().count(a.encode())==1
+    p.write_bytes(p.read_bytes().replace(a.encode(),b.encode()))
+scripts=''.join(f'<script src="{n}?v={digest(d/n)[:12]}"></script>' for n in SCRIPTS)
+for n in ['index.html','explore.html']:
+    p=d/n
+    s=p.read_text('utf8')
+    for f in ['play.js','teaching-studies.js']:
+        s,count=re.subn(re.escape(f)+r'[?]v=[a-f0-9]+',f+'?v='+digest(d/f)[:12],s)
+        assert count==1,(n,f,count)
+    i=s.rindex('</body>')
+    p.write_bytes((s[:i]+scripts+s[i:]).encode())
+p=d/'Launch.html'
+s=p.read_text('utf8').replace('Mountain-Rescue-Map.html?explore=1&','explore.html?').replace(MAPS[0],'index.html')
+p.write_bytes(s.encode())
+shutil.copyfile(bundle,d/ARCHIVE)
+for n in [*SCRIPTS,'play.js','teaching-studies.js',TAXI+'airport-map.js',TAXI+'pricing.js',TAXI+'flight-window.js']:
+    subprocess.run(['node','--check',d/n],check=True)
+for n in ['index.html','explore.html',TAXI+'index.html',TAXI+'planner.html','Launch.html','Fly.html']:
+    p=d/n
+    for f in re.findall(r'(?:src|href)="([^"?#]+)',p.read_text('utf8')):
+        if ':' not in f and not f.startswith('/'):
+            assert (p.parent/f).exists(),(n,f)
+print('Adaptive Pages ZIP',digest(d/ARCHIVE))
