@@ -88,7 +88,9 @@ function createSightGuide(scene,finder,jump){
       labels.push({node,stop,lift:stop.model?HarbourSights.places[key].lookHeight*1.85:9});
     }
     stopMenu.value=p.sightStop||'';el('sight-note').textContent=p.detail;
-    el('sight-source').href=sources[id];
+    const local=['ocean-park','disneyland'].includes(id);
+    el('sight-source').href=local?'parks/'+id+'.html'+(p.sightStop?'#'+id+'-'+p.sightStop:''):sources[id];
+    el('sight-source').target=local?'_self':'_blank';
   }
   function layout(w,h,project){
     if(!selected)return;

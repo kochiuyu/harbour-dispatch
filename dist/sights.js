@@ -7,7 +7,7 @@ const HarbourSights=(()=>{
     hku:[8,9,195,'Explore the Main Building and its clock tower, then follow the campus paths to Sun Yat-sen Place, the Lily Pond and Centennial Garden.'],
     hkust:[6,6,110,'The Red Bird stands at the entrance piazza. Follow the academic buildings downhill towards the athletics track on Port Shelter.'],
     disneyland:[7,7,96,'Follow Main Street to the castle, then find the white ribs of Hyperspace Mountain and the towers of Mystic Manor.'],
-    'ocean-park':[3,3.25,275,'Trace the cable cars from the Grand Aquarium at the Waterfront to the Ocean Theatre at the Summit. Surveyed roofs and mapped paths fill the hillside between the two stations.'],
+    'ocean-park':[3,3.25,275,'Compare the cable car and Ocean Express stations between the Waterfront and the Summit. Park models and locations are approximate.'],
     'ngong-ping':[8,8,20,'The seated Tian Tan Buddha looks across the stairway and piazza towards Po Lin Monastery. Surveyed village roofs and mapped paths surround the piazza. The mapped Ngong Ping Cable Car runs from this plateau to Tung Chung. Cabins are not simulated on this line.'],
     'the-peak':[8,10,170,'The curved roof of the Peak Tower marks the upper tram terminus. Peak Galleria and the Lions Viewpoint stand nearby. Surveyed roofs and mapped paths cover the hillside around the terminus.'],
     'chi-lin':[8,10,15,'Look for the golden pavilion in Nan Lian Garden, then cross towards the timber halls and courtyards of Chi Lin Nunnery.']
@@ -49,7 +49,7 @@ const HarbourSights=(()=>{
     places[id]=place([x,z],{name:site.name,zoom,detailZoom});labels.push({id,name:site.name,point:[x,z]});
     for(const stop of site.stops){
       const [close,h]=scaleFor[stop.model]||[16,8];
-      places[id+'-'+stop.id]=place(stop.point,{name:stop.name,sightStop:stop.id,detail:stopNotes[id+'-'+stop.id]||detail,zoom:id==='hkust'?(stop.id==='library'?15:10):8,detailZoom:close,lookHeight:id==='hkust'&&stop.id==='library'?24:h,bearing:id==='hkust'&&stop.id==='library'?-65:stop.model==='castle'?8:bearing});
+      places[id+'-'+stop.id]=place(stop.point,{name:stop.name,sightStop:stop.id,detail:stop.note||stopNotes[id+'-'+stop.id]||detail,zoom:stop.note?(stop.model==='tower'?11:16):id==='hkust'?(stop.id==='library'?15:10):8,detailZoom:stop.field?22:close,lookHeight:stop.field?stop.eye:id==='hkust'&&stop.id==='library'?24:h,bearing:id==='hkust'&&stop.id==='library'?-65:stop.model==='castle'?8:bearing});
     }
     const ext=site.tiles.map(t=>t.bounds);
     const left=Math.min(...ext.map(b=>b[0]),west,...xs)-130,top=Math.min(...ext.map(b=>b[1]),north,...zs)-130;

@@ -89,17 +89,17 @@ def park_guides(bundle, dist):
     # Keep compressed lesson records intact. Guide links use the adjacent classroom map.
     result = io.BytesIO(bundle)
     with zipfile.ZipFile(result, "a") as z:
-        for item in sorted((dist / "parks").iterdir()):
+        for item in [*sorted((dist / "parks").iterdir()), dist / "Start.html"]:
             content = item.read_bytes()
-            if item.suffix == ".html":
-                content = content.replace(b"../explore.html?", b"../Harbour-Dispatch-Split-Shift.html?")
-            info = zipfile.ZipInfo("parks/" + item.name)
+            if item.suffix in (".html", ".csv"):
+                content = content.replace(b"explore.html?", b"Harbour-Dispatch-Split-Shift.html?")
+            info = zipfile.ZipInfo(item.relative_to(dist).as_posix())
             info.create_system = 3
             info.external_attr = 0o100644 << 16
             z.writestr(info, content)
     result = result.getvalue()
     with zipfile.ZipFile(io.BytesIO(result)) as z:
-        require(len(z.namelist()) == len(set(z.namelist())) == 70 and not z.testzip(), "Classroom guide package")
+        require(len(z.namelist()) == len(set(z.namelist())) == 75 and not z.testzip(), "Classroom guide package")
     return result
 
 
@@ -179,7 +179,7 @@ def stages():
             for name, expected in release["expected"].items():
                 print(f"- `{name}`: `{expected}`", file=report)
             print(f"- Classroom map member: `{sha(html)}`. The light-show script, styles and page are separately verified. The air taxi update preserves all 55 other records, including both maps, the tutorial and the light show.", file=report)
-    print(f"{len(files)} public paths. 70 ZIP members CRC-checked. 55 unchanged records from the rescue release.")
+    print(f"{len(files)} public paths. 75 ZIP members CRC-checked. 55 unchanged records from the rescue release.")
 
 
 if __name__ == "__main__":

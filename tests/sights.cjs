@@ -7,7 +7,7 @@ const {phrase}=require('../dist/language.js');
 
 test('all landmark guides link to mapped grounds, buildings and translated viewpoints',()=>{
   assert.deepEqual(Object.keys(S.sites),['hkust','disneyland','ocean-park','ngong-ping','the-peak','chi-lin','sha-tin-racecourse','happy-valley-racecourse','hku']);
-  assert.equal(Object.values(S.sites).reduce((n,s)=>n+s.stops.length,0),38);
+  assert.equal(Object.values(S.sites).reduce((n,s)=>n+s.stops.length,0),64);
   let parts=0;
   for(const [id,site] of Object.entries(S.sites)){
     const b=S.bounds[id],count=site.centres.length;
@@ -45,7 +45,7 @@ test('landmark silhouettes have finite mapped faces and distinct roof heights',(
     });
     assert.ok(highest>3&&faces>20,stop.name);types.add(stop.model);
   }
-  assert.equal(types.size,14);
+  assert.equal(types.size,38);
 });
 
 test('both Ocean Park cable loops pass the two stations and carry continuously moving cabins',()=>{

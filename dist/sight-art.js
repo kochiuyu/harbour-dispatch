@@ -42,6 +42,78 @@ const HarbourSightArt=(()=>{
       drum(x,z,r*1.13,r*1.13,h-.7,h+.3,'#e9d3ac',undefined,10);
       cone(x,z,r*1.24,r*1.24,h+.3,spire,col,10);cone(x,z,.24,.24,spire-.4,spire+1.8,'#d2a448',6);
     }
+    if(stop.field){
+ const L=length,D=width,W='#f8ebca',R='#ac4832',B='#256078',G='#447865',Y='#eeb044',T='#835239',S='#9bbec6',A='#403837',m=stop.model
+ const hall=(w,d,h,c,roof)=>{box(0,0,w,d,0,h,c,roof)
+ for(let j of [-1,1])for(let i=-3;i<=3;i++){box(i*w/8,j*d*.503,w*.088,.3,h*.27,h*.72,B);box((i+.48)*w/8,j*d*.51,.5,.5,0,h,W)}}
+ const clock=(x,y,z,r)=>{for(let i=0;i<12;i++){const p=a=>[x+r*Math.sin(a*Math.PI/6),y+r*Math.cos(a*Math.PI/6),z]
+ face([[x,y,z],p(i),p(i+1)],W)}box(x,z+.1,.22,.2,y,y+r*.78,A);box(x+r*.3,z+.1,r*.6,.2,y,y+.21,A)}
+ const hut=(x,z,w,d,h,c,r)=>{box(x,z,w,d,0,h,c);hip(x,z,w+1,d+1,h,h+d*.31,r);box(x,z+d/2,w*.35,.45,0,h*.68,A)}
+ switch(m){
+ case 'arch':case 'gate':
+ for(let i of [-1,1]){box(i*L*.43,0,3,4,0,12,W);cone(i*L*.43,0,3,3,12,16,B)}
+ for(let i=-8;i<=8;i++){let y=12-i*i*.061;box(i*L/19,0,L/18,D*.6,y-2,y,B);box(i*L/19,0,L/18,D*.63,y,y+.32,Y)
+ if(m==='gate'&&i%3===0){drum(i*L/19,0,.55,.55,0,10,W);cone(i*L/19,0,6,8,7,10,S)}}break
+ case 'cable':case 'train':
+ hall(L*.94,D*.84,9,m==='train'?R:S,B)
+ for(let i=-6;i<6;i++){let f=(n,x)=>[x,10+7*Math.cos(n*.26),D*.48*Math.sin(n*.26)]
+ face([f(i,-L/2),f(i,L/2),f(i+1,L/2),f(i+1,-L/2)],i%2?S:B)
+ for(let j=-3;j<=3;j++){let x=L*j/6;face([f(i,x),f(i,x+.8),f(i+1,x+.8),f(i+1,x)].map(([a,b,c])=>[a,b+.3,c]),m==='train'?R:W)}}
+ for(let j of [-1,1])for(let i of [-1,1])box(j*L*.47,i*D*.18,1,D*.28,0,8,A)
+ break
+ case 'street':case 'shops':case 'fjord':
+ for(let j of m==='shops'?[-1,1]:[1])for(let i=-3;i<=3;i++){
+ let x=i*L/7,z=m==='shops'?j*18:0,w=L/7-.2,h=11+(i*i%5),c=[W,'#ce9172','#8ab7a9',Y][i+3&3]
+ box(x,z,w,D,0,h,c);hip(x,z,w,D,h,h+(m==='fjord'?10:2),i%2?G:R)
+ for(let v of [-1,1]){for(let a of [-.22,.22])box(x+a*w,z+v*D/2,w*.27,.4,6,h-1.8,B)
+ box(x,z+v*D/2,w,.9,4,5,W);box(x,z+v*D/2,w*.62,.4,0,3.7,T)}
+ if(m==='street')box(x+w*.38,z+D*.61,1,2,5,11,R)}
+ if(m==='fjord')turret(17,12,5,0,22,37,B);break
+ case 'dome':drum(0,0,20,16,0,10,T);sphere(0,0,10,21,17,8,G);for(let i=-2;i<=2;i++)sphere(3*i,16,1,2,2,3,'#968570');break
+ case 'round':
+ drum(0,0,L*.48,L*.48,0,1,R);for(let i=0;i<16;i++){let p=oval(0,0,L*.5,L*.5,16)
+ let [x,z]=p[i],[u,v]=p[(i+1)%16];drum(x*.86,z*.86,.22,.22,1,8,Y)
+ face([[x,8,z],[u,8,v],[0,13,0]],i%2?W:stop.id==='merry'?R:B)}
+ sphere(0,0,13,1,1,1,Y);break
+ case 'ice':hall(L,D,12,S,W);for(let i=-2;i<=2;i++)cone(i*10,0,13,22,12,20+i*i,W,5);break
+ case 'river':case 'shed':case 'market':
+ for(let i=-1;i<=1;i++){let x=i*L*.33;box(x,0,L*.33,D*.7,0,2,T)
+ for(let j of [-1,1])for(let v of [-1,1])box(x+j*L*.13,v*D*.29,.7,.7,2,8,T)
+ hip(x,0,L*.35,D*.75,8,12+i%2,m==='market'?[Y,R,G][i+1]:m==='shed'?G:'#c19255')
+ if(m==='shed')box(x,2,4,4,2,5+i,T)}break
+ case 'tower':case 'drop':
+ let H=m==='tower'?68:30
+ drum(0,0,3,3,0,H,W);drum(0,0,5,5,H,H+2,R)
+ if(m==='tower'){drum(0,0,9,9,44,49,B);cone(0,0,10,10,49,53,S);drum(0,0,10,10,43,44,Y)}
+ else for(let [x,z] of oval(0,0,8,8,6)){drum(x,z,.14,.14,1,H,A);sphere(x,z,20+x,4,4,2,G);box(x,z,3,2,13+x,15+x,Y)}break
+ case 'water':case 'spring':
+ drum(0,0,12,12,0,1.5,W,'#56bccc',24)
+ for(let [x,z]of oval(0,0,8,8,9))cone(x,z,.7,.7,1.5,5,S)
+ if(m==='spring'){box(6,0,4,4,1,8,T);drum(6,0,4,4,8,13,T);cone(6,0,5,5,13,16,R)}
+ else sphere(0,0,4,5,3,3,B)
+ break
+ case 'depot':hall(L,D,10,R,W);hip(0,0,L+2,D+2,10,15,G);box(0,0,8,9,10,19,W);clock(0,16,4.6,2);hip(0,0,10,11,19,26,G);break
+ case 'clock':hall(L,D*.7,14,W,S)
+ for(let i=-5;i<=5;i++){let h=18+(i*i%8);box(i*7,19,7,7,0,h,i%2?W:'#dfb9bc');cone(i*7,19,5,5,h,h+6,i%3?Y:B,4)}
+ box(0,20,12,10,0,31,Y);clock(0,25,25.2,5);cone(0,20,8,8,31,39,Y,4);break
+ case 'ridge':case 'mine':
+ for(let i=-2;i<=2;i++){let x=i*L*.16,h=34-i*i*4,c=m==='mine'?'#ae6941':'#8298ad'
+ band(oval(x,-5,16,16,7),0,oval(x+2,-5,6,5,7),h,c,c);cone(x+2,-5,7,6,h-1,h+5,m==='mine'?T:W,7)}
+ hut(0,14,23,13,10,T,m==='mine'?R:G);break
+ case 'track':
+ for(let i=-16;i<16;i++){let p=(n,z)=>[24*Math.sin(n*.095),3+26*(1-Math.cos(n*.095)),z]
+ face([p(i,-3),p(i,3),p(i+1,3),p(i+1,-3)],'#f57d22')
+ if(i%3===0){let [x,y]=p(i,0);box(x,0,.7,4,0,y,B)}}break
+ case 'orbit':
+ drum(0,0,12,12,0,3,B);sphere(0,0,9,5,5,5,Y)
+ for(let j of [-1,1])for(let i=0;i<28;i++){let p=(a,r)=>[r*Math.cos(a*.2244),10+j*r*.64*Math.sin(a*.2244),r*.66*Math.sin(a*.2244)]
+ face([p(i,11),p(i,12),p(i+1,12),p(i+1,11)],j>0?R:S)}break
+ case 'expo':hall(L,D,17,B,S);for(let i=-4;i<=4;i++)box(i*7,0,2,D+3,0,20-Math.abs(i)*.6,R);break
+ default:throw Error(m)
+ }
+ return
+}
+
     switch(stop.model){
     case 'grandstand':{
       // Cross sections follow the mapped footprint, including the bend at Happy Valley.
@@ -258,7 +330,7 @@ const HarbourSightArt=(()=>{
       for(const [style,d] of site.chart)make('path',{d,class:style,'fill-rule':'evenodd'},g);
       for(const stop of site.stops)model(stop,(pts,colour)=>{
         let area=0;for(let i=0;i<pts.length;i++){const a=pts[i],b=pts[(i+1)%pts.length];area+=(a[0]-pts[0][0])*(b[2]-pts[0][2])-(a[2]-pts[0][2])*(b[0]-pts[0][0])}
-        if(Math.abs(area)>.05)make('path',{d:path(pts.map(([x,,z])=>[+x.toFixed(1),+z.toFixed(1)]))+'Z',fill:colour},g);
+        if(Math.abs(area)>.05)make('path',{d:path(pts.map(([x,,z])=>[+x.toFixed(1),+z.toFixed(1)]))+'Z',fill:colour,'data-roof':stop.id},g);
       });
       for(const pts of site.cables)make('path',{d:path(pts),fill:'none',stroke:'#627270','stroke-width':1.25},g);
       return g;

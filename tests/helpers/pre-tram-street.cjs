@@ -13,7 +13,7 @@ function undo(text,rows){
   return text;
 }
 exports.restore=(file,input)=>{
-  let text=input.toString();
+  let text=require('./pre-theme-parks.cjs').restore(file,input);
   if(file==='host'){
     for(const [fresh,prior] of Object.entries(stamps))text=text.replaceAll(fresh,prior);
     return text;

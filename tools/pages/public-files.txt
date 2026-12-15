@@ -67,6 +67,7 @@ build_offline.py
 build_simulation_pages.py
 dist/Harbour-Dispatch-Classroom.zip
 dist/Harbour-Dispatch-Split-Shift.html
+dist/Start.html
 dist/aberdeen-country-park-buildings.json
 dist/airport-buildings.json
 dist/airport-data.js
@@ -263,6 +264,10 @@ dist/parks/Inventory.csv
 dist/parks/Science-Park.html
 dist/parks/Science-Park.png
 dist/parks/Start.html
+dist/parks/disneyland.csv
+dist/parks/disneyland.html
+dist/parks/ocean-park.csv
+dist/parks/ocean-park.html
 dist/peak-buildings.json
 dist/peak-photo.webp
 dist/ping-shan-library.js
