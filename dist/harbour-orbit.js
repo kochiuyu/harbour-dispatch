@@ -715,6 +715,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   ridge.capture=null;terrainHeight.ridge=null;
   cityBlocks(data.buildings);
   CityTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
+  GreensTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
   MuseumTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
   BaytechTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
   TechTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));

@@ -277,6 +277,8 @@ dist/play.js
 dist/plover-cove-buildings.json
 dist/plover-cove-extension-buildings.json
 dist/pok-fu-lam-buildings.json
+dist/public-parks/Guide.html
+dist/public-parks/Inventory.csv
 dist/rail-paths.js
 dist/rail-view.js
 dist/rail.js
@@ -640,6 +642,7 @@ tests/phone-flight-card.cjs
 tests/phone-status-layout.cjs
 tests/ping-shan-library.cjs
 tests/polyu-guide.cjs
+tests/public-parks.cjs
 tests/rail.cjs
 tests/ranked-skyline.cjs
 tests/recreation-sites.cjs
