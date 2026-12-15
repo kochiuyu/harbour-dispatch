@@ -222,7 +222,16 @@
     if (content!==undefined) node.textContent=content;parent.append(node);return node;
   }
   const mounted=new WeakMap();
-  function mount(host, {phoneCreditsHost, foldPhoneLegend = false} = {}) {
+  // Horizontal positions in the same projection as the route. Ignore altitude
+  // here so a vertical lift never sends the shoreline sliding under the pad.
+  function flightPose(cam,point,route,heading) {
+    const project = code => cam.project(airports[code].x,airports[code].z);
+    const [x0,y0]=project(route.from), [x1,y1]=project(route.to);
+    const [x,y]=cam.project(point.x,point.z);
+    const k=1/Math.hypot(x1-x0,y1-y0);
+    return {bearing:heading*rad,x:(x-x0)*k,y:(y-y0)*k,dx:(x1-x0)*k,dy:(y1-y0)*k};
+  }
+  function mount(host, {onPose, phoneCreditsHost, foldPhoneLegend = false} = {}) {
     if (mounted.has(host)) return mounted.get(host);
     const root=el('section','airport-market-map',host);
     const bar=el('div','amm-tools',root),modes=el('div','amm-modes',bar);
@@ -383,6 +392,7 @@
         }
         craft.setAttribute('transform','translate('+pos[0]+' '+pos[1]+')');
         body.setAttribute('transform','rotate('+heading+') scale('+(1+lift*.10)+')');
+        if (onPose && legs.length) onPose(flightPose(cam,p,legs[0],heading));
         const fitted = fitWaterLabel(waterBox,{w,h},{x:pos[0],y:pos[1],r:24},panel);
         water.setAttribute('x',estuary[0]+fitted.x-waterBox.x);
         water.setAttribute('y',estuary[1]+fitted.y-waterBox.y);
@@ -446,5 +456,5 @@
     return api;
   }
   if (typeof window!=='undefined') window.AirportMarketMap={mount,flightProfile};
-  if (typeof module!=='undefined'&&module.exports) module.exports={mount,airports,schedule,flightAt,flightProfile,pointOnLeg,camera,elevation,drawTerrain,fitWaterLabel};
+  if (typeof module!=='undefined'&&module.exports) module.exports={mount,flightPose,airports,schedule,flightAt,flightProfile,pointOnLeg,camera,elevation,drawTerrain,fitWaterLabel};
 })();

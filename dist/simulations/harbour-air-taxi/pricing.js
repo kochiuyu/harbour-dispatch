@@ -62,7 +62,13 @@
     return MarketWords[key][index].replace(/\{(\w+)\}/g, (_, name) => fields[name]);
   }
   const fareScenario = get('fare-scenario');
-  const map = AirportMarketMap.mount(get('airport-map'), {phoneCreditsHost:fareScenario, foldPhoneLegend:true});
+  let pose;
+  const map = AirportMarketMap.mount(get('airport-map'), {phoneCreditsHost:fareScenario, foldPhoneLegend:true,
+    onPose(next) {
+      pose=next;
+      if (!windowPanel.hidden) paintWindow(outcomes[currentRound().last]);
+    }
+  });
   const windowPanel = document.createElement('div');
   windowPanel.className = 'flight-window';
   windowPanel.hidden = true;
@@ -144,7 +150,7 @@
     const load = text('cabinLoad',{n:frame.onboard});
     if (phaseLabel.textContent !== phase) phaseLabel.textContent = phase;
     if (seatLabel.textContent !== load) seatLabel.textContent = load;
-    drawWindow(frame,minute,result.legs[0].to,text(frame.position < .5 ? 'HKG' : result.legs[0].to));
+    drawWindow(frame,minute,result.legs[0].to,text(frame.position < .5 ? 'HKG' : result.legs[0].to),pose);
   }
   if (typeof ResizeObserver === 'function') {
     new ResizeObserver(() => {
@@ -159,7 +165,6 @@
     windowPanel.hidden = ended;
     map.update({minute, lang:document.documentElement.lang, legs:result?.legs ?? [], previewRoute:route, framePair:narrowDesk.matches});
     placePhoneSheet();
-    if (!ended) paintWindow(result);
     get('pricing-controls').hidden = !result;
     let message = '';
     if (result) {
@@ -551,7 +556,7 @@
       timer = window.requestAnimationFrame(advance);
       if (last < result.flights[0].arrival && minute >= result.flights[0].arrival) renderReport();
       if (Math.floor(last) !== Math.floor(minute)) renderPlayback();
-      else { map.seek(minute); paintWindow(result); }
+      else map.seek(minute);
     }
     timer = window.requestAnimationFrame(advance);
     renderReport();

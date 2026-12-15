@@ -180,3 +180,28 @@ test('chart preserves equal metre scales and oblique projections respond to orbi
     }
   }
 });
+test('aerial close-up follows projected travel in both directions without drifting in a hover',()=>{
+  for(const [out,home] of [[szx,back],[mfm,macauBack]]) {
+    for(const mode of ['2d','3d']) {
+      const cam=map.camera(390,520,{mode,angle:30},[out.from,out.to]);
+      for(const l of [out,home]) {
+        const at=t=>map.pointOnLeg(l,t,grid);
+        const pose=t=>map.flightPose(cam,at(t),out,0);
+        assert.deepEqual(pose(0),pose(.15));
+        assert.deepEqual(pose(.85),pose(1));
+        for(const t of [.22,.35,.5,.65,.78]) {
+          const a=at(t),b=at(t+.005);
+          const start=cam.project(a.x,a.z),end=cam.project(b.x,b.z);
+          const angle=Math.atan2(end[1]-start[1],end[0]-start[0]);
+          const p=map.flightPose(cam,a,out,angle*180/Math.PI), q=pose(t+.005);
+          assert.ok(Math.abs(p.bearing-Math.atan2(q.y-p.y,q.x-p.x))<1e-9);
+          // Check compass quadrants midway. The curved Shenzhen return starts slightly west.
+          if(mode==='2d' && t===.5) {
+            assert.equal(Math.sign(q.x-p.x),l===out?-1:1);
+            assert.equal(Math.sign(q.y-p.y),(l===out?-1:1)*(out===szx?1:-1));
+          }
+        }
+      }
+    }
+  }
+});

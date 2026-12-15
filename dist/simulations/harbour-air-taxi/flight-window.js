@@ -58,11 +58,11 @@
   }
   // Model space: x points towards the nose, y down, z towards the boarding side.
   // Project the same airframe throughout the turn, with the camera above the pad.
-  function drawTaxi(ctx, frame, minute, size) {
+  function drawTaxi(ctx, frame, minute, size, overhead=false) {
     const {power, door, heading} = frame;
     // Fixed tracking camera. Only the aircraft changes heading at the pad.
-    const angle = .34 + heading*(1-.68/Math.PI);
-    const elevation = .18;
+    const angle = overhead ? 0 : .34 + heading*(1-.68/Math.PI);
+    const elevation = overhead ? Math.PI/2 : .18;
     const c = Math.cos(angle), s = Math.sin(angle);
     const up = Math.sin(elevation), flat = Math.cos(elevation);
     const project = ([x,y,z]) => {
@@ -147,7 +147,7 @@
     faces.sort((a,b)=>a.depth-b.depth);
     for(const face of faces) polygon(face.points,face.color,face.color,.64);
     // Window reflections, occupants and the sliding boarding door.
-    if(Math.abs(c)>.27) {
+    if(!overhead && Math.abs(c)>.27) {
       for(const i of [3,5,7,8,9]) {
         const j=near>0?3:21;
         strut(rings[i][j],rings[i+1][j],.65,'#96d5db');
@@ -173,6 +173,13 @@
       for(const j of [3,21]) strut(rings[9][j],rings[10][j],.85,'#a0d7dd');
     }
     for(const side of [-1,1]) dot([39,2,side*5],1.2,'#fff9d4');
+    if(overhead) {
+      shape(ctx,'M5 -10Q26 -11 36 0Q26 11 5 10Z','#20445a','#a5d7d8',1);
+      shape(ctx,'M9 -8Q23 -8 31 -1H9Z','#568da0');
+      shape(ctx,'M-26 -6H-2V6H-26Z','#467389','#cbe5e4',1);
+      for(let i=0;i<frame.onboard;i++) oval(ctx,-20+12*i,0,3,3,paint[i]);
+      strut([-14,-21,-8],[-14,-21,8],1,silver);
+    }
     arm(near);
     // Blades sweep a horizontal disc. Integrate a smooth start and stop so
     // returning to a paused frame also restores the exact rotor positions.
@@ -465,13 +472,75 @@
       if (x+95*scaleCraft>=0 && x-123*scaleCraft<=w) vertiport(ctx,x,scaleCraft,label);
     }
   }
+  // The aerial camera translates without rolling. Keep the sea, docks and
+  // vessels anchored in chart coordinates, even during the return pivot.
+  function aerial(ctx,w,frame,minute,pose) {
+    const {x,y,dx,dy,bearing}=pose;
+    const span=Math.max(w*1.65,640), cx=w*.5, cy=83;
+    const water=ctx.createLinearGradient(0,0,w,146);
+    water.addColorStop(0,'#16627a');water.addColorStop(.62,'#38919a');water.addColorStop(1,'#86bfb2');
+    ctx.fillStyle=water;ctx.fillRect(0,0,w,146);
+    ctx.save();
+    ctx.translate(cx-x*span,cy-y*span);
+    const start=Math.floor((x*span-cx)/36), top=Math.floor((y*span-cy)/13);
+    for(let i=start-1;i<=start+w/36+1;i++) for(let j=top-1;j<top+13;j++) {
+      const u=36*i+13*Math.sin(i*6.72+j*5.3),v=13*j+5*Math.cos(i*2+j*1.3);
+      ctx.fillStyle=(i+j)%3?'#c9f6e939':'#0f4b6433';
+      ctx.fillRect(u,v,5+4*Math.sin(i+j*8),.7);
+      ctx.fillRect(u+3,v+2,3,.5);
+    }
+    const course=Math.atan2(dy,dx);
+    for(const end of [0,1]) {
+      ctx.save();
+      ctx.translate(dx*span*end,dy*span*end);
+      ctx.rotate(course+Math.PI*end);
+      const s=1-.42*frame.lift;
+      ctx.scale(s,s);
+      ctx.fillStyle='#355866';ctx.fillRect(-420,-23,420,46);
+      ctx.fillStyle='#b0c1b9';ctx.fillRect(-420,-20,420,40);
+      ctx.fillStyle='#627d7c';ctx.fillRect(-420,-15,420,30);
+      for(let i=-400;i<-62;i+=18) {
+        ctx.fillStyle='#f8dfa2';ctx.fillRect(i,-1,10,2);
+      }
+      shape(ctx,'M-67 -29L-29 -67H29L67 -29V29L29 67H-29L-67 29Z','#42616a','#b2d1c5',3);
+      oval(ctx,0,0,56,56,'#789392');
+      ctx.beginPath();ctx.arc(0,0,50,0,Math.PI*2);ctx.strokeStyle='#ffe7a5';ctx.lineWidth=2;ctx.stroke();
+      shape(ctx,'M-16 -14H-8L0 5L8 -14H16L4 15H-4Z','#fff2bf');
+      for(let i=0;i<8;i++) oval(ctx,60*Math.cos(i*Math.PI/4),60*Math.sin(i*Math.PI/4),1.6,1.6,'#edffcc');
+      ctx.restore();
+    }
+    // Passing ferries and their wakes give a visible reference for speed.
+    for(const [part,side] of [[.23,-60],[.46,68],[.69,-76],[.82,54]]) {
+      ctx.save();
+      ctx.translate(dx*span*part-dy*side,dy*span*part+dx*side);
+      ctx.rotate(course+(side>0?2.8:-.4));
+      shape(ctx,'M-12 -5L-68 -16L-27 -4L-62 0L-27 4L-68 16L-12 5Z','#effffb59');
+      shape(ctx,'M-15 -5H8L17 0L8 5H-15Z','#fcf6df','#25586b',1);
+      ctx.fillStyle=side>0?'#e97541':'#376785';ctx.fillRect(-10,-3,16,6);
+      ctx.fillStyle='#214456';ctx.fillRect(7,-3,2,6);
+      ctx.restore();
+    }
+    ctx.restore();
+    const size=Math.min(.68,w/212);
+    // Rotate the entire model about its vertical axis, never its individual parts.
+    ctx.save();
+    ctx.translate(cx+9*frame.lift,cy+11*frame.lift);
+    ctx.rotate(bearing);
+    oval(ctx,-3,0,32,11,'#1039514d');
+    ctx.restore();
+    ctx.save();
+    ctx.translate(cx,cy);
+    ctx.rotate(bearing);
+    drawTaxi(ctx,frame,minute,size,true);
+    ctx.restore();
+  }
   function mount(canvas) {
     const ctx=canvas.getContext('2d');
     const mirror=canvas.ownerDocument.createElement('canvas');
     const scenery=canvas.ownerDocument.createElement('canvas');
     const scene=scenery.getContext('2d');
     let previous='';
-    return (frame,minute,destination,label) => {
+    return (frame,minute,destination,label,pose) => {
       const width=canvas.clientWidth,height=canvas.clientHeight;
       if (!ctx||!width||!height) return;
       const ratio=Math.min(window.devicePixelRatio||1,2);
@@ -479,6 +548,11 @@
       if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
       const scale=ph/146,w=pw/scale;
       ctx.setTransform(scale,0,0,scale,0,0);
+      // Cut to a chart-aligned view before yaw starts, and back at touchdown.
+      if (pose && frame.lift>(frame.at===destination && frame.phase==='liftOff' ? .06 : .5)) {
+        aerial(ctx,w,frame,minute,pose);
+        return;
+      }
       const scaleCraft=Math.min(1.16,w/203);
       // Reuse the waterfront during boarding, vertical movement and yaw.
       const key=[pw,ph,frame.position,destination,label].join('/');
@@ -494,12 +568,13 @@
       oval(ctx,x+5+frame.lift*10,ground+1,Math.max(9,45-23*frame.lift),2.8,'rgba(34,60,63,'+(.28*(1-frame.lift))+')');
       ctx.save();
       ctx.translate(x,y);
+      ctx.scale(-1,1);
       drawTaxi(ctx,frame,minute,scaleCraft);
       ctx.restore();
       frame.walkers.forEach((p,i)=>{
         const approach=frame.boarding?p:1-p;
         if (approach>=1 || (!frame.boarding&&p>=1)) return;
-        ctx.save();ctx.translate(x,ground);ctx.scale(scaleCraft,scaleCraft);
+        ctx.save();ctx.translate(x,ground);ctx.scale(-scaleCraft,scaleCraft);
         walker(ctx,-62+(58*approach)-i*9*(1-approach),-8*smooth((approach-.85)/.15),i,p);
         ctx.restore();
       });
