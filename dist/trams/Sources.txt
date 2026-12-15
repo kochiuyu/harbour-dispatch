@@ -1,0 +1,8 @@
+Hong Kong Tramways | 15 December 2026
+https://www.hktramways.com/en/interactive-map
+https://www.hktramways.com/js/googleMap.js?v=1
+https://www.hktramways.com/images/googleMap/HK-tram-route-map-EB.pdf
+https://www.hktramways.com/images/googleMap/HK-tram-route-map-WB.pdf
+https://data.gov.hk/en-data/dataset/hk-td-tis_23-routes-fares-geojson/resource/c0710429-a89c-406f-889b-87d6e4b739b6
+https://data.gov.hk/en-data/dataset/hk-td-tis_14-routes-fares-xml/resource/f632104e-81d1-4282-b779-6c8b2f10f65c
+Inventory.csv uses Hong Kong Tramways labels and coordinates. Map coordinates retain the Transport Department points. Differences above 35 metres are flagged in the guide. Depot pins use the operator map and do not appear in Routes.csv. WMT has separate directional points, grouped in the index. HVT groups HVT_B and HVT_K. Terminal abbreviations are references, not printed numbers. The diagrams are schematic. Routes.csv preserves the map's 12 directional Transport Department sequences, including 67E on the North Point branch and 69E on through journeys. Nearby cues are selected from the operator diagrams. No live service or accessibility information.

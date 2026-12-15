@@ -634,6 +634,21 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 .service-track.tunnel{stroke-dasharray:4 4;opacity:.52}
 .service-stop{fill:#fffbea;stroke-width:1.2;pointer-events:all;cursor:pointer}
 .service-vehicle{stroke-width:2;paint-order:stroke;pointer-events:none}
+#ding-open{min-height:36px;background:#fff4c9;color:#17483b;border:0;border-radius:5px;font-weight:700;cursor:pointer}
+#ding-guide{box-sizing:border-box;width:min(94vw,530px);max-height:85vh;max-height:85dvh;overflow:auto;overscroll-behavior:contain;border:0;padding:0;border-radius:14px;color:#183d35;background:#faf9ef;font:16px/1.45 system-ui;text-align:left}
+#ding-guide::backdrop{background:#062a2cb0}
+#ding-guide header{display:flex;align-items:center;justify-content:space-between;position:sticky;top:0;background:#124f42;color:white;padding:8px 16px}
+#ding-guide>div{padding:14px}
+#ding-guide :is(button,input,select){box-sizing:border-box;font:inherit;min-height:44px;padding:8px 10px;background:white;color:#124f42;border:1px solid #a3bdb0;border-radius:6px;cursor:pointer;text-align:left;white-space:normal;overflow-wrap:anywhere;max-width:100%}
+#ding-guide :is(input,select,.ding-result,.ding-line){display:block;width:100%;margin-bottom:6px}
+#ding-guide small{display:block;color:#48655e;padding:4px 0}
+#ding-guide section{margin:12px 0;padding-top:10px;border-top:1px solid #abc1b7;display:flex;flex-wrap:wrap;gap:4px}
+#ding-guide .ding-primary,#ding-guide button:hover{background:#14614f;color:white}
+#ding-guide button:hover small{color:white}
+#ding-guide .ding-line{background:#dcece1;color:#154238;font-weight:650}
+#ding-guide :focus-visible{outline:3px solid #c77421}
+#ding-guide h3{margin:.8em 0 0}
+
 #transit-guide{padding:10px 12px;background:#eef2e8;color:#213e34;border-top:1px solid #becec2;font-size:.87rem}
 #transit-guide strong,#transit-guide small,#transit-guide span{display:block;margin-bottom:5px}
 #transit-guide label{display:inline-flex;align-items:center;flex-wrap:wrap;gap:4px 8px;margin:3px 12px 6px 0;font-weight:650;max-width:100%}

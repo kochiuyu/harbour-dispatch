@@ -1,0 +1,428 @@
+﻿Route,From,To,Order,Code,English,繁體,简体,Bookmark
+4001/1,SKT,WMT,1,SKT,Shau Kei Wan Terminus,筲箕灣總站,筲箕湾总站,hong-kong-island-tram-4001-1-stop-99310
+4001/1,SKT,WMT,2,02W,Chai Wan Road,柴灣道,柴湾道,hong-kong-island-tram-4001-1-stop-99101
+4001/1,SKT,WMT,3,04W,Sun Sing Street,新成街,新成街,hong-kong-island-tram-4001-1-stop-99102
+4001/1,SKT,WMT,4,06W,Hoi Foo Street,海富街,海富街,hong-kong-island-tram-4001-1-stop-99103
+4001/1,SKT,WMT,5,08W,Holy Cross Path,聖十字徑,圣十字径,hong-kong-island-tram-4001-1-stop-99104
+4001/1,SKT,WMT,6,10W,Tai Hong Street,太康街,太康街,hong-kong-island-tram-4001-1-stop-99105
+4001/1,SKT,WMT,7,12W,Tai Koo Shing Road,太古城道,太古城道,hong-kong-island-tram-4001-1-stop-99106
+4001/1,SKT,WMT,8,14W,Kornhill,康山,康山,hong-kong-island-tram-4001-1-stop-99107
+4001/1,SKT,WMT,9,16W,Shipyard Lane,船塢里,船坞里,hong-kong-island-tram-4001-1-stop-99108
+4001/1,SKT,WMT,10,18W,Mount Parker Road,柏架山道,柏架山道,hong-kong-island-tram-4001-1-stop-99109
+4001/1,SKT,WMT,11,20W,Finnie Street,芬尼街,芬尼街,hong-kong-island-tram-4001-1-stop-99110
+4001/1,SKT,WMT,12,22W,Java Road,渣華道,渣华道,hong-kong-island-tram-4001-1-stop-99111
+4001/1,SKT,WMT,13,24W,Healthy Street East,健康東街,健康东街,hong-kong-island-tram-4001-1-stop-99112
+4001/1,SKT,WMT,14,26W,Healthy Street West,健康西街,健康西街,hong-kong-island-tram-4001-1-stop-99113
+4001/1,SKT,WMT,15,28W,Tin Chiu Street,電照街,电照街,hong-kong-island-tram-4001-1-stop-99114
+4001/1,SKT,WMT,16,30W,Shu Kuk Street,書局街,书局街,hong-kong-island-tram-4001-1-stop-99115
+4001/1,SKT,WMT,17,32W,North Point Road,北角道,北角道,hong-kong-island-tram-4001-1-stop-99116
+4001/1,SKT,WMT,18,34W,Fortress Hill,炮台山,炮台山,hong-kong-island-tram-4001-1-stop-99117
+4001/1,SKT,WMT,19,36W,Jupiter Street,木星街,木星街,hong-kong-island-tram-4001-1-stop-99118
+4001/1,SKT,WMT,20,38W,Lau Li Street,琉璃街,琉璃街,hong-kong-island-tram-4001-1-stop-99119
+4001/1,SKT,WMT,21,40W,Lau Sin Street,留仙街,留仙街,hong-kong-island-tram-4001-1-stop-99120
+4001/1,SKT,WMT,22,42W,Victoria Park,維多利亞公園,维多利亚公园,hong-kong-island-tram-4001-1-stop-99121
+4001/1,SKT,WMT,23,44W,Shelter Street,信德街,信德街,hong-kong-island-tram-4001-1-stop-99122
+4001/1,SKT,WMT,24,46W,Pennington Street,邊寧頓街,边宁顿街,hong-kong-island-tram-4001-1-stop-99123
+4001/1,SKT,WMT,25,48W,Paterson Street,百德新街,百德新街,hong-kong-island-tram-4001-1-stop-99124
+4001/1,SKT,WMT,26,50W,Canal Road West,堅拿道西,坚拿道西,hong-kong-island-tram-4001-1-stop-99125
+4001/1,SKT,WMT,27,52W,Tonnochy Road,杜老誌道,杜老志道,hong-kong-island-tram-4001-1-stop-99126
+4001/1,SKT,WMT,28,54W,Burrows Street,巴路士街,巴路士街,hong-kong-island-tram-4001-1-stop-99127
+4001/1,SKT,WMT,29,56W,O'Brien Road,柯布連道,柯布连道,hong-kong-island-tram-4001-1-stop-99128
+4001/1,SKT,WMT,30,58W,Swatow Street,汕頭街,汕头街,hong-kong-island-tram-4001-1-stop-99129
+4001/1,SKT,WMT,31,60W,Gresson Street,機利臣街,机利臣街,hong-kong-island-tram-4001-1-stop-99130
+4001/1,SKT,WMT,32,62W,Arsenal Street,軍器廠街,军器厂街,hong-kong-island-tram-4001-1-stop-99132
+4001/1,SKT,WMT,33,64W,Admiralty MTR Station,金鐘港鐵站,金钟港铁站,hong-kong-island-tram-4001-1-stop-99133
+4001/1,SKT,WMT,34,66W,Cotton Tree Drive,紅棉道,红棉道,hong-kong-island-tram-4001-1-stop-99134
+4001/1,SKT,WMT,35,68W,Bank Street,銀行街,银行街,hong-kong-island-tram-4001-1-stop-99135
+4001/1,SKT,WMT,36,70W,Pedder Street,畢打街,毕打街,hong-kong-island-tram-4001-1-stop-99136
+4001/1,SKT,WMT,37,72W,Pottinger Street,砵甸乍街,砵甸乍街,hong-kong-island-tram-4001-1-stop-99137
+4001/1,SKT,WMT,38,74W,Gilman Street,機利文街,机利文街,hong-kong-island-tram-4001-1-stop-99138
+4001/1,SKT,WMT,39,76W,Man Wah Lane,文華里,文华里,hong-kong-island-tram-4001-1-stop-99139
+4001/1,SKT,WMT,40,WMT,Western Market Terminus,上環 (西港城) 總站,上环 (西港城) 总站,hong-kong-island-tram-4001-1-stop-99140
+4001/2,WMT,SKT,1,WMT,Western Market Terminus,上環 (西港城) 總站,上环 (西港城) 总站,hong-kong-island-tram-4001-2-stop-99212
+4001/2,WMT,SKT,2,21E,Hillier Street,禧利街,禧利街,hong-kong-island-tram-4001-2-stop-99213
+4001/2,WMT,SKT,3,23E,Gilman Street,機利文街,机利文街,hong-kong-island-tram-4001-2-stop-99214
+4001/2,WMT,SKT,4,25E,Jubilee Street,租庇利街,租庇利街,hong-kong-island-tram-4001-2-stop-99215
+4001/2,WMT,SKT,5,27E,Pedder Street,畢打街,毕打街,hong-kong-island-tram-4001-2-stop-99216
+4001/2,WMT,SKT,6,29E,Ice House Street,雪廠街,雪厂街,hong-kong-island-tram-4001-2-stop-99217
+4001/2,WMT,SKT,7,31E,Bank Street,銀行街,银行街,hong-kong-island-tram-4001-2-stop-99218
+4001/2,WMT,SKT,8,33E,Murray Road,美利道,美利道,hong-kong-island-tram-4001-2-stop-99219
+4001/2,WMT,SKT,9,35E,Admiralty MTR Station,金鐘港鐵站,金钟港铁站,hong-kong-island-tram-4001-2-stop-99220
+4001/2,WMT,SKT,10,37E,Arsenal Street,軍器廠街,军器厂街,hong-kong-island-tram-4001-2-stop-99221
+4001/2,WMT,SKT,11,39E,Fenwick Street,分域街,分域街,hong-kong-island-tram-4001-2-stop-99131
+4001/2,WMT,SKT,12,41E,Luard Road,盧押道,卢押道,hong-kong-island-tram-4001-2-stop-99222
+4001/2,WMT,SKT,13,43E,O'Brien Road,柯布連道,柯布连道,hong-kong-island-tram-4001-2-stop-99223
+4001/2,WMT,SKT,14,45E,Fleming Road,菲林明道,菲林明道,hong-kong-island-tram-4001-2-stop-99224
+4001/2,WMT,SKT,15,47E,Tonnochy Road,杜老誌道,杜老志道,hong-kong-island-tram-4001-2-stop-99226
+4001/2,WMT,SKT,16,49E,Canal Road West,堅拿道西,坚拿道西,hong-kong-island-tram-4001-2-stop-99227
+4001/2,WMT,SKT,17,51E,Percival Street,波斯富街,波斯富街,hong-kong-island-tram-4001-2-stop-99228
+4001/2,WMT,SKT,18,53E,Paterson Street,百德新街,百德新街,hong-kong-island-tram-4001-2-stop-99230
+4001/2,WMT,SKT,19,55E,Shelter Street,信德街,信德街,hong-kong-island-tram-4001-2-stop-99231
+4001/2,WMT,SKT,20,57E,Victoria Park,維多利亞公園,维多利亚公园,hong-kong-island-tram-4001-2-stop-99232
+4001/2,WMT,SKT,21,59E,Hing Fat Street,興發街,兴发街,hong-kong-island-tram-4001-2-stop-99233
+4001/2,WMT,SKT,22,61E,Wing Hing Street,永興街,永兴街,hong-kong-island-tram-4001-2-stop-99234
+4001/2,WMT,SKT,23,63E,Jupiter Street,木星街,木星街,hong-kong-island-tram-4001-2-stop-99235
+4001/2,WMT,SKT,24,65E,Fortress Hill,炮台山,炮台山,hong-kong-island-tram-4001-2-stop-99236
+4001/2,WMT,SKT,25,69E,North Point Road,北角道,北角道,hong-kong-island-tram-4001-2-stop-99237
+4001/2,WMT,SKT,26,71E,Shu Kuk Street,書局街,书局街,hong-kong-island-tram-4001-2-stop-99238
+4001/2,WMT,SKT,27,73E,Tin Chiu Street,電照街,电照街,hong-kong-island-tram-4001-2-stop-99239
+4001/2,WMT,SKT,28,75E,Healthy Street West,健康西街,健康西街,hong-kong-island-tram-4001-2-stop-99240
+4001/2,WMT,SKT,29,77E,Healthy Street East,健康東街,健康东街,hong-kong-island-tram-4001-2-stop-99241
+4001/2,WMT,SKT,30,79E,Java Road,渣華道,渣华道,hong-kong-island-tram-4001-2-stop-99242
+4001/2,WMT,SKT,31,81E,Finnie Street,芬尼街,芬尼街,hong-kong-island-tram-4001-2-stop-99243
+4001/2,WMT,SKT,32,83E,Mount Parker Road,柏架山道,柏架山道,hong-kong-island-tram-4001-2-stop-99244
+4001/2,WMT,SKT,33,85E,Shipyard Lane,船塢里,船坞里,hong-kong-island-tram-4001-2-stop-99245
+4001/2,WMT,SKT,34,87E,Kornhill,康山,康山,hong-kong-island-tram-4001-2-stop-99246
+4001/2,WMT,SKT,35,89E,Tai Koo Shing Road,太古城道,太古城道,hong-kong-island-tram-4001-2-stop-99247
+4001/2,WMT,SKT,36,91E,Tai Hong Street,太康街,太康街,hong-kong-island-tram-4001-2-stop-99248
+4001/2,WMT,SKT,37,93E,Tai On Street,太安街,太安街,hong-kong-island-tram-4001-2-stop-99252
+4001/2,WMT,SKT,38,95E,Hoi Foo Street,海富街,海富街,hong-kong-island-tram-4001-2-stop-99249
+4001/2,WMT,SKT,39,99E,Nam Hong Street,南康街,南康街,hong-kong-island-tram-4001-2-stop-99250
+4001/2,WMT,SKT,40,101E,Chai Wan Road,柴灣道,柴湾道,hong-kong-island-tram-4001-2-stop-99251
+4001/2,WMT,SKT,41,SKT,Shau Kei Wan Terminus,筲箕灣總站,筲箕湾总站,hong-kong-island-tram-4001-2-stop-99310
+4002/1,SKT,HVT,1,SKT,Shau Kei Wan Terminus,筲箕灣總站,筲箕湾总站,hong-kong-island-tram-4002-1-stop-99310
+4002/1,SKT,HVT,2,02W,Chai Wan Road,柴灣道,柴湾道,hong-kong-island-tram-4002-1-stop-99101
+4002/1,SKT,HVT,3,04W,Sun Sing Street,新成街,新成街,hong-kong-island-tram-4002-1-stop-99102
+4002/1,SKT,HVT,4,06W,Hoi Foo Street,海富街,海富街,hong-kong-island-tram-4002-1-stop-99103
+4002/1,SKT,HVT,5,08W,Holy Cross Path,聖十字徑,圣十字径,hong-kong-island-tram-4002-1-stop-99104
+4002/1,SKT,HVT,6,10W,Tai Hong Street,太康街,太康街,hong-kong-island-tram-4002-1-stop-99105
+4002/1,SKT,HVT,7,12W,Tai Koo Shing Road,太古城道,太古城道,hong-kong-island-tram-4002-1-stop-99106
+4002/1,SKT,HVT,8,14W,Kornhill,康山,康山,hong-kong-island-tram-4002-1-stop-99107
+4002/1,SKT,HVT,9,16W,Shipyard Lane,船塢里,船坞里,hong-kong-island-tram-4002-1-stop-99108
+4002/1,SKT,HVT,10,18W,Mount Parker Road,柏架山道,柏架山道,hong-kong-island-tram-4002-1-stop-99109
+4002/1,SKT,HVT,11,20W,Finnie Street,芬尼街,芬尼街,hong-kong-island-tram-4002-1-stop-99110
+4002/1,SKT,HVT,12,22W,Java Road,渣華道,渣华道,hong-kong-island-tram-4002-1-stop-99111
+4002/1,SKT,HVT,13,24W,Healthy Street East,健康東街,健康东街,hong-kong-island-tram-4002-1-stop-99112
+4002/1,SKT,HVT,14,26W,Healthy Street West,健康西街,健康西街,hong-kong-island-tram-4002-1-stop-99113
+4002/1,SKT,HVT,15,28W,Tin Chiu Street,電照街,电照街,hong-kong-island-tram-4002-1-stop-99114
+4002/1,SKT,HVT,16,30W,Shu Kuk Street,書局街,书局街,hong-kong-island-tram-4002-1-stop-99115
+4002/1,SKT,HVT,17,32W,North Point Road,北角道,北角道,hong-kong-island-tram-4002-1-stop-99116
+4002/1,SKT,HVT,18,34W,Fortress Hill,炮台山,炮台山,hong-kong-island-tram-4002-1-stop-99117
+4002/1,SKT,HVT,19,36W,Jupiter Street,木星街,木星街,hong-kong-island-tram-4002-1-stop-99118
+4002/1,SKT,HVT,20,38W,Lau Li Street,琉璃街,琉璃街,hong-kong-island-tram-4002-1-stop-99119
+4002/1,SKT,HVT,21,40W,Lau Sin Street,留仙街,留仙街,hong-kong-island-tram-4002-1-stop-99120
+4002/1,SKT,HVT,22,42W,Victoria Park,維多利亞公園,维多利亚公园,hong-kong-island-tram-4002-1-stop-99121
+4002/1,SKT,HVT,23,44W,Shelter Street,信德街,信德街,hong-kong-island-tram-4002-1-stop-99122
+4002/1,SKT,HVT,24,46W,Pennington Street,邊寧頓街,边宁顿街,hong-kong-island-tram-4002-1-stop-99123
+4002/1,SKT,HVT,25,48W,Paterson Street,百德新街,百德新街,hong-kong-island-tram-4002-1-stop-99124
+4002/1,SKT,HVT,26,105,Foo Ming Street,富明街,富明街,hong-kong-island-tram-4002-1-stop-99301
+4002/1,SKT,HVT,27,106,Leighton Road,禮頓道,礼顿道,hong-kong-island-tram-4002-1-stop-99302
+4002/1,SKT,HVT,28,107,Broadwood Road,樂活道,乐活道,hong-kong-island-tram-4002-1-stop-99303
+4002/1,SKT,HVT,29,108,Wong Nai Chung Road,黃泥涌道,黄泥涌道,hong-kong-island-tram-4002-1-stop-99307
+4002/1,SKT,HVT,30,HVT,Happy Valley Terminus,跑馬地總站,跑马地总站,hong-kong-island-tram-4002-1-stop-99304
+4002/2,HVT,SKT,1,HVT,Happy Valley Terminus,跑馬地總站,跑马地总站,hong-kong-island-tram-4002-2-stop-99304
+4002/2,HVT,SKT,2,109,Hong Kong Cemetery,香港墳場,香港坟场,hong-kong-island-tram-4002-2-stop-99308
+4002/2,HVT,SKT,3,110,Queen's Road East,皇后大道東,皇后大道东,hong-kong-island-tram-4002-2-stop-99305
+4002/2,HVT,SKT,4,111,Morrison Hill Road,摩利臣山道,摩利臣山道,hong-kong-island-tram-4002-2-stop-99309
+4002/2,HVT,SKT,5,112,Tin Lok Lane,天樂里,天乐里,hong-kong-island-tram-4002-2-stop-99306
+4002/2,HVT,SKT,6,49E,Canal Road West,堅拿道西,坚拿道西,hong-kong-island-tram-4002-2-stop-99227
+4002/2,HVT,SKT,7,51E,Percival Street,波斯富街,波斯富街,hong-kong-island-tram-4002-2-stop-99228
+4002/2,HVT,SKT,8,53E,Paterson Street,百德新街,百德新街,hong-kong-island-tram-4002-2-stop-99230
+4002/2,HVT,SKT,9,55E,Shelter Street,信德街,信德街,hong-kong-island-tram-4002-2-stop-99231
+4002/2,HVT,SKT,10,57E,Victoria Park,維多利亞公園,维多利亚公园,hong-kong-island-tram-4002-2-stop-99232
+4002/2,HVT,SKT,11,59E,Hing Fat Street,興發街,兴发街,hong-kong-island-tram-4002-2-stop-99233
+4002/2,HVT,SKT,12,61E,Wing Hing Street,永興街,永兴街,hong-kong-island-tram-4002-2-stop-99234
+4002/2,HVT,SKT,13,63E,Jupiter Street,木星街,木星街,hong-kong-island-tram-4002-2-stop-99235
+4002/2,HVT,SKT,14,65E,Fortress Hill,炮台山,炮台山,hong-kong-island-tram-4002-2-stop-99236
+4002/2,HVT,SKT,15,69E,North Point Road,北角道,北角道,hong-kong-island-tram-4002-2-stop-99237
+4002/2,HVT,SKT,16,71E,Shu Kuk Street,書局街,书局街,hong-kong-island-tram-4002-2-stop-99238
+4002/2,HVT,SKT,17,73E,Tin Chiu Street,電照街,电照街,hong-kong-island-tram-4002-2-stop-99239
+4002/2,HVT,SKT,18,75E,Healthy Street West,健康西街,健康西街,hong-kong-island-tram-4002-2-stop-99240
+4002/2,HVT,SKT,19,77E,Healthy Street East,健康東街,健康东街,hong-kong-island-tram-4002-2-stop-99241
+4002/2,HVT,SKT,20,79E,Java Road,渣華道,渣华道,hong-kong-island-tram-4002-2-stop-99242
+4002/2,HVT,SKT,21,81E,Finnie Street,芬尼街,芬尼街,hong-kong-island-tram-4002-2-stop-99243
+4002/2,HVT,SKT,22,83E,Mount Parker Road,柏架山道,柏架山道,hong-kong-island-tram-4002-2-stop-99244
+4002/2,HVT,SKT,23,85E,Shipyard Lane,船塢里,船坞里,hong-kong-island-tram-4002-2-stop-99245
+4002/2,HVT,SKT,24,87E,Kornhill,康山,康山,hong-kong-island-tram-4002-2-stop-99246
+4002/2,HVT,SKT,25,89E,Tai Koo Shing Road,太古城道,太古城道,hong-kong-island-tram-4002-2-stop-99247
+4002/2,HVT,SKT,26,91E,Tai Hong Street,太康街,太康街,hong-kong-island-tram-4002-2-stop-99248
+4002/2,HVT,SKT,27,93E,Tai On Street,太安街,太安街,hong-kong-island-tram-4002-2-stop-99252
+4002/2,HVT,SKT,28,95E,Hoi Foo Street,海富街,海富街,hong-kong-island-tram-4002-2-stop-99249
+4002/2,HVT,SKT,29,99E,Nam Hong Street,南康街,南康街,hong-kong-island-tram-4002-2-stop-99250
+4002/2,HVT,SKT,30,101E,Chai Wan Road,柴灣道,柴湾道,hong-kong-island-tram-4002-2-stop-99251
+4002/2,HVT,SKT,31,SKT,Shau Kei Wan Terminus,筲箕灣總站,筲箕湾总站,hong-kong-island-tram-4002-2-stop-99310
+4003/1,KTT,HVT,1,KTT,Kennedy Town Terminus,堅尼地城總站,坚尼地城总站,hong-kong-island-tram-4003-1-stop-99201
+4003/1,KTT,HVT,2,01E,North Street,北街,北街,hong-kong-island-tram-4003-1-stop-99202
+4003/1,KTT,HVT,3,03E,Holland Street,荷蘭街,荷兰街,hong-kong-island-tram-4003-1-stop-99203
+4003/1,KTT,HVT,4,05E,Queen's Road West,皇后大道西,皇后大道西,hong-kong-island-tram-4003-1-stop-99204
+4003/1,KTT,HVT,5,07E,Hill Road,山道,山道,hong-kong-island-tram-4003-1-stop-99205
+4003/1,KTT,HVT,6,09E,Whitty Street,屈地街,屈地街,hong-kong-island-tram-4003-1-stop-99206
+4003/1,KTT,HVT,7,11E,Water Street,水街,水街,hong-kong-island-tram-4003-1-stop-99207
+4003/1,KTT,HVT,8,13E,Western Street,西邊街,西边街,hong-kong-island-tram-4003-1-stop-99208
+4003/1,KTT,HVT,9,15E,Eastern Street,東邊街,东边街,hong-kong-island-tram-4003-1-stop-99209
+4003/1,KTT,HVT,10,17E,Queen Street,皇后街,皇后街,hong-kong-island-tram-4003-1-stop-99210
+4003/1,KTT,HVT,11,19E,Macau Ferry Terminal,港澳碼頭,港澳码头,hong-kong-island-tram-4003-1-stop-99211
+4003/1,KTT,HVT,12,21E,Hillier Street,禧利街,禧利街,hong-kong-island-tram-4003-1-stop-99213
+4003/1,KTT,HVT,13,23E,Gilman Street,機利文街,机利文街,hong-kong-island-tram-4003-1-stop-99214
+4003/1,KTT,HVT,14,25E,Jubilee Street,租庇利街,租庇利街,hong-kong-island-tram-4003-1-stop-99215
+4003/1,KTT,HVT,15,27E,Pedder Street,畢打街,毕打街,hong-kong-island-tram-4003-1-stop-99216
+4003/1,KTT,HVT,16,29E,Ice House Street,雪廠街,雪厂街,hong-kong-island-tram-4003-1-stop-99217
+4003/1,KTT,HVT,17,31E,Bank Street,銀行街,银行街,hong-kong-island-tram-4003-1-stop-99218
+4003/1,KTT,HVT,18,33E,Murray Road,美利道,美利道,hong-kong-island-tram-4003-1-stop-99219
+4003/1,KTT,HVT,19,35E,Admiralty MTR Station,金鐘港鐵站,金钟港铁站,hong-kong-island-tram-4003-1-stop-99220
+4003/1,KTT,HVT,20,37E,Arsenal Street,軍器廠街,军器厂街,hong-kong-island-tram-4003-1-stop-99221
+4003/1,KTT,HVT,21,39E,Fenwick Street,分域街,分域街,hong-kong-island-tram-4003-1-stop-99131
+4003/1,KTT,HVT,22,41E,Luard Road,盧押道,卢押道,hong-kong-island-tram-4003-1-stop-99222
+4003/1,KTT,HVT,23,43E,O'Brien Road,柯布連道,柯布连道,hong-kong-island-tram-4003-1-stop-99223
+4003/1,KTT,HVT,24,45E,Fleming Road,菲林明道,菲林明道,hong-kong-island-tram-4003-1-stop-99224
+4003/1,KTT,HVT,25,47E,Tonnochy Road,杜老誌道,杜老志道,hong-kong-island-tram-4003-1-stop-99226
+4003/1,KTT,HVT,26,49E,Canal Road West,堅拿道西,坚拿道西,hong-kong-island-tram-4003-1-stop-99227
+4003/1,KTT,HVT,27,105,Foo Ming Street,富明街,富明街,hong-kong-island-tram-4003-1-stop-99301
+4003/1,KTT,HVT,28,106,Leighton Road,禮頓道,礼顿道,hong-kong-island-tram-4003-1-stop-99302
+4003/1,KTT,HVT,29,107,Broadwood Road,樂活道,乐活道,hong-kong-island-tram-4003-1-stop-99303
+4003/1,KTT,HVT,30,108,Wong Nai Chung Road,黃泥涌道,黄泥涌道,hong-kong-island-tram-4003-1-stop-99307
+4003/1,KTT,HVT,31,HVT,Happy Valley Terminus,跑馬地總站,跑马地总站,hong-kong-island-tram-4003-1-stop-99304
+4003/2,HVT,KTT,1,HVT,Happy Valley Terminus,跑馬地總站,跑马地总站,hong-kong-island-tram-4003-2-stop-99304
+4003/2,HVT,KTT,2,109,Hong Kong Cemetery,香港墳場,香港坟场,hong-kong-island-tram-4003-2-stop-99308
+4003/2,HVT,KTT,3,110,Queen's Road East,皇后大道東,皇后大道东,hong-kong-island-tram-4003-2-stop-99305
+4003/2,HVT,KTT,4,111,Morrison Hill Road,摩利臣山道,摩利臣山道,hong-kong-island-tram-4003-2-stop-99309
+4003/2,HVT,KTT,5,112,Tin Lok Lane,天樂里,天乐里,hong-kong-island-tram-4003-2-stop-99306
+4003/2,HVT,KTT,6,52W,Tonnochy Road,杜老誌道,杜老志道,hong-kong-island-tram-4003-2-stop-99126
+4003/2,HVT,KTT,7,54W,Burrows Street,巴路士街,巴路士街,hong-kong-island-tram-4003-2-stop-99127
+4003/2,HVT,KTT,8,56W,O'Brien Road,柯布連道,柯布连道,hong-kong-island-tram-4003-2-stop-99128
+4003/2,HVT,KTT,9,58W,Swatow Street,汕頭街,汕头街,hong-kong-island-tram-4003-2-stop-99129
+4003/2,HVT,KTT,10,60W,Gresson Street,機利臣街,机利臣街,hong-kong-island-tram-4003-2-stop-99130
+4003/2,HVT,KTT,11,62W,Arsenal Street,軍器廠街,军器厂街,hong-kong-island-tram-4003-2-stop-99132
+4003/2,HVT,KTT,12,64W,Admiralty MTR Station,金鐘港鐵站,金钟港铁站,hong-kong-island-tram-4003-2-stop-99133
+4003/2,HVT,KTT,13,66W,Cotton Tree Drive,紅棉道,红棉道,hong-kong-island-tram-4003-2-stop-99134
+4003/2,HVT,KTT,14,68W,Bank Street,銀行街,银行街,hong-kong-island-tram-4003-2-stop-99135
+4003/2,HVT,KTT,15,70W,Pedder Street,畢打街,毕打街,hong-kong-island-tram-4003-2-stop-99136
+4003/2,HVT,KTT,16,72W,Pottinger Street,砵甸乍街,砵甸乍街,hong-kong-island-tram-4003-2-stop-99137
+4003/2,HVT,KTT,17,74W,Gilman Street,機利文街,机利文街,hong-kong-island-tram-4003-2-stop-99138
+4003/2,HVT,KTT,18,76W,Man Wah Lane,文華里,文华里,hong-kong-island-tram-4003-2-stop-99139
+4003/2,HVT,KTT,19,WMT,Western Market Terminus,上環 (西港城) 總站,上环 (西港城) 总站,hong-kong-island-tram-4003-2-stop-99140
+4003/2,HVT,KTT,20,78W,Macau Ferry Terminal,港澳碼頭,港澳码头,hong-kong-island-tram-4003-2-stop-99141
+4003/2,HVT,KTT,21,80W,Connaught Road West,干諾道西,干诺道西,hong-kong-island-tram-4003-2-stop-99142
+4003/2,HVT,KTT,22,82W,Sutherland Street,修打蘭街,修打兰街,hong-kong-island-tram-4003-2-stop-99143
+4003/2,HVT,KTT,23,84W,Eastern Street,東邊街,东边街,hong-kong-island-tram-4003-2-stop-99144
+4003/2,HVT,KTT,24,86W,Western Street,西邊街,西边街,hong-kong-island-tram-4003-2-stop-99145
+4003/2,HVT,KTT,25,88W,Water Street,水街,水街,hong-kong-island-tram-4003-2-stop-99146
+4003/2,HVT,KTT,26,90W,Whitty Street,屈地街,屈地街,hong-kong-island-tram-4003-2-stop-99147
+4003/2,HVT,KTT,27,92W,Hill Road,山道,山道,hong-kong-island-tram-4003-2-stop-99148
+4003/2,HVT,KTT,28,96W,Queen's Road West,皇后大道西,皇后大道西,hong-kong-island-tram-4003-2-stop-99149
+4003/2,HVT,KTT,29,98W,Kennedy Town Praya,堅尼地城海傍,坚尼地城海傍,hong-kong-island-tram-4003-2-stop-99150
+4003/2,HVT,KTT,30,100W,Sands Street,山市街,山市街,hong-kong-island-tram-4003-2-stop-99151
+4003/2,HVT,KTT,31,102W,Smithfield,士美菲路,士美菲路,hong-kong-island-tram-4003-2-stop-99152
+4003/2,HVT,KTT,32,104W,Davis Street,爹核士街,爹核士街,hong-kong-island-tram-4003-2-stop-99153
+4003/2,HVT,KTT,33,KTT,Kennedy Town Terminus,堅尼地城總站,坚尼地城总站,hong-kong-island-tram-4003-2-stop-99201
+4004/1,WST,CBT,1,WST,Shek Tong Tsui Terminus,石塘咀總站,石塘咀总站,hong-kong-island-tram-4004-1-stop-99313
+4004/1,WST,CBT,2,09E,Whitty Street,屈地街,屈地街,hong-kong-island-tram-4004-1-stop-99206
+4004/1,WST,CBT,3,11E,Water Street,水街,水街,hong-kong-island-tram-4004-1-stop-99207
+4004/1,WST,CBT,4,13E,Western Street,西邊街,西边街,hong-kong-island-tram-4004-1-stop-99208
+4004/1,WST,CBT,5,15E,Eastern Street,東邊街,东边街,hong-kong-island-tram-4004-1-stop-99209
+4004/1,WST,CBT,6,17E,Queen Street,皇后街,皇后街,hong-kong-island-tram-4004-1-stop-99210
+4004/1,WST,CBT,7,19E,Macau Ferry Terminal,港澳碼頭,港澳码头,hong-kong-island-tram-4004-1-stop-99211
+4004/1,WST,CBT,8,21E,Hillier Street,禧利街,禧利街,hong-kong-island-tram-4004-1-stop-99213
+4004/1,WST,CBT,9,23E,Gilman Street,機利文街,机利文街,hong-kong-island-tram-4004-1-stop-99214
+4004/1,WST,CBT,10,25E,Jubilee Street,租庇利街,租庇利街,hong-kong-island-tram-4004-1-stop-99215
+4004/1,WST,CBT,11,27E,Pedder Street,畢打街,毕打街,hong-kong-island-tram-4004-1-stop-99216
+4004/1,WST,CBT,12,29E,Ice House Street,雪廠街,雪厂街,hong-kong-island-tram-4004-1-stop-99217
+4004/1,WST,CBT,13,31E,Bank Street,銀行街,银行街,hong-kong-island-tram-4004-1-stop-99218
+4004/1,WST,CBT,14,33E,Murray Road,美利道,美利道,hong-kong-island-tram-4004-1-stop-99219
+4004/1,WST,CBT,15,35E,Admiralty MTR Station,金鐘港鐵站,金钟港铁站,hong-kong-island-tram-4004-1-stop-99220
+4004/1,WST,CBT,16,37E,Arsenal Street,軍器廠街,军器厂街,hong-kong-island-tram-4004-1-stop-99221
+4004/1,WST,CBT,17,39E,Fenwick Street,分域街,分域街,hong-kong-island-tram-4004-1-stop-99131
+4004/1,WST,CBT,18,41E,Luard Road,盧押道,卢押道,hong-kong-island-tram-4004-1-stop-99222
+4004/1,WST,CBT,19,43E,O'Brien Road,柯布連道,柯布连道,hong-kong-island-tram-4004-1-stop-99223
+4004/1,WST,CBT,20,45E,Fleming Road,菲林明道,菲林明道,hong-kong-island-tram-4004-1-stop-99224
+4004/1,WST,CBT,21,47E,Tonnochy Road,杜老誌道,杜老志道,hong-kong-island-tram-4004-1-stop-99226
+4004/1,WST,CBT,22,49E,Canal Road West,堅拿道西,坚拿道西,hong-kong-island-tram-4004-1-stop-99227
+4004/1,WST,CBT,23,51E,Percival Street,波斯富街,波斯富街,hong-kong-island-tram-4004-1-stop-99228
+4004/1,WST,CBT,24,53E,Paterson Street,百德新街,百德新街,hong-kong-island-tram-4004-1-stop-99230
+4004/1,WST,CBT,25,CBT,Causeway Bay Terminus,銅鑼灣總站,铜锣湾总站,hong-kong-island-tram-4004-1-stop-99225
+4004/2,CBT,WST,1,CBT,Causeway Bay Terminus,銅鑼灣總站,铜锣湾总站,hong-kong-island-tram-4004-2-stop-99225
+4004/2,CBT,WST,2,46W,Pennington Street,邊寧頓街,边宁顿街,hong-kong-island-tram-4004-2-stop-99123
+4004/2,CBT,WST,3,48W,Paterson Street,百德新街,百德新街,hong-kong-island-tram-4004-2-stop-99124
+4004/2,CBT,WST,4,50W,Canal Road West,堅拿道西,坚拿道西,hong-kong-island-tram-4004-2-stop-99125
+4004/2,CBT,WST,5,52W,Tonnochy Road,杜老誌道,杜老志道,hong-kong-island-tram-4004-2-stop-99126
+4004/2,CBT,WST,6,54W,Burrows Street,巴路士街,巴路士街,hong-kong-island-tram-4004-2-stop-99127
+4004/2,CBT,WST,7,56W,O'Brien Road,柯布連道,柯布连道,hong-kong-island-tram-4004-2-stop-99128
+4004/2,CBT,WST,8,58W,Swatow Street,汕頭街,汕头街,hong-kong-island-tram-4004-2-stop-99129
+4004/2,CBT,WST,9,60W,Gresson Street,機利臣街,机利臣街,hong-kong-island-tram-4004-2-stop-99130
+4004/2,CBT,WST,10,62W,Arsenal Street,軍器廠街,军器厂街,hong-kong-island-tram-4004-2-stop-99132
+4004/2,CBT,WST,11,64W,Admiralty MTR Station,金鐘港鐵站,金钟港铁站,hong-kong-island-tram-4004-2-stop-99133
+4004/2,CBT,WST,12,66W,Cotton Tree Drive,紅棉道,红棉道,hong-kong-island-tram-4004-2-stop-99134
+4004/2,CBT,WST,13,68W,Bank Street,銀行街,银行街,hong-kong-island-tram-4004-2-stop-99135
+4004/2,CBT,WST,14,70W,Pedder Street,畢打街,毕打街,hong-kong-island-tram-4004-2-stop-99136
+4004/2,CBT,WST,15,72W,Pottinger Street,砵甸乍街,砵甸乍街,hong-kong-island-tram-4004-2-stop-99137
+4004/2,CBT,WST,16,74W,Gilman Street,機利文街,机利文街,hong-kong-island-tram-4004-2-stop-99138
+4004/2,CBT,WST,17,76W,Man Wah Lane,文華里,文华里,hong-kong-island-tram-4004-2-stop-99139
+4004/2,CBT,WST,18,WMT,Western Market Terminus,上環 (西港城) 總站,上环 (西港城) 总站,hong-kong-island-tram-4004-2-stop-99140
+4004/2,CBT,WST,19,78W,Macau Ferry Terminal,港澳碼頭,港澳码头,hong-kong-island-tram-4004-2-stop-99141
+4004/2,CBT,WST,20,80W,Connaught Road West,干諾道西,干诺道西,hong-kong-island-tram-4004-2-stop-99142
+4004/2,CBT,WST,21,82W,Sutherland Street,修打蘭街,修打兰街,hong-kong-island-tram-4004-2-stop-99143
+4004/2,CBT,WST,22,84W,Eastern Street,東邊街,东边街,hong-kong-island-tram-4004-2-stop-99144
+4004/2,CBT,WST,23,86W,Western Street,西邊街,西边街,hong-kong-island-tram-4004-2-stop-99145
+4004/2,CBT,WST,24,88W,Water Street,水街,水街,hong-kong-island-tram-4004-2-stop-99146
+4004/2,CBT,WST,25,90W,Whitty Street,屈地街,屈地街,hong-kong-island-tram-4004-2-stop-99147
+4004/2,CBT,WST,26,WST,Shek Tong Tsui Terminus,石塘咀總站,石塘咀总站,hong-kong-island-tram-4004-2-stop-99313
+4005/1,NPT,WST,1,NPT,North Point Terminus,北角總站,北角总站,hong-kong-island-tram-4005-1-stop-99312
+4005/1,NPT,WST,2,32W,North Point Road,北角道,北角道,hong-kong-island-tram-4005-1-stop-99116
+4005/1,NPT,WST,3,34W,Fortress Hill,炮台山,炮台山,hong-kong-island-tram-4005-1-stop-99117
+4005/1,NPT,WST,4,36W,Jupiter Street,木星街,木星街,hong-kong-island-tram-4005-1-stop-99118
+4005/1,NPT,WST,5,38W,Lau Li Street,琉璃街,琉璃街,hong-kong-island-tram-4005-1-stop-99119
+4005/1,NPT,WST,6,40W,Lau Sin Street,留仙街,留仙街,hong-kong-island-tram-4005-1-stop-99120
+4005/1,NPT,WST,7,42W,Victoria Park,維多利亞公園,维多利亚公园,hong-kong-island-tram-4005-1-stop-99121
+4005/1,NPT,WST,8,44W,Shelter Street,信德街,信德街,hong-kong-island-tram-4005-1-stop-99122
+4005/1,NPT,WST,9,46W,Pennington Street,邊寧頓街,边宁顿街,hong-kong-island-tram-4005-1-stop-99123
+4005/1,NPT,WST,10,48W,Paterson Street,百德新街,百德新街,hong-kong-island-tram-4005-1-stop-99124
+4005/1,NPT,WST,11,50W,Canal Road West,堅拿道西,坚拿道西,hong-kong-island-tram-4005-1-stop-99125
+4005/1,NPT,WST,12,52W,Tonnochy Road,杜老誌道,杜老志道,hong-kong-island-tram-4005-1-stop-99126
+4005/1,NPT,WST,13,54W,Burrows Street,巴路士街,巴路士街,hong-kong-island-tram-4005-1-stop-99127
+4005/1,NPT,WST,14,56W,O'Brien Road,柯布連道,柯布连道,hong-kong-island-tram-4005-1-stop-99128
+4005/1,NPT,WST,15,58W,Swatow Street,汕頭街,汕头街,hong-kong-island-tram-4005-1-stop-99129
+4005/1,NPT,WST,16,60W,Gresson Street,機利臣街,机利臣街,hong-kong-island-tram-4005-1-stop-99130
+4005/1,NPT,WST,17,62W,Arsenal Street,軍器廠街,军器厂街,hong-kong-island-tram-4005-1-stop-99132
+4005/1,NPT,WST,18,64W,Admiralty MTR Station,金鐘港鐵站,金钟港铁站,hong-kong-island-tram-4005-1-stop-99133
+4005/1,NPT,WST,19,66W,Cotton Tree Drive,紅棉道,红棉道,hong-kong-island-tram-4005-1-stop-99134
+4005/1,NPT,WST,20,68W,Bank Street,銀行街,银行街,hong-kong-island-tram-4005-1-stop-99135
+4005/1,NPT,WST,21,70W,Pedder Street,畢打街,毕打街,hong-kong-island-tram-4005-1-stop-99136
+4005/1,NPT,WST,22,72W,Pottinger Street,砵甸乍街,砵甸乍街,hong-kong-island-tram-4005-1-stop-99137
+4005/1,NPT,WST,23,74W,Gilman Street,機利文街,机利文街,hong-kong-island-tram-4005-1-stop-99138
+4005/1,NPT,WST,24,76W,Man Wah Lane,文華里,文华里,hong-kong-island-tram-4005-1-stop-99139
+4005/1,NPT,WST,25,WMT,Western Market Terminus,上環 (西港城) 總站,上环 (西港城) 总站,hong-kong-island-tram-4005-1-stop-99140
+4005/1,NPT,WST,26,78W,Macau Ferry Terminal,港澳碼頭,港澳码头,hong-kong-island-tram-4005-1-stop-99141
+4005/1,NPT,WST,27,80W,Connaught Road West,干諾道西,干诺道西,hong-kong-island-tram-4005-1-stop-99142
+4005/1,NPT,WST,28,82W,Sutherland Street,修打蘭街,修打兰街,hong-kong-island-tram-4005-1-stop-99143
+4005/1,NPT,WST,29,84W,Eastern Street,東邊街,东边街,hong-kong-island-tram-4005-1-stop-99144
+4005/1,NPT,WST,30,86W,Western Street,西邊街,西边街,hong-kong-island-tram-4005-1-stop-99145
+4005/1,NPT,WST,31,88W,Water Street,水街,水街,hong-kong-island-tram-4005-1-stop-99146
+4005/1,NPT,WST,32,90W,Whitty Street,屈地街,屈地街,hong-kong-island-tram-4005-1-stop-99147
+4005/1,NPT,WST,33,WST,Shek Tong Tsui Terminus,石塘咀總站,石塘咀总站,hong-kong-island-tram-4005-1-stop-99313
+4005/2,WST,NPT,1,WST,Shek Tong Tsui Terminus,石塘咀總站,石塘咀总站,hong-kong-island-tram-4005-2-stop-99313
+4005/2,WST,NPT,2,09E,Whitty Street,屈地街,屈地街,hong-kong-island-tram-4005-2-stop-99206
+4005/2,WST,NPT,3,11E,Water Street,水街,水街,hong-kong-island-tram-4005-2-stop-99207
+4005/2,WST,NPT,4,13E,Western Street,西邊街,西边街,hong-kong-island-tram-4005-2-stop-99208
+4005/2,WST,NPT,5,15E,Eastern Street,東邊街,东边街,hong-kong-island-tram-4005-2-stop-99209
+4005/2,WST,NPT,6,17E,Queen Street,皇后街,皇后街,hong-kong-island-tram-4005-2-stop-99210
+4005/2,WST,NPT,7,19E,Macau Ferry Terminal,港澳碼頭,港澳码头,hong-kong-island-tram-4005-2-stop-99211
+4005/2,WST,NPT,8,21E,Hillier Street,禧利街,禧利街,hong-kong-island-tram-4005-2-stop-99213
+4005/2,WST,NPT,9,23E,Gilman Street,機利文街,机利文街,hong-kong-island-tram-4005-2-stop-99214
+4005/2,WST,NPT,10,25E,Jubilee Street,租庇利街,租庇利街,hong-kong-island-tram-4005-2-stop-99215
+4005/2,WST,NPT,11,27E,Pedder Street,畢打街,毕打街,hong-kong-island-tram-4005-2-stop-99216
+4005/2,WST,NPT,12,29E,Ice House Street,雪廠街,雪厂街,hong-kong-island-tram-4005-2-stop-99217
+4005/2,WST,NPT,13,31E,Bank Street,銀行街,银行街,hong-kong-island-tram-4005-2-stop-99218
+4005/2,WST,NPT,14,33E,Murray Road,美利道,美利道,hong-kong-island-tram-4005-2-stop-99219
+4005/2,WST,NPT,15,35E,Admiralty MTR Station,金鐘港鐵站,金钟港铁站,hong-kong-island-tram-4005-2-stop-99220
+4005/2,WST,NPT,16,37E,Arsenal Street,軍器廠街,军器厂街,hong-kong-island-tram-4005-2-stop-99221
+4005/2,WST,NPT,17,39E,Fenwick Street,分域街,分域街,hong-kong-island-tram-4005-2-stop-99131
+4005/2,WST,NPT,18,41E,Luard Road,盧押道,卢押道,hong-kong-island-tram-4005-2-stop-99222
+4005/2,WST,NPT,19,43E,O'Brien Road,柯布連道,柯布连道,hong-kong-island-tram-4005-2-stop-99223
+4005/2,WST,NPT,20,45E,Fleming Road,菲林明道,菲林明道,hong-kong-island-tram-4005-2-stop-99224
+4005/2,WST,NPT,21,47E,Tonnochy Road,杜老誌道,杜老志道,hong-kong-island-tram-4005-2-stop-99226
+4005/2,WST,NPT,22,49E,Canal Road West,堅拿道西,坚拿道西,hong-kong-island-tram-4005-2-stop-99227
+4005/2,WST,NPT,23,51E,Percival Street,波斯富街,波斯富街,hong-kong-island-tram-4005-2-stop-99228
+4005/2,WST,NPT,24,53E,Paterson Street,百德新街,百德新街,hong-kong-island-tram-4005-2-stop-99230
+4005/2,WST,NPT,25,55E,Shelter Street,信德街,信德街,hong-kong-island-tram-4005-2-stop-99231
+4005/2,WST,NPT,26,57E,Victoria Park,維多利亞公園,维多利亚公园,hong-kong-island-tram-4005-2-stop-99232
+4005/2,WST,NPT,27,59E,Hing Fat Street,興發街,兴发街,hong-kong-island-tram-4005-2-stop-99233
+4005/2,WST,NPT,28,61E,Wing Hing Street,永興街,永兴街,hong-kong-island-tram-4005-2-stop-99234
+4005/2,WST,NPT,29,63E,Jupiter Street,木星街,木星街,hong-kong-island-tram-4005-2-stop-99235
+4005/2,WST,NPT,30,65E,Fortress Hill,炮台山,炮台山,hong-kong-island-tram-4005-2-stop-99236
+4005/2,WST,NPT,31,67E,Chun Yeung Street,春秧街,春秧街,hong-kong-island-tram-4005-2-stop-99311
+4005/2,WST,NPT,32,NPT,North Point Terminus,北角總站,北角总站,hong-kong-island-tram-4005-2-stop-99312
+4007/1,SKT,KTT,1,SKT,Shau Kei Wan Terminus,筲箕灣總站,筲箕湾总站,hong-kong-island-tram-4007-1-stop-99310
+4007/1,SKT,KTT,2,02W,Chai Wan Road,柴灣道,柴湾道,hong-kong-island-tram-4007-1-stop-99101
+4007/1,SKT,KTT,3,04W,Sun Sing Street,新成街,新成街,hong-kong-island-tram-4007-1-stop-99102
+4007/1,SKT,KTT,4,06W,Hoi Foo Street,海富街,海富街,hong-kong-island-tram-4007-1-stop-99103
+4007/1,SKT,KTT,5,08W,Holy Cross Path,聖十字徑,圣十字径,hong-kong-island-tram-4007-1-stop-99104
+4007/1,SKT,KTT,6,10W,Tai Hong Street,太康街,太康街,hong-kong-island-tram-4007-1-stop-99105
+4007/1,SKT,KTT,7,12W,Tai Koo Shing Road,太古城道,太古城道,hong-kong-island-tram-4007-1-stop-99106
+4007/1,SKT,KTT,8,14W,Kornhill,康山,康山,hong-kong-island-tram-4007-1-stop-99107
+4007/1,SKT,KTT,9,16W,Shipyard Lane,船塢里,船坞里,hong-kong-island-tram-4007-1-stop-99108
+4007/1,SKT,KTT,10,18W,Mount Parker Road,柏架山道,柏架山道,hong-kong-island-tram-4007-1-stop-99109
+4007/1,SKT,KTT,11,20W,Finnie Street,芬尼街,芬尼街,hong-kong-island-tram-4007-1-stop-99110
+4007/1,SKT,KTT,12,22W,Java Road,渣華道,渣华道,hong-kong-island-tram-4007-1-stop-99111
+4007/1,SKT,KTT,13,24W,Healthy Street East,健康東街,健康东街,hong-kong-island-tram-4007-1-stop-99112
+4007/1,SKT,KTT,14,26W,Healthy Street West,健康西街,健康西街,hong-kong-island-tram-4007-1-stop-99113
+4007/1,SKT,KTT,15,28W,Tin Chiu Street,電照街,电照街,hong-kong-island-tram-4007-1-stop-99114
+4007/1,SKT,KTT,16,30W,Shu Kuk Street,書局街,书局街,hong-kong-island-tram-4007-1-stop-99115
+4007/1,SKT,KTT,17,32W,North Point Road,北角道,北角道,hong-kong-island-tram-4007-1-stop-99116
+4007/1,SKT,KTT,18,34W,Fortress Hill,炮台山,炮台山,hong-kong-island-tram-4007-1-stop-99117
+4007/1,SKT,KTT,19,36W,Jupiter Street,木星街,木星街,hong-kong-island-tram-4007-1-stop-99118
+4007/1,SKT,KTT,20,38W,Lau Li Street,琉璃街,琉璃街,hong-kong-island-tram-4007-1-stop-99119
+4007/1,SKT,KTT,21,40W,Lau Sin Street,留仙街,留仙街,hong-kong-island-tram-4007-1-stop-99120
+4007/1,SKT,KTT,22,42W,Victoria Park,維多利亞公園,维多利亚公园,hong-kong-island-tram-4007-1-stop-99121
+4007/1,SKT,KTT,23,44W,Shelter Street,信德街,信德街,hong-kong-island-tram-4007-1-stop-99122
+4007/1,SKT,KTT,24,46W,Pennington Street,邊寧頓街,边宁顿街,hong-kong-island-tram-4007-1-stop-99123
+4007/1,SKT,KTT,25,48W,Paterson Street,百德新街,百德新街,hong-kong-island-tram-4007-1-stop-99124
+4007/1,SKT,KTT,26,50W,Canal Road West,堅拿道西,坚拿道西,hong-kong-island-tram-4007-1-stop-99125
+4007/1,SKT,KTT,27,52W,Tonnochy Road,杜老誌道,杜老志道,hong-kong-island-tram-4007-1-stop-99126
+4007/1,SKT,KTT,28,54W,Burrows Street,巴路士街,巴路士街,hong-kong-island-tram-4007-1-stop-99127
+4007/1,SKT,KTT,29,56W,O'Brien Road,柯布連道,柯布连道,hong-kong-island-tram-4007-1-stop-99128
+4007/1,SKT,KTT,30,58W,Swatow Street,汕頭街,汕头街,hong-kong-island-tram-4007-1-stop-99129
+4007/1,SKT,KTT,31,60W,Gresson Street,機利臣街,机利臣街,hong-kong-island-tram-4007-1-stop-99130
+4007/1,SKT,KTT,32,62W,Arsenal Street,軍器廠街,军器厂街,hong-kong-island-tram-4007-1-stop-99132
+4007/1,SKT,KTT,33,64W,Admiralty MTR Station,金鐘港鐵站,金钟港铁站,hong-kong-island-tram-4007-1-stop-99133
+4007/1,SKT,KTT,34,66W,Cotton Tree Drive,紅棉道,红棉道,hong-kong-island-tram-4007-1-stop-99134
+4007/1,SKT,KTT,35,68W,Bank Street,銀行街,银行街,hong-kong-island-tram-4007-1-stop-99135
+4007/1,SKT,KTT,36,70W,Pedder Street,畢打街,毕打街,hong-kong-island-tram-4007-1-stop-99136
+4007/1,SKT,KTT,37,72W,Pottinger Street,砵甸乍街,砵甸乍街,hong-kong-island-tram-4007-1-stop-99137
+4007/1,SKT,KTT,38,74W,Gilman Street,機利文街,机利文街,hong-kong-island-tram-4007-1-stop-99138
+4007/1,SKT,KTT,39,76W,Man Wah Lane,文華里,文华里,hong-kong-island-tram-4007-1-stop-99139
+4007/1,SKT,KTT,40,WMT,Western Market Terminus,上環 (西港城) 總站,上环 (西港城) 总站,hong-kong-island-tram-4007-1-stop-99140
+4007/1,SKT,KTT,41,78W,Macau Ferry Terminal,港澳碼頭,港澳码头,hong-kong-island-tram-4007-1-stop-99141
+4007/1,SKT,KTT,42,80W,Connaught Road West,干諾道西,干诺道西,hong-kong-island-tram-4007-1-stop-99142
+4007/1,SKT,KTT,43,82W,Sutherland Street,修打蘭街,修打兰街,hong-kong-island-tram-4007-1-stop-99143
+4007/1,SKT,KTT,44,84W,Eastern Street,東邊街,东边街,hong-kong-island-tram-4007-1-stop-99144
+4007/1,SKT,KTT,45,86W,Western Street,西邊街,西边街,hong-kong-island-tram-4007-1-stop-99145
+4007/1,SKT,KTT,46,88W,Water Street,水街,水街,hong-kong-island-tram-4007-1-stop-99146
+4007/1,SKT,KTT,47,90W,Whitty Street,屈地街,屈地街,hong-kong-island-tram-4007-1-stop-99147
+4007/1,SKT,KTT,48,92W,Hill Road,山道,山道,hong-kong-island-tram-4007-1-stop-99148
+4007/1,SKT,KTT,49,96W,Queen's Road West,皇后大道西,皇后大道西,hong-kong-island-tram-4007-1-stop-99149
+4007/1,SKT,KTT,50,98W,Kennedy Town Praya,堅尼地城海傍,坚尼地城海傍,hong-kong-island-tram-4007-1-stop-99150
+4007/1,SKT,KTT,51,100W,Sands Street,山市街,山市街,hong-kong-island-tram-4007-1-stop-99151
+4007/1,SKT,KTT,52,102W,Smithfield,士美菲路,士美菲路,hong-kong-island-tram-4007-1-stop-99152
+4007/1,SKT,KTT,53,104W,Davis Street,爹核士街,爹核士街,hong-kong-island-tram-4007-1-stop-99153
+4007/1,SKT,KTT,54,KTT,Kennedy Town Terminus,堅尼地城總站,坚尼地城总站,hong-kong-island-tram-4007-1-stop-99201
+4007/2,KTT,SKT,1,KTT,Kennedy Town Terminus,堅尼地城總站,坚尼地城总站,hong-kong-island-tram-4007-2-stop-99201
+4007/2,KTT,SKT,2,01E,North Street,北街,北街,hong-kong-island-tram-4007-2-stop-99202
+4007/2,KTT,SKT,3,03E,Holland Street,荷蘭街,荷兰街,hong-kong-island-tram-4007-2-stop-99203
+4007/2,KTT,SKT,4,05E,Queen's Road West,皇后大道西,皇后大道西,hong-kong-island-tram-4007-2-stop-99204
+4007/2,KTT,SKT,5,07E,Hill Road,山道,山道,hong-kong-island-tram-4007-2-stop-99205
+4007/2,KTT,SKT,6,09E,Whitty Street,屈地街,屈地街,hong-kong-island-tram-4007-2-stop-99206
+4007/2,KTT,SKT,7,11E,Water Street,水街,水街,hong-kong-island-tram-4007-2-stop-99207
+4007/2,KTT,SKT,8,13E,Western Street,西邊街,西边街,hong-kong-island-tram-4007-2-stop-99208
+4007/2,KTT,SKT,9,15E,Eastern Street,東邊街,东边街,hong-kong-island-tram-4007-2-stop-99209
+4007/2,KTT,SKT,10,17E,Queen Street,皇后街,皇后街,hong-kong-island-tram-4007-2-stop-99210
+4007/2,KTT,SKT,11,19E,Macau Ferry Terminal,港澳碼頭,港澳码头,hong-kong-island-tram-4007-2-stop-99211
+4007/2,KTT,SKT,12,21E,Hillier Street,禧利街,禧利街,hong-kong-island-tram-4007-2-stop-99213
+4007/2,KTT,SKT,13,23E,Gilman Street,機利文街,机利文街,hong-kong-island-tram-4007-2-stop-99214
+4007/2,KTT,SKT,14,25E,Jubilee Street,租庇利街,租庇利街,hong-kong-island-tram-4007-2-stop-99215
+4007/2,KTT,SKT,15,27E,Pedder Street,畢打街,毕打街,hong-kong-island-tram-4007-2-stop-99216
+4007/2,KTT,SKT,16,29E,Ice House Street,雪廠街,雪厂街,hong-kong-island-tram-4007-2-stop-99217
+4007/2,KTT,SKT,17,31E,Bank Street,銀行街,银行街,hong-kong-island-tram-4007-2-stop-99218
+4007/2,KTT,SKT,18,33E,Murray Road,美利道,美利道,hong-kong-island-tram-4007-2-stop-99219
+4007/2,KTT,SKT,19,35E,Admiralty MTR Station,金鐘港鐵站,金钟港铁站,hong-kong-island-tram-4007-2-stop-99220
+4007/2,KTT,SKT,20,37E,Arsenal Street,軍器廠街,军器厂街,hong-kong-island-tram-4007-2-stop-99221
+4007/2,KTT,SKT,21,39E,Fenwick Street,分域街,分域街,hong-kong-island-tram-4007-2-stop-99131
+4007/2,KTT,SKT,22,41E,Luard Road,盧押道,卢押道,hong-kong-island-tram-4007-2-stop-99222
+4007/2,KTT,SKT,23,43E,O'Brien Road,柯布連道,柯布连道,hong-kong-island-tram-4007-2-stop-99223
+4007/2,KTT,SKT,24,45E,Fleming Road,菲林明道,菲林明道,hong-kong-island-tram-4007-2-stop-99224
+4007/2,KTT,SKT,25,47E,Tonnochy Road,杜老誌道,杜老志道,hong-kong-island-tram-4007-2-stop-99226
+4007/2,KTT,SKT,26,49E,Canal Road West,堅拿道西,坚拿道西,hong-kong-island-tram-4007-2-stop-99227
+4007/2,KTT,SKT,27,51E,Percival Street,波斯富街,波斯富街,hong-kong-island-tram-4007-2-stop-99228
+4007/2,KTT,SKT,28,53E,Paterson Street,百德新街,百德新街,hong-kong-island-tram-4007-2-stop-99230
+4007/2,KTT,SKT,29,55E,Shelter Street,信德街,信德街,hong-kong-island-tram-4007-2-stop-99231
+4007/2,KTT,SKT,30,57E,Victoria Park,維多利亞公園,维多利亚公园,hong-kong-island-tram-4007-2-stop-99232
+4007/2,KTT,SKT,31,59E,Hing Fat Street,興發街,兴发街,hong-kong-island-tram-4007-2-stop-99233
+4007/2,KTT,SKT,32,61E,Wing Hing Street,永興街,永兴街,hong-kong-island-tram-4007-2-stop-99234
+4007/2,KTT,SKT,33,63E,Jupiter Street,木星街,木星街,hong-kong-island-tram-4007-2-stop-99235
+4007/2,KTT,SKT,34,65E,Fortress Hill,炮台山,炮台山,hong-kong-island-tram-4007-2-stop-99236
+4007/2,KTT,SKT,35,69E,North Point Road,北角道,北角道,hong-kong-island-tram-4007-2-stop-99237
+4007/2,KTT,SKT,36,71E,Shu Kuk Street,書局街,书局街,hong-kong-island-tram-4007-2-stop-99238
+4007/2,KTT,SKT,37,73E,Tin Chiu Street,電照街,电照街,hong-kong-island-tram-4007-2-stop-99239
+4007/2,KTT,SKT,38,75E,Healthy Street West,健康西街,健康西街,hong-kong-island-tram-4007-2-stop-99240
+4007/2,KTT,SKT,39,77E,Healthy Street East,健康東街,健康东街,hong-kong-island-tram-4007-2-stop-99241
+4007/2,KTT,SKT,40,79E,Java Road,渣華道,渣华道,hong-kong-island-tram-4007-2-stop-99242
+4007/2,KTT,SKT,41,81E,Finnie Street,芬尼街,芬尼街,hong-kong-island-tram-4007-2-stop-99243
+4007/2,KTT,SKT,42,83E,Mount Parker Road,柏架山道,柏架山道,hong-kong-island-tram-4007-2-stop-99244
+4007/2,KTT,SKT,43,85E,Shipyard Lane,船塢里,船坞里,hong-kong-island-tram-4007-2-stop-99245
+4007/2,KTT,SKT,44,87E,Kornhill,康山,康山,hong-kong-island-tram-4007-2-stop-99246
+4007/2,KTT,SKT,45,89E,Tai Koo Shing Road,太古城道,太古城道,hong-kong-island-tram-4007-2-stop-99247
+4007/2,KTT,SKT,46,91E,Tai Hong Street,太康街,太康街,hong-kong-island-tram-4007-2-stop-99248
+4007/2,KTT,SKT,47,93E,Tai On Street,太安街,太安街,hong-kong-island-tram-4007-2-stop-99252
+4007/2,KTT,SKT,48,95E,Hoi Foo Street,海富街,海富街,hong-kong-island-tram-4007-2-stop-99249
+4007/2,KTT,SKT,49,99E,Nam Hong Street,南康街,南康街,hong-kong-island-tram-4007-2-stop-99250
+4007/2,KTT,SKT,50,101E,Chai Wan Road,柴灣道,柴湾道,hong-kong-island-tram-4007-2-stop-99251
+4007/2,KTT,SKT,51,SKT,Shau Kei Wan Terminus,筲箕灣總站,筲箕湾总站,hong-kong-island-tram-4007-2-stop-99310

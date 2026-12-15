@@ -7,6 +7,6 @@ module.exports = html => {
   const entry = html.match(/<div id="surveyed-terrain"[\s\S]*?<\/script>\n/)[0];
   assert.equal(hash(entry),'8c536e222aed49ac7a45a6098eaa5996c9c87485add312058a622a82c270050d');
   const parent = html.replace(entry,'');
-  assert.equal(hash(parent),'f653c66fbbb8ec7f62e5ea3aff354b06f2af325a33b0016da2ca332b49c19689');
+  assert.equal(hash(parent),'1c1ac38941e11da61e67ef6c269da23919b3fb1c56a6af3a83a4aa1b790b1a7c');
   return parent;
 };

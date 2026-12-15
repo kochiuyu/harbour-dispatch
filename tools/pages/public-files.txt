@@ -459,6 +459,9 @@ dist/terrain-data.json
 dist/territory-detail.js
 dist/tolo-chart.webp
 dist/traffic.js
+dist/trams/Inventory.csv
+dist/trams/Routes.csv
+dist/trams/Sources.txt
 dist/transit-guide.js
 dist/tseung-kwan-o-buildings.json
 dist/tsing-yi-satellite.webp

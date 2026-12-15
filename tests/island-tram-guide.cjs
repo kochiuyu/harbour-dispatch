@@ -4,10 +4,10 @@ const {test}=require('node:test');
 const G=require('../dist/transit-guide.js');
 test('HK Island tram guide preserves all official platforms, direction order and deep links',()=>{
   const {stops,routes}=G.tramAtlas;
-  assert.equal(Object.keys(stops).length,117);
+  assert.equal(Object.keys(stops).length,119);
   assert.equal(routes.length,12);
   assert.equal(routes.flatMap(p=>p[1]).length,427);
-  assert.deepEqual(new Set(routes.flatMap(p=>p[1])),new Set(Object.keys(stops)));
+  assert.deepEqual(new Set(routes.flatMap(p=>p[1])),new Set(Object.keys(stops).filter(i=>!['D94','D97'].includes(i))));
   const links=new Set();
   for(const [route,order] of routes){
     assert.equal(order.length,new Set(order).size);
@@ -28,10 +28,11 @@ test('HK Island tram guide preserves all official platforms, direction order and
   assert.equal(G.tramRouteLabel('4007/2',1),'堅尼地城 → 筲箕灣');
   assert.deepEqual(routes.slice(-2).map(x=>x[1].length),[54,51]);
   assert.ok(Math.abs(G.tramPoint('99310')[0]-2653.1042746)<1e-6);
-  assert.equal(G.tramStopLabel('99101',0),'Chai Wan Road (West bound) · 02W');
+  assert.equal(G.tramStopLabel('99101',0),'Chai Wan Road · 02W');
   assert.notEqual(G.tramId(null,'99302'),G.tramId(null,'99309'));
   assert.match(G.tramStopLabel('99302',0),/ · 106$/);
-  assert.ok(!G.tramStopLabel('99309',0).includes(' · '));
+  assert.equal(G.tramStopLabel('99309',0),'Morrison Hill Road · 111');
+  for(const [id,code] of Object.entries({99306:'112',99311:'67E',99237:'69E',D94:'94W',D97:'97E'}))assert.ok(G.tramStopLabel(id,0).endsWith(' · '+code));
   assert.match(G.tramStopLabel('99252',0),/^Tai On Street/);
   assert.ok(G.places['transit-tram']);
 });
@@ -66,10 +67,10 @@ test('Island Finder keeps stop, direction and trilingual names readable and turn
   for(const id of ['transit-guide','transit-overlay','scene','place-marker'])nodes[id]=new Element(id);
   nodes['place-marker'].append(new Element('span'));
   const finder=new Element('select'),html=new Element('html');
-  html.lang='en';
+  html.lang='en';finder.parentNode=new Element('div');
   const save=Object.fromEntries(['document','Option','MutationObserver'].map(k=>[k,global[k]]));
   Object.assign(global,{
-    document:{documentElement:html,getElementById:id=>nodes[id],createElement:tag=>new Element(tag),
+    document:{body:new Element("body"),documentElement:html,getElementById:id=>nodes[id],createElement:tag=>new Element(tag),
       createElementNS:(_ns,tag)=>new Element(tag),createTextNode:text=>new Element('#text',text)},
     Option:class extends Element{constructor(text,value){super('option',text,value)}},
     MutationObserver:class{constructor(f){observers.push(f)}observe(){}}
@@ -94,7 +95,7 @@ test('Island Finder keeps stop, direction and trilingual names readable and turn
     nodes['transit-overlay'].onclick({target:pin});
     assert.equal(finder.value,G.tramId(route,first));
     html.lang='zh-HK';observers.forEach(f=>f());
-    assert.equal(nodes['transit-guide'].children[0].textContent,'筲箕灣總站');
+    assert.equal(nodes['transit-guide'].children[0].textContent,'筲箕灣總站 · SKT');
     assert.ok(nodes['transit-guide'].children.some(x=>x.textContent==='下一站'));
     jump('transit-east');
     assert.ok(finder.children.every(x=>x.children.every(o=>o.value!==G.tramId(route,first))));
