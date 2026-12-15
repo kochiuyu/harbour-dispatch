@@ -125,7 +125,8 @@ test('new places keep both Chinese scripts in step with the English detail',()=>
   for(const id of ['the-peak','ocean-park','ngong-ping']){
     assert.ok(detail.blurbs.includes(id));
     const text=sights.places[id].detail;
-    assert.match(text,/Surveyed (village )?roofs/);
+    if(id==='ocean-park')assert.equal(text,'Compare the cable car and Ocean Express stations between the Waterfront and the Summit. Park models and locations are approximate.');
+    else assert.match(text,/Surveyed (village )?roofs/);
     for(const lang of ['zh-HK','zh-CN'])assert.notEqual(phrase(text,lang),text);
   }
 });
