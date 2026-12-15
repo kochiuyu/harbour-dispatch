@@ -294,8 +294,8 @@ const HarbourCampuses=(()=>{
       detail:'The Kowloon Tong campus of City University of Hong Kong, with Cornwall Street Park beside it. Surveyed building names include Alice Cheng Hall, the Mong Man-wai Building and the Fong Yun-wah Building.'},
     hkbu:{name:'Hong Kong Baptist University',local:'香港浸會大學',zoom:3.4,detailZoom:4,bearing:20,tilt:52,
       detail:'Surveyed roofs, mapped paths and pitches cross the grounds of Hong Kong Baptist University.'},
-    polyu:{name:'The Hong Kong Polytechnic University',local:'香港理工大學',zoom:4.6,detailZoom:4.4,bearing:30,tilt:52,
-      detail:'Surveyed roofs, mapped paths and pitches cross the grounds of The Hong Kong Polytechnic University.'},
+    polyu:{name:'The Hong Kong Polytechnic University',local:'香港理工大學',recreationSite:true,zoom:14,detailZoom:10,bearing:30,tilt:52,
+      detail:'On the Hung Hom campus, compare the library and towers, trace the lettered wings, or explore the open squares. Each dot marks a location on the university’s own campus map.'},
     lingnan:{name:'Lingnan University',local:'嶺南大學',zoom:4.6,detailZoom:4.4,bearing:40,tilt:50,
       detail:'Surveyed roofs, mapped paths and pitches cross the grounds of Lingnan University in Fu Tei.'},
     eduhk:{name:'The Education University of Hong Kong',local:'香港教育大學',zoom:4.2,detailZoom:4.2,bearing:15,tilt:50,
@@ -2811,32 +2811,34 @@ const CUHKGuide=(()=>{
       'cuhk-lions-pavilion','outdoor-lake-ad-excellentiam','cuhk-crooked-bridge','outdoor-lingnan-stadium','cuhk-yasumoto','cuhk-chung-chi-tang','cuhk-architecture','cuhk-innoport',"cuhk-ying-lin","cuhk-sports-centre","cuhk-hua-lien","cuhk-staff-quarters-a","cuhk-esther-lee","cuhk-kwok-sports","cuhk-staff-club","cuhk-madam-ho","cuhk-ming-hua","cuhk-wong-foo-yuan","cuhk-hui-yeung-shing","cuhk-lee-shu-pui","cuhk-chung-chi-college-administration-building","cuhk-li-wai-chun-building","cuhk-chen-kou-bun-building","cuhk-sino-building","cuhk-theology-building","cuhk-president-chi-tung-yung-memorial-building","cuhk-ho-tim-building","cuhk-orchid-lodge","cuhk-fong-yun-wah-hall","cuhk-fong-shu-chuen-building","cuhk-chung-chi-staff-quarters-b","cuhk-chung-chi-staff-quarters-c","cuhk-wen-chih-tang","cuhk-chung-chi-staff-quarters-s","cuhk-pentecostal-mission-hall-high-block-sir-cho-yiu-hall","cuhk-pentecostal-mission-hall-low-block","cuhk-wu-ho-man-yuen-building","cuhk-leung-fung-yee-building","cuhk-kunkle-student-centre","cuhk-pommerenke-student-centre","cuhk-wen-lin-tang"]],
     ['Eastern Campus',['cuhk-cheng-yu-tung','cuhk-hyatt-sha-tin','cuhk-medical-centre',"cuhk-biotechnology","cuhk-academic-building-no-2","cuhk-simon-f-s-li-marine-science-laboratory","cuhk-shanghai-fraternity-association-research-services-centre","cuhk-physical-geography-experimental-station","cuhk-centralized-general-research-laboratory-complex-block-2","cuhk-lo-kwee-seong-integrated-biomedical-sciences-building","cuhk-water-sports-centre"]]
   ];
-  function mount(scene,focus){
+  function mount(scene,focus,guide=null){
+    const polyu=guide!==null,base=polyu?'polyu':'cuhk',abbr=polyu?'PolyU':'CUHK';
+    const tourName=abbr+' landmarks',all=guide?guide.places:places,groups=guide?guide.sections:sections;
     const finder=document.getElementById('place-select');
-    const campus=finder.querySelector('option[value="cuhk"]');
-    campus.textContent='CUHK · Campus overview';
+    const campus=finder.querySelector('option[value="'+base+'"]');
+    campus.textContent=polyu?'PolyU · Hung Hom campus':'CUHK · Campus overview';
     const group=document.createElement('optgroup');
-    group.label='CUHK landmarks';
-    for(const [id,p] of Object.entries(places))group.append(new Option(p.name,id));
+    group.label=tourName;
+    for(const [id,p] of Object.entries(all))group.append(new Option(p.name,id));
     finder.insertBefore(group,campus.parentElement.nextSibling||null);
     const nav=document.createElement('nav');
-    nav.id='cuhk-tour';nav.hidden=true;nav.setAttribute('aria-label','CUHK landmarks');
+    nav.id=base+'-tour';nav.hidden=true;nav.setAttribute('aria-label',tourName);
     function button(label,arrow){
       const b=document.createElement('button');
       b.type='button';b.title=label;b.setAttribute('aria-label',label);
       if(arrow)b.dataset.step=arrow;
-      else b.textContent='CUHK';
+      else b.textContent=abbr;
       nav.append(b);
       return b;
     }
-    const home=button('CUHK campus overview');
+    const home=button(abbr+' campus overview');
     home.className='cuhk-home';
     const picker=document.createElement('select');
-    picker.id='cuhk-stop';picker.setAttribute('aria-label','CUHK landmarks');
+    picker.id=base+'-stop';picker.setAttribute('aria-label',tourName);
     const count=document.createElement('span');
     count.className='cuhk-count';count.setAttribute('aria-hidden','true');
     const selected=document.createElement('span');
-    selected.id='cuhk-selected-name';selected.setAttribute('aria-hidden','true');selected.translate=false;
+    selected.id=base+'-selected-name';selected.setAttribute('aria-hidden','true');selected.translate=false;
     nav.append(picker,selected,count);
     function syncName(){
       const label=picker.selectedOptions[0]?.label||'';
@@ -2846,13 +2848,13 @@ const CUHKGuide=(()=>{
     new MutationObserver(syncName).observe(picker,{childList:true,characterData:true,subtree:true,attributes:true,attributeFilter:['label']});
     const back=button('Previous campus stop','back'),next=button('Next campus stop','next');
     scene.parentElement.querySelector('.map-controls').prepend(nav);
-    const ids=['cuhk'];
-    picker.append(new Option('Campus overview','cuhk'));
-    const links=sections.map(([title,items])=>{
+    const ids=[base];
+    picker.append(new Option('Campus overview',base));
+    const links=groups.map(([title,items])=>{
       const el=document.createElement('optgroup');
       el.label=title;
       for(const key of items){
-        const p=places[key]||HarbourOutdoors.places[key];
+        const p=all[key]||HarbourOutdoors.places[key];
         if(!p)continue;
         ids.push(key);
         el.append(new Option(p.name,key));
@@ -2862,15 +2864,15 @@ const CUHKGuide=(()=>{
       tab.onclick=()=>focus(el.firstElementChild.value);
       return [tab,items];
     });
-    home.onclick=()=>focus('cuhk');
+    home.onclick=()=>focus(base);
     picker.onchange=()=>focus(picker.value);
     const step=n=>focus(ids[(picker.selectedIndex+n+ids.length)%ids.length]);
     back.onclick=()=>step(-1);next.onclick=()=>step(1);
     return key=>{
       const i=ids.indexOf(key);
       nav.hidden=i<0;
-      if(i<0){delete scene.dataset.cuhkStop;return}
-      scene.dataset.cuhkStop=key;
+      if(i<0){delete scene.dataset[base+'Stop'];return}
+      scene.dataset[base+'Stop']=key;
       picker.value=key;
       syncName();
       count.textContent=(i+1)+' / '+ids.length;
@@ -3032,6 +3034,87 @@ const CUHKGuide=(()=>{
 })();
 
 
+
+// Names and point anchors: PolyU Campus Map mapmarker (not waypoints).
+// Roof indices are opt-in; no nearest-roof snapping at shared podiums.
+// See docs/polyu-guide.md for the source IDs, joins and scope.
+const PolyUGuide=(()=>{
+  const stops=[
+    ["polyu-innovation-tower","Block V (Jockey Club Innovation Tower)",-2602,14419,null,"Designed by Zaha Hadid, the Innovation Tower houses PolyU’s School of Design. Compare its position with the auditorium to the east."],
+    ["polyu-library","Block L (Pao Yue-Kong Library)",-2554,14576,[54,24.8,14.2,10.8],"The library is the campus landmark just east of Stephen Cheong Kam Chuen Memorial Plaza. The dot is the university’s map pin; the outline shows the surveyed roof."],
+    ["polyu-li-ka-shing","Block M (Li Ka Shing Tower)",-2561,14532,[13,7.9,-7.1,36.4],"Block M stands north of the library. In the chart, compare their two roof shapes; in 3D, compare the massing of the buildings."],
+    ["polyu-jockey-club-auditorium","Jockey Club Auditorium",-2474,14435,[31,2.3,2.6,2.3],"The auditorium lies east of the Innovation Tower. Lam Tai Fai Amphitheatre is a separate place just to its west."],
+    ["polyu-lee-shau-kee","Block Y (Lee Shau Kee Building)",-2450,14333,[46,11.7,-18.0,27.8],"Block Y is north of Block W. The university’s pin and the surveyed outline of Lee Shau Kee Building are shown separately."],
+    ["polyu-shaw-amenities","Block VA (Shaw Amenities Building)",-2621,14473,[10,15.9,-1.8,4.5],"Block VA and the Shaw Sports Complex carry the same donor name but are separate stops. The sports complex lies to the west."],
+    ["polyu-shaw-sports","Block VS (Shaw Sports Complex)",-2670,14479,[27,9.4,23.2,5.8],"The sports complex is Block VS, west of the Shaw Amenities Building (VA). Do not confuse it with the Block X Sports Centre."],
+    ["polyu-anita-chan","Core P (Anita Chan Lai Ling Building)",-2470,14536,null,"On the campus map, this stop is east of Li Ka Shing Tower."],
+    ["polyu-shirley-chan","Core R (Shirley Chan Building)",-2503,14441,[57,-10.6,48.1,18.7],"On the campus map, this stop is west of Jockey Club Auditorium."],
+    ["polyu-communal-building","Core S (Communal Building)",-2526,14433,[37,-0.1,-6.9,8.1],"On the campus map, this stop is west of Jockey Club Auditorium."],
+    ["polyu-realink","Core U (Realink Building)",-2416,14369,[49,2.8,-0.9,8.5],"On the campus map, this stop is southeast of Lee Shau Kee Building."],
+    ["polyu-ho-iu-kwong","Block W (Ho Iu Kwong Building)",-2471,14371,[47,10.0,-16.5,12.7],"On the campus map, this stop is southwest of Lee Shau Kee Building."],
+    ["polyu-block-x-sports","Block X Sports Centre",-2520,14383,null,"On the campus map, this stop is northwest of Jockey Club Auditorium."],
+    ["polyu-wing-ag","Wing AG (Chung Sze Yuen Building)",-2702,14609,null,"On the campus map, this stop is northwest of Tang Ping Yuan Square."],
+    ["polyu-wing-bc","Wing BC (Seal of Love Foundation Building)",-2676,14652,null,"On the campus map, this stop is southwest of Tang Ping Yuan Square."],
+    ["polyu-wing-cd","Wing CD (CMA Building)",-2608,14663,null,"On the campus map, this stop is southeast of Tang Ping Yuan Square."],
+    ["polyu-wing-cf","Wing CF (Tang Ping Yuan Building)",-2633,14621,null,"On the campus map, this stop is east of Tang Ping Yuan Square."],
+    ["polyu-wing-de","Wing DE (Lui Che Woo Building)",-2570,14636,null,"On the campus map, this stop is south of Stephen Cheong Kam Chuen Memorial Plaza."],
+    ["polyu-wing-ef","Wing EF (Chan Sui Wai Building)",-2593,14605,[61,1.5,19.2,11.7],"On the campus map, this stop is southwest of Stephen Cheong Kam Chuen Memorial Plaza."],
+    ["polyu-wing-fg","Wing FG (Kinmay W. Tang Building)",-2657,14595,null,"On the campus map, this stop is southwest of Cheung Che Man and Kwok Yuen Ho Bamboo Court."],
+    ["polyu-wing-fj","Wing FJ (Chan Tai Ho Building)",-2612,14559,[12,1.5,31.7,11.9],"On the campus map, this stop is east of Cheung Che Man and Kwok Yuen Ho Bamboo Court."],
+    ["polyu-wing-gh","Wing GH (GH Podium Annexe)",-2678,14552,[11,-6.3,21.6,2.5],"On the campus map, this stop is northwest of Cheung Che Man and Kwok Yuen Ho Bamboo Court."],
+    ["polyu-wing-hj","Wing HJ (Stanley Ho Building)",-2636,14536,[58,6.9,22.2,13.5],"On the campus map, this stop is north of Cheung Che Man and Kwok Yuen Ho Bamboo Court."],
+    ["polyu-wing-pq","Wing PQ (Mong Man Wai Building)",-2449,14484,null,"On the campus map, this stop is southeast of Jockey Club Auditorium."],
+    ["polyu-wing-qr","Wing QR (Choi Kai Yau Building)",-2487,14457,[56,5.4,17.1,14.8],"On the campus map, this stop is southwest of Jockey Club Auditorium."],
+    ["polyu-wing-qt","Wing QT (Chow Yei Ching Building)",-2439,14441,[53,-9.1,14.4,13.5],"On the campus map, this stop is east of Jockey Club Auditorium."],
+    ["polyu-wing-st","Wing ST (Ng Wing Hong Building)",-2472,14416,[22,4.3,6.2,13.5],"On the campus map, this stop is north of Jockey Club Auditorium."],
+    ["polyu-wing-tu","Wing TU (Yip Kit Chuen Building)",-2429,14401,[28,-5.0,2.2,13.5],"On the campus map, this stop is northeast of Jockey Club Auditorium."],
+    ["polyu-chan-sui-kau-square","Chan Sui Kau and Chan Lam Moon Chun Square",-2567,14463,null,"On the campus map, this stop is east of Shaw Amenities Building."],
+    ["polyu-bamboo-court","Cheung Che Man and Kwok Yuen Ho Bamboo Court",-2644,14569,null,"Bamboo Court is east of the GH Podium Annexe. This dot identifies the courtyard, not a building or an entrance."],
+    ["polyu-ho-iu-kwong-square","Ho Iu Kwong and Kwok Pui Chun Square",-2472,14393,null,"This square and the Ho Iu Kwong Building share a name. The square’s marker lies south of the building’s marker."],
+    ["polyu-lam-tai-fai","Lam Tai Fai Amphitheatre",-2493,14442,null,"The university maps the amphitheatre west of the Jockey Club Auditorium. These two performance venues have separate markers."],
+    ["polyu-stephen-cheong-plaza","Stephen Cheong Kam Chuen Memorial Plaza",-2577,14575,null,"On the campus map, this stop is west of Pao Yue-Kong Library."],
+    ["polyu-suen-chi-sun-square","Suen Chi Sun Memorial Square",-2578,14488,null,"On the campus map, this stop is east of Shaw Amenities Building."],
+    ["polyu-tang-ping-yuan-square","Tang Ping Yuan Square",-2663,14626,null,"On the campus map, this stop is south of Cheung Che Man and Kwok Yuen Ho Bamboo Court."]
+  ];
+  const sections=[
+    ["Towers, library & facilities",["polyu-innovation-tower","polyu-library","polyu-li-ka-shing","polyu-jockey-club-auditorium","polyu-lee-shau-kee","polyu-shaw-amenities","polyu-shaw-sports","polyu-anita-chan","polyu-shirley-chan","polyu-communal-building","polyu-realink","polyu-ho-iu-kwong","polyu-block-x-sports"]],
+    ["Academic wings",["polyu-wing-ag","polyu-wing-bc","polyu-wing-cd","polyu-wing-cf","polyu-wing-de","polyu-wing-ef","polyu-wing-fg","polyu-wing-fj","polyu-wing-gh","polyu-wing-hj","polyu-wing-pq","polyu-wing-qr","polyu-wing-qt","polyu-wing-st","polyu-wing-tu"]],
+    ["Squares & courtyards",["polyu-chan-sui-kau-square","polyu-bamboo-court","polyu-ho-iu-kwong-square","polyu-lam-tai-fai","polyu-stephen-cheong-plaza","polyu-suen-chi-sun-square","polyu-tang-ping-yuan-square"]]
+  ];
+  const places=Object.fromEntries(stops.map(([id,name,east,south,roof,detail])=>[id,
+    {name,x:50+east/87,y:50+south/58,zoom:40,detailZoom:roof?48:34,bearing:18,tilt:52,recreationSite:true,...(roof?{campusAim:roof.slice(1,3),lookHeight:roof[3]}:{}),detail}]));
+  function chart(){
+    const world=document.getElementById('flight-world'),ns='http://www.w3.org/2000/svg';
+    const node=tag=>document.createElementNS(ns,tag);
+    const svg=node('svg'),roof=node('path'),dots=node('g'),selected=node('circle');
+    // This campus is outside the central SVG. Position a small SVG on the same metre grid.
+    const x=-2840,y=14200,w=560,h=600;
+    svg.id='polyu-chart';svg.setAttribute('viewBox',[x,y,w,h].join(' '));
+    svg.setAttribute('preserveAspectRatio','none');svg.setAttribute('aria-hidden','true');
+    Object.assign(svg.style,{left:(50+x/87)+'%',top:(50+y/58)+'%',width:(w/87)+'%',height:(h/58)+'%'});
+    world.insertBefore(svg,document.getElementById('road-traffic'));
+    svg.append(roof,dots,selected);roof.classList.add('polyu-roof');selected.classList.add('polyu-selected');
+    for(const [id,,east,south] of stops){
+      const dot=node('circle');dot.setAttribute('cx',east);dot.setAttribute('cy',south);dot.setAttribute('r',2.45);
+      dots.append(dot);
+    }
+    const byId=new Map(stops.map(row=>[row[0],row]));
+    return id=>{
+      const site=byId.get(id);
+      svg.style.display=id==='polyu'||site?'':'none';
+      dots.style.display=id==='polyu'?'':'none';
+      selected.style.display=site?'':'none';roof.setAttribute('d','');
+      if(!site)return;
+      const [,,east,south,match]=site;selected.setAttribute('cx',east);selected.setAttribute('cy',south);selected.setAttribute('r',3.3);
+      if(match){
+        const points=CampusGeometry.polyu.buildings[match[0]];
+        if(points)roof.setAttribute('d','M'+points.map(p=>p.join(' ')).join('L')+'Z');
+      }
+    };
+  }
+  return {places,sections,chart};
+})();
+
 function createCampusGuide(scene,focus){
   const el=id=>document.getElementById(id);
   const chart=el('campus-ground'),overlay=el('campus-labels'),panel=el('campus-guide');
@@ -3052,7 +3135,7 @@ function createCampusGuide(scene,focus){
     }
     return {key,place,button,leader:el('leader-'+key),dot:el('dot-'+key)};
   });
-  const cityNav=CityTour.mount(scene,focus);const tour=CUHKGuide.mount(scene,focus);
+  const cityNav=CityTour.mount(scene,focus);const tour=CUHKGuide.mount(scene,focus),polyuTour=CUHKGuide.mount(scene,focus,PolyUGuide),polyuChart=PolyUGuide.chart();
   CUHKGuide.chart(chart);
   const highlight=document.createElementNS(chart.namespaceURI,'path');
   highlight.id='cuhk-selection';chart.append(highlight);
@@ -3070,7 +3153,7 @@ function createCampusGuide(scene,focus){
   function select(place){
     const key=place?.campus;
     const id=el('place-select').value;
-    tour(id);cityNav(id);CityTour.select(id);
+    tour(id);cityNav(id);CityTour.select(id);polyuTour(id);polyuChart(id);
     const stop=CUHKGuide.places[id];
     panel.hidden=!key;overlay.hidden=!!place&&!key;chart.hidden=!!place&&!key&&!stop;
     // Pick the existing surveyed footprint instead of a circular building buffer.

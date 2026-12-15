@@ -420,10 +420,15 @@ test('Tai Tam and Shek O country parks are reserve fills off the urban cameras',
   assert.equal(labels[2][2].includes('石澳'),true);
   const zh=fs.readFileSync(path.join(dist,'zh.js'),'utf8');
   assert.equal(zh.includes('阿伯丁'),false);
-  assert.equal(zh.includes('PolyU'),false);
+  // The old prohibition on urban-campus names still applies to the pre-guide
+  // dictionary. Reverse only the exact PolyU strings in the reviewed addition.
+  const beforePolyU=require('./helpers/pre-polyu-guide.cjs').restore('dist/zh.js',zh);
+  assert.equal(beforePolyU.includes('PolyU'),false);
   assert.equal(zh.includes('Festival Walk'),false);
   assert.equal(zh.includes('Hotel ICON'),false);
-  assert.equal(zh.includes('理大'),false);
+  assert.equal(beforePolyU.includes('理大'),false);
+  assert.equal(phrase('PolyU · Hung Hom campus','zh-HK'),'理大 · 紅磡校園');
+  assert.equal(phrase('PolyU · Hung Hom campus','zh-CN'),'理大 · 红磡校园');
   assert.equal(phrase('Quarry Bay','zh-HK'),'鰂魚涌');
   assert.equal(phrase('Quarry Bay','zh-CN'),'鲗鱼涌');
   assert.equal(phrase('Aberdeen Country Park','zh-HK'),'香港仔郊野公園');

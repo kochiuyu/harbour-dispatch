@@ -591,27 +591,27 @@ table { width: 100%;border-collapse: collapse;font-size: .9rem;text-align: left 
 #label-science::before{background:#c08b27;border:1px solid #926716;border-radius:56% 44% 55% 45%;transform:rotate(-24deg)}
 #campus-labels button:hover,#campus-labels button:focus-visible,#campus-labels button[aria-pressed=true]{outline:2px solid #fff9e6;outline-offset:1px}
 /* The campus controls travel with the map in expanded view. */
-#cuhk-tour{display:flex;align-items:center;flex:1 1 100%;gap:5px;min-width:0;background:#f7f5e9;color:#233c34;border-radius:7px;box-shadow:inset 4px 0 #e6b443;padding:6px 7px 6px 10px}
-#cuhk-tour button{color:#334b40;letter-spacing:0;padding:5px 10px;white-space:nowrap;font:650 .86rem/1.2 system-ui}
-#cuhk-tour button.cuhk-home{color:#532d61;font:bold 1.04rem/1.2 Georgia,serif}
-#cuhk-tour button[aria-pressed=true]{background:#5b386a;color:white}
-#cuhk-tour button:hover{background:#e6dfbf;color:#263e38}
-#cuhk-tour button:focus-visible,#cuhk-stop:focus-visible{outline:3px solid #bd7928;outline-offset:1px}
-#cuhk-stop{background:#fffef8;color:#213d36;font:650 .92rem/1.3 system-ui;border:1px solid #b5bfad;border-radius:5px;flex:1;min-width:0;height:38px;padding:0 6px}
-#cuhk-tour .cuhk-count{font:600 .78rem/1.1 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;color:#665170;margin:0 5px}
-#cuhk-tour [data-step]{background:#e7e9db}
-#cuhk-tour [data-step]::after{content:"";display:inline-block;vertical-align:2px;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg) translate(-1px,-1px)}
-#cuhk-tour [data-step=back]::after{transform:rotate(135deg) translate(-1px,-1px)}
+:is(#cuhk-tour,#polyu-tour){display:flex;align-items:center;flex:1 1 100%;gap:5px;min-width:0;background:#f7f5e9;color:#233c34;border-radius:7px;box-shadow:inset 4px 0 #e6b443;padding:6px 7px 6px 10px}
+:is(#cuhk-tour,#polyu-tour) button{color:#334b40;letter-spacing:0;padding:5px 10px;white-space:nowrap;font:650 .86rem/1.2 system-ui}
+:is(#cuhk-tour,#polyu-tour) button.cuhk-home{color:#532d61;font:bold 1.04rem/1.2 Georgia,serif}
+:is(#cuhk-tour,#polyu-tour) button[aria-pressed=true]{background:#5b386a;color:white}
+:is(#cuhk-tour,#polyu-tour) button:hover{background:#e6dfbf;color:#263e38}
+:is(#cuhk-tour,#polyu-tour) button:focus-visible,:is(#cuhk-stop,#polyu-stop):focus-visible{outline:3px solid #bd7928;outline-offset:1px}
+:is(#cuhk-stop,#polyu-stop){background:#fffef8;color:#213d36;font:650 .92rem/1.3 system-ui;border:1px solid #b5bfad;border-radius:5px;flex:1;min-width:0;height:38px;padding:0 6px}
+:is(#cuhk-tour,#polyu-tour) .cuhk-count{font:600 .78rem/1.1 system-ui;font-variant-numeric:tabular-nums;white-space:nowrap;color:#665170;margin:0 5px}
+:is(#cuhk-tour,#polyu-tour) [data-step]{background:#e7e9db}
+:is(#cuhk-tour,#polyu-tour) [data-step]::after{content:"";display:inline-block;vertical-align:2px;width:8px;height:8px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(-45deg) translate(-1px,-1px)}
+:is(#cuhk-tour,#polyu-tour) [data-step=back]::after{transform:rotate(135deg) translate(-1px,-1px)}
 #cuhk-mall-plan{stroke:none}
 #cuhk-selection{stroke:#713972;stroke-width:1.3;fill:#f9ce69;fill-opacity:.62;stroke-linejoin:round}
 #cuhk-selection[hidden]{display:none}
-.map-controls:has(#cuhk-tour:not([hidden])){container-type:inline-size}
-@container (max-width:820px){#cuhk-tour .cuhk-area{display:none}}
+.map-controls:has(:is(#cuhk-tour,#polyu-tour):not([hidden])){container-type:inline-size}
+@container (max-width:820px){:is(#cuhk-tour,#polyu-tour) .cuhk-area{display:none}}
 @container (max-width:495px){
-  #cuhk-tour{display:grid;grid-template-columns:auto 1fr auto auto;gap:4px}
-  #cuhk-tour .cuhk-count{text-align:center}
-  #cuhk-stop{grid-row:1;grid-column:1/-1;width:100%;font-size:1rem}
-  #cuhk-tour button{height:40px;min-width:42px}
+  :is(#cuhk-tour,#polyu-tour){display:grid;grid-template-columns:auto 1fr auto auto;gap:4px}
+  :is(#cuhk-tour,#polyu-tour) .cuhk-count{text-align:center}
+  :is(#cuhk-stop,#polyu-stop){grid-row:1;grid-column:1/-1;width:100%;font-size:1rem}
+  :is(#cuhk-tour,#polyu-tour) button{height:40px;min-width:42px}
 }
 
 
@@ -1219,12 +1219,12 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
   #place-select:focus-visible + #finder-name{outline:2px solid #f1c86a;outline-offset:2px}
 }
 
-#cuhk-selected-name{display:none}
+:is(#cuhk-selected-name,#polyu-selected-name){display:none}
 @container (max-width:495px){
-  #cuhk-stop:has(+ #cuhk-selected-name:not(:empty)){height:auto;min-height:40px;align-self:stretch}
-  #cuhk-selected-name:not(:empty){grid-area:1/1/2/-1;align-self:stretch;display:flex;position:relative;align-items:center;pointer-events:none;min-width:0;overflow-wrap:anywhere;background:#fffef8;color:#213d36;border:1px solid #b5bfad;border-radius:5px;font:650 1rem/1.3 system-ui;padding:7px 28px 7px 9px}
-  #cuhk-selected-name::after{content:"";position:absolute;right:10px;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}
-  #cuhk-stop:focus-visible + #cuhk-selected-name{outline:3px solid #bd7928;outline-offset:1px}
+  :is(#cuhk-stop,#polyu-stop):has(+ :is(#cuhk-selected-name,#polyu-selected-name):not(:empty)){height:auto;min-height:40px;align-self:stretch}
+  :is(#cuhk-selected-name,#polyu-selected-name):not(:empty){grid-area:1/1/2/-1;align-self:stretch;display:flex;position:relative;align-items:center;pointer-events:none;min-width:0;overflow-wrap:anywhere;background:#fffef8;color:#213d36;border:1px solid #b5bfad;border-radius:5px;font:650 1rem/1.3 system-ui;padding:7px 28px 7px 9px}
+  :is(#cuhk-selected-name,#polyu-selected-name)::after{content:"";position:absolute;right:10px;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}
+  :is(#cuhk-stop,#polyu-stop):focus-visible + :is(#cuhk-selected-name,#polyu-selected-name){outline:3px solid #bd7928;outline-offset:1px}
 }
 #cityu-tour{display:flex;align-items:center;flex:1 1 100%;gap:5px;min-width:0;background:#f7f5e9;color:#233c34;border-radius:7px;box-shadow:inset 4px 0 #e6b443;padding:6px 7px 6px 10px}
 #cityu-tour button{color:#334b40;letter-spacing:0;padding:5px 10px;white-space:nowrap;font:650 .86rem/1.2 system-ui}
@@ -1254,3 +1254,10 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
   #cityu-selected-name:not(:empty){grid-area:1/1/2/-1;align-self:stretch;display:flex;position:relative;align-items:center;pointer-events:none;min-width:0;overflow-wrap:anywhere;background:#fffef8;color:#213d36;border:1px solid #b5bfad;border-radius:5px;font:650 1rem/1.3 system-ui;padding:7px 28px 7px 9px}
   #cityu-selected-name::after{content:"";position:absolute;right:10px;width:6px;height:6px;border:solid currentColor;border-width:0 2px 2px 0;transform:rotate(45deg) translateY(-2px)}
   #cityu-stop:focus-visible + #cityu-selected-name{outline:3px solid #bd7928;outline-offset:1px}}#cityu-tour[hidden]{display:none}#cityu-tour{box-shadow:inset 4px 0 #a51145}#cityu-tour .cityu-home{color:#a51145}#cityu-tour button[aria-pressed=true]{background:#8b1439;color:white}
+
+/* PolyU landmark overlay: chart points and explicitly matched roofs only. */
+.flight-world #polyu-chart{position:absolute;inset:auto;overflow:visible;pointer-events:none}
+.scene[data-orbit=true] #polyu-chart{display:none}
+#polyu-chart circle{fill:#fff6de;stroke:#7d3542;stroke-width:1.4}
+#polyu-chart .polyu-selected{fill:none;stroke:#4b1422;stroke-width:1.4}
+#polyu-chart .polyu-roof{fill:#ffd49c;fill-opacity:.62;stroke:#7d3542;stroke-width:1.3;stroke-linejoin:round}

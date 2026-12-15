@@ -215,7 +215,7 @@ function beforeCity(file,src){
   return src;
 }
 function beforeLabels(file,content){
-  let src=beforeExpansion(file,beforeStudy(file,beforeCity(file,content.toString())));
+  let src=beforeExpansion(file,beforeStudy(file,beforeCity(file,require('./pre-polyu-guide.cjs').restore(file,content))));
   if(!(file==='host'?src.includes(labels.host[0][1]):src.includes('cuhk-selected-name')))return src;
   const entries=file==='standalone'?[...labels['dist/campuses.js'],...labels['dist/ui.css']]:labels[file];
   for(const [prev,current] of entries){
