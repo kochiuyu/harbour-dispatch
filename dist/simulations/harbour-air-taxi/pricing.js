@@ -522,10 +522,31 @@
     if (minute >= end) minute = result.flights[0].departure - AirportFlightWindow.boardingMinutes;
     const started = performance.now();
     const startMinute = minute;
+    // Give the empty departure an extra second of screen time. The same
+    // piecewise clock drives both views and resumes from the current minute.
+    const back = result.legs.at(-1);
+    const pivot = back.departure;
+    const duration = (back.arrival-pivot)*.19;
+    const extra = 1000;
+    const startMs = 230*(startMinute-pivot) + extra*Math.max(0,Math.min(1,(startMinute-pivot)/duration));
+    let previousTime = started;
+    let allowance = 900;
+    let ms = startMs;
     function advance(now) {
       const last = minute;
       // Slow displays may skip frames, but the flight and the map share one clock.
-      minute = Math.min(end,startMinute + Math.max(0,now-started)/230);
+      // A dropped frame must not skip across the pivot. Outside it the
+      // simulation follows elapsed time, even on a slow display.
+      const delta = Math.max(0,now-previousTime);
+      previousTime = Math.max(now,previousTime);
+      const crossing = ms+delta>0 && ms<duration*230+extra;
+      // Bound the delay too, so a very slow device still reaches landing.
+      const delay = crossing ? Math.min(allowance,Math.max(0,delta+Math.min(ms,0)-60)) : 0;
+      allowance -= delay;
+      ms += delta-delay;
+      const elapsed = ms <= 0 ? ms/230 : ms < duration*230+extra
+        ? ms/(230+extra/duration) : (ms-extra)/230;
+      minute = Math.min(end,pivot+elapsed);
       if (minute >= end) { finish(); return; }
       timer = window.requestAnimationFrame(advance);
       if (last < result.flights[0].arrival && minute >= result.flights[0].arrival) renderReport();

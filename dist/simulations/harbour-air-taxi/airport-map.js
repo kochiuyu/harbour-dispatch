@@ -65,7 +65,7 @@
     const edge = Math.min(fraction, 1 - fraction);
     return {
       along: ease((fraction - verticalFraction) / (1 - 2*verticalFraction)),
-      turn: ease((fraction - .01) / .09),
+      turn: ease((fraction - .04) / .15),
       lift: .38 * ease(edge / .10) + .62 * ease((edge - .10) / .16),
       phase: fraction < verticalFraction ? 'liftOff' : fraction > 1-verticalFraction ? 'landing' : 'cruise'
     };

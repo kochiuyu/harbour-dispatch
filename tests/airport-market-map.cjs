@@ -45,10 +45,18 @@ test('on both routes the empty aircraft turns during the vertical lift and trave
     assert.equal(outbound(.5).heading,0);
     assert.equal(at(out.arrival).heading,0);
     assert.equal(returning(0).position,1);
-    const pivot=returning(.055);
+    assert.equal(returning(.04).heading,0);
+    const pivot=returning(.115);
     assert.ok(pivot.lift>0 && Math.abs(pivot.heading-Math.PI/2)<1e-8);
     assert.equal(pivot.position,1);
-    assert.equal(returning(.10).heading,Math.PI);
+    assert.equal(returning(.19).heading,Math.PI);
+    let previous=0;
+    for(let i=0;i<=100;i++){
+      const frame=returning(i/100);
+      assert.ok(frame.heading>=previous && frame.heading-previous<.32);
+      if(frame.heading<Math.PI) assert.equal(frame.position,1);
+      previous=frame.heading;
+    }
     assert.ok(returning(.25).position>returning(.75).position);
     assert.ok(Math.abs(returning(.75).position-outbound(.25).position)<1e-8);
     assert.equal(at(home.arrival).position,0);

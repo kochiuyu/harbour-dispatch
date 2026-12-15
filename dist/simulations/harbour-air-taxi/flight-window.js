@@ -60,9 +60,9 @@
   // Project the same airframe throughout the turn, with the camera above the pad.
   function drawTaxi(ctx, frame, minute, size) {
     const {power, door, heading} = frame;
-    const travel = Math.sin(Math.PI*frame.position);
-    const angle = heading + (.16 + .46*travel)*Math.cos(heading);
-    const elevation = .125 + .12*travel;
+    // Fixed tracking camera. Only the aircraft changes heading at the pad.
+    const angle = .34 + heading*(1-.68/Math.PI);
+    const elevation = .18;
     const c = Math.cos(angle), s = Math.sin(angle);
     const up = Math.sin(elevation), flat = Math.cos(elevation);
     const project = ([x,y,z]) => {
@@ -111,7 +111,7 @@
     }
     gear(-near);
     gear(near);
-    if(Math.abs(c)>.32) arm(-near);
+    arm(-near);
     // Swept twin fins and stabiliser.
     polygon([[-35,-8,0],[-63,-10,-21],[-71,-10,-20],[-56,-10,0],[-71,-10,20],[-63,-10,21]],silver,ink);
     for (const side of [-near,near]) {
@@ -173,7 +173,6 @@
       for(const j of [3,21]) strut(rings[9][j],rings[10][j],.85,'#a0d7dd');
     }
     for(const side of [-1,1]) dot([39,2,side*5],1.2,'#fff9d4');
-    if(Math.abs(c)<=.32) arm(-near);
     arm(near);
     // Blades sweep a horizontal disc. Integrate a smooth start and stop so
     // returning to a paused frame also restores the exact rotor positions.
@@ -188,7 +187,7 @@
         polygon(disc,'rgba(36,77,91,'+power*.15+')','rgba(241,255,255,'+power*.64+')',.65);
       }
       const rotation=(x*z>0?1:-1)*(frame.rotorTime ?? minute)*4.5+x+z;
-      ctx.globalAlpha=1-.63*power;
+      ctx.globalAlpha=1-.81*power;
       for(let j=0;j<3;j++){
         const a=rotation+j*Math.PI*2/3;
         strut(blade(a,1),blade(a,21),1.55,ink);
@@ -216,6 +215,13 @@
     ctx.beginPath();ctx.ellipse(0,0,69,8,0,0,2*Math.PI);
     ctx.strokeStyle='#fff4c7';ctx.lineWidth=1.7;ctx.stroke();
     shape(ctx,'M-14 -4H-7L0 3L7 -4H14L3 6H-3Z','#fff4c7');
+    shape(ctx,'M-95 -1L-72 11V18L-95 9Z','#385564');
+    shape(ctx,'M95 -1L72 11V18L95 9Z','#779697');
+    shape(ctx,'M-72 12H72',null,'#abccbf',.6);
+    for(const x of [-67,-53,-39,39,53,67]) {
+      ctx.fillStyle='#233e4d';ctx.fillRect(x-4,13,8,3);
+      ctx.fillStyle='#9ae5de';ctx.fillRect(x-3,13.5,6,.8);
+    }
     if (label) {
       ctx.textAlign='center';
       ctx.font='bold 6px system-ui,sans-serif';
@@ -237,12 +243,97 @@
     draw();
     ctx.restore();
   }
+  function face(ctx,points,fill) {
+    ctx.beginPath();
+    for(const [x,y] of points) ctx.lineTo(x,y);
+    ctx.closePath();
+    ctx.fillStyle=fill;
+    ctx.fill();
+  }
+
+  // Looking across the bay at two rows of buildings. The near row passes
+  // faster, and the visible return wall changes as the camera travels past.
+  function blocks(ctx,w,offset,city) {
+    const horizon=70, focal=300;
+    for(const far of [true,false]) {
+      const depth=far?430:300;
+      const project=(x,h,z)=>{
+        const scale=focal/z;
+        return [w/2+(x+offset)*scale,horizon+(25-h)*scale];
+      };
+      const spacing=far?15:17;
+      const count=Math.ceil(w*depth/focal/spacing/2)+1;
+      for(let i=-count;i<=count;i++) {
+        const x=i*spacing+(far?4:0);
+        const width=8+3*Math.cos(i*7.69);
+        const h=(far?22:8)+(far?19:13)*Math.sin(i*2.19+1)**2;
+        const height=city==='MFM'?h*.55:h;
+        const [l,t]=project(x,height,depth);
+        const [r,b]=project(x+width,0,depth);
+        if(r < -15 || l>w+15) continue;
+        const side=x+offset<0?x+width:x;
+        const [u,v]=project(side,height,depth+19);
+        const [a,k]=project(side,0,depth+19);
+        const edge=side===x?l:r;
+        face(ctx,[[edge,t],[u,v],[a,k],[edge,b]],far?'#70909c':'#456879');
+        if(t>horizon) face(ctx,[[l,t],[r,t],project(x+width,height,depth+19),project(x,height,depth+19)],'#e6dcc0');
+        const glass=ctx.createLinearGradient(l,t,l,b);
+        glass.addColorStop(0,far?'#b9d1cf':'#afc7cb');
+        glass.addColorStop(1,far?'#7195a3':'#527d8c');
+        ctx.fillStyle=glass;ctx.fillRect(l,t,r-l,b-t);
+        ctx.fillStyle='#ffe5b0';ctx.fillRect(l,t,.8,b-t);
+        for(let y=t+2;y<b-1;y+=far?3:3.6) {
+          ctx.fillStyle=far?'#779daa':'#3e697c';
+          ctx.fillRect(l+1,y,r-l-1,.9);
+          if(!far) {
+            ctx.fillStyle='#ffe1a2';
+            ctx.fillRect(l+1+(y%2),y,1.6,.8);
+          }
+        }
+      }
+    }
+  }
+
+  function bay(ctx,w,scroll,mirror) {
+    const water=ctx.createLinearGradient(0,95,0,146);
+    water.addColorStop(0,'#9bc3c2');water.addColorStop(.42,'#518da1');water.addColorStop(1,'#20566e');
+    ctx.fillStyle=water;ctx.fillRect(0,95,w,51);
+    // Mirror strips from the rendered shore, before drawing boats or the pad.
+    const pixels=ctx.canvas.height/146;
+    // Copy the skyline once; reading from the target on every strip can
+    // force a full canvas copy per ripple on mobile GPUs.
+    const sourceHeight=Math.ceil(95*pixels);
+    if(mirror.width!==ctx.canvas.width || mirror.height!==sourceHeight){
+      mirror.width=ctx.canvas.width;
+      mirror.height=sourceHeight;
+    }
+    mirror.getContext('2d').drawImage(ctx.canvas,0,0);
+    ctx.save();
+    for(let row=0;row<26;row++) {
+      const y=95+row*1.5;
+      const ripple=Math.sin(row*1.73+scroll*.03)*(.4+row*.13);
+      ctx.globalAlpha=.44*(1-row/26);
+      ctx.drawImage(mirror,0,(92-row*2.6)*pixels,ctx.canvas.width,2.6*pixels,ripple,y,w,1.6);
+    }
+    ctx.restore();
+    for(let row=0;row<17;row++) {
+      const gap=22+row*4,shift=(scroll*(.15+row*.035)+row*47)%gap;
+      ctx.fillStyle=row%2?'#deede768':'#17486355';
+      for(let x=-shift;x<w;x+=gap) ctx.fillRect(x,96+row*2.9,3+row*.9,.35+row*.055);
+      ctx.fillStyle='#ffebbbad';
+      ctx.fillRect(w*.64-scroll*.014+Math.sin(row*7)*row*.82,96+row*2.9,3+row*.56,.75);
+    }
+  }
   function waterfront(ctx,w,city,offset) {
     const size=Math.min(1,w/215);
     const left=w*.105, right=w*.835;
-    const glass='#44798c',lit='#c6e2dd',dark='#305368',gold='#e9aa52';
+    const glass=ctx.createLinearGradient(-10,-50,11,-35);
+    glass.addColorStop(0,'#bedce2');glass.addColorStop(.5,'#699db3');glass.addColorStop(.54,'#4b829e');glass.addColorStop(1,'#305773');
+    const lit='#c6e2dd',dark='#305368';
+    const gold=ctx.createLinearGradient(-14,0,14,0);
+    gold.addColorStop(0,'#c26a2d');gold.addColorStop(.4,'#ffdf80');gold.addColorStop(.7,'#f59e37');gold.addColorStop(1,'#ad4c23');
     ctx.save();
-    ctx.translate(offset,0);
+    ctx.translate(offset*.62,0);
     // Layered foothills behind the towers of Victoria Harbour.
     if(city==='HKG') {
       landmark(ctx,w*.53,1,()=>{
@@ -252,13 +343,10 @@
         shape(ctx,'M9 -51V-58M12 -50V-55',null,dark,.65);
       });
     }
-    // Recessed office blocks and sunlit edges along the quay.
-    for(let i=0;i<w/8;i++) {
-      const x=i*8, h=(9+15*Math.sin(i*1.87)**2)*(city==='MFM'?.55:1);
-      ctx.fillStyle=i%2?'#6996a1':'#80a7a9';ctx.fillRect(x,95-h,7,h);
-      ctx.fillStyle='#d4dfcd';ctx.fillRect(x,95-h,1.5,h);
-      for(let y=98-h;y<94;y+=4) ctx.fillRect(x+3,y,3,.55);
-    }
+    ctx.restore();
+    ctx.save();
+    blocks(ctx,w,offset,city);
+    ctx.translate(offset,0);
     if(city==='HKG') {
       // Bank of China Tower with its stepped prism and diagonal bracing.
       landmark(ctx,left,size,()=>{
@@ -338,20 +426,24 @@
     }
     ctx.restore();
   }
-  function background(ctx,w,position,scaleCraft,destination,label) {
+  function background(ctx,w,position,scaleCraft,destination,label,mirror) {
     const scroll=position*820;
     const sky=ctx.createLinearGradient(0,0,0,111);
-    sky.addColorStop(0,'#89bdd0');sky.addColorStop(.65,'#d8e1cf');sky.addColorStop(1,'#ffe7bf');
+    sky.addColorStop(0,'#5c9bc1');sky.addColorStop(.55,'#c3deda');sky.addColorStop(.85,'#ffe0b0');sky.addColorStop(1,'#f7c693');
     ctx.fillStyle=sky;ctx.fillRect(0,0,w,146);
+    const sun=w*.64-scroll*.014;
+    const glow=ctx.createRadialGradient(sun,40,10,sun,40,63);
+    glow.addColorStop(0,'#ffe4b1e6');glow.addColorStop(1,'#ffdfaa00');
+    ctx.fillStyle=glow;ctx.fillRect(0,0,w,95);
     oval(ctx,w*.64-scroll*.014,40,13,13,'#ffefd0');
     for (let layer=0;layer<2;layer++) {
-      const base=layer?93:87;
+      const base=layer?87:75;
       ctx.beginPath();ctx.moveTo(0,112);
       for (let x=0;x<=w+4;x+=4) {
         const s=x+scroll*(layer?.13:.065)+layer*120;
         ctx.lineTo(x,base+6*Math.sin(s*.023)+3*Math.sin(s*.055)+2*Math.cos(s*.086));
       }
-      ctx.lineTo(w,112);ctx.closePath();ctx.fillStyle=layer?'#85a9a4':'#b4c9bc';ctx.fill();
+      ctx.lineTo(w,112);ctx.closePath();ctx.fillStyle=layer?'#527e82':'#93afb2';ctx.fill();
     }
     const city = position < .5 ? 'HKG' : destination;
     const offset = (position < .5 ? -position : 1-position)*w*1.85;
@@ -361,14 +453,7 @@
       waterfront(ctx,w,city,offset);
       ctx.restore();
     }
-    const water=ctx.createLinearGradient(0,95,0,146);
-    water.addColorStop(0,'#9bc3ba');water.addColorStop(1,'#538f95');
-    ctx.fillStyle=water;ctx.fillRect(0,95,w,51);
-    for (let row=0;row<5;row++) {
-      const gap=44+row*13, shift=(scroll*(.2+row*.11)+row*27)%gap;
-      ctx.fillStyle=row%2?'#a8ccc0':'#c0d7c8';
-      for (let x=-shift;x<w;x+=gap) ctx.fillRect(x,97+row*7,8+row*2,.9);
-    }
+    bay(ctx,w,scroll,mirror);
     if (strength>0) {
       ctx.save();ctx.globalAlpha=strength;
       harbourBoat(ctx,w*.935+offset*1.32,city,Math.min(1,w/240));
@@ -382,6 +467,10 @@
   }
   function mount(canvas) {
     const ctx=canvas.getContext('2d');
+    const mirror=canvas.ownerDocument.createElement('canvas');
+    const scenery=canvas.ownerDocument.createElement('canvas');
+    const scene=scenery.getContext('2d');
+    let previous='';
     return (frame,minute,destination,label) => {
       const width=canvas.clientWidth,height=canvas.clientHeight;
       if (!ctx||!width||!height) return;
@@ -391,7 +480,15 @@
       const scale=ph/146,w=pw/scale;
       ctx.setTransform(scale,0,0,scale,0,0);
       const scaleCraft=Math.min(1.16,w/203);
-      background(ctx,w,frame.position,scaleCraft,destination,label);
+      // Reuse the waterfront during boarding, vertical movement and yaw.
+      const key=[pw,ph,frame.position,destination,label].join('/');
+      if(key!==previous) {
+        if(scenery.width!==pw||scenery.height!==ph){scenery.width=pw;scenery.height=ph;}
+        scene.setTransform(scale,0,0,scale,0,0);
+        background(scene,w,frame.position,scaleCraft,destination,label,mirror);
+        previous=key;
+      }
+      ctx.drawImage(scenery,0,0,w,146);
       const x=w*.51, ground=121;
       const y=ground-16*scaleCraft-frame.lift*30;
       oval(ctx,x+5+frame.lift*10,ground+1,Math.max(9,45-23*frame.lift),2.8,'rgba(34,60,63,'+(.28*(1-frame.lift))+')');
