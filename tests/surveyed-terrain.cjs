@@ -17,7 +17,7 @@ test('Sparse 5 m survey tiles exactly match the embedded comparison at each stat
   const offline = read('surveyed-terrain/Surveyed-Terrain.html').toString();
   const tiles = JSON.parse(offline.match(/embedded=(\{.*?\}),/)[1]);
   const meta = JSON.parse(html.match(/meta=(\{.*?\}),embedded=/)[1]);
-  assert.deepEqual(Object.keys(tiles),['12SW22D','12SW23C','12SW23A','15SW1B','7NW24C','9SE25C']);
+  assert.deepEqual(Object.keys(tiles),['12SW22D','12SW23C','12SW23A','15SW1B','7NW24C','9SE25C','7SW7D','6NW25C']);
   let count = 0;
   for (const key in tiles) {
     const bytes = read('surveyed-terrain/'+key+'.bin');
@@ -31,7 +31,7 @@ test('Sparse 5 m survey tiles exactly match the embedded comparison at each stat
       count++;
     }
   }
-  assert.equal(count,17909+14897+6299+2444);
+  assert.equal(count,17909+14897+6299+2444+2199+833);
   for(const view of [html,offline]){
     assert.match(view,/CEDD GEO DTM 2020/);
     assert.match(view,/20 Dec 2019 – 2 Feb 2020/);
@@ -91,8 +91,30 @@ test('Sunset Peak southeast keeps the historical comparison inside the screened 
   assert.deepEqual([deltas.length,Math.min(...deltas),Math.max(...deltas),probe],[2444,-800,3854,[52099,49508]]);
   for(const file of ['index.html','Surveyed-Terrain.html']){
     const html=read('surveyed-terrain/'+file).toString();
-    assert.match(html,/Parts of 6 of 3,253 catalogue sheets/);
+    assert.match(html,/Parts of 8 of 3,253 catalogue sheets/);
     assert.match(html,/Default terrain unchanged/);
     assert.match(html,/Trail repair limits remain unverified/);
   }
 });
+
+for(const [site,key,digest,count,probe,low,high] of [
+  ['Shing Mun','7SW7D','2eb8475072b876254d76b0e83010305fa801af4ff975359b7bad15d1a182152a',2199,[5961,29629,29698],-2389,940],
+  ['Tai Lam','6NW25C','bc87f5c4d526b9f1ef60a1584975102cb0f03cfa4f302f81f0159f51b6ac1b0c',833,[3479,8429,5874],-252,3119]
+]){
+  test(site+' keeps only the screened paired interior and both signs of relief',()=>{
+    const tile=read('surveyed-terrain/'+key+'.bin'),deltas=[];
+    assert.equal(hash(tile),digest);
+    let witness;
+    for(let i=0;i<tile.length;i+=6){
+      const k=tile.readUInt16LE(i),a=tile.readUInt16LE(i+2),b=tile.readUInt16LE(i+4);
+      deltas.push(a-b);
+      if(k===probe[0])witness=[k,a,b];
+    }
+    assert.deepEqual([deltas.length,witness,Math.min(...deltas),Math.max(...deltas)],[count,probe,low,high]);
+    for(const f of ['index.html','Surveyed-Terrain.html']){
+      const html=read('surveyed-terrain/'+f).toString();
+      assert.match(html,/6 sites · 44,581 paired points · Parts of 8 of 3,253 catalogue sheets/);
+      assert.doesNotMatch(html,/7SW7C/);
+    }
+  });
+}
