@@ -13,6 +13,9 @@ const PROOF_KEY='harbour.map.display',PLACE='blue-house-wan-chai';
 // Change waiting budgets only. Keep all assertions, inputs and the Linux limits intact.
 const waitBudget=ms=>process.platform==='win32'?ms*4:ms;
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
+// Allow more time for first contact on a loaded CI runner, not for UI assertions.
+const cdpSetupMethods=new Set(['Target.createTarget','Target.attachToTarget','Target.setAutoAttach','Page.enable','Runtime.enable','Network.enable','Page.bringToFront','Page.addScriptToEvaluateOnNewDocument']);
+const chromeStartupError=(cause,log)=>new Error(`Chrome DevTools startup failed: ${cause?.message??cause}${log?'\n'+log:''}`,{cause});
 
 function classroomMap(z, name=STANDALONE) {
   // Classic ZIP, no archive extraction: only read the exact known member.
@@ -122,6 +125,14 @@ function candidateUrl(origin,lang,place=PLACE,entry='explore.html'){
 function privateFileUrl(file,lang) {
   const url=pathToFileURL(file);url.searchParams.set('lang',lang);url.searchParams.set('place',PLACE);url.hash='scene';return url.href;
 }
+test('Chrome startup preserves the original read-only timeout and runner diagnostics',()=>{
+  const cause=new DOMException('DevTools did not respond','TimeoutError');
+  const err=chromeStartupError(cause,'Chrome runner diagnostic');
+  assert.equal(err.cause,cause);
+  assert.equal(cause.message,'DevTools did not respond');
+  assert.match(err.message,/DevTools did not respond\nChrome runner diagnostic/);
+});
+
 test('native helpers build the literal Explorer deep link and extract only the exact classroom member',()=>{
   assert.equal(candidateUrl('http://127.0.0.1:8000','zh-HK'),'http://127.0.0.1:8000/dist/explore.html?lang=zh-HK&place=blue-house-wan-chai#scene');
   assert.equal(candidateUrl('http://127.0.0.1:8000','en',PLACE,'index.html'),'http://127.0.0.1:8000/dist/index.html?lang=en&place=blue-house-wan-chai#scene');
@@ -192,7 +203,7 @@ function client(socket) {
   function send(method,params={},session=''){
     return new Promise((resolve,reject)=>{
       const id=++next;
-      const timeout=waitBudget(method==='Input.dispatchTouchEvent'?35000:15000);
+      const timeout=waitBudget(cdpSetupMethods.has(method)?35000:method==='Input.dispatchTouchEvent'?35000:15000);
       const timer=setTimeout(()=>{pending.delete(id);reject(new Error(method+' CDP timeout'))},timeout);timer.unref();
       pending.set(id,{resolve,reject,timer,method});
       try{socket.send(JSON.stringify({id,method,params,...(session?{sessionId:session}:{})}))}
@@ -215,7 +226,7 @@ async function openClient(binary,profile){
   let socket;
   try{
     const [port]=await until(()=>{const d=fs.readFileSync(path.join(profile,'DevToolsActivePort'),'utf8').trim().split('\n');return d.length===2&&d},'Chrome did not open a debugging port',18000);
-    const version=await(await fetch('http://127.0.0.1:'+port+'/json/version',{signal:AbortSignal.timeout(5000)})).json();
+    const version=await(await fetch('http://127.0.0.1:'+port+'/json/version',{signal:AbortSignal.timeout(waitBudget(15000))})).json();
     socket=new WebSocket(version.webSocketDebuggerUrl);
     await new Promise((resolve,reject)=>{socket.addEventListener('open',resolve,{once:true});socket.addEventListener('error',()=>reject(Error('CDP WebSocket failed')),{once:true})});
     const c=client(socket);
@@ -226,7 +237,7 @@ async function openClient(binary,profile){
     await send('Page.enable');await send('Runtime.enable');await send('Network.enable');
     await send('Page.bringToFront');
     return {browser,socket,c,send,sessionId,log:()=>log};
-  }catch(e){socket?.close();browser.kill('SIGKILL');e.message+='\n'+log;throw e}
+  }catch(e){socket?.close();browser.kill('SIGKILL');throw chromeStartupError(e,log)}
 }
 async function ev(d,expression,context=null){
   const r=await d.c.send('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true,...(context?{contextId:context.id}:{})},context?.session||d.sessionId);
