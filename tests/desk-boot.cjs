@@ -42,6 +42,14 @@ function bootDesk(storage, query=''){
       getAttribute(name){return Object.hasOwn(this.attributes,name)?this.attributes[name]:null},
       hasAttribute(name){return Object.hasOwn(this.attributes,name)},
       removeAttribute(name){delete this.attributes[name]},
+      cloneNode(deep=false){
+        const copy=element(tag);
+        for(const [key,value] of Object.entries(this.attributes))copy.attributes[key]=value;
+        Object.assign(copy.style,this.style);
+        Object.assign(copy.dataset,this.dataset);
+        if(deep)for(const child of this.children)copy.appendChild(child.cloneNode(true));
+        return copy;
+      },
       appendChild(child){return this.insertBefore(child,null)},
       prepend(child){this.insertBefore(child,this.children[0]||null);return child},
       append(...nodes){for(const child of nodes)if(child&&typeof child==='object')this.appendChild(child)},
@@ -226,6 +234,7 @@ function bootDesk(storage, query=''){
       const option=document.createElement('option');
       option.textContent=text==null?'':String(text);
       option.value=value==null?'':String(value);
+      option.setAttribute('value',option.value);
       return option;
     },
     Event:class Event{constructor(type){this.type=type}},
