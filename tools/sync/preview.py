@@ -49,6 +49,8 @@ def lesson(d):
         for name,group in [('airport-region.js',['airport-region.js']),('airport-map.js',['../../vendor/three.min.js','airframe.js','taxi-terrain.js','airport-map.js'])]:
             s,count=re.subn('<script defer src="'+re.escape(name)+'[^"]*"></script>',''.join(map(tag,group)),s)
             if count!=1: raise ValueError(n+' '+name)
+        for asset in ['pricing.js','flight-window.js','airport-map.css']:
+            s=re.sub(re.escape(asset)+r'\?v=\w+',asset+'?v='+digest(d/TAXI/asset)[:12],s)
         p.write_bytes(s.encode())
 
 def maps(master,base,d):
@@ -94,6 +96,9 @@ def build(master,base,target,check=False):
         with zipfile.ZipFile(base/ARCHIVE) as z: z.extractall(d)
         shutil.copytree(HERE/'assets',d,dirs_exist_ok=True)
         geometry(master,tmp,d)
+        notes=d/'Notes.txt'
+        step=json.loads((master/'terrain-data.json').read_bytes())['step']/.022
+        notes.write_bytes(notes.read_bytes().replace(b'{spacing}',f'{step:g}'.encode()))
         lesson(d)
         maps(master,base,d)
         if stamp!=inputs(master,base): raise ValueError('Inputs changed during build')

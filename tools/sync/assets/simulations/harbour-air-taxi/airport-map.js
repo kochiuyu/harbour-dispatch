@@ -294,7 +294,10 @@
       cover.append(' · Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium · ');
       link(cover,'CC BY 4.0','https://creativecommons.org/licenses/by/4.0/');
     }
-    let paintAircraft, engine, orbitFrame=0;
+    let revision=-1, paintAircraft, engine, orbitFrame=0;
+    const quality=FlightQuality.menu(()=>{mapKey='';render()});
+    quality.style.cssText='max-width:26%;font:600 12px system-ui;height:34px;border-radius:5px;color:#163c39;background:#f7efda';
+    bar.style.gap='4px';bar.style.flexWrap='wrap';bar.insertBefore(quality,orbit);
     // Fall back to the original CPU terrain if WebGL is unavailable or lost.
     function useLightMap(){
       engine?.destroy();
@@ -316,7 +319,7 @@
       orbitFrame=requestAnimationFrame(step);
     }
     function seek(time) {
-      minute = minutes(time);
+      minute = minutes(time);if(engine&&view.mode==="3d"&&revision!==FlightQuality.rev){render();return}
       paintAircraft?.();
     }
     function render() {
@@ -325,16 +328,16 @@
       if (!w||!h) return;
       const cam=camera(w,h,view,frameCodes),is3d=view.mode==='3d';
       buttons.chart.setAttribute('aria-pressed',String(!is3d));buttons.relief.setAttribute('aria-pressed',String(is3d));
-      orbit.hidden=!is3d;root.dataset.view=view.mode;
-      const ratio=Math.min(window.devicePixelRatio||1,1.5,1280/w);
-      const key=[w,h,ratio,view.mode,is3d?view.angle:0,frameCodes?frameCodes.join('/'):'all'].join('/');
+      quality.translateLabels(String(lang));quality.hidden=!is3d||engine===null;orbit.hidden=!is3d;root.dataset.view=view.mode;
+      const ratio=Math.min(window.devicePixelRatio||1,1.5,1280/w,is3d?FlightQuality.ratio:1.5);
+      const key=[w,h,ratio,FlightQuality.rev,view.mode,is3d?view.angle:0,frameCodes?frameCodes.join('/'):'all'].join('/');
       if (grid&&key!==mapKey) {
         canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
         const ctx=canvas.getContext('2d');
         if (is3d) {
           try {
             if(engine===undefined) engine=window.AirTaxiTerrain?.create(stage,layer,useLightMap) ?? null;
-            engine?.setup(grid,cam,w,h,ratio,view.angle);
+            quality.hidden=!engine;engine?.setup(grid,cam,w,h,ratio,view.angle);
           } catch(error) {
             engine?.destroy();engine=null;
             console.warn('Using lightweight terrain',error);
@@ -347,7 +350,7 @@
           ctx.fillStyle='#e4ece6';ctx.fillRect(0,0,canvas.width,canvas.height);
           ctx.drawImage(grid.texture,x*ratio,y*ratio,size*ratio,size*ratio);
         }
-        mapKey=key;
+        revision=FlightQuality.rev;mapKey=key;
       }
       badge.hidden=!!grid;badge.textContent=grid?'':t(failed?'failed':'waiting');
       const locale=index();
