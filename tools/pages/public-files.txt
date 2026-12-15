@@ -441,6 +441,12 @@ dist/station-areas/station-9-9.json
 dist/statue-square-art.js
 dist/stone-houses.js
 dist/study-data.js
+dist/surveyed-terrain/12SW22D.bin
+dist/surveyed-terrain/12SW23A.bin
+dist/surveyed-terrain/12SW23C.bin
+dist/surveyed-terrain/15SW1B.bin
+dist/surveyed-terrain/Surveyed-Terrain.html
+dist/surveyed-terrain/index.html
 dist/tai-fu-tai.js
 dist/tai-lam-buildings.json
 dist/tai-mo-shan-buildings.json
@@ -576,6 +582,7 @@ tests/helpers/pre-polyu-guide.cjs
 tests/helpers/pre-rescue.cjs
 tests/helpers/pre-shek-o-frame.cjs
 tests/helpers/pre-sheung-yiu.cjs
+tests/helpers/pre-survey.cjs
 tests/helpers/pre-tang-chung-ling.cjs
 tests/helpers/pre-tea-ware-closeup.cjs
 tests/helpers/pre-theme-parks.cjs
@@ -652,6 +659,7 @@ tests/stadiums.cjs
 tests/station-buildings.cjs
 tests/statue-square-art.cjs
 tests/stone-houses.cjs
+tests/surveyed-terrain.cjs
 tests/tai-fu-tai.cjs
 tests/tai-mo-shan-frame.cjs
 tests/tang-chung-ling-ancestral-hall.cjs

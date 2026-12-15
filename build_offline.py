@@ -30,7 +30,7 @@ hosted = ground_photo.sub(version_packet, packet_src.sub(version_packet, shore_i
 if hosted != source:
     entry.write_bytes(hosted.encode())
 
-def explorer_page(shared):
+def explorer_page(shared, *, include_survey=False):
     """Build a full-page map with the same versioned resources as the desk."""
     html = re.sub(r"<!-- dispatch-only -->.*?<!-- /dispatch-only -->\s*", "", shared, flags=re.S)
     # Install early mode selection only on the hosted Explorer.
@@ -71,10 +71,43 @@ def explorer_page(shared):
   })();
 </script>
 """ + controls, 1)
+    # Keep the two frozen offline editions independent of the optional survey.
+    if include_survey:
+        anchor = '<details class="info map-sources">'
+        assert html.count(anchor) == 1
+        html = html.replace(anchor, """<div id="surveyed-terrain" class="info map-sources" translate="no">
+  <a href="surveyed-terrain/index.html?lang=en">Surveyed Terrain · Tung Lung Chau + Lamma</a>
+  <small>Compare 2019–20 ground profiles with this map.</small>
+</div>
+<script>
+  (() => {
+    const card = document.getElementById('surveyed-terrain');
+    const picker = document.getElementById('language');
+    function localize(){
+      const lang = ['zh-HK','zh-CN'].includes(picker.value) ? picker.value : 'en';
+      const [title,note] = {
+        en:['Surveyed Terrain · Tung Lung Chau + Lamma','Compare 2019–20 ground profiles with this map.'],
+        'zh-HK':['實測地形 · 東龍洲及南丫島','比較 2019–20 年實測地形與本圖的剖面。'],
+        'zh-CN':['实测地形 · 东龙洲及南丫岛','比较 2019–20 年实测地形与本图的剖面。']
+      }[lang];
+      card.firstElementChild.textContent = title;
+      card.lastElementChild.textContent = note;
+      const query = new URLSearchParams({lang});
+      const place = new URLSearchParams(location.search).get('place');
+      if(place && /^[a-z0-9-]+$/.test(place)) query.set('place',place);
+      card.firstElementChild.href = 'surveyed-terrain/index.html?' + query;
+    }
+    picker.addEventListener('change',localize);
+    window.addEventListener('pageshow',localize);
+    document.addEventListener('DOMContentLoaded',localize);
+    card.firstElementChild.addEventListener('click',localize);
+  })();
+</script>
+""" + anchor, 1)
     return html.replace('<html lang="en">', '<html lang="en" data-page="explorer">', 1).replace(
         "Harbour Dispatch Â· Route training</title>", "Hong Kong Map Explorer Â· Harbour Dispatch</title>", 1)
 
-(dist / "explore.html").write_bytes(explorer_page(hosted).encode())
+(dist / "explore.html").write_bytes(explorer_page(hosted, include_survey=True).encode())
 launcher = dist.parent / "index.html"
 launch_source = launcher.read_text(encoding="utf-8")
 release = sha256(hosted.encode()).hexdigest()[:12]

@@ -336,7 +336,7 @@ test('Bride’s Pool: one attributed chart-only shared endpoint and two unchange
   for(const f of ['dist/ui.css','dist/outdoors.js','dist/zh.js','dist/index.html','dist/explore.html']) {
     const text=read(f),prev={"dist/outdoors.js": "09f70b47e811052e94bbdf78d67a4741bdf96228c80968b09385f6b6b5592248", "dist/zh.js": "35660d6d94f702231bfcc048aadc0021a3b923a2f3dd0c278be9ef537c60bd1c", "dist/ui.css": "d7d3d46196c91370e1ad78fb705de838533b3c3436289ef73b8b6fda754b8c79", "dist/index.html": "8071c20b5daea43fc1b746f1c799853a508af0668fcd87349f958c7d451d36d8", "dist/explore.html": "719a8ed6c6a20d24da44e7f9f49e043044fe9a31d354c5928efd0e4d82005083"},stamp=x=>createHash('sha256').update(x).digest('hex');
     const key=f.endsWith('.html')?'host':f;
-    const baseline=require('./helpers/pre-cuhk-guide.cjs')(key,text);
+    const baseline=require('./helpers/pre-cuhk-guide.cjs')(key,f==='dist/explore.html'?require('./helpers/pre-survey.cjs')(text):text);
     assert.equal(stamp(before(key,baseline)),prev[f],f+' inverse must recover the exact Finder source');
     if(f.endsWith('.html'))for(const asset of ['ui.css','outdoors.js','zh.js'])
       assert.equal(text.split(asset+'?v='+stamp(read('dist/'+asset)).slice(0,12)).length,2);

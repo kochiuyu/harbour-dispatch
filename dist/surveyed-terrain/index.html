@@ -1,0 +1,107 @@
+<!doctype html><html lang=en><meta charset=utf-8><meta name=viewport content="width=device-width,initial-scale=1"><title>Surveyed Terrain · Harbour Map</title><style>
+*{box-sizing:border-box}body{background:#ecf1ed;color:#183c41;margin:0;font:15px/1.42 system-ui}main,header{max-width:880px;margin:auto;padding:14px}header,.row,nav{display:flex;align-items:center;justify-content:space-between;gap:8px}header{color:#fff;background:#123d43;border-radius:0 0 12px 12px;letter-spacing:.04em}h1{font-size:clamp(20px,4vw,28px);margin:0}small,footer,p{font-size:13px}p{margin:6px 0 12px}button,select{font:inherit;font-size:14px;min-height:42px;border:1px solid #acc6bd;background:white;border-radius:9px;color:#153b42;padding:5px 9px;max-width:100%}button{flex:1;cursor:pointer}button[aria-pressed=true]{background:#00665f;color:white}nav{margin:10px 0}select{height:40px}#region{width:100%}section{padding:12px;background:white;border-radius:14px;margin:10px 0;box-shadow:0 2px 5px #142d3310}canvas{display:block;width:100%;touch-action:pan-y}#map{background:repeating-linear-gradient(135deg,#e0e8e7 0 2px,#edf2f1 2px 7px);cursor:crosshair;border-radius:6px}input{width:100%;accent-color:#00665f;min-height:28px;margin:0}.read{font-variant-numeric:tabular-nums;font-weight:600;font-size:14px}.key{font-size:13px;display:flex;gap:8px;flex-wrap:wrap}.key b{color:#00665f}.key strong{color:#ac491d}#status{font-size:13px;color:#804014}a{color:#075f69}header a{color:white}footer{padding:6px;line-height:1.6}summary{cursor:pointer;font-weight:bold}#graph{height:161px}label{font-size:13px}#coords{font-size:12px}#h{font-weight:bold}#scale{height:6px;background:linear-gradient(90deg,#14545c,#7bae86,#e5c482,#fff2df);flex:1}#pick{font-size:12px}#state{margin-top:4px}
+</style><header><a id="back" href="../explore.html#scene" data-i="← Explorer|← 返回地圖|← 返回地图"></a><select aria-label="Language" id="lang"><option value="0">English</option><option value="1">繁體中文</option><option value="2">简体中文</option></select></header>
+<main><h1 data-i="Surveyed Terrain|實測地形|实测地形"></h1><p data-i="Survey layer only · 20 Dec 2019 – 2 Feb 2020|僅供比較 · 2019年12月20日至2020年2月2日|仅供比较 · 2019年12月20日至2020年2月2日"></p>
+<small style="display:block;margin-bottom:10px" data-i="Partial coverage of four sheets · HK1980 grid · HKPD heights|僅涵蓋四幅圖的部分地區 · 香港1980方格網 · 香港主水平基準|仅涵盖四幅图的部分地区 · 香港1980方格网 · 香港主水平基准"></small>
+<select id=region aria-label="Region"><option data-i="Tung Lung Chau · West + east|東龍洲 · 西部及東部|东龙洲 · 西部及东部"></option><option data-i="Tung Lung Chau · Northeast|東龍洲 · 東北部|东龙洲 · 东北部"></option><option data-i="Lamma · Mount Stenhouse|南丫島 · 山地塘|南丫岛 · 山地塘"></option></select>
+<p id="hold" hidden data-i="Historical ridge samples only. The survey beacon and its 60 m buffer are excluded. Current grades are unverified.|僅顯示歷史山脊樣本。已排除測量標及周邊60米，現況高度未經核實。|仅显示历史山脊样本。已排除测量标及周边60米，现况高度未经核实。"></p>
+<nav><button id=sur data-i="Survey|實測|实测"></button><button id=old data-i="Explorer|原地圖|原地图"></button><button id=diff data-i="Difference|差值|差值"></button></nav>
+<div class=row><small id=tiles></small><small>↑ N</small></div>
+<canvas id=map aria-label="Terrain relief"></canvas><div class=row><small id=low></small><div id=scale></div><small id=high></small></div>
+<div id=status role=status></div><label for=row data-i="Move cross-section ↕|移動剖面線 ↕|移动剖面线 ↕"></label><input type=range id=row min=0 max=119 value=43>
+<section><div class=key><b data-i="━ Survey · m HKPD|━ 實測 · 米 HKPD|━ 实测 · 米 HKPD"></b><strong data-i="┅ Explorer · m|┅ 原地圖 · 米|┅ 原地图 · 米"></strong></div>
+<canvas id=graph aria-label="West to east elevation profile"></canvas>
+<div class=row><span id=coords></span><span id=pick>HK1980</span></div>
+<label for=col data-i="Inspect west to east →|由西向東查看 →|由西向东查看 →"></label><input type=range id=col min=0 max=299 value=150>
+<div class=read id=state aria-live=polite></div></section>
+<p data-i="Hatching and gaps mean withheld or missing ground. The line samples both surfaces at the same positions. Explorer stays unchanged.|斜紋和斷線表示未提供或缺少地面資料。兩條曲線取自相同位置，原地圖維持不變。|斜纹和断线表示未提供或缺少地面资料。两条曲线取自相同位置，原地图维持不变。"></p>
+<p><a download href="Surveyed-Terrain.html" data-i="Save all areas for offline use|下載所有區域供離線使用|下载所有区域供离线使用"></a></p>
+<footer><details><summary data-i="How to read this layer|如何閱讀圖層|如何阅读图层"></summary><p data-i="5 m spacing from 0.5 m ground DTM. Values under trees may be less accurate. Explorer uses nominal display metres. Differences are survey minus Explorer, not evidence of ground change. No routes or structures are represented.|每5米從0.5米地形模型取樣。樹下地面精度或較低。原地圖以顯示高度米數比較。實測減原圖的差值不代表地面曾改變。圖中不顯示路線或建築。|每5米从0.5米地形模型取样。树下地面精度或较低。原地图以显示高度米数比较。实测减原图的差值不代表地面曾改变。图中不显示路线或建筑。"></p>
+<p data-i="Only dated, verified ground is shown. Simulation use requires current ground checks and a validated join. Water, structures, uncertain works and missing areas stay withheld.|只顯示已核實測量時段的地形。用於模擬前須核對現況及接縫。水域、建築、未確定工程及缺失區域不顯示。|只显示已核实测量时段的地形。用于模拟前须核对现况及接缝。水域、建筑、未确定工程及缺失区域不显示。"></p></details>
+© Government of the Hong Kong SAR and relevant organisations. CEDD GEO DTM 2020 and Lands Department via <a href="https://portal.csdi.gov.hk/csdi-webpage/metadata/cedd_rcd_1629267205233_87895/html">CSDI Portal</a> · DATA.GOV.HK · <a href="https://portal.csdi.gov.hk/csdi-webpage/doc/TNC">Terms</a>. Explorer · Mapzen / SRTM, ESA WorldCover, © OpenStreetMap contributors.</footer></main>
+<script>
+'use strict';
+const $=id=>document.getElementById(id),meta={"12SW22D": [69642, "92dd834bf2f229de0972902ba065e8c9ea8c2cc3b73b735abc11b30414c024d1"], "12SW23C": [32412, "3f9529d78b4434f29b53f1251545c38a23acc88c6150d8ba583b27983a22006e"], "12SW23A": [5400, "5ecd2fea208d588541f712ee8554a1f638e7ac2cbb0ea61911388fa999416a4b"], "15SW1B": [89382, "b23e84be98adc3c94bbee216595ae3e63b2c60ae0e6fb54b6eec6a680b4c7c68"]},embedded={},
+areas=[{keys:['12SW22D','12SW23C'],left:847252.25,top:812597.75,line:43,probe:72},{keys:['12SW23A'],left:848002.25,top:813197.75,line:96},
+ {keys:['15SW1B'],left:830752.25,top:805997.75,line:39,probe:62,unsigned:true,ceiling:360,delta:50}],
+M=$('map'),G=$('graph'),Y=$('row'),X=$('col'),sel=$('region'),L=$('lang'),buttons=['sur','old','diff'],off=document.createElement('canvas');
+let revision=0,data=null,mode=0,area,w,phase='loading';
+const tr=t=>t.split('|')[+L.value], val=(i,k)=>data?.[k][i]??NaN;
+async function tile(k){
+ let u=embedded[k]?Uint8Array.from(atob(embedded[k]),x=>x.charCodeAt(0)):await fetch(k+'.bin').then(async r=>{if(!r.ok)throw Error();return new Uint8Array(await r.arrayBuffer())});
+ if(u.length!==meta[k][0]||Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',u)),b=>b.toString(16).padStart(2,'0')).join('')!==meta[k][1])throw Error();
+ return new DataView(u.buffer)
+}
+async function load(){
+ let token=++revision;area=areas[sel.selectedIndex];
+ $('hold').hidden=!area.keys.includes('15SW1B');
+ w=area.keys.length*150;data=null;phase='loading';Y.value=area.line;X.max=w-1;X.value=area.probe??w/2;M.width=w*3;M.height=360;paint();
+ try{
+ const ts=await Promise.all(area.keys.map(tile));if(token!==revision)return;
+ const next=[0,1].map(()=>new Float32Array(w*120).fill(NaN));
+ ts.forEach((t,k)=>{for(let j=0;j<t.byteLength;j+=6){let p=t.getUint16(j,true),i=Math.floor(p/150)*w+p%150+k*150;for(let b=0;b<2;b++)next[b][i]=(area.unsigned?t.getUint16(j+2+b*2,true):t.getInt16(j+2+b*2,true))/100}});
+ data=next;phase='ready';let start=+X.value;
+ for(let d=0;d<w;d++){let x=(start+d)%w;if(Number.isFinite(val(+Y.value*w+x,0))){X.value=x;break}}
+ }catch{if(token!==revision)return;phase='error'}paint()
+}
+function paint(){
+ buttons.forEach((k,i)=>$(k).setAttribute('aria-pressed',String(i===mode)));
+ $('tiles').textContent=area.keys.join(' · ')+'   /   5 m';
+ const ceiling=area.ceiling||260,delta=area.delta||45;
+ $('low').textContent=mode===2?'−'+delta+' m':'0 m';$('high').textContent=mode===2?'+'+delta+' m':ceiling+' m';
+ $('scale').style.background=mode===2?'linear-gradient(90deg,#46528d,#f6f4df,#a73b1c)':'';
+ off.width=w;off.height=120;let c=off.getContext('2d'),im=c.createImageData(w,120);
+ const palette=mode===2?[[70,82,141],[246,244,223],[167,59,28]]:[[20,84,92],[123,174,134],[229,196,130],[255,242,223]];
+ for(let i=0;data&&i<w*120;i++){
+ let h=mode===2?val(i,0)-val(i,1):val(i,mode);if(!Number.isFinite(h))continue;
+ let u=Math.max(0,Math.min(.99999,mode===2?(h+delta)/(2*delta):h/ceiling))*(palette.length-1),j=Math.floor(u);
+ let shade=mode===2?1:Math.min(1.27,Math.max(.56,1+(((i%w?val(i-1,mode)-h:0)||0)+((val(i-w,mode)-h)||0))*.065));
+ for(let b=0;b<3;b++)im.data[i*4+b]=(palette[j][b]*(1-u+j)+palette[j+1][b]*(u-j))*shade;im.data[i*4+3]=255
+ }c.putImageData(im,0,0);draw()
+}
+function draw(){
+ let x=+X.value,y=+Y.value,i=y*w+x,a=val(i,0),b=val(i,1),m=M.getContext('2d');
+ m.clearRect(0,0,M.width,360);m.imageSmoothingEnabled=false;m.drawImage(off,0,0,M.width,360);
+ let gx=3*x+1.5,gy=3*y+1.5;m.fillStyle='#143942';m.fillRect(0,gy-2,w*3,4);m.fillStyle='white';m.fillRect(0,gy-1,w*3,2);m.beginPath();m.arc(gx,gy,7,0,Math.PI*2);m.fill();m.strokeStyle='#162e32';m.lineWidth=3;m.stroke();
+ let W=G.clientWidth;G.width=W*2;G.height=322;let c=G.getContext('2d');c.scale(2,2);let px=k=>30+k*(W-36)/(w-1),py=v=>139-v*(area.ceiling?128/area.ceiling:.49);
+ c.font='11px system-ui';c.fillStyle='#436362';for(let v of area.ceiling?[0,60,120,180,240,300,360]:[0,50,100,150,200,250]){c.fillText(v,1,py(v)+4);c.fillStyle='#dfe8e4';c.fillRect(29,py(v),W-29,1);c.fillStyle='#436362'}
+ c.fillText('W',30,157);c.fillText((w-1)*5+' m',W/2-12,157);c.fillText('E',W-10,157);
+ c.fillStyle='#537578';c.fillRect(px(x),6,1,134);
+ for(let k of [1,0]){
+ c.beginPath();c.strokeStyle=k?'#ac491d':'#00665f';c.lineWidth=2;c.setLineDash(k?[5,3]:[]);let pen=false;
+ for(let j=0;j<w;j++){let z=val(y*w+j,k);if(!Number.isFinite(z)){pen=false;continue}if(pen)c.lineTo(px(j),py(z));else c.moveTo(px(j),py(z));pen=true}c.stroke();
+ if(isFinite(a)){c.fillStyle=c.strokeStyle;c.beginPath();c.arc(px(x),py(val(i,k)),3,0,7);c.fill()}
+ }
+ $('coords').textContent='E '+(area.left+x*5).toFixed(2)+'  N '+(area.top-y*5).toFixed(2);
+ $('state').textContent=isFinite(a)?$('sur').textContent+' '+a.toFixed(2)+' m · '+$('old').textContent+' '+b.toFixed(2)+' m · Δ '+(a-b>0?'+':'')+(a-b).toFixed(2)+' m':tr('No paired sample|沒有配對樣本|没有配对样本');
+ $('status').textContent=phase==='error'?tr('Survey unavailable. No substitute shown.|無法載入，未使用替代數據。|无法载入，未使用替代数据。'):phase==='loading'?tr('Loading…|載入中…|载入中…'):tr('North up · Shaded relief|上北 · 地形陰影|上北 · 地形阴影');
+ Y.disabled=X.disabled=!data
+}
+function translate(){
+ document.documentElement.lang=['en','zh-HK','zh-CN'][L.value];
+ document.querySelectorAll('[data-i]').forEach(n=>n.textContent=tr(n.dataset.i));
+ sel.ariaLabel=tr('Area|地區|地区');M.ariaLabel=tr('Terrain relief|地形陰影|地形阴影');G.ariaLabel=tr('Ground profile|地形剖面|地形剖面');
+ if(area)draw()
+}
+buttons.forEach((k,i)=>$(k).onclick=()=>{mode=i;paint()});sel.onchange=load;Y.oninput=X.oninput=draw;L.onchange=translate;
+M.onclick=e=>{if(!data)return;X.value=Math.floor(e.offsetX*w/M.clientWidth);Y.value=Math.floor(e.offsetY*120/M.clientHeight);draw()};
+window.onresize=()=>{if(area)draw()};
+const langs=['en','zh-HK','zh-CN'], params=new URLSearchParams(location.search);
+L.value=Math.max(0,langs.indexOf(params.get('lang')));
+const slugs=['west','ne','stenhouse'];
+sel.selectedIndex=Math.max(0,slugs.indexOf(params.get('area')));
+if($('back')){
+ function syncLinks(){
+   const query=new URLSearchParams({lang:langs[L.value]});
+   const place=params.get('place');
+   if(place && /^[a-z0-9-]+$/.test(place))query.set('place',place);
+   $('back').href='../explore.html?'+query+'#scene';
+   if(sel.selectedIndex)query.set('area',slugs[sel.selectedIndex]);
+   history.replaceState(null,'','?'+query);
+ }
+ sel.addEventListener('change',syncLinks);
+ L.addEventListener('change',syncLinks);
+ syncLinks();
+}
+translate();load()
+</script></html>

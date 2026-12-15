@@ -193,6 +193,34 @@
 <div class="radio"><div><small>Flight radio</small><p id="radio"></p></div></div>
 </section>
 </div>
+<div id="surveyed-terrain" class="info map-sources" translate="no">
+  <a href="surveyed-terrain/index.html?lang=en">Surveyed Terrain · Tung Lung Chau + Lamma</a>
+  <small>Compare 2019–20 ground profiles with this map.</small>
+</div>
+<script>
+  (() => {
+    const card = document.getElementById('surveyed-terrain');
+    const picker = document.getElementById('language');
+    function localize(){
+      const lang = ['zh-HK','zh-CN'].includes(picker.value) ? picker.value : 'en';
+      const [title,note] = {
+        en:['Surveyed Terrain · Tung Lung Chau + Lamma','Compare 2019–20 ground profiles with this map.'],
+        'zh-HK':['實測地形 · 東龍洲及南丫島','比較 2019–20 年實測地形與本圖的剖面。'],
+        'zh-CN':['实测地形 · 东龙洲及南丫岛','比较 2019–20 年实测地形与本图的剖面。']
+      }[lang];
+      card.firstElementChild.textContent = title;
+      card.lastElementChild.textContent = note;
+      const query = new URLSearchParams({lang});
+      const place = new URLSearchParams(location.search).get('place');
+      if(place && /^[a-z0-9-]+$/.test(place)) query.set('place',place);
+      card.firstElementChild.href = 'surveyed-terrain/index.html?' + query;
+    }
+    picker.addEventListener('change',localize);
+    window.addEventListener('pageshow',localize);
+    document.addEventListener('DOMContentLoaded',localize);
+    card.firstElementChild.addEventListener('click',localize);
+  })();
+</script>
 <details class="info map-sources"><summary>Map sources &amp; scale</summary><p>The regional airport map extends west across the Pearl River estuary to Macau and north to Shenzhen Bao’an. Regional terrain is sampled every 100 metres. Runways, taxiways, aprons and terminal footprints follow OpenStreetMap. Unrecorded widths and building heights are illustrative. <a href="https://download.geofabrik.de/asia/china/guangdong.html">Geofabrik Guangdong</a> · <a href="https://ourairports.com/data/">OurAirports</a></p><p>The Hong Kong overview covers 78.3 km east to west and 52.2 km north to south. The 3D view uses the same ground positions, with relief exaggerated 1.3× to make the ridges easier to read. Most terrain uses a 100-metre grid. Close views of Lion Rock use a 25-metre grid. The map extends north along the Meisha coast on a 50-metre grid. The flight markers are enlarged for play.</p><p>Terrain and B50K land cover © Hong Kong SAR Government, Lands Department. Road detail is drawn from the Transport Department road network via the HK Traffic Sign Map. The original 5-metre terrain dataset was processed by Hong Kong Sandbox and resampled for this game. The detailed coastline follows OpenStreetMap. The underlying chart also uses Paul Chu’s Hong Kong district outlines. The game places each pad on the mapped coast near its destination.</p>
 <p><a href="https://www.mardep.gov.hk/en/public-services/port-services/lpf-tshelter/index.html">Typhoon shelter passage plans</a> &middot; <a href="https://www.som.com/projects/hong-kong-convention-and-exhibition-centre/">Exhibition centre architecture</a> &middot; <a href="https://www.gohk.gov.hk/en/spots/spot_detail.php?spot=Golden+Bauhinia+Square">Golden Bauhinia Square</a> &middot; <a href="https://www.info.gov.hk/info/monument/eng.htm">Reunification Monument</a></p>
 <p><a href="https://www.mardep.gov.hk/filemanager/en/share/pub-services/pdf/lpf_ts_cb.pdf">Causeway Bay passage plan</a> &middot; <a href="https://www.rhkyc.org.hk/en/club-facilities/about/three-clubhouses">Middle Island yacht club</a> &middot; <a href="https://www.gfs.gov.hk/en/about-gfs/location/hkcec-heliport/index.html">HKCEC heliport</a></p>
