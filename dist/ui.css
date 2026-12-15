@@ -1583,3 +1583,4 @@ html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map) main {
   #museum-stop:focus-visible + #museum-selected-name{outline:3px solid #bd7928;outline-offset:1px}}#museum-tour[hidden]{display:none}#museum-tour{box-shadow:inset 4px 0 #3377a0}#museum-tour .museum-home{color:#3377a0}#museum-tour button[aria-pressed=true]{background:#22698b;color:white}
 @container (max-width:1190px){#museum-tour .museum-area{display:none}}#museum-tour button.museum-home{color:#164e72}#museum-tour button.museum-area{padding:4px 7px;font-size:.8rem}
 #museum-tour .museum-area,.scene[data-orbit=true] #museum-chart{display:none!important}#museum-tour a{color:#174665;background:#fff3d9;border-radius:6px;padding:4px 8px;font-weight:bold}
+@media(max-width:700px){html[data-detail="simple"]:not([data-page="explorer"]):not(.lesson-map):has(#blue-house-site-open:not([hidden])) #museum-tour{display:none}}
