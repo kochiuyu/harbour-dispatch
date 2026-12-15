@@ -17,7 +17,7 @@ test('Sparse 5 m survey tiles exactly match the embedded comparison at each stat
   const offline = read('surveyed-terrain/Surveyed-Terrain.html').toString();
   const tiles = JSON.parse(offline.match(/embedded=(\{.*?\}),/)[1]);
   const meta = JSON.parse(html.match(/meta=(\{.*?\}),embedded=/)[1]);
-  assert.deepEqual(Object.keys(tiles),['12SW22D','12SW23C','12SW23A','15SW1B']);
+  assert.deepEqual(Object.keys(tiles),['12SW22D','12SW23C','12SW23A','15SW1B','7NW24C','9SE25C']);
   let count = 0;
   for (const key in tiles) {
     const bytes = read('surveyed-terrain/'+key+'.bin');
@@ -31,7 +31,7 @@ test('Sparse 5 m survey tiles exactly match the embedded comparison at each stat
       count++;
     }
   }
-  assert.equal(count,17909+14897);
+  assert.equal(count,17909+14897+6299+2444);
   for(const view of [html,offline]){
     assert.match(view,/CEDD GEO DTM 2020/);
     assert.match(view,/20 Dec 2019 – 2 Feb 2020/);
@@ -55,4 +55,44 @@ test('Mount Stenhouse preserves unsigned centimetres, signed differences and the
     if(row===39 && col===62) probe=[h,base];
   }
   assert.deepEqual([high,lowDelta,highDelta,probe],[678,-2247,4521,[32278,29308]]);
+});
+
+test('Grassy Hill retains paired terrain, the beacon exclusion and both signs of relief', () => {
+  const tile=read('surveyed-terrain/7NW24C.bin');
+  assert.equal(hash(tile),'9de175511df383ff725ecc09795b0f60d101eed95523652b668f72e311fd259d');
+  const deltas=[];
+  let probe;
+  for(let i=0;i<tile.length;i+=6){
+    const k=tile.readUInt16LE(i), x=k%150, y=Math.floor(k/150);
+    assert.ok(x>=10 && x<140 && y>=10 && y<110);
+    const dx=Math.abs(834502.5+5*x-835135.797),dy=Math.abs(830597.5-5*y-830258.825);
+    assert.ok(Math.hypot(Math.max(dx-2.5,0),Math.max(dy-2.5,0))>60);
+    const h=tile.readUInt16LE(i+2),m=tile.readUInt16LE(i+4);
+    assert.ok(Math.min(h,m)>36000 && Math.max(h,m)<65535);
+    deltas.push(h-m);
+    if(x===100 && y===39) probe=[h,m];
+  }
+  assert.deepEqual([deltas.length,Math.min(...deltas),Math.max(...deltas),probe],[6299,-1929,1691,[52990,54117]]);
+});
+
+test('Sunset Peak southeast keeps the historical comparison inside the screened collar', () => {
+  const tile=read('surveyed-terrain/9SE25C.bin');
+  assert.equal(hash(tile),'68682aeaf499f7b2560ea70de71d24ad3dd12a734b9da7968d46cc4c2c886c00');
+  const deltas=[];
+  let probe;
+  for(let i=0;i<tile.length;i+=6){
+    const k=tile.readUInt16LE(i), x=k%150, y=Math.floor(k/150);
+    assert.ok(x>=10 && x<140 && y>=10 && y<110);
+    const h=tile.readUInt16LE(i+2),m=tile.readUInt16LE(i+4);
+    assert.ok(Math.min(h,m)>33000 && Math.max(h,m)<57000);
+    deltas.push(h-m);
+    if(x===35 && y===10) probe=[h,m];
+  }
+  assert.deepEqual([deltas.length,Math.min(...deltas),Math.max(...deltas),probe],[2444,-800,3854,[52099,49508]]);
+  for(const file of ['index.html','Surveyed-Terrain.html']){
+    const html=read('surveyed-terrain/'+file).toString();
+    assert.match(html,/Parts of 6 of 3,253 catalogue sheets/);
+    assert.match(html,/Default terrain unchanged/);
+    assert.match(html,/Trail repair limits remain unverified/);
+  }
 });

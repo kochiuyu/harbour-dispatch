@@ -76,7 +76,7 @@ def explorer_page(shared, *, include_survey=False):
         anchor = '<details class="info map-sources">'
         assert html.count(anchor) == 1
         html = html.replace(anchor, """<div id="surveyed-terrain" class="info map-sources" translate="no">
-  <a href="surveyed-terrain/index.html?lang=en">Surveyed Terrain · Tung Lung Chau + Lamma</a>
+  <a href="surveyed-terrain/index.html?lang=en">Surveyed Terrain · Tung Lung Chau, Lamma, Grassy Hill + Lantau</a>
   <small>Compare 2019–20 ground profiles with this map.</small>
 </div>
 <script>
@@ -86,9 +86,9 @@ def explorer_page(shared, *, include_survey=False):
     function localize(){
       const lang = ['zh-HK','zh-CN'].includes(picker.value) ? picker.value : 'en';
       const [title,note] = {
-        en:['Surveyed Terrain · Tung Lung Chau + Lamma','Compare 2019–20 ground profiles with this map.'],
-        'zh-HK':['實測地形 · 東龍洲及南丫島','比較 2019–20 年實測地形與本圖的剖面。'],
-        'zh-CN':['实测地形 · 东龙洲及南丫岛','比较 2019–20 年实测地形与本图的剖面。']
+        en:['Surveyed Terrain · Tung Lung Chau, Lamma, Grassy Hill + Lantau','Compare 2019–20 ground profiles with this map.'],
+        'zh-HK':['實測地形 · 東龍洲、南丫島、草山及大嶼山','比較 2019–20 年實測地形與本圖的剖面。'],
+        'zh-CN':['实测地形 · 东龙洲、南丫岛、草山及大屿山','比较 2019–20 年实测地形与本图的剖面。']
       }[lang];
       card.firstElementChild.textContent = title;
       card.lastElementChild.textContent = note;
