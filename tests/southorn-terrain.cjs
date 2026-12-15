@@ -62,7 +62,9 @@ test('Southorn host inclusion changes only the new adapter and release cache tag
     if(deckPoints.length<2)continue;
     const shaped=deckPoints.map(([x,z,lift])=>[x,z,lift*(.029/.022)]);`;
   const page='dist/Harbour-Dispatch-Split-Shift.html';
-  let current=require('./helpers/pre-blue-house.cjs').beforeSchool(page,require('./helpers/pre-blue-house.cjs').beforeObservatory(page,require('./helpers/pre-blue-house.cjs').beforeChurch(page,require('./helpers/pre-blue-house.cjs').beforeHoiHa(page,require('./helpers/pre-blue-house.cjs').beforeWanTsai(page,require('./helpers/pre-rescue.cjs').restore('standalone',require('./helpers/pre-blue-house.cjs').beforeLowerPark(page,s(page))))))));
+  // Validate and undo PolyU on the intact map before older snapshots strip edits.
+  const beforePolyU=require('./helpers/pre-polyu-guide.cjs').restore('standalone',s(page));
+  let current=require('./helpers/pre-blue-house.cjs').beforeSchool(page,require('./helpers/pre-blue-house.cjs').beforeObservatory(page,require('./helpers/pre-blue-house.cjs').beforeChurch(page,require('./helpers/pre-blue-house.cjs').beforeHoiHa(page,require('./helpers/pre-blue-house.cjs').beforeWanTsai(page,require('./helpers/pre-rescue.cjs').restore('standalone',require('./helpers/pre-blue-house.cjs').beforeLowerPark(page,beforePolyU)))))));
   // Reconstruct the historical degree-sign bytes before comparing the old snapshot.
   current=current.replace("String(heading).padStart(3,'0')+'\\u00b0';","String(heading).padStart(3,'0')+'\u00c2\u00b0';");
   // Undo the fixed-shore camera changes to check the original snapshot.
