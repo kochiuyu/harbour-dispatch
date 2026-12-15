@@ -77,11 +77,14 @@ function bootDesk(storage, query=''){
         parent.children.splice(at,1,...flat);
         for(const item of flat)item.parentElement=parent;
       },
-      after(child){
+      after(...nodes){
         const parent=this.parentElement;
         if(!parent)return;
-        parent.insertBefore(child,parent.children[parent.children.indexOf(this)+1]||null);
-        if(child.id)byId.set(child.id,child);
+        for(const child of nodes.reverse()){
+          const next=parent.children[parent.children.indexOf(this)+1]||null;
+          if(next!==child)parent.insertBefore(child,next);
+          if(child.id)byId.set(child.id,child);
+        }
       },
       get selectedOptions(){return this.querySelectorAll('option').filter(o=>o.value===this.value)},
       before(...nodes){
@@ -112,6 +115,7 @@ function bootDesk(storage, query=''){
     };
     node.childNodes=node.children;
     Object.defineProperty(node,'parentNode',{get(){return node.parentElement}});
+    Object.defineProperty(node,'firstElementChild',{get(){return node.children.find(child=>child.nodeType===1)||null}});
     Object.defineProperty(node,'childElementCount',{get(){return node.children.length}});
     Object.defineProperty(node,'label',{get(){return node.getAttribute('label')},set(value){node.setAttribute('label',value)}});
     node.classList={
