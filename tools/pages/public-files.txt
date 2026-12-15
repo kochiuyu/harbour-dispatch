@@ -441,6 +441,8 @@ dist/station-areas/station-9-9.json
 dist/statue-square-art.js
 dist/stone-houses.js
 dist/study-data.js
+dist/surveyed-terrain/10SW11D.bin
+dist/surveyed-terrain/10SW16B.bin
 dist/surveyed-terrain/12SW22D.bin
 dist/surveyed-terrain/12SW23A.bin
 dist/surveyed-terrain/12SW23C.bin
@@ -448,6 +450,7 @@ dist/surveyed-terrain/15SW1B.bin
 dist/surveyed-terrain/6NW25C.bin
 dist/surveyed-terrain/7NW24C.bin
 dist/surveyed-terrain/7SW7D.bin
+dist/surveyed-terrain/9SE17A.bin
 dist/surveyed-terrain/9SE25C.bin
 dist/surveyed-terrain/Surveyed-Terrain.html
 dist/surveyed-terrain/index.html

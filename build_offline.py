@@ -76,7 +76,7 @@ def explorer_page(shared, *, include_survey=False):
         anchor = '<details class="info map-sources">'
         assert html.count(anchor) == 1
         html = html.replace(anchor, """<div id="surveyed-terrain" class="info map-sources" translate="no">
-  <a href="surveyed-terrain/index.html?lang=en">Surveyed Terrain · Compare six sites</a>
+  <a href="surveyed-terrain/index.html?lang=en">Surveyed Terrain · Compare nine sites</a>
   <small>Compare 2019–20 ground profiles with this map.</small>
 </div>
 <script>
@@ -86,9 +86,9 @@ def explorer_page(shared, *, include_survey=False):
     function localize(){
       const lang = ['zh-HK','zh-CN'].includes(picker.value) ? picker.value : 'en';
       const [title,note] = {
-        en:['Surveyed Terrain · Compare six sites','Compare 2019–20 ground profiles with this map.'],
-        'zh-HK':['實測地形 · 六個地點的地形比較','比較 2019–20 年實測地形與本圖的剖面。'],
-        'zh-CN':['实测地形 · 六个地点的地形比较','比较 2019–20 年实测地形与本图的剖面。']
+        en:['Surveyed Terrain · Compare nine sites','Compare 2019–20 ground profiles with this map.'],
+        'zh-HK':['實測地形 · 九個地點的地形比較','比較 2019–20 年實測地形與本圖的剖面。'],
+        'zh-CN':['实测地形 · 九个地点的地形比较','比较 2019–20 年实测地形与本图的剖面。']
       }[lang];
       card.firstElementChild.textContent = title;
       card.lastElementChild.textContent = note;
