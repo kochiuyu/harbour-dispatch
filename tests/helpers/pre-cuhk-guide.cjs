@@ -174,8 +174,48 @@ function beforeStudy(file,src){
   }
   return src;
 }
+// Restore the reviewed 156-view release before replaying the original mobile-label checks.
+const city53={
+  "dist/zh.js":[
+    ["const HarbourMessages = [[\"Yeung Kin Man Academic Building\",\"楊建文學術樓\",\"", "const HarbourMessages = [\n", 7868, "0cb2e3acb9c9e462504b738064fd34462f9049cb649a35f40f41eda2a9d0090c"]
+  ],
+  "dist/ui.css":[
+    ["  #cuhk-stop:focus-visible + #cuhk-selected-name{outline:3px solid #bd7928;outline-offset:1px}\n}\n#ci", "  #cuhk-stop:focus-visible + #cuhk-selected-name{outline:3px solid #bd7928;outline-offset:1px}\n}\n", 2868, "995a3638bc6e7833b9322518d1a55f36dbabe7c1e77938d30423b3ed8849b585"]
+  ],
+  "dist/harbour-orbit.js":[
+    ["  CityTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>fac", "  CUHKArchitecture.hall((points,ink)=>face(points.map(([a,h,b])=>\n", 187, "65b91e8d07fa48605e1a7775c00a86ae77bbd58b02bc4cfc48b6d64986baed21"],
+    ["      if(east < -2950 && south>10300 && south<11400 && CityTour.replac", "      if(east>-550&&east<1100&&south>760&&south<2480&&CUHKArchitecture.replaces(base,height/.022)){\n", 221, "2ee6910fca5c441fa2858ee8075fd3e55a6fdf8264598a8081fbc5ffec5a369f"]
+  ],
+  "dist/play.js":[
+    ["    ...CUHKGuide.places,...CityTour.places,\n", "    ...CUHKGuide.places,\n", 44, "b01aca7e58a4cbec0fa713604bef899af97c4e8179be9c89a29bc131b0ecb4bb"]
+  ],
+  "dist/campuses.js":[
+    ["    tour(id);cityNav(id);CityTour.select(id);\n", "    tour(id);\n", 46, "91bf17473292943d497512c95c743841f404747b1c4cddaba9d85259499fc72a"],
+    ["  const cityNav=CityTour.mount(scene,focus);const tour=CUHKGuide.mount", "  const tour=CUHKGuide.mount(scene,focus);\n", 85, "1999963ed06b9d57ea77ac5c2dfea584473372e31d2e431652980d603df36a50"],
+    ["const CityTour=(()=>{const places={\"cityu-yeung\":{\"name\":\"Yeung Kin Ma", "/* Campus positions use the same east/south metre grid as the roads and trains. */\n", 82222, "384ac1f776cfbeaf579ddd909a1723f484c7aa00bb815ea1b420e769ae8567ae"]
+  ],
+  "host":[
+    ["harbour-orbit.js?v=40097e7b60e8", "harbour-orbit.js?v=ef088f8385f1", 31, "4fc99f24cf1d792a38e1a26055cd9ddb795038a0071bdacf818ba1c0adad5951"],
+    ["play.js?v=fb276086a42c", "play.js?v=c2a6e9b616f9", 22, "8ba5ca0a4053eb20182b134b223447b556c1fc2776232f156d8353e8f7b1818c"],
+    ["campuses.js?v=d3341f2e7d63", "campuses.js?v=794e70922794", 26, "c91d0d2014576d8820c7a58fa4cd5a2db34b5b56df7befe0f74b216cd4228192"],
+    ["ui.css?v=322af4c6db98", "ui.css?v=68087abf1ac6", 21, "96cb2f604628480ca4dac85e4d5cb4d41ea87cf86b89ba6cc088c16cc76a9518"],
+    ["zh.js?v=f2df0b3f5ef4", "zh.js?v=c95230fae91e", 20, "812fcc1c70c7a60f3b770e17bda1e53829239cdbbc6cd9250d89372c8478bb1e"]
+  ]
+};
+const cityKeys={"dist/zh.js": "const HarbourMessages = [[\"Yeung Kin Man Academic Building\",\"楊建文學術樓\",\"", "dist/ui.css": "  #cuhk-stop:focus-visible + #cuhk-selected-name{outline:3px solid #bd7928;outline-offset:1px}\n}\n#ci", "dist/harbour-orbit.js": "  CityTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>fac", "dist/play.js": "    ...CUHKGuide.places,...CityTour.places,\n", "dist/campuses.js": "    tour(id);cityNav(id);CityTour.select(id);\n", "host": "harbour-orbit.js?v=40097e7b60e8", "standalone": "cityu-tcy-13"};
+function beforeCity(file,src){
+  const rows=file==='standalone'?Object.entries(city53).filter(([k])=>k!=='host').flatMap(([,v])=>v):city53[file]||[];
+  if(!rows.length||!src.includes(cityKeys[file]))return src;
+  for(const [marker,previous,size,digest] of rows){
+    const i=src.indexOf(marker);
+    assert.ok(i>=0&&src.indexOf(marker,i+1)<0,'Unique campus change in '+file+' near '+marker.slice(0,45));
+    assert.equal(createHash('sha256').update(src.slice(i,i+size)).digest('hex'),digest,file);
+    src=src.slice(0,i)+previous+src.slice(i+size);
+  }
+  return src;
+}
 function beforeLabels(file,content){
-  let src=beforeExpansion(file,beforeStudy(file,content.toString()));
+  let src=beforeExpansion(file,beforeStudy(file,beforeCity(file,content.toString())));
   if(!(file==='host'?src.includes(labels.host[0][1]):src.includes('cuhk-selected-name')))return src;
   const entries=file==='standalone'?[...labels['dist/campuses.js'],...labels['dist/ui.css']]:labels[file];
   for(const [prev,current] of entries){

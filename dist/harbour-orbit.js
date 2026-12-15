@@ -478,6 +478,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         pos+=indexCount*2;continue;
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
+      if(east < -2950 && south>10300 && south<11400 && CityTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
       if(east>-550&&east<1100&&south>760&&south<2480&&CUHKArchitecture.replaces(base,height/.022)){
         pos+=indexCount*2;continue;
       }
@@ -702,6 +703,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   const localDecks=ridge.capture;
   ridge.capture=null;terrainHeight.ridge=null;
   cityBlocks(data.buildings);
+  CityTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
   CUHKArchitecture.hall((points,ink)=>face(points.map(([a,h,b])=>
     [a*.022,terrainHeight(582*.022,1549*.022)+h*.022,b*.022]),ink));
   // The pool deck uses its own ground sample, downhill from the centre.
