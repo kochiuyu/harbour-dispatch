@@ -970,17 +970,35 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const mesh=Float32Array.from(vertices);vertices=mobile;trainMeshes.set(key,mesh);return mesh;
     }
     const P=local(0,0,0);
+    if(line===HarbourRail.lines.tram){
+      // A single, schematic Hong Kong Island double-decker: two rows of windows
+      // and one trailing trolley pole. This is a simulated car, not a live vehicle.
+      block(P,0,0,.01,.78,.81,.09,'#343f40');
+      block(P,0,0,.10,.98,.96,.25,'#23634d');
+      block(P,0,0,.35,.95,.91,.20,'#294a55');
+      block(P,0,0,.55,.98,.96,.105,'#297151','#fae9bd');
+      block(P,0,0,.655,.95,.91,.245,'#304c55');
+      block(P,0,0,.9,.99,.99,.065,'#e8d8ac','#fff0c8');
+      for(const u of [-.44,-.26,-.08,.10,.28,.44]){
+        for(const side of [-1,1]){
+          // Mullions, not solid full-width boxes, preserve clear deck separation.
+          const v=side*.459,post=(lo,hi)=>face([P(u-.011,v,lo),P(u+.011,v,lo),P(u+.011,v,hi),P(u-.011,v,hi)],'#e8d9b4');
+          post(.35,.55);post(.655,.90);
+        }
+      }
+      // Neutral destination board; displays no invented route number.
+      block(P,.479,0,.695,.012,.47,.115,'#ede2bf');
+      block(P,.12,0,.962,.07,.17,.035,'#546458');
+      const pole=(v)=>face([P(.14,v,.984),P(.15,v,1.008),P(-.35,v,1.255),P(-.36,v,1.227)],'#4a5047');
+      pole(-.022);pole(.022);
+      face([P(.15,-.022,1.008),P(.15,.022,1.008),P(-.35,.022,1.255),P(-.35,-.022,1.255)],'#60655b');
+      const mesh=Float32Array.from(vertices);vertices=mobile;trainMeshes.set(key,mesh);return mesh;
+    }
     // Normalized length and width allow each coach to clip at the tunnel portal.
     block(P,0,0,0,1,.98,.28,'#53636b',line.stripe);
     block(P,0,0,.28,.98,1,.20,line.stripe);
     block(P,0,0,.48,.94,.92,.32,'#314b57','#f0f0de');
     block(P,-.07,0,.80,.38,.54,.09,'#9dacab','#c9d0c5');
-    if(line===HarbourRail.lines.tram){
-      block(P,0,0,.78,.97,.96,.17,line.stripe);
-      block(P,0,0,.95,.94,.93,.38,'#3b565a','#e9dfbe');
-      for(const u of [-.32,-.12,.08,.28])block(P,u,0,.94,.025,.96,.39,'#d4ccac');
-      block(P,-.12,0,1.33,.4,.08,.09,'#545b50');
-    }
     if(line===HarbourRail.lines.light)block(P,0,0,.72,.91,.94,.08,'#e3ba59');
     if(cab)block(P,cab*.42,0,.80,.10,.69,.018,'#324e58');
     const mesh=Float32Array.from(vertices);vertices=mobile;
@@ -1249,11 +1267,13 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
         const x=p.x*.022,z=p.z*.022,y=railHeight(p)+.022;
         const [sx,sy,depth]=project([x,y,z]);
         if(depth<1||sx< -12||sx>W+12||sy< -12||sy>H+12)continue;
-        const c=Math.cos(p.angle),s=Math.sin(p.angle),length=p.length*.022;
+        const c=Math.cos(p.angle),s=Math.sin(p.angle),bodyLength=p.length*.022;
         const width=line.stock?clamp(2.1*depth/pixelRatio,3.1*.022,.16):train.plan.key==='tram'?clamp(2*depth/pixelRatio,.055,.19):
           clamp((1.5+map.zoom*.35)*depth/pixelRatio,.1,.48);
         const slope=(terrainHeight(x+.23*c,z+.23*s)-terrainHeight(x-.23*c,z-.23*s))/.46;
-        const mesh=coachMesh(line,p.cab,p.baggage),height=width*(line.stock?3.7/3.1:.7);
+        const isTram=line===HarbourRail.lines.tram;
+        const length=isTram?Math.max(bodyLength,3.7*width):bodyLength;
+        const mesh=coachMesh(line,p.cab,p.baggage),height=width*(isTram?2:line.stock?3.7/3.1:.7);
         for(let j=0;j<mesh.length;j+=7){
           const u=mesh[j]*length,w=mesh[j+2]*width;
           vertices.push(x+u*c-w*s,y+mesh[j+1]*height+u*slope,z+u*s+w*c,mesh[j+3],mesh[j+4],mesh[j+5],0);
@@ -2019,6 +2039,22 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             color=mix(vec3(.93,.95,.96),vec3(.62,.78,.84),pane*atrium*smoothstep(.6,2.2,pixels*8.));
             color=mix(color,vec3(.98,.99,1.),.22);
           }
+        }else if(wet>35.5&&wet<36.5){
+          // Embedded grooved rail: do not paint a tramway strip across the street.
+          // The pair remains tied to the mapped centre; 1.067 m inside gauge.
+          float pxPerM=.022*pixelFocal/max(dist,.15);
+          float xPx=abs(col.x)*col.z*.5*pxPerM;
+          if(pxPerM<2.0){
+            // The two heads are below screen resolution; keep a quiet neutral trace.
+            if(xPx>.48)discard;
+            color=vec3(.46,.48,.47);
+          }else{
+            float distRail=abs(xPx-.567*pxPerM);
+            float groove=max(.42,.15*pxPerM);
+            if(distRail>groove+.18)discard;
+            float head=1.-smoothstep(max(.07,.0335*pxPerM),max(.34,.09*pxPerM),distRail);
+            color=mix(vec3(.31,.34,.33),vec3(.72,.75,.74),head);
+          }
         }else if(wet>32.5&&wet<40.5){
           // Passenger track on the draped deck. Col.x runs across the deck,
           // col.z is its width in metres. Keep a solid stroke of at least
@@ -2032,10 +2068,10 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           float aa=.72;
           if(xPx>body+aa)discard;
           float rim=smoothstep(body-aa,body+aa,xPx);
-          vec3 ink=wet>37.5?vec3(.086,.549,.549):wet>36.5?vec3(.933,.588,.114):wet>35.5?vec3(.149,.471,.345):wet>34.5?vec3(.725,.325,.196):wet>33.5?vec3(.671,.353,.282):vec3(.196,.545,.745);
+          vec3 ink=wet>37.5?vec3(.086,.549,.549):wet>36.5?vec3(.933,.588,.114):wet>34.5?vec3(.725,.325,.196):wet>33.5?vec3(.671,.353,.282):vec3(.196,.545,.745);
           color=mix(ink,ink*vec3(.42,.5,.56),rim);
           if(body>3.2){
-            float gap=min((wet>35.5&&wet<36.5?.5:.75)*pxPerM,body*.42);
+            float gap=min(.75*pxPerM,body*.42);
             float rw=max(.55,.11*pxPerM);
             float rails=max(1.-smoothstep(0.,aa,abs(xPx-gap)-rw),1.-smoothstep(0.,aa,abs(xPx+gap)-rw));
             color=mix(color,vec3(.86,.88,.84),rails*.85);

@@ -147,6 +147,7 @@ const parks={
 };
 const parkStamps={"ui.css?v=627c9dcda85c": "ui.css?v=3352ce257ba2", "harbour-orbit.js?v=859841e033b5": "harbour-orbit.js?v=a500d3b0e1f3", "zh.js?v=140482e8eb72": "zh.js?v=c44e85714662", "play.js?v=bd7d242c3fdc": "play.js?v=8bbec9452a42", "campuses.js?v=e0c1716af806": "campuses.js?v=d956eb8cc7e0"};
 function beforeParks(file, text){
+ text=require('./pre-island-tram.cjs').restore(file,text);
  if(file==='host'){
    for(const [a,b] of Object.entries(parkStamps))text=text.replaceAll(a,b);
    return text;

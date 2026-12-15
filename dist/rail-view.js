@@ -12,6 +12,15 @@ function createRailView(svg,status,onTick){
     if(key==='express')types.push('front-baggage','rear-baggage');
     for(const cab of types){
       const shape=add('g',{id:'rail-'+key+'-'+cab},defs);
+      if(key==='tram'){
+        // Roof plan, front windscreen and trailing trolley pole; not the Peak Tram.
+        add('rect',{x:-.49,y:-.5,width:.98,height:1,rx:.075,fill:'#194935'},shape);
+        add('rect',{x:-.42,y:-.40,width:.84,height:.80,rx:.07,fill:'#f9e9bb'},shape);
+        add('path',{d:'M.34 -.35L.44 -.29V.29L.34 .35Z',fill:'#294954'},shape);
+        add('path',{d:'M.15 0L-.39 -.13',fill:'none',stroke:'#354246','stroke-width':.05,'stroke-linecap':'round'},shape);
+        add('circle',{cx:.15,cy:0,r:.065,fill:'#48695f'},shape);
+        continue;
+      }
       if(line.stock){
         const end=cab!=='middle',blue=key==='express',bag=cab.endsWith('-baggage');
         const stock=add('g',{transform:cab.startsWith('rear')?'scale(-1 1)':'scale(1)'},shape);
@@ -46,8 +55,29 @@ function createRailView(svg,status,onTick){
       }
     }
   }
+  // Landside street tracks: only narrow grooves and steel heads, leaving the
+  // map's road showing between them. HK Tramways gauge is 1.067 m (TD digest).
+  const tramRails=[];
+  function railPair(points){
+    const p=points.filter(([x,z],i)=>!i||x!==points[i-1][0]||z!==points[i-1][1]);
+    if(p.length<2)return;
+    const normals=p.slice(1).map(([x,z],i)=>{
+      const dx=x-p[i][0],dz=z-p[i][1],m=Math.hypot(dx,dz);return [-dz/m,dx/m];
+    });
+    for(const side of [-1,1]){
+      const q=p.map(([x,z],i)=>{
+        const a=normals[Math.max(0,i-1)],b=normals[Math.min(i,normals.length-1)];
+        const dot=a[0]*b[0]+a[1]*b[1],edge=.567*side;
+        // Cap acute mitres and handle reverse-digitized seams without spikes.
+        const m=Math.max(.5,1+dot);
+        const nx=dot<-.98?b[0]:(a[0]+b[0])/m,nz=dot<-.98?b[1]:(a[1]+b[1])/m;
+        return (x+edge*nx).toFixed(3)+','+(z+edge*nz).toFixed(3);
+      });tramRails.push('M'+q.join('L'));
+    }
+  }
   const inks=new Map(),units=[];
   for(const {mode,kind,points} of R.surfacePaths){
+    if(mode==='tram'&&kind!==2){railPair(points);continue}
     const key=mode+'/'+kind;if(!inks.has(key))inks.set(key,[]);
     inks.get(key).push('M'+points.map(([x,z])=>x+','+z).join('L'));
   }
@@ -55,6 +85,11 @@ function createRailView(svg,status,onTick){
     const [mode,kind]=key.split('/');
     add('path',{d:parts.join(''),fill:'none',stroke:R.lines[mode].stripe,'stroke-width':mode==='tram'?3:5,
       'stroke-dasharray':kind==='2'?'14 16':'none',opacity:kind==='2'?'.3':'.73'});
+  }
+  if(tramRails.length){
+    const d=tramRails.join(''),base={d,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'};
+    add('path',{...base,'data-tram-track':'grooves',stroke:'#515856','stroke-width':.30});
+    add('path',{...base,'data-tram-track':'railheads',stroke:'#a6adaa','stroke-width':.067});
   }
   const panel=document.getElementById('platform-panel'),platform=document.getElementById('platform-view');
   const stock=add('defs',{},platform);
@@ -121,9 +156,10 @@ function createRailView(svg,status,onTick){
         const node=units[used]||(units[used]=add('use',{}));used++;
         node.removeAttribute('display');
         node.setAttribute('href','#rail-'+key+'-'+(j===0?'front':j===n-1?'rear':'middle')+(p.baggage?'-baggage':''));
-        const symbolWidth=R.lines[key].stock?Math.max(3.1,width*.42):key==='tram'?width*.7:width;
+        const symbolWidth=R.lines[key].stock?Math.max(3.1,width*.42):key==='tram'?Math.min(9,Math.max(2.1,width*.36)):width;
+        const symbolLength=key==='tram'?Math.max(p.length,3.7*symbolWidth):p.length;
         node.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.z.toFixed(1)+') rotate('+
-          (p.angle*180/Math.PI).toFixed(1)+') scale('+p.length.toFixed(2)+' '+symbolWidth.toFixed(1)+')');
+          (p.angle*180/Math.PI).toFixed(1)+') scale('+symbolLength.toFixed(2)+' '+symbolWidth.toFixed(1)+')');
       }
     }
     for(let i=used;i<units.length;i++)units[i].setAttribute('display','none');

@@ -480,6 +480,7 @@ docs/cic-zero-carbon-park.md
 docs/civic-landmarks.md
 docs/hong-kong-film-archive.md
 docs/hong-kong-tunnels.md
+docs/island-tram-guide.md
 docs/kowloon-gardens.md
 docs/lai-chi-wo.md
 docs/lantau-venues.md
@@ -558,6 +559,7 @@ tests/helpers/pre-blue-house.cjs
 tests/helpers/pre-cuhk-guide.cjs
 tests/helpers/pre-cuhk-water.cjs
 tests/helpers/pre-cwb-pingshan.cjs
+tests/helpers/pre-island-tram.cjs
 tests/helpers/pre-kiu-tsui-tide-note.cjs
 tests/helpers/pre-lam-tsuen-frame.cjs
 tests/helpers/pre-moonlit.cjs
@@ -573,6 +575,7 @@ tests/highways.cjs
 tests/hkg-terminals.cjs
 tests/hong-kong-maritime-museum.cjs
 tests/hong-kong-museum-of-medical-sciences.cjs
+tests/island-tram-guide.cjs
 tests/jao-tsung-i-academy-low-zone.cjs
 tests/kiu-tsui-tide-note.cjs
 tests/kowloon-gardens.cjs
