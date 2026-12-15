@@ -55,7 +55,8 @@ const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a
 const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
 function checkedClassroom(bytes){
   let actual=sha(bytes);
-  const polyu=actual==='a172ab33b17de6612797533f3450ce9b2e24044e6573336fbacc57de11e562c6';
+  const universities=actual==='e680a94e64eb580d4f73eebe512dfb1504d1e9a195af972728a29d7868bdc40b';
+  const polyu=universities||actual==='a172ab33b17de6612797533f3450ce9b2e24044e6573336fbacc57de11e562c6';
   const labels=polyu||actual==='898ebed4e7f38e316c990d3fc1487cbecc9a65abc1f5854fb6fe4ec9fdddc01a';
   const guide=labels||actual==='62124de85bfe6807b133f31ae710c7d4756037fde1757d7745e6bd1ce781d374';
   const bridesPool=guide||actual==='c5454e0399e6f95af727ccd85e2de508c87dd1f9129f1d37bce2612203023643';
@@ -71,6 +72,7 @@ function checkedClassroom(bytes){
   for(const [name,fresh,parent] of [[STANDALONE,'2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d',original],['Mountain-Rescue-Map.html','35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed',rescue]]){
     let b=classroomMap(bytes,name);
     if(polyu){
+      if(universities)b=Buffer.from(require('./helpers/pre-polyu-guide.cjs').beforeUniversities('standalone',b));
       assert.equal(sha(b),name===STANDALONE?'2993512d781760ad93a4fcc726191de2a21ec80f79ac42076cd4dd218b75ccf4':'937db7a13e37c419f5a810c1ffb7833f71de1bd1d89312eb3a21bd1c5b79e3e7');
       b=Buffer.from(require('./helpers/pre-polyu-guide.cjs').restore('standalone',b));
     }

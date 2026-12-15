@@ -55,6 +55,7 @@ test('Blue House offline downloads match either the retained or generated releas
   const guideStandalone='44446ea231ab66b1f1795cc5862a34416df4642f82d03912facf105a2531137d';
   const polyuStandalone='937db7a13e37c419f5a810c1ffb7833f71de1bd1d89312eb3a21bd1c5b79e3e7';
   const pairs={
+   '89ea8f7af85b0a940f48e23cb5209437850e740ccbf76178cc5131047d56a24c':'e680a94e64eb580d4f73eebe512dfb1504d1e9a195af972728a29d7868bdc40b',
    [polyuStandalone]:'a172ab33b17de6612797533f3450ce9b2e24044e6573336fbacc57de11e562c6',
    [labelsStandalone]:'898ebed4e7f38e316c990d3fc1487cbecc9a65abc1f5854fb6fe4ec9fdddc01a',
    [guideStandalone]:'62124de85bfe6807b133f31ae710c7d4756037fde1757d7745e6bd1ce781d374',
@@ -89,7 +90,7 @@ test('Blue House offline downloads match either the retained or generated releas
   };
   assert.ok(Object.hasOwn(pairs,standalone),'unexpected standalone SHA-256');
   assert.equal(classroom,pairs[standalone]);
-  if(standalone===polyuStandalone){
+  if(standalone===polyuStandalone||standalone==='89ea8f7af85b0a940f48e23cb5209437850e740ccbf76178cc5131047d56a24c'){
    const plain=require('./helpers/pre-polyu-guide.cjs').restore('standalone',s(stand));
    assert.equal(sha(plain),labelsStandalone,'Remove only PolyU edits to recover the prior standalone');
   }

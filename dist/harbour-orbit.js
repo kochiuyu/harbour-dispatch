@@ -479,6 +479,14 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
       if(east < -2950 && south>10300 && south<11400 && CityTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
+      if((south>-18000) && HKSYUTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
+      if((south>-18000) && HSUHKTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
+      if((south>-18000) && EdUHKTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
+      if((south>-18000) && HKMUTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
+      if((east< -22000&&south>2000&&south<3650) && LUTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
+      if(((east< -3000&&east> -9900)||(east>5400&&south>24900)) && HKUTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
+      if(east>5400&&east<6750&&((south>10375&&south<11500)||(south>13800&&south<14000)) && USTTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
+      if(((east>-1600&&east<-1400&&south>4600&&south<4800)||(east>-2650 && east<-2100 && south>10340 && south<11230)||(east>485&&east<700&&south>5100&&south<11560)) && BUTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
       if(east>-550&&east<1100&&south>760&&south<2480&&CUHKArchitecture.replaces(base,height/.022)){
         pos+=indexCount*2;continue;
       }
@@ -704,6 +712,14 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   ridge.capture=null;terrainHeight.ridge=null;
   cityBlocks(data.buildings);
   CityTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
+  HKSYUTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
+  HSUHKTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
+  EdUHKTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
+  HKMUTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
+  LUTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
+  HKUTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
+  USTTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
+  BUTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
   CUHKArchitecture.hall((points,ink)=>face(points.map(([a,h,b])=>
     [a*.022,terrainHeight(582*.022,1549*.022)+h*.022,b*.022]),ink));
   // The pool deck uses its own ground sample, downhill from the centre.

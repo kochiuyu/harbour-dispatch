@@ -8,8 +8,96 @@ function reverse(s,rows){
    s=s.replace(replace,()=>find);
  }return s;
 }
+// Verify each new campus edit before comparing with the previous PolyU release.
+const universities={
+  "dist/play.js": [
+    [
+      "    ...CUHKGuide.places,...CityTour.places,...BUTour.places,",
+      192,
+      "8a06ddb45419509b2ee034bd06e5345fb93b65ee6d639502113f017a759d8b71",
+      "    ...CUHKGuide.places,...CityTour.places,"
+    ]
+  ],
+  "dist/harbour-orbit.js": [
+    [
+      "  CityTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));\n  HKSYUTour.draw((x",
+      1085,
+      "272b9fd7aee96929371f9c16c68241cab8e7977921a47c28de25cddd43676f89",
+      "  CityTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));"
+    ],
+    [
+      "      if(east < -2950 && south>10300 && south<11400 && CityTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}\n      if((south>-18",
+      1130,
+      "4f9fcaf1687fb41e995c5b3022593ae9f105fb9fee507f9dbfefcf2f08b0050f",
+      "      if(east < -2950 && south>10300 && south<11400 && CityTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}"
+    ]
+  ],
+  "dist/campuses.js": [
+    [
+      "    tour(id);cityNav(id);CityTour.select(id);buNav(id);BUTou",
+      916,
+      "0e35d5722b12686b5ffa16fe630fd5d73df5b5eaa446207a8bdb6f2b429105ec",
+      "    tour(id);cityNav(id);CityTour.select(id);"
+    ],
+    [
+      "const buNav=BUTour.mount(scene,focus);const ustNav=USTTour.m",
+      372,
+      "14d265c3bfc97fe64f47a2140130e113b0d08249821f383399862d398b8c658a",
+      "const cityNav=CityTour.mount(scene,focus);"
+    ],
+    [
+      "const BUTour=(()=>{const places={\"hkbu-class\":{\"name\":\"Au Sh",
+      660094,
+      "866483a44022989cc19edf581f5b1bc66d9005634df90febdfc422a0b858c8e9",
+      "const CityTour=(()=>"
+    ]
+  ],
+  "dist/zh.js": [
+    [
+      "const HarbourMessages = [\n[\"HKSYU landmarks\",\"樹仁地標\",\"树仁地标\"],",
+      52688,
+      "8210a65905c63a810e4cf821a4774f26539d469cb7a56c948f0f8f69d362a798",
+      "const HarbourMessages = ["
+    ]
+  ],
+  "dist/sights.js": [
+    [
+      "      places[id+'-'+stop.id]=place(stop.point,{name:stop.name,sightStop:stop.id,detail:stopNotes[id+'-'+stop.id]||detail,zoom:id==='hkust'?(",
+      316,
+      "c5701aa89a91fc976a911052eee043f7c5db34c706e80ee421862a33554f6920",
+      "      places[id+'-'+stop.id]=place(stop.point,{name:stop.name,sightStop:stop.id,detail:stopNotes[id+'-'+stop.id]||detail,zoom:8,detailZoom:close,lookHeight:h,bearing:stop.model==='castle'?8:bearing});"
+    ]
+  ],
+  "dist/ui.css": [
+    [
+      "#cityu-tour button[aria-pressed=true]{background:#8b1439;color:white}\n#hkbu-tour",
+      23429,
+      "f33dfed8903dd20f9a36d276bd831fb999fed8f368f258dadcdd764fed7c9bb9",
+      "#cityu-tour button[aria-pressed=true]{background:#8b1439;color:white}"
+    ]
+  ]
+};
+const universityStamps={"play.js?v=8bbec9452a42": "play.js?v=8826253b3d44", "harbour-orbit.js?v=a500d3b0e1f3": "harbour-orbit.js?v=40097e7b60e8", "campuses.js?v=d956eb8cc7e0": "campuses.js?v=76d915ae15fc", "zh.js?v=c44e85714662": "zh.js?v=3ef128fc40c1", "sights.js?v=1207d09ec8c5": "sights.js?v=4d3e3bc50f35", "ui.css?v=3352ce257ba2": "ui.css?v=ad191bb986cb"};
+function beforeUniversities(file, text){
+ if(file==='host'){
+   for(const [a,b] of Object.entries(universityStamps))text=text.replaceAll(a,b);
+   return text;
+ }
+ const all=file==='standalone';
+ const rows=all?Object.values(universities).flat():universities[file];
+ if(!rows||!rows.some(([key])=>text.includes(key)))return text;
+ if(all)assert.ok(["89ea8f7af85b0a940f48e23cb5209437850e740ccbf76178cc5131047d56a24c", "f9a3670a661566ffeb22bab1dfc112cfe42da1741a4530457c54ac2e5fec40a2"].includes(sha(text)),'Reviewed university edition');
+ for(const [key,length,digest,prior] of rows){
+  const offset=text.indexOf(key);
+  assert.ok(offset>=0&&text.lastIndexOf(key)===offset,file+' unique edit '+key.slice(0,40));
+  assert.equal(sha(text.slice(offset,offset+length)),digest,file);
+  text=text.slice(0,offset)+prior+text.slice(offset+length);
+ }
+ return text;
+}
+exports.beforeUniversities=beforeUniversities;
 exports.restore=(f,input)=>{
- let s=input.toString();
+ let s=beforeUniversities(f,input.toString());
  if(f==='host'){for(const [a,z] of Object.entries(stamps))s=s.replaceAll(a,z);return s;}
  if(f==='standalone'&&s.includes('const PolyUGuide=')){
   const hash=sha(s);

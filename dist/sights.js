@@ -49,7 +49,7 @@ const HarbourSights=(()=>{
     places[id]=place([x,z],{name:site.name,zoom,detailZoom});labels.push({id,name:site.name,point:[x,z]});
     for(const stop of site.stops){
       const [close,h]=scaleFor[stop.model]||[16,8];
-      places[id+'-'+stop.id]=place(stop.point,{name:stop.name,sightStop:stop.id,detail:stopNotes[id+'-'+stop.id]||detail,zoom:8,detailZoom:close,lookHeight:h,bearing:stop.model==='castle'?8:bearing});
+      places[id+'-'+stop.id]=place(stop.point,{name:stop.name,sightStop:stop.id,detail:stopNotes[id+'-'+stop.id]||detail,zoom:id==='hkust'?(stop.id==='library'?15:10):8,detailZoom:close,lookHeight:id==='hkust'&&stop.id==='library'?24:h,bearing:id==='hkust'&&stop.id==='library'?-65:stop.model==='castle'?8:bearing});
     }
     const ext=site.tiles.map(t=>t.bounds);
     const left=Math.min(...ext.map(b=>b[0]),west,...xs)-130,top=Math.min(...ext.map(b=>b[1]),north,...zs)-130;
