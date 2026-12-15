@@ -1264,16 +1264,17 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       if(Math.hypot(centre.x*.022-view.target[0],centre.z*.022-view.target[2])>Math.max(95,view.distance*1.8))continue;
       for(let i=0;i<line.cars;i++){
         const p=HarbourRail.car(train,run,i);if(!p)continue;
-        const x=p.x*.022,z=p.z*.022,y=railHeight(p)+.022;
+        const isTram=line===HarbourRail.lines.tram;
+        // The draped tram rail sits .10 above terrain, plus its small seam bias.
+        const x=p.x*.022,z=p.z*.022,y=railHeight(p)+(isTram?.015:.022);
         const [sx,sy,depth]=project([x,y,z]);
         if(depth<1||sx< -12||sx>W+12||sy< -12||sy>H+12)continue;
         const c=Math.cos(p.angle),s=Math.sin(p.angle),bodyLength=p.length*.022;
-        const width=line.stock?clamp(2.1*depth/pixelRatio,3.1*.022,.16):train.plan.key==='tram'?clamp(2*depth/pixelRatio,.055,.19):
+        const width=line.stock?clamp(2.1*depth/pixelRatio,3.1*.022,.16):isTram?2.3*.022:
           clamp((1.5+map.zoom*.35)*depth/pixelRatio,.1,.48);
         const slope=(terrainHeight(x+.23*c,z+.23*s)-terrainHeight(x-.23*c,z-.23*s))/.46;
-        const isTram=line===HarbourRail.lines.tram;
-        const length=isTram?Math.max(bodyLength,3.7*width):bodyLength;
-        const mesh=coachMesh(line,p.cab,p.baggage),height=width*(isTram?2:line.stock?3.7/3.1:.7);
+        const length=bodyLength;
+        const mesh=coachMesh(line,p.cab,p.baggage),height=isTram?4.3*.022:width*(line.stock?3.7/3.1:.7);
         for(let j=0;j<mesh.length;j+=7){
           const u=mesh[j]*length,w=mesh[j+2]*width;
           vertices.push(x+u*c-w*s,y+mesh[j+1]*height+u*slope,z+u*s+w*c,mesh[j+3],mesh[j+4],mesh[j+5],0);

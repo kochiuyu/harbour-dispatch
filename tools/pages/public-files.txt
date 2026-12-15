@@ -570,6 +570,7 @@ tests/helpers/pre-shek-o-frame.cjs
 tests/helpers/pre-sheung-yiu.cjs
 tests/helpers/pre-tang-chung-ling.cjs
 tests/helpers/pre-tea-ware-closeup.cjs
+tests/helpers/pre-tram-street.cjs
 tests/helpers/pre-wan-chai-yuk-hui.cjs
 tests/highways.cjs
 tests/hkg-terminals.cjs

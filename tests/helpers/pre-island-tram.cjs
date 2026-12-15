@@ -15,7 +15,7 @@ function undo(text, selected){
   return text;
 }
 exports.restore=(file,input)=>{
-  const text=typeof input==='string'?input:input.toString('utf8');
+  const text=require('./pre-tram-street.cjs').restore(file,input);
   if(file==='host'){
     let restored=text;
     for(const [a,b] of Object.entries(proof.stamps))restored=restored.replaceAll(a,b);

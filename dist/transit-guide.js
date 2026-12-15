@@ -139,7 +139,7 @@ const HarbourTransitGuide=(()=>{
       }
       stops.sort((a,b)=>b.priority-a.priority);
       for(const train of R.trains){
-        if(train.plan.key!==mode||serviceKey&&train.plan.legs[0].key!==serviceKey||!R.operating(train))continue;
+        if(mode==='tram'||train.plan.key!==mode||serviceKey&&train.plan.legs[0].key!==serviceKey||!R.operating(train))continue;
         vehicles.push({train,node:svg('circle',{class:'service-vehicle',r:transitStop?4.5:3.4,stroke:colour})});
       }
     }
@@ -192,12 +192,7 @@ const HarbourTransitGuide=(()=>{
         stops.push({id:code,node,label,point:tramPoint(code),priority:ordered[0]===code||ordered.at(-1)===code?2:0});
       }
       stops.sort((a,b)=>b.priority-a.priority);
-      // Use the street model's vehicles, not timetable/API data; the selected direction filters guides, not scenery.
-      for(const train of R.trains){
-        if(train.plan.key!=='tram'||!R.operating(train))continue;
-        const node=svg('path',{class:'service-vehicle',d:'M-7,4v-7h1v-3q6,-2 12,0v3h1v7z M-4,-5h3v2h-3z M1,-5h3v2h-3z M-4,-1h3v2h-3z M1,-1h3v2h-3z','fill-rule':'evenodd',fill:'#354d56',stroke:'#fff','stroke-width':'.55'});
-        vehicles.push({train,node,tram:true});
-      }
+      // The map's traffic renderers draw trams; the guide overlays stops only.
     }
     new MutationObserver(()=>{
       islandOption.textContent=tramTitle[tramLanguage()];island.label=tramTitle[tramLanguage()];
@@ -252,11 +247,9 @@ const HarbourTransitGuide=(()=>{
     function tick(time){
       if(!active||!project||lastTime>=0&&Math.abs(time-lastTime)<.075)return;
       lastTime=time;
-      for(const {train,node,tram} of vehicles){
+      for(const {train,node} of vehicles){
         const state=R.state(train,time),p=R.point(state.phase.track,state.d),q=project([p.x,p.z,p.lift]);
-        if(tram){
-          if(locate(node,q))node.setAttribute('transform','translate('+q[0].toFixed(1)+' '+q[1].toFixed(1)+')');
-        }else if(locate(node,q)){
+        if(locate(node,q)){
           node.setAttribute('fill',p.kind===2||active.transitStop?'none':R.lines[active.mode].stripe);
           node.setAttribute('stroke-dasharray',p.kind===2?'2 2':'none');
         }

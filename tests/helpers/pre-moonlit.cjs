@@ -183,6 +183,7 @@ exports.beforeEarlyChoice=input=>{
 };
 exports.restore = (file, content) => {
   if(file==='dist/harbour-orbit.js')content=require('./pre-island-tram.cjs').restore(file,content);
+  if(file==='dist/play.js')content=require('./pre-tram-street.cjs').restore(file,content);
   let s = require('./pre-cuhk-water.cjs')(file,content);
   if(file==='dist/play.js'||file==='standalone')s=exports.beforeEarlyChoice(s);
   if(file==='dist/ui.css'||file==='standalone')s=beforeHillsideRings(s);

@@ -133,6 +133,7 @@ exports.beforeLowerPark=(file,input)=>{
  return s;
 };
 exports.restore=(f,input)=>{
+ if(f==="dist/play.js")input=require("./pre-tram-street.cjs").restore(f,input);
  input=require('./pre-rescue.cjs').restore(f,input);
  let s=exports.beforeSchool(f,exports.beforeObservatory(f,exports.beforeChurch(f,exports.beforeHoiHa(f,exports.beforeWanTsai(f,exports.beforeLowerPark(f,input))))));
  // The Peak preview is wrapped so the earlier map snapshots stay exact.

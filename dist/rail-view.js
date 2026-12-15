@@ -156,10 +156,9 @@ function createRailView(svg,status,onTick){
         const node=units[used]||(units[used]=add('use',{}));used++;
         node.removeAttribute('display');
         node.setAttribute('href','#rail-'+key+'-'+(j===0?'front':j===n-1?'rear':'middle')+(p.baggage?'-baggage':''));
-        const symbolWidth=R.lines[key].stock?Math.max(3.1,width*.42):key==='tram'?Math.min(9,Math.max(2.1,width*.36)):width;
-        const symbolLength=key==='tram'?Math.max(p.length,3.7*symbolWidth):p.length;
+        const symbolWidth=R.lines[key].stock?Math.max(3.1,width*.42):key==='tram'?2.3:width;
         node.setAttribute('transform','translate('+p.x.toFixed(1)+' '+p.z.toFixed(1)+') rotate('+
-          (p.angle*180/Math.PI).toFixed(1)+') scale('+symbolLength.toFixed(2)+' '+symbolWidth.toFixed(1)+')');
+          (p.angle*180/Math.PI).toFixed(1)+') scale('+p.length.toFixed(2)+' '+symbolWidth.toFixed(1)+')');
       }
     }
     for(let i=used;i<units.length;i++)units[i].setAttribute('display','none');

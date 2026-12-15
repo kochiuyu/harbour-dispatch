@@ -86,7 +86,7 @@ test('Island Finder keeps stop, direction and trilingual names readable and turn
     assert.equal(nodes['transit-guide'].children.find(x=>x.textContent==='Previous stop').disabled,true);
     assert.equal(nodes['transit-overlay'].children.filter(x=>x.attributes.class==='service-stop').length,54);
     assert.ok(!nodes['transit-overlay'].children.some(x=>/^service-track/.test(x.attributes.class||'')));
-    assert.ok(nodes['transit-overlay'].children.some(x=>x.tag==='path'&&x.attributes.class==='service-vehicle'));
+    assert.ok(!nodes['transit-overlay'].children.some(x=>x.attributes.class==='service-vehicle'));
     const next=nodes['transit-guide'].children.find(x=>x.textContent==='Next stop');
     next.onclick();
     assert.notEqual(finder.value,G.tramId(route,first));

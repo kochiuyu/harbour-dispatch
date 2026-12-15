@@ -170,7 +170,7 @@
     selectedPlace.x=map.x=50+subject.x/87;selectedPlace.y=map.y=50+subject.z/58;
     paintMap();
   };
-  const closeMapDetail=()=>!!(selectedPlace?.urbanPark||selectedPlace?.stadium||selectedPlace?.recreationSite||selectedPlace?.trainMode);
+  const closeMapDetail=()=>!!(selectedPlace?.urbanPark||selectedPlace?.stadium||selectedPlace?.recreationSite||selectedPlace?.trainMode||selectedPlace?.tramGuide||(selectedPlace?.transit&&selectedPlace?.mode==='tram'));
   let mapPose={x:FlightView.base[0],y:FlightView.base[1],lift:0,zoom:1},mapFollow=0;
   let frameView;
   let in3D=false,orbit=null,requestId=0,pendingTerrain=null;
