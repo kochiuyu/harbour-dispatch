@@ -182,6 +182,7 @@ exports.beforeEarlyChoice=input=>{
   return s.replace(current,"    }else if(!selectedPlace?.terrace){\n      const mode=preferred==='2d'||(!preferred&&lowMemory)?'2d':'3d';\n      if(selectedPlace?.chartOnly)chartOnlyReturn=mode==='3d'?'3d':null;\n      else chooseDisplay(mode,false,!preferred);\n    }");
 };
 exports.restore = (file, content) => {
+  if(file==='dist/harbour-orbit.js')content=require('./pre-island-tram.cjs').restore(file,content);
   let s = require('./pre-cuhk-water.cjs')(file,content);
   if(file==='dist/play.js'||file==='standalone')s=exports.beforeEarlyChoice(s);
   if(file==='dist/ui.css'||file==='standalone')s=beforeHillsideRings(s);
