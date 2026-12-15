@@ -1,6 +1,6 @@
 {
   "schema": 5,
-  "runtime_tree_sha256": "31f5a8eb56665da1b218b94b4793da39dd775b2ea27ff4541f070cf145728ede",
+  "runtime_tree_sha256": "2a06eef589bc5a6e681a73114604537138759efa56ae1562ab43e136b1b85c89",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -1146,28 +1146,39 @@
         }
       ],
       "output": "39766357d7e01fa9acafe8703d8b53b778eb371fd8c746299c5f450165505228"
+    },
+    {
+      "name": "Promote both innovation park overviews and guides in Find a place",
+      "input": "39766357d7e01fa9acafe8703d8b53b778eb371fd8c746299c5f450165505228",
+      "edits": [
+        {
+          "find": "    HarbourEstuary.addPlaces($('place-select'),places);",
+          "replace": "    // Promote the existing overview options without cloning or replacing bookmark IDs.\n    const finderForParks=$('place-select');\n    const parkLinks=document.createElement('div');\n    parkLinks.id='innovation-guides';\n    parkLinks.translate=false;\n    parkLinks.style.cssText='flex:1 0 100%;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px';\n    const parkRows=[\n      ['tech','Hong Kong Science Park','\u9999\u6e2f\u79d1\u5b78\u5712','\u9999\u6e2f\u79d1\u5b66\u56ed'],\n      ['baytech','Cyberport','\u6578\u78bc\u6e2f','\u6570\u7801\u6e2f']\n    ].map(([id,...names])=>{\n      const option=finderForParks.querySelector('option[value=\"'+id+'\"]');\n      const anchor=document.querySelector('#'+id+'-tour a');\n      if(!option||!anchor)return null;\n      option.translate=false;\n      const link=anchor.cloneNode(false);\n      link.style.cssText='color:inherit;display:inline-flex;align-items:center;min-height:36px;text-decoration:underline;text-underline-offset:3px;font-weight:600';\n      parkLinks.append(link);\n      return {option,link,names};\n    }).filter(Boolean);\n    finderForParks.firstElementChild.after(...parkRows.map(row=>row.option));\n    finderForParks.parentNode.append(parkLinks);\n    function updateParkLinks(){\n      const lang=document.documentElement.lang;\n      const i=lang==='zh-HK'?1:lang==='zh-CN'?2:0;\n      for(const {option,link,names} of parkRows){\n        option.textContent=names[i]+[' \u00b7 Overview',' \u00b7 \u7e3d\u89bd',' \u00b7 \u603b\u89c8'][i];\n        link.textContent=names[i]+[' visitor guide','\u904a\u89bd\u6307\u5357','\u6e38\u89c8\u6307\u5357'][i];\n      }\n    }\n    updateParkLinks();\n    new MutationObserver(updateParkLinks).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});\n    HarbourEstuary.addPlaces($('place-select'),places);"
+        }
+      ],
+      "output": "11cac43d35feb5b59b02d15ba4c58755a5bcc4d1b395a5c7f7e2c429b7d1f63c"
     }
   ],
   "expected": {
-    "dist/Harbour-Dispatch-Split-Shift.html": "ab4aec14b6c3f08f7dbc95c62f9564566aee16a6fb451062796bab440caeffb8",
-    "dist/Harbour-Dispatch-Classroom.zip": "2e048df30fa3ac68e87d3390c712e67089b1140912655e85f886059a75e0c768",
-    "index.html": "914edf784fff7cd1be71bf13b6c1818af5bc55a37c32136312588ff3a9595ff1",
-    "dist/index.html": "143f90de3087754cb846b98e2d09f143ffc4fad82e286abed1cd88e06e5f597e",
-    "dist/explore.html": "1bc089a39485aa9b7924afef81bcd9672b6395f68bf08d66aa31fe7c7f6bca3c"
+    "dist/Harbour-Dispatch-Split-Shift.html": "c799889c00eefd90526bbc00df0a2c371801953b1b2ac4ad0fff97050ecc06d8",
+    "dist/Harbour-Dispatch-Classroom.zip": "279ddbf89c7fa45fd6a72b4aa41b5e22d9417cc1e864d71d2a7bf28ceb4d783c",
+    "index.html": "27aee38c1cfc78dba08add2674610f642f8164c5eff5012b251a87cb45ab10c5",
+    "dist/index.html": "f15de4477690729a68ded36f7cf369dc686611b21ee3293e1a36b1d56f96372d",
+    "dist/explore.html": "f653c66fbbb8ec7f62e5ea3aff354b06f2af325a33b0016da2ca332b49c19689"
   },
   "light_show": {
     "script_input": "6a4eeaeee783fa60291d10a3b4d9f2109868aac4acfeb23649ef7b398ce362e8",
     "script_output": "e19db4eca21522de31cab7eaec3f0bf04755b388946492a32153e251b280b248",
     "page_input": "5b6907af74416be26b05809d507a9611a4d6dc500d7dd2be6530661d01545462",
     "page_output": "c8d579a870cb2e2e6e3c576302caded4730a7b46aa47ceaf21d37b345ec28f26",
-    "map_only_archive": "cafb9d6d800d4fdb8efcaf4bfa20e017c87cca4fd1b9dfea1b1de4b63fae7db5",
+    "map_only_archive": "3de126371278c5579a844737b692b674540b20915b6a5be3ec4c69a658e038db",
     "style_input": "1677a45a71adcb5edfcf9f9f2d159a55090fa10b8b6b3a9dec5c898f49fa2c1e",
     "style_output": "1ea34ff49f33e9c364af68c1b6c717ff9d6e992ba7cbf3ec7c3b8b826e581e9c"
   },
   "rescue": {
-    "base_sha256": "004bd98556abe1b180f2fd9062e4de102f59f742a62e5bda65084f92770e177a",
+    "base_sha256": "7ccbc3f688ca4b20348b095911877462f994d3fb7c50325085cefb85c322969e",
     "files": {
-      "Mountain-Rescue-Map.html": "ab4aec14b6c3f08f7dbc95c62f9564566aee16a6fb451062796bab440caeffb8",
+      "Mountain-Rescue-Map.html": "c799889c00eefd90526bbc00df0a2c371801953b1b2ac4ad0fff97050ecc06d8",
       "simulations/covers/lion-rock.svg": "1e55a2852318a809be8a7ebbeb6216572fe5556d9f190b746d1d78caeff1ac36",
       "simulations/index.html": "e6e652317e2022fba19e4ee8944f8f9002f3835d1b19c7ba6e2dd2df0c8034eb",
       "simulations/mountain-rescue/class-copy.js": "e1721f7b7dde2666dde8d0cd36a180a4502f9e4e1dd2bc37fde9143a2f5c6c8d",
@@ -1197,7 +1208,7 @@
     }
   },
   "air_taxi": {
-    "base_sha256": "fad109f3368b1eccaa98a23e34ca163e6fa576d1acc5a75ce8c48ab5a71bbba8",
+    "base_sha256": "461276533ca3e140afdce190749880990d00d6f9ec31a3db45d69ef9c7fbaf29",
     "files": {
       "simulations/harbour-air-taxi/airport-map.css": "2b2f1bf7d68c545fe0b8ce5afb7cf9af513c684484b3436d34d17488ccb3c471",
       "simulations/harbour-air-taxi/airport-map.js": "339605e0ca1683ad67bb31ac7af56cca2827e7878ee8ae50c276e8e311f5f7e4",

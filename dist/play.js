@@ -155,6 +155,37 @@
   }
   if(!lessonMap){
     map.regionalLimits=HarbourEstuary.limits;
+    // Promote the existing overview options without cloning or replacing bookmark IDs.
+    const finderForParks=$('place-select');
+    const parkLinks=document.createElement('div');
+    parkLinks.id='innovation-guides';
+    parkLinks.translate=false;
+    parkLinks.style.cssText='flex:1 0 100%;grid-column:1/-1;display:flex;flex-wrap:wrap;gap:4px 16px';
+    const parkRows=[
+      ['tech','Hong Kong Science Park','香港科學園','香港科学园'],
+      ['baytech','Cyberport','數碼港','数码港']
+    ].map(([id,...names])=>{
+      const option=finderForParks.querySelector('option[value="'+id+'"]');
+      const anchor=document.querySelector('#'+id+'-tour a');
+      if(!option||!anchor)return null;
+      option.translate=false;
+      const link=anchor.cloneNode(false);
+      link.style.cssText='color:inherit;display:inline-flex;align-items:center;min-height:36px;text-decoration:underline;text-underline-offset:3px;font-weight:600';
+      parkLinks.append(link);
+      return {option,link,names};
+    }).filter(Boolean);
+    finderForParks.firstElementChild.after(...parkRows.map(row=>row.option));
+    finderForParks.parentNode.append(parkLinks);
+    function updateParkLinks(){
+      const lang=document.documentElement.lang;
+      const i=lang==='zh-HK'?1:lang==='zh-CN'?2:0;
+      for(const {option,link,names} of parkRows){
+        option.textContent=names[i]+[' · Overview',' · 總覽',' · 总览'][i];
+        link.textContent=names[i]+[' visitor guide','遊覽指南','游览指南'][i];
+      }
+    }
+    updateParkLinks();
+    new MutationObserver(updateParkLinks).observe(document.documentElement,{attributes:true,attributeFilter:['lang']});
     HarbourEstuary.addPlaces($('place-select'),places);
   }
   if(!explorer){
