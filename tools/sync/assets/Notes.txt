@@ -1,0 +1,13 @@
+Harbour Lens | Local study
+Extract the whole archive and open Launch.html. Keep the vendor folder alongside the maps. If a browser restricts local iframe access, serve the extracted folder on localhost. No remote library or model requests are needed.
+
+The optional 3D lens is independent of the normal simulation display. Back restores the existing map. Choose Follow to track the original camera centre, mission or performance. A coral marker illustrates a vehicle, with an illustrative vertical offset. Trail paths are drawn over terrain for legibility. The original map remains the reference for routes, scoring and controls. The lesson interface retains its language selector. Some new model labels are in English.
+
+13 architectural studies reuse Harbour Dispatch survey geometry from central-towers.js, ranked-tower-data.js, ranked-towers.js and tst-clock-tower.js. Blender builds individual named meshes, adds illustrative transoms and mast accents, triangulates and exports to glTF and a compact local triangle buffer. Horizontal coordinates use the existing east and south metre grid. The optional scene samples regional relief at 200 m. Buildings follow the available survey packets. Detail loads in nearby districts. Regional Air Taxi terrain uses the master map within its coverage and a separate outer chart beyond it. Building finishes, terrain contact and vertical placement are approximate.
+
+Three.js r160 is distributed with its MIT licence in vendor. Shared HarbourThree renderer adapted to suppress overlapping building shells. The original lesson displays stay available if accelerated rendering fails. Auto lowers resolution and switches to simplified scenery when frames are slow. Performance prioritises speed. High Quality enables reflections and shadows in the harbour views. The regional fare map keeps its own water and aircraft shadow. Keep the districts folder with the lesson. Rendering speed depends on the device.
+
+
+Air Taxi uses its own regional camera and Blender aircraft. Select 3D terrain to try it. A lite map remains available with reduced motion, data saving or unsupported WebGL. For the other lessons the lens stops repainting stationary scenes. The two shows keep their existing stage fallback and use the lens only when their original 3D stage is available.
+
+Flyover map credits · Hong Kong Lands Department via CSDI · © OpenStreetMap contributors (ODbL) · ESA WorldCover · Mapzen / NASA SRTM. The four flight paths are illustrative.

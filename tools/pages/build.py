@@ -111,6 +111,7 @@ def park_guides(bundle, dist):
 def stages():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="NEW directory outside the checkout")
+    parser.add_argument("--adaptive", action="store_true", help="Also generate a local 3D classroom ZIP outside the public tree")
     args = parser.parse_args()
     here = Path(__file__).resolve().parent
     source = here.parent.parent
@@ -185,6 +186,10 @@ def stages():
                 print(f"- `{name}`: `{expected}`", file=report)
             print(f"- Classroom map member: `{sha(html)}`. The light-show script, styles and page are separately verified. The air taxi update preserves all 55 other records, including both maps, the tutorial and the light show.", file=report)
     print(f"{len(files)} public paths. 82 ZIP members CRC-checked. 55 unchanged records from the rescue release.")
+
+    if args.adaptive:
+        subprocess.run([sys.executable, "-B", here.parent / "sync" / "preview.py",
+                        out / "dist", out.with_name(out.name + "-Adaptive.zip")], check=True)
 
 
 if __name__ == "__main__":

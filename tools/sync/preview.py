@@ -1,0 +1,120 @@
+"""Offline adaptive classroom build. All intermediate files are private to this run."""
+import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, zipfile
+from pathlib import Path
+from air_taxi_region import build_region
+from sync_districts import convert
+
+HERE = Path(__file__).resolve().parent
+ROOT = HERE.parents[1]
+ARCHIVE = 'Harbour-Dispatch-Classroom.zip'
+TAXI = 'simulations/harbour-air-taxi/'
+MAPS = ['Harbour-Dispatch-Split-Shift.html','Mountain-Rescue-Map.html']
+SCRIPTS = ['vendor/three.min.js','harbour-three-data.js','models.js','landmarks.js','harbour-three.js','studio.js']
+LAND = ['central-towers.js','ranked-tower-data.js','ranked-towers.js','tst-clock-tower.js']
+def digest(path):
+    with path.open('rb') as stream:
+        return hashlib.file_digest(stream,'sha256').hexdigest()
+
+def inputs(master,base):
+    files = [*master.rglob('*-buildings.json'),*(master/n for n in LAND+[
+        'terrain-data.json','northern-chart.webp','highway-data.js','estuary-terrain.json'])]
+    result = {f.relative_to(master).as_posix():digest(f) for f in files}
+    result['classroom']=digest(base/ARCHIVE)
+    for folder,key in [(HERE,'tools'),(base/'simulations/the-peak-show','peak')]:
+        for p in folder.rglob('*'):
+            if p.is_file() and '__pycache__' not in p.parts:
+                result[key+'/'+p.relative_to(folder).as_posix()]=digest(p)
+    return result
+
+def geometry(master,tmp,d):
+    raw = tmp/'raw.js'
+    subprocess.run([sys.executable,HERE/'bake_three_preview.py','--source-dir',master,'--output',raw],check=True)
+    convert(raw,d)
+    subprocess.run(['node',HERE/'survey.cjs',master],cwd=tmp,check=True)
+    blender = os.getenv('BLENDER') or shutil.which('blender') or ROOT.parent/'harbour-landmark-preview/blender/blender-4.5.9-windows-x64/blender.exe'
+    subprocess.run([blender,'-b','-t','3','--python-exit-code','1','-P',HERE/'bake.py'],cwd=tmp,check=True)
+    shutil.copyfile(tmp/'models.js',d/'models.js')
+    for n in ['terrain-data.json','estuary-terrain.json','northern-chart.webp']:
+        shutil.copyfile(master/n,tmp/n)
+    (tmp/TAXI).mkdir(parents=True)
+    build_region(tmp)
+    shutil.copyfile(tmp/TAXI/'airport-region.js',d/TAXI/'airport-region.js')
+
+def lesson(d):
+    def tag(n):
+        return '<script defer src="'+n+'?v='+digest(d/TAXI/n)[:12]+'"></script>'
+    for n in ['index.html','planner.html']:
+        p=d/TAXI/n
+        s=p.read_text('utf8')
+        for name,group in [('airport-region.js',['airport-region.js']),('airport-map.js',['../../vendor/three.min.js','airframe.js','taxi-terrain.js','airport-map.js'])]:
+            s,count=re.subn('<script defer src="'+re.escape(name)+'[^"]*"></script>',''.join(map(tag,group)),s)
+            if count!=1: raise ValueError(n+' '+name)
+        p.write_bytes(s.encode())
+
+def maps(master,base,d):
+    tags=''.join('<script src="'+n+'"></script>' for n in SCRIPTS)
+    changes=[]
+    for n in LAND+['terrain-data.json','highway-data.js','estuary-terrain.json']+[p.name for p in master.glob('*-buildings.json')]:
+        if not (base/n).exists(): continue
+        if master!=base and digest(master/n)!=digest(base/n):
+            changes.append(((base/n).read_text('utf8'),(master/n).read_text('utf8')))
+    for name in MAPS:
+        p=d/name
+        s=p.read_text('utf8')
+        for before,after in changes:
+            if before in s: s=s.replace(before,after)
+        if s.count('function paintMap(){')!=1: raise ValueError('Map hook drift '+name)
+        s=s.replace('function paintMap(){','window.lensPose=()=>({map,pose:mapPose,flight:flying});\n  function paintMap(){')
+        s=s.replace('leg=rescueLeg(state,kind);','leg=rescueLeg(state,kind);window.lensRescue=state;window.lensLeg=leg;')
+        if name==MAPS[1] and 'window.lensLeg=' not in s: raise ValueError('Rescue hook drift')
+        i=s.rindex('</body>')
+        p.write_bytes((s[:i]+tags+s[i:]).encode())
+    peak='simulations/the-peak-show'
+    shutil.copytree(base/peak,d/peak,dirs_exist_ok=True)
+    p=d/peak/'index.html'
+    p.write_bytes(p.read_bytes().replace(b'../../index.html?place=outdoor-repulse-bay',b'../../Mountain-Rescue-Map.html?place=outdoor-repulse-bay'))
+
+def build(master,base,target,check=False):
+    target.parent.mkdir(parents=True,exist_ok=True)
+    stamp=inputs(master,base)
+    if check:
+        with zipfile.ZipFile(target) as z:
+            old=json.loads(z.read('sync.json'))
+            if stamp!=old['inputs']:
+                raise ValueError('Stale inputs: '+str(sorted(set(stamp.items())^set(old['inputs'].items()))[:3]))
+            if set(z.namelist())!=set(old['files'])|{'sync.json'} or len(z.namelist())!=len(old['files'])+1:
+                raise ValueError('Stale file list')
+            for name,h in old['files'].items():
+                if hashlib.sha256(z.read(name)).hexdigest()!=h: raise ValueError('Stale output '+name)
+        print('Current:',target)
+        return
+    with tempfile.TemporaryDirectory(dir=target.parent) as work:
+        tmp=Path(work)
+        d=tmp/'class'
+        with zipfile.ZipFile(base/ARCHIVE) as z: z.extractall(d)
+        shutil.copytree(HERE/'assets',d,dirs_exist_ok=True)
+        geometry(master,tmp,d)
+        lesson(d)
+        maps(master,base,d)
+        if stamp!=inputs(master,base): raise ValueError('Inputs changed during build')
+        files={p.relative_to(d).as_posix():digest(p) for p in d.rglob('*') if p.is_file()}
+        (d/'sync.json').write_text(json.dumps(dict(inputs=stamp,files=files),sort_keys=True,indent=1),'utf8')
+        staged=tmp/'out.zip'
+        with zipfile.ZipFile(staged,'w',compression=zipfile.ZIP_DEFLATED,compresslevel=2) as z:
+            for n in sorted([*files,'sync.json']):
+                z.writestr(zipfile.ZipInfo(n),(d/n).read_bytes(),compress_type=zipfile.ZIP_DEFLATED,compresslevel=2)
+        build(master,base,staged,True)
+        staged.replace(target)
+        print('Built',target,len(files)+1)
+
+if __name__=='__main__':
+    parser=argparse.ArgumentParser()
+    parser.add_argument('base',type=Path,help='Reviewed build dist directory')
+    parser.add_argument('target',type=Path)
+    parser.add_argument('--master',type=Path)
+    parser.add_argument('--check',action='store_true')
+    args=parser.parse_args()
+    base=args.base.resolve()
+    target=args.target.resolve()
+    if target==base/ARCHIVE or ROOT in target.parents: raise ValueError('Use a separate output')
+    build((args.master or ROOT/'dist').resolve(),base,target,args.check)

@@ -1,0 +1,111 @@
+<!doctype html><html lang="en"><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>Harbour Dispatch · Harbour flight</title>
+<style>
+*{box-sizing:border-box}body{margin:0;color:white;background:#0e2e39;font:15px/1.35 system-ui,sans-serif}canvas{position:absolute;inset:0;width:100%;height:100%;touch-action:none}main{position:relative;height:100vh;height:100dvh;overflow:hidden}header,nav,footer{position:absolute;left:18px;right:18px;display:flex;align-items:center;gap:8px;flex-wrap:wrap;pointer-events:none}header{top:18px}section,button,select{background:#092e38ed;color:#f2f8ef;border:1px solid #ffffff45;border-radius:12px;padding:10px 14px;box-shadow:0 4px 12px #04232d24}button,select{font:600 14px system-ui;pointer-events:auto;cursor:pointer;min-height:44px}button[aria-pressed=true]{background:#ffcf78;color:#0a3340}button:hover,select:hover{border-color:white}button:focus-visible,select:focus-visible{outline:3px solid #fb9846}h1{font-size:19px;margin:2px 0 0}small{font-weight:650;color:#9ddfcd;letter-spacing:.12em;font-size:10px}nav{bottom:38px;justify-content:center}footer{bottom:0;left:0;right:0;background:#092e38da;padding:5px 12px;justify-content:space-between;font-size:11px}#status{margin-left:auto}#fallback{position:absolute;top:35%;max-width:25em;left:8%;right:8%}
+@media(max-width:600px){header{top:8px;left:8px;right:8px}nav{gap:4px;bottom:45px;left:4px;right:4px}button,select,section{padding:6px 7px;font-size:12px}h1{font-size:15px}#status{display:none}footer{font-size:10px;gap:2px}footer span:last-child{display:none}}
+@media(max-width:600px){header section:first-child{display:none}header{justify-content:space-between}}</style><main>
+<canvas hidden id="chart"></canvas><canvas id="world" aria-label="Three-dimensional Hong Kong flight demonstration"></canvas>
+<header><section><small>HARBOUR DISPATCH</small><h1>Harbour flight</h1></section>
+<select id="place" aria-label="Location"><option>Victoria Harbour</option><option>Clock Tower</option><option>Science Park</option><option>Sha Tin</option></select>
+<section id="status">Simulated flight</section></header>
+<section id="fallback" hidden>3D graphics are unavailable. Use the companion air taxi lesson for the lightweight map.</section>
+<nav aria-label="Flight controls"><button data-mode="chase">Follow</button><button data-mode="first-person">On board</button><button data-mode="orbit">Orbit</button><button id="play">Pause</button><button id="light">Relief map</button><button id="reset">Reset view</button></nav>
+<footer><a style="pointer-events:auto;color:white" href="Launch.html">Lessons</a><span>Illustrative flight · <a style="pointer-events:auto;color:white" href="Notes.txt">Map credits</a></span><span>Drag to look around · Scroll to zoom</span></footer></main>
+<script src="vendor/three.min.js"></script><script src="harbour-three-data.js"></script><script src="models.js"></script><script src="landmarks.js"></script><script src="harbour-three.js"></script><script src="simulations/harbour-air-taxi/airframe.js"></script>
+<script>
+const $=id=>document.getElementById(id);
+const canvas=$('world');
+const stops=[[-3600,155,16200,730],[-3600,22,15681,105],[750,100,875,740],[-120,135,5400,1300]];
+const quality=FlightQuality.menu(()=>window.dispatchEvent(new Event('resize')));
+document.querySelector('header').insertBefore(quality,$('status'));
+let viewer;
+try{if(!location.search.includes('light=1'))viewer=HarbourThree.create(canvas,{reflections:innerWidth>600})}catch(e){console.error(e)}
+const chart=$('chart'),land=HarbourThreeData;
+function relief(){
+ const raster=document.createElement('canvas');raster.width=land.cols;raster.height=land.rows;
+ const rc=raster.getContext('2d'),tex=rc.createImageData(land.cols,land.rows),raw=atob(land.grid);
+ for(let i=0;i<land.cols*land.rows;i++){
+  for(let j=0;j<3;j++)tex.data[4*i+j]=raw.charCodeAt(i*5+j+2);
+  tex.data[4*i+3]=255;
+ }
+ rc.putImageData(tex,0,0);
+ const [x,h,z,r]=stops[$('place').selectedIndex];
+ chart.width=innerWidth;chart.height=innerHeight;
+ const c=chart.getContext('2d'),w=chart.width,t=chart.height;
+ const width=100,height=width*t/w;
+ c.fillStyle='#809ea7';c.fillRect(0,0,w,t);
+ c.drawImage(raster,(x-land.x0)/land.step-width/2,(z-land.z0)/land.step-height/2,width,height,0,0,w,t);
+ c.fillStyle='#0b3243';c.strokeStyle='#ffce80';c.lineWidth=4;
+ c.beginPath();c.arc(w/2,t/2,9,0,Math.PI*2);c.fill();c.stroke();
+ $('status').textContent='Lightweight map';
+}
+function showLight(light){
+ quality.hidden=light;canvas.hidden=light;chart.hidden=!light;
+ $('light').textContent=light?'3D view':'Relief map';
+ document.querySelectorAll('nav button:not(#light)').forEach(b=>b.hidden=light);
+ if(light)relief();else {viewer.resize();$('status').textContent='Simulated flight'}
+}
+$('light').onclick=()=>showLight(chart.hidden);
+addEventListener('resize',()=>{if(!chart.hidden)relief()});
+$('place').addEventListener('change',()=>{if(!chart.hidden)relief()});
+function failed(){showLight(true);$('light').hidden=true}
+if(!viewer) failed();else start();
+function start(){
+const T=THREE,vehicle=new T.Group(),hubs=[];
+HarbourLandmarks.add(viewer.scene,viewer.grade);const shadeCanvas=document.createElement('canvas');shadeCanvas.width=shadeCanvas.height=64;
+const brush=shadeCanvas.getContext('2d'),grad=brush.createRadialGradient(32,32,0,32,32,32);
+grad.addColorStop(0,'#08212abb');grad.addColorStop(1,'#08212a00');brush.fillStyle=grad;brush.fillRect(0,0,64,64);
+const shade=new THREE.Mesh(new THREE.PlaneGeometry(20,13),new THREE.MeshBasicMaterial({map:new THREE.CanvasTexture(shadeCanvas),transparent:true,depthWrite:false}));
+shade.rotation.x=-Math.PI/2;viewer.scene.add(shade);viewer.scene.add(vehicle);vehicle.scale.setScalar(.105);
+for(const [name,[color,verts,index]] of Object.entries(HarbourAirframe)){
+ const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(verts,3));g.setIndex(index);g.computeVertexNormals();
+ const m=new T.Mesh(g,new T.MeshStandardMaterial({color:'#'+color,side:T.DoubleSide,metalness:.16,roughness:name==='glass'?.18:.52}));
+ m.castShadow=true;m.receiveShadow=true;vehicle.add(m)
+}
+for(const x of [-42,36])for(const z of [-34,34]){
+ const m=new T.Mesh(new T.BoxGeometry(43,1.3,2.4),new T.MeshStandardMaterial({color:0x18313c}));
+ const disc=new T.Mesh(new T.CircleGeometry(22,40),new T.MeshBasicMaterial({side:T.DoubleSide,color:0xeeeeff,transparent:true,opacity:.24}));
+ disc.rotation.x=-Math.PI/2;disc.position.set(x,27,z);m.position.copy(disc.position);
+ vehicle.add(m,disc);hubs.push(m);
+}
+let lastFrame;
+let mode='chase',elapsed=0,prev=0,moving=!matchMedia('(prefers-reduced-motion: reduce)').matches,drag,yaw=0,pitch=0,zoom=1;
+function reset(){
+ lastFrame=null;
+ yaw=0;pitch=0;zoom=1;viewer.setCamera({snap:true});
+ document.querySelectorAll('[data-mode]').forEach(b=>b.setAttribute('aria-pressed',String(b.dataset.mode===mode)));
+ $('play').textContent=moving?'Pause':'Resume';
+}
+for(const b of document.querySelectorAll('[data-mode]'))b.onclick=()=>{mode=b.dataset.mode;reset()};
+$('place').onchange=()=>{elapsed=0;mode=$('place').selectedIndex===1?'orbit':'chase';reset()};
+$('reset').onclick=reset;
+$('play').onclick=()=>{moving=!moving;$('play').textContent=moving?'Pause':'Resume'};
+canvas.onpointerdown=e=>{drag=[e.clientX,e.clientY];canvas.setPointerCapture(e.pointerId)};
+canvas.onpointermove=e=>{if(drag){yaw+=(drag[0]-e.clientX)*.35;pitch=Math.max(-45,Math.min(60,pitch+(e.clientY-drag[1])*.25));drag=[e.clientX,e.clientY]}};
+canvas.onpointerup=canvas.onpointercancel=()=>drag=null;
+canvas.onwheel=e=>{e.preventDefault();zoom=Math.max(.55,Math.min(9,zoom*Math.exp(.001*e.deltaY)))};
+canvas.addEventListener('webglcontextlost',e=>{e.preventDefault();failed()});
+addEventListener('resize',()=>{lastFrame=null;viewer.resize()});
+reset();
+let next=0;
+function draw(ms){
+ if(document.hidden||ms<next-1){requestAnimationFrame(draw);return}
+ next=Math.max(ms,next)+FlightQuality.interval;
+ if(!chart.hidden){lastFrame=null;prev=ms;requestAnimationFrame(draw);return;}
+ const dt=Math.min(.18,(ms-prev)/1000);prev=ms;if(moving&&!drag)elapsed+=dt;
+ const i=$('place').selectedIndex,[x,h,z,r]=stops[i],phase=elapsed*.035;
+ const px=x+r*Math.sin(phase),pz=z+r*.48*Math.cos(phase);
+ const dir=Math.atan2(Math.cos(phase),.48*Math.sin(phase));
+ const altitude=[155,150,158,270][i];
+ const orbit=mode==='orbit',follow=mode==='chase';
+ vehicle.visible=mode!=='first-person';
+ shade.visible=FlightQuality.level>0;shade.position.set(px+6,Math.max(0,viewer.grade(px,pz))+1,pz+4);vehicle.position.set(px,altitude,pz);vehicle.rotation.y=Math.PI/2-dir;
+ hubs.forEach((m,j)=>m.rotation.y=(j%2?-1:1)*elapsed*31+j);
+ viewer.setCamera({snap:!!drag||!moving,mode,target:orbit?[x,h,z]:[px,altitude,pz],heading:(orbit?(i===1?25:187)+elapsed*2:dir*180/Math.PI+(follow?-52:0))+yaw,pitch:(orbit?17:follow?10:-8)+pitch,distance:(orbit?(i===0?1700:r):Math.max(26,21*innerHeight/innerWidth))*zoom});
+ const frame=[elapsed,i,yaw,pitch,zoom,mode,FlightQuality.rev,innerWidth,innerHeight].join('/');
+ if(frame!==lastFrame || moving || canvas.dataset.loading==="true") viewer.render(elapsed);
+ lastFrame=frame;
+ requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+}
+</script></html>

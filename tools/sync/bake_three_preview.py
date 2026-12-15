@@ -1,0 +1,118 @@
+﻿"""Convert a master dist snapshot into a standalone regional Three.js data packet."""
+import argparse
+import base64
+import hashlib
+import io
+import json
+import os
+import struct
+import tempfile
+from pathlib import Path
+
+from PIL import Image
+
+
+def unique_packets(packets):
+    """Different master tiles may carry the same building in a different batch."""
+    seen = set()
+    for packet in packets:
+        buf = base64.b64decode(packet, validate=True)
+        keep = bytearray()
+        offset = 0
+        while offset < len(buf):
+            height, style, rings, points, indices = struct.unpack_from("<5h", buf, offset)
+            end = offset + 2 * (5 + rings + 2 * points + indices)
+            if rings < 1 or points < 3 or indices < 0 or indices % 3 or end > len(buf):
+                raise ValueError(f"Invalid footprint at byte {offset}")
+            record = buf[offset:end]
+            if record not in seen:
+                keep.extend(record)
+                seen.add(record)
+            offset = end
+        if keep:
+            yield base64.b64encode(keep).decode()
+
+
+def convert(source):
+    hashes = {}
+
+    def read(path):
+        content = path.read_bytes()
+        hashes[path.relative_to(source).as_posix()] = hashlib.sha256(content).hexdigest()
+        return content
+
+    terrain = json.loads(read(source / "terrain-data.json"))
+    cells = base64.b64decode(terrain["cells"], validate=True)
+    photo = Image.open(io.BytesIO(read(source / "northern-chart.webp"))).convert("RGB")
+    cols, rows = terrain["cols"], terrain["rows"]
+    if len(cells) != cols * rows * 4 or min(cols, rows) < 2:
+        raise ValueError("Invalid regional terrain grid")
+    grid = bytearray()
+    for j in range(rows):
+        py = round(j / (rows - 1) * (photo.height - 1))
+        for i in range(cols):
+            height, coast, _ = struct.unpack_from("<HBB", cells, 4 * (j * cols + i))
+            signed = (coast - 128) * 2
+            h = max(2, round(height * min(1, signed / 32))) if signed >= 0 else max(-55, signed)
+            rgb = photo.getpixel((round(i / (cols - 1) * (photo.width - 1)), py))
+            grid.extend(struct.pack("<hBBB", h, *rgb))
+
+    def packets():
+        yield terrain["buildings"]
+        def tiled(items):
+            for tile in items:
+                if isinstance(tile, dict):
+                    for key in ("skyline", "detail", "buildings"):
+                        if tile.get(key):
+                            yield tile[key]
+        for group in terrain.values():
+            if isinstance(group, list):
+                yield from tiled(group)
+        for path in sorted(source.rglob("*-buildings.json")):
+            yield from tiled(json.loads(read(path))["tiles"])
+
+    blocks = list(unique_packets(packets()))
+    highway = read(source / "highway-data.js").decode("utf-8-sig")
+    segments = json.loads(highway[highway.index("{"):highway.rindex("}") + 1])["segments"]
+    roads = list(terrain["roads"]["major"])
+    for segment in segments:
+        if not segment["pending"] and segment["kind"] != "tunnel":
+            roads.extend([max(6, segment["lanes"] * 3.2), path] for path in segment["paths"])
+    return dict(cols=cols, rows=rows, x0=terrain["x0"]/.022, z0=terrain["z0"]/.022,
+                step=terrain["step"]/.022, grid=base64.b64encode(grid).decode(),
+                blocks=blocks, roads=roads, sourceHashes=hashes)
+
+
+def main():
+    dist = Path(__file__).resolve().parent / "dist"
+    parser = argparse.ArgumentParser(description=__doc__)
+    parser.add_argument("--source-dir", type=Path, default=dist)
+    parser.add_argument("--output", type=Path, default=dist / "harbour-three-data.js")
+    parser.add_argument("--check", action="store_true", help="Exit 1 if output differs; never write")
+    args = parser.parse_args()
+    data = convert(args.source_dir)
+    content = ("window.HarbourThreeData=" + json.dumps(data, separators=(",", ":")) + ";\n").encode()
+    output = args.output
+    if output.is_file() and output.read_bytes() == content:
+        print("Current:", output)
+        return 0
+    if args.check:
+        print("Stale or missing:", output)
+        return 1
+    output.parent.mkdir(parents=True, exist_ok=True)
+    with tempfile.NamedTemporaryFile(dir=output.parent, delete=False) as temp:
+        name = Path(temp.name)
+        try:
+            temp.write(content)
+        finally:
+            temp.close()
+    try:
+        os.replace(name, output)
+    finally:
+        name.unlink(missing_ok=True)
+    print(f"{output}: {len(data['sourceHashes'])} inputs, {len(data['blocks'])} packets, {len(data['roads'])} paths")
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
