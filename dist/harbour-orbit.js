@@ -479,6 +479,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
       if(east < -2950 && south>10300 && south<11400 && CityTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
+      if((south>-18000) && MuseumTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
       if((south>-18000) && BaytechTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
       if((south>-18000) && TechTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
       if((south>-18000) && HKSYUTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
@@ -714,6 +715,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   ridge.capture=null;terrainHeight.ridge=null;
   cityBlocks(data.buildings);
   CityTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
+  MuseumTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
   BaytechTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
   TechTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
   HKSYUTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));

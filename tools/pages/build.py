@@ -89,7 +89,7 @@ def park_guides(bundle, dist):
     # Keep compressed lesson records intact. Guide links use the adjacent classroom map.
     result = io.BytesIO(bundle)
     with zipfile.ZipFile(result, "a") as z:
-        for item in [*sorted((dist / "parks").iterdir(), key=lambda path: path.name.casefold()), dist / "Start.html"]:
+        for item in [*sorted((dist / "parks").iterdir(), key=lambda path: path.name.casefold()), dist / "Start.html", dist / "museums/Guide.html", dist / "museums/Inventory.csv"]:
             content = item.read_bytes()
             if item.suffix in (".html", ".csv"):
                 content = content.replace(b"explore.html?", b"Harbour-Dispatch-Split-Shift.html?")
@@ -104,7 +104,7 @@ def park_guides(bundle, dist):
             z.writestr(info, content)
     result = result.getvalue()
     with zipfile.ZipFile(io.BytesIO(result)) as z:
-        require(len(z.namelist()) == len(set(z.namelist())) == 75 and not z.testzip(), "Classroom guide package")
+        require(len(z.namelist()) == len(set(z.namelist())) == 77 and not z.testzip(), "Classroom guide package")
     return result
 
 
@@ -184,7 +184,7 @@ def stages():
             for name, expected in release["expected"].items():
                 print(f"- `{name}`: `{expected}`", file=report)
             print(f"- Classroom map member: `{sha(html)}`. The light-show script, styles and page are separately verified. The air taxi update preserves all 55 other records, including both maps, the tutorial and the light show.", file=report)
-    print(f"{len(files)} public paths. 75 ZIP members CRC-checked. 55 unchanged records from the rescue release.")
+    print(f"{len(files)} public paths. 77 ZIP members CRC-checked. 55 unchanged records from the rescue release.")
 
 
 if __name__ == "__main__":

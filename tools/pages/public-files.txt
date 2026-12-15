@@ -247,6 +247,8 @@ dist/model.js
 dist/mtr-data.js
 dist/mtr-guide.js
 dist/mui-wo-buildings.json
+dist/museums/Guide.html
+dist/museums/Inventory.csv
 dist/nam-shan.js
 dist/neighbourhood-parks.js
 dist/ngong-ping-buildings.json
@@ -568,6 +570,7 @@ tests/helpers/pre-island-tram.cjs
 tests/helpers/pre-kiu-tsui-tide-note.cjs
 tests/helpers/pre-lam-tsuen-frame.cjs
 tests/helpers/pre-moonlit.cjs
+tests/helpers/pre-museums.cjs
 tests/helpers/pre-phone-flight-card.cjs
 tests/helpers/pre-polyu-guide.cjs
 tests/helpers/pre-rescue.cjs
@@ -605,6 +608,7 @@ tests/mei-ho-house.cjs
 tests/meisha-ground.cjs
 tests/mountain-rescue.cjs
 tests/mtr-guide.cjs
+tests/museum-guide.cjs
 tests/nam-shan.cjs
 tests/neighbourhood-parks.cjs
 tests/ngong-ping-cable.cjs
