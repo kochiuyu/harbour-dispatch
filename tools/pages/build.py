@@ -93,6 +93,11 @@ def park_guides(bundle, dist):
             content = item.read_bytes()
             if item.suffix in (".html", ".csv"):
                 content = content.replace(b"explore.html?", b"Harbour-Dispatch-Split-Shift.html?")
+            if item.name in ("Start.html", "ocean-park.html", "disneyland.html") and b"VISITOR EDITION" in content:
+                text = content.decode("utf8").replace("VISITOR EDITION", "LOCAL EDITION")
+                text = text.replace("Select a stop, switch", "Extract the entire ZIP before opening Start.html. Select a stop, switch")
+                text = text.replace("選擇景點後", "請先解壓縮。選擇景點後").replace("选择景点后", "请先解压缩。选择景点后")
+                content = text.replace('For offline use, <a href="../Harbour-Dispatch-Classroom.zip">download the classroom ZIP</a> and extract it.', "The map and tours work offline.").encode("utf8")
             info = zipfile.ZipInfo(item.relative_to(dist).as_posix())
             info.create_system = 3
             info.external_attr = 0o100644 << 16
