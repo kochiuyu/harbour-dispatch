@@ -89,7 +89,7 @@ def park_guides(bundle, dist):
     # Keep compressed lesson records intact. Guide links use the adjacent classroom map.
     result = io.BytesIO(bundle)
     with zipfile.ZipFile(result, "a") as z:
-        for item in [*sorted((dist / "parks").iterdir()), dist / "Start.html"]:
+        for item in [*sorted((dist / "parks").iterdir(), key=lambda path: path.name.casefold()), dist / "Start.html"]:
             content = item.read_bytes()
             if item.suffix in (".html", ".csv"):
                 content = content.replace(b"explore.html?", b"Harbour-Dispatch-Split-Shift.html?")
