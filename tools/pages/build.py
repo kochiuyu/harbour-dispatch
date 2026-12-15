@@ -85,6 +85,24 @@ def update_light_show(bundle, hosted, checks):
     return change_one(bundle, page, html)
 
 
+def park_guides(bundle, dist):
+    # Keep compressed lesson records intact. Guide links use the adjacent classroom map.
+    result = io.BytesIO(bundle)
+    with zipfile.ZipFile(result, "a") as z:
+        for item in sorted((dist / "parks").iterdir()):
+            content = item.read_bytes()
+            if item.suffix == ".html":
+                content = content.replace(b"../explore.html?", b"../Harbour-Dispatch-Split-Shift.html?")
+            info = zipfile.ZipInfo("parks/" + item.name)
+            info.create_system = 3
+            info.external_attr = 0o100644 << 16
+            z.writestr(info, content)
+    result = result.getvalue()
+    with zipfile.ZipFile(io.BytesIO(result)) as z:
+        require(len(z.namelist()) == len(set(z.namelist())) == 70 and not z.testzip(), "Classroom guide package")
+    return result
+
+
 def stages():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("output", type=Path, help="NEW directory outside the checkout")
@@ -148,7 +166,7 @@ def stages():
         changes = rescue_members(out / "dist", baseline.read(MENU))
     changes[NEW_MAP] = (out / stand).read_bytes()
     rescue = migrate(revised, changes, release["rescue"])
-    (out / archive).write_bytes(migrate_air_taxi(rescue, out / "dist", release["air_taxi"]))
+    (out / archive).write_bytes(park_guides(migrate_air_taxi(rescue, out / "dist", release["air_taxi"]), out / "dist"))
     built = {p.relative_to(out).as_posix() for p in out.rglob("*") if p.is_file()}
     require(built == set(files), "Build added or omitted a public file")
     require(set(release["expected"]) == {stand, archive, "index.html", "dist/index.html", "dist/explore.html"},
@@ -161,7 +179,7 @@ def stages():
             for name, expected in release["expected"].items():
                 print(f"- `{name}`: `{expected}`", file=report)
             print(f"- Classroom map member: `{sha(html)}`. The light-show script, styles and page are separately verified. The air taxi update preserves all 55 other records, including both maps, the tutorial and the light show.", file=report)
-    print(f"{len(files)} public paths. 64 ZIP members CRC-checked. 55 unchanged records from the rescue release.")
+    print(f"{len(files)} public paths. 70 ZIP members CRC-checked. 55 unchanged records from the rescue release.")
 
 
 if __name__ == "__main__":

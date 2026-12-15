@@ -257,6 +257,12 @@ dist/ocean-park-buildings.json
 dist/old-tai-po-railway-station.js
 dist/outdoor-data.js
 dist/outdoors.js
+dist/parks/Cyberport.html
+dist/parks/Cyberport.png
+dist/parks/Inventory.csv
+dist/parks/Science-Park.html
+dist/parks/Science-Park.png
+dist/parks/Start.html
 dist/peak-buildings.json
 dist/peak-photo.webp
 dist/ping-shan-library.js

@@ -96,7 +96,7 @@
     ...HarbourMtr.places,
     ...HarbourOutdoors.places,
     ...HarbourCampuses.places,
-    ...CUHKGuide.places,...CityTour.places,...BUTour.places,...HKSYUTour.places,...HSUHKTour.places,...EdUHKTour.places,...HKMUTour.places,...LUTour.places,...HKUTour.places,...USTTour.places,
+    ...CUHKGuide.places,...CityTour.places,...BUTour.places,...BaytechTour.places,...TechTour.places,...HKSYUTour.places,...HSUHKTour.places,...EdUHKTour.places,...HKMUTour.places,...LUTour.places,...HKUTour.places,...USTTour.places,
     ...PolyUGuide.places,
     cityOne:{x:50-113/87,y:50+5385/58,zoom:8,detailZoom:5,name:'City One Shatin',detail:'Look for the rows of cross-shaped residential towers beside the Shing Mun River.'},
     royalAscot:{x:50-187/87,y:50+3779/58,zoom:8,detailZoom:6,name:'Royal Ascot',detail:'The towers rise from a long podium beside the East Rail tracks in Fo Tan.'},

@@ -479,6 +479,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       const east=centre[0]/(.022*pointCount),south=centre[1]/(.022*pointCount);
       if(east < -2950 && south>10300 && south<11400 && CityTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
+      if((south>-18000) && BaytechTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
+      if((south>-18000) && TechTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
       if((south>-18000) && HKSYUTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
       if((south>-18000) && HSUHKTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
       if((south>-18000) && EdUHKTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}
@@ -712,6 +714,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   ridge.capture=null;terrainHeight.ridge=null;
   cityBlocks(data.buildings);
   CityTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
+  BaytechTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
+  TechTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
   HKSYUTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
   HSUHKTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
   EdUHKTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));
@@ -756,10 +760,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
   CUHKGuide.landscape(campusFace);
   CUHKGuide.hillside(campusFace);
   function landmark(x,z){return local(x,z,0,gridAt(x,z).y)}
-  const science=HarbourCampuses.places.science,auditorium=ground(science.x,science.y);
-  const egg=local(auditorium[0],auditorium[2],-.62,terrainHeight(auditorium[0],auditorium[2]));
-  block(egg,0,0,0,1.02,.63,.19,'#747f76');
-  oval(egg,0,0,.32,.59,.33,.28,'#f1b95e',20);
+  // The surveyed auditorium shell and legs are drawn by TechTour.
   const lookout=ground(21.02,21.35),tower=landmark(lookout[0],lookout[2]);
   block(tower,0,0,0,.17,.17,.72,'#e7dfd2');
   for(let i=0;i<48;i++){

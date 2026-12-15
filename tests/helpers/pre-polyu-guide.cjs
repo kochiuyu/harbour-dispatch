@@ -78,7 +78,94 @@ const universities={
   ]
 };
 const universityStamps={"play.js?v=8bbec9452a42": "play.js?v=8826253b3d44", "harbour-orbit.js?v=a500d3b0e1f3": "harbour-orbit.js?v=40097e7b60e8", "campuses.js?v=d956eb8cc7e0": "campuses.js?v=76d915ae15fc", "zh.js?v=c44e85714662": "zh.js?v=3ef128fc40c1", "sights.js?v=1207d09ec8c5": "sights.js?v=4d3e3bc50f35", "ui.css?v=3352ce257ba2": "ui.css?v=ad191bb986cb"};
+// Verify each new campus edit before comparing with the previous PolyU release.
+const parks={
+  "dist/ui.css": [
+    [
+      "#cityu-tour button[aria-pressed=true]{background:#8b1439;color:white}\n#tech-tour",
+      6182,
+      "3070c6d6efec7ed14a15e995514482824c65ec2b96a17f5c47dcfdcf00e29947",
+      "#cityu-tour button[aria-pressed=true]{background:#8b1439;color:white}"
+    ]
+  ],
+  "dist/harbour-orbit.js": [
+    [
+      "  // The surveyed auditorium shell and legs are drawn by Tec",
+      67,
+      "06fc4b99ec093bd7f39bbad64c3522fd9511b9b0f39d81597e044b7705824c68",
+      "  const science=HarbourCampuses.places.science,auditorium=ground(science.x,science.y);\n  const egg=local(auditorium[0],auditorium[2],-.62,terrainHeight(auditorium[0],auditorium[2]));\n  block(egg,0,0,0,1.02,.63,.19,'#747f76');\n  oval(egg,0,0,.32,.59,.33,.28,'#f1b95e',20);\n"
+    ],
+    [
+      "  CityTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));\n  BaytechTour.draw(",
+      365,
+      "b07a0e6e0861bafcbb97c5ab0f3fdd04f515de91981adc233710e1fcbfea989a",
+      "  CityTour.draw((x,z)=>terrainHeight(x*.022,z*.022)/.022,(ps,ink)=>face(ps.map(([x,h,z])=>[x*.022,h*.022,z*.022]),ink));"
+    ],
+    [
+      "      if(east < -2950 && south>10300 && south<11400 && CityTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}\n      if((south>-18",
+      309,
+      "2a87ac6eeec3d0d5503439384cebbb76d3b8969279b32435f86aaecc4bdb7940",
+      "      if(east < -2950 && south>10300 && south<11400 && CityTour.replaces(base,height/.022)){pos+=indexCount*2;continue;}"
+    ]
+  ],
+  "dist/zh.js": [
+    [
+      "const HarbourMessages = [\n[\"Office towers\",\"辦公大樓\",\"办公大楼\"],\n[",
+      8922,
+      "b09e02e653092350de126182c44eaa9965e554a2b59a4f01b5082f9e4d703551",
+      "const HarbourMessages = ["
+    ]
+  ],
+  "dist/play.js": [
+    [
+      "...BUTour.places,...BaytechTour.places,...TechTour.places,",
+      58,
+      "0a22190d1c262f56f88e44d3d129546892ad70019aa244b4b0a08f9301719d76",
+      "...BUTour.places,"
+    ]
+  ],
+  "dist/campuses.js": [
+    [
+      "BUTour.select(id);const baytechUid=place?.sight===\"baytech\"&",
+      283,
+      "031192254adf990f8e6d30960ebd008bc68316d1d53f9524f8b42bb3b40fb82d",
+      "BUTour.select(id);"
+    ],
+    [
+      "const techNav=TechTour.mount(scene,focus);const baytechNav=B",
+      132,
+      "b612b4348b2603712b713e842335bcfc49a3d2be64067185c2277891fc4b4519",
+      "const cityNav=CityTour.mount(scene,focus);"
+    ],
+    [
+      "const TechTour=(()=>{const places={\"tech\":{\"name\":\"Science P",
+      101859,
+      "c6658e727abda98dbc8e695f4295e2da0e1b3f65b3fd24aecc191c9d8f9d320f",
+      "const CityTour=(()=>"
+    ]
+  ]
+};
+const parkStamps={"ui.css?v=627c9dcda85c": "ui.css?v=3352ce257ba2", "harbour-orbit.js?v=859841e033b5": "harbour-orbit.js?v=a500d3b0e1f3", "zh.js?v=140482e8eb72": "zh.js?v=c44e85714662", "play.js?v=bd7d242c3fdc": "play.js?v=8bbec9452a42", "campuses.js?v=e0c1716af806": "campuses.js?v=d956eb8cc7e0"};
+function beforeParks(file, text){
+ if(file==='host'){
+   for(const [a,b] of Object.entries(parkStamps))text=text.replaceAll(a,b);
+   return text;
+ }
+ const all=file==='standalone';
+ const rows=all?Object.values(parks).flat():parks[file];
+ if(!rows||!rows.some(([key])=>text.includes(key)))return text;
+ if(all)assert.ok(["595fdc0cbbf6587e3225a53b33ca1c36b38941e23408d729f653b787aef0cd2d", "b85ef6d546412ebde52c33c60ae720fd46eeaf93f63a8a5dcb495b3baa41ed35"].includes(sha(text)),'Reviewed park edition');
+ for(const [key,length,digest,prior] of rows){
+  const offset=text.indexOf(key);
+  assert.ok(offset>=0&&text.lastIndexOf(key)===offset,file+' unique edit '+key.slice(0,40));
+  assert.equal(sha(text.slice(offset,offset+length)),digest,file);
+  text=text.slice(0,offset)+prior+text.slice(offset+length);
+ }
+ return text;
+}
+exports.beforeParks=beforeParks;
 function beforeUniversities(file, text){
+ text=beforeParks(file,text);
  if(file==='host'){
    for(const [a,b] of Object.entries(universityStamps))text=text.replaceAll(a,b);
    return text;
