@@ -25,6 +25,12 @@ jobs:
           package-manager-cache: false
       - name: Check hosted browser availability
         run: google-chrome --version
+      - name: Check 3D build dependencies and Blender export
+        run: |
+          sudo apt-get update -qq
+          sudo apt-get install -y --no-install-recommends blender python3-pil python3-numpy
+          /usr/bin/python3 -c 'from PIL import features; assert features.check("webp")'
+          blender -b --factory-startup --python-exit-code 1 --python-expr 'import bpy, mathutils, numpy, tempfile, pathlib; tmp=tempfile.TemporaryDirectory(); path=pathlib.Path(tmp.name)/"probe.glb"; bpy.ops.export_scene.gltf(filepath=str(path),export_format="GLB",export_yup=True); assert path.read_bytes()[:4]==b"glTF"; tmp.cleanup()'
       - name: Rebuild and verify both offline editions
         run: python3 -B tools/pages/build.py "$RUNNER_TEMP/harbour-public"
       - name: Run the simulation, source and chart tests on the built tree
@@ -33,8 +39,6 @@ jobs:
           node --test --test-concurrency=2 tests/*.cjs
       - name: Generate and verify the optional 3D classroom and lesson maps
         run: |
-          sudo apt-get update -qq
-          sudo apt-get install -y --no-install-recommends blender python3-pil
           stage="$RUNNER_TEMP/harbour-public/dist"
           bundle="$RUNNER_TEMP/Adaptive.zip"
           /usr/bin/python3 -B tools/sync/preview.py "$stage" "$bundle"
