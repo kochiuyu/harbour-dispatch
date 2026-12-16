@@ -41,9 +41,30 @@ M=$('map'),G=$('graph'),Y=$('row'),X=$('col'),sel=$('region'),L=$('lang'),button
 let revision=0,data=null,mode=0,area,w,phase='loading';
 const tr=t=>t.split('|')[+L.value], val=(i,k)=>data?.[k][i]??NaN;
 async function tile(k){
+ if(!Object.hasOwn(meta,k))throw Error();
  let u=embedded[k]?Uint8Array.from(atob(embedded[k]),x=>x.charCodeAt(0)):await fetch(k+'.bin').then(async r=>{if(!r.ok)throw Error();return new Uint8Array(await r.arrayBuffer())});
  if(u.length!==meta[k][0]||Array.from(new Uint8Array(await crypto.subtle.digest('SHA-256',u)),b=>b.toString(16).padStart(2,'0')).join('')!==meta[k][1])throw Error();
  return new DataView(u.buffer)
+}
+function decode(t,k,next){
+ const spec=meta[area.keys[k]],legacy=spec.length===2;
+ if(legacy&&!["12SW22D","12SW23C","12SW23A","15SW1B","7NW24C","9SE25C","7SW7D","6NW25C","10SW16B","10SW11D","9SE17A"].includes(area.keys[k]))throw Error();
+ if(!legacy&&(spec.length!==3||spec[2]!==2))throw Error();
+ const start=legacy?0:8,size=legacy?6:10,count=(t.byteLength-start)/size;
+ if(!Number.isInteger(count)||count<1||count>18000)throw Error();
+ if(!legacy&&(t.getUint32(0)!==0x53545032||t.getUint32(4,true)!==count))throw Error();
+ let last=-1;
+ for(let j=start;j<t.byteLength;j+=size){
+  const p=t.getUint16(j,true);
+  if(p<=last||p>=18000)throw Error();
+  last=p;
+  const i=Math.floor(p/150)*w+p%150+k*150;
+  for(let b=0;b<2;b++){
+   const cm=legacy?(area.unsigned?t.getUint16(j+2+b*2,true):t.getInt16(j+2+b*2,true)):t.getInt32(j+2+b*4,true);
+   if(cm===-999900||(legacy&&cm===-32768))throw Error();
+   next[b][i]=cm/100
+  }
+ }
 }
 async function load(){
  let token=++revision;area=areas[sel.selectedIndex];
@@ -55,8 +76,8 @@ async function load(){
  w=area.keys.length*150;data=null;phase='loading';Y.value=area.line;X.max=w-1;X.value=area.probe??w/2;M.width=w*3;M.height=360;paint();
  try{
  const ts=await Promise.all(area.keys.map(tile));if(token!==revision)return;
- const next=[0,1].map(()=>new Float32Array(w*120).fill(NaN));
- ts.forEach((t,k)=>{for(let j=0;j<t.byteLength;j+=6){let p=t.getUint16(j,true),i=Math.floor(p/150)*w+p%150+k*150;for(let b=0;b<2;b++)next[b][i]=(area.unsigned?t.getUint16(j+2+b*2,true):t.getInt16(j+2+b*2,true))/100}});
+ const next=[0,1].map(()=>new Float64Array(w*120).fill(NaN));
+ ts.forEach((t,k)=>decode(t,k,next));
  data=next;phase='ready';let start=+X.value;
  for(let d=0;d<w;d++){let x=(start+d)%w;if(Number.isFinite(val(+Y.value*w+x,0))){X.value=x;break}}
  }catch{if(token!==revision)return;phase='error'}paint()
