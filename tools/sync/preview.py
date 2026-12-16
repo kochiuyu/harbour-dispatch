@@ -71,6 +71,14 @@ def lesson(d):
             s=re.sub(re.escape(asset)+r'\?v=\w+',asset+'?v='+digest(d/TAXI/asset)[:12],s)
         p.write_bytes(s.encode())
 
+def park_tours(source):
+    """Use the campus navigator in both packaged maps and the Pages app."""
+    start="    const parkRows=["
+    end="    HarbourEstuary.addPlaces("
+    if source.count(start)!=1 or source.count(end)!=1:
+        raise ValueError("Unexpected park finder markup")
+    return source[:source.index(start)]+(HERE/'park-tours.js').read_text('utf8')+source[source.index(end):]
+
 def maps(master,base,d):
     tags=''.join('<script src="'+n+'"></script>' for n in SCRIPTS)
     changes=[]
@@ -84,6 +92,7 @@ def maps(master,base,d):
         for before,after in changes:
             if before in s: s=s.replace(before,after)
         if s.count('function paintMap(){')!=1: raise ValueError('Map hook drift '+name)
+        s=park_tours(s)
         s=s.replace('function paintMap(){','window.lensPose=()=>({map,pose:mapPose,flight:flying});\n  function paintMap(){')
         s=s.replace('leg=rescueLeg(state,kind);','leg=rescueLeg(state,kind);window.lensRescue=state;window.lensLeg=leg;')
         if name==MAPS[1] and 'window.lensLeg=' not in s: raise ValueError('Rescue hook drift')
