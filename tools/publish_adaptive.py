@@ -8,6 +8,7 @@ bundle=Path(sys.argv[2]).resolve()
 if not __debug__ or d==Path(__file__).resolve().parents[1]/'dist':
     raise ValueError('Only run on a staging tree')
 subprocess.run([sys.executable,'-B',Path(__file__).with_name('check_adaptive.py'),d/ARCHIVE,bundle],check=True)
+subprocess.run(['node',Path(__file__).parent/'sync'/'navigation-check.cjs'],check=True)
 with zipfile.ZipFile(bundle) as z:
     for n in [*SCRIPTS,'vendor/three-LICENSE.txt','Fly.html','Notes.txt','Launch.html']:
         z.extract(n,d)
