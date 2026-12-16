@@ -14,7 +14,7 @@ const PROOF_KEY='harbour.map.display',PLACE='blue-house-wan-chai';
 const waitBudget=ms=>process.platform==='win32'?ms*4:ms;
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 // Allow more time for first contact on a loaded CI runner, not for UI assertions.
-const cdpSetupMethods=new Set(['Target.createTarget','Target.attachToTarget','Target.setAutoAttach','Page.enable','Runtime.enable','Network.enable','Page.bringToFront','Page.addScriptToEvaluateOnNewDocument']);
+const cdpSetupMethods=new Set(['Target.createTarget','Target.attachToTarget','Target.setAutoAttach','Page.enable','Runtime.enable','Network.enable','Page.bringToFront','Emulation.setDeviceMetricsOverride','Page.addScriptToEvaluateOnNewDocument']);
 const chromeStartupError=(cause,log)=>new Error(`Chrome DevTools startup failed: ${cause?.message??cause}${log?'\n'+log:''}`,{cause});
 
 function classroomMap(z, name=STANDALONE) {
@@ -320,6 +320,7 @@ async function tap(d,selector){
   return point;
 }
 async function iframeState(d, lang) {
+  // A stale child can consume one 15s CDP call. Reacquire contexts on subsequent polls.
   const probe={polls:0,attempts:0,errors:0};
   return until(async()=>{
     probe.polls++;
@@ -338,7 +339,11 @@ async function iframeState(d, lang) {
       if(!context)continue;
       probe.attempts++;
       const state=await ev(d,`(()=>{if(location.href!=='about:srcdoc')return {phase:'not srcdoc'};
-        const c=document.getElementById('scene'),ctx=c?.getContext('2d');
+        const c=document.getElementById('scene');
+        // The sandbox can attach before its first resize. Avoid reading an empty backing store.
+        if(document.readyState!=='complete'||!c||!c.width||!c.height||(c.width===300&&c.height===150))
+          return {phase:'waiting for layout',ready:document.readyState,size:[c?.width,c?.height]};
+        const ctx=c.getContext('2d');
         if(!ctx)return {phase:c?'no 2D context':'no canvas',ready:document.readyState};
         const roof=new Set(['98,150,158','132,176,179','92,136,144','148,188,189']), seen=new Set();
         const data=ctx.getImageData(0,0,c.width,c.height).data;
@@ -357,7 +362,7 @@ async function iframeState(d, lang) {
       if(state?.lang===lang&&state.colors===4)return {context,state};
     }
     return false;
-  },'Sandboxed iframe did not paint all four roof envelopes in '+lang,14000).catch(error=>{
+  },'Sandboxed iframe did not paint all four roof envelopes in '+lang,45000).catch(error=>{
     throw new Error(error.message+' | iframe probe '+JSON.stringify(probe),{cause:error});
   });
 }
