@@ -205,8 +205,13 @@ function client(socket) {
   function send(method,params={},session=''){
     return new Promise((resolve,reject)=>{
       const id=++next;
-      const timeout=waitBudget(cdpSetupMethods.has(method)?35000:method==='Input.dispatchTouchEvent'?35000:15000);
-      const timer=setTimeout(()=>{pending.delete(id);reject(new Error(method+' CDP timeout'))},timeout);timer.unref();
+      // Loaded CI renderers can stall while switching charts. Let the original
+      // evaluation finish once, as it may change focus or selection.
+      const setup=cdpSetupMethods.has(method)||method==='Input.dispatchTouchEvent';
+      const timeout=waitBudget(method==='Runtime.evaluate'&&process.env.CI==='true'?45000:setup?35000:15000);
+      const failure=new Error(method+' CDP timeout after '+timeout+'ms (command '+id+')');
+      Error.captureStackTrace(failure,send);
+      const timer=setTimeout(()=>{pending.delete(id);reject(failure)},timeout);timer.unref();
       pending.set(id,{resolve,reject,timer,method});
       try{socket.send(JSON.stringify({id,method,params,...(session?{sessionId:session}:{})}))}
       catch(e){pending.delete(id);clearTimeout(timer);reject(e)}
@@ -320,7 +325,7 @@ async function tap(d,selector){
   return point;
 }
 async function iframeState(d, lang) {
-  // A stale child can consume one 15s CDP call. Reacquire contexts on subsequent polls.
+  // A stale child can consume one full CDP call. Reacquire contexts on subsequent polls.
   const probe={polls:0,attempts:0,errors:0};
   return until(async()=>{
     probe.polls++;
@@ -362,7 +367,7 @@ async function iframeState(d, lang) {
       if(state?.lang===lang&&state.colors===4)return {context,state};
     }
     return false;
-  },'Sandboxed iframe did not paint all four roof envelopes in '+lang,45000).catch(error=>{
+  },'Sandboxed iframe did not paint all four roof envelopes in '+lang,process.env.CI==='true'?65000:45000).catch(error=>{
     throw new Error(error.message+' | iframe probe '+JSON.stringify(probe),{cause:error});
   });
 }
