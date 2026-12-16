@@ -2,7 +2,7 @@
 from pathlib import Path
 import re, sys, shutil, zipfile, hashlib, subprocess
 sys.path.insert(0,str(Path(__file__).resolve().parent/'sync'))
-from preview import TAXI, ARCHIVE, SCRIPTS, digest, lesson, MAPS, cinema, CINEMA, park_tours
+from preview import TAXI, ARCHIVE, SCRIPTS, digest, lesson, MAPS, cinema, CINEMA, park_tours, polyu_exteriors
 d=Path(sys.argv[1]).resolve()
 bundle=Path(sys.argv[2]).resolve()
 if not __debug__ or d==Path(__file__).resolve().parents[1]/'dist':
@@ -21,6 +21,9 @@ with zipfile.ZipFile(bundle) as z:
     # The classroom ZIP includes both complete optional 3D adapters.
 lesson(d)
 cinema(d)
+for resource in ['harbour-orbit.js',MAPS[0]]:
+    path=d/resource
+    path.write_bytes(polyu_exteriors(path.read_text('utf8')).encode())
 for n in ['play.js','teaching-studies.js']:
     p=d/n
     if n=='play.js':p.write_bytes(park_tours(p.read_text('utf8')).encode())
@@ -32,7 +35,7 @@ scripts=''.join(f'<script src="{n}?v={digest(d/n)[:12]}"></script>' for n in SCR
 for n in ['index.html','explore.html']:
     p=d/n
     s=p.read_text('utf8')
-    for f in ['play.js','teaching-studies.js']:
+    for f in ['play.js','teaching-studies.js','harbour-orbit.js']:
         s,count=re.subn(re.escape(f)+r'[?]v=[a-f0-9]+',f+'?v='+digest(d/f)[:12],s)
         assert count==1,(n,f,count)
     i=s.rindex('</body>')
@@ -41,7 +44,7 @@ p=d/'Launch.html'
 s=p.read_text('utf8').replace('Mountain-Rescue-Map.html?explore=1&','explore.html?').replace(MAPS[0],'index.html')
 p.write_bytes(s.encode())
 shutil.copyfile(bundle,d/ARCHIVE)
-for n in [*[f for f in CINEMA if f.endswith('.js')],TAXI+'cinema.js',*SCRIPTS,'play.js','teaching-studies.js',TAXI+'airport-map.js',TAXI+'pricing.js',TAXI+'flight-window.js']:
+for n in [*[f for f in CINEMA if f.endswith('.js')],TAXI+'cinema.js',*SCRIPTS,'harbour-orbit.js','play.js','teaching-studies.js',TAXI+'airport-map.js',TAXI+'pricing.js',TAXI+'flight-window.js']:
     subprocess.run(['node','--check',d/n],check=True)
 for n in ['index.html','explore.html',TAXI+'index.html',TAXI+'planner.html','Launch.html','Fly.html']:
     p=d/n

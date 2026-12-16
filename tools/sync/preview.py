@@ -71,6 +71,15 @@ def lesson(d):
             s=re.sub(re.escape(asset)+r'\?v=\w+',asset+'?v='+digest(d/TAXI/asset)[:12],s)
         p.write_bytes(s.encode())
 
+def polyu_exteriors(source):
+    city='  function cityBlocks('
+    top='      const top=base.map(([x,,z])=>[x,y,z]);'
+    if source.count(city)!=1 or source.count(top)!=1 or 'function polyuExterior(' in source:
+        raise ValueError('PolyU exterior hook drift')
+    hook='      if(east>-2583 && east<-2470 && south>14392 && south<14592 && ringCount===1){\n        const saved=pos;\n        if(polyuExterior(east,south,base,y,Array.from({length:indexCount},next)))continue;\n        pos=saved;\n      }\n'
+    detail=(HERE/'polyu-exterior.inc').read_text('utf8')
+    return source.replace(city,detail+'\n'+city).replace(top,hook+top)
+
 def park_tours(source):
     """Use the campus navigator in both packaged maps and the Pages app."""
     start="    const parkRows=["
@@ -92,7 +101,7 @@ def maps(master,base,d):
         for before,after in changes:
             if before in s: s=s.replace(before,after)
         if s.count('function paintMap(){')!=1: raise ValueError('Map hook drift '+name)
-        s=park_tours(s)
+        s=polyu_exteriors(park_tours(s))
         s=s.replace('function paintMap(){','window.lensPose=()=>({map,pose:mapPose,flight:flying});\n  function paintMap(){')
         s=s.replace('leg=rescueLeg(state,kind);','leg=rescueLeg(state,kind);window.lensRescue=state;window.lensLeg=leg;')
         if name==MAPS[1] and 'window.lensLeg=' not in s: raise ValueError('Rescue hook drift')
