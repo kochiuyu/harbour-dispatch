@@ -17,7 +17,7 @@ test('Sparse 5 m survey tiles exactly match the embedded comparison at each stat
   const offline = read('surveyed-terrain/Surveyed-Terrain.html').toString();
   const tiles = JSON.parse(offline.match(/embedded=(\{.*?\}),/)[1]);
   const meta = JSON.parse(html.match(/meta=(\{.*?\}),embedded=/)[1]);
-  assert.deepEqual(Object.keys(tiles),['12SW22D','12SW23C','12SW23A','15SW1B','7NW24C','9SE25C','7SW7D','6NW25C','10SW16B','10SW11D','9SE17A','7SW7C','10SW16A','7SW25C']);
+  assert.deepEqual(Object.keys(tiles),['12SW22D','12SW23C','12SW23A','15SW1B','7NW24C','9SE25C','7SW7D','6NW25C','10SW16B','10SW11D','9SE17A','7SW7C','10SW16A','7SW25C','10SW11C']);
   let count = 0;
   for (const key in tiles) {
     const bytes = read('surveyed-terrain/'+key+'.bin');
@@ -31,7 +31,7 @@ test('Sparse 5 m survey tiles exactly match the embedded comparison at each stat
       count++;
     }
   }
-  assert.equal(count,17909+14897+6299+2444+2199+833+3295+2044+1519+655+581+188);
+  assert.equal(count,17909+14897+6299+2444+2199+833+3295+2044+1519+655+581+188+1077);
   for(const view of [html,offline]){
     assert.match(view,/CEDD GEO DTM 2020/);
     assert.match(view,/20 Dec 2019 – 2 Feb 2020/);
@@ -91,7 +91,7 @@ test('Sunset Peak southeast keeps the historical comparison inside the screened 
   assert.deepEqual([deltas.length,Math.min(...deltas),Math.max(...deltas),probe],[2444,-800,3854,[52099,49508]]);
   for(const file of ['index.html','Surveyed-Terrain.html']){
     const html=read('surveyed-terrain/'+file).toString();
-    assert.match(html,/Parts of 14 of 3,253 catalogue sheets/);
+    assert.match(html,/Parts of 15 of 3,253 catalogue sheets/);
     assert.match(html,/Default terrain unchanged/);
     assert.match(html,/Trail repair limits remain unverified/);
   }
@@ -118,7 +118,7 @@ for(const [site,key,digest,count,probe,low,high] of [
     assert.deepEqual([deltas.length,witness,Math.min(...deltas),Math.max(...deltas)],[count,probe,low,high]);
     for(const f of ['index.html','Surveyed-Terrain.html']){
       const html=read('surveyed-terrain/'+f).toString();
-      assert.match(html,/10 sites · 52,863 paired points · Parts of 14 of 3,253 catalogue sheets/);
+      assert.match(html,/10 sites · 53,940 paired points · Parts of 15 of 3,253 catalogue sheets/);
       assert.match(html,/keys:\['7SW7C'\].*line:76,probe:107,unsigned:true/);
       assert.doesNotMatch(html,/keys:\[[^\]]*(?:7SW7C.*7SW7D|7SW7D.*7SW7C)/);
     }
@@ -137,9 +137,9 @@ test('Lion Rock northwest preserves all negative differences and excludes the dr
   assert.equal(pairs.has(65*150+26),false);
 });
 
-test('Only the four Lantau North profiles show their park note in both editions',()=>{
+test('Only the five Lantau North profiles show their park note in both editions',()=>{
   const {runInNewContext}=require('node:vm');
-  const expected=['lantau-north-10sw16b','lantau-north-10sw11d','lantau-north-9se17a','lantau-north-10sw16a'];
+  const expected=['lantau-north-10sw16b','lantau-north-10sw11d','lantau-north-9se17a','lantau-north-10sw16a','lantau-north-10sw11c'];
   for(const page of ['index.html','Surveyed-Terrain.html']){
     const html=read('surveyed-terrain/'+page).toString();
     const slugs=runInNewContext(html.match(/const slugs=(\[.*?\]);/)[1]);
@@ -149,4 +149,16 @@ test('Only the four Lantau North profiles show their park note in both editions'
       !runInNewContext(hidden,{slugs,sel:{selectedIndex}}));
     assert.deepEqual(visible.sort(),expected.slice().sort(),page);
   }
+});
+
+test('Lantau North 10SW11C retains its signed range and masked eastern margin',()=>{
+  const tile=read('surveyed-terrain/10SW11C.bin'), pairs=new Map(), differences=[];
+  assert.equal(hash(tile),'ea8234eba92d642cbea485ccebdbec78789dc09e0c99d00fc205117485a1f6fe');
+  for(let j=0;j<tile.length;j+=6){
+    const a=tile.readUInt16LE(j+2),b=tile.readUInt16LE(j+4);
+    pairs.set(tile.readUInt16LE(j),[a,b]);
+    differences.push(a-b);
+  }
+  assert.deepEqual([pairs.size,pairs.get(6683),Math.min(...differences),Math.max(...differences)],[1077,[45209,43135],-791,3869]);
+  assert.equal(pairs.has(50*150+139),false);
 });
