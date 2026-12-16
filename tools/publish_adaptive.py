@@ -2,7 +2,7 @@
 from pathlib import Path
 import re, sys, shutil, zipfile, hashlib, subprocess
 sys.path.insert(0,str(Path(__file__).resolve().parent/'sync'))
-from preview import TAXI, ARCHIVE, SCRIPTS, digest, lesson, MAPS
+from preview import TAXI, ARCHIVE, SCRIPTS, digest, lesson, MAPS, cinema, CINEMA
 d=Path(sys.argv[1]).resolve()
 bundle=Path(sys.argv[2]).resolve()
 if not __debug__ or d==Path(__file__).resolve().parents[1]/'dist':
@@ -13,12 +13,13 @@ with zipfile.ZipFile(bundle) as z:
         z.extract(n,d)
     for n in z.namelist():
         if n.startswith('districts/') or (n.startswith(TAXI) and Path(n).name in {
-              'airframe.js','taxi-terrain.js','airport-map.js','airport-region.js',
+              'cinema.js','airframe.js','taxi-terrain.js','airport-map.js','airport-region.js',
               'airport-map.css','pricing.js','flight-window.js'}):
             z.extract(n,d)
     # Keep the standalone single HTML download independent of sibling files.
     # The classroom ZIP includes both complete optional 3D adapters.
 lesson(d)
+cinema(d)
 for n in ['play.js','teaching-studies.js']:
     p=d/n
     a,b=(('function paintMap(){','window.lensPose=()=>({map,pose:mapPose,flight:flying});\n  function paintMap(){')
@@ -38,7 +39,7 @@ p=d/'Launch.html'
 s=p.read_text('utf8').replace('Mountain-Rescue-Map.html?explore=1&','explore.html?').replace(MAPS[0],'index.html')
 p.write_bytes(s.encode())
 shutil.copyfile(bundle,d/ARCHIVE)
-for n in [*SCRIPTS,'play.js','teaching-studies.js',TAXI+'airport-map.js',TAXI+'pricing.js',TAXI+'flight-window.js']:
+for n in [*[f for f in CINEMA if f.endswith('.js')],TAXI+'cinema.js',*SCRIPTS,'play.js','teaching-studies.js',TAXI+'airport-map.js',TAXI+'pricing.js',TAXI+'flight-window.js']:
     subprocess.run(['node','--check',d/n],check=True)
 for n in ['index.html','explore.html',TAXI+'index.html',TAXI+'planner.html','Launch.html','Fly.html']:
     p=d/n

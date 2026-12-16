@@ -535,12 +535,14 @@
     ctx.restore();
   }
   function mount(canvas) {
+    const cinema=window.TaxiCinema?.(canvas);
     const ctx=canvas.getContext('2d');
     const mirror=canvas.ownerDocument.createElement('canvas');
     let scenery=canvas.ownerDocument.createElement('canvas');
     let scene=scenery.getContext('2d'),prepared,queued='';
     let previous='';
     return (frame,minute,destination,label,pose) => {
+      if(cinema?.(frame,minute,destination,label,pose))return;
       const width=canvas.clientWidth,height=canvas.clientHeight;
       if (!ctx||!width||!height) return;
       const ratio=Math.min(window.devicePixelRatio||1,FlightQuality.ratio);

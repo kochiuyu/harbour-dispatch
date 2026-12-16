@@ -40,6 +40,20 @@ def geometry(master,tmp,d):
     build_region(tmp)
     shutil.copyfile(tmp/TAXI/'airport-region.js',d/TAXI/'airport-region.js')
 
+CINEMA = ['simulations/harbour-light-show/performance.js', 'simulations/mountain-rescue/exercise.js', 'simulations/mountain-rescue/year.js', 'simulations/the-peak-show/exercise.css', 'simulations/the-peak-show/show.js']
+def cinema(d, offline=False):
+    # Keep the distinct online and classroom navigation in the generated pages.
+    for name in CINEMA:
+        data=(HERE/'assets'/name).read_bytes()
+        if offline and name.endswith('/show.js'):
+            data=data.replace(b'../../explore.html?place=',b'../../Mountain-Rescue-Map.html?explore=1&place=')
+        (d/name).write_bytes(data)
+    for folder in sorted({(d/name).parent for name in CINEMA}):
+        for page in folder.glob('*.html'):
+            def version(m):
+                return m[1]+'?v='+digest(folder/m[1])[:12]
+            page.write_bytes(re.sub(r'(?<=")([\w.-]+\.(?:js|css))\?v=[a-f0-9]+',version,page.read_text('utf8')).encode())
+
 def lesson(d):
     def tag(n):
         return '<script defer src="'+n+'?v='+digest(d/TAXI/n)[:12]+'"></script>'
@@ -49,6 +63,10 @@ def lesson(d):
         for name,group in [('airport-region.js',['airport-region.js']),('airport-map.js',['../../vendor/three.min.js','airframe.js','taxi-terrain.js','airport-map.js'])]:
             s,count=re.subn('<script defer src="'+re.escape(name)+'[^"]*"></script>',''.join(map(tag,group)),s)
             if count!=1: raise ValueError(n+' '+name)
+        if n=='index.html':
+            start='<script defer src="flight-window.js'
+            assert s.count(start)==1
+            s=s.replace(start,tag('cinema.js')+start)
         for asset in ['pricing.js','flight-window.js','airport-map.css']:
             s=re.sub(re.escape(asset)+r'\?v=\w+',asset+'?v='+digest(d/TAXI/asset)[:12],s)
         p.write_bytes(s.encode())
@@ -101,6 +119,7 @@ def build(master,base,target,check=False):
         notes.write_bytes(notes.read_bytes().replace(b'{spacing}',f'{step:g}'.encode()))
         lesson(d)
         maps(master,base,d)
+        cinema(d,offline=True)
         if stamp!=inputs(master,base): raise ValueError('Inputs changed during build')
         files={p.relative_to(d).as_posix():digest(p) for p in d.rglob('*') if p.is_file()}
         (d/'sync.json').write_text(json.dumps(dict(inputs=stamp,files=files),sort_keys=True,indent=1),'utf8')

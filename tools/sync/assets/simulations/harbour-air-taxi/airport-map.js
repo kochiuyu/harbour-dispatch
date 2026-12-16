@@ -501,6 +501,6 @@
     loadRegion().then(result=>{grid=result;render()},()=>{failed=true;render()});
     return api;
   }
-  if (typeof window!=='undefined') window.AirportMarketMap={mount,flightProfile};
+  if (typeof window!=='undefined') window.AirportMarketMap={mount,flightProfile,loadRegion,airports,elevation};
   if (typeof module!=='undefined'&&module.exports) module.exports={mount,flightPose,airports,schedule,flightAt,flightProfile,pointOnLeg,camera,elevation,drawTerrain,fitWaterLabel};
 })();

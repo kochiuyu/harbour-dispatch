@@ -165,7 +165,7 @@ window.HarbourThree = (() => {
       }
     }
     const mat=()=>new T.MeshLambertMaterial({vertexColors:true,side:T.DoubleSide});
-    const facade=mat(); facade.map=windowTexture(T);
+    const facade=illuminated(mat()); facade.map=windowTexture(T);
     const group=new T.Group();
     for(const mesh of [walls.mesh(facade),solids.mesh(mat()),roads.mesh(mat())]) {
       mesh.castShadow=true; mesh.receiveShadow=true; group.add(mesh);
@@ -173,9 +173,29 @@ window.HarbourThree = (() => {
     return group;
   }
 
+  function illuminated(material){
+    material.onBeforeCompile=shader=>{
+      shader.vertexShader='varying vec3 facadePos;\n'+shader.vertexShader.replace('#include <project_vertex>',`
+        vec4 pFacade=vec4(transformed,1.0);
+        #ifdef USE_INSTANCING
+         pFacade=instanceMatrix*pFacade;
+        #endif
+        facadePos=(modelMatrix*pFacade).xyz;
+        #include <project_vertex>`);
+      shader.fragmentShader='varying vec3 facadePos;\n'+shader.fragmentShader.replace('#include <opaque_fragment>',`
+        if(fogColor.r<0.27 && facadePos.y>9. && abs(normal.y)<.65){
+          vec2 cell=vec2((facadePos.x+facadePos.z)*.17,facadePos.y*.21);
+          float hash=fract(sin(dot(floor(cell),vec2(13.53,73.71)))*438.93);
+          vec2 w=abs(fract(cell)-.5);
+          if(hash>.56&&w.x<.38&&w.y<.33)outgoingLight+=mix(vec3(.25,.62,1.),vec3(1.,.63,.21),step(.77,hash))*2.15;
+        }
+        #include <opaque_fragment>`);
+    };
+    return material
+  }
   function districts(T,data,grade,environment){
  const tiles=data.tiles.map(([x,z,blocks,id])=>({x,z,blocks,id,sphere:new T.Sphere(new T.Vector3(x,120,z),840)}));
- const frustum=new T.Frustum(),matrix=new T.Matrix4(),box=new T.BoxGeometry(),mat=new T.MeshLambertMaterial({color:0xa8bec4});
+ const frustum=new T.Frustum(),matrix=new T.Matrix4(),box=new T.BoxGeometry(),mat=illuminated(new T.MeshLambertMaterial({color:0xa8bec4}));
  const detail=window.CityDetail??={};
  const url=new URL('districts/',document.currentScript?.src||location.href);
  let active=0,serial=0;
@@ -226,12 +246,13 @@ window.HarbourThree = (() => {
     scene.background=new T.Color('#b1cee0');
     scene.fog=new T.FogExp2('#bad1d9',.000043);
     const dome=new T.Mesh(new T.SphereGeometry(95000,32,16),new T.ShaderMaterial({
+      uniforms:{horizon:{value:new T.Color()},zenith:{value:new T.Color()},sunTint:{value:new T.Color()},sunDir:{value:new T.Vector3()}},
       side:T.BackSide,depthWrite:false,
       vertexShader:`varying vec3 dir;void main(){dir=position;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
-      fragmentShader:`varying vec3 dir;void main(){vec3 n=normalize(dir);
+      fragmentShader:`uniform vec3 horizon,zenith,sunTint,sunDir; varying vec3 dir;void main(){vec3 n=normalize(dir);
         float t=pow(clamp(n.y,0.,1.),.48);
-        vec3 c=mix(vec3(.63,.76,.82),vec3(.125,.38,.62),t);
-        c+=vec3(.50,.33,.12)*pow(max(0.,dot(n,normalize(vec3(-1.3,2.3,-.9)))),50.);
+        vec3 c=mix(horizon,zenith,t);
+        c+=sunTint*(.55*pow(max(0.,dot(n,sunDir)),24.)+smoothstep(.9996,.9999,dot(n,sunDir)));
         gl_FragColor=vec4(c,1.);
         #include <colorspace_fragment>
         }`
@@ -263,18 +284,23 @@ window.HarbourThree = (() => {
     const mirror=new T.WebGLRenderTarget(512,384);
     const reflected=new T.PerspectiveCamera(), projection=new T.Matrix4();
     const waterMat=new T.ShaderMaterial({
-      uniforms:{reflection:{value:mirror.texture},time:{value:0},projection:{value:projection}, useMirror:{value:options.reflections!==false?1:0}},
+      uniforms:{waterTint:{value:new T.Color()},horizon:{value:new T.Color()},sunDir:{value:new T.Vector3()},sunTint:{value:new T.Color()},reflection:{value:mirror.texture},time:{value:0},projection:{value:projection}, useMirror:{value:options.reflections!==false?1:0}},
       vertexShader:`uniform mat4 projection; varying vec4 reflected; varying vec3 pos;
         void main(){vec4 w=modelMatrix*vec4(position,1.);pos=w.xyz;reflected=projection*w;
         gl_Position=projectionMatrix*viewMatrix*w;}`,
-      fragmentShader:`uniform sampler2D reflection;uniform float time,useMirror;varying vec4 reflected;varying vec3 pos;
+      fragmentShader:`uniform vec3 waterTint,horizon,sunDir,sunTint;uniform sampler2D reflection;uniform float time,useMirror;varying vec4 reflected;varying vec3 pos;
         void main(){vec3 v=normalize(cameraPosition-pos); vec2 p=pos.xz;
         vec2 waves=vec2(sin(p.x*.046+p.y*.029+time*.85)+.44*sin(p.y*.081-time),
                         cos(p.y*.051-p.x*.021+time*.64));
         vec2 uv=clamp(reflected.xy/reflected.w*.5+.5+waves*.0025,.002,.998);
-        vec3 sky=mix(vec3(.42,.62,.70),texture2D(reflection,uv).rgb,useMirror);
+        vec3 sky=horizon; if(useMirror>.5) sky=texture2D(reflection,uv).rgb;
         float fres=.18+.64*pow(1.-abs(v.y),3.);
-        vec3 c=mix(vec3(.035,.20,.22),sky,fres)+.012*waves.x;
+        vec3 c=mix(waterTint,sky,fres)+waterTint*.045*waves.x+sunTint*.32*pow(max(0.,dot(reflect(-sunDir,normalize(vec3(waves.x*.065,1.,waves.y*.065))),v)),42.);
+        if(horizon.r<.09 && v.y<.5){
+          float angle=atan(v.x,v.z);float streak=sin(angle*72.+sin(angle*19.)*2.6+waves.x*.63);
+          float glint=pow(max(streak,0.),12.)*pow(.5+.5*sin(pos.z*1.2+waves.y*2.+time),3.);
+          c+=glint*mix(vec3(.22,.48,.78),vec3(.94,.51,.18),step(0.,sin(v.x*27.)))*.19*smoothstep(.0,.035,v.y)*(1.-smoothstep(.08,.38,v.y));
+        }
         gl_FragColor=vec4(c,1.);
         #include <tonemapping_fragment>
         #include <colorspace_fragment>
@@ -285,8 +311,10 @@ window.HarbourThree = (() => {
     const desired=new T.Vector3(),aim=new T.Vector3(),target=new T.Vector3(),direction=new T.Vector3();
     let mode='orbit',heading=0,pitch=18,distance=1900,first=true,last=null,frame=0,disposed=false;
     target.set(-3600,65,15680);
+    const spectatorEye=new T.Vector3(-3600,180,16100);
     function setCamera(pose={}) {
       if(pose.target) target.fromArray(pose.target);
+      if(pose.eye) spectatorEye.fromArray(pose.eye);
       if(pose.mode && pose.mode!==mode) { mode=pose.mode; first=true; }
       if(Number.isFinite(pose.heading)) heading=pose.heading;
       if(Number.isFinite(pose.pitch)) pitch=clamp(pose.pitch,-85,89);
@@ -300,30 +328,52 @@ window.HarbourThree = (() => {
       renderer.setSize(w,h,false); camera.aspect=w/h; camera.updateProjectionMatrix();
     }
     const lightOffset=new T.Vector3(-1300,2300,-900), mirrorLook=new T.Vector3();
+    const lighting={
+      day:{horizon:0xc6dce5,zenith:0x649ac8,water:0x296b78,direct:0xffeed4,ambient:0xdcefff,ground:0xb4a38d,power:2.2,fill:1.65,offset:[-1300,2300,-900],fog:.000043},
+      sunset:{horizon:0xffb288,zenith:0x686f9f,water:0x414d63,direct:0xffae69,ambient:0xf5c3b7,ground:0x947b82,power:2.1,fill:1.1,offset:[-1900,430,-1100],fog:.000065},
+      night:{horizon:0x344459,zenith:0x0b132c,water:0x101f30,direct:0xa7cfff,ambient:0xaebfe1,ground:0x585571,power:.50,fill:.45,offset:[1100,1400,-1500],fog:.000067}
+    };
+    function setLighting(name){
+      const preset=Object.hasOwn(lighting,name)?lighting[name]:lighting.day;
+      scene.fog.color.setHex(preset.horizon);scene.fog.density=preset.fog;
+      scene.background.copy(scene.fog.color);
+      lightOffset.fromArray(preset.offset);
+      sun.color.setHex(preset.direct);sun.intensity=preset.power;
+      sky.color.setHex(preset.ambient);sky.groundColor.setHex(preset.ground);sky.intensity=preset.fill;
+      for(const u of [dome.material.uniforms,waterMat.uniforms]){
+        u.horizon.value.copy(scene.fog.color);
+        u.sunDir.value.copy(lightOffset).normalize();
+        u.sunTint.value.copy(sun.color).multiplyScalar(preset.power*.55);
+      }
+      dome.material.uniforms.zenith.value.setHex(preset.zenith);
+      waterMat.uniforms.waterTint.value.setHex(preset.water);
+      sun.shadow.bias=-.00012;frame=0;
+    }
     const look=new T.Vector3(), seaPlane=new T.Plane(new T.Vector3(0,1,0),0);
     function render(seconds=0) {
       if(disposed || !Number.isFinite(seconds)) return;
       const dt=last===null?0:clamp(seconds-last,0,.16); last=seconds;
       const a=heading*radians,b=pitch*radians;
       direction.set(Math.sin(a)*Math.cos(b),Math.sin(b),-Math.cos(a)*Math.cos(b));
-      if(mode==='first-person') {desired.copy(target);aim.copy(target).addScaledVector(direction,120);}
+      if(mode==='spectator'){desired.copy(spectatorEye);aim.copy(target);}
+      else if(mode==='first-person') {desired.copy(target);aim.copy(target).addScaledVector(direction,120);}
       else {
         desired.copy(target).addScaledVector(direction,-distance);
         desired.y=target.y+Math.sin(b)*distance;
         aim.copy(target);
       }
-      const blend=first?1:1-Math.exp(-dt*10);first=false;
+      const blend=first?1:1-Math.exp(-dt*(mode==='follow'?4:10));first=false;
       camera.position.lerp(desired,blend);look.lerp(aim,blend);camera.lookAt(look);
       sun.target.position.copy(target);sun.position.copy(target).add(lightOffset);
       FlightQuality.sample(performance.now());
       if(revision!==FlightQuality.rev){
-        revision=FlightQuality.rev;resize();terrain.detail(FlightQuality.level);
-        renderer.shadowMap.enabled=!FlightQuality.level;
-        waterMat.uniforms.useMirror.value=FlightQuality.level?0:1;
+        revision=FlightQuality.rev;resize();terrain?.detail(FlightQuality.level);
+        renderer.shadowMap.enabled=options.shadows!==false && !FlightQuality.level;
+        waterMat.uniforms.useMirror.value=FlightQuality.level || options.reflections===false?0:1;
         frame=0;canvas.dataset.level=FlightQuality.level;
       }
-      canvas.dataset.loading=String(updateTiles(camera));
-      if(!FlightQuality.level && (frame++%3===0 || dt===0)) {
+      canvas.dataset.loading=String(updateTiles?.(camera) || 0);
+      if(waterMat.uniforms.useMirror.value && (frame++%3===0 || dt===0)) {
         camera.updateMatrixWorld();
         reflected.copy(camera);reflected.position.y*=-1;
         mirrorLook.copy(look);mirrorLook.y*=-1;reflected.up.set(0,-1,0);reflected.lookAt(mirrorLook);
@@ -340,8 +390,8 @@ window.HarbourThree = (() => {
       environment.traverse(obj=>{if(obj.isInstancedMesh)obj.dispose();obj.geometry?.dispose(); if(obj.material){obj.material.map?.dispose();obj.material.dispose();}});
       sun.shadow.dispose(); mirror.dispose();renderer.dispose();scene.remove(environment);
     }
-    resize();setCamera(options.camera);
-    return {scene,camera,renderer,grade:terrain?.grade || (()=>0),setCamera,resize,render,dispose};
+    resize();setCamera(options.camera);setLighting(options.lighting);
+    return {scene,camera,renderer,grade:terrain?.grade || (()=>0),setCamera,setLighting,resize,render,dispose};
   }
   return {create};
 })();

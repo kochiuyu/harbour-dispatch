@@ -3,14 +3,21 @@ import hashlib, posixpath, re, sys, zipfile, json
 from pathlib import Path
 if not __debug__:
     raise RuntimeError('Use Python without -O')
+cinematic = ['simulations/harbour-light-show/performance.js', 'simulations/mountain-rescue/exercise.js', 'simulations/mountain-rescue/year.js', 'simulations/the-peak-show/exercise.css', 'simulations/the-peak-show/show.js', 'simulations/the-peak-show/index.html', 'simulations/mountain-rescue/index.html', 'simulations/mountain-rescue/year.html', 'simulations/mountain-rescue/days.html', 'simulations/harbour-light-show/index.html']
 original, target = map(Path,sys.argv[1:])
 taxi='simulations/harbour-air-taxi/'
 with zipfile.ZipFile(original) as src, zipfile.ZipFile(target) as z:
     assert z.testzip() is None
     modified=[n for n in src.namelist() if src.read(n)!=z.read(n)]
-    assert all(n.startswith(taxi) or n in ('Harbour-Dispatch-Split-Shift.html','Mountain-Rescue-Map.html') for n in modified)
+    assert all(n.startswith(taxi) or n in cinematic or n in ('Harbour-Dispatch-Split-Shift.html','Mountain-Rescue-Map.html') for n in modified)
     assert b'FlightQuality.menu' in z.read(taxi+'airport-map.js')
     assert b'openstreetmap.org/copyright' in z.read(taxi+'airport-map.js')
+    assert b'HarbourCinema' in z.read('studio.js')
+    assert z.read(taxi+'index.html').index(b'cinema.js') < z.read(taxi+'index.html').index(b'flight-window.js')
+    for name in cinematic:
+        if name.endswith('.html'):
+            for f,h in re.findall(r'"([\w.-]+\.(?:js|css))[?]v=([a-f0-9]{12})"',z.read(name).decode()):
+                assert hashlib.sha256(z.read(posixpath.join(posixpath.dirname(name),f))).hexdigest()[:12]==h,(name,f)
     tags=0
     for n in ('index.html','planner.html'):
         html=z.read(taxi+n).decode()
