@@ -38,7 +38,7 @@ class Ranges(unittest.TestCase):
             self.assertEqual(b''.join(struct.pack(fmt,*r) for r in records),raw)
             self.assertEqual(list(struct.iter_unpack('<Hii',encode_cm(records)[0][8:])),records)
             total+=len(records)
-        self.assertEqual(total,52675)
+        self.assertEqual(total,52863)
     def exercise(self,embedded):
         handler=functools.partial(Quiet,directory=str(folder))
         srv=http.server.ThreadingHTTPServer(('127.0.0.1',0),handler)
@@ -55,7 +55,7 @@ class Ranges(unittest.TestCase):
             page.wait_for_function("phase==='ready'")
             requests.clear()
             if embedded: page.context.set_offline(True)
-            for idx in range(12):
+            for idx in range(13):
                 if idx:page.select_option('#region',index=idx)
                 page.wait_for_function("phase==='ready'")
                 keys,actual=page.evaluate("""()=>[area.keys,Array.from(data[0].keys()).filter(i=>Number.isFinite(data[0][i])).map(i=>[i,...data.map(v=>Math.round(v[i]*100))])]""")

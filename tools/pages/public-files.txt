@@ -452,6 +452,7 @@ dist/surveyed-terrain/12SW23C.bin
 dist/surveyed-terrain/15SW1B.bin
 dist/surveyed-terrain/6NW25C.bin
 dist/surveyed-terrain/7NW24C.bin
+dist/surveyed-terrain/7SW25C.bin
 dist/surveyed-terrain/7SW7C.bin
 dist/surveyed-terrain/7SW7D.bin
 dist/surveyed-terrain/9SE17A.bin
