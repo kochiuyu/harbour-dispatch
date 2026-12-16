@@ -136,3 +136,17 @@ test('Lion Rock northwest preserves all negative differences and excludes the dr
   assert.deepEqual([pairs.size,pairs.get(11273),Math.min(...differences),Math.max(...differences)],[188,[12546,13518],-1626,-548]);
   assert.equal(pairs.has(65*150+26),false);
 });
+
+test('Only the four Lantau North profiles show their park note in both editions',()=>{
+  const {runInNewContext}=require('node:vm');
+  const expected=['lantau-north-10sw16b','lantau-north-10sw11d','lantau-north-9se17a','lantau-north-10sw16a'];
+  for(const page of ['index.html','Surveyed-Terrain.html']){
+    const html=read('surveyed-terrain/'+page).toString();
+    const slugs=runInNewContext(html.match(/const slugs=(\[.*?\]);/)[1]);
+    const hidden=html.match(/\$\('northPark'\)\.hidden=([^;]+);/)[1];
+    assert.ok(slugs.includes('lion-rock-northwest'));
+    const visible=Array.from(slugs).filter((slug,selectedIndex)=>
+      !runInNewContext(hidden,{slugs,sel:{selectedIndex}}));
+    assert.deepEqual(visible.sort(),expected.slice().sort(),page);
+  }
+});

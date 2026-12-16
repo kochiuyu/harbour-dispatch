@@ -71,7 +71,7 @@ function decode(t,k,next){
 }
 async function load(){
  let token=++revision;area=areas[sel.selectedIndex];
- $('northPark').hidden=sel.selectedIndex<7||sel.selectedIndex===10;
+ $('northPark').hidden=!slugs[sel.selectedIndex].startsWith('lantau-north-');
  $('interior').hidden=!area.ticks;
  $('lantau').hidden=!area.keys.includes('9SE25C');
  $('grass').hidden=!area.keys.includes('7NW24C');
