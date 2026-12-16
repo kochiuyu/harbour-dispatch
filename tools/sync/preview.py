@@ -80,9 +80,32 @@ def polyu_exteriors(source):
     detail=(HERE/'polyu-exterior.inc').read_text('utf8')
     return source.replace(city,detail+'\n'+city).replace(top,hook+top)
 
+def tram_finder(source):
+    # Keep the route-specific temporary option only for route bookmarks.
+    edits=[
+        ("finder.parentNode.append(launch);", '''const stopOptions=tramIndex.map(id=>{
+      const option=new Option('',tramId(null,id));
+      return {id,option};
+    });
+    function updateStopOptions(){
+      const lang=tramLanguage();
+      for(const {id,option} of stopOptions)option.textContent=tramStopLabel(id,lang);
+      stopOptions.sort((a,b)=>a.option.textContent.localeCompare(b.option.textContent,['en','zh-HK','zh-CN'][lang],{numeric:true}));
+      island.append(...stopOptions.map(row=>row.option));
+    }
+    updateStopOptions();'''),
+        ("const guideLink=adorn('button',heading());guideLink.type='button';guideLink.onclick=launch.onclick;", "root.append(launch);"),
+        ('caption();islandOption.textContent=', 'updateStopOptions();caption();islandOption.textContent='),
+        ('if(selected===tramHome)activeTramOption.remove();','if(!route && (!stop || tramIndex.includes(stop)))activeTramOption.remove();'),
+    ]
+    for old,new in edits:
+        if source.count(old)!=1: raise ValueError('Tram Finder drift: '+old)
+        source=source.replace(old,new)
+    return source
+
 def park_tours(source):
     """Use the campus navigator in both packaged maps and the Pages app."""
-    start="    const parkRows=["
+    start="    const parkLinks=document.createElement('div');"
     end="    HarbourEstuary.addPlaces("
     if source.count(start)!=1 or source.count(end)!=1:
         raise ValueError("Unexpected park finder markup")
@@ -101,7 +124,7 @@ def maps(master,base,d):
         for before,after in changes:
             if before in s: s=s.replace(before,after)
         if s.count('function paintMap(){')!=1: raise ValueError('Map hook drift '+name)
-        s=polyu_exteriors(park_tours(s))
+        s=tram_finder(polyu_exteriors(park_tours(s)))
         s=s.replace('function paintMap(){','window.lensPose=()=>({map,pose:mapPose,flight:flying});\n  function paintMap(){')
         s=s.replace('leg=rescueLeg(state,kind);','leg=rescueLeg(state,kind);window.lensRescue=state;window.lensLeg=leg;')
         if name==MAPS[1] and 'window.lensLeg=' not in s: raise ValueError('Rescue hook drift')
