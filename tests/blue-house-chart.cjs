@@ -57,7 +57,9 @@ test('Blue House offline downloads match either the retained or generated releas
   const templeStandalone='0de3179274342546d0aba2c6705a515b11040818354fc6b0426e0706b84157b2';
   const housingStandalone='92fe70d70621db4f408ad150bf2dce0e79cba660f40ddbac65691438bf8e2c7e';
   const eastHousingStandalone='ae55734ab491e26e5ce5e3c268ece9455e986765d0aad1a64df0adecc4f3a71d';
+  const taiPoHousingStandalone='9291c488139e17e2093ba659d0d9c51b9b231d08e622865c63c169c5d944e282';
   const pairs={
+   [taiPoHousingStandalone]:'9a2f1ce11ad00acd423c3146193c5c07e8d44c81faeee79ffad8b6baf8dcde95',
    [eastHousingStandalone]:'628d768d33767b515dba7b1e6dd793ce1e732cc373ebc8efe51ba0905dc8e352',
    [housingStandalone]:'6e8a20d1e85fbbb9a8132e755f2c76592da8fb5057aa0075ad455c1e9aa6ce11',
    [templeStandalone]:'384720c79e1e80b44f2dcfa050b73c53e6ecf843e8335ff6b10bfa47af4111f8',
@@ -101,7 +103,7 @@ test('Blue House offline downloads match either the retained or generated releas
   };
   assert.ok(Object.hasOwn(pairs,standalone),'unexpected standalone SHA-256');
   assert.equal(classroom,pairs[standalone]);
-  if(standalone===eastHousingStandalone||standalone===housingStandalone||standalone===templeStandalone||standalone==='246dee52c6f531c4f7c5ec0390f0dcb9b74b2bdc813c2e1a133877cec7832583'||standalone==='029db604e6ff7518ff7d2f7e9c6efc60f9d031ff8617d5caaadeecb5ecbfd9e6'||standalone==='d1006f5e9f871fd8e0e8693998825d74b6886ff07e7b45fc9df0c68587182daa'||standalone==='26c313c1e6809b61854e3d64d38fca3fbf5dcb986ec7af3ddfe20a20fc272ab2'||standalone==='595fdc0cbbf6587e3225a53b33ca1c36b38941e23408d729f653b787aef0cd2d'||standalone===polyuStandalone||standalone==='89ea8f7af85b0a940f48e23cb5209437850e740ccbf76178cc5131047d56a24c'){
+  if(standalone===taiPoHousingStandalone||standalone===eastHousingStandalone||standalone===housingStandalone||standalone===templeStandalone||standalone==='246dee52c6f531c4f7c5ec0390f0dcb9b74b2bdc813c2e1a133877cec7832583'||standalone==='029db604e6ff7518ff7d2f7e9c6efc60f9d031ff8617d5caaadeecb5ecbfd9e6'||standalone==='d1006f5e9f871fd8e0e8693998825d74b6886ff07e7b45fc9df0c68587182daa'||standalone==='26c313c1e6809b61854e3d64d38fca3fbf5dcb986ec7af3ddfe20a20fc272ab2'||standalone==='595fdc0cbbf6587e3225a53b33ca1c36b38941e23408d729f653b787aef0cd2d'||standalone===polyuStandalone||standalone==='89ea8f7af85b0a940f48e23cb5209437850e740ccbf76178cc5131047d56a24c'){
    const plain=require('./helpers/pre-polyu-guide.cjs').restore('standalone',s(stand));
    assert.equal(sha(plain),labelsStandalone,'Remove only PolyU edits to recover the prior standalone');
   }

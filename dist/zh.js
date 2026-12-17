@@ -1,6 +1,15 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+["Wan Tau Tong Estate","運頭塘邨","运头塘邨"],
+["The Housing Authority lists Wan Tau Tong Estate under the Tenants Purchase Scheme. The three models show building exteriors only. Wall colours are illustrative.","房委會把運頭塘邨列入租者置其屋計劃。三座大廈的模型只展示外觀，牆身顏色僅供示意。","房委会把运头塘邨列入租者置其屋计划。三座大厦的模型只展示外观，墙身颜色仅作示意。"],
+["Wan Tau Tong Estate · Wan Hang House","運頭塘邨 · 運亨樓","运头塘邨 · 运亨楼"],
+["Wan Hang House has 35 storeys. The approximate base-to-top height is 98.7 m. The model shows the surveyed outline without window details.","運亨樓共有35層，從基底至頂部高約98.7米。模型按測繪輪廓製作，沒有標示窗戶。","运亨楼共有35层，从基底至顶部高约98.7米。模型按测绘轮廓制作，没有标示窗户。"],
+["Wan Tau Tong Estate · Wan Lam House","運頭塘邨 · 運臨樓","运头塘邨 · 运临楼"],
+["Wan Lam House has 35 storeys. The approximate base-to-top height is 98 m. The model shows the surveyed outline without window details.","運臨樓共有35層，從基底至頂部高約98米。模型按測繪輪廓製作，沒有標示窗戶。","运临楼共有35层，从基底至顶部高约98米。模型按测绘轮廓制作，没有标示窗户。"],
+["Wan Tau Tong Estate · Wan Loi House","運頭塘邨 · 運來樓","运头塘邨 · 运来楼"],
+["Wan Loi House has 35 storeys. The approximate base-to-top height is 98.2 m. The model shows the surveyed outline without window details.","運來樓共有35層，從基底至頂部高約98.2米。模型按測繪輪廓製作，沒有標示窗戶。","运来楼共有35层，从基底至顶部高约98.2米。模型按测绘轮廓制作，没有标示窗户。"],
+["Public housing · TPS","公共房屋 · 租置計劃","公共住房 · 租置计划"],
 ["Hing Man Estate","興民邨","兴民邨"],
 ["Three rental blocks. The outlines and approximate heights are from the Lands Department. Wall colours are illustrative.","三座出租住宅大廈。輪廓及概約高度來自地政總署，牆身顏色僅供示意。","三座出租住宅楼。轮廓及大致高度来自地政总署，墙身颜色仅作示意。"],
 ["Hing Man Estate · Man Chak House","興民邨 · 民澤樓","兴民邨 · 民泽楼"],
@@ -28,7 +37,7 @@ const HarbourMessages = [
 ["Nam On House has 12 storeys. The approximate base-to-top height is 32.2 m. The model shows the surveyed outline without window details.","南安樓共有12層，從基底至頂部高約32.2米。模型按測繪輪廓製作，沒有標示窗戶。","南安楼共有12层，从基底至顶部高约32.2米。模型按测绘轮廓制作，没有标示窗户。"],
 ["Nam Shan Estate · Nam Ming House","南山邨 · 南明樓","南山邨 · 南明楼"],
 ["Nam Ming House has 12 storeys. The approximate base-to-top height is 32 m. The model shows the surveyed outline without window details.","南明樓共有12層，從基底至頂部高約32米。模型按測繪輪廓製作，沒有標示窗戶。","南明楼共有12层，从基底至顶部高约32米。模型按测绘轮廓制作，没有标示窗户。"],
-["Nam Shan Estate and Hing Man Estate use rental stock data from the Hong Kong Housing Authority and building data from the Lands Department via CSDI. © Hong Kong SAR Government and the respective rights holders.","南山邨及興民邨的公屋資料來自香港房屋委員會，建築物資料來自地政總署，均由空間數據共享平台提供。版權屬香港特區政府及相關權利人所有。","南山邨和兴民邨的公屋资料来自香港房屋委员会，建筑物资料来自地政总署，均由空间数据共享平台提供。版权属香港特区政府及相关权利人所有。"],
+["Nam Shan Estate, Hing Man Estate and Wan Tau Tong Estate use estate and building names from the Hong Kong Housing Authority and building data from the Lands Department via CSDI. © Hong Kong SAR Government and the respective rights holders.","南山邨、興民邨及運頭塘邨的公屋資料來自香港房屋委員會，建築物資料來自地政總署，均由空間數據共享平台提供。版權屬香港特區政府及相關權利人所有。","南山邨、兴民邨和运头塘邨的公屋资料来自香港房屋委员会，建筑物资料来自地政总署，均由空间数据共享平台提供。版权属香港特区政府及相关权利人所有。"],
 ["Central and Western","中西區","中西区"],
 ["Blake Gardens · Six courts fit between the hillside paths in Tai Ping Shan. Look for three basketball courts, two football pitches and the volleyball court.","卜公花園 · 請對照現有地圖與附近街道。","卜公花园 · 请对照现有地图与附近街道。"],
 ["Cadogan Street Promenade · The narrow seafront walk follows the seawall between Cadogan Street and Sai Ning Street, with four shelters along the way.","加多近街海濱長廊 · 請對照現有地圖與附近街道。","加多近街海滨长廊 · 请对照现有地图与附近街道。"],
