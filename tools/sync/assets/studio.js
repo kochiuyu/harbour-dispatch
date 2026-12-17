@@ -131,8 +131,10 @@ if(show&&parent!==window){
  const style=document.createElement('style');
  style.textContent=`
  :host([data-idle]) :is(div,select,output),
+ :host([data-simple][data-harbour-show]) div,
  :host([data-simple]) :is(button[aria-label],select:not(div select),output){display:none!important}
  `;
+ root.toggleAttribute('data-harbour-show',params.has('showStage'));
  box.append(style);
  let lastWake=-Infinity;
  function wake(e){
