@@ -17,7 +17,7 @@ test('Sparse 5 m survey tiles exactly match the embedded comparison at each stat
   const offline = read('surveyed-terrain/Surveyed-Terrain.html').toString();
   const tiles = JSON.parse(offline.match(/embedded=(\{.*?\}),/)[1]);
   const meta = JSON.parse(html.match(/meta=(\{.*?\}),embedded=/)[1]);
-  assert.deepEqual(Object.keys(tiles),['12SW22D','12SW23C','12SW23A','15SW1B','7NW24C','9SE25C','7SW7D','6NW25C','10SW16B','10SW11D','9SE17A','7SW7C','10SW16A','7SW25C','10SW11C']);
+  assert.deepEqual(Object.keys(tiles),['12SW22D','12SW23C','12SW23A','15SW1B','7NW24C','9SE25C','7SW7D','6NW25C','10SW16B','10SW11D','9SE17A','7SW7C','10SW16A','7SW25C','10SW11C','6NW25C-east']);
   let count = 0;
   for (const key in tiles) {
     const bytes = read('surveyed-terrain/'+key+'.bin');
@@ -31,7 +31,7 @@ test('Sparse 5 m survey tiles exactly match the embedded comparison at each stat
       count++;
     }
   }
-  assert.equal(count,17909+14897+6299+2444+2199+833+3295+2044+1519+655+581+188+1077);
+  assert.equal(count,17909+14897+6299+2444+2199+833+3295+2044+1519+655+581+188+1077+300);
   for(const view of [html,offline]){
     assert.match(view,/CEDD GEO DTM 2020/);
     assert.match(view,/20 Dec 2019 – 2 Feb 2020/);
@@ -101,6 +101,7 @@ for(const [site,key,digest,count,probe,low,high] of [
   ['10SW16A','10SW16A','c2f76963286c2112d14eb4e051cf28ef6c6536ef077ecdffc572a3fc087e717d',581,[4774,31696,31846],-496,2665],
   ['Shing Mun west','7SW7C','af2f1684e13da9fafc2693a388875a44a88a0df0d11a03000b3edc6e710a79d6',655,[11507,37002,35259],-646,2092],
   ['Shing Mun','7SW7D','2eb8475072b876254d76b0e83010305fa801af4ff975359b7bad15d1a182152a',2199,[5961,29629,29698],-2389,940],
+  ['Tai Lam east','6NW25C-east','31fbe91c7d38c60f542d7330a12b7f1b8f770db67bc41245c51cd6c42cb9bb66',300,[6714,5649,6614],-1289,1667],
   ['Tai Lam','6NW25C','bc87f5c4d526b9f1ef60a1584975102cb0f03cfa4f302f81f0159f51b6ac1b0c',833,[3479,8429,5874],-252,3119],
   ["10SW16B", "10SW16B", "03b9920f41b0f86f66f1d2c2ecd67c263d992da56dd0c19bba664f5753abef41", 3295, [5315, 20441, 19065], -1629, 3988],
   ["10SW11D", "10SW11D", "4eadd6134b87fba428d77cff5f2b7a361a32ad232f345d740112d11203d412a6", 2044, [7252, 22004, 19517], -467, 4674],
@@ -118,7 +119,7 @@ for(const [site,key,digest,count,probe,low,high] of [
     assert.deepEqual([deltas.length,witness,Math.min(...deltas),Math.max(...deltas)],[count,probe,low,high]);
     for(const f of ['index.html','Surveyed-Terrain.html']){
       const html=read('surveyed-terrain/'+f).toString();
-      assert.match(html,/10 sites · 53,940 paired points · Parts of 15 of 3,253 catalogue sheets/);
+      assert.match(html,/10 sites · 54,240 paired points · Parts of 15 of 3,253 catalogue sheets/);
       assert.match(html,/keys:\['7SW7C'\].*line:76,probe:107,unsigned:true/);
       assert.doesNotMatch(html,/keys:\[[^\]]*(?:7SW7C.*7SW7D|7SW7D.*7SW7C)/);
     }
