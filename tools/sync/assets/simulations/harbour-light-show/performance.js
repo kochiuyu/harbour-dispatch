@@ -436,6 +436,12 @@ const HarbourPerformance = (() => {
     ctx.globalAlpha = 1;
   }
 
+  const playerLabels = {
+    en: {expert:'Expert', fullscreen:'Full screen', exit:'Exit full screen', player:'Harbour show player'},
+    'zh-HK': {expert:'專家模式', fullscreen:'全螢幕', exit:'離開全螢幕', player:'維港演出播放器'},
+    'zh-CN': {expert:'专家模式', fullscreen:'全屏', exit:'退出全屏', player:'维港演出播放器'}
+  };
+
   function mount(host, language) {
     let night = -1;
     let practiceNight = 0;
@@ -479,18 +485,72 @@ const HarbourPerformance = (() => {
     // Keep the map attached while the decision panel and translations update.
     host.innerHTML = `<div class="performance-grid"><section class="weather-panel" aria-labelledby="performance-title">
       <div class="performance-heading"><h2 id="performance-title" tabindex="-1"></h2>
-      <div class="festival-controls"></div></div><div class="weather-desk"></div><div class="result-slot"></div></section><div class="map-card">
-      <div class="viewpoint-switch" role="group" aria-labelledby="show-viewpoint-label" hidden>
-      <span id="show-viewpoint-label"></span><div class="viewpoint-buttons">
-      ${[...extraViews,'avenue','central'].map(key=>`<button type="button" data-show-view="${key}" aria-pressed="false"></button>`).join('')}
-      </div><select class="viewpoint-select" aria-labelledby="show-viewpoint-label"></select></div>
+      <div class="festival-controls"></div></div><div class="weather-desk"></div><div class="result-slot"></div></section>
+      <div class="show-screen"><dialog open class="map-card" role="region">
       <div class="performance-stage"><iframe class="performance-map" aria-describedby="show-navigation-hint"></iframe>
       <canvas width="960" height="516" aria-hidden="true"></canvas>
       <div class="stage-hud"><span class="stage-view"></span><time class="stage-clock"></time></div>
       <span class="stage-phase" role="status"></span>
       <details class="show-locator"><summary></summary><figure><figcaption></figcaption></figure></details></div>
-      <div class="playback"></div><details class="view-settings" hidden><summary></summary><div class="view-controls"></div></details>
-      <small class="stage-credit"></small></div></div>`;
+      <div class="player-controls">
+        <div class="show-tools">
+          <label class="viewpoint-switch" hidden><span id="show-viewpoint-label"></span><select class="viewpoint-select"></select></label>
+          <button type="button" class="show-expert" aria-pressed="false"></button>
+          <button type="button" class="show-fullscreen" aria-pressed="false"></button>
+        </div>
+        <div class="playback"></div>
+        <details class="view-settings" hidden><summary></summary><div class="view-controls"></div></details>
+      </div>
+      <small class="stage-credit"></small></dialog></div></div>`;
+    const player = $('.map-card');
+    const screen = $('.show-screen');
+    const expertButton = $('.show-expert');
+    const screenButton = $('.show-fullscreen');
+    let expert = false, idle = false, idleTimer, enlarged = false;
+    const style = document.createElement('style');
+    style.textContent = `
+      #performance dialog.map-card {position:relative;inset:auto;width:100%;max-width:none;max-height:none;
+        margin:0;padding:0;color:inherit;box-sizing:border-box}
+      #performance .show-screen {min-width:0}
+      #performance .show-tools {display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px 8px}
+      #performance .show-tools button,#performance .viewpoint-select {min-height:44px;border-radius:5px}
+      #performance .show-tools .viewpoint-switch {margin:0 auto 0 0;padding:0;background:none;border:0;min-width:0}
+      #performance .show-tools .viewpoint-select {display:block;max-width:min(100%,18em);min-width:0}
+      #performance .show-tools .viewpoint-switch[hidden],#performance [hidden] {display:none!important}
+      #performance .show-expert[aria-pressed=true] {background:#174a43;color:white}
+      #performance .player-controls {background:#fffef8}
+      #performance .view-settings {padding:0 0 6px}
+      #performance .map-card:not(.expert) :is(.show-locator,.stage-phase,.stage-clock,.view-settings),
+      #performance .map-card:not(.expert):not(.stage-status) .stage-hud {display:none}
+      #performance .performance-grid.watching {grid-template-columns:minmax(0,1fr)}
+      #performance .watching .weather-panel,#show-scenario[hidden] {display:none}
+      #performance .watching .performance-stage {max-height:78vh;max-height:78svh}
+      #performance .watching .stage-credit {display:none}
+      #performance .watching .map-card,#performance .map-card.expanded {background:#0c1527;border-color:#314451}
+      #performance :is(.watching .map-card,.expanded) .player-controls {
+        position:absolute;bottom:0;inset-inline:0;z-index:2;color:white;background:rgba(12,28,40,.94);
+        max-height:70%;overflow:auto;padding-bottom:env(safe-area-inset-bottom);transition:opacity .16s}
+      #performance :is(.watching .map-card,.expanded) :is(.viewpoint-switch>span,.view-settings summary,.view-controls) {color:white}
+      #performance .map-card.quiet :is(.player-controls,.stage-hud,.stage-phase,.show-locator) {opacity:0;pointer-events:none}
+      #performance .map-card.quiet :is(.show-locator summary,.retry-stage) {pointer-events:none}
+      #performance .map-card.expanded {position:fixed;inset:0;width:100%;height:100%;max-width:none;max-height:none;
+        border:0;border-radius:0;z-index:10000}
+      #performance .expanded .performance-stage {width:100%;height:100%;max-height:none;aspect-ratio:auto}
+      #performance .expanded .stage-credit {display:none}
+      #performance :is(.watching .map-card,.expanded) .show-locator {top:3.2rem;bottom:auto}
+      #performance :is(.watching .map-card,.expanded) .show-locator figure {top:100%;bottom:auto}
+      #performance :is(.watching .map-card,.expanded) .stage-phase {top:3.2rem;bottom:auto}
+      #performance dialog::backdrop {background:#0c1527}
+      @media(max-width:640px){
+        #performance .show-tools .viewpoint-switch {flex:1 1 7rem}
+        #performance .show-tools .viewpoint-switch>span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+        #performance .show-tools button {padding-inline:7px}
+        #performance .watching .performance-stage {aspect-ratio:4/3;min-height:235px}
+        #performance .watching .expanded .performance-stage {aspect-ratio:auto}
+      }
+      @media(prefers-reduced-motion:reduce){#performance .map-card .player-controls {transition:none}}
+    `;
+    document.head.append(style);
     let map = $('.performance-map');
     const retry = document.createElement('button');
     retry.type = 'button';
@@ -500,12 +560,88 @@ const HarbourPerformance = (() => {
     const locator = $('.show-locator');
     const chart = document.getElementById('show-locator').content.firstElementChild.cloneNode(true);
     locator.querySelector('figure').prepend(chart);
-    const viewButtons = host.querySelectorAll('[data-show-view]');
     const viewSelect = $('.viewpoint-select');
     // A local HTML file and its srcdoc can report different serializations
     // of the same file origin. Never relax the source-window check.
     const localFile = location.protocol === 'file:';
     const origin = localFile || location.origin === 'null' ? '*' : location.origin;
+    function sendClean() {
+      map.contentWindow?.postMessage({type:'harbour-clean', idle, expert}, origin);
+    }
+    function setIdle(next) {
+      if (idle === next) return;
+      idle = next;
+      player.classList.toggle('quiet', idle);
+      sendClean();
+    }
+    function wake() {
+      clearTimeout(idleTimer);
+      setIdle(false);
+      if (playing) idleTimer = setTimeout(() => setIdle(true), 3000);
+    }
+    for (const event of ['pointermove','pointerdown','focusin']) player.addEventListener(event, wake);
+    document.addEventListener('keydown', event => {
+      if (playing || enlarged) wake();
+      if (event.key === 'Escape' && enlarged && !document.fullscreenElement) leaveScreen();
+    }, true);
+    expertButton.onclick = () => {
+      expert = !expert;
+      player.classList.toggle('expert', expert);
+      expertButton.setAttribute('aria-pressed', String(expert));
+      if (!expert) {
+        locator.open = false;
+        $('.view-settings').open = false;
+      }
+      sendClean();
+      wake();
+    };
+    function screenState(on) {
+      enlarged = on;
+      player.classList.toggle('expanded', on);
+      const labels = playerLabels[language.value] || playerLabels.en;
+      screenButton.textContent = on ? labels.exit : labels.fullscreen;
+      screenButton.setAttribute('aria-pressed', String(on));
+      wake();
+    }
+    function closeModal() {
+      if (player.getAttribute('aria-modal') !== 'true') return;
+      player.close();
+      player.show();
+      player.removeAttribute('aria-modal');
+      player.setAttribute('role','region');
+    }
+    function leaveScreen(onExit) {
+      if (document.fullscreenElement === screen) {
+        document.exitFullscreen().then(onExit).catch(() => {});
+      } else if (enlarged) {
+        closeModal();
+        screenState(false);
+        screenButton.focus({preventScroll:true});
+      }
+    }
+    screenButton.onclick = () => {
+      if (enlarged) { leaveScreen(); return; }
+      // Some embedded browsers leave the native request pending. Provide the
+      // window-sized player immediately and keep its close control reachable.
+      screenState(true);
+      if (player.showModal) {
+        player.close();
+        player.setAttribute('role','dialog');
+        player.setAttribute('aria-modal','true');
+        player.showModal();
+      }
+      screenButton.focus();
+      if (document.fullscreenEnabled) screen.requestFullscreen?.().catch(() => {});
+    };
+    document.addEventListener('fullscreenchange', () => {
+      closeModal();
+      if (document.fullscreenElement === screen && !enlarged) {
+        document.exitFullscreen().catch(() => {});
+      } else {
+        screenState(document.fullscreenElement === screen);
+      }
+    });
+    player.addEventListener('cancel', event => { event.preventDefault(); leaveScreen(); });
     function fromMap(event) {
       if (event.source !== map.contentWindow) return false;
       if (localFile) return event.origin === 'null' || event.origin === 'file://';
@@ -559,13 +695,13 @@ const HarbourPerformance = (() => {
       const caption = locator.querySelector('figcaption');
       caption.textContent = fixedName;
       caption.hidden = !showSeat;
-      viewButtons.forEach(button=>{
-        button.setAttribute('aria-pressed',String(showSeat && button.dataset.showView === viewpoint));
-      });
-      viewSelect.options[0].textContent = cinematic ? name : w.free;
-      viewSelect.value = showSeat ? viewpoint : '';
+      viewSelect.value = cinematic ? cinemaMode : showSeat ? viewpoint : '';
     }
     function selectView(key) {
+      if (key === 'spectator' || key === 'follow') {
+        setCinema(key);
+        return;
+      }
       setCinema('map');
       viewpoint = key;
       freeView = false;
@@ -576,6 +712,7 @@ const HarbourPerformance = (() => {
     function setDisplay(mode) {
       if (display === '3d' && mode !== '3d') setCinema('map');
       display = mode;
+      player.classList.toggle('stage-status', mode !== '3d');
       if (mode !== '3d') cinemaMode = 'map';
       map.style.visibility = mode === '3d' ? 'visible' : 'hidden';
       $('canvas').hidden = mode === '3d';
@@ -587,6 +724,7 @@ const HarbourPerformance = (() => {
     let timeout;
     function loadMap() {
       clearTimeout(timeout);
+      map.addEventListener('load', sendClean, {once:true});
       const embedded = document.getElementById('offline-show-map');
       if (embedded) map.srcdoc = JSON.parse(embedded.textContent);
       else {
@@ -613,6 +751,7 @@ const HarbourPerformance = (() => {
     });
     window.addEventListener('message', event => {
       if (!fromMap(event)) return;
+      if (event.data?.type === 'harbour-wake') { wake(); return; }
       if (event.data?.type === 'harbour-cinema-mode' && ['map','spectator','follow'].includes(event.data.mode)) {
         cinemaMode = event.data.mode;
         describeView();
@@ -631,6 +770,7 @@ const HarbourPerformance = (() => {
         freeView = false;
       }
       setDisplay(event.data.available ? '3d' : 'diagram');
+      sendClean();
       if (event.data.available) {
         cameraCommand('preset');
         cameraCommand(dragMode);
@@ -649,9 +789,11 @@ const HarbourPerformance = (() => {
       frame = 0;
       playing = false;
       lastTick = null;
+      wake();
     }
     function reveal() {
-      const focusResult = host.contains(document.activeElement) && document.activeElement !== map;
+      const focusResult = enlarged || player.contains(document.activeElement) || host.contains(document.activeElement);
+      if (enlarged) leaveScreen(() => $('.performance-result h3')?.focus());
       stop();
       session.seconds = session.result.end;
       setCinema('map');
@@ -672,6 +814,7 @@ const HarbourPerformance = (() => {
     function start(openSpectator) {
       stop();
       playing = true;
+      wake();
       if (openSpectator) setCinema('spectator');
       render('[data-control="toggle"]');
       frame = requestAnimationFrame(tick);
@@ -714,22 +857,20 @@ const HarbourPerformance = (() => {
         `<div><dt>${label}</dt><dd>${money(n)}</dd></div>`).join('')}</dl>${history}<p class="retry-hint">${w.changing}</p></section>`;
     }
     function renderView(w,t) {
+      const labels = playerLabels[language.value] || playerLabels.en;
+      player.setAttribute('aria-label', labels.player);
+      expertButton.textContent = labels.expert;
+      screenButton.textContent = enlarged ? labels.exit : labels.fullscreen;
+      player.classList.toggle('stage-status', display !== '3d');
       locator.querySelector('summary').textContent = w.miniMap;
       for (const label of chart.querySelectorAll('[data-locator-label]')) {
         label.textContent = w[label.dataset.locatorLabel];
       }
       $('.viewpoint-switch').hidden = display !== '3d';
       $('#show-viewpoint-label').textContent = w.camera;
-      viewButtons.forEach(button=>{
-        const key = button.dataset.showView;
-        button.textContent = w[key];
-        button.hidden = extraViews.includes(key) && !supportedViews.includes(key);
-      });
       viewSelect.replaceChildren(new Option(w.free,''));
       viewSelect.options[0].disabled = true;
-      for (const button of viewButtons) {
-        if (!button.hidden) viewSelect.add(new Option(button.textContent,button.dataset.showView));
-      }
+      for (const key of ['spectator','follow',...supportedViews,'avenue','central']) viewSelect.add(new Option(w[key],key));
       describeView();
       $('.stage-credit').textContent = w.note;
       $('.view-settings').hidden = display !== '3d';
@@ -743,6 +884,9 @@ const HarbourPerformance = (() => {
     function render(focus) {
       const w = words(), t = festivalWords(), r = session.result;
       const active = r && !session.revealed, festive = night === -1;
+      const watching = Boolean(r?.end && (active || playing || session.seconds < r.end));
+      $('.performance-grid').classList.toggle('watching', watching);
+      scenarioFold.hidden = watching;
       const opened = Array.from($('.weather-desk').querySelectorAll('details[open]'), d=>d.className);
       const rule = w.rule(rules.windHold,rules.minimumVisibility);
       const activeCase = festive ? booking.code : 'practice';
@@ -759,7 +903,7 @@ const HarbourPerformance = (() => {
       renderView(w,t);
       $('.playback').innerHTML = r?.end ? `<button type="button" data-control="toggle">${playing ? w.pause : session.seconds >= r.end ? w.watch : w.resume}</button>
         <input type="range" aria-label="${w.seek}" min="0" max="${r.end}" step=".1" data-scrub>
-        ${active ? `<button type="button" data-control="skip">${w.skip}</button>` : ''}` : '';
+        ${watching ? `<button type="button" data-control="skip">${w.skip}</button>` : ''}` : '';
       if (festive) {
         if (session.revealed) $('.weather-desk').innerHTML = resultPanel(w);
         else if (active) $('.weather-desk').innerHTML = `<h3>${w[r.action]}</h3><p>${t.brief[round.outlook.brief]}</p>`;
@@ -804,10 +948,6 @@ const HarbourPerformance = (() => {
     host.addEventListener('click', event => {
       const button = event.target.closest('button');
       if (!button || button.disabled) return;
-      if (button.hasAttribute('data-show-view')) {
-        selectView(button.dataset.showView);
-        return;
-      }
       const command = button.dataset.camera;
       if (command) {
         setCinema('map');
