@@ -8,8 +8,14 @@ original, target = map(Path,sys.argv[1:])
 taxi='simulations/harbour-air-taxi/'
 with zipfile.ZipFile(original) as src, zipfile.ZipFile(target) as z:
     assert z.testzip() is None
+    assert z.read('museums/Guide.html').count(b'../Harbour-Dispatch-Split-Shift.html?museumGuide=1') == 414
+    assert b'Fixed mooring unverified' in z.read('museums/Coverage.csv')
+    for name in ('Harbour-Dispatch-Split-Shift.html','Mountain-Rescue-Map.html'):
+        content = z.read(name)
+        for marker in (b'museum-ngp', b'museum-boat', b'modelAngle', b"get('museumGuide')", b'function polyuExterior('):
+            assert marker in content, (name,marker)
     modified=[n for n in src.namelist() if src.read(n)!=z.read(n)]
-    assert all(n.startswith(taxi) or n in cinematic or n in ('Harbour-Dispatch-Split-Shift.html','Mountain-Rescue-Map.html') for n in modified)
+    assert all(n.startswith(taxi) or n in cinematic or n in ('Harbour-Dispatch-Split-Shift.html','Mountain-Rescue-Map.html','museums/Guide.html') for n in modified)
     assert b'FlightQuality.menu' in z.read(taxi+'airport-map.js')
     assert b'openstreetmap.org/copyright' in z.read(taxi+'airport-map.js')
     assert b'HarbourCinema' in z.read('studio.js')

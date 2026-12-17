@@ -1,6 +1,7 @@
 """Offline adaptive classroom build. All intermediate files are private to this run."""
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
+import museum_upgrade as museum
 from air_taxi_region import build_region
 from sync_districts import convert
 
@@ -169,12 +170,14 @@ def maps(master,base,d):
         if not (base/n).exists(): continue
         if master!=base and digest(master/n)!=digest(base/n):
             changes.append(((base/n).read_text('utf8'),(master/n).read_text('utf8')))
+    museum.guide(d/'museums', MAPS[0])
     for name in MAPS:
         p=d/name
         s=p.read_text('utf8')
         for before,after in changes:
             if before in s: s=s.replace(before,after)
         if s.count('function paintMap(){')!=1: raise ValueError('Map hook drift '+name)
+        s=museum.placement(museum.tour(s))
         s=dispatch_camera(tram_finder(polyu_exteriors(park_tours(s))))
         s=s.replace('function paintMap(){','window.lensPose=()=>({map,pose:mapPose,flight:flying});\n  function paintMap(){')
         s=s.replace('leg=rescueLeg(state,kind);','leg=rescueLeg(state,kind);window.lensRescue=state;window.lensLeg=leg;')

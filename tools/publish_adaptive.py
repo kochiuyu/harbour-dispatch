@@ -2,6 +2,7 @@
 from pathlib import Path
 import re, sys, shutil, zipfile, hashlib, subprocess
 sys.path.insert(0,str(Path(__file__).resolve().parent/'sync'))
+import museum_upgrade as museum
 from preview import dispatch_camera, TAXI, ARCHIVE, SCRIPTS, digest, lesson, MAPS, cinema, CINEMA, park_tours, polyu_exteriors, tram_finder
 d=Path(sys.argv[1]).resolve()
 bundle=Path(sys.argv[2]).resolve()
@@ -19,6 +20,11 @@ with zipfile.ZipFile(bundle) as z:
             z.extract(n,d)
     # Keep the standalone single HTML download independent of sibling files.
     # The classroom ZIP includes both complete optional 3D adapters.
+museum.guide(d/'museums', 'explore.html')
+for name, update in [('campuses.js',museum.tour), ('play.js',museum.placement),
+                     (MAPS[0],lambda text: museum.placement(museum.tour(text)))]:
+    p=d/name
+    p.write_bytes(update(p.read_text('utf8')).encode())
 lesson(d)
 cinema(d)
 transit=d/'transit-guide.js'
@@ -38,7 +44,7 @@ scripts=''.join(f'<script src="{n}?v={digest(d/n)[:12]}"></script>' for n in SCR
 for n in ['index.html','explore.html']:
     p=d/n
     s=p.read_text('utf8')
-    for f in ['play.js','teaching-studies.js','harbour-orbit.js','transit-guide.js']:
+    for f in ['campuses.js','play.js','teaching-studies.js','harbour-orbit.js','transit-guide.js']:
         s,count=re.subn(re.escape(f)+r'[?]v=[a-f0-9]+',f+'?v='+digest(d/f)[:12],s)
         assert count==1,(n,f,count)
     i=s.rindex('</body>')
