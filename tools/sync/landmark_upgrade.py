@@ -18,6 +18,14 @@ def renderer(source):
 
 
 def places(source):
+    # Both links must select the original option, including on classroom maps.
+    target = "const targetPlace=showStage?'study-show-2':query.get('place');"
+    if source.count(target) != 1:
+        raise ValueError('Map place query changed')
+    source = source.replace(target, (
+        "const requestedPlace=showStage?'study-show-2':query.get('place');\n"
+        "  const targetPlace=requestedPlace==='ma-on-shan-promenade'?'promenade':requestedPlace;"
+    ))
     return insert(source, '    const parkRows=[', 'places')
 
 
