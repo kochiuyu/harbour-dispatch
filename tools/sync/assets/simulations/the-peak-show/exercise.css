@@ -178,3 +178,32 @@ html[data-detail="simple"] .expert-detail { display: none }
 #park-show .cinema { padding: 6px 8px; background: #eef3ed; gap: 5px }
 #park-show .cinema button { flex: 1 1 auto; min-height: 36px; padding: 4px 8px }
 #park-show .cinema[hidden], #park-show .viewpoint-switch[hidden] { display: none }
+
+/* Keep the frame stationary while the controls fade. */
+.show-tools { display:flex; align-items:center; justify-content:flex-end; background:#eef3ed; gap:4px; padding-right:6px }
+.show-tools .cinema { flex:1; min-width:0 }
+#park-show .expand-show { flex:none; width:40px; height:38px; min-height:0; padding:0; font:22px system-ui; color:#174a43; background:white; border:1px solid #688c91 }
+#park-show .stage-card :focus-visible { outline:3px solid #dc9122; outline-offset:-3px }
+html[data-detail="simple"] #park-show :is(.stage-phase,.stage-view,.shape-line,.chapter,.feature-bar strong,.viewpoint-switch,.elapsed),
+html[data-detail="simple"] #park-show .feature-bar:has(button[hidden]),
+#park-show.running .choice-panel, #park-show.running .stage-credit { display:none }
+#park-show.running .park-grid { grid-template-columns:1fr }
+#park-show.running .stage-card { position:relative; height:calc(100dvh - 62px); min-height:0; flex:1 }
+#park-show.running .stage-frame, #park-show .expanded .stage-frame { min-height:0 }
+#park-show .stage-card.expanded { position:fixed; inset:0; z-index:10000; width:100%; height:100dvh; min-height:0; margin:0; border:none; border-radius:0 }
+body.peak-expanded { overflow:hidden }
+#park-show.running .stage-card > :is(.show-tools,.show-footer,.viewpoint-switch) {
+  position:absolute; left:0; right:0; z-index:4; transition:opacity .18s;
+}
+#park-show.running .show-tools { top:0; padding-top:env(safe-area-inset-top) }
+#park-show.running .viewpoint-switch { top:calc(48px + env(safe-area-inset-top)) }
+#park-show.running .show-footer { bottom:0; padding-bottom:env(safe-area-inset-bottom) }
+#park-show.running .idle > :is(.show-tools,.show-footer,.viewpoint-switch) { opacity:0; pointer-events:none }
+#park-show.running .stage-phase, #park-show.running .stage-view { top:60px }
+@media(max-width:420px) {
+  #park-show .show-tools .cinema button { padding:3px 4px; font-size:.74rem }
+  #park-show .show-tools .cinema { padding:5px 3px; gap:3px }
+}
+@media(prefers-reduced-motion:reduce) {
+  #park-show.running .stage-card > :is(.show-tools,.show-footer,.viewpoint-switch) { transition:none }
+}

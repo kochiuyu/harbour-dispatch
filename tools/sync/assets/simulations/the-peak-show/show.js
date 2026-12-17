@@ -853,7 +853,8 @@ const PeakShow = (() => {
       <div class="review" hidden><p class="review-title"></p><p class="review-line"><span class="review-stars" aria-hidden="true"></span><span class="review-score"></span></p><p class="review-note"></p></div>
       <div class="expert-detail"></div>
       </section><section class="stage-card" aria-labelledby="park-show-title">
-      <div class="camera-tools cinema" hidden></div>
+      <div class="show-tools"><div class="camera-tools cinema" hidden></div>
+      <button type="button" class="expand-show" aria-pressed="false"></button></div>
       <div class="viewpoint-switch" role="group" aria-labelledby="peak-viewpoint-label">
       <span id="peak-viewpoint-label"></span><div class="viewpoint-buttons"></div>
       <select class="viewpoint-select" aria-labelledby="peak-viewpoint-label"></select>
@@ -861,10 +862,10 @@ const PeakShow = (() => {
       <div class="stage-frame"><div class="park-viewport"><iframe class="park-map" title=""></iframe></div>
       <div class="stage-loading" role="status"><span></span><button type="button" data-action="reload" hidden></button></div>
       <span class="stage-phase" role="status"></span><span class="stage-view"></span></div>
-      <div class="feature-bar" hidden><strong></strong><select class="chapter"></select>
+      <div class="show-footer"><div class="feature-bar" hidden><strong></strong><select class="chapter"></select>
       <span class="elapsed"></span><button type="button" data-action="preview"></button></div>
       <div class="playback"></div>
-      <p class="stage-credit"></p></section></div>`;
+      <p class="stage-credit"></p></div></section></div>`;
     const map = $('.park-map');
     const featureBar = $('.feature-bar'), chapter = $('.chapter'), elapsed = $('.elapsed');
     const preview = $('[data-action="preview"]');
@@ -882,6 +883,78 @@ const PeakShow = (() => {
     const viewOrder = ['lookup', 'show', 'beach', 'bay'];
     let viewpoint = 'lookup', freeView = false, dragMode = 'orbit';
     const frameOrigin = location.protocol === 'file:' || location.origin === 'null' ? '*' : location.origin;
+    const stage = $('.stage-card'), expand = $('.expand-show');
+    const panel = $('.choice-panel');
+    const fullLabels = {
+      en: ['Full screen', 'Exit full screen'],
+      'zh-HK': ['全螢幕', '退出全螢幕'],
+      'zh-CN': ['全屏', '退出全屏']
+    };
+    let idleTimer, fallback = false, wantsFull = false;
+    function sendClean() {
+      map.contentWindow?.postMessage({type: 'harbour-clean', idle: stage.classList.contains('idle'),
+        expert: document.documentElement.dataset.detail === 'expert'}, frameOrigin);
+    }
+    function wake() {
+      clearTimeout(idleTimer);
+      if (stage.classList.contains('idle')) {
+        stage.classList.remove('idle');
+        sendClean();
+      }
+      if (playing && stageReady) idleTimer = setTimeout(() => {
+        if (!playing) return;
+        stage.classList.add('idle');
+        sendClean();
+      }, 3000);
+    }
+    function updateFull() {
+      const full = fallback || document.fullscreenElement === stage;
+      const label = (fullLabels[language.value] || fullLabels.en)[Number(full)];
+      expand.title = label;
+      expand.setAttribute('aria-label', label);
+      expand.setAttribute('aria-pressed', String(full));
+      expand.textContent = full ? '⤢' : '⛶';
+      stage.classList.toggle('expanded', full);
+      document.body.classList.toggle('peak-expanded', fallback);
+      panel.inert = fallback;
+      const header = document.querySelector('header');
+      if (header) header.inert = fallback;
+    }
+    function leaveFull() {
+      wantsFull = false;
+      if (document.fullscreenElement === stage) document.exitFullscreen().catch(() => {});
+      fallback = false;
+      updateFull();
+      wake();
+    }
+    expand.addEventListener('click', () => {
+      if (fallback || document.fullscreenElement === stage) return leaveFull();
+      // Some embedded browsers leave the native request pending indefinitely.
+      wantsFull = fallback = true;
+      try { stage.requestFullscreen?.().catch(() => {}); } catch { /* keep the in-page view */ }
+      updateFull();
+      wake();
+      expand.focus({preventScroll: true});
+    });
+    document.addEventListener('fullscreenchange', () => {
+      if (document.fullscreenElement === stage && !wantsFull) return leaveFull();
+      fallback = false;
+      wantsFull = document.fullscreenElement === stage;
+      updateFull();
+      wake();
+    });
+    document.addEventListener('keydown', e => {
+      wake();
+      if (fallback && e.key === 'Escape') leaveFull();
+      if (e.key === ' ' && playing && e.target === document.body) {
+        e.preventDefault();
+        $('[data-action="toggle"]').click();
+      }
+    });
+    for (const name of ['pointermove', 'pointerdown', 'focusin'])
+      document.addEventListener(name, wake, {passive: true});
+
+    map.addEventListener('load', sendClean);
     const embeddedMap = document.getElementById('repulse-stage');
     const viewRow = $('.viewpoint-buttons');
     const viewSelect = $('.viewpoint-select');
@@ -980,8 +1053,15 @@ const PeakShow = (() => {
         settled = true;
         if (budget < 0 || round >= runModes[mode].rounds) finishedRun = true;
       }
+      leaveFull();
       render();
       draw();
+      if (charged) {
+        const result = $('.review');
+        result.tabIndex = -1;
+        result.focus({preventScroll: true});
+        result.scrollIntoView({block: 'nearest'});
+      }
     }
     function mapAddress() {
       const url = new URL(host.dataset.mapSrc, location.href);
@@ -1047,6 +1127,8 @@ const PeakShow = (() => {
           clearTimeout(retryTimer);
           loading.hidden = true;
           stageReady = true;
+          sendClean();
+          wake();
           cinema = map.contentWindow.HarbourCinema;
           applyCinema(cinemaView);
           if (cinema && seconds == null && cinemaView === 'map') viewpoint = 'bay';
@@ -1127,6 +1209,8 @@ const PeakShow = (() => {
       revealed = true;
       playing = true;
       render();
+      $('[data-action="toggle"]').focus({preventScroll: true});
+      stage.scrollIntoView({block: 'nearest'});
       lastTick = null;
       frameId = requestAnimationFrame(tick);
     }
@@ -1161,6 +1245,9 @@ const PeakShow = (() => {
       render();
     }
     function render() {
+      host.classList.toggle('running', playing);
+      updateFull();
+      wake();
       const w = words();
       const row = quote(programmes[programme].length, fleet);
       const facts = lampFacts(fleet);
@@ -1331,7 +1418,7 @@ const PeakShow = (() => {
       } else if (button.dataset.action === 'restart') {
         newRun();
       } else if (button.dataset.action === 'toggle') {
-        if (playing) { stop(); render(); }
+        if (playing) { stop(); render(); $('[data-action="toggle"]').focus({preventScroll: true}); }
         else start();
       } else if (button.dataset.action === 'skip') finish();
     });
@@ -1347,12 +1434,15 @@ const PeakShow = (() => {
     });
     window.addEventListener('message', event => {
       if (event.source !== map.contentWindow || (frameOrigin !== '*' && event.origin !== frameOrigin)) return;
+      if (event.data?.type === 'harbour-wake') { wake(); return; }
       if (event.data?.type === 'harbour-cinema-ready' && location.protocol === 'file:' &&
           !embeddedMap && event.origin === 'null' && !map.contentDocument && !stageReady) {
         cinema = fileCinema;
         clearTimeout(retryTimer);
         loading.hidden = true;
         stageReady = true;
+        sendClean();
+        wake();
         lastTick = null;
         posted = '';
         applyCinema(cinemaView);
@@ -1390,6 +1480,8 @@ const PeakShow = (() => {
     function applyDetail(next, store) {
       const chosen = next === 'expert' ? 'expert' : 'simple';
       document.documentElement.dataset.detail = chosen;
+      wake();
+      sendClean();
       if (simpleBtn) simpleBtn.setAttribute('aria-pressed', String(chosen === 'simple'));
       if (expertBtn) expertBtn.setAttribute('aria-pressed', String(chosen === 'expert'));
       if (store) { try { localStorage.setItem(detailKey, chosen); } catch {} }
