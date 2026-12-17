@@ -2,7 +2,7 @@
 from pathlib import Path
 import re, sys, shutil, zipfile, hashlib, subprocess
 sys.path.insert(0,str(Path(__file__).resolve().parent/'sync'))
-from preview import TAXI, ARCHIVE, SCRIPTS, digest, lesson, MAPS, cinema, CINEMA, park_tours, polyu_exteriors, tram_finder
+from preview import dispatch_camera, TAXI, ARCHIVE, SCRIPTS, digest, lesson, MAPS, cinema, CINEMA, park_tours, polyu_exteriors, tram_finder
 d=Path(sys.argv[1]).resolve()
 bundle=Path(sys.argv[2]).resolve()
 if not __debug__ or d==Path(__file__).resolve().parents[1]/'dist':
@@ -25,10 +25,11 @@ transit=d/'transit-guide.js'
 transit.write_bytes(tram_finder(transit.read_text('utf8')).encode())
 for resource in ['harbour-orbit.js',MAPS[0]]:
     path=d/resource
-    path.write_bytes(polyu_exteriors(path.read_text('utf8')).encode())
+    content=polyu_exteriors(path.read_text('utf8'))
+    path.write_bytes((dispatch_camera(content) if resource==MAPS[0] else content).encode())
 for n in ['play.js','teaching-studies.js']:
     p=d/n
-    if n=='play.js':p.write_bytes(park_tours(p.read_text('utf8')).encode())
+    if n=='play.js':p.write_bytes(dispatch_camera(park_tours(p.read_text('utf8'))).encode())
     a,b=(('function paintMap(){','window.lensPose=()=>({map,pose:mapPose,flight:flying});\n  function paintMap(){')
          if n=='play.js' else ('leg=rescueLeg(state,kind);','leg=rescueLeg(state,kind);window.lensRescue=state;window.lensLeg=leg;'))
     assert p.read_bytes().count(a.encode())==1

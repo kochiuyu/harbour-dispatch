@@ -71,7 +71,39 @@ def lesson(d):
             s=re.sub(re.escape(asset)+r'\?v=\w+',asset+'?v='+digest(d/TAXI/asset)[:12],s)
         p.write_bytes(s.encode())
 
+def dispatch_camera(source):
+    # Use a temporary camera, leaving the planning view and saved preferences intact.
+    edits=[
+        ('function paintMap(){', """function trackingDispatch(){return flying&&!explorer&&!map.onboard}
+  function dispatchZoom(){return trackingDispatch()?Math.min(map.zoom,in3D?4:1.75):map.zoom}
+  function paintMap(){
+    const tracking=trackingDispatch();
+    const flightMap=tracking?{...map,x:mapPose.x,y:mapPose.y-mapPose.lift,
+      zoom:dispatchZoom(),trackDispatch:true}:map;"""),
+        ("if(!in3D&&book.camera==='wide')","if(!in3D&&!trackingDispatch()&&book.camera==='wide')"),
+        ('const zoom=map.onboard?gimbal.zoom:map.zoom;', 'const zoom=map.onboard?gimbal.zoom:dispatchZoom();'),
+        ('map.zoom=FlightView.nextZoom(map.zoom,zoomStep,','map.zoom=FlightView.nextZoom(dispatchZoom(),zoomStep,'),
+        ("$('map-in').disabled=map.onboard?zoom>=3:zoom===", "$('map-in').disabled=map.onboard?zoom>=3:(trackingDispatch()&&zoom>=(in3D?4:1.75))||zoom==="),
+        ("$('scene').dataset.flying=f.key;", "$('scene').dataset.flying=f.key;updateMap();"),
+        ("$('scene').dataset.flying='';", "$('scene').dataset.flying='';updateMap();"),
+        ('orbit.set(map,mapPose,mapFollow,','orbit.set(flightMap,mapPose,tracking?0:mapFollow,'),
+        ('FlightView.mapCamera(mapPose,mapFollow,map,w,h,','FlightView.mapCamera(mapPose,tracking?0:mapFollow,flightMap,w,h,'),
+    ]
+    for old,new in edits:
+        if source.count(old)!=1: raise ValueError('Dispatch camera hook drift: '+old)
+        source=source.replace(old,new)
+    return source
+
 def polyu_exteriors(source):
+    marker='    const eye=!forPan&&HarbourStudies.spectator(map,selected,W);'
+    if source.count(marker)!=1: raise ValueError('Terrain flight camera drift')
+    source=source.replace(marker,'''    if(map.trackDispatch&&!forPan){
+      const {P,y}=airframe(pose),target=P(0,0,y);
+      const distance=153/map.zoom,a=yaw*rad,c=Math.cos(a),s=Math.sin(a);
+      return {...FlightView.horizonFrame(target,distance,c,s,survey,terrainHeight,(90-map.tilt)*rad),
+        f:W*.78,centreY:.52};
+    }
+'''+marker)
     city='  function cityBlocks('
     top='      const top=base.map(([x,,z])=>[x,y,z]);'
     if source.count(city)!=1 or source.count(top)!=1 or 'function polyuExterior(' in source:
@@ -124,7 +156,7 @@ def maps(master,base,d):
         for before,after in changes:
             if before in s: s=s.replace(before,after)
         if s.count('function paintMap(){')!=1: raise ValueError('Map hook drift '+name)
-        s=tram_finder(polyu_exteriors(park_tours(s)))
+        s=dispatch_camera(tram_finder(polyu_exteriors(park_tours(s))))
         s=s.replace('function paintMap(){','window.lensPose=()=>({map,pose:mapPose,flight:flying});\n  function paintMap(){')
         s=s.replace('leg=rescueLeg(state,kind);','leg=rescueLeg(state,kind);window.lensRescue=state;window.lensLeg=leg;')
         if name==MAPS[1] and 'window.lensLeg=' not in s: raise ValueError('Rescue hook drift')
