@@ -38,6 +38,7 @@ let lastPose="",lastLight,still=0;
 let v,group,dots,trail,pin,alive=false,raf=0,last=0,turn=0,tilt=0,zoom=1,previous;
 let craft,rotors,cargo,cut=true,manual=false,active=false,sky=params.has('peakShow')?'sunset':show?'night':'day';
 const browse=!show&&!rescue;
+const dispatch=browse&&!!document.getElementById('pause-flight')&&!params.has('explore')&&document.documentElement.dataset.page!=='explorer';
 const touches=new Map();
 let east=0,south=0,wanted=1,rotate=false,free=false,metres=1,bearing=0,slope=1,anchor='',minZoom=1/70;
 const toolbar=box.querySelector('div');
@@ -107,8 +108,9 @@ function translate(){
  }
  toggle.textContent=alive?(zh?(cn?'地图':'地圖'):'Map'):title;
  picker.options[0].text=browse&&!host.dataset.flying?(zh?'自由':'Free'):zh?(cn?'跟随':'跟隨'):'Follow';
- picker.options[1].hidden=browse&&!host.dataset.flying;
+ picker.options[1].hidden=!dispatch&&browse&&!host.dataset.flying;
  picker.options[1].text=show||rescue?(zh?(cn?'观众':'觀眾'):'Spectator'):(zh?(cn?'驾驶':'駕駛'):'Pilot');
+ if(dispatch&&!host.dataset.flying)picker.options[1].text=zh?(cn?'起飞后驾驶':'起飛後駕駛'):'Pilot at takeoff';
  sun.textContent=({day:'☀',night:'☾',sunset:'◐'})[sky];sun.title=zh?'光線 / 光线':'Change lighting';sun.setAttribute('aria-label',sun.title);
 }
 sun.onclick=()=>{sky={day:'sunset',sunset:'night',night:'day'}[sky];v?.setLighting(sky);lastPose='';translate()};
@@ -120,7 +122,7 @@ function notify(){
 function setMode(mode,user=true){
  if(user)manual=active||mode!=='map';
  if(mode==='map'){close();return 'map'}
- if(browse&&mode==='pilot'&&!host.dataset.flying)mode='follow';
+ if(!dispatch&&browse&&mode==='pilot'&&!host.dataset.flying)mode='follow';
  if(!Array.from(picker.options).some(o=>o.value===mode))return alive?picker.value:'map';
  picker.value=mode;reset();if(!alive)start();notify();return root.dataset.mode
 }
@@ -296,6 +298,17 @@ new MutationObserver(translate).observe(document.documentElement,{attributes:tru
 try{if(parent!==window)new MutationObserver(translate).observe(parent.document.documentElement,{attributes:true,attributeFilter:['lang']})}catch{}
 function sync(){
  const live=show?!!HarbourStudies.performanceFrame?.lights?.length&&HarbourStudies.performanceFrame.tone!=='pad':rescue?['searching','recovering'].includes(window.lensRescue?.phase):!!host.dataset.flying;
+ // Dispatch keeps the chosen camera across takeoff, pause and landing.
+ if(dispatch){
+  if(live!==active){
+   active=live;
+   if(alive){
+    if(live&&models.some(m=>m[0]===picker.value))picker.value='follow';
+    reset();notify();
+   }else translate();
+  }
+  return;
+ }
  if(live!==active&&browse)translate();
  if(live&&!active&&!manual&&!params.has('basic')&&!matchMedia('(prefers-reduced-motion: reduce)').matches)setMode(show?'spectator':'follow',false);
  if(!live&&active){if((!show||!manual)&&alive&&!models.some(m=>m[0]===picker.value))close();manual=false}
