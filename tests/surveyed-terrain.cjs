@@ -4,7 +4,7 @@ const read = file => require('node:fs').readFileSync(__dirname+'/../dist/'+file)
 const hash = bytes => require('node:crypto').createHash('sha256').update(bytes).digest('hex');
 
 test('Surveyed Terrain is opt-in and isolated from the original Explorer ground', () => {
-  const explorer = read('explore.html').toString();
+  const explorer = require('./helpers/pre-museums.cjs').beforeTemple('host',read('explore.html'));
   const card = explorer.match(/<div id="surveyed-terrain"[\s\S]*?<\/script>\n/)[0];
   assert.match(card,/href="surveyed-terrain\/index.html\?lang=en"/);
   assert.doesNotMatch(card,/fetch\(|<iframe|<script src/);

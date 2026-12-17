@@ -88,6 +88,11 @@ const HarbourRecreation=(()=>{
     {id:'tai-tam-tuk-memorial-stone',name:'Tai Tam Tuk Reservoir Memorial Stone',point:[1812.58,21279.94],
       zoom:24,detailZoom:24,chartOnly:true,
       detail:'The stone commemorates the completion of the Tai Tam Reservoir Scheme in 1918. The marker locates the stone, not the nearby valve house. Source: Antiquities and Monuments Office via CSDI.'},
+    // AMO 119 (AM82-0297) and named LandsD Building 100000; a point on the existing chart.
+    // Survey-ring centroid E834986.2571878142 N834390.8754511963 (EPSG:2326). See docs/recreation-sites.md.
+    {id:'man-mo-temple-tai-po',name:'Man Mo Temple, Tai Po',point:[-4125.64,-1523.46],
+      zoom:24,detailZoom:24,chartOnly:true,
+      detail:"This temple on Fu Shin Street opened in 1892 for meetings, arbitration and worship in Tai Wo Market. It became a declared monument in 1984. The ring locates the temple, not its entrance."},
     // Law Uk: existing Chai Wan station survey; heritage plan identifies the historic house, not the whole site.
     // https://www.amo.gov.hk/filemanager/amo/common/form/plan/plan_38.pdf | LandsD Building OID 75346.
     {id:'law-uk-folk-museum',name:'Law Uk Folk Museum',point:[3190.46,18926.92],

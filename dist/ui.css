@@ -81,6 +81,11 @@ h1, h2, h3, p { margin: 0 }
 [data-page="explorer"] .scene[data-north-place="brides-pool-nature-trail"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
 [data-page="explorer"] .scene[data-north-place="brides-pool-nature-trail"][data-orbit="false"] #place-marker i { width:9px;height:9px;left:-4.5px;top:-4.5px; }
 [data-page="explorer"] .scene[data-north-place="brides-pool-nature-trail"][data-orbit="false"] #place-marker span { width:max-content;max-width:min(230px,65vw);white-space:normal;text-align:center }
+/* Mark the named temple without covering the ordinary surveyed chart outline. */
+[data-page="explorer"] .scene[data-north-place="man-mo-temple-tai-po"][data-orbit="false"] #place-marker:not([hidden]) { display:block!important }
+[data-page="explorer"] .scene[data-north-place="man-mo-temple-tai-po"][data-orbit="false"]:not([data-place-labels="on"]) #place-marker span { display:none }
+[data-page="explorer"] .scene[data-north-place="man-mo-temple-tai-po"][data-orbit="false"] #place-marker i { width:9px;height:9px;left:-4.5px;top:-4.5px; }
+[data-page="explorer"] .scene[data-north-place="man-mo-temple-tai-po"][data-orbit="false"] #place-marker span { width:max-content;max-width:min(230px,65vw);white-space:normal;text-align:center }
 /* The surveyed row is narrow: keep the optional name above it instead of masking it with a pin. */
 [data-page="explorer"] .scene[data-north-place="sheung-yiu-folk-museum"][data-orbit="false"] #place-marker i { display:none }
 [data-page="explorer"] .scene[data-north-place="sheung-yiu-folk-museum"][data-orbit="false"] #place-marker span { bottom:clamp(50px,9vw,110px) }

@@ -1648,6 +1648,8 @@ const HarbourMessages = [
   ["This red-brick church at 4 Jordan Road opened in 1931. It was declared a monument in 2017.","這座位於佐敦道4號的紅磚教堂於1931年啟用，2017年列為法定古蹟。","这座位于佐敦道4号的红砖教堂于1931年启用，2017年列为法定古迹。"],
   ["Bride's Pool Nature Trail (Start and Finish)","新娘潭自然教育徑（起點及終點）","新娘潭自然教育径（起点及终点）"],
   ["The Agriculture, Fisheries and Conservation Department identifies this as both the start and finish of the trail. The marker does not show the waterfall.","漁農自然護理署把這裡標示為自然教育徑的起點和終點。圖上的標記並非瀑布的位置。","渔农自然护理署将这里标为自然教育径的起点和终点。图中的标记并不是瀑布的位置。"],
+  ["Man Mo Temple, Tai Po","大埔文武二帝廟","大埔文武二帝庙"],
+  ["This temple on Fu Shin Street opened in 1892 for meetings, arbitration and worship in Tai Wo Market. It became a declared monument in 1984. The ring locates the temple, not its entrance.","富善街這座廟宇於1892年啟用，昔日是太和市議事、仲裁和祭祀的場所。廟宇於1984年列為法定古蹟。圖上的圓圈標示廟宇位置，並非入口。","富善街这座庙宇于1892年启用，过去是太和市议事、仲裁和祭祀的场所。庙宇于1984年列为法定古迹。图中的圆圈标示庙宇的位置，并不是入口。"],
   ["Tai Tam Tuk Reservoir Memorial Stone","大潭篤水塘紀念碑","大潭笃水塘纪念碑"],
   ["The stone commemorates the completion of the Tai Tam Reservoir Scheme in 1918. The marker locates the stone, not the nearby valve house. Source: Antiquities and Monuments Office via CSDI.","這座紀念碑是為紀念大潭水塘計劃於1918年落成而豎立。圖上的標記指向紀念碑，並非附近的水掣房。資料來源：古物古蹟辦事處（空間數據共享平台）。","这座纪念碑是为纪念大潭水塘计划于1918年竣工而设立的。图上的标记指向纪念碑，并非附近的阀门房。资料来源：古物古迹办事处（空间数据共享平台）。"],
   ["Hoi Ha Visitor Centre","海下遊客中心","海下游客中心"],
