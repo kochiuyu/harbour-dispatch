@@ -74,6 +74,25 @@ def lesson(d):
 def dispatch_camera(source):
     # Use a temporary camera, leaving the planning view and saved preferences intact.
     edits=[
+        ("HarbourStudies.init(places,", """if(!lessonMap&&!query.has('peakShow')&&$('explore-hong-kong')&&$('what-if-toggle')){
+      const options=document.createElement('details'),title=document.createElement('summary');
+      options.id='dispatch-expert-settings';
+      options.className='info';
+      options.append(title,$('what-if-toggle'));
+      $('explore-hong-kong').before(options);
+      const root=document.documentElement;
+      function settings(){
+        title.textContent=({'zh-HK':'專家設定','zh-CN':'专家设置'})[root.lang]||'Expert settings';
+        options.hidden=root.dataset.detail==='simple';
+        if(options.hidden){
+          options.open=false;
+          if(HarbourWhatIf.enabled())HarbourWhatIf.setEnabled(false,false);
+        }
+      }
+      settings();
+      new MutationObserver(()=>{settings();paintMap()}).observe(root,{attributes:true,attributeFilter:['data-detail','lang']});
+    }
+    HarbourStudies.init(places,"""),
         ('function paintMap(){', """function trackingDispatch(){return flying&&!explorer&&!map.onboard}
   function dispatchZoom(){return trackingDispatch()?Math.min(map.zoom,in3D?4:1.75):map.zoom}
   function paintMap(){

@@ -126,8 +126,29 @@ function setMode(mode,user=true){
  if(!Array.from(picker.options).some(o=>o.value===mode))return alive?picker.value:'map';
  picker.value=mode;reset();if(!alive)start();notify();return root.dataset.mode
 }
+// An embedded show owns the idle timer. Pointer events do not cross the frame.
+if(show&&parent!==window){
+ const style=document.createElement('style');
+ style.textContent=`
+ :host([data-idle]) :is(div,select,output),
+ :host([data-simple]) :is(button[aria-label],select:not(div select),output){display:none!important}
+ `;
+ box.append(style);
+ let lastWake=-Infinity;
+ function wake(e){
+  const now=performance.now();
+  if(e.type==='pointermove'&&now-lastWake<100)return;
+  lastWake=now;
+  parent.postMessage({type:'harbour-wake'},location.protocol==='file:'?'*':location.origin);
+ }
+ for(const event of ['pointerdown','pointermove','keydown','wheel','focusin'])window.addEventListener(event,wake,{capture:true,passive:true});
+}
 if(parent!==window&&(show||rescue))window.addEventListener('message',event=>{
  if(event.source!==parent||!(event.origin===location.origin||(location.protocol==='file:'&&event.origin==='null')))return;
+ if(show&&event.data?.type==='harbour-clean'){
+  root.toggleAttribute('data-idle',event.data.idle===true);
+  root.toggleAttribute('data-simple',event.data.expert!==true);
+ }
  if(event.data?.type==='harbour-cinema-select'&&['map','spectator','follow'].includes(event.data.mode))setMode(event.data.mode);
 });
 if(params.has('peakShow')&&parent!==window&&location.protocol==='file:'){
