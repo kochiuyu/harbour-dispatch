@@ -191,8 +191,15 @@
       return `<div class="unit"><span><i class="dot ${u.kind}"></i>${name}</span><b>${desc}</b></div>`;
     }).join('');
   }
+  const expertTitle = () => ({en:'Expert', 'zh-HK':'專家模式', 'zh-CN':'专家模式'})[document.documentElement.lang];
+  const expertPanel = () => `<details id="rescue-expert" ${desk.querySelector('#rescue-expert')?.open?'open':''}><summary id="expert-heading">${expertTitle()} · ${t('units')}</summary>`;
   function operations() {
-    if(days)return days.operations();
+    if(days){
+      const markup=days.operations();
+      // Mission introductions can contain nested sections.
+      const end=markup.lastIndexOf('</section>');
+      return markup.slice(0,end)+expertPanel()+'<div id="expert-roster"></div></details>'+markup.slice(end);
+    }
     const s=shift(), states=s.calls.map(stateAt).filter(Boolean);
     const waiting=states.filter(a=>a.phase==='queued'||a.phase==='searchWait').length;
     const done=states.filter(a=>a.phase==='complete').length;
@@ -212,8 +219,8 @@
       </div>
       <div class="queue"><b>${t('openCases')} ${states.length-done}</b><span>${t('queue')} ${waiting} · ${t('complete')} ${done}</span></div>
       ${s.calls.map(callCard).join('')}
-      <div class="units"><b>${t('units')} · ${money(result.paid)}</b>${liveRoster()}</div>
-      <details id="rules" ${rulesOpen?'open':''}><summary>${t('rules')}</summary><p>${t('dispatch')}</p><p>${t('model')}</p></details>
+      ${expertPanel()}<div class="units"><b>${t('units')} · ${money(result.paid)}</b>${liveRoster()}</div>
+      <details id="rules" ${rulesOpen?'open':''}><summary>${t('rules')}</summary><p>${t('dispatch')}</p><p>${t('model')}</p></details></details>
     </section>`;
   }
   function totals(r) {
@@ -318,7 +325,24 @@
       playing,kind,stepMs,stepProgress},
       location.protocol==='file:'?'*':location.origin);
   }
+  // The continuous clock replaces the shift body independently. Keep the
+  // disclosure outside it so keyboard focus and its open state survive ticks.
+  function groupDutyRows(){
+    const slot=desk.querySelector('#expert-roster');
+    const roster=desk.querySelector('.shift-panel > .units, .shift-body > .units');
+    if(!slot?.parentElement || !roster || roster.classList.contains('duty-actions')) return;
+    const actions=document.createElement('div');
+    actions.className='units duty-actions';
+    for(const row of roster.querySelectorAll('.duty')){
+      if(row.querySelector('button') || row.querySelector('.book-note')) actions.append(row);
+    }
+    if(actions.childElementCount) roster.before(actions);
+    slot.replaceChildren(roster);
+    const rules=desk.querySelector('.shift-panel > #rules');
+    if(rules) slot.after(rules);
+  }
   function paintMap(tick=false) {
+    if(days && stage==='shifts') groupDutyRows();
     const state=mapState();
     if (stage !== 'shifts') syncCamera(false);
     $('year-map').hidden=!state;
@@ -329,7 +353,7 @@
     const follow=$('year-follow');
     const detail=`<div class="between"><h2>${region(index)}</h2>
       ${first?btn('close',t('close'),'link'):'<span class="call-key">'+call.id+'</span>'}</div>
-      ${!call?'':`<div class="between"><span>${t(phase)}${busy?' · '+Math.round(progress*100)+'%':''}</span>
+      ${!call?'':`<div class="between"><span>${state.job?label(state.job)+" · ":""}${t(phase)}${busy?' · '+Math.round(progress*100)+'%':''}</span>
        <span>${t('now')} ${state.time??clock} · ${t('due')} ${call.at+Y.target}</span></div>
        <div class="phone actions">${(days?days.canPlay():clock<Y.horizon)?btn('mapplay',timer?'Ⅱ '+t('pause'):'▶ '+t('play'),'primary'):''}${btn('return',t('return'))}</div>`}
       <small>${t(first?'planned':'mapNote')}</small>

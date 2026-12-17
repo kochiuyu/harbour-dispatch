@@ -8,6 +8,10 @@
     MFM: {lon:113.592003, lat:22.149599, x:-63176.220, z:31510.008, name:['Macau International Airport','澳門國際機場','澳门国际机场'], city:['Macau','澳門','澳门']}
   };
   const words = {
+    expert:['Expert settings','進階設定','高级设置'],
+    progress:['Flight progress','飛行進度','飞行进度'],
+    aircraft:['Aircraft 1','飛行器 1','飞行器 1'],
+    ground:['At {city}','停靠於{city}','停靠于{city}'],
     name:['Simulated vertiports in the Pearl River Estuary','珠江口模擬垂直起降場','珠江口模拟垂直起降场'],
     vertiport:['{city} vertiport (simulated)','{city}垂直起降場（模擬）','{city}垂直起降场（模拟）'],
     chart:['2D map','平面地圖','平面地图'], relief:['3D terrain','立體地形','立体地形'],
@@ -248,18 +252,27 @@
     const layer=svg('svg',{'class':'amm-layer','aria-hidden':'true'},stage);
     const badge=el('span','amm-loading',stage);
     const status=el('p','amm-status',root);status.setAttribute('role','status');
+    const label=el('span','amm-summary',status);
+    const percentage=el('span','amm-percent',status);
+    percentage.setAttribute('aria-hidden','true');
+    const progress=el('progress','amm-progress',root);
+    progress.max=100;
     const description=el('p','amm-sr',root);
-    const legend=el('div','amm-legend',root),details=el('details','amm-credits',root);
+    const expert=el('details','amm-expert',root);
+    const toggle=el('summary','',expert);
+    const toolsBody=el('div','amm-expert-body',expert);
+    const technical=el('p','amm-technical',toolsBody);
+    const graphics=el('label','amm-graphics',toolsBody);
+    const graphicsTitle=el('span','',graphics);
+    const legend=el('div','amm-legend',toolsBody),details=el('details','amm-credits',toolsBody);
     const summary=el('summary','',details),references=el('div','',details);
     const phone = phoneCreditsHost && window.matchMedia('(max-width: 700px)');
     function placeCredits() {
       details.open = false;
       if (phone.matches) {
         phoneCreditsHost.append(details);
-        if (foldPhoneLegend) details.append(legend);
       } else {
-        root.append(details);
-        if (foldPhoneLegend) details.before(legend);
+        toolsBody.append(details);
       }
     }
     if (phone) {
@@ -275,6 +288,8 @@
       const a=el('a','',parent);a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
     }
     function text() {
+      toggle.textContent=t('expert');
+      progress.setAttribute('aria-label',t('progress'));
       root.lang=lang;root.setAttribute('aria-label',t('name'));
       for (const [key,b] of Object.entries(buttons)) {
         b.textContent=key==='left'?'↶':key==='right'?'↷':t(key);
@@ -297,7 +312,7 @@
     let revision=-1, paintAircraft, engine, orbitFrame=0;
     const quality=FlightQuality.menu(()=>{mapKey='';render()});
     quality.style.cssText='max-width:26%;font:600 12px system-ui;height:34px;border-radius:5px;color:#163c39;background:#f7efda';
-    bar.style.gap='4px';bar.style.flexWrap='wrap';bar.insertBefore(quality,orbit);
+    bar.style.gap='4px';bar.style.flexWrap='wrap';graphics.append(quality);
     // Fall back to the original CPU terrain if WebGL is unavailable or lost.
     function useLightMap(){
       engine?.destroy();
@@ -328,7 +343,8 @@
       if (!w||!h) return;
       const cam=camera(w,h,view,frameCodes),is3d=view.mode==='3d';
       buttons.chart.setAttribute('aria-pressed',String(!is3d));buttons.relief.setAttribute('aria-pressed',String(is3d));
-      quality.translateLabels(String(lang));quality.hidden=!is3d||engine===null;orbit.hidden=!is3d;root.dataset.view=view.mode;
+      quality.translateLabels(String(lang));graphicsTitle.textContent=quality.getAttribute('aria-label');
+      graphics.hidden=!is3d||engine===null;orbit.hidden=!is3d;root.dataset.view=view.mode;
       const ratio=Math.min(window.devicePixelRatio||1,1.5,1280/w,is3d?FlightQuality.ratio:1.5);
       const key=[w,h,ratio,FlightQuality.rev,view.mode,is3d?view.angle:0,frameCodes?frameCodes.join('/'):'all'].join('/');
       if (grid&&key!==mapKey) {
@@ -337,7 +353,7 @@
         if (is3d) {
           try {
             if(engine===undefined) engine=window.AirTaxiTerrain?.create(stage,layer,useLightMap) ?? null;
-            quality.hidden=!engine;engine?.setup(grid,cam,w,h,ratio,view.angle);
+            graphics.hidden=!engine;engine?.setup(grid,cam,w,h,ratio,view.angle);
           } catch(error) {
             engine?.destroy();engine=null;
             console.warn('Using lightweight terrain',error);
@@ -443,7 +459,21 @@
         water.setAttribute('y',estuary[1]+fitted.y-waterBox.y);
         const n=state.leg?.load||0,occupancy=n===1?t('one'):n?t('seats',{n}):t('empty');
         const message=clock(minute)+' HKT · '+(state.leg?t('flying',state.leg)+' · '+occupancy:t('parked',{at:t('vertiport',{city:airports[state.at].city[locale]})}));
-        if (status.textContent!==message) status.textContent=message;
+        if (technical.textContent!==message) technical.textContent=message;
+        const next=state.leg||(!arrived ? legs[0] : null);
+        const destination=next?.to||previewRoute;
+        const location=destination ? airports[next?.from||state.at].city[locale]+' → '+airports[destination].city[locale] :
+          t('ground',{city:airports[state.at].city[locale]});
+        const headline=t('aircraft')+' · '+location+(state.leg?' · '+occupancy:'');
+        if(label.textContent!==headline) label.textContent=headline;
+        // The fare exercise includes boarding, disembarking and the empty return.
+        // The timetable planner uses the time span of the scheduled flights.
+        const start=(legs[0]?.departure??0)-(onPose ? window.AirportFlightWindow?.boardingMinutes||0 : 0);
+        const end=legs.at(-1)?.arrival??0;
+        const pct=legs.length?Math.max(0,Math.min(100,Math.floor(100*(minute-start)/(end-start)))):0;
+        progress.hidden=percentage.hidden=!legs.length;
+        if(progress.value!==pct||!progress.hasAttribute('value')) progress.value=pct;
+        if(percentage.textContent!==pct+'%') percentage.textContent=pct+'%';
       };
       paintAircraft();
       const north=cam.project(-46508,3421),centre=cam.project(-46508,4421);
@@ -452,7 +482,7 @@
       svg('circle',{r:16,'class':'amm-compass'},compass);
       svg('path',{d:'M0 -11 4 6 0 3 -4 6Z',transform:'rotate('+bearing+')','class':'amm-pointer'},compass);
       svg('text',{x:0,y:28,'text-anchor':'middle','class':'amm-metric'},compass,locale?'北':'N');
-      const bar=svg('g',{transform:'translate(12 '+(h-9)+')'},layer);
+      const bar=svg('g',{'class':'amm-scale',transform:'translate(12 '+(h-9)+')'},layer);
       svg('path',{d:'M0 -4V0H'+10000*cam.scale+'V-4','class':'amm-ruler'},bar);
       svg('text',{x:5000*cam.scale,y:-6,'text-anchor':'middle','class':'amm-metric'},bar,locale?'10 公里':'10 km');
       legend.replaceChildren();

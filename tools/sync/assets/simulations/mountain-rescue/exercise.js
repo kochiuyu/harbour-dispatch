@@ -224,7 +224,7 @@
     const status = c.done != null ? text(duration <= L.target?'onTime':'late') :
       c.holdUntil > run.now ? text('held') : text(phase);
     return `<article class="incident ${chosen?'ask':''}">
-      <div class="between"><b>${text('call')} ${c.id} · ${status}</b><strong class="${duration>L.target?'late':''}">${minutes(duration)}</strong></div>
+      <div class="between"><b>${text('call')} ${c.id} · ${status}${phase==="searching"?" · "+text("scout"):phase==="recovering"?" · "+text(c.via):""}</b><strong class="${duration>L.target?'late':''}">${minutes(duration)}</strong></div>
       <small>${text('arrival')} ${c.at} · ${text('due')} ${c.at+L.target} · ${text(c.air?'any':'groundOnly')}</small>
       ${phase==='searching'||phase==='recovering'?`<progress value="${L.progress(run,c)}" max="1"></progress>`:''}
       ${chosen ? `<strong class="decision" role="status">${text('decision')}</strong><div class="actions">
@@ -237,6 +237,8 @@
     return `<details id="log" ${logOpen?'open':''}><summary>${text('log')} (${run.events.length})</summary>
       <ol>${run.events.slice().reverse().map(e=>`<li><b>${count(e.at)}</b> ${e.id || ''} ${text(e.action)} ${e.kind?' · '+name(e):''}</li>`).join('')}</ol></details>`;
   }
+  const expertTitle = () => ({en:'Expert', 'zh-HK':'專家模式', 'zh-CN':'专家模式'})[document.documentElement.lang];
+  const expertPanel = () => `<details id="rescue-expert" ${desk.querySelector('#rescue-expert')?.open?'open':''}><summary id="expert-heading">${expertTitle()} · ${text('team')}</summary>`;
   function operations() {
     const decision = L.pending(run);
     const stats = L.metrics(run);
@@ -251,8 +253,8 @@
       <div class="queue"><b>${text(run.open?'available':'unavailable')}${L.nextOpening(run)?' · '+text('lifting'):''}</b>
         <span>${text('queue')} ${stats.queue} · ${text('help')} ${stats.awaiting}</span></div>
       ${run.calls.map(c=>callCard(c,decision)).join('')}
-      <div class="units"><b>${text('team')} · ${L.cost(run.plan)} ${text('credit')}</b>${units}</div>
-      ${log()}</div>`;
+      ${expertPanel()}<div class="units"><b>${text('team')} · ${L.cost(run.plan)} ${text('credit')}</b>${units}</div>
+      ${log()}</details></div>`;
   }
 
   function costs() {
@@ -348,11 +350,12 @@
     const c = live ? run.calls[follow] : null;
     const phase = c && L.phase(c);
     const status = c && (c.holdUntil > run.now ? text('held') : text(phase));
+    const responder = live && run.units.find(u => L.active(run,u) && u.jobs.at(-1).id === c?.id);
     const moving = phase==='searching'||phase==='recovering';
     const trails = live ? run.calls.map(c=>c.id) : ['A','B'];
     $('follow').innerHTML = `<div class="between"><b>${text('lion')} · ${text('section')} ${trails[follow]}</b>
       <div class="actions">${trails.map((id,i)=>button('follow-'+i,text(live?'watch':'section')+' '+id,'',pressed(i===follow))).join('')}</div></div>
-      ${c ? `<div class="between"><span>${status}${moving?' · '+Math.round(L.progress(run,c)*100)+'%':''}</span>
+      ${c ? `<div class="between"><span>${responder?name(responder)+" · ":""}${status}${moving?' · '+Math.round(L.progress(run,c)*100)+'%':''}</span>
         ${button('profiles',text('profiles') + (study?' −':' +'),'link',pressed(study))}</div>`:''}
       ${live?`<div class="phone actions"><b>${time(run.now)}</b>
         ${L.ended(run)?button('mapreport',text('debrief'),'primary'):L.pending(run)?button('calls',text('decision'),'primary'):
