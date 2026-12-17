@@ -12,9 +12,10 @@ from pathlib import Path
 from PIL import Image
 
 
-# Nam Shan: lock complete original tower records including the roof triangles.
-# The three station-area towers are absent from the regional packet source.
-NAM_SHAN = {
+# Nam Shan and Hing Man: lock complete original tower records including the roof triangles.
+# The five station-area towers are absent from the regional packet source.
+RENTAL_RECORDS = {
+    "4200314296T20050430": "48b06093ae67b23542711df1e84cc1b0629ae8e62c3be90db992a6e35604a680",
     "3563021675T20050430": "8233e35cc4c731f6710bffd89b3167474665356eda755d3ecee47a1550584b0a",
     "3569221741T20050430": "7d7082f7fdfd2b8695f620e2c0f02a4fe11f0df6117b4ee1565ed1e14982fccb",
     "3571921777T20050430": "de89d9e3af51ecb02203185dc7254b5256a79878bed7cf5a4f5395271419f6b9",
@@ -37,9 +38,9 @@ def unique_packets(packets, replaced):
                 raise ValueError(f"Invalid footprint at byte {offset}")
             record = buf[offset:end]
             if record not in seen:
-                if height in (260, 262, 266, 295) and style == 0 and rings == 1:
+                if rings == 1 and ((style == 0 and height in (260, 262, 266, 295)) or (style == 2 and height == 1172)):
                     digest = hashlib.sha256(record).hexdigest()
-                    if digest in NAM_SHAN.values():
+                    if digest in RENTAL_RECORDS.values():
                         replaced.add(digest)
                         offset = end
                         continue
@@ -90,14 +91,15 @@ def convert(source):
 
     replaced = set()
     blocks = list(unique_packets(packets(), replaced))
-    if replaced != set(NAM_SHAN.values()):
-        raise ValueError("Nam Shan source records changed")
+    if replaced != set(RENTAL_RECORDS.values()):
+        raise ValueError("Rental source records changed")
     source_js = read(source / "outdoors.js").decode()
     housing, _ = json.JSONDecoder().raw_decode(source_js.split("const rentalBlocks=", 1)[1])
-    if len(housing) != 8 or {b["csuid"] for b in housing} != set(NAM_SHAN) | {
+    if len(housing) != 11 or {b["csuid"] for b in housing} != set(RENTAL_RECORDS) | {
+        "4200814183T20050430", "4200614088T20050430",
         "3576321712T20050430", "3580321792T20050430", "3569921628T20050430"
     }:
-        raise ValueError("Expected eight distinct Nam Shan blocks")
+        raise ValueError("Expected eleven distinct rental blocks")
     rentals = [{k: b[k] for k in ("csuid", "old", "height", "ring", "faces")} for b in housing]
     highway = read(source / "highway-data.js").decode("utf-8-sig")
     segments = json.loads(highway[highway.index("{"):highway.rindex("}") + 1])["segments"]

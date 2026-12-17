@@ -34,13 +34,13 @@ with zipfile.ZipFile(original) as src, zipfile.ZipFile(target) as z:
     data=json.loads(z.read('harbour-three-data.js').split(b'=',1)[1].strip().rstrip(b';'))
     assert f"{data['step']:g} m".encode() in z.read('Notes.txt')
     assert len(data['tiles'])==len([p for p in z.namelist() if p.startswith('districts/')])
-    # Both maps must match the eight Cinema shells exactly, without a
+    # Both maps must match the eleven Cinema shells exactly, without a
     # generic tower in either the coarse or detailed Kowloon packet.
     assert data['cols'] * data['rows'] * 5 == len(base64.b64decode(data['grid'], validate=True))
     shells = data['rentals']
-    assert len(shells) == len({row['csuid'] for row in shells}) == 8
-    assert sum(len(row['ring']) for row in shells) == 191
-    assert sum(len(row['faces']) for row in shells) == 175
+    assert len(shells) == len({row['csuid'] for row in shells}) == 11
+    assert sum(len(row['ring']) for row in shells) == 436
+    assert sum(len(row['faces']) for row in shells) == 414
     for name in ('Harbour-Dispatch-Split-Shift.html', 'Mountain-Rescue-Map.html'):
         text = z.read(name).decode()
         assert text.count('const rentalBlocks=') == 1
@@ -56,9 +56,14 @@ with zipfile.ZipFile(original) as src, zipfile.ZipFile(target) as z:
     # records. This also pins the shared podium and every unrelated block.
     assert hashlib.sha256(raw).hexdigest() == 'a6604852193fd902d27e2ad02c0f14ae94ede08438577dc28aa479269c04b363'
     assert len(coarse) % 5 == 0
+    _, _, east, east_key = next(t for t in data['tiles'] if t[:2] == [2500, 18500])
+    eastern = base64.b64decode(z.read(f'districts/{east_key}.js').split(b'"')[1], validate=True)
+    assert hashlib.sha256(eastern).hexdigest() == "5015e19a7059a0605b54799ff72afcd66e27b4450e10c0b8a1128523ae6e4701"
+    assert len(east) % 5 == 0
     for row in shells:
         pts = row['old']
         x, y = (round(sum(a)/len(a)) for a in zip(*pts))
-        assert not any(coarse[i:i+2] == [x,y] for i in range(0,len(coarse),5))
+        for packet in (coarse,east):
+            assert not any(packet[i:i+2] == [x,y] for i in range(0,len(packet),5))
         assert all(0 <= i < len(row['ring']) for face in row['faces'] for i in face)
     print(len(src.namelist()),'retained,',len(modified),'changed,',tags,'cache tags verified,',len(data['tiles']),'tiles,',len(z.namelist()),'members')

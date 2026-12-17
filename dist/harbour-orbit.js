@@ -498,7 +498,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       }
       // Keep the original roof plane and local ground reference. Only the surveyed
       // perimeter changes. No generic window texture or assumed floor spacing.
-      const shell=!sight&&style===0&&ringCount===1&&HarbourOutdoors.rentalShell(east,south,height,base);
+      const shell=!sight&&(style===0||style===2)&&ringCount===1&&HarbourOutdoors.rentalShell(east,south,height,base);
       if(shell){
         const feet=shell.ring.map(([x,z])=>[x*.022,terrainHeight(x*.022,z*.022)-.07,z*.022]);
         const cap=feet.map(([x,,z])=>[x,y,z]);

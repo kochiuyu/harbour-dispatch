@@ -1,6 +1,14 @@
 // English message, Hong Kong Traditional Chinese, mainland Simplified Chinese.
 // Placeholders hold live game values. [s] matches an English plural ending.
 const HarbourMessages = [
+["Hing Man Estate","興民邨","兴民邨"],
+["Three rental blocks. The outlines and approximate heights are from the Lands Department. Wall colours are illustrative.","三座出租住宅大廈。輪廓及概約高度來自地政總署，牆身顏色僅供示意。","三座出租住宅楼。轮廓及大致高度来自地政总署，墙身颜色仅作示意。"],
+["Hing Man Estate · Man Chak House","興民邨 · 民澤樓","兴民邨 · 民泽楼"],
+["Man Chak House has 44 storeys. The approximate base-to-top height is 117.5 m. The model shows the surveyed outline without window details.","民澤樓共有44層，從基底至頂部高約117.5米。模型按測繪輪廓製作，沒有標示窗戶。","民泽楼共有44层，从基底至顶部高约117.5米。模型按测绘轮廓制作，没有标示窗户。"],
+["Hing Man Estate · Man Fu House","興民邨 · 民富樓","兴民邨 · 民富楼"],
+["Man Fu House has 44 storeys. The approximate base-to-top height is 117.2 m. The model shows the surveyed outline without window details.","民富樓共有44層，從基底至頂部高約117.2米。模型按測繪輪廓製作，沒有標示窗戶。","民富楼共有44层，从基底至顶部高约117.2米。模型按测绘轮廓制作，没有标示窗户。"],
+["Hing Man Estate · Man Yat House","興民邨 · 民逸樓","兴民邨 · 民逸楼"],
+["Man Yat House has 41 storeys. The approximate base-to-top height is 117.4 m. The model shows the surveyed outline without window details.","民逸樓共有41層，從基底至頂部高約117.4米。模型按測繪輪廓製作，沒有標示窗戶。","民逸楼共有41层，从基底至顶部高约117.4米。模型按测绘轮廓制作，没有标示窗户。"],
 ["Public rental housing","公共租住房屋","公共租赁住房"],
 ["Nam Shan Estate","南山邨","南山邨"],
 ["Eight rental blocks. The outlines and approximate heights are from the Lands Department. Wall colours are illustrative.","八座出租住宅大廈。輪廓及概約高度來自地政總署，牆身顏色僅供示意。","八座出租住宅楼。轮廓及大致高度来自地政总署，墙身颜色仅作示意。"],
@@ -20,7 +28,7 @@ const HarbourMessages = [
 ["Nam On House has 12 storeys. The approximate base-to-top height is 32.2 m. The model shows the surveyed outline without window details.","南安樓共有12層，從基底至頂部高約32.2米。模型按測繪輪廓製作，沒有標示窗戶。","南安楼共有12层，从基底至顶部高约32.2米。模型按测绘轮廓制作，没有标示窗户。"],
 ["Nam Shan Estate · Nam Ming House","南山邨 · 南明樓","南山邨 · 南明楼"],
 ["Nam Ming House has 12 storeys. The approximate base-to-top height is 32 m. The model shows the surveyed outline without window details.","南明樓共有12層，從基底至頂部高約32米。模型按測繪輪廓製作，沒有標示窗戶。","南明楼共有12层，从基底至顶部高约32米。模型按测绘轮廓制作，没有标示窗户。"],
-["Nam Shan Estate uses rental stock data from the Hong Kong Housing Authority and building data from the Lands Department via CSDI. © Hong Kong SAR Government and the respective rights holders.","南山邨的公屋資料來自香港房屋委員會，建築物資料來自地政總署，均由空間數據共享平台提供。版權屬香港特區政府及相關權利人所有。","南山邨的公屋资料来自香港房屋委员会，建筑物资料来自地政总署，均由空间数据共享平台提供。版权属香港特区政府及相关权利人所有。"],
+["Nam Shan Estate and Hing Man Estate use rental stock data from the Hong Kong Housing Authority and building data from the Lands Department via CSDI. © Hong Kong SAR Government and the respective rights holders.","南山邨及興民邨的公屋資料來自香港房屋委員會，建築物資料來自地政總署，均由空間數據共享平台提供。版權屬香港特區政府及相關權利人所有。","南山邨和兴民邨的公屋资料来自香港房屋委员会，建筑物资料来自地政总署，均由空间数据共享平台提供。版权属香港特区政府及相关权利人所有。"],
 ["Central and Western","中西區","中西区"],
 ["Blake Gardens · Six courts fit between the hillside paths in Tai Ping Shan. Look for three basketball courts, two football pitches and the volleyball court.","卜公花園 · 請對照現有地圖與附近街道。","卜公花园 · 请对照现有地图与附近街道。"],
 ["Cadogan Street Promenade · The narrow seafront walk follows the seawall between Cadogan Street and Sai Ning Street, with four shelters along the way.","加多近街海濱長廊 · 請對照現有地圖與附近街道。","加多近街海滨长廊 · 请对照现有地图与附近街道。"],
