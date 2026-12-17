@@ -2,6 +2,7 @@
 import argparse, hashlib, json, os, re, shutil, subprocess, sys, tempfile, zipfile
 from pathlib import Path
 import museum_upgrade as museum
+import landmark_upgrade as landmarks
 from air_taxi_region import build_region
 from sync_districts import convert
 
@@ -179,6 +180,7 @@ def maps(master,base,d):
         if s.count('function paintMap(){')!=1: raise ValueError('Map hook drift '+name)
         s=museum.placement(museum.tour(s))
         s=dispatch_camera(tram_finder(polyu_exteriors(park_tours(s))))
+        s=landmarks.offline(s)
         s=s.replace('function paintMap(){','window.lensPose=()=>({map,pose:mapPose,flight:flying});\n  function paintMap(){')
         s=s.replace('leg=rescueLeg(state,kind);','leg=rescueLeg(state,kind);window.lensRescue=state;window.lensLeg=leg;')
         if name==MAPS[1] and 'window.lensLeg=' not in s: raise ValueError('Rescue hook drift')

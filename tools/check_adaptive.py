@@ -44,6 +44,10 @@ with zipfile.ZipFile(original) as src, zipfile.ZipFile(target) as z:
     for name in ('Harbour-Dispatch-Split-Shift.html', 'Mountain-Rescue-Map.html'):
         text = z.read(name).decode()
         assert text.count('const rentalBlocks=') == 1
+        for layer in ('models', 'draw', 'replace', 'places'):
+            snippet = Path(__file__).parent / 'sync' / 'landmark_inputs' / (layer + '.inc')
+            assert text.count(snippet.read_text('utf8')) == 1, (name, layer)
+        assert 'collegeHall' in text and 'CUHKGateAndField.draw(' in text
         rows, _ = json.JSONDecoder().raw_decode(text.split('const rentalBlocks=', 1)[1])
         assert shells == [{key: row[key] for key in ('csuid','old','height','ring','faces')} for row in rows]
     _, _, coarse, key = next(t for t in data['tiles'] if t[:2] == [-3500, 11500])
