@@ -1,5 +1,5 @@
 ﻿"""Validate the assembled archive against a reviewed classroom ZIP."""
-import hashlib, posixpath, re, sys, zipfile, json
+import base64, hashlib, posixpath, re, sys, zipfile, json
 from pathlib import Path
 if not __debug__:
     raise RuntimeError('Use Python without -O')
@@ -34,4 +34,27 @@ with zipfile.ZipFile(original) as src, zipfile.ZipFile(target) as z:
     data=json.loads(z.read('harbour-three-data.js').split(b'=',1)[1].strip().rstrip(b';'))
     assert f"{data['step']:g} m".encode() in z.read('Notes.txt')
     assert len(data['tiles'])==len([p for p in z.namelist() if p.startswith('districts/')])
+    # Both maps must match the eight Cinema shells exactly, without a
+    # generic tower in either the coarse or detailed Kowloon packet.
+    assert data['cols'] * data['rows'] * 5 == len(base64.b64decode(data['grid'], validate=True))
+    shells = data['rentals']
+    assert len(shells) == len({row['csuid'] for row in shells}) == 8
+    assert sum(len(row['ring']) for row in shells) == 191
+    assert sum(len(row['faces']) for row in shells) == 175
+    for name in ('Harbour-Dispatch-Split-Shift.html', 'Mountain-Rescue-Map.html'):
+        text = z.read(name).decode()
+        assert text.count('const rentalBlocks=') == 1
+        rows, _ = json.JSONDecoder().raw_decode(text.split('const rentalBlocks=', 1)[1])
+        assert shells == [{key: row[key] for key in ('csuid','old','height','ring','faces')} for row in rows]
+    _, _, coarse, key = next(t for t in data['tiles'] if t[:2] == [-3500, 11500])
+    raw = base64.b64decode(z.read(f'districts/{key}.js').split(b'"')[1], validate=True)
+    # Immutable remainder after removing just the five exact residential
+    # records. This also pins the shared podium and every unrelated block.
+    assert hashlib.sha256(raw).hexdigest() == 'a6604852193fd902d27e2ad02c0f14ae94ede08438577dc28aa479269c04b363'
+    assert len(coarse) % 5 == 0
+    for row in shells:
+        pts = row['old']
+        x, y = (round(sum(a)/len(a)) for a in zip(*pts))
+        assert not any(coarse[i:i+2] == [x,y] for i in range(0,len(coarse),5))
+        assert all(0 <= i < len(row['ring']) for face in row['faces'] for i in face)
     print(len(src.namelist()),'retained,',len(modified),'changed,',tags,'cache tags verified,',len(data['tiles']),'tiles,',len(z.namelist()),'members')

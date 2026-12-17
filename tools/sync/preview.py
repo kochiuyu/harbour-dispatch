@@ -17,7 +17,7 @@ def digest(path):
         return hashlib.file_digest(stream,'sha256').hexdigest()
 
 def inputs(master,base):
-    files = [*master.rglob('*-buildings.json'),*(master/n for n in LAND+[
+    files = [master/'outdoors.js', *master.rglob('*-buildings.json'),*(master/n for n in LAND+[
         'terrain-data.json','northern-chart.webp','highway-data.js','estuary-terrain.json'])]
     result = {f.relative_to(master).as_posix():digest(f) for f in files}
     result['classroom']=digest(base/ARCHIVE)

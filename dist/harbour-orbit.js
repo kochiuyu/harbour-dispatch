@@ -496,6 +496,19 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       if(east>600&&east<780&&south>2340&&south<2695&&CUHKEast.replaces(base,height/.022)){
         pos+=indexCount*2;continue;
       }
+      // Keep the original roof plane and local ground reference. Only the surveyed
+      // perimeter changes. No generic window texture or assumed floor spacing.
+      const shell=!sight&&style===0&&ringCount===1&&HarbourOutdoors.rentalShell(east,south,height,base);
+      if(shell){
+        const feet=shell.ring.map(([x,z])=>[x*.022,terrainHeight(x*.022,z*.022)-.07,z*.022]);
+        const cap=feet.map(([x,,z])=>[x,y,z]);
+        for(let j=0;j<feet.length;j++){
+          const k=(j+1)%feet.length;
+          face([feet[j],feet[k],cap[k],cap[j]],'#d8d6ca');
+        }
+        for(const indices of shell.faces)face(indices.map(i=>cap[i]),'#afc4c2');
+        pos+=indexCount*2;continue;
+      }
       if(oldTaiPoStation&&HarbourOldTaiPoRailwayStation.matches(style,height/.022,lengths,base)){
         // Use the ground mesh's vertical datum and scale, not its horizontal .022 scale.
         HarbourOldTaiPoRailwayStation.draw((points,ink)=>face(points.map(([x,h,z])=>[x*.022,.12+h*.029,z*.022]),ink),

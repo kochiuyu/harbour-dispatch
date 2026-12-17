@@ -12,7 +12,18 @@ from pathlib import Path
 from PIL import Image
 
 
-def unique_packets(packets):
+# Nam Shan: lock complete original tower records including the roof triangles.
+# The three station-area towers are absent from the regional packet source.
+NAM_SHAN = {
+    "3563021675T20050430": "8233e35cc4c731f6710bffd89b3167474665356eda755d3ecee47a1550584b0a",
+    "3569221741T20050430": "7d7082f7fdfd2b8695f620e2c0f02a4fe11f0df6117b4ee1565ed1e14982fccb",
+    "3571921777T20050430": "de89d9e3af51ecb02203185dc7254b5256a79878bed7cf5a4f5395271419f6b9",
+    "3562621569T20050430": "159148c1a77d45aeb01a10efb0eb922b4ff6278ee13615b7896d1ace3d77dff7",
+    "3565821525T20050430": "0518fb789725f9a370aa76df04c0fc86b4da506489867ea86f3523baa811ff06",
+}
+
+
+def unique_packets(packets, replaced):
     """Different master tiles may carry the same building in a different batch."""
     seen = set()
     for packet in packets:
@@ -26,6 +37,12 @@ def unique_packets(packets):
                 raise ValueError(f"Invalid footprint at byte {offset}")
             record = buf[offset:end]
             if record not in seen:
+                if height in (260, 262, 266, 295) and style == 0 and rings == 1:
+                    digest = hashlib.sha256(record).hexdigest()
+                    if digest in NAM_SHAN.values():
+                        replaced.add(digest)
+                        offset = end
+                        continue
                 keep.extend(record)
                 seen.add(record)
             offset = end
@@ -71,7 +88,17 @@ def convert(source):
         for path in sorted(source.rglob("*-buildings.json")):
             yield from tiled(json.loads(read(path))["tiles"])
 
-    blocks = list(unique_packets(packets()))
+    replaced = set()
+    blocks = list(unique_packets(packets(), replaced))
+    if replaced != set(NAM_SHAN.values()):
+        raise ValueError("Nam Shan source records changed")
+    source_js = read(source / "outdoors.js").decode()
+    housing, _ = json.JSONDecoder().raw_decode(source_js.split("const rentalBlocks=", 1)[1])
+    if len(housing) != 8 or {b["csuid"] for b in housing} != set(NAM_SHAN) | {
+        "3576321712T20050430", "3580321792T20050430", "3569921628T20050430"
+    }:
+        raise ValueError("Expected eight distinct Nam Shan blocks")
+    rentals = [{k: b[k] for k in ("csuid", "old", "height", "ring", "faces")} for b in housing]
     highway = read(source / "highway-data.js").decode("utf-8-sig")
     segments = json.loads(highway[highway.index("{"):highway.rindex("}") + 1])["segments"]
     roads = list(terrain["roads"]["major"])
@@ -80,7 +107,7 @@ def convert(source):
             roads.extend([max(6, segment["lanes"] * 3.2), path] for path in segment["paths"])
     return dict(cols=cols, rows=rows, x0=terrain["x0"]/.022, z0=terrain["z0"]/.022,
                 step=terrain["step"]/.022, grid=base64.b64encode(grid).decode(),
-                blocks=blocks, roads=roads, sourceHashes=hashes)
+                blocks=blocks, rentals=rentals, roads=roads, sourceHashes=hashes)
 
 
 def main():

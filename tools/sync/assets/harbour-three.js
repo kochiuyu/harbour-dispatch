@@ -140,6 +140,20 @@ window.HarbourThree = (() => {
           solids.triangle(roof[roofIndices[k]],roof[roofIndices[k+1]],roof[roofIndices[k+2]],'#c5c9c3');
       }
     }
+    // One permanent neutral shell per surveyed block. Both district detail
+    // levels omit these records, so tile arrivals cannot double the buildings.
+    for(const {old,height,ring,faces} of data.rentals || []) {
+      const floors=old.map(([x,z])=>Math.max(1,grade(x,z)));
+      const top=Math.max(Math.max(...floors)+1,floors.reduce((a,b)=>a+b,0)/old.length+height/10);
+      const feet=ring.map(([x,z])=>[x,Math.max(1,grade(x,z))-1,z]);
+      const roof=ring.map(([x,z])=>[x,top,z]);
+      for(let i=0;i<ring.length;i++) {
+        const j=(i+1)%ring.length;
+        solids.triangle(feet[i],feet[j],roof[j],'#d8d6ca');
+        solids.triangle(feet[i],roof[j],roof[i],'#d8d6ca');
+      }
+      for(const [i,j,k] of faces) solids.triangle(roof[i],roof[j],roof[k],'#afc4c2');
+    }
     if(clock && !window.HarbourLandmarks) {
       const floor=Math.max(1,grade(...clock.centre));
       clock.draw((face,ink)=>{

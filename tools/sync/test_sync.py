@@ -9,7 +9,7 @@ with tempfile.TemporaryDirectory(dir=target.parent) as work:
     tmp=Path(work)
     master=tmp/'dist'
     master.mkdir()
-    for n in [*LAND,'terrain-data.json','highway-data.js','northern-chart.webp','estuary-terrain.json',*[p.name for p in base.glob('*-buildings.json')]]:
+    for n in [*LAND,'outdoors.js','terrain-data.json','highway-data.js','northern-chart.webp','estuary-terrain.json',*[p.name for p in base.glob('*-buildings.json')]]:
         shutil.copyfile(base/n,master/n)
     build(master,base,target,True)
     p=master/'central-towers.js'
