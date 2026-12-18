@@ -55,6 +55,8 @@ const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a
 const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
 function checkedClassroom(bytes){
   let actual=sha(bytes);
+  const lantau=actual==='2d41b2e8efa26bc73d3d78ec5280200f2f387a048b5805a7310dc880d20cfc74';
+  if(lantau)actual='9a2f1ce11ad00acd423c3146193c5c07e8d44c81faeee79ffad8b6baf8dcde95';
   const universities=actual==='9a2f1ce11ad00acd423c3146193c5c07e8d44c81faeee79ffad8b6baf8dcde95'||actual==='628d768d33767b515dba7b1e6dd793ce1e732cc373ebc8efe51ba0905dc8e352'||actual==='6e8a20d1e85fbbb9a8132e755f2c76592da8fb5057aa0075ad455c1e9aa6ce11'||actual==='384720c79e1e80b44f2dcfa050b73c53e6ecf843e8335ff6b10bfa47af4111f8'||actual==='d6b263a5eb314a9fba63897ced071b6876bc83ed99d8b11cd9902dac6fc868bd'||actual==='bfc8d1e4c02cc1345ab338253371a02d082cfab6b3ee205d107389af36c3b19f'||actual==='7d2641d454f97db616a2855cddc184ec3eab0e6b77295d719d3a6532795ec24f'||actual==='059f6da10ecf7156815e0cb6760d79926ad70e58484c1d21ff8dbe576044e9ba'||actual==='4d65c7f89688d8cdce7b2521ef18f42c931b17cc030277fce775591cf80003da'||actual==='e680a94e64eb580d4f73eebe512dfb1504d1e9a195af972728a29d7868bdc40b';
   const polyu=universities||actual==='a172ab33b17de6612797533f3450ce9b2e24044e6573336fbacc57de11e562c6';
   const labels=polyu||actual==='898ebed4e7f38e316c990d3fc1487cbecc9a65abc1f5854fb6fe4ec9fdddc01a';
@@ -71,6 +73,10 @@ function checkedClassroom(bytes){
   const restore=require('./helpers/pre-moonlit.cjs').beforeHillsideRings;
   for(const [name,fresh,parent] of [[STANDALONE,'2591b89baae2a27d617c6ebc42dfc47e616776e3fa1158d641c289fce4e3640d',original],['Mountain-Rescue-Map.html','35b9eadf0be57ff4c8b2f39683bb7619b3914e63206e67525336990ad0387eed',rescue]]){
     let b=classroomMap(bytes,name);
+    if(lantau&&name==='Mountain-Rescue-Map.html'){
+      b=Buffer.from(require('./helpers/pre-lantau-hills.cjs').strip('standalone',b));
+      assert.equal(sha(b),'9291c488139e17e2093ba659d0d9c51b9b231d08e622865c63c169c5d944e282');
+    }
     if(polyu){
       if(universities)b=Buffer.from(require('./helpers/pre-polyu-guide.cjs').beforeUniversities('standalone',b));
       assert.equal(sha(b),name===STANDALONE?'2993512d781760ad93a4fcc726191de2a21ec80f79ac42076cd4dd218b75ccf4':'937db7a13e37c419f5a810c1ffb7833f71de1bd1d89312eb3a21bd1c5b79e3e7');
