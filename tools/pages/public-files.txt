@@ -227,6 +227,7 @@ dist/lam-tsuen-buildings.json
 dist/lamma-buildings.json
 dist/landmark-data.js
 dist/language.js
+dist/lantau-hills-ground.webp
 dist/lantau-north-buildings.json
 dist/lantau-north-extension-buildings.json
 dist/lantau-south-buildings.json
@@ -593,6 +594,7 @@ tests/helpers/pre-cwb-pingshan.cjs
 tests/helpers/pre-island-tram.cjs
 tests/helpers/pre-kiu-tsui-tide-note.cjs
 tests/helpers/pre-lam-tsuen-frame.cjs
+tests/helpers/pre-lantau-hills.cjs
 tests/helpers/pre-moonlit.cjs
 tests/helpers/pre-museums.cjs
 tests/helpers/pre-phone-flight-card.cjs
@@ -618,6 +620,7 @@ tests/kowloon-heritage.cjs
 tests/lai-chi-wo.cjs
 tests/lam-tsuen-frame.cjs
 tests/language.cjs
+tests/lantau-hills.cjs
 tests/lantau-venues.cjs
 tests/law-uk-folk-museum.cjs
 tests/lei-cheng-uk-exhibition-hall.cjs
