@@ -2200,7 +2200,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             if(edge>0.){
               vec4 observed=texture2D(campusAtlas,uv);
               float weight=observed.a*.96*smoothstep(0.,1.32,edge);
-              color=mix(color,observed.rgb*.90+vec3(.07),weight);
+              // Other photographs keep the small grey lift. This hillside matches the chart colour directly.
+              vec3 graded=mix(observed.rgb,observed.rgb*.90+vec3(.07),1.-measuredPhoto);
+              color=mix(color,graded,weight);
               // A measured aerial already contains canopy. The illustrative woodland
               // texture stays on the chart and on the other regional photographs.
               measuredCover=measuredPhoto*weight;

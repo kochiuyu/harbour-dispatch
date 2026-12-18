@@ -58,7 +58,7 @@ const HarbourCoast=(()=>{
     // leaves the Tung Chung floor and the airport on the existing chart.
     const [hx,hy,hw,hh]=[-31500,15600,8000,6000];
     el('image',{id:'lantau-hills-photo-chart',x:hx,y:hy,width:hw,height:hh,
-      href:'lantau-hills-ground.webp?v=5752ecf8a56c',preserveAspectRatio:'none',
+      href:'lantau-hills-ground.webp?v=b82b71f0468c',preserveAspectRatio:'none',
       'clip-path':'url(#coast-land-clip)','aria-hidden':'true'},parent);
     for(const {road,path} of bridgePaths()){
       const d='M'+path.map(([x,z])=>x+' '+z).join('L');

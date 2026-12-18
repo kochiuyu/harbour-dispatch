@@ -32,9 +32,10 @@ METRES = 2
 ZOOM = 17
 API = "https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84"
 MERCATOR_EDGE = 20037508.342789244
-# The town floor at Tung Chung is about 40 m on this grid. Keep that ground on
-# the existing chart and bring the photograph in as the slope rises.
-HILL_FOOT, HILL_OPAQUE = 50, 110
+# The town floor at Tung Chung is about 40 m on this grid, and the airport
+# island is near sea level. Both stay on the existing chart. The photograph
+# fades in across the lower slope instead of reaching full strength at once.
+HILL_CLEAR, HILL_OPAQUE = 48, 220
 
 
 def terrain_heights():
@@ -54,15 +55,19 @@ def hill_mask(width, height):
     cols = np.clip(np.rint((east * .022 - x0) / step), 0, packet["cols"] - 1).astype(int)
     rows = np.clip(np.rint((south * .022 - z0) / step), 0, packet["rows"] - 1).astype(int)
     sampled = heights[np.ix_(rows, cols)]
-    rise = np.clip((sampled - HILL_FOOT) / (HILL_OPAQUE - HILL_FOOT), 0, 1)
+    rise = np.clip((sampled - HILL_CLEAR) / (HILL_OPAQUE - HILL_CLEAR), 0, 1)
+    rise = rise * rise * (3 - 2 * rise)
     # Feather the rectangle so it meets the existing chart instead of ending on a cut.
-    margin = 160 / METRES
+    margin = 220 / METRES
     x = np.minimum(np.arange(width), np.arange(width)[::-1])
     y = np.minimum(np.arange(height), np.arange(height)[::-1])
     edge = np.clip(np.minimum(x, y[:, None]) / margin, 0, 1)
-    alpha = Image.fromarray((rise * edge * 255).astype(np.uint8), "L")
-    # The elevation grid is 100 m. Soften the contour by about that distance.
-    return alpha.filter(ImageFilter.GaussianBlur(radius=100 / METRES))
+    alpha = (rise * edge * 255).astype(np.float32)
+    softened = np.asarray(Image.fromarray(alpha.astype(np.uint8), "L").filter(
+        ImageFilter.GaussianBlur(radius=140 / METRES)), dtype=np.float32)
+    # Blurring must not carry the photograph onto the town floor or the airport.
+    softened[sampled <= 45] = 0
+    return Image.fromarray(np.clip(softened, 0, 255).astype(np.uint8), "L")
 
 
 def mosaic(cache):
@@ -114,18 +119,42 @@ def mosaic(cache):
     return Image.fromarray(rgb.transpose(1, 2, 0))
 
 
-def open_shadows(image):
-    # The close surface bake lifts dim forest the same way, so slope lighting
-    # does not hide the photograph. The curve is monotonic and adds no features.
-    rgba = np.asarray(image).astype(np.float32)
-    rgba[:, :, :3] = np.clip(26 + 198 * np.sqrt(rgba[:, :, :3] / 255), 0, 255)
-    return Image.fromarray(rgba.astype(np.uint8), "RGBA")
+def grade_like_the_chart(image, mask):
+    """Keep the photograph's gullies and canopy, and set its broad colour to the
+    live chart. The close ground tiles on these hills average about 108, 125, 108.
+    The 2D chart shows that colour over a lighter wash, near 128, 148, 118.
+    """
+    rgb = np.asarray(image.convert("RGB")).astype(np.float32)
+    opened = np.power(np.clip(rgb / 255, 0, 1), 0.85) * 255
+    low = np.empty_like(opened)
+    radius = 70  # about 140 m, so only the broad colour moves
+    for channel in range(3):
+        low[:, :, channel] = np.asarray(
+            Image.fromarray(opened[:, :, channel].astype(np.uint8)).filter(ImageFilter.GaussianBlur(radius)),
+            dtype=np.float32)
+    detail = opened - low
+    covered = np.asarray(mask) > 160
+    if covered.sum() < 1000:
+        covered = np.ones(opened.shape[:2], dtype=bool)
+    low_mean = low[covered].mean(axis=0)
+    # Screen colour of the live 2D chart on these hills. The 3D view then
+    # applies the same slope light it already uses, without an extra grey lift.
+    target = np.array([120, 140, 114], dtype=np.float32)
+    # A fraction of the photograph's own broad colour keeps clearings lighter
+    # than forest. Most of the shift follows the live green-and-beige chart.
+    broad = target + (low - low_mean) * 0.34
+    detail[:, :, 2] *= 0.78
+    detail[:, :, 0] *= 1.04
+    graded = np.clip(broad + detail * 0.92, 0, 255).astype(np.uint8)
+    out = Image.fromarray(graded, "RGB")
+    out.putalpha(mask)
+    return out
 
 
 def main(cache):
     image = mosaic(cache)
-    image.putalpha(hill_mask(*image.size))
-    image = open_shadows(image)
+    mask = hill_mask(*image.size)
+    image = grade_like_the_chart(image, mask)
     output = DIST / "lantau-hills-ground.webp"
     credit = """<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
 <rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"

@@ -183,7 +183,7 @@ const HarbourGroundDetail = (() => {
         src:tag.dataset.src,frame:tag.dataset.frame.split(',').map(Number),retry:0
       }));
     // Hills behind Tung Chung. Lands Department Imagery Map, limited to rising ground.
-    photos.push({src:'lantau-hills-ground.webp?v=5752ecf8a56c',
+    photos.push({src:'lantau-hills-ground.webp?v=b82b71f0468c',
       frame:[-31500,15600,8000,6000],retry:0,measured:true});
     const uniform=gl.getUniformLocation(program,'regionalPhotoFrame');
     const measured=gl.getUniformLocation(program,'measuredPhoto');
