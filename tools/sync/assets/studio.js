@@ -51,7 +51,6 @@ if(browse){
  const syncBadge=()=>{badge.hidden=quality.hidden;caption.textContent=quality.getAttribute('aria-label');caption.style.cssText='display:block;text-align:center;padding:3px 0'};
  new MutationObserver(syncBadge).observe(quality,{attributes:true,attributeFilter:['hidden','aria-label']});
  syncBadge();
- window.addEventListener('scroll',()=>{if(!alive&&cinema.isConnected)toggle.hidden=cinema.offsetWidth>0&&cinema.getBoundingClientRect().top>=0},{passive:true});
 }
 const tool=document.createElement('button'),home=document.createElement('button');
 tool.hidden=home.hidden=true;
@@ -96,7 +95,7 @@ function translate(){
  tool.setAttribute('aria-pressed',String(rotate));
  home.title=zh?(cn?'重置视角':'重設視角'):'Reset camera';home.setAttribute('aria-label',home.title);
  canvas.title=zh?(cn?'拖动平移 · 双指缩放':'拖動平移 · 雙指縮放'):'Drag to pan · Shift-drag to orbit · Pinch or scroll to zoom';
- if(cinema.isConnected)toggle.hidden=!alive&&cinema.getBoundingClientRect().top>=0&&cinema.offsetWidth>0;
+ if(cinema.isConnected)toggle.hidden=!alive;
  if(browse){
   quality.setAttribute('aria-label',zh?(cn?'画质':'畫質'):'Graphics quality');
   quality.title=quality.getAttribute('aria-label');
