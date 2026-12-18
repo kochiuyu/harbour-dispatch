@@ -55,6 +55,8 @@ const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a
 const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
 function checkedClassroom(bytes){
   let actual=sha(bytes);
+  const shores=actual==='1756c948b615a23dc4859286c8309b031dfb2bcb57357a22b6c45d47a1100351';
+  if(shores)actual='1515f4fc063c3f48368d4e2df9d7c09e7730e586ce8f1221fa72408acdfdc794';
   const yantian=actual==='1515f4fc063c3f48368d4e2df9d7c09e7730e586ce8f1221fa72408acdfdc794';
   if(yantian)actual='4243a99cecc902fc6dcde3ccd27b980da3857ee7a3aeedd0247d6e9822362797';
   const survey=actual==='4243a99cecc902fc6dcde3ccd27b980da3857ee7a3aeedd0247d6e9822362797';
@@ -1102,12 +1104,17 @@ test('Explorer honors the last toolbar choice while play.js is still loading',{t
       await until(()=>ev(d,`document.querySelector('#map-view-note').dataset.pendingView==='${target}'`),'Early input lost');
       assert.equal(await ev(d,"localStorage.getItem('harbour.map.display')"),saved);
       assert.equal(terrain,0);
+      // The command falls through to the renderer main thread after the browser
+      // drops its copy. Calling it once play.js has started races the software
+      // renderer's first frames; under CI load that exceeds the 15s CDP budget
+      // (Pages run 50300360424, commands 27 and 28). This document already ran
+      // the init script, so remove it while the parser is still waiting.
+      await d.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init.identifier});
       release();
       await until(()=>ev(d,`document.readyState==='complete'&&document.querySelector('#place-select').value==='${id}'`),'Bookmark lost',40000);
       await assertInPlace(d,target,40000);
       assert.deepEqual(await ev(d,"[localStorage.getItem('harbour.map.display'),document.querySelector('#map-zoom').textContent,document.querySelector('#map-view-note').hasAttribute('data-pending-view')]"),[target,zoom,false]);
       assert.equal(terrain,target==='3d'?1:0);
-      await d.send('Page.removeScriptToEvaluateOnNewDocument',{identifier:init.identifier});
       t.diagnostic(id+' / '+width+' / '+lang+' / '+target);
     }
     for(const resource of ['/dist/terrain-data.json','/dist/play.js']){
