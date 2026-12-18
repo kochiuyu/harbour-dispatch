@@ -74,7 +74,8 @@ test('the land-clipped chart texture sits below the two local photos and every b
   vm.runInContext(fs.readFileSync(path.join(dist,'coast.js'),'utf8'),ctx);
   vm.runInContext('HarbourCoast',ctx).chart(parent);
   assert.deepEqual(parent.children.map(n=>n.props.id||n.props.href||n.tag),[
-    'defs','land','water','chart-ground-detail','tsing-yi-satellite-chart','discovery-bay-golf-photo-chart','lantau-hills-photo-chart','path'
+    'defs','land','water','chart-ground-detail','tsing-yi-satellite-chart','discovery-bay-golf-photo-chart','lantau-hills-photo-chart',
+    'repulse-chart','stanley-chart','shek-o-chart','tsing-yi-chart','tuen-mun-chart','shing-mun-chart','discovery-bay-chart','wan-chai-chart','aberdeen-chart','lion-rock-chart','path'
   ]);
   assert.equal(parent.children[3].props['clip-path'],'url(#coast-land-clip)');
   assert.equal(parent.children[3].props['pointer-events'],'none');

@@ -1,0 +1,184 @@
+[
+  {
+    "id": "repulse",
+    "file": "survey-repulse-hills.webp",
+    "frame": [
+      -3200,
+      20000,
+      5000,
+      3200
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "stanley",
+    "file": "survey-stanley-hills.webp",
+    "frame": [
+      -400,
+      23200,
+      3800,
+      3200
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "shek-o",
+    "file": "survey-shek-o-hills.webp",
+    "frame": [
+      3600,
+      21800,
+      4200,
+      4600
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "tsing-yi",
+    "file": "survey-tsing-yi-ground.webp",
+    "frame": [
+      -12600,
+      7200,
+      4800,
+      4200
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": "tsing-yi-satellite"
+  },
+  {
+    "id": "tuen-mun",
+    "file": "survey-tuen-mun-hills.webp",
+    "frame": [
+      -29000,
+      2200,
+      7000,
+      5200
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "shing-mun",
+    "file": "survey-shing-mun-hills.webp",
+    "frame": [
+      -9000,
+      3200,
+      5200,
+      3400
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "discovery-bay",
+    "file": "survey-discovery-bay-hills.webp",
+    "frame": [
+      -22400,
+      13800,
+      4600,
+      4000
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "wan-chai",
+    "file": "survey-wan-chai-hills.webp",
+    "frame": [
+      -4200,
+      16800,
+      3800,
+      4600
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "aberdeen",
+    "file": "survey-aberdeen-hills.webp",
+    "frame": [
+      -7600,
+      19200,
+      4000,
+      3000
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "lion-rock",
+    "file": "survey-lion-rock-hills.webp",
+    "frame": [
+      -4600,
+      7000,
+      5200,
+      3600
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "boundary",
+    "file": "survey-boundary-shenzhen.webp",
+    "frame": [
+      -15000,
+      -13000,
+      8000,
+      5500
+    ],
+    "source": "sentinel",
+    "clip": "open",
+    "before": ""
+  },
+  {
+    "id": "baoan",
+    "file": "survey-baoan-ground.webp",
+    "frame": [
+      -46000,
+      -26000,
+      9000,
+      7000
+    ],
+    "source": "sentinel",
+    "clip": "open",
+    "before": ""
+  },
+  {
+    "id": "macau",
+    "file": "survey-macau-ground.webp",
+    "frame": [
+      -67000,
+      28500,
+      8000,
+      6000
+    ],
+    "source": "sentinel",
+    "clip": "open",
+    "before": ""
+  },
+  {
+    "id": "meisha",
+    "file": "survey-meisha-ground.webp",
+    "frame": [
+      3500,
+      -20500,
+      11000,
+      6500
+    ],
+    "source": "sentinel",
+    "clip": "open",
+    "before": ""
+  }
+]

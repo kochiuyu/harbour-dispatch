@@ -185,6 +185,31 @@ const HarbourGroundDetail = (() => {
     // Hills behind Tung Chung. Lands Department Imagery Map, limited to rising ground.
     photos.push({src:'lantau-hills-ground.webp?v=b82b71f0468c',
       frame:[-31500,15600,8000,6000],retry:0,measured:true});
+    // Later survey photographs. The published Lantau frame stays earlier, so it
+    // still wins where the frames meet. Tsing Yi is inserted ahead of the
+    // 10 m satellite, which remains the fallback around that island.
+    const surveyHillPhotos=/*survey-hill-photos*/[
+      {id:'repulse',src:'survey-repulse-hills.webp?v=af7994a11fb9',frame:[-3200,20000,5000,3200],clip:'land',before:''},
+      {id:'stanley',src:'survey-stanley-hills.webp?v=5bff74d63dcc',frame:[-400,23200,3800,3200],clip:'land',before:''},
+      {id:'shek-o',src:'survey-shek-o-hills.webp?v=1a33bc979681',frame:[3600,21800,4200,4600],clip:'land',before:''},
+      {id:'tsing-yi',src:'survey-tsing-yi-ground.webp?v=f825ffca8fc2',frame:[-12600,7200,4800,4200],clip:'land',before:'tsing-yi-satellite'},
+      {id:'tuen-mun',src:'survey-tuen-mun-hills.webp?v=edfa2a8d4d5b',frame:[-29000,2200,7000,5200],clip:'land',before:''},
+      {id:'shing-mun',src:'survey-shing-mun-hills.webp?v=2dd3ed8f3a9a',frame:[-9000,3200,5200,3400],clip:'land',before:''},
+      {id:'discovery-bay',src:'survey-discovery-bay-hills.webp?v=63e2fb4f3a33',frame:[-22400,13800,4600,4000],clip:'land',before:''},
+      {id:'wan-chai',src:'survey-wan-chai-hills.webp?v=05e53b009540',frame:[-4200,16800,3800,4600],clip:'land',before:''},
+      {id:'aberdeen',src:'survey-aberdeen-hills.webp?v=15243e953b80',frame:[-7600,19200,4000,3000],clip:'land',before:''},
+      {id:'lion-rock',src:'survey-lion-rock-hills.webp?v=9cf5013822da',frame:[-4600,7000,5200,3600],clip:'land',before:''},
+      {id:'boundary',src:'survey-boundary-shenzhen.webp?v=94b26fa20043',frame:[-15000,-13000,8000,5500],clip:'open',before:''},
+      {id:'baoan',src:'survey-baoan-ground.webp?v=f15a99bf6f6b',frame:[-46000,-26000,9000,7000],clip:'open',before:''},
+      {id:'macau',src:'survey-macau-ground.webp?v=26e328c2ead3',frame:[-67000,28500,8000,6000],clip:'open',before:''},
+      {id:'meisha',src:'survey-meisha-ground.webp?v=587021982c91',frame:[3500,-20500,11000,6500],clip:'open',before:''}
+    ];
+    for(const photo of surveyHillPhotos){
+      const entry={src:photo.src,frame:photo.frame,retry:0,measured:true};
+      const at=photo.before?photos.findIndex(item=>String(item.src).includes(photo.before)):-1;
+      if(at>=0)photos.splice(at,0,entry);
+      else photos.push(entry);
+    }
     const uniform=gl.getUniformLocation(program,'regionalPhotoFrame');
     const measured=gl.getUniformLocation(program,'measuredPhoto');
     let active=null;

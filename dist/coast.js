@@ -60,6 +60,49 @@ const HarbourCoast=(()=>{
     el('image',{id:'lantau-hills-photo-chart',x:hx,y:hy,width:hw,height:hh,
       href:'lantau-hills-ground.webp?v=b82b71f0468c',preserveAspectRatio:'none',
       'clip-path':'url(#coast-land-clip)','aria-hidden':'true'},parent);
+    const northFrame=typeof HarbourNorth==='undefined'?null:HarbourNorth.frame;
+    const crossesChart=frame=>{
+      if(!northFrame)return false;
+      const [x,y,w,h]=frame,[l,t,r,b]=northFrame;
+      const crosses=y<t||y+h>b||x<l||x+w>r;
+      return crosses&&x<r&&x+w>l&&y<b&&y+h>t;
+    };
+    const surveyHillPhotos=/*survey-hill-photos*/[
+      {id:'repulse',src:'survey-repulse-hills.webp?v=af7994a11fb9',frame:[-3200,20000,5000,3200],clip:'land',before:''},
+      {id:'stanley',src:'survey-stanley-hills.webp?v=5bff74d63dcc',frame:[-400,23200,3800,3200],clip:'land',before:''},
+      {id:'shek-o',src:'survey-shek-o-hills.webp?v=1a33bc979681',frame:[3600,21800,4200,4600],clip:'land',before:''},
+      {id:'tsing-yi',src:'survey-tsing-yi-ground.webp?v=f825ffca8fc2',frame:[-12600,7200,4800,4200],clip:'land',before:'tsing-yi-satellite'},
+      {id:'tuen-mun',src:'survey-tuen-mun-hills.webp?v=edfa2a8d4d5b',frame:[-29000,2200,7000,5200],clip:'land',before:''},
+      {id:'shing-mun',src:'survey-shing-mun-hills.webp?v=2dd3ed8f3a9a',frame:[-9000,3200,5200,3400],clip:'land',before:''},
+      {id:'discovery-bay',src:'survey-discovery-bay-hills.webp?v=63e2fb4f3a33',frame:[-22400,13800,4600,4000],clip:'land',before:''},
+      {id:'wan-chai',src:'survey-wan-chai-hills.webp?v=05e53b009540',frame:[-4200,16800,3800,4600],clip:'land',before:''},
+      {id:'aberdeen',src:'survey-aberdeen-hills.webp?v=15243e953b80',frame:[-7600,19200,4000,3000],clip:'land',before:''},
+      {id:'lion-rock',src:'survey-lion-rock-hills.webp?v=9cf5013822da',frame:[-4600,7000,5200,3600],clip:'land',before:''},
+      {id:'boundary',src:'survey-boundary-shenzhen.webp?v=94b26fa20043',frame:[-15000,-13000,8000,5500],clip:'open',before:''},
+      {id:'baoan',src:'survey-baoan-ground.webp?v=f15a99bf6f6b',frame:[-46000,-26000,9000,7000],clip:'open',before:''},
+      {id:'macau',src:'survey-macau-ground.webp?v=26e328c2ead3',frame:[-67000,28500,8000,6000],clip:'open',before:''},
+      {id:'meisha',src:'survey-meisha-ground.webp?v=587021982c91',frame:[3500,-20500,11000,6500],clip:'open',before:''}
+    ];
+    for(const photo of surveyHillPhotos){
+      const [x,y,width,height]=photo.frame;
+      if(photo.clip==='open'&&crossesChart(photo.frame)){
+        // The chart rectangle would cover the part inside Hong Kong and leave a
+        // straight cut. Draw this one in the map itself, including past that edge.
+        el('image',{id:photo.id+'-chart',x,y,width,height,href:photo.src,
+          preserveAspectRatio:'none','aria-hidden':'true'},parent);
+      }else if(photo.clip==='open'){
+        const svg=parent.ownerSVGElement;
+        if(!svg||typeof document.createElement!=='function')continue;
+        const img=document.createElement('img');
+        img.id=photo.id+'-chart';img.alt='';img.src=photo.src;
+        img.style.cssText='position:absolute;pointer-events:none;inset:auto;left:'+(50+x/87)+
+          '%;top:'+(50+y/58)+'%;width:'+(width/87)+'%;height:'+(height/58)+'%';
+        svg.parentElement.insertBefore(img,svg);
+      }else{
+        el('image',{id:photo.id+'-chart',x,y,width,height,href:photo.src,
+          preserveAspectRatio:'none','clip-path':'url(#coast-land-clip)','aria-hidden':'true'},parent);
+      }
+    }
     for(const {road,path} of bridgePaths()){
       const d='M'+path.map(([x,z])=>x+' '+z).join('L');
       el('path',{d,fill:'none',stroke:'#b5a687','stroke-width':HarbourHighways.width(road),'stroke-linecap':'round'},parent);
