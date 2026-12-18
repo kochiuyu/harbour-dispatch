@@ -67,6 +67,29 @@ SENTINEL = [
     # East of the mapped boundary, so the whole frame is outside Hong Kong.
     ("meisha", "survey-meisha-ground.webp", (3500, -20500, 11000, 6500), "open"),
 ]
+# Close views that were still on the soft chart. Same Imagery Map and the same
+# 4 m grade as the frames above. Flat ground, including reclamations the coarse
+# height grid barely clears, uses "flat". Hills stay on rising ground.
+# Frames stop short of every photograph already published.
+EXTRA_LANDS = [
+    # 320 m clear of every published frame, so the 300 m photo search cannot swap them.
+    ("lamma-north", "survey-lamma-north.webp", (-11000, 21400, 3080, 4800), "flat"),
+    ("tai-o", "survey-tai-o.webp", (-38000, 17200, 6180, 5600), "flat"),
+    ("peng-chau", "survey-peng-chau.webp", (-17480, 15400, 1880, 2200), "flat"),
+    ("waglan", "survey-waglan.webp", (9600, 27000, 1600, 1600), "flat"),
+    ("po-toi", "survey-po-toi.webp", (4400, 27600, 3200, 3800), "flat"),
+    ("hei-ling-chau", "survey-hei-ling-chau.webp", (-18800, 19000, 3000, 2800), "flat"),
+    ("kam-shan", "survey-kam-shan.webp", (-7000, 6920, 2080, 3080), "hill"),
+    ("peak-west", "survey-peak-west.webp", (-7800, 16600, 3280, 2280), "hill"),
+    ("mai-po", "survey-mai-po.webp", (-19200, -7180, 3880, 2980), "flat"),
+    ("kiu-tsui", "survey-kiu-tsui.webp", (7800, 5600, 2200, 3600), "flat"),
+    ("tung-ping-chau", "survey-tung-ping-chau.webp", (22000, -13600, 2800, 2800), "flat"),
+]
+# Shenzhen close views were tried with the credited 10 m Sentinel colour and
+# left unpublished: the Sha Tau Kok frame cut the town, and the coast south of
+# the Bao'an photograph did not improve that view.
+EXTRA_SENTINEL = [
+]
 
 
 def origin_hk():
@@ -79,10 +102,10 @@ def terrain_heights():
     raw = np.frombuffer(__import__("base64").b64decode(packet["cells"]), dtype=np.uint8)
     cells = raw.reshape(packet["rows"], packet["cols"], 4)
     heights = cells[:, :, 0].astype(np.float32) + cells[:, :, 1].astype(np.float32) * 256
-    return packet, heights
+    return packet, heights, cells[:, :, 3]
 
 
-def sample_height(frame, width, height, packet, heights):
+def _grid_sample(frame, width, height, packet, values, outside):
     x0, z0, step = packet["x0"], packet["z0"], packet["step"]
     east = frame[0] + (np.arange(width) + .5) * (frame[2] / width)
     south = frame[1] + (np.arange(height) + .5) * (frame[3] / height)
@@ -92,8 +115,12 @@ def sample_height(frame, width, height, packet, heights):
     row_ok = (rows >= 0) & (rows <= packet["rows"] - 1)
     cols = np.clip(cols, 0, packet["cols"] - 1).astype(int)
     rows = np.clip(rows, 0, packet["rows"] - 1).astype(int)
-    sampled = heights[np.ix_(rows, cols)]
-    return np.where(row_ok[:, None] & col_ok[None, :], sampled, 0)
+    sampled = values[np.ix_(rows, cols)]
+    return np.where(row_ok[:, None] & col_ok[None, :], sampled, outside)
+
+
+def sample_height(frame, width, height, packet, heights):
+    return _grid_sample(frame, width, height, packet, heights, 0)
 
 
 def edge_fade(width, height, metres):
@@ -117,6 +144,32 @@ def land_mask(frame, width, height, mode, packet, heights):
         ImageFilter.GaussianBlur(radius=140 / METRES)), dtype=np.float32)
     softened[sampled <= floor] = 0
     return Image.fromarray(np.clip(softened, 0, 255).astype(np.uint8), "L")
+
+
+def flat_mask(frame, width, height, packet, heights, cover):
+    """Ground above the sea, including flat reclamations the height grid leaves at zero.
+
+    WorldCover open water stays clear. A short close fills reclamation the
+    coarse grid calls water, without spreading the photograph into open sea.
+    The frame edge is faded after the shore blur, so the rectangle does not
+    leave a hard cut. Small islands keep a solid centre.
+    """
+    sampled = sample_height(frame, width, height, packet, heights)
+    classes = _grid_sample(frame, width, height, packet, cover, 0)
+    water = classes == 80
+    missed = (~water) & (classes > 0) & (sampled <= 1.2)
+    rise = np.clip((sampled - 1.2) / 4.0, 0, 1)
+    rise = np.maximum(rise, missed.astype(np.float32))
+    rise = rise * rise * (3 - 2 * rise)
+    near = np.asarray(Image.fromarray((rise * 255).astype(np.uint8), "L").filter(
+        ImageFilter.GaussianBlur(radius=max(1, round(100 / METRES)))), dtype=np.float32) / 255
+    filled = np.maximum(rise, np.where(near > 0.42, near, 0).astype(np.float32))
+    soft = np.asarray(Image.fromarray((np.clip(filled, 0, 1) * 255).astype(np.uint8), "L").filter(
+        ImageFilter.GaussianBlur(radius=max(1, round(48 / METRES)))), dtype=np.float32)
+    soft *= edge_fade(width, height, METRES)
+    open_sea = water & (near < 0.22) & (sampled <= 1.2)
+    soft[open_sea] = 0
+    return Image.fromarray(np.clip(soft, 0, 255).astype(np.uint8), "L")
 
 
 def load_boundary():
@@ -333,12 +386,13 @@ def grade_like_the_chart(image, mask, metres):
     return out
 
 
-def tile_range(frame):
+def tile_range(frame, zoom=None):
+    zoom = ZOOM if zoom is None else zoom
     origin_e, origin_n = origin_hk()
     x, z, width_m, height_m = frame
     left, top = origin_e + x, origin_n - z
     west, south, right, upper = transform_bounds(2326, 3857, left, top - height_m, left + width_m, top)
-    tile_span = 2 * MERCATOR_EDGE / (2 ** ZOOM)
+    tile_span = 2 * MERCATOR_EDGE / (2 ** zoom)
     col = math.floor((west + MERCATOR_EDGE) / tile_span)
     row = math.floor((MERCATOR_EDGE - upper) / tile_span)
     last_col = math.floor((right + MERCATOR_EDGE) / tile_span)
@@ -346,11 +400,12 @@ def tile_range(frame):
     return col, row, last_col, last_row, tile_span, left, top
 
 
-def download(cache, frames):
+def download(cache, frames, zoom=None):
+    zoom = ZOOM if zoom is None else zoom
     needed = []
     seen = set()
     for frame in frames:
-        col, row, last_col, last_row, *_ = tile_range(frame)
+        col, row, last_col, last_row, *_ = tile_range(frame, zoom)
         for j in range(row, last_row + 1):
             for i in range(col, last_col + 1):
                 if (i, j) not in seen:
@@ -361,11 +416,11 @@ def download(cache, frames):
     with requests.Session() as session:
         session.headers["User-Agent"] = "harbour-dispatch-survey-hills/1.0"
         for n, (i, j) in enumerate(needed, 1):
-            path = cache / f"z{ZOOM}-{i}-{j}.png"
+            path = cache / f"z{zoom}-{i}-{j}.png"
             if path.exists() and path.stat().st_size > 1000:
                 continue
             for attempt in range(8):
-                response = session.get(f"{API}/{ZOOM}/{i}/{j}.png", timeout=40)
+                response = session.get(f"{API}/{zoom}/{i}/{j}.png", timeout=40)
                 if response.status_code == 200 and len(response.content) > 1000:
                     path.write_bytes(response.content)
                     sleep(.45)
@@ -381,14 +436,15 @@ def download(cache, frames):
     return len(needed)
 
 
-def mosaic(frame, cache, metres):
+def mosaic(frame, cache, metres, zoom=None):
+    zoom = ZOOM if zoom is None else zoom
     x, z, width_m, height_m = frame
     width, height = width_m // metres, height_m // metres
-    col, row, last_col, last_row, tile_span, left, top = tile_range(frame)
+    col, row, last_col, last_row, tile_span, left, top = tile_range(frame, zoom)
     mosaic_image = Image.new("RGB", ((last_col - col + 1) * 256, (last_row - row + 1) * 256))
     for j in range(row, last_row + 1):
         for i in range(col, last_col + 1):
-            path = cache / f"z{ZOOM}-{i}-{j}.png"
+            path = cache / f"z{zoom}-{i}-{j}.png"
             with Image.open(path) as tile:
                 tile.load()
                 if tile.size != (256, 256):
@@ -481,7 +537,7 @@ def main(cache, plan):
     if plan:
         return
     download(cache, frames)
-    packet, heights = terrain_heights()
+    packet, heights, _cover = terrain_heights()
     lands_credit = """<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
 <rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"
 dc:source="Lands Department Imagery Map API, https://portal.csdi.gov.hk/csdi-webpage/apidoc/ImageryMapAPI"
@@ -521,10 +577,101 @@ dc:rights="Contains modified Copernicus Sentinel data (2021). 10 m colour, the s
     print(f"manifest {len(manifest)} photographs")
 
 
+def _overlaps(a, b):
+    return a[0] < b[0] + b[2] and b[0] < a[0] + a[2] and a[1] < b[1] + b[3] and b[1] < a[1] + a[3]
+
+
+def extend(cache, plan):
+    """Bake only the new frames and append them. Published photographs stay byte-for-byte."""
+    protected = [("lantau", (-31500, 15600, 8000, 6000)),
+                 ("airport", (-30462, 12442, 4096, 2048)),
+                 ("golf", (-21950, 15975, 2688, 1088))]
+    protected += [(key, frame) for key, _name, frame, _mode in LANDS]
+    protected += [(key, frame) for key, _name, frame, _kind in SENTINEL]
+    fresh = [(key, frame) for key, _name, frame, _mode in EXTRA_LANDS]
+    fresh += [(key, frame) for key, _name, frame, _kind in EXTRA_SENTINEL]
+    for key, frame in fresh:
+        for other, other_frame in protected:
+            if _overlaps(frame, other_frame):
+                raise SystemExit(f"{key} overlaps published {other}")
+        for other, other_frame in fresh:
+            if other != key and _overlaps(frame, other_frame):
+                raise SystemExit(f"{key} overlaps {other}")
+        if frame[2] % METRES or frame[3] % METRES:
+            raise SystemExit(f"{key} is not a {METRES} m grid")
+    lands_frames = [item[2] for item in EXTRA_LANDS]
+    unique = set()
+    for frame in lands_frames:
+        col, row, last_col, last_row, *_rest = tile_range(frame)
+        for j in range(row, last_row + 1):
+            for i in range(col, last_col + 1):
+                unique.add((i, j))
+    print("extend", len(unique), "unique tiles")
+    for key, _name, frame, mode in EXTRA_LANDS:
+        col, row, last_col, last_row, *_rest = tile_range(frame)
+        print(f"  {key} {mode} {(last_col - col + 1) * (last_row - row + 1)} tiles "
+              f"{frame[2] // METRES}x{frame[3] // METRES}")
+    for key, _name, frame, kind in EXTRA_SENTINEL:
+        print(f"  {key} sentinel {kind} {frame[2] // 10}x{frame[3] // 10}")
+    if plan:
+        return
+    download(cache, lands_frames)
+    packet, heights, cover = terrain_heights()
+    lands_credit = """<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+<rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"
+dc:source="Lands Department Imagery Map API, https://portal.csdi.gov.hk/csdi-webpage/apidoc/ImageryMapAPI"
+dc:rights="Imagery © The Government of the Hong Kong SAR, Lands Department. The service does not identify the capture date for these tiles."/>
+</rdf:RDF></x:xmpmeta>"""
+    added = []
+    for key, name, frame, mode in EXTRA_LANDS:
+        image = mosaic(frame, cache, METRES)
+        if mode == "flat":
+            mask = flat_mask(frame, image.size[0], image.size[1], packet, heights, cover)
+        else:
+            mask = land_mask(frame, image.size[0], image.size[1], mode, packet, heights)
+        if int(np.asarray(mask).sum()) < 1000:
+            print(f"skipped {key}: mask covered almost no ground", flush=True)
+            continue
+        image = grade_like_the_chart(image, mask, METRES)
+        save(image, name, lands_credit)
+        added.append({"id": key, "file": name, "frame": list(frame), "source": "lands",
+                      "clip": "land", "before": ""})
+    sentinel_credit = """<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+<rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"
+dc:source="ESA WorldCover 2021 Sentinel-2 RGB, https://esa-worldcover.org/en"
+dc:rights="Contains modified Copernicus Sentinel data (2021). 10 m colour, the same source already used for the close ground surface."/>
+</rdf:RDF></x:xmpmeta>"""
+    boundary = load_boundary()
+    for key, name, frame, kind in EXTRA_SENTINEL:
+        if frame[2] % 10 or frame[3] % 10:
+            raise SystemExit(f"{key} is not a 10 m grid")
+        try:
+            image = sentinel_image(frame)
+        except Exception as error:
+            print(f"skipped {key}: {error}", flush=True)
+            continue
+        mask = open_mask(image, frame, kind, boundary)
+        if int(np.asarray(mask).sum()) < 1000:
+            print(f"skipped {key}: mask covered almost no ground", flush=True)
+            continue
+        image = grade_like_the_chart(image, mask, 10)
+        save(image, name, sentinel_credit)
+        added.append({"id": key, "file": name, "frame": list(frame), "source": "sentinel",
+                      "clip": "open", "before": ""})
+    manifest = json.loads((DIST / "survey-hill-photos.json").read_text())
+    keep = {item["id"] for item in added}
+    manifest = [item for item in manifest if item["id"] not in keep]
+    manifest.extend(added)
+    (DIST / "survey-hill-photos.json").write_text(json.dumps(manifest, indent=2) + "\n")
+    print(f"manifest {len(manifest)} photographs, added {len(added)}")
+
+
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("cache", nargs="?", type=Path)
     parser.add_argument("--plan", action="store_true")
+    parser.add_argument("--extend", action="store_true",
+                        help="Bake only the new close-up frames and leave published photographs unchanged")
     parser.add_argument("--retouch-yantian", action="store_true",
                         help="Retouch the existing Meisha photograph without fetching tiles")
     args = parser.parse_args()
@@ -537,5 +684,9 @@ dc:source="ESA WorldCover 2021 Sentinel-2 RGB, https://esa-worldcover.org/en"
 dc:rights="Contains modified Copernicus Sentinel data (2021). 10 m colour, the same source already used for the close ground surface."/>
 </rdf:RDF></x:xmpmeta>"""
         save(image, name, credit)
+    elif args.extend:
+        if args.cache is None and not args.plan:
+            raise SystemExit("Pass a tile cache directory")
+        extend(args.cache, args.plan)
     else:
         main(args.cache, args.plan)

@@ -180,5 +180,148 @@
     "source": "sentinel",
     "clip": "open",
     "before": ""
+  },
+  {
+    "id": "lamma-north",
+    "file": "survey-lamma-north.webp",
+    "frame": [
+      -11000,
+      21400,
+      3080,
+      4800
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "tai-o",
+    "file": "survey-tai-o.webp",
+    "frame": [
+      -38000,
+      17200,
+      6180,
+      5600
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "peng-chau",
+    "file": "survey-peng-chau.webp",
+    "frame": [
+      -17480,
+      15400,
+      1880,
+      2200
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "waglan",
+    "file": "survey-waglan.webp",
+    "frame": [
+      9600,
+      27000,
+      1600,
+      1600
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "po-toi",
+    "file": "survey-po-toi.webp",
+    "frame": [
+      4400,
+      27600,
+      3200,
+      3800
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "hei-ling-chau",
+    "file": "survey-hei-ling-chau.webp",
+    "frame": [
+      -18800,
+      19000,
+      3000,
+      2800
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "kam-shan",
+    "file": "survey-kam-shan.webp",
+    "frame": [
+      -7000,
+      6920,
+      2080,
+      3080
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "peak-west",
+    "file": "survey-peak-west.webp",
+    "frame": [
+      -7800,
+      16600,
+      3280,
+      2280
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "mai-po",
+    "file": "survey-mai-po.webp",
+    "frame": [
+      -19200,
+      -7180,
+      3880,
+      2980
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "kiu-tsui",
+    "file": "survey-kiu-tsui.webp",
+    "frame": [
+      7800,
+      5600,
+      2200,
+      3600
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
+  },
+  {
+    "id": "tung-ping-chau",
+    "file": "survey-tung-ping-chau.webp",
+    "frame": [
+      22000,
+      -13600,
+      2800,
+      2800
+    ],
+    "source": "lands",
+    "clip": "land",
+    "before": ""
   }
 ]

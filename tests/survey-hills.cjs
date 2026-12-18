@@ -43,10 +43,17 @@ test('the new ground credits stay in English and both Chinese editions',()=>{
     const html=fs.readFileSync(path.join(dist,page),'utf8');
     assert.match(html,/Repulse Bay, Stanley, Shek O, Tsing Yi/);
     assert.match(html,/Dameisha, Xiaomeisha and Yantian use ESA WorldCover 2021/);
+    assert.match(html,/North Lamma, Tai O, Peng Chau, Waglan Island, Po Toi, Hei Ling Chau/);
+    assert.match(html,/Kam Shan and the west side of The Peak/);
   }
   const zh=fs.readFileSync(path.join(dist,'zh.js'),'utf8');
   assert.match(zh,/淺水灣、赤柱、石澳、青衣/);
   assert.match(zh,/浅水湾、赤柱、石澳、青衣/);
   assert.match(zh,/大梅沙、小梅沙和鹽田/);
   assert.match(zh,/大梅沙、小梅沙和盐田/);
+  assert.match(zh,/南丫島北面、大澳、坪洲、橫瀾島、蒲台島、喜靈洲/);
+  assert.match(zh,/南丫岛北面、大澳、坪洲、横澜岛、蒲台岛、喜灵洲/);
+  assert.match(zh,/金山和太平山以西/);
+  assert.match(zh,/这些图幅不与已发布的影像相接/);
+  assert.equal(zh.includes('嘴'), false);
 });

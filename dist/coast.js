@@ -81,7 +81,18 @@ const HarbourCoast=(()=>{
       {id:'boundary',src:'survey-boundary-shenzhen.webp?v=94b26fa20043',frame:[-15000,-13000,8000,5500],clip:'open',before:''},
       {id:'baoan',src:'survey-baoan-ground.webp?v=f15a99bf6f6b',frame:[-46000,-26000,9000,7000],clip:'open',before:''},
       {id:'macau',src:'survey-macau-ground.webp?v=26e328c2ead3',frame:[-67000,28500,8000,6000],clip:'open',before:''},
-      {id:'meisha',src:'survey-meisha-ground.webp?v=21078d1f9f69',frame:[3500,-20500,11000,6500],clip:'open',before:''}
+      {id:'meisha',src:'survey-meisha-ground.webp?v=21078d1f9f69',frame:[3500,-20500,11000,6500],clip:'open',before:''},
+      {id:'lamma-north',src:'survey-lamma-north.webp?v=9636c6eddd0e',frame:[-11000,21400,3080,4800],clip:'land',before:''},
+      {id:'tai-o',src:'survey-tai-o.webp?v=aeda03244213',frame:[-38000,17200,6180,5600],clip:'land',before:''},
+      {id:'peng-chau',src:'survey-peng-chau.webp?v=17fff85e3162',frame:[-17480,15400,1880,2200],clip:'land',before:''},
+      {id:'waglan',src:'survey-waglan.webp?v=3f71ba7cd3bc',frame:[9600,27000,1600,1600],clip:'land',before:''},
+      {id:'po-toi',src:'survey-po-toi.webp?v=1e1fd37932be',frame:[4400,27600,3200,3800],clip:'land',before:''},
+      {id:'hei-ling-chau',src:'survey-hei-ling-chau.webp?v=737e84338555',frame:[-18800,19000,3000,2800],clip:'land',before:''},
+      {id:'kam-shan',src:'survey-kam-shan.webp?v=8ba74b95b962',frame:[-7000,6920,2080,3080],clip:'land',before:''},
+      {id:'peak-west',src:'survey-peak-west.webp?v=82f4b26a5d20',frame:[-7800,16600,3280,2280],clip:'land',before:''},
+      {id:'mai-po',src:'survey-mai-po.webp?v=e561e3eb47a6',frame:[-19200,-7180,3880,2980],clip:'land',before:''},
+      {id:'kiu-tsui',src:'survey-kiu-tsui.webp?v=aeecbb05fd9e',frame:[7800,5600,2200,3600],clip:'land',before:''},
+      {id:'tung-ping-chau',src:'survey-tung-ping-chau.webp?v=7bb33bfa46b1',frame:[22000,-13600,2800,2800],clip:'land',before:''}
     ];
     for(const photo of surveyHillPhotos){
       const [x,y,width,height]=photo.frame;
