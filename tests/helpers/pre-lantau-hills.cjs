@@ -63,6 +63,8 @@ exports.strip = (file, input) => {
   if (html) {
     text = once(text, surveyCredit, 'survey credit');
     text = text.replaceAll('zh.js?v=63f014f0f1e9', 'zh.js?v=46caae290a2c');
+    text = text.replaceAll('ground-detail.js?v=916ba777ebcd', 'ground-detail.js?v=97ba9c7285c4');
+    text = text.replaceAll('coast.js?v=f1721bd04d21', 'coast.js?v=ddbd48568782');
     text = text.replaceAll('ground-detail.js?v=97ba9c7285c4', 'ground-detail.js?v=4e2d4d3112f7');
     text = text.replaceAll('coast.js?v=ddbd48568782', 'coast.js?v=5b23251b024f');
     text = once(text, credit, 'credit');
