@@ -81,7 +81,7 @@ const HarbourCoast=(()=>{
       {id:'boundary',src:'survey-boundary-shenzhen.webp?v=94b26fa20043',frame:[-15000,-13000,8000,5500],clip:'open',before:''},
       {id:'baoan',src:'survey-baoan-ground.webp?v=f15a99bf6f6b',frame:[-46000,-26000,9000,7000],clip:'open',before:''},
       {id:'macau',src:'survey-macau-ground.webp?v=26e328c2ead3',frame:[-67000,28500,8000,6000],clip:'open',before:''},
-      {id:'meisha',src:'survey-meisha-ground.webp?v=587021982c91',frame:[3500,-20500,11000,6500],clip:'open',before:''}
+      {id:'meisha',src:'survey-meisha-ground.webp?v=21078d1f9f69',frame:[3500,-20500,11000,6500],clip:'open',before:''}
     ];
     for(const photo of surveyHillPhotos){
       const [x,y,width,height]=photo.frame;

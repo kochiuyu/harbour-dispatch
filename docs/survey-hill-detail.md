@@ -13,5 +13,12 @@ near-infrared band and, at Lok Ma Chau and Lo Wu, stay on the Shenzhen side of
 the mapped boundary. Ngong Ping is already inside the published Lantau frame,
 so it is not given a second photograph.
 
+The Meisha frame's south edge is a straight line through Yantian. That part of
+the frame is graded to the chart colour already drawn there, and the photograph
+fades out over about a kilometre so the cut is not a hard band. Dameisha and
+Xiaomeisha keep the published grade. Open water stays clear.
+
 `bake_survey_hills.py` reads a tile cache and writes the WebP files.
 `wire_survey_photos.py` records their hashes in the 2D chart and the 3D terrain.
+`bake_survey_hills.py --retouch-yantian` repeats the Yantian grade from the
+charts already in `dist`, without fetching tiles.

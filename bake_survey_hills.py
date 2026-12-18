@@ -14,6 +14,8 @@ pyproj. Tiles are cached and fetched one at a time. This does not rewrite
 dist/lantau-hills-ground.webp.
 """
 import argparse
+import base64
+import io
 import json
 import math
 from pathlib import Path
@@ -21,11 +23,17 @@ from time import sleep
 
 import numpy as np
 from PIL import Image, ImageFilter
-import rasterio
-import requests
-from rasterio.transform import from_origin
-from rasterio.warp import reproject, Resampling, transform_bounds
-from rasterio.windows import Window, from_bounds
+try:
+    import requests
+except ImportError:
+    requests = None
+try:
+    import rasterio
+    from rasterio.transform import from_origin
+    from rasterio.warp import reproject, Resampling, transform_bounds
+    from rasterio.windows import Window, from_bounds
+except ImportError:  # the Yantian retouch uses the charts already on disk
+    rasterio = from_origin = reproject = Resampling = transform_bounds = Window = from_bounds = None
 
 DIST = Path(__file__).resolve().parent / "dist"
 API = "https://mapapi.geodata.gov.hk/gs/api/v1.0.0/xyz/imagery/WGS84"
@@ -162,6 +170,141 @@ def open_mask(image, frame, kind, boundary):
         softened[~(shenzhen & known[None, :])] = 0
     softened[base < 8] = 0
     return Image.fromarray(np.clip(softened, 0, 255).astype(np.uint8), "L")
+
+
+def _gaussian_kernel(radius):
+    radius = max(1.0, float(radius))
+    half = max(1, int(round(radius * 3)))
+    axis = np.arange(-half, half + 1, dtype=np.float32)
+    kernel = np.exp(-0.5 * (axis / radius) ** 2)
+    kernel /= kernel.sum()
+    return kernel
+
+
+def _blur(image, radius):
+    """Separable blur. image is float32, shaped (rows, cols) or (rows, cols, channels)."""
+    kernel = _gaussian_kernel(radius)
+    pad = len(kernel) // 2
+
+    def along(arr, axis):
+        pads = [(0, 0)] * arr.ndim
+        pads[axis] = (pad, pad)
+        padded = np.pad(arr, pads, mode="edge")
+        total = np.zeros_like(arr, dtype=np.float32)
+        for index, weight in enumerate(kernel):
+            sl = [slice(None)] * arr.ndim
+            sl[axis] = slice(index, index + arr.shape[axis])
+            total += weight * padded[tuple(sl)]
+        return total
+
+    return along(along(image.astype(np.float32), 1), 0)
+
+
+def _blur_weighted(rgb, weight, radius):
+    cover = _blur(weight.astype(np.float32), radius)
+    mixed = _blur(rgb.astype(np.float32) * weight[..., None], radius)
+    return mixed / np.maximum(cover, 1e-3)[..., None]
+
+
+def _sample_chart(chart, east, south, bounds):
+    """Bilinear sample. bounds are west, north, east, south of the image edges."""
+    west, north, right, lower = bounds
+    pixels = np.asarray(chart.convert("RGB"), dtype=np.float32)
+    height, width = pixels.shape[:2]
+    x = (east - west) / (right - west) * width - 0.5
+    y = (south - north) / (lower - north) * height - 0.5
+    x0 = np.floor(x).astype(int)
+    y0 = np.floor(y).astype(int)
+    wx = (x - x0)[..., None].astype(np.float32)
+    wy = (y - y0)[..., None].astype(np.float32)
+    x0 = np.clip(x0, 0, width - 1)
+    y0 = np.clip(y0, 0, height - 1)
+    x1 = np.clip(x0 + 1, 0, width - 1)
+    y1 = np.clip(y0 + 1, 0, height - 1)
+    top = pixels[y0, x0] * (1 - wx) + pixels[y0, x1] * wx
+    bottom = pixels[y1, x0] * (1 - wx) + pixels[y1, x1] * wx
+    return top * (1 - wy) + bottom * wy
+
+
+def _terrain_chart_bounds():
+    # northern-chart.webp covers the terrain vertex grid, not a second survey.
+    head = (DIST / "terrain-data.json").read_text(encoding="utf-8", errors="ignore")[:400]
+    values = {}
+    for key in ("x0", "z0", "step", "cols", "rows"):
+        marker = '"%s":' % key
+        start = head.index(marker) + len(marker)
+        values[key] = float(head[start:].split(",", 1)[0])
+    scale = 0.022
+    west = values["x0"] / scale
+    north = values["z0"] / scale
+    east = west + (values["cols"] - 1) * values["step"] / scale
+    south = north + (values["rows"] - 1) * values["step"] / scale
+    return west, north, east, south
+
+
+def _meisha_chart():
+    packet = json.loads((DIST / "shenzhen-meisha-buildings.json").read_text())
+    ground = packet["ground"]
+    encoded = ground["image"].split(",", 1)[1]
+    image = Image.open(io.BytesIO(base64.b64decode(encoded)))
+    west, north, east, south = ground["frame"]
+    return image, (west, north, east, south)
+
+
+def retouch_yantian(image):
+    """Pull the Yantian part of the Meisha frame toward the chart and soften its cut.
+
+    The frame's south edge is a straight east-west line through Yantian, and the
+    shared hillside grade leaves that town darker and greener than the beige
+    chart around it. Dameisha and Xiaomeisha stay on the published grade.
+    Open water stays transparent. Other survey photographs are not read.
+    """
+    rgba = np.asarray(image.convert("RGBA")).astype(np.float32)
+    rgb, alpha = rgba[:, :, :3], rgba[:, :, 3]
+    height, width = alpha.shape
+    frame = next(item[2] for item in SENTINEL if item[0] == "meisha")
+    columns = np.arange(width, dtype=np.float32)
+    rows = np.arange(height, dtype=np.float32)
+    east = frame[0] + (columns + 0.5) * (frame[2] / width)
+    south = frame[1] + (rows + 0.5) * (frame[3] / height)
+    east_grid, south_grid = np.meshgrid(east, south)
+    northern = Image.open(DIST / "northern-chart.webp")
+    meisha, meisha_bounds = _meisha_chart()
+    # The Hong Kong chart ends on its north edge. North of that, the Meisha
+    # extension is the chart already drawn for this shore.
+    north_edge = _terrain_chart_bounds()[1]
+    target = np.empty_like(rgb)
+    above = south_grid < north_edge
+    target[above] = _sample_chart(meisha, east_grid[above], south_grid[above], meisha_bounds)
+    target[~above] = _sample_chart(northern, east_grid[~above], south_grid[~above], _terrain_chart_bounds())
+    chart_water = (target[:, :, 2] > target[:, :, 0] + 18) & (target[:, :, 1] > 160) & (target[:, :, 2] > 160)
+    land = alpha > 8
+    blur = 16  # 160 m at 10 m pixels: broad colour only
+    photo_low = _blur_weighted(rgb, land, blur)
+    chart_low = _blur_weighted(target, ~chart_water, blur)
+    detail = rgb - photo_low
+    matched = np.clip(chart_low + detail * 0.92, 0, 255)
+    # Full match west of Dameisha. The south edge is matched across the whole
+    # frame so that cut does not stay green, then the match fades before Dameisha.
+    distance_south = (height - 1 - rows) * (frame[3] / height)
+    yantian = 1 - np.clip((east - 8600) / 700, 0, 1)
+    yantian = yantian * yantian * (3 - 2 * yantian)
+    south_fix = 1 - np.clip(distance_south / 1500, 0, 1)
+    south_fix = south_fix * south_fix * (3 - 2 * south_fix)
+    weight = np.maximum(yantian[None, :], south_fix[:, None])
+    weight = np.where(land & ~chart_water, weight, 0).astype(np.float32)
+    graded = rgb * (1 - weight[..., None]) + matched * weight[..., None]
+    # The old 220 m edge is a hard line at this camera. Carry the same alpha
+    # out over a longer south and west fade. Never raise alpha, so water stays clear.
+    distance_west = columns * (frame[2] / width)
+    south_keep = np.clip(distance_south / 1100, 0, 1).astype(np.float32)
+    south_keep = south_keep * south_keep * (3 - 2 * south_keep)
+    west_keep = np.clip(distance_west / 700, 0, 1).astype(np.float32)
+    west_keep = west_keep * west_keep * (3 - 2 * west_keep)
+    faded = np.minimum(alpha, alpha * south_keep[:, None] * west_keep[None, :])
+    out = Image.fromarray(np.clip(graded, 0, 255).astype(np.uint8), "RGB")
+    out.putalpha(Image.fromarray(np.clip(faded, 0, 255).astype(np.uint8), "L"))
+    return out
 
 
 def grade_like_the_chart(image, mask, metres):
@@ -369,6 +512,8 @@ dc:rights="Contains modified Copernicus Sentinel data (2021). 10 m colour, the s
             print(f"skipped {key}: mask covered almost no ground", flush=True)
             continue
         image = grade_like_the_chart(image, mask, 10)
+        if key == "meisha":
+            image = retouch_yantian(image)
         save(image, name, sentinel_credit)
         manifest.append({"id": key, "file": name, "frame": list(frame), "source": "sentinel",
                          "clip": "open", "before": ""})
@@ -378,6 +523,19 @@ dc:rights="Contains modified Copernicus Sentinel data (2021). 10 m colour, the s
 
 if __name__ == "__main__":
     parser = argparse.ArgumentParser(description=__doc__)
-    parser.add_argument("cache", type=Path)
+    parser.add_argument("cache", nargs="?", type=Path)
     parser.add_argument("--plan", action="store_true")
-    main(parser.parse_args().cache, parser.parse_args().plan)
+    parser.add_argument("--retouch-yantian", action="store_true",
+                        help="Retouch the existing Meisha photograph without fetching tiles")
+    args = parser.parse_args()
+    if args.retouch_yantian:
+        name = "survey-meisha-ground.webp"
+        image = retouch_yantian(Image.open(DIST / name))
+        credit = """<x:xmpmeta xmlns:x="adobe:ns:meta/"><rdf:RDF xmlns:rdf="http://www.w3.org/1999/02/22-rdf-syntax-ns#">
+<rdf:Description xmlns:dc="http://purl.org/dc/elements/1.1/"
+dc:source="ESA WorldCover 2021 Sentinel-2 RGB, https://esa-worldcover.org/en"
+dc:rights="Contains modified Copernicus Sentinel data (2021). 10 m colour, the same source already used for the close ground surface."/>
+</rdf:RDF></x:xmpmeta>"""
+        save(image, name, credit)
+    else:
+        main(args.cache, args.plan)
