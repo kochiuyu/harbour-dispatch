@@ -1776,6 +1776,7 @@ const HarbourMessages = [
   ["Official course layout","官方球場平面圖","官方球场平面图"],
   ["Lands Department Imagery Map","地政總署影像地圖","地政总署影像地图"],
   ["Discovery Bay Golf Club imagery © The Government of the Hong Kong SAR.","愉景灣高爾夫球會影像 © 香港特別行政區政府。","愉景湾高尔夫球会影像 © 香港特别行政区政府。"],
+  ["Hills behind Tung Chung use the Lands Department Imagery Map on the rising ground south of the town. The service does not identify the capture date for these tiles. Imagery © The Government of the Hong Kong SAR, Lands Department.","東涌背後的山坡使用地政總署影像地圖，範圍是市鎮以南升起的地面。該服務沒有標明這些圖磚的拍攝日期。影像 © 香港特別行政區政府地政總署。","东涌背后的山坡使用地政总署影像地图，范围是市镇以南升起的地面。该服务没有标明这些图砖的拍摄日期。影像 © 香港特别行政区政府地政总署。"],
   ["Cathay Cargo Terminal","國泰貨運站","国泰货运站"],
   ["Harbour crossings","過海隧道","过海隧道"],
   ["Western Harbour Crossing – West Kowloon portal","西區海底隧道－西九龍洞口","西区海底隧道－西九龙洞口"],

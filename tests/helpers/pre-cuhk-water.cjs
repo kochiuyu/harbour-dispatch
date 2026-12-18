@@ -82,7 +82,7 @@ const bridesPoolTags=[
   ]
 ];
 function beforeBridesPool(file,input){
-  let s=input.toString();
+  let s=require('./pre-lantau-hills.cjs').strip(file,input).toString();
   const edits=file==='host'?bridesPoolTags:file==='standalone'?Object.values(bridesPoolInsertions).map(x=>[x,'']):
     bridesPoolInsertions[file]?[[bridesPoolInsertions[file],'']]:[];
   for(const [added,previous] of edits){

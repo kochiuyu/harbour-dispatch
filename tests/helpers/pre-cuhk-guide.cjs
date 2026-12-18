@@ -225,7 +225,7 @@ function beforeLabels(file,content){
   return src;
 }
 module.exports=(file,content)=>{
-  let src=beforeLabels(file,content);
+  let src=beforeLabels(file,require('./pre-lantau-hills.cjs').strip(file,content));
   const edits=file==='standalone'?Object.entries(changes).filter(([key])=>key!=='host').flatMap(([,rows])=>rows):changes[file]||[];
   for(const [marker,previous,size,digest] of edits){
     const i=src.indexOf(marker);

@@ -101,7 +101,7 @@ function beforeHousing(file,text){
   return restored;
 }
 function beforeTemple(file,input) {
-  let text=beforeHousing(file,input.toString());
+  let text=beforeHousing(file,require('./pre-lantau-hills.cjs').strip(file,input).toString());
   if(file==='host'){
     for(const [path,[next,prev]] of Object.entries(templePins)){
       if(!templeEdits[path])continue;

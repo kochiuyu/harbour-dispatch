@@ -54,6 +54,12 @@ const HarbourCoast=(()=>{
       el('image',{id:id+'-chart',x,y,width,height,href:photo.dataset.src,
         preserveAspectRatio:'none','clip-path':'url(#coast-land-clip)','aria-hidden':'true'},parent);
     }
+    // Same photograph as the 3D terrain. Rising ground only; the alpha mask
+    // leaves the Tung Chung floor and the airport on the existing chart.
+    const [hx,hy,hw,hh]=[-31500,15600,8000,6000];
+    el('image',{id:'lantau-hills-photo-chart',x:hx,y:hy,width:hw,height:hh,
+      href:'lantau-hills-ground.webp?v=5752ecf8a56c',preserveAspectRatio:'none',
+      'clip-path':'url(#coast-land-clip)','aria-hidden':'true'},parent);
     for(const {road,path} of bridgePaths()){
       const d='M'+path.map(([x,z])=>x+' '+z).join('L');
       el('path',{d,fill:'none',stroke:'#b5a687','stroke-width':HarbourHighways.width(road),'stroke-linecap':'round'},parent);

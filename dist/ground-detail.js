@@ -182,7 +182,11 @@ const HarbourGroundDetail = (() => {
       .filter(tag=>tag?.dataset.frame).map(tag=>({
         src:tag.dataset.src,frame:tag.dataset.frame.split(',').map(Number),retry:0
       }));
+    // Hills behind Tung Chung. Lands Department Imagery Map, limited to rising ground.
+    photos.push({src:'lantau-hills-ground.webp?v=5752ecf8a56c',
+      frame:[-31500,15600,8000,6000],retry:0,measured:true});
     const uniform=gl.getUniformLocation(program,'regionalPhotoFrame');
+    const measured=gl.getUniformLocation(program,'measuredPhoto');
     let active=null;
     return (target,close)=>{
       const east=target[0]/.022,south=target[2]/.022;
@@ -203,6 +207,7 @@ const HarbourGroundDetail = (() => {
       gl.bindTexture(gl.TEXTURE_2D,show?show.texture:campusTexture);
       if(show)gl.uniform4fv(uniform,show.frame.map(v=>v*.022));
       else gl.uniform4f(uniform,0,0,0,0);
+      gl.uniform1f?.(measured,show?.measured?1:0);
     };
   }
   return {create,chart,chartWindow,windowAt,regionalPhoto,airportPhoto:regionalPhoto};

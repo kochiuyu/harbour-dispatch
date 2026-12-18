@@ -1639,7 +1639,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       uniform sampler2D surfaceMap; uniform vec4 extent;
       uniform sampler2D northernMap; uniform vec4 harbourFrame;
       uniform sampler2D detailMap; uniform vec4 detailFrame;
-      uniform vec4 regionalPhotoFrame;
+      uniform vec4 regionalPhotoFrame; uniform float measuredPhoto;
       uniform sampler2D streetMap; uniform vec4 streetExtent; uniform float pixelFocal; uniform float hazeOffset;
       uniform sampler2D campusAtlas; uniform sampler2D woodland;
       uniform vec4 cuhkFrame; uniform vec4 scienceFrame; uniform float photoAmount;
@@ -2192,13 +2192,18 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
           // Carry the existing canopy texture across green land-cover tones.
           // Blend continuously across the chart and keep roads above the texture.
           color=groundSurface(color,wet>2.12?.62:.86);
+          float measuredCover=0.;
           if(regionalPhotoFrame.z>0.){
             vec2 uv=(loc.xz-regionalPhotoFrame.xy)/regionalPhotoFrame.zw;
             vec2 border=min(uv,1.-uv)*regionalPhotoFrame.zw;
             float edge=min(border.x,border.y);
             if(edge>0.){
               vec4 observed=texture2D(campusAtlas,uv);
-              color=mix(color,observed.rgb*.90+vec3(.07),observed.a*.96*smoothstep(0.,1.32,edge));
+              float weight=observed.a*.96*smoothstep(0.,1.32,edge);
+              color=mix(color,observed.rgb*.90+vec3(.07),weight);
+              // A measured aerial already contains canopy. The illustrative woodland
+              // texture stays on the chart and on the other regional photographs.
+              measuredCover=measuredPhoto*weight;
             }
           }
           float vegetation=smoothstep(.012,.095,color.g-color.r)*smoothstep(.012,.075,color.g-color.b);
@@ -2212,7 +2217,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             vec2 p=loc.xz/(.022*256.);
             float crowns=texture2D(woodland,p).r;
             float groves=texture2D(woodland,mat2(.48,.36,-.36,.48)*p).r;
-            color*=1.+cover*((mix(crowns,groves,.30)-.5)*.80-.05);
+            color*=1.+cover*(1.-measuredCover)*((mix(crowns,groves,.30)-.5)*.80-.05);
           }
           if(wet<2.32)color*=col;
           float centre=min(ink.r,ink.g);
@@ -2340,6 +2345,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     filterGround();
     const updateGroundDetail=HarbourGroundDetail.create(gl,program,sync);
     gl.uniform1f(gl.getUniformLocation(program,'cloudAmount'),sky?1:0);
+    gl.uniform1f(gl.getUniformLocation(program,'measuredPhoto'),0);
     gl.uniform4fv(gl.getUniformLocation(program,'shadeFrame'),shade?data.cityShade.extent:[1e6,1e6,1,1]);
     if(photos){
       gl.uniform4fv(gl.getUniformLocation(program,'scienceFrame'),data.campusPhotos.science);
