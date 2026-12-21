@@ -1516,7 +1516,7 @@ test('Island tram street tracks, guided stops and classroom deep link render in 
   }
 });
 
-test('default Explorer loads the new dock, photo and mapped frontage on phone and desktop',{timeout:waitBudget(150000)},async()=>{
+test('default Explorer maps the frontage and opens photos on demand on phone and desktop',{timeout:waitBudget(150000)},async()=>{
   const server=localServer(),profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-photo-'));
   let d;
   try{
@@ -1526,11 +1526,15 @@ test('default Explorer loads the new dock, photo and mapped frontage on phone an
     for(const [width,slug] of [[390,'hoixe-alc'],[1180,'axa-southside']]){
       await dimensions(d,width);
       await navigate(d,'http://127.0.0.1:'+server.address().port+'/dist/explore.html?place=photo-'+slug+'#scene');
-      await until(()=>ev(d,`document.querySelector('.hd-ready #hd-photo img')?.naturalWidth>0 &&
+      await until(()=>ev(d,`document.querySelector('.hd-ready #hd-photo:not([hidden])') &&
         document.querySelector('#scene').dataset.northPlace==='photo-${slug}' &&
         document.querySelector('#hd-photo-plan path')?.getAttribute('d')`),'Photo map did not settle',40000);
       assert.ok(await ev(d,"document.querySelector('#hd [data-panel=places]').getBoundingClientRect().width>0"));
-      assert.ok(await ev(d,`document.querySelector('#hd-photo img').src.endsWith('explorer-photo-${slug}.jpg')`));
+      assert.ok(await ev(d,"!document.querySelector('#hd-photo img,#hd-photo canvas,#hd-comparison[open]')"));
+      await tap(d,'#hd-photo');
+      await until(()=>ev(d,`document.querySelector('#hd-comparison[open] img')?.naturalWidth>0`),
+        'Selected photo did not load on demand',40000);
+      assert.ok(await ev(d,`document.querySelector('#hd-comparison img').src.endsWith('explorer-photo-${slug}.jpg')`));
     }
   }finally{
     await closeClient(d);server.close();fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100});
