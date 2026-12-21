@@ -96,7 +96,7 @@ test('Both hosted entries and the standalone builder load the Clock Tower before
     const scripts=[...read(file).matchAll(/<script\s+src="([^"?]+)(?:\?[^"]*)?"/g)].map(m=>m[1]);
     const modelAt=scripts.indexOf('tst-clock-tower.js');
     assert.ok(modelAt>=0,file);
-    for(const consumer of ['urban-parks.js','harbour-orbit.js'])
+    for(const consumer of ['urban-parks.js',file==='explore.html'?'explorer-orbit.js':'harbour-orbit.js'])
       assert.ok(scripts.indexOf(consumer)>modelAt,file+' '+consumer);
   }
   const builder=fs.readFileSync(path.join(dist,'../build_offline.py'),'utf8');

@@ -30,6 +30,94 @@ hosted = ground_photo.sub(version_packet, packet_src.sub(version_packet, shore_i
 if hosted != source:
     entry.write_bytes(hosted.encode())
 
+# Apply the Explorer-only vertical translation after the final terrain sample,
+# before both WebGL and the projected map labels consume the camera frame.
+base_orbit = (dist / "harbour-orbit.js").read_text(encoding="utf-8")
+ridge_ready = "    if(next!==ridge.grid){setRidge(next);view=camera()}"
+assert base_orbit.count(ridge_ready) == 1
+explorer_orbit = base_orbit.replace(ridge_ready, ridge_ready +
+    "\n    if(window.ExplorerAltitude)window.ExplorerAltitude.apply(view,map,selected,terrainHeight);")
+explorer_orbit = explorer_orbit.replace("const near=map.onboard||view.spectator||",
+    "const near=view.lowCamera||map.onboard||view.spectator||")
+# Register geometry while the renderer builds its fixed and streamed meshes.
+# Exclude dynamic traffic and effects, which are regenerated every frame.
+def orbit_hook(anchor, replacement):
+    global explorer_orbit
+    assert explorer_orbit.count(anchor) == 1, anchor
+    explorer_orbit = explorer_orbit.replace(anchor, replacement, 1)
+
+# Permit one WebGL frame per display refresh (up to 60 Hz) during first-person
+# navigation. Keep idle scenery and the other cameras on their existing budget.
+orbit_hook("ts-lastDraw>=(gl?1000/30:1000/18)",
+           "ts-lastDraw>=(gl?(map.onboard&&dirty?1000/60-1:1000/30):1000/18)")
+orbit_hook("  const el=id=>document.getElementById(id), scene=el('scene');",
+           """  const el=id=>document.getElementById(id), scene=el('scene');
+  const walls=window.ExplorerCollision?.();
+  const indexedLayers=new WeakMap();
+  let captureWalls=false;
+  if(walls)ExplorerMarket.registerWalls(walls);""")
+orbit_hook("    const [a,b,c]=points;\n    const u=b.map",
+           "    if(captureWalls)walls?.face(points);\n    const [a,b,c]=points;\n    const u=b.map")
+orbit_hook("  cityBlocks(data.buildings);","  captureWalls=true;\n  cityBlocks(data.buildings);")
+orbit_hook("  const fixed=Float32Array.from(vertices);","  captureWalls=false;\n  const fixed=Float32Array.from(vertices);")
+orbit_hook("    paint();\n    if(bayKey)", """    captureWalls=true;
+    try { paint(); } finally { captureWalls=false; }
+    if(bayKey)""")
+orbit_hook("        cityBlocks(tile[layer],false,panels,", """        // Station meshes can be evicted and uploaded again.
+        let indexed=indexedLayers.get(tile);
+        if(!indexed)indexedLayers.set(tile,indexed=new Set());
+        const capture=captureWalls;
+        captureWalls=capture&&!indexed.has(key);
+        cityBlocks(tile[layer],false,panels,""")
+orbit_hook("taiPoStationTiles.has(tile)&&HarbourOldTaiPoRailwayStation.applies(tile,layer));",
+           """taiPoStationTiles.has(tile)&&HarbourOldTaiPoRailwayStation.applies(tile,layer));
+        if(captureWalls)indexed.add(key);
+        captureWalls=capture;""")
+orbit_hook("        if(!visibleTile(bounds))continue;\n        drawBuildings(bounds.tile,'skyline',district);",
+           """        if(!visibleTile(bounds)){
+          // Keep the tile touching the camera even when backing into it.
+          const reach=view.cp*view.distance;
+          const x=view.target[0]-view.s*reach,z=view.target[2]+view.c*reach;
+          if(!walls||Math.hypot(x-bounds.x,z-bounds.z)>bounds.radius+.88)continue;
+        }
+        drawBuildings(bounds.tile,'skyline',district);""")
+orbit_hook("const near=view.lowCamera||", "const near=walls?.closeToWall(view)||view.lowCamera||")
+# Walk on the raised street layer. Keep the authored terrace and stadium
+# viewpoints, and leave the dispatch and classic flight cameras unchanged.
+orbit_hook("        // Look over the selected roof or hillside, using the active terrain surface.\n"
+           "        target[1]=terrainHeight(target[0],target[2])+.022*(Math.max(0,selected?.lookHeight||selected?.railBuilding?.height||0)+12);",
+           """        const floor=terrainHeight(target[0],target[2]);
+        target[1]=walls ? floor+HarbourOutdoors.pathLift+1.7*.022 :
+          floor+.022*(Math.max(0,selected?.lookHeight||selected?.railBuilding?.height||0)+12);""")
+orbit_hook("    invalidate:sync,", """    invalidate:sync,
+    joystick(position,next){
+      if(!walls||!map)return next;
+      // Use the eye behind the orbit pivot, or the actual street/onboard eye.
+      // Evaluate both poses against the current terrain without committing either.
+      const saved=map;
+      function eye(point){
+        map={...saved,x:point.x,y:point.y};
+        const v=camera(),reach=v.cp*v.distance;
+        return {x:(v.target[0]-v.s*reach)/.022,z:(v.target[2]+v.c*reach)/.022,
+          y:(v.target[1]+v.sp*v.distance)/.022+window.ExplorerAltitude.metres};
+      }
+      try { return walls.constrain(position,next,eye); }
+      finally { map=saved; }
+    },""")
+orbit_hook("const defaultLift=train ?", "const defaultLift=selected?.photoHeight!=null ? selected.photoHeight*.022 : train ?")
+orbit_hook("if(!subject&&!train&&!selected?.sight", "if(!selected?.photoHeight&&!subject&&!train&&!selected?.sight")
+# The wide map's 0.4 scene-unit clearance is about 18 metres. At a
+# street-level photo, ease down to two metres so the entrance is visible.
+# Keep the original terrain sample and restore full clearance on zoom-out.
+orbit_hook("    const frame=map.tilt===0?FlightView.terrainFrame(target,distance,",
+           """    const clearanceOffset=(selected?.streetPhoto||selected?.photoHeight<8) && !follow
+      ? (.4-2*.022)*clamp((2.2-distance)/1.1,0,1) : 0;
+    const sightLine=clearanceOffset ? (x,z)=>terrainHeight(x,z)-clearanceOffset : terrainHeight;
+    const frame=map.tilt===0?FlightView.terrainFrame(target,distance,""")
+orbit_hook("horizonFrame(target,distance,c,s,extent,terrainHeight,(90-map.tilt)*rad)",
+           "horizonFrame(target,distance,c,s,extent,sightLine,(90-map.tilt)*rad)")
+(dist / "explorer-orbit.js").write_text(explorer_orbit, encoding="utf-8")
+
 def explorer_page(shared, *, include_survey=False):
     """Build a full-page map with the same versioned resources as the desk."""
     html = re.sub(r"<!-- dispatch-only -->.*?<!-- /dispatch-only -->\s*", "", shared, flags=re.S)
@@ -104,6 +192,46 @@ def explorer_page(shared, *, include_survey=False):
   })();
 </script>
 """ + anchor, 1)
+    # Only the dedicated Explorer gets the navigation shell. Embedded lesson
+    # maps and the two simulation downloads share the unmodified desk.
+    if include_survey:
+        html = html.replace(asset.sub(versioned, '<script src="harbour-orbit.js"></script>'),
+                            asset.sub(versioned, '<script src="explorer-orbit.js"></script>'))
+        detail = asset.sub(versioned, '<script src="explorer-facades.js"></script><script src="explorer-market.js"></script><script src="explorer-detail.js"></script>')
+        start = asset.sub(versioned, '<script src="play.js"></script>')
+        style = asset.sub(versioned, '<link rel="stylesheet" href="explorer.css">')
+        script = asset.sub(versioned, '<script src="explorer.js"></script>')
+    else:
+        assert html.count(base_orbit) == 1
+        html = html.replace(base_orbit, explorer_orbit, 1)
+        materials = (dist / 'explorer-detail.js').read_text(encoding='utf-8')
+        for area in ('tst', 'central', 'wan-chai'):
+            name = f'explorer-{area}.webp'
+            materials = materials.replace(name, 'data:image/webp;base64,' + b64encode((dist / name).read_bytes()).decode())
+        market = (dist / 'explorer-market.js').read_text(encoding='utf-8')
+        references = (dist / 'explorer-facades.js').read_text(encoding='utf-8')
+        embedded = {p.name:'data:image/jpeg;base64,' + b64encode(p.read_bytes()).decode()
+                    for p in sorted(dist.glob('explorer-photo-*.jpg'))}
+        references = references.replace('const embedded={};', 'const embedded='+json.dumps(embedded)+';')
+        detail = '<script>' + references + '</script><script>' + market + '</script><script>' + materials + '</script>'
+        start = '<script>\n' + (dist / 'play.js').read_text(encoding='utf-8')[:100]
+        sprite = b64encode((dist / 'explorer-places.webp').read_bytes()).decode()
+        css = (dist / 'explorer.css').read_text(encoding='utf-8')
+        style = '<style>' + css.replace('explorer-places.webp', 'data:image/webp;base64,' + sprite) + '</style>'
+        script = '<script>' + (dist / "explorer.js").read_text(encoding="utf-8") + '</script>'
+        # The hosted renderer also uses these photos in inline JavaScript.
+        def photo_url(match):
+            raw = (dist / match[1]).read_bytes()
+            assert sha256(raw).hexdigest()[:12] == match[2], match[1]
+            return 'data:image/webp;base64,' + b64encode(raw).decode('ascii')
+        html = re.sub(r'((?:survey-[a-z-]+|lantau-hills-ground)\.webp)\?v=([a-f0-9]{12})', photo_url, html)
+    # Install the map materials before play initializes the coastline and camera.
+    assert html.count(start) == 1
+    html = html.replace(start, detail + start, 1)
+    # Inspector scripts contain their own HTML closing tags as string literals.
+    body, closing, suffix = html.rpartition('</body></html>')
+    assert closing and not suffix.strip()
+    html = body.replace('</head>', style + '</head>', 1) + script + closing + suffix
     return html.replace('<html lang="en">', '<html lang="en" data-page="explorer">', 1).replace(
         "Harbour Dispatch Â· Route training</title>", "Hong Kong Map Explorer Â· Harbour Dispatch</title>", 1)
 

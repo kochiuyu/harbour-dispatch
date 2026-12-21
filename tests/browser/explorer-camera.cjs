@@ -1,0 +1,67 @@
+// Serve the repo root and pass the Explorer URL as the first argument.
+const {chromium} = require('playwright');
+const assert = require('node:assert/strict');
+(async () => {
+  const browser=await chromium.launch({executablePath:process.env.CHROME_BIN,
+    args:['--use-angle=swiftshader','--enable-unsafe-swiftshader','--disable-dev-shm-usage']});
+  try {
+    const page=await browser.newPage({viewport:{width:390,height:740},hasTouch:true,reducedMotion:'reduce'});
+    page.setDefaultTimeout(180000);
+    const errors=[];
+    page.on('pageerror',error=>errors.push(error.message));
+    await page.addInitScript(()=>localStorage.setItem('harbour.map.display','3d'));
+    const url=new URL(process.argv[2]||'http://127.0.0.1:8010/dist/explore.html');
+    url.search='?place=shops-yuen-long';
+    url.hash='scene';
+    await page.goto(url.href,{waitUntil:'domcontentloaded'});
+    const bar=page.locator('#hd-navigation');
+    await bar.waitFor();
+    const button=key=>bar.locator('[data-tip="'+key+'"]');
+    const heading=()=>page.locator('#map-angle').textContent();
+    const tilt=()=>page.locator('#map-tilt').inputValue();
+    const start=await heading(), angle=await tilt();
+    const height=page.locator('#hd-altitude');
+    const level=()=>height.locator('b').textContent();
+    const zoom=await page.locator('#map-zoom').textContent();
+    await height.locator('[data-tip=rise]').tap();
+    assert.equal(await level(),'+1 m');
+    await page.keyboard.press('PageUp');
+    assert.equal(await level(),'+2 m');
+    await height.locator('[data-tip=lower]').tap();
+    assert.equal(await level(),'+1 m');
+    await page.keyboard.press('PageDown');
+    assert.equal(await level(),'0 m');
+    await height.locator('[data-tip=lower]').tap();
+    assert.equal(await level(),'-1 m');
+    assert.equal(await heading(),start);
+    assert.equal(await tilt(),angle);
+    assert.equal(await page.locator('#map-zoom').textContent(),zoom);
+    await height.locator('[data-tip=level]').tap();
+    assert.equal(await level(),'0 m');
+    await button('orbit').tap();
+    assert.equal(await page.locator('#drag-orbit').getAttribute('aria-pressed'),'true');
+    await button('down').tap();
+    assert.equal(Number(await tilt()),Number(angle)-5);
+    const box=await button('right').boundingBox();
+    await page.mouse.move(box.x+box.width/2,box.y+box.height/2);
+    await page.mouse.down();
+    await page.waitForFunction(initial=>document.getElementById('map-angle').textContent!==initial, start);
+    await page.mouse.up();
+    const stopped=await heading();
+    await page.waitForTimeout(300);
+    assert.equal(await heading(),stopped);
+    await button('recenter').tap();
+    assert.equal(await heading(),start);
+    assert.equal(await tilt(),angle);
+    await page.locator('#view-first').tap();
+    await bar.locator('.hd-drag').waitFor({state:'hidden'});
+    await button('up').tap();
+    await height.locator('[data-tip=rise]').tap();
+    assert.equal(await level(),'+1 m');
+    await page.locator('#view-2d').tap();
+    await bar.waitFor({state:'hidden'});
+    await height.waitFor({state:'hidden'});
+    assert.deepEqual(errors,[]);
+    console.log('Camera gesture mode, tilt, held rotation, reset and mode switches passed.');
+  } finally {await browser.close();}
+})().catch(error=>{console.error(error);process.exitCode=1;});

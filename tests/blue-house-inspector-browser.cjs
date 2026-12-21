@@ -14,7 +14,7 @@ const PROOF_KEY='harbour.map.display',PLACE='blue-house-wan-chai';
 const waitBudget=ms=>process.platform==='win32'?ms*4:ms;
 const delay=ms=>new Promise(r=>setTimeout(r,ms));
 // Allow more time for first contact on a loaded CI runner, not for UI assertions.
-const cdpSetupMethods=new Set(['Target.createTarget','Target.attachToTarget','Target.setAutoAttach','Page.enable','Runtime.enable','Network.enable','Page.bringToFront','Emulation.setDeviceMetricsOverride','Page.addScriptToEvaluateOnNewDocument']);
+const cdpSetupMethods=new Set(['Target.createTarget','Target.attachToTarget','Target.setAutoAttach','Page.enable','Runtime.enable','Network.enable','Page.bringToFront','Emulation.setDeviceMetricsOverride','Emulation.setTouchEmulationEnabled','Page.addScriptToEvaluateOnNewDocument']);
 const chromeStartupError=(cause,log)=>new Error(`Chrome DevTools startup failed: ${cause?.message??cause}${log?'\n'+log:''}`,{cause});
 
 function classroomMap(z, name=STANDALONE) {
@@ -131,7 +131,9 @@ function zipFixture(name,body,method=8) {
   return Buffer.concat([hdr,n,zip,central,n,end]);
 }
 function candidateUrl(origin,lang,place=PLACE,entry='explore.html'){
+  // These legacy scenarios operate the original toolbar, finder and inspector.
   const url=new URL('/dist/'+entry,origin);
+  if(entry==='explore.html')url.searchParams.set('classic','1');
   url.searchParams.set('lang',lang);
   if(place)url.searchParams.set('place',place);
   url.hash='scene';return url.href;
@@ -148,7 +150,7 @@ test('Chrome startup preserves the original read-only timeout and runner diagnos
 });
 
 test('native helpers build the literal Explorer deep link and extract only the exact classroom member',()=>{
-  assert.equal(candidateUrl('http://127.0.0.1:8000','zh-HK'),'http://127.0.0.1:8000/dist/explore.html?lang=zh-HK&place=blue-house-wan-chai#scene');
+  assert.equal(candidateUrl('http://127.0.0.1:8000','zh-HK'),'http://127.0.0.1:8000/dist/explore.html?classic=1&lang=zh-HK&place=blue-house-wan-chai#scene');
   assert.equal(candidateUrl('http://127.0.0.1:8000','en',PLACE,'index.html'),'http://127.0.0.1:8000/dist/index.html?lang=en&place=blue-house-wan-chai#scene');
   assert.match(privateFileUrl('/tmp/my offline.html','en'),/my%20offline\.html\?lang=en&place=blue-house-wan-chai#scene$/);
   const html='<!doctype html><title>small native CI fixture</title>\n';
@@ -1040,7 +1042,7 @@ test('native hillside bookmark rings stay visible with labels off without changi
     const origin='http://127.0.0.1:'+server.address().port;
     await d.send('Page.addScriptToEvaluateOnNewDocument',{source:"try{localStorage.setItem('harbour.map.display','2d')}catch{}"});
     for(const w of [390,1180])for(const lang of ['en','zh-HK','zh-CN']){
-      await enter(urlFor(origin+'/dist/explore.html',lang),lang,w);
+      await enter(urlFor(origin+'/dist/explore.html?classic=1',lang),lang,w);
       for(const [i,id] of places.entries()){
         if(i)await switchPlace(d,id);const before=await checkOff(id,w);
         if(i===1){
@@ -1089,6 +1091,9 @@ test('Explorer honors the last toolbar choice while play.js is still loading',{t
       [390,'outdoor-repulse-bay','en','2d','3d','460%'],
       [1180,'southorn-playground','zh-HK','3d','2d','3100%'],
       [390,'southorn-playground','zh-CN','2d','2d','3100%']]){
+      // Leave the previous WebGL page before changing device emulation.
+      await navigate(d,'about:blank');
+      await until(()=>ev(d,"location.href==='about:blank'&&document.readyState==='complete'"),'Toolbar fixture did not unload');
       await dimensions(d,width);
       terrain=0;waiting=false;gate=new Promise(resolve=>{release=resolve});
       const init=await d.send('Page.addScriptToEvaluateOnNewDocument',{source:
@@ -1508,5 +1513,26 @@ test('Island tram street tracks, guided stops and classroom deep link render in 
   }finally{
     await closeClient(d);server.close();
     try{fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100})}catch{}
+  }
+});
+
+test('default Explorer loads the new dock, photo and mapped frontage on phone and desktop',{timeout:waitBudget(150000)},async()=>{
+  const server=localServer(),profile=fs.mkdtempSync(path.join(os.tmpdir(),'hd-photo-'));
+  let d;
+  try{
+    await new Promise(resolve=>server.listen(0,'127.0.0.1',resolve));
+    d=await openClient(chromePath(),profile);
+    await d.send('Page.addScriptToEvaluateOnNewDocument',{source:"localStorage.setItem('harbour.map.display','2d')"});
+    for(const [width,slug] of [[390,'hoixe-alc'],[1180,'axa-southside']]){
+      await dimensions(d,width);
+      await navigate(d,'http://127.0.0.1:'+server.address().port+'/dist/explore.html?place=photo-'+slug+'#scene');
+      await until(()=>ev(d,`document.querySelector('.hd-ready #hd-photo img')?.naturalWidth>0 &&
+        document.querySelector('#scene').dataset.northPlace==='photo-${slug}' &&
+        document.querySelector('#hd-photo-plan path')?.getAttribute('d')`),'Photo map did not settle',40000);
+      assert.ok(await ev(d,"document.querySelector('#hd [data-panel=places]').getBoundingClientRect().width>0"));
+      assert.ok(await ev(d,`document.querySelector('#hd-photo img').src.endsWith('explorer-photo-${slug}.jpg')`));
+    }
+  }finally{
+    await closeClient(d);server.close();fs.rmSync(profile,{recursive:true,force:true,maxRetries:4,retryDelay:100});
   }
 });

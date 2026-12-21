@@ -121,7 +121,7 @@ test('the Sky Bridge follows its mapped dogleg with a glazed enclosure and clear
 test('hosted and standalone maps include the same HKG model before the orbit renderer',()=>{
   for(const file of ['index.html','explore.html']){
     const html=read(file);
-    assert.ok(html.indexOf('hkg-terminals.js')>0&&html.indexOf('hkg-terminals.js')<html.indexOf('harbour-orbit.js'));
+    assert.ok(html.indexOf('hkg-terminals.js')>0&&html.indexOf('hkg-terminals.js')<html.indexOf(file==='explore.html'?'explorer-orbit.js':'harbour-orbit.js'));
   }
   const offline=read('Harbour-Dispatch-Split-Shift.html');
   assert.ok(offline.includes(read('hkg-terminals.js').trim()));

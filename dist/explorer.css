@@ -1,0 +1,393 @@
+/* The scene stays in its original stage. Only Explorer gets a full viewport. */
+html.hd-ready, .hd-ready body { overflow:hidden; margin:0; height:100%; background:#122c39 }
+.hd-ready :is(.mast, .explorer-heading, .map-view-row) { display:none }
+.hd-ready body main, .hd-ready #flight-console, .hd-ready .monitor, .hd-ready #map-stage {
+  padding:0; margin:0; max-width:none; width:100%; height:100%; border:0; border-radius:0; box-shadow:none
+}
+html.hd-ready #map-stage #scene { width:100%; height:100dvh; min-height:0; max-height:none; border:0; border-radius:0 }
+.hd-ready #scene :is(.chart-north,#map-north) { top:90px; right:20px }
+.hd-ready #scene .chart-ruler { bottom:86px; left:22px }
+#hd {
+  --navy:#102c3b; --orange:#ff9964; --paper:#fffdf5; --ink:#143240; --muted:#526d73;
+  --rule:#163e4721; --tint:#edf1eb; --edge:20px;
+  --shadow:0 3px 6px #0824361c,0 10px 30px #08243633;
+  font:14px/1.38 system-ui,sans-serif; color:var(--ink); position:fixed; inset:0;
+  z-index:10; pointer-events:none;
+}
+#hd.hd-dark { --paper:#153847; --ink:#fffdf5; --tint:#234957; --muted:#b8d3d4; --rule:#b8d3d440 }
+#hd [hidden] { display:none!important }
+#hd > * { pointer-events:auto }
+#hd :is(.hd-bar,.hd-tabs,header,.hd-card,.hd-search) button, #hd-results > button {
+  display:flex; align-items:center; justify-content:center; border:0; border-radius:8px;
+  min-height:40px; background:transparent; color:inherit; font-weight:650; padding:0 12px; margin:0
+}
+#hd :is(.hd-bar,.hd-card,.hd-search,header) svg { width:20px; height:20px; fill:none; stroke:currentColor; stroke-width:1.8; stroke-linejoin:round; stroke-linecap:round; flex:none }
+#hd .hd-bar, #hd-panel { position:absolute; border-radius:13px; box-shadow:var(--shadow); border:1px solid #ffffff26 }
+#hd .hd-bar { display:flex; padding:5px; gap:3px; align-items:center; background:var(--navy); color:#fffdf5 }
+#hd .hd-bar button:hover:not([aria-pressed=true],[aria-expanded=true]) { background:#294959 }
+#hd .hd-bar button:is([aria-pressed=true],[aria-expanded=true]) { background:var(--orange); color:var(--navy) }
+#hd button:focus-visible, #hd select:focus-visible { outline:3px solid #fa8854; outline-offset:1px }
+#hd .hd-brand, #hd .hd-modes, #hd .hd-tools { top:var(--edge) }
+#hd .hd-brand { left:var(--edge); gap:11px; padding:0 17px 0 12px; height:52px; font-size:17px; letter-spacing:-.5px; font-weight:750; line-height:1.2 }
+#hd .hd-brand svg { width:31px; height:31px; transform:rotate(28deg); stroke:var(--orange); fill:var(--orange); stroke-width:1 }
+#hd .hd-brand svg path { fill-rule:evenodd }
+#hd .hd-brand small { display:block; color:#a8cfce; font-size:9px; font-weight:650; text-transform:uppercase; letter-spacing:1.45px; margin-top:3px }
+#hd .hd-modes { left:50%; transform:translateX(-50%) }
+#hd .hd-modes button { font-size:13px; white-space:nowrap }
+#hd .hd-tools { right:var(--edge) }
+#hd .hd-tools button { width:42px; padding:0 }
+#hd #map-labels { font-size:0; gap:0 }
+#hd .hd-current { left:var(--edge); bottom:var(--edge); width:min(350px,45vw); display:grid; grid-template-columns:32px 1fr; padding:5px 9px }
+#hd .hd-current svg { margin:auto; color:var(--orange) }
+#hd #place-select,#hd #finder-name {
+  grid-area:1/2; width:100%; min-width:0; min-height:40px; height:auto; align-self:stretch; color:inherit;
+  border:0; font-size:14px; line-height:1.35; font-weight:600; margin:0; border-radius:6px
+}
+#hd #place-select { background:var(--navy); cursor:pointer; opacity:0 }
+#hd #finder-name { display:flex; align-items:center; padding:4px 24px 4px 3px; pointer-events:none; position:relative; overflow-wrap:anywhere; background:var(--navy) }
+#hd #finder-name::after { content:""; position:absolute; right:8px; width:6px; height:6px; border:solid currentColor; border-width:0 2px 2px 0; transform:rotate(45deg) translateY(-2px) }
+#hd #place-select:focus-visible + #finder-name { outline:2px solid var(--orange) }
+#hd .hd-zoom { right:var(--edge); bottom:var(--edge) }
+#hd .hd-zoom .map-adjust { background:none; border:0 }
+#hd .hd-zoom span { display:none }
+#hd .hd-zoom button { font-size:20px; width:40px }
+#hd .hd-zoom b { font-size:13px; min-width:56px }
+#hd-panel {
+  right:var(--edge); top:calc(var(--edge) + 66px); width:min(345px,calc(100% - 2 * var(--edge)));
+  max-height:calc(100% - 2 * var(--edge) - 132px); background:var(--paper); padding:0 18px 16px;
+  overflow:auto; overscroll-behavior:contain; scrollbar-width:thin; transition:opacity .16s,transform .18s
+}
+#hd-panel > header { display:flex; align-items:center; justify-content:space-between; background:var(--paper); position:sticky; top:0; z-index:2; padding:11px 0 8px }
+#hd-panel > header button { padding:0; width:36px }
+#hd h2 { font-size:20px; font-weight:750; letter-spacing:-.55px; margin:0; color:inherit }
+#hd h3 { margin:18px 0 7px; color:var(--muted); font-size:10px; letter-spacing:1.5px; text-transform:uppercase }
+#hd .hd-search { display:flex; align-items:center; gap:9px; border:1px solid var(--rule); border-radius:9px; padding:0 11px; background:var(--tint) }
+#hd .hd-search:focus-within { outline:2px solid #f68350 }
+#hd-query { border:0; min-width:0; flex:1; outline:none; background:none; color:inherit; height:44px; font:inherit }
+#hd-query::placeholder { color:var(--muted) }
+#hd kbd { white-space:nowrap; font:12px system-ui; color:var(--muted); border:1px solid var(--rule); padding:2px 5px; border-radius:4px }
+#hd .hd-tabs { display:flex; border-bottom:1px solid var(--rule); margin:6px 0 10px }
+#hd .hd-tabs button { flex:auto; color:var(--muted); border-radius:0; border-bottom:3px solid transparent; font-size:13px; padding:0 5px }
+#hd .hd-tabs button[aria-pressed=true] { border-color:var(--orange); color:var(--ink) }
+#hd .hd-card { display:flex; align-items:center; gap:3px; border-bottom:1px solid var(--rule) }
+#hd .hd-card button:first-child { flex:1; gap:12px; min-width:0; text-align:left; justify-content:flex-start; padding:9px 0 }
+#hd .hd-card span { overflow-wrap:anywhere }
+#hd .hd-card small { display:block; font-size:12px; margin-top:3px; font-weight:450; color:var(--muted) }
+#hd .hd-card i { display:grid; place-items:center; flex:none; width:40px; height:40px; border-radius:7px; color:var(--muted); background:var(--tint) }
+#hd .hd-card i:empty { width:72px; height:50px; background:url(explorer-places.webp) center / 100% 600% }
+#hd .hd-card button:last-child { width:36px; color:var(--muted); padding:0 }
+#hd .hd-card button[aria-pressed=true] svg { fill:var(--orange); stroke:var(--ink) }
+#hd :is(.hd-card,header,.hd-tabs) button:hover { background:var(--tint) }
+#hd #hd-display > label { display:flex; justify-content:space-between; align-items:center; gap:8px; flex-direction:row; padding:12px 0; border-top:1px solid var(--rule); font-size:14px }
+#hd .language-picker span { position:static; width:auto; height:auto; clip-path:none }
+#hd input[type=checkbox] { width:19px; height:19px; accent-color:#13766e }
+#hd #simulation-directory { display:block; padding:10px 0; color:inherit; font-weight:650 }
+#hd #hd-display :is(.camera-switch,.scenery-tools), #hd .map-controls, #hd .place-finder {
+  display:flex; width:100%; flex-wrap:wrap; background:var(--navy); border:0; color:#fff; border-radius:9px; margin:7px 0; padding:5px; gap:4px
+}
+#hd #hd-display button, #hd .place-finder button { flex:auto; min-height:39px; margin:0; font-size:13px; border:0; border-radius:6px; background:#274855; color:white }
+#hd #hd-display button[aria-pressed=true] { background:var(--orange); color:var(--navy) }
+#hd #map-view-note { position:absolute; top:calc(var(--edge) + 62px); left:50%; transform:translateX(-50%); color:white; background:var(--navy); padding:7px 12px; border-radius:8px; text-align:center; pointer-events:none }
+#hd :is(#map-expand,#camera-controls-toggle) { display:none }
+#hd .map-controls :is(#drag-tools,#orbit-tools):not([hidden]) { display:flex; flex-wrap:wrap }
+#hd #map-pan-hint { display:block }
+#hd #hd-info, #hd-guides { overflow-wrap:anywhere }
+#hd #hd-info .map-sources { margin:10px 0; max-width:100%; font-size:13px; color:#143240; background:#f4f5ed; padding:12px }
+#hd #hd-guides > * { max-width:100%; overflow-x:auto; border-radius:8px; margin-bottom:8px }
+#hd #hd-guides select { max-width:100% }
+#hd #hd-guides .explore-note { color:inherit; font-size:12px }
+#hd.hd-moving #hd-panel { opacity:0; transform:translateY(10px); pointer-events:none }
+#hd.hd-clear > :not(nav), #hd.hd-clear nav > :not(#hd-focus) { visibility:hidden }
+#hd.hd-clear nav > :not(#hd-focus) { display:none }
+@media(max-width:950px) {
+  #hd { --edge:12px }
+  #hd .hd-brand div { display:none }
+  #hd .hd-brand { padding:0 10px }
+}
+@media(max-width:780px) {
+  #hd { --edge:10px }
+  #hd .hd-modes { top:74px; width:max-content; max-width:calc(100% - 20px) }
+  #hd .hd-modes button { padding:0 9px; min-height:36px; font-size:12px }
+  #hd .hd-current { width:calc(100% - 82px); bottom:calc(var(--edge) + env(safe-area-inset-bottom)) }
+  #hd .hd-zoom { bottom:calc(var(--edge) + env(safe-area-inset-bottom)) }
+  #hd .hd-zoom .map-adjust { flex-direction:column-reverse }
+  #hd .hd-zoom b { font-size:11px; min-width:38px }
+  .hd-ready #scene :is(.chart-north,#map-north) { top:136px; right:12px }
+  #hd-panel { top:auto; bottom:calc(var(--edge) + env(safe-area-inset-bottom)); width:calc(100% - 20px); max-height:min(54dvh,calc(100% - 152px)); padding:0 15px 14px }
+  #hd:has(aside:not([hidden])) :is(.hd-current,.hd-zoom) { visibility:hidden }
+  #hd kbd { display:none }
+  #hd-query { font-size:16px }
+}
+@media(max-height:500px) {
+  #hd-panel { max-height:calc(100% - 87px); bottom:10px; top:auto; width:min(330px,calc(100% - 20px)); z-index:2 }
+  #hd .hd-modes { left:10px; transform:none }
+}
+@media(prefers-reduced-motion:reduce) { #hd-panel { transition:none } }
+#hd .hd-inspect { position:absolute; left:50%; bottom:var(--edge); transform:translateX(-50%); width:max-content; max-width:calc(100% - 30px) }
+#hd .hd-inspect button:not([hidden]) { display:block; margin:0; background:var(--navy); color:white; border:1px solid var(--orange); border-radius:10px; padding:10px 15px; font-weight:650; min-height:44px }
+@media (max-width:1150px) {
+  #hd .hd-inspect { bottom:calc(116px + env(safe-area-inset-bottom)) }
+}
+@media (max-width:780px) {
+  #hd #map-view-note { top:132px }
+}
+
+/* Roof panels use the surveyed footprint and the chart's metre grid. */
+.hd-close :is(#district-buildings,#building-map) path:is(.shatin-tower,.shatin-low,.shatin-podium,.harbour-podium,.public,.residential,.industrial){
+  fill-opacity:var(--hd-roof-opacity,1);stroke:#576d6b;stroke-width:.6;stroke-linejoin:round;
+}
+.hd-close :is(#district-buildings,#building-map) .shatin-tower{fill:url(#hd-roof-tower)}
+.hd-close :is(#district-buildings,#building-map) :is(.shatin-low,.residential){fill:url(#hd-roof-low)}
+.hd-close :is(#district-buildings,#building-map) :is(.shatin-podium,.harbour-podium){fill:url(#hd-roof-podium)}
+.hd-close #building-map .industrial{fill:url(#hd-roof-industrial)}
+.hd-close #building-map .public{fill:url(#hd-roof-public)}
+.hd-ready .hd-lands {
+  display:flex; align-items:center; gap:4px; position:fixed; left:16px; bottom:126px; z-index:9;
+  padding:2px 5px; border-radius:5px; color:#143240; background:#fffdf5eb; font:10px system-ui; text-decoration:none;
+}
+@media(max-width:780px){ .hd-ready .hd-lands { left:10px; bottom:calc(128px + env(safe-area-inset-bottom)) } .hd-lands span{display:none} }
+.hd-aerial image { opacity:0; transition:opacity 160ms ease-out }
+.hd-aerial image.loaded { opacity:1 }
+@media (prefers-reduced-motion: reduce) { .hd-aerial image { transition:none } }
+/* Show fewer signs at phone scale, keeping the tram right of way clear. */
+#hd-chun-yeung[data-level="sparse"] :is(.secondary,.extra),
+#hd-chun-yeung[data-level="half"] .extra {display:none}
+/* Lettering is painted on the sign even when place labels are off. */
+[data-page="explorer"] #scene #hd-chun-yeung text {display:block!important;stroke:none;fill-rule:nonzero}
+#scene[data-north-place="north-point-market"] #place-marker {display:none}
+#scene[data-buildings="false"] #hd-chun-yeung,
+#hd-chun-yeung[data-level="tiny"] g[class] {display:none}
+#hd-chun-yeung[data-level="all"] g[class]>g {transform:scale(.64)}
+#hd-chun-yeung[data-level="sparse"] g[class]>g {transform:scale(1.95)}
+[data-page="explorer"] #scene #hd-district-shops text {display:block!important;stroke:none;fill-rule:nonzero}
+#scene[data-buildings="false"] #hd-district-shops,
+#scene[data-north-place^="shops-"] #place-marker {display:none}
+
+/* Camera tools stay within thumb reach without covering the place picker. */
+#hd #hd-navigation { right:var(--edge); bottom:calc(var(--edge) + 62px); gap:0 }
+#hd #hd-navigation button { touch-action:none; user-select:none; -webkit-touch-callout:none; width:42px; padding:0 }
+#hd #hd-navigation button:active { color:var(--orange) }
+#hd #hd-navigation .hd-drag { display:flex; padding-right:5px; margin-right:4px; border-right:1px solid #ffffff40 }
+#hd #hd-navigation .hd-drag button { font-size:13px; width:55px }
+#hd #hd-navigation button[data-tip=recenter] { color:#a8cfce }
+#hd:has(aside:not([hidden])) #hd-navigation { visibility:hidden }
+@media(max-width:780px) {
+  #hd #hd-navigation { right:auto; left:var(--edge); bottom:calc(74px + env(safe-area-inset-bottom)); max-width:calc(100% - 82px) }
+  #hd #hd-navigation .hd-drag button { width:48px; font-size:12px }
+  #hd #hd-navigation button { width:40px; min-width:0 }
+  #hd:has(#hd-navigation:not([hidden])) .hd-inspect { bottom:calc(136px + env(safe-area-inset-bottom)) }
+}
+@media(max-width:369px) {
+  #hd #hd-navigation { max-width:calc(100% - 20px); bottom:calc(146px + env(safe-area-inset-bottom)) }
+  #hd:has(#hd-navigation:not([hidden])) .hd-inspect { bottom:calc(205px + env(safe-area-inset-bottom)) }
+}
+
+/* Height is independent of the tilt arrows in the navigation bar. */
+#hd #hd-altitude { right:var(--edge); top:50%; transform:translateY(-50%); flex-direction:column; gap:0; padding:4px }
+#hd #hd-altitude button { width:58px; padding:0; min-height:42px; touch-action:none; user-select:none; -webkit-touch-callout:none }
+#hd #hd-altitude button:active { color:var(--orange) }
+#hd #hd-altitude button[data-tip=level] { flex-direction:column; font-size:10px; line-height:1.3; color:#a8cfce; min-height:48px }
+#hd #hd-altitude b { color:var(--orange); font-size:12px; font-variant-numeric:tabular-nums; white-space:nowrap }
+#hd:has(aside:not([hidden])) #hd-altitude { visibility:hidden }
+@media(max-height:540px) {
+  #hd #hd-altitude { left:var(--edge); right:auto; top:47%; flex-direction:row }
+  #hd #hd-altitude button:not([data-tip=level]) { width:42px }
+}
+
+/* Keep the left thumb away from the camera buttons and the place picker. */
+#hd :is(#hd-stick,#hd-rudder) {
+  --size:112px; position:absolute; left:var(--edge); bottom:calc(86px + env(safe-area-inset-bottom));
+  width:var(--size); height:var(--size); border-radius:50%; touch-action:none; user-select:none;
+  cursor:grab; background:#102c3bcc; border:1px solid #fffdf589; box-shadow:var(--shadow);
+  -webkit-touch-callout:none; -webkit-tap-highlight-color:transparent
+}
+#hd :is(#hd-stick,#hd-rudder):focus-visible { outline:3px solid var(--orange); outline-offset:3px }
+#hd :is(#hd-stick,#hd-rudder).moving { cursor:grabbing; background:#102c3bea }
+:is(#hd-stick,#hd-rudder) svg,:is(#hd-stick,#hd-rudder) i { position:absolute; inset:0; width:100%; height:100%; pointer-events:none }
+:is(#hd-stick,#hd-rudder) svg { fill:none; stroke:var(--paper); stroke-width:2.5; stroke-linecap:round; stroke-linejoin:round }
+:is(#hd-stick,#hd-rudder) circle { stroke:#a8cfce88; stroke-width:1 }
+:is(#hd-stick,#hd-rudder) i::before { content:''; position:absolute; inset:30%; border-radius:50%; background:var(--orange); border:2px solid #fffdf5b0; box-shadow:0 2px 6px #091c29aa }
+#hd:has(aside:not([hidden])) :is(#hd-stick,#hd-rudder) { visibility:hidden }
+body:has(#hd-stick:not([hidden])) .hd-lands { left:144px }
+@media(max-width:780px){
+  #hd :is(#hd-stick,#hd-rudder) { bottom:calc(148px + env(safe-area-inset-bottom)); left:18px }
+  body:has(#hd-stick:not([hidden])) .hd-lands { left:10px }
+}
+@media(max-width:369px){
+  #hd :is(#hd-stick,#hd-rudder) { --size:96px; bottom:calc(207px + env(safe-area-inset-bottom)) }
+}
+@media(max-height:540px) {
+  #hd :is(#hd-stick,#hd-rudder) { --size:88px; left:var(--edge); bottom:calc(78px + env(safe-area-inset-bottom)) }
+  #hd #hd-altitude { left:auto; right:var(--edge); top:43% }
+  body:has(#hd-stick:not([hidden])) .hd-lands { left:110px; bottom:78px }
+}
+@media(max-height:540px) and (max-width:780px){
+  #hd :is(#hd-stick,#hd-rudder) { bottom:calc(136px + env(safe-area-inset-bottom)) }
+  body:has(#hd-stick:not([hidden])) .hd-lands { bottom:134px }
+}
+@media(max-width:780px){
+  #hd:has(#hd-stick:not([hidden])) .hd-inspect {
+    left:138px; right:12px; max-width:calc(100% - 150px); transform:none; width:auto
+  }
+  #hd:has(#hd-stick:not([hidden])) .hd-inspect button { max-width:100%; white-space:normal }
+}
+#hd #hd-navigation #hd-walk { width:92px; gap:5px; margin-right:5px; font-size:13px; color:var(--navy); background:var(--orange) }
+#hd #hd-navigation #hd-walk[aria-pressed=true] { background:#fbdfaa }
+#hd #hd-walk[aria-pressed=true] svg { display:none }
+#hd #hd-walk[aria-pressed=true]::before { content:''; width:11px; height:11px; border-radius:2px; background:currentColor }
+@media(max-width:400px) {
+  #hd #hd-navigation #hd-walk { width:78px; flex-shrink:0; font-size:12px; gap:3px; margin-right:2px }
+}
+
+
+/* Mode 2 flight controls. Keep the centre free for looking around. */
+#hd #hd-stick span { display:none }
+#hd.dual #hd-stick { left:auto; right:max(18px,env(safe-area-inset-right)) }
+#hd.dual #hd-rudder { left:max(18px,env(safe-area-inset-left)) }
+#hd.dual :is(#hd-stick,#hd-rudder) span {
+  display:block; position:absolute; bottom:calc(100% + 5px); left:50%; transform:translateX(-50%);
+  background:#102c3be8; color:#fffdf5; white-space:nowrap; font-size:11px; font-weight:650;
+  padding:3px 9px; border-radius:12px; pointer-events:none
+}
+#hd.dual #hd-rudder i::before { background:#80d9cb }
+#hd.dual #hd-altitude {
+  left:50%; right:auto; top:auto; transform:translate(-50%,50%);
+  bottom:calc(142px + env(safe-area-inset-bottom)); padding:2px
+}
+#hd.dual #hd-altitude button:not([data-tip=level]) { display:none }
+#hd.dual #hd-altitude button[data-tip=level] { width:78px; min-height:44px }
+#hd.dual #hd-altitude b { font-size:14px }
+@media(max-width:780px){
+  #hd.dual #hd-altitude { bottom:calc(204px + env(safe-area-inset-bottom)) }
+}
+@media(max-width:369px){
+  #hd.dual #hd-altitude { bottom:calc(255px + env(safe-area-inset-bottom)) }
+  #hd.dual #hd-altitude button[data-tip=level] { width:68px }
+}
+@media(max-height:540px) {
+  #hd.dual #hd-altitude { bottom:calc(122px + env(safe-area-inset-bottom)) }
+}
+@media(max-height:540px) and (max-width:780px){
+  #hd.dual #hd-altitude { bottom:calc(180px + env(safe-area-inset-bottom)) }
+}
+@media(min-width:781px){
+  #hd.dual #hd-navigation { left:50%; right:auto; transform:translateX(-50%); bottom:calc(82px + env(safe-area-inset-bottom)) }
+  #hd.dual #hd-altitude { bottom:calc(170px + env(safe-area-inset-bottom)) }
+  body:has(#hd.dual) .hd-lands span { display:none }
+}
+@media(max-height:500px) and (min-width:620px){
+  #hd.dual .hd-modes { left:84px; top:var(--edge) }
+}
+@media(max-width:369px){
+  body:has(#hd.dual) .hd-lands { bottom:calc(104px + env(safe-area-inset-bottom)) }
+}
+
+/* Native speed picker keeps both thumb areas clear and opens the OS menu. */
+#hd #hd-speed {
+  width:78px; min-width:0; height:42px; padding:0 2px 0 5px; margin:0;
+  border:0; border-radius:9px; background-color:#a8e0d5; color:#102c3b;
+  font:700 12px system-ui,sans-serif; cursor:pointer; touch-action:manipulation
+}
+#hd #hd-speed option { background:#102c3b; color:white }
+@media(max-width:369px){
+  #hd #hd-speed { width:68px; font-size:11px; padding-left:2px }
+}
+@media(min-width:530px){
+  #hd.dual #hd-altitude { flex-direction:row }
+}
+
+/* Read-only flight instruments leave the map underneath draggable. */
+#hd #hd-telemetry {
+  position:absolute; top:calc(var(--edge) + 62px); left:50%; transform:translateX(-50%);
+  display:grid; grid-template-columns:repeat(4,1fr); width:min(354px,calc(100% - 20px));
+  pointer-events:none; padding:7px 0; border-radius:12px; background:#102c3bf2;
+  border:1px solid #ffffff30; box-shadow:var(--shadow); text-align:center;
+  color:#fffdf5; font-variant-numeric:tabular-nums; white-space:nowrap
+}
+#hd-telemetry div+div { border-left:1px solid #ffffff30 }
+#hd-telemetry span { display:block; color:#a8e0d5; font-size:10px; font-weight:650; letter-spacing:.25px }
+#hd-telemetry b { font-size:13px }
+#hd-telemetry div:nth-child(3) b { color:#ffab7f }
+#hd:has(aside:not([hidden])) #hd-telemetry { visibility:hidden }
+@media(max-width:780px) {
+  #hd #hd-telemetry { top:130px }
+}
+@media(max-width:369px) {
+  #hd-telemetry b { font-size:11px }
+}
+@media(max-height:500px) and (min-width:620px) {
+  #hd #hd-telemetry { top:72px }
+}
+@media(max-height:500px) and (min-width:550px) and (max-width:619px) {
+  #hd #hd-telemetry { top:72px; left:auto; right:10px; transform:none; width:calc(100% - 278px) }
+  #hd-telemetry b { font-size:11px }
+}
+
+/* Keep the real elevation beside the map, separate from the roof plan. */
+#hd #hd-photo {
+  position:absolute; left:var(--edge); top:90px; width:138px; padding:4px; cursor:zoom-in;
+  border:1px solid #ffffff47; border-radius:12px; box-shadow:var(--shadow);
+  background:var(--navy); color:white; font:650 12px system-ui
+}
+#hd-photo img { width:100%; height:92px; display:block; object-fit:cover; border-radius:8px }
+#hd-photo canvas { display:none }
+body:has(#scene[data-orbit=false]) #hd-photo canvas:not([hidden]) {
+  display:block; position:absolute; inset:4px; width:calc(100% - 8px); height:calc(100% - 8px); border-radius:8px
+}
+#hd-photo span { position:absolute; bottom:4px; right:4px; background:#102c3bea; padding:4px 7px; border-radius:7px 0 }
+#hd:has(aside:not([hidden])) #hd-photo, body:has(#scene[data-onboard=true]) #hd-photo { visibility:hidden }
+#hd .hd-card i:has(img) { width:68px; height:51px; overflow:hidden }
+#hd .hd-card img { width:68px; height:51px; object-fit:cover }
+#hd #hd-comparison { width:min(540px,92vw); max-height:90dvh; border:0; border-radius:18px; padding:16px; color:var(--ink); background:var(--paper); box-shadow:var(--shadow) }
+#hd-comparison::backdrop { background:#061a26ac }
+#hd-comparison header { display:flex; align-items:center; justify-content:space-between }
+#hd-comparison h2 { font-size:18px; margin:0 }
+#hd-comparison img { width:100%; max-height:55dvh; object-fit:contain; display:block; margin-top:10px }
+#hd-comparison p { margin:12px 0 6px; font-size:13px }
+#hd-comparison footer { font-size:12px; line-height:1.6; color:var(--muted) }
+#hd-comparison a { color:inherit }
+#hd-angles:not(:empty) {
+  display:grid; grid-template-columns:repeat(auto-fit,minmax(min(142px,100%),1fr));
+  gap:6px; margin-top:12px; border-top:1px solid var(--rule); padding-top:12px
+}
+#hd #hd-angles button {
+  display:flex; align-items:center; gap:7px; padding:4px; min-height:44px;
+  color:var(--ink); background:var(--tint); border:1px solid var(--rule); border-radius:10px;
+  font:600 12px/1.22 system-ui,sans-serif; text-align:left; white-space:normal; margin:0
+}
+#hd #hd-angles button:hover { border-color:var(--orange) }
+#hd-angles button img { flex:none; width:38px; height:36px; object-fit:cover; margin:0; border-radius:6px }
+#hd-comparison:has(#hd-angles button:nth-child(4)) > img { max-height:29dvh }
+@media(max-width:780px){
+  #hd #hd-photo { top:136px; width:98px }
+  #hd-photo img { height:70px }
+}
+@media(max-height:500px){
+  #hd #hd-photo { top:74px; width:96px; right:var(--edge); left:auto }
+  #hd-photo img { height:60px }
+}
+#hd #hd-photo-plan {
+  position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
+  stroke:#102c3b; stroke-width:2; fill:#ff9964; filter:drop-shadow(0 1px 2px #fff)
+}
+#hd-photo-plan path { stroke:#ea6c32; stroke-width:4; fill:none }
+#hd-photo-plan line { stroke-dasharray:5 3 }
+body:has(#scene[data-orbit=true]) #hd-photo-plan,
+#hd:has(aside:not([hidden])) #hd-photo-plan { display:none }
+body:has(#scene[data-orbit=false]) #hd #hd-photo { left:var(--photo-left); top:var(--photo-top); right:auto }
+
+#scene[data-north-place^="photo-"] :is(#hd-chun-yeung,#hd-district-shops,#place-marker) { display:none!important }
+/* With the thumb controls tucked away, keep the Lands Department credit
+   in the free corner, clear of the photographed shopfront. */
+body:has(#hd.hd-clear) .hd-lands {
+  left:max(12px,env(safe-area-inset-left));
+  bottom:calc(12px + env(safe-area-inset-bottom));
+}
+
+/* On portrait screens mirror the left stick above the zoom buttons,
+   keeping the shop sign in the centre clear of the altitude readout. */
+@media (min-width:370px) and (max-width:780px) and (min-height:680px) {
+  #hd:not(.dual):has(#hd-photo:not([hidden])) #hd-altitude {
+    top:auto; bottom:calc(148px + env(safe-area-inset-bottom)); transform:none;
+  }
+}

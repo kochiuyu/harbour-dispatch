@@ -101,7 +101,7 @@ test('hosted desk, Explorer and offline map share the Central landmark module',(
   for(const name of ['index.html','explore.html']){
     const html=fs.readFileSync(path.join(dist,name),'utf8');
     assert.match(html,/<script src="central-towers\.js\?v=[0-9a-f]+"><\/script>/);
-    assert.ok(html.indexOf('central-towers.js')<html.indexOf('harbour-orbit.js'));
+    assert.ok(html.indexOf('central-towers.js')<html.indexOf(name==='explore.html'?'explorer-orbit.js':'harbour-orbit.js'));
   }
   const source=fs.readFileSync(path.join(dist,'central-towers.js'),'utf8').replace(/\r\n/g,'\n').trim();
   const baked=fs.readFileSync(path.join(dist,'Harbour-Dispatch-Split-Shift.html'));

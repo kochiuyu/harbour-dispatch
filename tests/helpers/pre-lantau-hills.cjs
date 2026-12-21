@@ -64,6 +64,7 @@ exports.strip = (file, input) => {
   let text = input.toString();
   const html = file === 'host' || file === 'standalone' || (typeof file === 'string' && file.endsWith('.html'));
   if (html) {
+    text = require("./pre-explorer.cjs")(text);
     text = text.replaceAll('zh.js?v=8415335da6a4', 'zh.js?v=63f014f0f1e9');
     text = text.replaceAll('ground-detail.js?v=2c0c6511492f', 'ground-detail.js?v=061fcee51c1e');
     text = text.replaceAll('coast.js?v=bc95d8a4b7f2', 'coast.js?v=c9918cc77a3c');
