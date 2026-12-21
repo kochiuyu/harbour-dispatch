@@ -30,7 +30,8 @@ lesson(d)
 cinema(d)
 transit=d/'transit-guide.js'
 transit.write_bytes(tram_finder(transit.read_text('utf8')).encode())
-for resource in ['harbour-orbit.js',MAPS[0]]:
+renderers={'index.html':'harbour-orbit.js','explore.html':'explorer-orbit.js'}
+for resource in [*renderers.values(),MAPS[0]]:
     path=d/resource
     content=landmarks.renderer(polyu_exteriors(path.read_text('utf8')))
     path.write_bytes((landmarks.places(dispatch_camera(content)) if resource==MAPS[0] else content).encode())
@@ -42,10 +43,10 @@ for n in ['play.js','teaching-studies.js']:
     assert p.read_bytes().count(a.encode())==1
     p.write_bytes(p.read_bytes().replace(a.encode(),b.encode()))
 scripts=''.join(f'<script src="{n}?v={digest(d/n)[:12]}"></script>' for n in SCRIPTS)
-for n in ['index.html','explore.html']:
+for n,renderer in renderers.items():
     p=d/n
     s=p.read_text('utf8')
-    for f in ['campuses.js','play.js','teaching-studies.js','harbour-orbit.js','transit-guide.js']:
+    for f in ['campuses.js','play.js','teaching-studies.js',renderer,'transit-guide.js']:
         s,count=re.subn(re.escape(f)+r'[?]v=[a-f0-9]+',f+'?v='+digest(d/f)[:12],s)
         assert count==1,(n,f,count)
     i=s.rindex('</body>')
@@ -54,7 +55,7 @@ p=d/'Launch.html'
 s=p.read_text('utf8').replace('Mountain-Rescue-Map.html?explore=1&','explore.html?').replace(MAPS[0],'index.html')
 p.write_bytes(s.encode())
 shutil.copyfile(bundle,d/ARCHIVE)
-for n in [*[f for f in CINEMA if f.endswith('.js')],TAXI+'cinema.js',*SCRIPTS,'transit-guide.js','harbour-orbit.js','play.js','teaching-studies.js',TAXI+'airport-map.js',TAXI+'pricing.js',TAXI+'flight-window.js']:
+for n in [*[f for f in CINEMA if f.endswith('.js')],TAXI+'cinema.js',*SCRIPTS,'transit-guide.js',*renderers.values(),'play.js','teaching-studies.js',TAXI+'airport-map.js',TAXI+'pricing.js',TAXI+'flight-window.js']:
     subprocess.run(['node','--check',d/n],check=True)
 for n in ['index.html','explore.html',TAXI+'index.html',TAXI+'planner.html','Launch.html','Fly.html']:
     p=d/n
