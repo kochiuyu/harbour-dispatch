@@ -989,35 +989,7 @@ const ExplorerFacades=(()=>{
       streetPhoto:kind>=5&&wall?.look<18,detailZoom:wall?.zoom||(kind===0?45:10),bearing:wall?.bearing??15,tilt:wall?76:52,
       photoHeight:wall?.look??[10,38,20,74][kind]??90,detail:types[kind]+' · '+year+' · '+author+' · '+license};
   }
-  function cropBounds(photo){
-    const coords=photo.wall.edges.flatMap(edge=>edge[6]);
-    const xs=coords.filter((_,i)=>!(i%2)),ys=coords.filter((_,i)=>i%2);
-    const left=Math.min(...xs),top=Math.min(...ys);
-    return {left,top,width:Math.max(...xs)-left,height:Math.max(...ys)-top};
-  }
-  // Give the plan a close-up of the actual photographed area. Keep the source
-  // perspective and leave the full frame available in the comparison dialog.
-  function detailCard(card,photo){
-    const canvas=card.querySelector('canvas'),img=card.querySelector('img');
-    canvas.hidden=true;
-    img.onload=null;
-    if(photo.kind<4||!photo.wall)return;
-    img.onload=()=>{
-      const box=cropBounds(photo);
-      const scale=img.naturalWidth/500;
-      // Optional centre and width in the reference image, for a sign or
-      // entrance that would otherwise fall outside the landscape card.
-      const [cx,cy,width]=photo.wall.card??[box.left+box.width/2,box.top+box.height/2,box.width];
-      const w=Math.min(img.naturalWidth,img.naturalHeight*canvas.width/canvas.height,Math.max(100,width*scale));
-      const h=w*canvas.height/canvas.width;
-      const left=Math.max(0,Math.min(img.naturalWidth-w,cx*scale-w/2));
-      const top=Math.max(0,Math.min(img.naturalHeight-h,cy*scale-h/2));
-      canvas.getContext('2d').drawImage(img,left,top,w,h,0,0,canvas.width,canvas.height);
-      canvas.hidden=false;
-    };
-  }
-  // The chart stays orthographic. Pin an elevation photo to its site
-  // and trace the segment used in 3D instead of putting wall art on roofs.
+  // Connect the on-demand photo button to its mapped façade.
   let frame;
   function plan(view=frame){
     frame=view;
@@ -1038,7 +1010,7 @@ const ExplorerFacades=(()=>{
     card.style.setProperty('--photo-left',left+'px');
     card.style.setProperty('--photo-top',top+'px');
     svg.querySelector('line').setAttribute('x1',left+w*.65);
-    svg.querySelector('line').setAttribute('y1',top+44);
+    svg.querySelector('line').setAttribute('y1',top+22);
     svg.querySelector('line').setAttribute('x2',px);
     svg.querySelector('line').setAttribute('y2',py);
     svg.querySelector('path').setAttribute('d',photo.wall?.edges.map(([a,b,c,d])=>
@@ -1057,10 +1029,7 @@ const ExplorerFacades=(()=>{
     return view=>{chart(view);if(view)plan(view);};
   };
 
-  // Render a photograph only on its registered edges, using the existing
-  // perspective pass, depth buffer and texture unit. No extra sampler required.
-  // Neighbouring landmarks use small images. Keep their slots stable when
-  // distance ordering changes so panning doesn't re-upload the same texture.
+  // Survey edges identify the nearest reference without painting it on the map.
   const commercial=[...photos.values()].filter(p=>p.kind>=4 && p.wall);
   function nearby(x,z,selected){
     const distance=p=>Math.hypot(p.x-x,p.z-z);
@@ -1073,96 +1042,5 @@ const ExplorerFacades=(()=>{
     const limit=group?Math.max(3,candidates.filter(p=>p.wall.group===group).length):3;
     return candidates.sort((a,b)=>rank(a)-rank(b)).slice(0,limit);
   }
-  function bind(gl,attrs,ground,refresh){
-    const focus=slot(gl,attrs,ground,refresh,false);
-    const neighbours=Array.from({length:3},()=>slot(gl,attrs,ground,refresh,true));
-    return (target,selected,marketTexture)=>{
-      const x=target[0]/.022,z=target[2]/.022;
-      const photo=photos.get(selected);
-      focus.draw(photo?.wall && Math.hypot(photo.x-x,photo.z-z)<320?photo:null,marketTexture);
-      const wanted=nearby(x,z,photo);
-      while(neighbours.length<wanted.length)neighbours.push(slot(gl,attrs,ground,refresh,true));
-      const pending=wanted.filter(p=>!neighbours.some(slot=>slot.current()===p));
-      for(const slot of neighbours){
-        const current=slot.current();
-        slot.draw(wanted.includes(current)?current:pending.shift()||null,marketTexture);
-      }
-    };
-  }
-  function slot(gl,attrs,ground,refresh,small){
-    const buffer=gl.createBuffer(),texture=gl.createTexture();
-    const maxSide=Math.min(small?1024:2048,gl.getParameter(gl.MAX_TEXTURE_SIZE));
-    let active=null,count=0;
-    function prepare(photo){
-      active=photo;count=0;
-      if(!photo)return;
-      const image=new Image();
-      image.onload=()=>{
-        if(active!==photo||gl.isContextLost())return;
-        // Contiguous photos must share a ground sample even where the
-        // bookmarks are on opposite pavements. Match the tower model.
-        const origin=photo.wall.group==='hysan'?photos.get('photo-hysan-place-tower'):photo;
-        const data=[],base=ground(origin.x*.022,origin.z*.022);
-        // Crop before uploading. WebGL 1 requires power-of-two textures for
-        // mipmaps, which keep window grids stable at a distance. Normalized
-        // coordinates below retain the original proportions on each wall.
-        const box=cropBounds(photo),scale=image.width/500;
-        const size=n=>Math.min(maxSide,2**Math.round(Math.log2(Math.max(1,n*scale))));
-        const crop=document.createElement('canvas');
-        crop.width=size(box.width);
-        crop.height=size(box.height);
-        crop.getContext('2d').drawImage(image,box.left*scale,box.top*scale,
-          box.width*scale,box.height*scale,0,0,crop.width,crop.height);
-        for(const [x,z,X,Z,lo,hi,q] of photo.wall.edges){
-          const len=Math.hypot(X-x,Z-z);
-          // Move a few centimetres towards the viewer to prevent depth fighting.
-          const dx=-(Z-z)/len*.14,dz=(X-x)/len*.14;
-          // Rectify converging verticals in street-level photos. The diagonal
-          // intersection gives the homogeneous weights at the four corners.
-          const ax=q[4]-q[0],ay=q[5]-q[1],bx=q[6]-q[2],by=q[7]-q[3];
-          const det=ax*by-ay*bx;
-          const t=((q[2]-q[0])*by-(q[3]-q[1])*bx)/det;
-          const r=((q[2]-q[0])*ay-(q[3]-q[1])*ax)/det;
-          function point(u,v){
-            const a=(1-v)*(1-u)*(1-t),b=(1-v)*u*(1-r),c=v*u*t,d=v*(1-u)*r;
-            const pixel=k=>(a*q[k]+b*q[k+2]+c*q[k+4]+d*q[k+6])/(a+b+c+d);
-            data.push((x+dx+u*(X-x))*.022,base+(hi+(lo-hi)*v)*.022,(z+dz+u*(Z-z))*.022,
-              (pixel(0)-box.left)/box.width,(pixel(1)-box.top)/box.height,0,-70);
-          }
-          for(let j=0;j<10;j++)for(let i=0;i<8;i++){
-            const a=i/8,b=(i+1)/8,t=j/10,d=(j+1)/10;
-            point(a,d);point(b,d);point(b,t);point(a,d);point(b,t);point(a,t);
-          }
-        }
-        const old=gl.getParameter(gl.TEXTURE_BINDING_2D);
-        gl.bindTexture(gl.TEXTURE_2D,texture);
-        gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,crop);
-        gl.generateMipmap(gl.TEXTURE_2D);
-        gl.texParameteri(gl.TEXTURE_2D,gl.TEXTURE_MIN_FILTER,gl.LINEAR_MIPMAP_LINEAR);
-        for(const axis of [gl.TEXTURE_WRAP_S,gl.TEXTURE_WRAP_T])gl.texParameteri(gl.TEXTURE_2D,axis,gl.CLAMP_TO_EDGE);
-        gl.bindTexture(gl.TEXTURE_2D,old);
-        const previous=gl.getParameter(gl.ARRAY_BUFFER_BINDING);
-        gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-        gl.bufferData(gl.ARRAY_BUFFER,new Float32Array(data),gl.STATIC_DRAW);
-        gl.bindBuffer(gl.ARRAY_BUFFER,previous);
-        count=data.length/7;
-        refresh();
-      };
-      image.src=small?photo.thumb:photo.url;
-    }
-    function draw(near,marketTexture){
-      if(near!==active)prepare(near);
-      if(!count)return;
-      const unit=gl.getParameter(gl.ACTIVE_TEXTURE);
-      gl.activeTexture(gl.TEXTURE0+8);
-      gl.bindTexture(gl.TEXTURE_2D,texture);
-      gl.bindBuffer(gl.ARRAY_BUFFER,buffer);
-      attrs.forEach((a,i)=>gl.vertexAttribPointer(a,i===2?1:3,gl.FLOAT,false,28,i*12));
-      gl.drawArrays(gl.TRIANGLES,0,count);
-      gl.bindTexture(gl.TEXTURE_2D,marketTexture);
-      gl.activeTexture(unit);
-    }
-    return {draw,current:()=>active};
-  }
-  return {photos,types,bind,plan,detailCard,nearby};
+  return {photos,types,plan,nearby};
 })();

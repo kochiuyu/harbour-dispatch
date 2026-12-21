@@ -170,16 +170,12 @@
   // Apply the extended limit before play.js frames direct links.
   if (typeof FlightView!=='undefined') FlightView.maxChartZoom=FlightView.maxParkChartZoom;
 
-  // Only the additional survey layer is optional. Native terrain, local
-  // landmark art and the illustrated exterior materials stay independent.
+  // Start every visit in the illustrated style, even with a legacy aerial preference.
   let aerialOn=false, refreshChart, refreshOrbit;
-  const preference='harbour.explorer.aerial';
-  try { aerialOn=localStorage.getItem(preference)==='on'; } catch {}
   HarbourGroundDetail.aerial={
     get enabled() { return aerialOn; },
     set enabled(value) {
       aerialOn=!!value;
-      try { localStorage.setItem(preference,aerialOn?'on':'off'); } catch {}
       if (!aerialOn && streaming) stop(streaming.owner);
       refreshChart?.();
       refreshOrbit?.();
@@ -327,7 +323,7 @@
   // texture when leaving the area and hand control back to the native atlas.
   const regional = HarbourGroundDetail.regionalPhoto;
   HarbourGroundDetail.regionalPhoto = (gl,program,campus,upload,redraw) => {
-    const market = typeof ExplorerMarket!=='undefined' && ExplorerMarket.bind(gl,program,redraw);
+    const market = typeof ExplorerMarket!=='undefined' && ExplorerMarket.bind(gl,program);
     refreshOrbit=redraw;
     const fallback = regional(gl,program,campus,upload,redraw);
     const frame = gl.getUniformLocation(program,'regionalPhotoFrame');
@@ -426,7 +422,7 @@
         if (active && (active===streaming || (active.size && Math.abs(x-active.x-256)<220 &&
                                               Math.abs(z-active.z-256)<220))) return;
         release();
-        return fallback(target,close);
+        return fallback(target,aerialOn && close);
       }
       stop(gl);
       ready=null;
@@ -437,7 +433,7 @@
       if (active && active!==next) release();
       if (!next) {
         pending = null;
-        return fallback(target,close);
+        return fallback(target,aerialOn && close);
       }
       if (active === next) return;
       if (pending?.survey !== next) {
@@ -448,7 +444,7 @@
           if (pending === task && !gl.isContextLost()) { task.image = image; redraw(); }
         }).catch(() => { task.failed = true; });
       }
-      if (!pending.image) return fallback(target,close);
+      if (!pending.image) return fallback(target,aerialOn && close);
       show(next,pending.image);
       pending = null;
     };
@@ -558,7 +554,7 @@
         scene.style.setProperty('--hd-roof-opacity',1-.78*inside);
       } else if (!nodes.size) scene.style.removeProperty('--hd-roof-opacity');
       scene.classList.toggle('hd-close', scale >= 1);
-      paint(aerialOn && scale > .4 ? {...view, pixelsPerMetre:.4} : view);
+      paint(!aerialOn ? null : scale > .4 ? {...view, pixelsPerMetre:.4} : view);
     }
     return update;
   };

@@ -105,6 +105,9 @@ dist/explorer-detail.js
 dist/explorer-facades.js
 dist/explorer-market.js
 dist/explorer-orbit.js
+dist/explorer-peak-pa.mp3
+dist/explorer-peak-rail.mp3
+dist/explorer-peak.js
 dist/explorer-photo-7-mallory-street.jpg
 dist/explorer-photo-aberdeen-hang-seng.jpg
 dist/explorer-photo-aberdeen-market.jpg

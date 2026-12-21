@@ -13,6 +13,7 @@ module.exports = html => {
   for (const tag of ['<link rel="stylesheet" href="'+url('explorer.css')+'">',
                      '<script src="'+url('explorer-facades.js')+'"></script>',
                      '<script src="'+url('explorer-market.js')+'"></script>',
+                     '<script src="'+url('explorer-peak.js')+'"></script>',
                      '<script src="'+url('explorer-detail.js')+'"></script>',
                      '<script src="'+url('explorer.js')+'"></script>']) {
     assert.equal(html.split(tag).length,2,tag);

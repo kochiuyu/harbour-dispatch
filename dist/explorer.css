@@ -323,18 +323,11 @@ body:has(#hd-stick:not([hidden])) .hd-lands { left:144px }
   #hd-telemetry b { font-size:11px }
 }
 
-/* Keep the real elevation beside the map, separate from the roof plan. */
 #hd #hd-photo {
-  position:absolute; left:var(--edge); top:90px; width:138px; padding:4px; cursor:zoom-in;
+  position:absolute; left:var(--edge); top:90px; width:138px; height:44px; padding:4px; cursor:pointer;
   border:1px solid #ffffff47; border-radius:12px; box-shadow:var(--shadow);
-  background:var(--navy); color:white; font:650 12px system-ui
+  background:var(--navy); color:white; font:650 13px system-ui
 }
-#hd-photo img { width:100%; height:92px; display:block; object-fit:cover; border-radius:8px }
-#hd-photo canvas { display:none }
-body:has(#scene[data-orbit=false]) #hd-photo canvas:not([hidden]) {
-  display:block; position:absolute; inset:4px; width:calc(100% - 8px); height:calc(100% - 8px); border-radius:8px
-}
-#hd-photo span { position:absolute; bottom:4px; right:4px; background:#102c3bea; padding:4px 7px; border-radius:7px 0 }
 #hd:has(aside:not([hidden])) #hd-photo, body:has(#scene[data-onboard=true]) #hd-photo { visibility:hidden }
 #hd .hd-card i:has(img) { width:68px; height:51px; overflow:hidden }
 #hd .hd-card img { width:68px; height:51px; object-fit:cover }
@@ -360,11 +353,9 @@ body:has(#scene[data-orbit=false]) #hd-photo canvas:not([hidden]) {
 #hd-comparison:has(#hd-angles button:nth-child(4)) > img { max-height:29dvh }
 @media(max-width:780px){
   #hd #hd-photo { top:136px; width:98px }
-  #hd-photo img { height:70px }
 }
 @media(max-height:500px){
   #hd #hd-photo { top:74px; width:96px; right:var(--edge); left:auto }
-  #hd-photo img { height:60px }
 }
 #hd #hd-photo-plan {
   position:absolute; inset:0; width:100%; height:100%; pointer-events:none;
@@ -376,7 +367,9 @@ body:has(#scene[data-orbit=true]) #hd-photo-plan,
 #hd:has(aside:not([hidden])) #hd-photo-plan { display:none }
 body:has(#scene[data-orbit=false]) #hd #hd-photo { left:var(--photo-left); top:var(--photo-top); right:auto }
 
-#scene[data-north-place^="photo-"] :is(#hd-chun-yeung,#hd-district-shops,#place-marker) { display:none!important }
+#scene[data-north-place^="photo-"] #place-marker { display:none!important }
+/* Regional images supplied by the shared chart sit above the painted base. */
+html.hd-ready:not(.hd-imagery) #scene :is(#chart-ground-detail ~ image[id$="-chart"],img[id$="-chart"]) { display:none!important }
 /* With the thumb controls tucked away, keep the Lands Department credit
    in the free corner, clear of the photographed shopfront. */
 body:has(#hd.hd-clear) .hd-lands {
@@ -391,3 +384,100 @@ body:has(#hd.hd-clear) .hd-lands {
     top:auto; bottom:calc(148px + env(safe-area-inset-bottom)); transform:none;
   }
 }
+
+/* Selection takes the place of the location bar while inspecting a footprint. */
+#hd #hd-selection { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; fill:#ff99644d; stroke:#ff813e; stroke-width:2.5; fill-rule:evenodd; filter:drop-shadow(0 1px 2px #102c3bbb) }
+#hd-selection circle { fill:var(--orange); stroke:white }
+#hd:has(#hd-building:not([hidden])) .hd-current { visibility:hidden }
+#hd-building { position:absolute; bottom:calc(var(--edge) + env(safe-area-inset-bottom)); left:var(--edge); width:min(350px,calc(100% - 82px)); box-sizing:border-box; padding:9px 42px 9px 13px; background:var(--paper); border-radius:13px; box-shadow:var(--shadow); z-index:3 }
+#hd-building strong, #hd-building small { display:block }
+#hd-building small { color:var(--muted); font-size:11px }
+#hd-building button { margin:0; padding:0; border:none; background:transparent; color:inherit; cursor:pointer }
+#hd-building .hd-dismiss { position:absolute; top:0; right:0; width:40px; height:42px; font-size:22px }
+#hd-building .hd-reference { display:flex; align-items:center; gap:8px; width:100%; text-align:left; font-size:12px; min-height:30px }
+#hd-building .hd-reference b { flex:none; padding:5px 8px; border-radius:7px; background:var(--navy); color:white }
+#hd-building .hd-reference span { overflow:hidden; white-space:nowrap; text-overflow:ellipsis; font-weight:650 }
+#hd-building .hd-reference:hover b, #hd #hd-photo:hover { background:#294959 }
+#hd-building strong { font-size:13px; font-variant-numeric:tabular-nums; font-weight:500 }
+@media(max-width:480px){
+  #hd-building { padding:8px 40px 8px 10px }
+  #hd-building strong { font-size:12px }
+  #hd-building small { font-size:10px }
+}
+
+#scene[data-north-place^="peak-tram"] #place-marker { display:none }
+#hd #peak-guide { position:absolute; inset:0; width:100%; height:100%; pointer-events:none; fill:none }
+#peak-guide circle { fill:#fff4d3; stroke:#095841; stroke-width:2 }
+#peak-guide .peak-dot { fill:#0b825b; stroke:#fff4d3; stroke-width:2 }
+#peak-guide text { font:700 12px system-ui; fill:#113e37; stroke:#fffcf0; stroke-width:3px; paint-order:stroke; stroke-linejoin:round }
+#hd #peak-tools { position:absolute; top:82px; left:50%; transform:translateX(-50%); display:flex; gap:4px; padding:4px; background:var(--navy); border-radius:12px; box-shadow:var(--shadow) }
+#peak-tools :is(button,select) { border:0; border-radius:8px; background:#235064; color:white; font:650 12px system-ui; padding:0 9px; height:36px; margin:0; white-space:nowrap; cursor:pointer }
+#peak-tools button:first-of-type { background:#a4dfc3; color:#103f36 }
+#peak-tools button:last-child { width:36px }
+#hd:has(aside:not([hidden])) :is(#peak-tools,#peak-guide) { visibility:hidden }
+@media(max-width:780px){ #hd #peak-tools { top:133px } #peak-tools select { max-width:32vw } }
+@media(max-height:500px){ #hd #peak-tools { top:65px } }
+
+/* Passenger window and compact rail controls */
+#hd #peak-board { order:-1; background:#ffbc78; color:#122f33 }
+#hd.peak-riding > :not(#peak-passenger),body:has(.peak-riding) #scene :is(#map-north,#place-marker,.chart-ruler,.chart-north) { visibility:hidden!important }
+#hd #peak-passenger { position:absolute; inset:0; color:#fff8df; overflow:hidden; isolation:isolate }
+#peak-passenger .peak-glass { position:absolute; inset:0; touch-action:none; cursor:grab; outline:none; }
+#peak-passenger .peak-glass:active { cursor:grabbing }
+#peak-passenger :is(header,footer) { position:absolute; left:50%; transform:translateX(-50%); background:#0d3434f2; border:1px solid #f1d6a73d; box-shadow:var(--shadow); border-radius:15px; box-sizing:border-box }
+#peak-passenger header { display:flex; align-items:center; gap:18px; padding:8px 10px 8px 16px; top:max(26px,env(safe-area-inset-top)); width:max-content; max-width:calc(100% - 36px) }
+#peak-passenger small { display:block; color:#bddad1; font-size:12px }
+#peak-passenger footer { bottom:calc(34px + env(safe-area-inset-bottom)); padding:10px; width:min(420px,calc(100% - 36px)) }
+#peak-passenger .ride-buttons { display:flex; gap:5px }
+#hd #peak-passenger button { flex:auto; border:0; font:600 13px system-ui; color:#fff8df; border-radius:9px; margin:0; padding:0 9px; height:41px; white-space:nowrap; background:#295654; cursor:pointer }
+#hd #peak-passenger button[aria-pressed=true] { background:#a9e2c2; color:#0e3830 }
+#hd #peak-passenger button.leave { color:#ffcb90 }
+#hd #peak-passenger button:disabled { opacity:.55 }
+#peak-passenger .ride-line { height:3px; margin:6px 10px 15px; background:#89aa9c; position:relative }
+#peak-passenger .ride-line :is(i,span) { position:absolute; width:7px; height:7px; top:50%; transform:translate(-50%,-50%); border-radius:50%; background:ivory }
+#peak-passenger .ride-line .current { box-shadow:0 0 0 3px #d1ffe451 }
+#peak-passenger .ride-line i { z-index:1; left:var(--travel); width:12px; height:12px; background:#ffad62; border:2px solid #113e38 }
+@media(max-width:480px){
+  #hd #peak-tools { gap:2px }
+  #peak-tools select { max-width:26vw }
+  #hd #peak-passenger button { font-size:12px; padding:0 5px }
+  #peak-passenger header { gap:8px }
+  #peak-passenger small { font-size:10px }
+  #peak-passenger .ride-buttons { gap:3px }
+  #peak-passenger footer { padding:7px }
+}
+@media(max-width:370px){
+  #hd #peak-passenger button { font-size:11px; padding:0 3px }
+}
+body:has(.peak-riding) .hd-lands { bottom:calc(117px + env(safe-area-inset-bottom)); left:19px }
+body:has(.peak-riding) .hd-lands span { display:none }
+#peak-passenger .ride-speed { appearance:auto; width:auto; margin:0; height:40px; border:1px solid #8ec6ae66; color:#daf9e8; background:#20514a; border-radius:9px; font:700 14px system-ui; padding:0 5px; cursor:pointer }
+@media(max-width:480px){
+  #peak-passenger header { width:calc(100% - 42px); gap:6px; padding:7px 8px 7px 12px }
+  #peak-passenger header span { flex:1; min-width:0 }
+  #hd #peak-passenger button.leave { flex:none; padding:0 8px }
+  #peak-passenger .ride-speed { padding:0 3px; font-size:13px }
+}
+#peak-passenger .peak-glass canvas { display:block; width:100%; height:100%; pointer-events:none }
+#hd #peak-passenger button.window-view { position:absolute; top:49%; transform:translateY(-50%); width:42px; height:54px; font:32px/1 system-ui; background:#0d3434da; border:1px solid #f7d59980; box-shadow:0 2px 8px #00181242 }
+#peak-passenger .port { left:max(8px,env(safe-area-inset-left)) }
+#peak-passenger .starboard { right:max(8px,env(safe-area-inset-right)) }
+#hd #peak-passenger button.sound { flex:none; width:40px; padding:0; display:grid; place-items:center }
+#peak-passenger .sound[aria-pressed=false] .waves,#peak-passenger .sound[aria-pressed=true] .muted { display:none }
+@media(max-width:480px){
+  #peak-passenger header span { font-size:12px }
+  #peak-passenger header small { display:none }
+  #peak-passenger header { max-width:calc(100% - 16px); width:calc(100% - 16px); top:max(10px,env(safe-area-inset-top)) }
+  #peak-passenger footer { bottom:calc(12px + env(safe-area-inset-bottom)) }
+}
+#hd #peak-passenger button.aisle { font-size:22px; min-width:36px; padding:0 5px }
+@media(max-width:370px){
+  #peak-passenger footer { width:calc(100% - 12px) }
+  #hd #peak-passenger .ride-buttons button:not(.aisle) { padding:0 2px; font-size:11px }
+}
+#peak-passenger .ride-mix:not([hidden]) {
+  position:absolute; bottom:calc(100% + 6px); left:50%; transform:translateX(-50%);
+  display:flex; align-items:center; gap:8px; white-space:nowrap; padding:8px 13px;
+  font:600 12px system-ui; color:#fff8df; background:#0d3434ed; border-radius:12px; cursor:pointer;
+}
+#peak-passenger .ride-mix input { appearance:auto; width:18px; height:18px; margin:0; accent-color:#a9e2c2 }

@@ -840,6 +840,8 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
   }
   captureWalls=false;
+  const peakTram=typeof ExplorerPeak==='undefined'?null:ExplorerPeak?.renderer(terrainHeight,face,project,sync);
+  peakTram?.fixed();
   const fixed=Float32Array.from(vertices);
   // Build each vehicle mesh once. Only position and orientation change per frame.
   const vehicleMeshes=new Map();
@@ -2549,6 +2551,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     }
     function drawBuildings(tile,layer,district){
       if(!tile[layer])return;
+      window.ExplorerPick?.include(tile,layer);
       let layers=neighbourhoodBuffers.get(tile);
       if(!layers){layers={};neighbourhoodBuffers.set(tile,layers)}
       const box=tile.bounds;
@@ -2823,6 +2826,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
             }
           }
           for(const [kind,points] of site.routes){
+            if(peakTram&&bounds.id==='the-peak'&&kind==='rail')continue;
             const [colour,lift,width]=HarbourSightArt.styles[kind];
             HarbourRoadMesh.appendDeck(vertices,data,terrainHeight,points,width,lift,0,pigment(colour));
           }
@@ -3112,14 +3116,15 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
       const near=walls?.closeToWall(view)||view.lowCamera||map.onboard||view.spectator||HarbourStudies.performanceFrame ? .025 :
         selected?.campusExterior && view.distance<2.3 ? .12 : Math.max(.8,view.distance*.001);
       const far=Math.max(1400,view.distance+Math.hypot(data.width,data.depth));
+      window.ExplorerPick?.begin(view,W,H,near,terrainHeight,project,data);
       gl.uniform2f(uniforms.clipDepth,(far+near)/(far-near),2*far*near/(far-near));
       gl.uniform2f(uniforms.eyeXZ,view.target[0]-view.distance*view.cp*view.s,view.target[2]+view.distance*view.cp*view.c);
       gl.uniform1f(uniforms.cloudPhase,(watch/2400)%100);
       gl.uniform1f(uniforms.hazeOffset,Math.max(0,view.distance-153/.8));
-      gl.uniform1f(uniforms.photoAmount,photos?(map.onboard?1:clamp((map.zoom-1)/3,0,1)):0);
+      gl.uniform1f(uniforms.photoAmount,photos&&HarbourGroundDetail.aerial?.enabled?(map.onboard?1:clamp((map.zoom-1)/3,0,1)):0);
       gl.uniform3f(uniforms.lens,view.distance,2*view.f/W,2*view.f/H);gl.uniform1f(uniforms.clock,watch%4096);
       gl.uniform1f(uniforms.pixelFocal,view.f*cssWidth/W);
-      updateGroundDetail(view.target,!!map.onboard||map.zoom>=1);
+      updateGroundDetail(view.target,HarbourGroundDetail.aerial?.enabled&&(!!map.onboard||map.zoom>=1));
       updateRegionalPhoto(view.target,!!map.onboard||map.zoom>=1);
       gl.uniform2f(uniforms.viewport,W,H);
       if(night)updateReflection();
@@ -3254,7 +3259,9 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     const nearRidge=(map.onboard||map.zoom>=2)&&area.overlaps(cx-pad,cz-pad,cx+pad,cz+pad);
     const next=nearRidge?loadRidge():null;
     if(next!==ridge.grid){setRidge(next);view=camera()}
-    if(window.ExplorerAltitude)window.ExplorerAltitude.apply(view,map,selected,terrainHeight);
+    const passenger=peakTram?.passenger(watch,W,H);
+    if(passenger)view=passenger;
+    else if(window.ExplorerAltitude)window.ExplorerAltitude.apply(view,map,selected,terrainHeight);
     scene.style.setProperty('--compass-turn',(-yaw)+'deg');
     vertices=[];
     if(!map.onboard)routes(keys,scene.dataset.flying);
@@ -3262,6 +3269,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     studyTrail=null;
     if(!bayKey)HarbourStudies.drawRelief(ribbon,face,terrainHeight,disk,points=>{studyTrail=points},writeHarbourLamp);
     if(airTaxi)airTaxi.terrain(projectTaxi,taxiAircraft);
+    peakTram?.moving(watch,view,W,H);
     roadTraffic();railway();airTraffic();marineTraffic();cableCars();racingHorses();
     const cableVisible=drawNgongPingCable();
     const a=watch*.035;
@@ -3355,7 +3363,7 @@ window.createHarbourOrbit = function createHarbourOrbit(canvas,gl,data,{surface,
     if(Math.abs(delta)>.04){yaw+=reduce.matches?delta:delta*(1-Math.exp(-dt*16));dirty=true}
     else yaw=map.angle;
     const animateScenery=!bayKey&&moving();
-    if((dirty||animateScenery)&&ts-lastDraw>=(gl?(map.onboard&&dirty?1000/60-1:1000/30):1000/18)){draw();lastDraw=ts}
+    if((dirty||animateScenery)&&ts-lastDraw>=(gl?((map.onboard&&dirty)||(peakTram&&ExplorerPeak.riding)?1000/60-1:1000/30):1000/18)){draw();lastDraw=ts}
     if(animateScenery||dirty||Math.abs(delta)>.04)schedule();
     else prev=0;
   }

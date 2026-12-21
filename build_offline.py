@@ -36,7 +36,7 @@ base_orbit = (dist / "harbour-orbit.js").read_text(encoding="utf-8")
 ridge_ready = "    if(next!==ridge.grid){setRidge(next);view=camera()}"
 assert base_orbit.count(ridge_ready) == 1
 explorer_orbit = base_orbit.replace(ridge_ready, ridge_ready +
-    "\n    if(window.ExplorerAltitude)window.ExplorerAltitude.apply(view,map,selected,terrainHeight);")
+    "\n    const passenger=peakTram?.passenger(watch,W,H);\n    if(passenger)view=passenger;\n    else if(window.ExplorerAltitude)window.ExplorerAltitude.apply(view,map,selected,terrainHeight);")
 explorer_orbit = explorer_orbit.replace("const near=map.onboard||view.spectator||",
     "const near=view.lowCamera||map.onboard||view.spectator||")
 # Register geometry while the renderer builds its fixed and streamed meshes.
@@ -46,10 +46,21 @@ def orbit_hook(anchor, replacement):
     assert explorer_orbit.count(anchor) == 1, anchor
     explorer_orbit = explorer_orbit.replace(anchor, replacement, 1)
 
+# Keep the native aerial samplers behind the same explicit Explorer control.
+orbit_hook("uniforms.photoAmount,photos?", "uniforms.photoAmount,photos&&HarbourGroundDetail.aerial?.enabled?")
+orbit_hook("updateGroundDetail(view.target,!!map.onboard||map.zoom>=1);",
+           "updateGroundDetail(view.target,HarbourGroundDetail.aerial?.enabled&&(!!map.onboard||map.zoom>=1));")
+
+# Share the rendered camera and visible building packets with Explorer picking.
+orbit_hook("      gl.uniform2f(uniforms.clipDepth,", """      window.ExplorerPick?.begin(view,W,H,near,terrainHeight,project,data);
+      gl.uniform2f(uniforms.clipDepth,""")
+orbit_hook("      if(!tile[layer])return;", """      if(!tile[layer])return;
+      window.ExplorerPick?.include(tile,layer);""")
+
 # Permit one WebGL frame per display refresh (up to 60 Hz) during first-person
 # navigation. Keep idle scenery and the other cameras on their existing budget.
 orbit_hook("ts-lastDraw>=(gl?1000/30:1000/18)",
-           "ts-lastDraw>=(gl?(map.onboard&&dirty?1000/60-1:1000/30):1000/18)")
+           "ts-lastDraw>=(gl?((map.onboard&&dirty)||(peakTram&&ExplorerPeak.riding)?1000/60-1:1000/30):1000/18)")
 orbit_hook("  const el=id=>document.getElementById(id), scene=el('scene');",
            """  const el=id=>document.getElementById(id), scene=el('scene');
   const walls=window.ExplorerCollision?.();
@@ -60,6 +71,14 @@ orbit_hook("    const [a,b,c]=points;\n    const u=b.map",
            "    if(captureWalls)walls?.face(points);\n    const [a,b,c]=points;\n    const u=b.map")
 orbit_hook("  cityBlocks(data.buildings);","  captureWalls=true;\n  cityBlocks(data.buildings);")
 orbit_hook("  const fixed=Float32Array.from(vertices);","  captureWalls=false;\n  const fixed=Float32Array.from(vertices);")
+orbit_hook("  const fixed=Float32Array.from(vertices);", """  const peakTram=typeof ExplorerPeak==='undefined'?null:ExplorerPeak?.renderer(terrainHeight,face,project,sync);
+  peakTram?.fixed();
+  const fixed=Float32Array.from(vertices);""")
+# The new full route supersedes the short sight-only elevated rail strip.
+orbit_hook("          for(const [kind,points] of site.routes){", """          for(const [kind,points] of site.routes){
+            if(peakTram&&bounds.id==='the-peak'&&kind==='rail')continue;""")
+orbit_hook("    roadTraffic();railway();", """    peakTram?.moving(watch,view,W,H);
+    roadTraffic();railway();""")
 orbit_hook("    paint();\n    if(bayKey)", """    captureWalls=true;
     try { paint(); } finally { captureWalls=false; }
     if(bayKey)""")
@@ -197,7 +216,7 @@ def explorer_page(shared, *, include_survey=False):
     if include_survey:
         html = html.replace(asset.sub(versioned, '<script src="harbour-orbit.js"></script>'),
                             asset.sub(versioned, '<script src="explorer-orbit.js"></script>'))
-        detail = asset.sub(versioned, '<script src="explorer-facades.js"></script><script src="explorer-market.js"></script><script src="explorer-detail.js"></script>')
+        detail = asset.sub(versioned, '<script src="explorer-facades.js"></script><script src="explorer-market.js"></script><script src="explorer-peak.js"></script><script src="explorer-detail.js"></script>')
         start = asset.sub(versioned, '<script src="play.js"></script>')
         style = asset.sub(versioned, '<link rel="stylesheet" href="explorer.css">')
         script = asset.sub(versioned, '<script src="explorer.js"></script>')
@@ -209,6 +228,9 @@ def explorer_page(shared, *, include_survey=False):
             name = f'explorer-{area}.webp'
             materials = materials.replace(name, 'data:image/webp;base64,' + b64encode((dist / name).read_bytes()).decode())
         market = (dist / 'explorer-market.js').read_text(encoding='utf-8')
+        market += "\n" + (dist / 'explorer-peak.js').read_text(encoding='utf-8')
+        for audio in dist.glob('explorer-peak-*.mp3'):
+            market = market.replace(audio.name, 'data:audio/mpeg;base64,' + b64encode(audio.read_bytes()).decode())
         references = (dist / 'explorer-facades.js').read_text(encoding='utf-8')
         embedded = {p.name:'data:image/jpeg;base64,' + b64encode(p.read_bytes()).decode()
                     for p in sorted(dist.glob('explorer-photo-*.jpg'))}

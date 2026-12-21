@@ -72,9 +72,17 @@
     up:['Look up','向上看','向上看'],down:['Look down','向下看','向下看'],
     recenter:['Reset camera','重設鏡頭','重置镜头'],
     places:['Places','地點','地点'], find:['Find a place','尋找地點','查找地点'],
+    heightLabel:['Height','高度','高度'], footprint:['Footprint','佔地','占地'],
+    viewPhoto:['View photo','查看照片','查看照片'],
+    sitePhoto:['Site photo','現場照片','现场照片'],
+    wallPhoto:['Façade photo','外牆照片','外墙照片'],
+    nearPhoto:['Nearby photo','附近照片','附近照片'],
+    surveyLabel:['Building · Lands Department · approximate','建築物 · 地政總署 · 約數','建筑物 · 地政总署 · 约数'],
     photos:['Photos','實景照片','实景照片'],
-    registered:['Photo crop fitted to a mapped wall · approximate alignment','照片局部按牆面粗略對位','照片局部按墙面粗略对位'],
     reference:['Site photograph · the map model is illustrative','實景參考照片 · 地圖模型為示意圖','实景参考照片 · 地图模型为示意图'],
+    tramVideos:['Sixth-generation Peak Tram · Full rides on YouTube','第六代山頂纜車 · YouTube 全程影片','第六代山顶缆车 · YouTube 全程视频'],
+    tramUp:['To The Peak','往山頂','往山顶'], tramDown:['To Garden Road','往花園道','往花园道'],
+    tramSound:['The map uses separate field recordings. Optional station calls are simulated.','地圖聲音來自其他實地錄音。可選的報站聲為模擬語音。','地图声音来自其他实地录音。可选的报站声为模拟语音。'],
     original:['Original photo','照片來源','照片来源'],
     saved:['Saved','已儲存','已保存'], guides:['Local guides','地區指南','地区指南'],
     options:['Map settings','地圖設定','地图设置'], focus:['Clear view','全景模式','全景模式'],
@@ -105,6 +113,12 @@
       <div><span data-text="bearing"></span><b>—</b></div>
       <div><span data-text="homeRange"></span><b>0.0 m</b></div>
     </div>
+    <svg id="hd-selection" aria-hidden="true" hidden><path/><circle r="5"/></svg>
+    <section id="hd-building" hidden aria-live="polite">
+      <button class="hd-reference" aria-haspopup="dialog" hidden><b data-text="viewPhoto"></b><span></span></button>
+      <strong></strong><small></small>
+      <button class="hd-dismiss">×</button>
+    </section>
     <div class="hd-inspect"></div>
     <div class="hd-current hd-bar">${icon('pin')}</div>
     <div class="hd-zoom hd-bar"></div>
@@ -137,7 +151,7 @@
       ${['left','right','up','down','recenter'].map(key=>`<button data-tip="${key}">${icon(key)}</button>`).join('')}
     </div>
     <svg id="hd-photo-plan" aria-hidden="true" hidden><line/><path/><circle r="5"/></svg>
-    <button id="hd-photo" hidden><img alt=""><canvas hidden width="260" height="184" aria-hidden="true"></canvas><span></span></button>
+    <button id="hd-photo" data-text="viewPhoto" aria-haspopup="dialog" hidden></button>
     <dialog id="hd-comparison" translate="no">
       <header><h2></h2><button data-tip="close">${icon('close')}</button></header>
       <img alt=""><p></p><footer><span></span> · <a target="_blank" rel="noopener" data-text="original"></a> · <a target="_blank" rel="noopener"></a></footer>
@@ -163,6 +177,7 @@
       </div>
     </aside>`;
   document.body.append(root);
+  ExplorerPeak.controls(root);
   const one = s => root.querySelector(s);
   const panel = $('hd-panel'), input = $('hd-query'), results = $('hd-results');
   const modes = document.querySelector('.map-view-row > .camera-switch');
@@ -559,20 +574,35 @@
   credit.className = 'hd-lands';
   credit.title = credit.textContent.trim();
   document.body.append(credit);
-  $('hd-info').insertAdjacentHTML('afterbegin', `<p class="map-sources">
+  $('hd-info').insertAdjacentHTML('afterbegin', `
+    <p class="map-sources">
+      <strong data-text="tramVideos"></strong><br>
+      <a href="https://www.youtube.com/watch?v=avRt_URdRBk" target="_blank" rel="noopener noreferrer"><span data-text="tramUp"></span> · Gabriel Chu</a><br>
+      <a href="https://www.youtube.com/watch?v=OcWemaTbxi0" target="_blank" rel="noopener noreferrer"><span data-text="tramDown"></span> · Gabriel Chu</a><br>
+      <a href="https://www.youtube.com/watch?v=Dvyq05oemlk" target="_blank" rel="noopener noreferrer"><span data-text="tramDown"></span> · KMBS3V20</a><br>
+      <span data-text="tramSound"></span>
+    </p>
+    <p class="map-sources">
     Aerial Photograph from Lands Department · © Hong Kong SAR Government.
     <a href="https://portal.csdi.gov.hk/csdi-webpage/apidoc/ImageryMapAPI" target="_blank" rel="noopener">Imagery Map</a>
     and <a href="https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1637211194312_35158" target="_blank" rel="noopener">Building</a>
     via the CSDI Portal. Rights belong to the Government and relevant rights holders.
     Enable aerial imagery in Display to see photography and surveyed roof shading at close zoom.
     The private preview loads nearby tiles across Hong Kong. Offline coverage includes parts of Tsim Sha Tsui, Central and Wan Chai.
-    Photos in Places are dated Wikimedia Commons references. Tap the photograph to see its creator, source and licence.
-    Cropped wall images use the original photo licence. Placement is approximate and covers only part of the building.
-    Other façades, balconies and rooftop equipment are illustrative. District styles are approximate. Shopfronts and signs are fictional illustrations on surveyed buildings.</p>`);
+    Peak Tram track and station locations © <a href="https://www.openstreetmap.org/copyright">OpenStreetMap contributors</a>. Travel times are accelerated and stops are illustrative.
+    Interior based on <a href="https://commons.wikimedia.org/wiki/Category:Peak_Tram_rolling_stock_(6th_generation)">sixth-generation Peak Tram photos</a>.
+    Next-stop calls are simulated with Cantonese VITS and Piper Alba and Huayan voices.
+    Sixth-generation Peak Tram recordings by LN9267,
+    <a href="https://commons.wikimedia.org/wiki/File:山頂纜車駛過麥當勞道站.webm">山頂纜車駛過麥當勞道站</a> and
+    <a href="https://commons.wikimedia.org/wiki/File:第六代山頂纜車進行試車.webm">第六代山頂纜車進行試車</a>,
+    trimmed, filtered, crossfaded and looped under <a href="https://creativecommons.org/licenses/by/3.0/">CC BY 3.0</a>.
+    Additional effects are synthesized.
+    Choose View photo to see the Wikimedia Commons reference, creator, source and licence.
+    Façades, balconies and rooftop equipment are illustrative. District styles are approximate. Shopfronts and signs are fictional illustrations on surveyed buildings.</p>`);
   const storageKey = 'harbour.explorer.bookmarks';
   let saved = new Set();
   try { saved = new Set(JSON.parse(localStorage.getItem(storageKey) || '[]')); } catch {}
-  const featured = ['outdoor-victoria-harbour','outdoor-repulse-bay','tech','the-peak',
+  const featured = ['outdoor-victoria-harbour','outdoor-repulse-bay','tech','the-peak','peak-tram',
     'outdoor-hong-kong-international-airport','outdoor-tsim-sha-tsui-clock-tower'];
   const aliases = new Map();
   for (const row of HarbourMessages) for (const word of row) aliases.set(word,row.join(' '));
@@ -585,50 +615,47 @@
     preview.hidden=!photo;
     ExplorerFacades.plan();
     if(!photo)return;
+    preview.title=photo.name+' · '+photo.year;
+    preview.onclick=()=>openPhoto(photo);
+  }
+  function openPhoto(photo){
     const {name,year,url,author,license,terms,source}=photo;
-    preview.title=name+' · '+author+' · '+license;
-    preview.setAttribute('aria-label',preview.title+' · '+year);
-    ExplorerFacades.detailCard(preview,photo);
-    preview.querySelector('img').src=url;
-    preview.querySelector('span').textContent=year+'  +';
-    preview.onclick=()=>{
-      stopStick();
-      comparison.querySelector('h2').textContent=name;
-      const img=comparison.querySelector('img');
-      img.alt=name+' · '+year;
-      img.src=url;
-      comparison.querySelector('p').textContent=tr(photo.wall?'registered':'reference');
-      comparison.querySelector('footer span').textContent=year+' · '+author+' · Wikimedia Commons';
-      const [link,rights]=comparison.querySelectorAll('a');
-      link.href=source;
-      rights.textContent=license;
-      if(terms)rights.href=terms;else rights.removeAttribute('href');
-      const angles=$('hd-angles');
-      angles.replaceChildren();
-      if(photo.wall?.group){
-        for(const other of photos.values()){
-          if(other===photo||other.wall?.group!==photo.wall.group)continue;
-          const button=document.createElement('button');
-          button.type='button';
-          const thumbnail=new Image();
-          thumbnail.alt='';
-          thumbnail.src=other.thumb;
-          const label=document.createElement('span');
-          const [building,view]=other.name.split(' · ');
-          label.textContent=view&&name.split(' · ')[0]===building ? view : other.name;
-          button.setAttribute('aria-label',other.name);
-          button.append(thumbnail,label);
-          button.onclick=()=>{
-            comparison.close();
-            select.value=other.key;
-            select.dispatchEvent(new Event('change',{bubbles:true}));
-          };
-          angles.append(button);
-        }
+    stopStick();
+    comparison.querySelector('h2').textContent=name;
+    const img=comparison.querySelector('img');
+    img.alt=name+' · '+year;
+    img.src=url;
+    comparison.querySelector('p').textContent=tr('reference');
+    comparison.querySelector('footer span').textContent=year+' · '+author+' · Wikimedia Commons';
+    const [link,rights]=comparison.querySelectorAll('a');
+    link.href=source;
+    rights.textContent=license;
+    if(terms)rights.href=terms;else rights.removeAttribute('href');
+    const angles=$('hd-angles');
+    angles.replaceChildren();
+    if(photo.wall?.group){
+      for(const other of photos.values()){
+        if(other===photo||other.wall?.group!==photo.wall.group)continue;
+        const button=document.createElement('button');
+        button.type='button';
+        const thumbnail=new Image();
+        thumbnail.alt='';
+        thumbnail.src=other.thumb;
+        const label=document.createElement('span');
+        const [building,view]=other.name.split(' · ');
+        label.textContent=view&&name.split(' · ')[0]===building ? view : other.name;
+        button.setAttribute('aria-label',other.name);
+        button.append(thumbnail,label);
+        button.onclick=()=>{
+          comparison.close();
+          select.value=other.key;
+          select.dispatchEvent(new Event('change',{bubbles:true}));
+        };
+        angles.append(button);
       }
-      comparison.showModal();
-      comparison.scrollTop=0;
-    };
+    }
+    comparison.showModal();
+    comparison.scrollTop=0;
   }
   comparison.querySelector('button').onclick=()=>comparison.close();
   new MutationObserver(showReference).observe(scene,{attributes:true,attributeFilter:['data-north-place']});
@@ -752,7 +779,10 @@
   input.oninput = () => { limit = 30; render(); };
   input.onkeydown = e => { if (e.key === 'Enter' && !e.isComposing) results.querySelector('.hd-card button')?.click(); };
   $('hd-aerial').checked = HarbourGroundDetail.aerial.enabled;
-  $('hd-aerial').onchange = e => { HarbourGroundDetail.aerial.enabled = e.target.checked; };
+  $('hd-aerial').onchange = e => {
+    document.documentElement.classList.toggle('hd-imagery',e.target.checked);
+    HarbourGroundDetail.aerial.enabled = e.target.checked;
+  };
   $('hd-theme').onchange = e => root.classList.toggle('hd-dark',e.target.checked);
   $('hd-focus').onclick = e => {stopStick();e.currentTarget.setAttribute('aria-pressed',root.classList.toggle('hd-clear'));};
   document.addEventListener('keydown',e => {
@@ -768,6 +798,219 @@
       input.select();
     }
   });
+  // Work in survey metres. Decode only packets crossed by a click ray, so
+  // scrolling the chart and rendering animation frames never unpack polygons.
+  function buildingPicker(){
+    const card=$('hd-building'),mark=$('hd-selection'),packets=[],cache=new WeakMap();
+    let camera;
+    const unit=.022;
+    function clear(){if(!card.hidden){card.hidden=true;mark.setAttribute('hidden','')}}
+    window.ExplorerPick={
+      begin(view,w,h,near,ground,project,data){
+        camera={view,w,h,near,ground,project};
+        packets.length=0;
+        packets.push(data,'buildings');
+      },
+      include(tile,layer){packets.push(tile,layer)}
+    };
+    function decode(tile,layer){
+      let layers=cache.get(tile);
+      if(!layers)cache.set(tile,layers={});
+      if(layers[layer])return layers[layer];
+      const bytes=Uint8Array.from(atob(tile[layer]),c=>c.charCodeAt(0));
+      const words=new DataView(bytes.buffer),items=[];
+      let pos=0;
+      const next=()=>{pos+=2;return words.getInt16(pos-2,true)};
+      while(pos<bytes.length){
+        const height=next()/10;
+        next(); // palette
+        const count=next(),points=next(),indices=next(),lengths=Array.from({length:count},next);
+        let left=Infinity,top=Infinity,right=-Infinity,bottom=-Infinity;
+        const rings=lengths.map(n=>Array.from({length:n},()=>{
+          const x=next(),z=next();
+          left=Math.min(left,x);top=Math.min(top,z);right=Math.max(right,x);bottom=Math.max(bottom,z);
+          return [x,z];
+        }));
+        pos+=indices*2;
+        items.push({height,points,rings,box:[left,top,right,bottom]});
+      }
+      return layers[layer]=items;
+    }
+    function edges(rings,visit){
+      for(const ring of rings){
+        let prev=ring.at(-1);
+        for(const point of ring){visit(prev,point);prev=point}
+      }
+    }
+    function inside(rings,x,z){
+      let odd=false;
+      edges(rings,([a,b],[c,d])=>{
+        if((b>z)!==(d>z)&&x<a+(c-a)*(z-b)/(d-b))odd=!odd;
+      });
+      return odd;
+    }
+    // Closest point on a finite survey edge, including endpoints.
+    function nearest(x,z,[a,b],[c,d]){
+      const u=c-a,v=d-b;
+      const t=Math.max(0,Math.min(1,((x-a)*u+(z-b)*v)/(u*u+v*v||1)));
+      return [a+t*u,b+t*v];
+    }
+    function pick(px,py,orbit,touch){
+      let radius=0,snap;
+      let x,y,z,dx=0,dy=-1,dz=0,min=0,best=Infinity,result,project;
+      if(orbit){
+        if(!camera)return;
+        const {view:v,w,h,near}=camera;
+        const u=(px/scene.clientWidth-.5)*w/v.f,t=(py/scene.clientHeight-v.centreY)*h/v.f;
+        const forward=-v.cp+t*v.sp;
+        x=(v.target[0]-v.distance*v.cp*v.s)/unit;
+        z=(v.target[2]+v.distance*v.cp*v.c)/unit;
+        y=(v.target[1]+v.distance*v.sp)/unit;
+        dx=u*v.c-forward*v.s;dz=u*v.s+forward*v.c;dy=-v.sp-t*v.cp;
+        min=near/unit;
+        project=([a,b],alt)=>{
+          const [i,j,depth]=camera.project([a*unit,alt*unit,b*unit]);
+          return depth>near?[i*scene.clientWidth/w,j*scene.clientHeight/h]:null;
+        };
+      }else{
+        const m=$('district-buildings')?.getScreenCTM();
+        if(!m)return;
+        const p=new DOMPoint(px,py).matrixTransform(m.inverse());
+        x=p.x;z=p.y;y=2000;
+        // Only assist near misses on the chart. Cap the search in metres
+        // to limit the reach of taps at overview scales.
+        radius=touch?Math.min(5,7/Math.hypot(m.a,m.b)):0;
+        project=([a,b])=>[m.a*a+m.c*b+m.e,m.b*a+m.d*b+m.f];
+      }
+      function crosses([a,b,c,d]){
+        if(!orbit)return x>=a-radius&&x<=c+radius&&z>=b-radius&&z<=d+radius;
+        if(!dx&&(x<a||x>c)||!dz&&(z<b||z>d))return false;
+        const i=dx?(a-x)/dx:min,j=dx?(c-x)/dx:best;
+        const k=dz?(b-z)/dz:min,l=dz?(d-z)/dz:best;
+        return Math.max(min,Math.min(i,j),Math.min(k,l))<=Math.min(best,Math.max(i,j),Math.max(k,l));
+      }
+      function test(item){
+        const {rings,height,points,box}=item;
+        if(!crosses(box))return;
+        let roof=height;
+        if(orbit){
+          let sum=0,highest=-Infinity;
+          for(const ring of rings)for(const p of ring){
+            const g=camera.ground(p[0]*unit,p[1]*unit)/unit;
+            sum+=g;highest=Math.max(highest,g);
+          }
+          roof=Math.max(sum/points+height,highest+Math.min(height,.04/unit));
+        }
+        function hit(distance,face){
+          best=distance;
+          result={item,east:x+dx*distance,south:z+dz*distance,outline:face||rings.map(r=>r.map(p=>project(p,roof)))};
+        }
+        const distance=(roof-y)/dy;
+        if(distance>=min&&distance<best&&inside(rings,x+dx*distance,z+dz*distance))hit(distance);
+        if(!orbit){
+          if(radius&&!result)edges([rings[0]],(a,b)=>{
+            const [east,south]=nearest(x,z,a,b);
+            const gap=Math.hypot(east-x,south-z);
+            if(gap>radius||snap&&gap>=snap.gap)return;
+            snap={item,gap,east,south,pin:project([east,south]),outline:rings.map(r=>r.map(project))};
+          });
+          return;
+        }
+        edges(rings,(a,b)=>{
+          const ex=b[0]-a[0],ez=b[1]-a[1],det=dx*ez-dz*ex;
+          if(!det)return;
+          const t=((a[0]-x)*ez-(a[1]-z)*ex)/det;
+          if(t<min||t>=best||y+dy*t>roof)return;
+          const f=((a[0]-x)*dz-(a[1]-z)*dx)/det;
+          if(f<0||f>1)return;
+          const base=p=>(camera.ground(p[0]*unit,p[1]*unit)-.07)/unit;
+          const low=base(a),high=base(b);
+          if(y+dy*t>=low+(high-low)*f)hit(t,[[project(a,roof),project(b,roof),project(b,high),project(a,low)]]);
+        });
+      }
+      function scan(tile,layer){
+        if(!tile[layer]||tile.bounds?.length>=4&&!crosses(tile.bounds))return;
+        for(const item of decode(tile,layer))test(item);
+      }
+      if(orbit){
+        for(let i=0;i<packets.length;i+=2)scan(packets[i],packets[i+1]);
+      }else{
+        for(const survey of HarbourOutdoors.surveys){
+          if(!survey.data||survey.skylineOnly||survey.stationArea&&!survey.near)continue;
+          for(const tile of survey.data.tiles){scan(tile,'skyline');scan(tile,'detail')}
+        }
+      }
+      return result||snap;
+    }
+    function reference(rings,east,south){
+      // A shop may occupy only a few metres of a much longer podium.
+      // Check both ends against the same wall before claiming a match.
+      let best;
+      function consider(photo,rank,distance){
+        if(!best||rank<best.rank||rank===best.rank&&distance<best.distance)
+          best={photo,rank,distance};
+      }
+      for(const ref of photos.values()){
+        const distance=Math.hypot(ref.x-east,ref.z-south);
+        if(distance<=100)consider(ref,2,distance);
+        if(inside(rings,ref.x,ref.z))consider(ref,1,distance);
+        for(const [x,z,u,v] of ref.wall?.edges||[]){
+          const [i,j]=nearest(east,south,[x,z],[u,v]);
+          const gap=Math.hypot(east-i,south-j);
+          if(gap>35)continue;
+          edges(rings,(a,b)=>{
+            const [p,q]=nearest(x,z,a,b);
+            if(Math.hypot(x-p,z-q)>1.25)return;
+            const [r,s]=nearest(u,v,a,b);
+            if(Math.hypot(u-r,v-s)<=1.25)consider(ref,0,gap);
+          });
+        }
+      }
+      return best;
+    }
+    function show({item,outline,east,south,pin:point},x,z){
+      const {rings,height,box:[a,b,c,d]}=item;
+      let area=0;
+      rings.forEach((ring,i)=>{
+        let twice=0;
+        edges([ring],([u,v],[s,t])=>twice+=u*t-v*s);
+        area+=(i?-1:1)*Math.abs(twice)/2;
+      });
+      const match=reference(rings,east,south);
+      const link=card.querySelector('.hd-reference');
+      link.hidden=!match;
+      if(match){
+        const {photo,rank}=match;
+        const label=tr(['wallPhoto','sitePhoto','nearPhoto'][rank])+' · '+photo.name;
+        link.querySelector('span').textContent=rank===0?photo.name:label;
+        link.setAttribute('aria-label',tr('viewPhoto')+' · '+label);
+        link.title=label;
+        link.onclick=()=>openPhoto(photo);
+      }
+      card.querySelector('strong').textContent=tr('heightLabel')+' '+height+' m  ·  '+tr('footprint')+' '+Math.round(area).toLocaleString()+' m²';
+      card.querySelector('small').textContent=tr('surveyLabel');
+      card.querySelector('.hd-dismiss').setAttribute('aria-label',tr('close'));
+      mark.querySelector('path').setAttribute('d',outline.filter(r=>r.every(Boolean)).map(r=>'M'+r.join('L')+'Z').join(''));
+      const pin=mark.querySelector('circle');
+      pin.setAttribute('cx',point?.[0]??x);pin.setAttribute('cy',point?.[1]??z);
+      mark.removeAttribute('hidden');card.hidden=false;
+    }
+    scene.addEventListener('click',e=>{
+      if(e.defaultPrevented||e.target.closest('button,a,[data-rail-jump]')||!panel.hidden||
+         scene.dataset.onboard==='true'||scene.dataset.buildings==='false'||root.classList.contains('hd-clear'))return;
+      clear();
+      const hit=pick(e.clientX,e.clientY,scene.dataset.orbit==='true',e.pointerType==='touch'||e.sourceCapabilities?.firesTouchEvents);
+      if(hit)show(hit,e.clientX,e.clientY);
+    });
+    for(const type of ['pointerdown','wheel'])scene.addEventListener(type,clear,{passive:true});
+    root.addEventListener('pointerdown',e=>{if(!card.contains(e.target))clear()},true);
+    card.querySelector('.hd-dismiss').onclick=clear;
+    window.addEventListener('resize',clear);
+    window.addEventListener('keydown',e=>{if(e.key!=='Tab'&&!card.contains(e.target)||e.key==='Escape')clear()});
+    select.addEventListener('change',clear);
+    language.addEventListener('change',clear);
+  }
+  buildingPicker();
   let timer;
   function moving() {
     if (!$('hd-auto').checked || panel.hidden) return;

@@ -415,25 +415,19 @@ const ExplorerMarket = (() => {
     }
     return canvas;
   }
-  function bind(gl,program,refresh){
+  function bind(gl,program){
     const loc=gl.getUniformLocation(program,'marketSheet');
     const enabled=gl.getUniformLocation(program,'marketVisible');
     const scene=document.getElementById('scene');
     const buffer=gl.createBuffer();
     const attrs=['point','tint','sea'].map(k=>gl.getAttribLocation(program,k));
-    let last='',count=0,drawExterior,marketTexture;
+    let last='',count=0;
     // Use the renderer's active camera and depth buffer. The native pass
     // immediately rebinds its own attributes before drawing the base mesh.
     const update=(target,close)=>{
       const visible=scene.dataset.buildings!=='false';
       gl.uniform1i(enabled,visible);
       if(!visible||!close||!ground)return;
-      // A reference selection shows the source image without the invented retail layer.
-      drawExterior?.(target,scene.dataset.northPlace,marketTexture);
-      if(scene.dataset.northPlace?.startsWith('photo-')){
-        gl.uniform1i(enabled,false);
-        return;
-      }
       const x=Math.round(target[0]/.022/80)*80,z=Math.round(target[2]/.022/80)*80;
       const key=x+','+z;
       if(last!==key){
@@ -452,9 +446,7 @@ const ExplorerMarket = (() => {
     if(loc===null)return update;
     const previous=gl.getParameter(gl.ACTIVE_TEXTURE);
     gl.activeTexture(gl.TEXTURE0+8);
-    drawExterior=typeof ExplorerFacades!=='undefined'&&ExplorerFacades
-      ? ExplorerFacades.bind(gl,attrs,(x,z)=>ground(x,z),refresh) : null;
-    marketTexture=gl.createTexture();
+    const marketTexture=gl.createTexture();
     gl.bindTexture(gl.TEXTURE_2D,marketTexture);
     gl.texImage2D(gl.TEXTURE_2D,0,gl.RGBA,gl.RGBA,gl.UNSIGNED_BYTE,sheet());
     gl.generateMipmap(gl.TEXTURE_2D);
