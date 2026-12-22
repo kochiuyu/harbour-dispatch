@@ -1,4 +1,4 @@
-const {test} = require('node:test');
+const {test, after} = require('node:test');
 const assert = require('node:assert/strict');
 const fs = require('node:fs');
 const http = require('node:http');
@@ -310,6 +310,10 @@ function attach(browser) {
   let next = 0;
   const pending = new Map();
   const listeners = [];
+  const rejectAll = error => {
+    for (const job of pending.values()) job.reject(error);
+    pending.clear();
+  };
   browser.addEventListener('message', event => {
     const message = JSON.parse(event.data);
     if (message.id && pending.has(message.id)) {
@@ -321,33 +325,206 @@ function attach(browser) {
     }
     for (const listener of listeners) listener(message);
   });
+  browser.addEventListener('close', () => rejectAll(new Error('Chrome debugging socket closed')));
+  browser.addEventListener('error', () => rejectAll(new Error('Chrome debugging socket error')));
   return {
     on(listener) { listeners.push(listener); },
     send(method, params = {}, sessionId) {
       return new Promise((resolve, reject) => {
         const id = ++next;
         pending.set(id, {resolve, reject, method});
-        browser.send(JSON.stringify({id, method, params, ...(sessionId ? {sessionId} : {})}));
+        try {
+          browser.send(JSON.stringify({id, method, params, ...(sessionId ? {sessionId} : {})}));
+        } catch (error) {
+          pending.delete(id);
+          reject(error);
+        }
       });
     }
   };
 }
 
+function describeException(details) {
+  if (!details) return 'evaluate failed';
+  const exception = details.exception || {};
+  return exception.description || exception.value || details.text || 'evaluate failed';
+}
+
+function isTransientNavigationError(error) {
+  return /Inspected target navigated or closed|Execution context was destroyed|Cannot find context with specified id|Chrome debugging socket closed/i.test(String(error && error.message || error));
+}
+
 async function evaluate(session, expression) {
   const result = await session.send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
-  if (result.exceptionDetails) throw new Error(result.exceptionDetails.text || 'evaluate failed');
-  return result.result.value;
+  if (result.exceptionDetails) throw new Error(describeException(result.exceptionDetails));
+  return result.result ? result.result.value : undefined;
 }
 
 async function waitFor(session, expression, label, ms = 8000) {
   const stop = Date.now() + ms;
+  let lastError = null;
   while (Date.now() < stop) {
-    if (await evaluate(session, expression)) return;
+    try {
+      if (await evaluate(session, expression)) return;
+      lastError = null;
+    } catch (error) {
+      if (!isTransientNavigationError(error) && error.message !== 'Uncaught') throw error;
+      lastError = error;
+    }
     await new Promise(resolve => setTimeout(resolve, 40));
   }
-  const dump = await evaluate(session, `({text: document.body.innerText.slice(0,500), html: document.getElementById('game')?.innerHTML.slice(0,240), hidden: document.hidden})`);
+  let dump = null;
+  try {
+    dump = await evaluate(session, `({href: location.href, ready: document.readyState, text: document.body && document.body.innerText.slice(0,500), html: document.getElementById('game')?.innerHTML.slice(0,240), hidden: document.hidden})`);
+  } catch (error) {
+    dump = {error: error.message, lastError: lastError && lastError.message};
+  }
   throw new Error(label + ' ' + JSON.stringify(dump));
 }
+
+async function documentStamp(session) {
+  try { return await evaluate(session, 'performance.timeOrigin'); }
+  catch (error) {
+    if (!isTransientNavigationError(error) && error.message !== 'Uncaught') throw error;
+    return null;
+  }
+}
+
+async function waitForNewDocument(session, previous, ready, label) {
+  const changed = previous == null ? 'true' : `performance.timeOrigin !== ${JSON.stringify(previous)}`;
+  await waitFor(session, `document.readyState === 'complete' && ${changed} && (${ready})`, label);
+}
+
+async function navigate(session, url, ready = `!!document.getElementById('game')`, label = 'navigate') {
+  const previous = await documentStamp(session);
+  const result = await session.send('Page.navigate', {url});
+  if (result.errorText) throw new Error(label + ': ' + result.errorText);
+  await waitForNewDocument(session, previous, ready, label);
+}
+
+async function reload(session, ready = `!!document.getElementById('game')`, label = 'reload') {
+  const previous = await documentStamp(session);
+  try { await session.send('Page.reload', {ignoreCache: true}); }
+  catch (error) {
+    if (!isTransientNavigationError(error)) throw error;
+  }
+  await waitForNewDocument(session, previous, ready, label);
+}
+
+async function assignSearch(session, search, ready, label) {
+  const previous = await documentStamp(session);
+  try { await evaluate(session, 'location.search = ' + JSON.stringify(search)); }
+  catch (error) {
+    if (!isTransientNavigationError(error) && error.message !== 'Uncaught') throw error;
+  }
+  await waitForNewDocument(session, previous, ready, label);
+}
+
+async function readDebugPort(profile) {
+  const file = path.join(profile, 'DevToolsActivePort');
+  for (let attempt = 0; attempt < 80; attempt++) {
+    try {
+      const port = fs.readFileSync(file, 'utf8').trim().split('\n')[0];
+      if (port) return port;
+    } catch {}
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  throw new Error('Chrome did not write DevToolsActivePort');
+}
+
+let sharedBrowser = null;
+
+async function closeSharedBrowser() {
+  const current = sharedBrowser;
+  sharedBrowser = null;
+  if (!current) return;
+  try { current.browser.close(); } catch {}
+  if (current.chrome.exitCode === null && current.chrome.signalCode === null) {
+    const exited = new Promise(resolve => current.chrome.once('exit', resolve));
+    current.chrome.kill('SIGTERM');
+    const timedOut = await Promise.race([exited.then(() => false), new Promise(resolve => setTimeout(() => resolve(true), 1500))]);
+    if (timedOut && current.chrome.exitCode === null && current.chrome.signalCode === null) {
+      current.chrome.kill('SIGKILL');
+      await Promise.race([exited, new Promise(resolve => setTimeout(resolve, 1500))]);
+    }
+  }
+  current.server.close();
+  try { fs.rmSync(current.profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
+}
+
+async function launchSharedBrowser() {
+  const binary = chromePath();
+  const server = serve(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-shared-'));
+  const chrome = spawn(binary, [
+    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+    '--disable-dev-shm-usage', '--no-first-run', '--disable-background-networking',
+    '--remote-debugging-address=127.0.0.1', '--remote-debugging-port=0',
+    `--user-data-dir=${profile}`, 'about:blank'
+  ], {stdio: ['ignore', 'ignore', 'pipe']});
+  const chromeLog = [];
+  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
+  try {
+    const debug = await readDebugPort(profile);
+    const version = await json(`http://127.0.0.1:${debug}/json/version`);
+    const browser = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      browser.addEventListener('open', resolve);
+      browser.addEventListener('error', reject);
+    });
+    const session = attach(browser);
+    const errors = [];
+    session.on(message => {
+      if (message.method === 'Runtime.exceptionThrown') {
+        errors.push(describeException(message.params.exceptionDetails));
+      }
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
+      }
+    });
+    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
+    const page = {send: (method, params) => session.send(method, params, sessionId)};
+    await page.send('Page.enable');
+    await page.send('Runtime.enable');
+    await session.send('Browser.grantPermissions', {
+      origin: `http://127.0.0.1:${port}`,
+      permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']
+    });
+    sharedBrowser = {binary, server, port, profile, chrome, chromeLog, browser, session, page, errors};
+    return sharedBrowser;
+  } catch (error) {
+    error.message += '\n' + chromeLog.join('').slice(-2000);
+    chrome.kill('SIGKILL');
+    server.close();
+    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
+    throw error;
+  }
+}
+
+async function withBrowser(fn) {
+  if (!sharedBrowser || sharedBrowser.chrome.exitCode !== null || sharedBrowser.chrome.signalCode !== null) {
+    await closeSharedBrowser();
+    await launchSharedBrowser();
+  }
+  const ctx = sharedBrowser;
+  ctx.errors.length = 0;
+  try {
+    await navigate(ctx.page, `http://127.0.0.1:${ctx.port}/dist/simulations/operator/index.html?lang=en`, `!!document.getElementById('game')`, 'reset operator');
+    await evaluate(ctx.page, `(() => { localStorage.clear(); sessionStorage.clear(); })()`);
+    await ctx.page.send('Emulation.setDeviceMetricsOverride', {
+      width: 1280, height: 800, deviceScaleFactor: 1, mobile: false
+    });
+    return await fn(ctx);
+  } catch (error) {
+    error.message += '\n' + ctx.chromeLog.join('').slice(-2000);
+    throw error;
+  }
+}
+
+after(async () => { await closeSharedBrowser(); });
 
 async function click(session, selector) {
   const stop = Date.now() + 4000;
@@ -445,41 +622,7 @@ async function playRound(session, site) {
 }
 
 test('headless Chrome can play Operator on desktop and phones without overflow or page errors', {timeout: 180000}, async () => {
-  const binary = chromePath();
-  const server = serve(root);
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {port} = server.address();
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-'));
-  const debug = 9500 + Math.floor(Math.random() * 400);
-  const chrome = spawn(binary, [
-    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
-    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
-    `--user-data-dir=${profile}`, 'about:blank'
-  ], {stdio: ['ignore', 'ignore', 'pipe']});
-  const chromeLog = [];
-  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
-  try {
-    const version = await json(`http://127.0.0.1:${debug}/json/version`);
-    const browser = new WebSocket(version.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => {
-      browser.addEventListener('open', resolve);
-      browser.addEventListener('error', reject);
-    });
-    const session = attach(browser);
-    const errors = [];
-    session.on(message => {
-      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
-      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
-        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
-      }
-    });
-    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
-    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
-    const page = {
-      send: (method, params) => session.send(method, params, sessionId)
-    };
-    await page.send('Page.enable');
-    await page.send('Runtime.enable');
+  await withBrowser(async ({page, port, errors}) => {
     const viewports = [
       {width: 1280, height: 800, mobile: false, lang: 'en'},
       {width: 390, height: 844, mobile: true, lang: 'zh-HK'},
@@ -490,10 +633,9 @@ test('headless Chrome can play Operator on desktop and phones without overflow o
       await page.send('Emulation.setDeviceMetricsOverride', {
         width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
       });
-      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${view.lang}`});
-      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, view.lang + ' boot');
-      await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.reload()`);
-      await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, view.lang + ' fresh setup');
+      await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${view.lang}`, `!!document.getElementById('game')`, view.lang + ' boot');
+      await evaluate(page, `localStorage.removeItem('harbour.operator.v1')`);
+      await reload(page, `!!document.querySelector('.cashflow')`, view.lang + ' fresh setup');
       let layout = await overflow(page);
       assert.equal(layout.setup, true, view.width + ' setup widgets');
       assert.ok(layout.scroll <= layout.inner + 1, view.width + ' setup overflow ' + JSON.stringify(layout));
@@ -543,63 +685,21 @@ test('headless Chrome can play Operator on desktop and phones without overflow o
 
     const fileUrl = 'file://' + pagePath;
     await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
-    await page.send('Page.navigate', {url: fileUrl + '?lang=zh-CN'});
-    await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, 'offline file setup');
+    await navigate(page, fileUrl + '?lang=zh-CN', `!!document.querySelector('.cashflow')`, 'offline file setup');
     const offline = await overflow(page);
     assert.equal(offline.setup, true);
     assert.ok(offline.scroll <= offline.inner + 1, 'offline overflow ' + JSON.stringify(offline));
     const simplified = await evaluate(page, `document.body.innerText`);
     assert.match(simplified, /一天怎样运作/);
-    browser.close();
-  } catch (error) {
-    error.message += '\n' + chromeLog.join('').slice(-2000);
-    throw error;
-  } finally {
-    chrome.kill('SIGKILL');
-    server.close();
-    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
-  }
+  });
 });
 
 test('headless Chrome exercises timeline, Max/Clear, unit badges, bottleneck and sound persistence', {timeout: 120000}, async () => {
-  const binary = chromePath();
-  const server = serve(root);
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {port} = server.address();
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-board-'));
-  const debug = 9900 + Math.floor(Math.random() * 90);
-  const chrome = spawn(binary, [
-    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
-    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
-    `--user-data-dir=${profile}`, 'about:blank'
-  ], {stdio: ['ignore', 'ignore', 'pipe']});
-  const chromeLog = [];
-  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
-  try {
-    const version = await json(`http://127.0.0.1:${debug}/json/version`);
-    const browser = new WebSocket(version.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => {
-      browser.addEventListener('open', resolve);
-      browser.addEventListener('error', reject);
-    });
-    const session = attach(browser);
-    const errors = [];
-    session.on(message => {
-      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
-      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
-        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
-      }
-    });
-    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
-    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
-    const page = {send: (method, params) => session.send(method, params, sessionId)};
-    await page.send('Page.enable');
-    await page.send('Runtime.enable');
+  await withBrowser(async ({page, port, errors}) => {
     await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
-    await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en`});
-    await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, 'board boot');
-    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); localStorage.removeItem('harbour.operator.v1.sound'); location.reload()`);
-    await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, 'fresh setup');
+    await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en`, `!!document.getElementById('game')`, 'board boot');
+    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); localStorage.removeItem('harbour.operator.v1.sound')`);
+    await reload(page, `!!document.querySelector('.cashflow')`, 'fresh setup');
     const soundDefault = await evaluate(page, `({pressed: document.getElementById('sound').getAttribute('aria-pressed'), text: document.getElementById('sound').textContent, stored: localStorage.getItem('harbour.operator.v1.sound')})`);
     assert.equal(soundDefault.pressed, 'false');
     assert.match(soundDefault.text, /🔇/);
@@ -607,8 +707,7 @@ test('headless Chrome exercises timeline, Max/Clear, unit badges, bottleneck and
     const soundOn = await evaluate(page, `({pressed: document.getElementById('sound').getAttribute('aria-pressed'), stored: localStorage.getItem('harbour.operator.v1.sound')})`);
     assert.equal(soundOn.pressed, 'true');
     assert.equal(soundOn.stored, '1');
-    await evaluate(page, `location.reload()`);
-    await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, 'sound reload');
+    await reload(page, `!!document.querySelector('.cashflow')`, 'sound reload');
     const soundKept = await evaluate(page, `document.getElementById('sound').getAttribute('aria-pressed')`);
     assert.equal(soundKept, 'true');
     await click(page, '[data-act="site0"]');
@@ -684,15 +783,7 @@ test('headless Chrome exercises timeline, Max/Clear, unit badges, bottleneck and
     const layout = await overflow(page);
     assert.ok(layout.scroll <= layout.inner + 1, 'receipt overflow ' + JSON.stringify(layout));
     assert.deepEqual(errors, [], 'console/page errors: ' + errors.join(' | '));
-    browser.close();
-  } catch (error) {
-    error.message += '\n' + chromeLog.join('').slice(-2000);
-    throw error;
-  } finally {
-    chrome.kill('SIGKILL');
-    server.close();
-    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
-  }
+  });
 });
 
 function finishRun(Engine, {code = 'OP1-M-CLASS', site = 0, why = 0, jobs, replayFrom = null} = {}) {
@@ -724,49 +815,11 @@ test('headless Chrome debrief covers efficiency, charts, copy, early cash-out an
   assert.equal(stopRun.stop, true);
   assert.ok(stopRun.days < 5);
 
-  const binary = chromePath();
-  const server = serve(root);
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {port} = server.address();
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-debrief-'));
-  const debug = 9100 + Math.floor(Math.random() * 80);
-  const chrome = spawn(binary, [
-    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
-    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
-    `--user-data-dir=${profile}`, 'about:blank'
-  ], {stdio: ['ignore', 'ignore', 'pipe']});
-  const chromeLog = [];
-  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
-  try {
-    const version = await json(`http://127.0.0.1:${debug}/json/version`);
-    const browser = new WebSocket(version.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => {
-      browser.addEventListener('open', resolve);
-      browser.addEventListener('error', reject);
-    });
-    const session = attach(browser);
-    const errors = [];
-    session.on(message => {
-      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
-      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
-        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
-      }
-    });
-    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
-    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
-    const page = {send: (method, params) => session.send(method, params, sessionId)};
-    await page.send('Page.enable');
-    await page.send('Runtime.enable');
-    await session.send('Browser.grantPermissions', {
-      origin: `http://127.0.0.1:${port}`,
-      permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']
-    });
-
+  await withBrowser(async ({page, port, errors}) => {
     async function openSave(token, lang) {
-      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
-      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
-      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)}); location.reload()`);
-      await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.results')`, lang + ' results');
+      await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`, `!!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)})`);
+      await reload(page, `!!document.querySelector('.results')`, lang + ' results');
     }
 
     const views = [
@@ -844,31 +897,10 @@ test('headless Chrome debrief covers efficiency, charts, copy, early cash-out an
         assert.deepEqual(errors, [], view.width + ' ' + lang + ' console/page errors: ' + errors.join(' | '));
       }
     }
-    browser.close();
-  } catch (error) {
-    error.message += '\n' + chromeLog.join('').slice(-2000);
-    throw error;
-  } finally {
-    chrome.kill('SIGKILL');
-    server.close();
-    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
-  }
+  });
 });
 
 test('headless Chrome wires Coach hints, class sharing and teacher controls', {timeout: 180000}, async () => {
-  const binary = chromePath();
-  const server = serve(root);
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {port} = server.address();
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-coach-'));
-  const debug = 9200 + Math.floor(Math.random() * 80);
-  const chrome = spawn(binary, [
-    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
-    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
-    `--user-data-dir=${profile}`, 'about:blank'
-  ], {stdio: ['ignore', 'ignore', 'pipe']});
-  const chromeLog = [];
-  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
   const Coach = require('../tools/operator/coach.js');
   const questions = {
     en: Coach.baseChecklist('en'),
@@ -876,27 +908,7 @@ test('headless Chrome wires Coach hints, class sharing and teacher controls', {t
     'zh-CN': Coach.baseChecklist('zh-CN')
   };
   const compare = {en: 'How to compare bases', 'zh-HK': '如何比較兩個基地', 'zh-CN': '如何比较两个基地'};
-  try {
-    const version = await json(`http://127.0.0.1:${debug}/json/version`);
-    const browser = new WebSocket(version.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => {
-      browser.addEventListener('open', resolve);
-      browser.addEventListener('error', reject);
-    });
-    const session = attach(browser);
-    const errors = [];
-    session.on(message => {
-      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
-      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
-        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
-      }
-    });
-    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
-    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
-    const page = {send: (method, params) => session.send(method, params, sessionId)};
-    await page.send('Page.enable');
-    await page.send('Runtime.enable');
-
+  await withBrowser(async ({page, port, errors}) => {
     const viewports = [
       {width: 1280, height: 800, mobile: false},
       {width: 390, height: 844, mobile: true},
@@ -908,10 +920,9 @@ test('headless Chrome wires Coach hints, class sharing and teacher controls', {t
         await page.send('Emulation.setDeviceMetricsOverride', {
           width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
         });
-        await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
-        await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' coach boot');
-        await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); localStorage.removeItem('harbour.operator.coach.v1'); location.reload()`);
-        await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, lang + ' coach setup');
+        await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`, `!!document.getElementById('game')`, lang + ' coach boot');
+        await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); localStorage.removeItem('harbour.operator.coach.v1')`);
+        await reload(page, `!!document.querySelector('.cashflow')`, lang + ' coach setup');
         const setup = await evaluate(page, `({
           coach: document.getElementById('coach') && document.getElementById('coach').getAttribute('aria-pressed'),
           stored: localStorage.getItem('harbour.operator.coach.v1'),
@@ -999,8 +1010,7 @@ test('headless Chrome wires Coach hints, class sharing and teacher controls', {t
         assert.equal(hidden.card, false);
         assert.equal(hidden.pressed, 'false');
         assert.equal(hidden.stored, '0');
-        await evaluate(page, `location.reload()`);
-        await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.board')`, lang + ' coach persist');
+        await reload(page, `!!document.querySelector('.board')`, lang + ' coach persist');
         assert.equal(await evaluate(page, `!!document.querySelector('.coachHint')`), false);
         await click(page, '#coach');
         await pause(80);
@@ -1026,8 +1036,7 @@ test('headless Chrome wires Coach hints, class sharing and teacher controls', {t
     errors.length = 0;
     await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
     await evaluate(page, `localStorage.clear()`);
-    await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?code=OP1-B-00001234&coach=0&lang=en`});
-    await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, 'shared exam link');
+    await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?code=OP1-B-00001234&coach=0&lang=en`, `!!document.querySelector('.cashflow')`, 'shared exam link');
     const exam = await evaluate(page, `({
       code: document.getElementById('settings').textContent,
       coach: document.getElementById('coach').getAttribute('aria-pressed'),
@@ -1045,15 +1054,7 @@ test('headless Chrome wires Coach hints, class sharing and teacher controls', {t
     await waitFor(page, `!!document.querySelector('.board')`, 'exam board');
     assert.equal(await evaluate(page, `!!document.querySelector('.coachHint')`), false);
     assert.deepEqual(errors, [], 'exam link console/page errors: ' + errors.join(' | '));
-    browser.close();
-  } catch (error) {
-    error.message += '\n' + chromeLog.join('').slice(-2000);
-    throw error;
-  } finally {
-    chrome.kill('SIGKILL');
-    server.close();
-    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
-  }
+  });
 });
 
 test('headless Chrome covers day-mood maps, Round 2 buffer ring, replay inspector and mobile HUD', {timeout: 240000}, async () => {
@@ -1067,45 +1068,11 @@ test('headless Chrome covers day-mood maps, Round 2 buffer ring, replay inspecto
   assert.equal(Engine.read(round2Plan).at(-1).stage, 'plan');
   assert.equal(Engine.read(stopped)[0].stop, true);
 
-  const binary = chromePath();
-  const server = serve(root);
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {port} = server.address();
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-wave5-'));
-  const debug = 9300 + Math.floor(Math.random() * 80);
-  const chrome = spawn(binary, [
-    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
-    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
-    `--user-data-dir=${profile}`, 'about:blank'
-  ], {stdio: ['ignore', 'ignore', 'pipe']});
-  const chromeLog = [];
-  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
-  try {
-    const version = await json(`http://127.0.0.1:${debug}/json/version`);
-    const browser = new WebSocket(version.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => {
-      browser.addEventListener('open', resolve);
-      browser.addEventListener('error', reject);
-    });
-    const session = attach(browser);
-    const errors = [];
-    session.on(message => {
-      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
-      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
-        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
-      }
-    });
-    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
-    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
-    const page = {send: (method, params) => session.send(method, params, sessionId)};
-    await page.send('Page.enable');
-    await page.send('Runtime.enable');
-
+  await withBrowser(async ({page, port, errors}) => {
     async function openSave(token, lang) {
-      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
-      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
-      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)}); location.reload()`);
-      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game') && document.getElementById('game').innerHTML.length > 20`, lang + ' restore');
+      await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`, `!!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)})`);
+      await reload(page, `!!document.getElementById('game') && document.getElementById('game').innerHTML.length > 20`, lang + ' restore');
     }
 
     const views = [
@@ -1126,10 +1093,9 @@ test('headless Chrome covers day-mood maps, Round 2 buffer ring, replay inspecto
         await page.send('Emulation.setDeviceMetricsOverride', {
           width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
         });
-        await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
-        await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' map boot');
-        await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.reload()`);
-        await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, lang + ' map setup');
+        await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`, `!!document.getElementById('game')`, lang + ' map boot');
+        await evaluate(page, `localStorage.removeItem('harbour.operator.v1')`);
+        await reload(page, `!!document.querySelector('.cashflow')`, lang + ' map setup');
         await click(page, '[data-act="site0"]');
         await click(page, '[data-act="why0"]');
         await pause();
@@ -1259,15 +1225,7 @@ test('headless Chrome covers day-mood maps, Round 2 buffer ring, replay inspecto
         assert.deepEqual(errors, [], view.width + ' ' + lang + ' console/page errors: ' + errors.join(' | '));
       }
     }
-    browser.close();
-  } catch (error) {
-    error.message += '\n' + chromeLog.join('').slice(-2000);
-    throw error;
-  } finally {
-    chrome.kill('SIGKILL');
-    server.close();
-    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
-  }
+  });
 });
 
 function finishedSave(code) {
@@ -1291,19 +1249,6 @@ function finishedSave(code) {
 }
 
 test('headless Chrome wires classroom challenges, custom codes, debrief questions and next-challenge replay', {timeout: 240000}, async () => {
-  const binary = chromePath();
-  const server = serve(root);
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {port} = server.address();
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-challenges-'));
-  const debug = 9600 + Math.floor(Math.random() * 80);
-  const chrome = spawn(binary, [
-    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
-    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
-    `--user-data-dir=${profile}`, 'about:blank'
-  ], {stdio: ['ignore', 'ignore', 'pipe']});
-  const chromeLog = [];
-  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
   const titles = {
     en: ['Classroom baseline', 'When the rule changes', 'Cash before the fares', 'Quiet five-day survival', 'Peak-hour rush'],
     'zh-HK': ['課堂基準情境', '規則一改，排序也改', '運費未到，現金先緊', '淡靜五日求存', '繁忙時段搶時間'],
@@ -1314,26 +1259,7 @@ test('headless Chrome wires classroom challenges, custom codes, debrief question
     'zh-HK': '訂單出現之前，你會鎖定哪個基地？甚麼證據會令你改變這個選擇？',
     'zh-CN': '订单出现之前，你会锁定哪个基地？什么证据会令你改变这个选择？'
   };
-  try {
-    const version = await json(`http://127.0.0.1:${debug}/json/version`);
-    const browser = new WebSocket(version.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => {
-      browser.addEventListener('open', resolve);
-      browser.addEventListener('error', reject);
-    });
-    const session = attach(browser);
-    const errors = [];
-    session.on(message => {
-      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
-      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
-        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
-      }
-    });
-    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
-    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
-    const page = {send: (method, params) => session.send(method, params, sessionId)};
-    await page.send('Page.enable');
-    await page.send('Runtime.enable');
+  await withBrowser(async ({page, port, errors}) => {
     const viewports = [
       {width: 1280, height: 800, mobile: false},
       {width: 390, height: 844, mobile: true},
@@ -1345,10 +1271,9 @@ test('headless Chrome wires classroom challenges, custom codes, debrief question
         await page.send('Emulation.setDeviceMetricsOverride', {
           width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
         });
-        await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
-        await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
-        await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.reload()`);
-        await waitFor(page, `document.readyState === 'complete' && document.querySelectorAll('.challengeChip').length === 5`, lang + ' challenge chips');
+        await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`, `!!document.getElementById('game')`, lang + ' boot');
+        await evaluate(page, `localStorage.removeItem('harbour.operator.v1')`);
+        await reload(page, `document.querySelectorAll('.challengeChip').length === 5`, lang + ' challenge chips');
         const setup = await evaluate(page, `({
           chips: [...document.querySelectorAll('.challengeChip')].map(node => ({
             id: node.dataset.challenge,
@@ -1413,8 +1338,8 @@ test('headless Chrome wires classroom challenges, custom codes, debrief question
         await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
         await waitFor(page, `!document.getElementById('modal').open && document.activeElement && document.activeElement.id === 'settings'`, lang + ' escape closes settings');
 
-        await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(finishedSave('OP1-M-CLASS'))}); location.reload()`);
-        await waitFor(page, `!!document.querySelector('.results') && !!document.querySelector('.classQuestion')`, lang + ' results discussion');
+        await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(finishedSave('OP1-M-CLASS'))})`);
+        await reload(page, `!!document.querySelector('.results') && !!document.querySelector('.classQuestion')`, lang + ' results discussion');
         const results = await evaluate(page, `({
           question: document.querySelector('.classQuestion').innerText,
           summary: document.getElementById('classSummary').value,
@@ -1437,10 +1362,9 @@ test('headless Chrome wires classroom challenges, custom codes, debrief question
     }
 
     await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
-    await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en`});
-    await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, 'policy boot');
-    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.search = '?code=OP1-M-00001347&lang=en'`);
-    await waitFor(page, `document.readyState === 'complete' && document.querySelector('[data-challenge="policy-flip"]')`, 'policy-flip setup');
+    await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en`, `!!document.getElementById('game')`, 'policy boot');
+    await evaluate(page, `localStorage.removeItem('harbour.operator.v1')`);
+    await assignSearch(page, '?code=OP1-M-00001347&lang=en', `document.querySelector('[data-challenge="policy-flip"]') && document.getElementById('settings') && document.getElementById('settings').textContent.includes('OP1-M-00001347') && document.querySelector('[data-challenge="policy-flip"]').getAttribute('aria-pressed') === 'true'`, 'policy-flip setup');
     const policy = await evaluate(page, `({
       pressed: document.querySelector('[data-challenge="policy-flip"]').getAttribute('aria-pressed'),
       code: document.getElementById('settings').textContent
@@ -1448,8 +1372,8 @@ test('headless Chrome wires classroom challenges, custom codes, debrief question
     assert.equal(policy.pressed, 'true');
     assert.match(policy.code, /OP1-M-00001347/);
 
-    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.search = '?code=OP1-B-00001234&lang=en'`);
-    await waitFor(page, `document.readyState === 'complete' && document.querySelectorAll('.challengeChip').length === 5`, 'custom code setup');
+    await evaluate(page, `localStorage.removeItem('harbour.operator.v1')`);
+    await assignSearch(page, '?code=OP1-B-00001234&lang=en', `document.querySelectorAll('.challengeChip').length === 5 && document.getElementById('settings') && document.getElementById('settings').textContent.includes('OP1-B-00001234')`, 'custom code setup');
     const custom = await evaluate(page, `({
       code: document.getElementById('settings').textContent,
       pressed: [...document.querySelectorAll('.challengeChip')].map(node => node.getAttribute('aria-pressed')),
@@ -1462,62 +1386,20 @@ test('headless Chrome wires classroom challenges, custom codes, debrief question
     assert.match(custom.forecast, /50%|Busy/);
     await click(page, '[data-act="challenge-classroom"]');
     await waitFor(page, `document.getElementById('settings').textContent.includes('OP1-M-CLASS')`, 'custom code can switch');
-    browser.close();
-  } catch (error) {
-    error.message += '\n' + chromeLog.join('').slice(-2000);
-    throw error;
-  } finally {
-    chrome.kill('SIGKILL');
-    server.close();
-    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
-  }
+  });
 });
 
 test('headless Chrome records personal bests, live harbour routes, rent readiness and quick rules', {timeout: 240000}, async () => {
-  const binary = chromePath();
-  const server = serve(root);
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {port} = server.address();
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-wave7-'));
-  const debug = 9700 + Math.floor(Math.random() * 80);
-  const chrome = spawn(binary, [
-    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
-    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
-    `--user-data-dir=${profile}`, 'about:blank'
-  ], {stdio: ['ignore', 'ignore', 'pipe']});
-  const chromeLog = [];
-  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
   const rulesCopy = {
     en: ['How a day works', 'Pay rent first', 'Dispatch within 60 min & cash', 'Collect fares at dusk', 'Round 1 is the baseline'],
     'zh-HK': ['每日運作流程', '先付租金', '在 60 分鐘及現金內調度', '黃昏收取運費', '首輪是基準規則'],
     'zh-CN': ['每日运作流程', '先付租金', '在 60 分钟及现金内调度', '黄昏收取运费', '首轮是基准规则']
   };
-  try {
-    const version = await json(`http://127.0.0.1:${debug}/json/version`);
-    const browser = new WebSocket(version.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => {
-      browser.addEventListener('open', resolve);
-      browser.addEventListener('error', reject);
-    });
-    const session = attach(browser);
-    const errors = [];
-    session.on(message => {
-      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
-      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
-        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
-      }
-    });
-    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
-    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
-    const page = {send: (method, params) => session.send(method, params, sessionId)};
-    await page.send('Page.enable');
-    await page.send('Runtime.enable');
-
+  await withBrowser(async ({page, port, errors}) => {
     await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
-    await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en`});
-    await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, 'wave7 boot');
-    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); localStorage.removeItem('harbour.operator.bests.v1'); location.reload()`);
-    await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, 'wave7 fresh setup');
+    await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en`, `!!document.getElementById('game')`, 'wave7 boot');
+    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); localStorage.removeItem('harbour.operator.bests.v1')`);
+    await reload(page, `!!document.querySelector('.cashflow')`, 'wave7 fresh setup');
 
     const rulesBtn = await evaluate(page, `({
       id: document.getElementById('rulesBtn')?.id,
@@ -1656,8 +1538,8 @@ test('headless Chrome records personal bests, live harbour routes, rent readines
     const saveBeforeClear = await evaluate(page, `localStorage.getItem('harbour.operator.v1')`);
     assert.match(saveBeforeClear, /^SAVE1\./);
 
-    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.reload()`);
-    await waitFor(page, `document.readyState === 'complete' && document.querySelectorAll('.challengeChip').length === 5`, 'setup with bests');
+    await evaluate(page, `localStorage.removeItem('harbour.operator.v1')`);
+    await reload(page, `document.querySelectorAll('.challengeChip').length === 5`, 'setup with bests');
     const chips = await evaluate(page, `({
       stars: document.querySelector('[data-challenge="classroom"] .chipBest')?.innerText || '',
       progress: document.querySelector('.challengeProgress')?.textContent || '',
@@ -1668,8 +1550,8 @@ test('headless Chrome records personal bests, live harbour routes, rent readines
     assert.match(chips.progress, /1 \/ 5 challenges tried/);
     assert.equal(chips.other, null);
 
-    await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(finishedSave('OP1-M-CLASS'))}); location.reload()`);
-    await waitFor(page, `!!document.querySelector('.results')`, 'reload finished save');
+    await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(finishedSave('OP1-M-CLASS'))})`);
+    await reload(page, `!!document.querySelector('.results')`, 'reload finished save');
     const saveKept = await evaluate(page, `localStorage.getItem('harbour.operator.v1')`);
     assert.match(saveKept, /^SAVE1\./);
     await click(page, '#settings');
@@ -1681,8 +1563,8 @@ test('headless Chrome records personal bests, live harbour routes, rent readines
     await page.send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
     await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
     await waitFor(page, `!document.getElementById('modal').open`, 'settings closed after clear');
-    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.reload()`);
-    await waitFor(page, `document.readyState === 'complete' && document.querySelectorAll('.challengeChip').length === 5`, 'setup after clear');
+    await evaluate(page, `localStorage.removeItem('harbour.operator.v1')`);
+    await reload(page, `document.querySelectorAll('.challengeChip').length === 5`, 'setup after clear');
     const clearedChips = await evaluate(page, `({
       stars: document.querySelector('[data-challenge="classroom"] .chipBest'),
       progress: document.querySelector('.challengeProgress')
@@ -1700,10 +1582,9 @@ test('headless Chrome records personal bests, live harbour routes, rent readines
       await page.send('Emulation.setDeviceMetricsOverride', {
         width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
       });
-      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${view.lang}`});
-      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, view.lang + ' wave7 boot');
-      await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); localStorage.removeItem('harbour.operator.bests.v1'); location.reload()`);
-      await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, view.lang + ' wave7 setup');
+      await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${view.lang}`, `!!document.getElementById('game')`, view.lang + ' wave7 boot');
+      await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); localStorage.removeItem('harbour.operator.bests.v1')`);
+      await reload(page, `!!document.querySelector('.cashflow')`, view.lang + ' wave7 setup');
       let layout = await overflow(page);
       assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' setup overflow ' + JSON.stringify(layout));
       await click(page, '#rulesBtn');
@@ -1740,15 +1621,7 @@ test('headless Chrome records personal bests, live harbour routes, rent readines
       assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' receipt overflow ' + JSON.stringify(layout));
       assert.deepEqual(errors, [], view.width + ' ' + view.lang + ' console/page errors: ' + errors.join(' | '));
     }
-    browser.close();
-  } catch (error) {
-    error.message += '\n' + chromeLog.join('').slice(-2000);
-    throw error;
-  } finally {
-    chrome.kill('SIGKILL');
-    server.close();
-    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
-  }
+  });
 });
 
 function loadAnalytics(source = html) {
@@ -1781,50 +1654,16 @@ test('headless Chrome shows policy comparison, instructor key and keyboard legen
   const flipHub2 = Analytics.solveOptimal(Engine, 'OP1-M-00001347', 1, 1);
   assert.equal(Analytics.compareBases(Engine, 'OP1-M-00001347', 1).flipped, true);
 
-  const binary = chromePath();
-  const server = serve(root);
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {port} = server.address();
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-wave8-'));
-  const debug = 9800 + Math.floor(Math.random() * 80);
-  const chrome = spawn(binary, [
-    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
-    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
-    `--user-data-dir=${profile}`, 'about:blank'
-  ], {stdio: ['ignore', 'ignore', 'pipe']});
-  const chromeLog = [];
-  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
   const keysCopy = {
     en: ['Keyboard shortcuts', 'Add Local / Longer', 'Remove Local / Longer', 'Close modal', 'Esc'],
     'zh-HK': ['鍵盤快捷鍵', '增加短程／長程', '減少短程／長程', '關閉視窗', 'Esc'],
     'zh-CN': ['键盘快捷键', '增加短程／长程', '减少短程／长程', '关闭窗口', 'Esc']
   };
-  try {
-    const version = await json(`http://127.0.0.1:${debug}/json/version`);
-    const browser = new WebSocket(version.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => {
-      browser.addEventListener('open', resolve);
-      browser.addEventListener('error', reject);
-    });
-    const session = attach(browser);
-    const errors = [];
-    session.on(message => {
-      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
-      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
-        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
-      }
-    });
-    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
-    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
-    const page = {send: (method, params) => session.send(method, params, sessionId)};
-    await page.send('Page.enable');
-    await page.send('Runtime.enable');
-
+  await withBrowser(async ({page, port, errors}) => {
     async function openSave(token, lang) {
-      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
-      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
-      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)}); location.reload()`);
-      await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.results')`, lang + ' results');
+      await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`, `!!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)})`);
+      await reload(page, `!!document.querySelector('.results')`, lang + ' results');
       await waitFor(page, `document.getElementById('heroCash') && document.getElementById('heroCash').dataset.finalCash`, lang + ' cash');
     }
 
@@ -1967,15 +1806,7 @@ test('headless Chrome shows policy comparison, instructor key and keyboard legen
       await waitFor(page, `!document.getElementById('rulesDialog').open`, view.lang + ' rules escape');
       assert.deepEqual(errors, [], view.width + ' ' + view.lang + ' console/page errors: ' + errors.join(' | '));
     }
-    browser.close();
-  } catch (error) {
-    error.message += '\n' + chromeLog.join('').slice(-2000);
-    throw error;
-  } finally {
-    chrome.kill('SIGKILL');
-    server.close();
-    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
-  }
+  });
 });
 
 function assertHarbourXml(svg) {
@@ -2013,51 +1844,16 @@ test('headless Chrome shows round-aware unit economics, harbour atmosphere and n
     return Engine.act(state, 'commit');
   })();
 
-  const binary = chromePath();
-  const server = serve(root);
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {port} = server.address();
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-wave9-'));
-  const debug = 9100 + Math.floor(Math.random() * 80);
-  const chrome = spawn(binary, [
-    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
-    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
-    `--user-data-dir=${profile}`, 'about:blank'
-  ], {stdio: ['ignore', 'ignore', 'pipe']});
-  const chromeLog = [];
-  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
-  try {
-    const version = await json(`http://127.0.0.1:${debug}/json/version`);
-    const browser = new WebSocket(version.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => {
-      browser.addEventListener('open', resolve);
-      browser.addEventListener('error', reject);
-    });
-    const session = attach(browser);
-    const errors = [];
-    session.on(message => {
-      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
-      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
-        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
-      }
-    });
-    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
-    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
-    const page = {send: (method, params) => session.send(method, params, sessionId)};
-    await page.send('Page.enable');
-    await page.send('Runtime.enable');
-
+  await withBrowser(async ({page, port, errors}) => {
     async function openFresh(lang) {
-      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
-      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
-      await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.reload()`);
-      await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, lang + ' setup');
+      await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`, `!!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.removeItem('harbour.operator.v1')`);
+      await reload(page, `!!document.querySelector('.cashflow')`, lang + ' setup');
     }
     async function openSave(token, lang, ready) {
-      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
-      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
-      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)}); location.reload()`);
-      await waitFor(page, `document.readyState === 'complete' && (${ready})`, lang + ' restore');
+      await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`, `!!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)})`);
+      await reload(page, `(${ready})`, lang + ' restore');
     }
     async function readEcon() {
       return evaluate(page, `[...document.querySelectorAll('.econStrip')].map(n => ({
@@ -2220,15 +2016,7 @@ test('headless Chrome shows round-aware unit economics, harbour atmosphere and n
         assert.deepEqual(errors, [], view.width + ' ' + lang + ' console/page errors: ' + errors.join(' | '));
       }
     }
-    browser.close();
-  } catch (error) {
-    error.message += '\n' + chromeLog.join('').slice(-2000);
-    throw error;
-  } finally {
-    chrome.kill('SIGKILL');
-    server.close();
-    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
-  }
+  });
 });
 
 test('headless Chrome shows playstyle badges, other-base replay and projector mode', {timeout: 300000}, async () => {
@@ -2254,49 +2042,11 @@ test('headless Chrome shows playstyle badges, other-base replay and projector mo
     }
   };
 
-  const binary = chromePath();
-  const server = serve(root);
-  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
-  const {port} = server.address();
-  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-wave10-'));
-  const debug = 9300 + Math.floor(Math.random() * 80);
-  const chrome = spawn(binary, [
-    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
-    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
-    `--user-data-dir=${profile}`, 'about:blank'
-  ], {stdio: ['ignore', 'ignore', 'pipe']});
-  const chromeLog = [];
-  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
-  try {
-    const version = await json(`http://127.0.0.1:${debug}/json/version`);
-    const browser = new WebSocket(version.webSocketDebuggerUrl);
-    await new Promise((resolve, reject) => {
-      browser.addEventListener('open', resolve);
-      browser.addEventListener('error', reject);
-    });
-    const session = attach(browser);
-    const errors = [];
-    session.on(message => {
-      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
-      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
-        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
-      }
-    });
-    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
-    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
-    const page = {send: (method, params) => session.send(method, params, sessionId)};
-    await page.send('Page.enable');
-    await page.send('Runtime.enable');
-    await session.send('Browser.grantPermissions', {
-      origin: `http://127.0.0.1:${port}`,
-      permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']
-    });
-
+  await withBrowser(async ({page, port, errors}) => {
     async function openSave(token, lang, extra = '') {
-      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}${extra}`});
-      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
-      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)}); localStorage.removeItem('harbour.operator.projector.v1'); location.reload()`);
-      await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.results')`, lang + ' results');
+      await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}${extra}`, `!!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)}); localStorage.removeItem('harbour.operator.projector.v1')`);
+      await reload(page, `!!document.querySelector('.results')`, lang + ' results');
     }
 
     const badgeViews = [
@@ -2377,10 +2127,9 @@ test('headless Chrome shows playstyle badges, other-base replay and projector mo
     assert.equal(restored.runs[1].site, 0);
 
     await evaluate(page, `localStorage.removeItem('harbour.operator.projector.v1'); localStorage.removeItem('harbour.operator.v1')`);
-    await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en&present=1`});
-    await waitFor(page, `document.readyState === 'complete' && document.documentElement.dataset.present === '1'`, 'present query');
-    await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(pack(planSave(Engine, {site: 0})))}); location.reload()`);
-    await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.board') && document.documentElement.dataset.present === '1'`, 'projector board');
+    await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en&present=1`, `document.documentElement.dataset.present === '1'`, 'present query');
+    await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(pack(planSave(Engine, {site: 0})))})`);
+    await reload(page, `!!document.querySelector('.board') && document.documentElement.dataset.present === '1'`, 'projector board');
 
     const presentViews = [
       {width: 1280, height: 800, mobile: false},
@@ -2395,15 +2144,14 @@ test('headless Chrome shows playstyle badges, other-base replay and projector mo
       const board = await overflow(page);
       assert.equal(await evaluate(page, `document.documentElement.dataset.present`), '1');
       assert.ok(board.scroll <= board.inner + 1, view.width + ' projector board overflow ' + JSON.stringify(board));
-      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(pack(yardRun))}); location.reload()`);
-      await waitFor(page, `!!document.querySelector('.results') && document.documentElement.dataset.present === '1'`, view.width + ' projector results');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(pack(yardRun))})`);
+      await reload(page, `!!document.querySelector('.results') && document.documentElement.dataset.present === '1'`, view.width + ' projector results');
       const results = await overflow(page);
       assert.ok(results.scroll <= results.inner + 1, view.width + ' projector results overflow ' + JSON.stringify(results));
     }
 
     await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
-    await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en&present=0`});
-    await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, 'present 0 boot');
+    await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en&present=0`, `!!document.getElementById('game')`, 'present 0 boot');
     assert.notEqual(await evaluate(page, `document.documentElement.dataset.present || ''`), '1');
     await click(page, '#settings');
     await waitFor(page, `document.getElementById('modal').open && !!document.getElementById('projectorToggle')`, 'projector toggle');
@@ -2420,14 +2168,6 @@ test('headless Chrome shows playstyle badges, other-base replay and projector mo
     assert.ok(modalLayout.scroll <= modalLayout.inner + 1, 'projector modal overflow ' + JSON.stringify(modalLayout));
     await click(page, '#projectorToggle');
     await waitFor(page, `!document.documentElement.dataset.present && localStorage.getItem('harbour.operator.projector.v1') === '0'`, 'projector toggled off');
-    browser.close();
-  } catch (error) {
-    error.message += '\n' + chromeLog.join('').slice(-2000);
-    throw error;
-  } finally {
-    chrome.kill('SIGKILL');
-    server.close();
-    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
-  }
+  });
 });
 
