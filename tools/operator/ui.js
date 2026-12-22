@@ -13,29 +13,50 @@ function finishVisual() {
 function showDelivery(r) {
   const d = r.rows.at(-1);
   if (!d.served || motion.matches || document.hidden) return;
-  const list = orderTypes.filter(i => d.q[i]);
+  const sorties = [];
+  orderTypes.forEach(i => { for (let n = 0; n < d.q[i]; n++) sorties.push(i); });
   const receipt = document.querySelector('.ticket'), preview = document.createElement('section');
   preview.className = 'card flow delivery';
-  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true)}<div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div>${btn('skip', t('skip'), 'primary')}`;
+  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true, r.k)}<div class="flightHud"><b>${t('deliveries')} <span id="servedNow">0</span> / ${d.served}</b><b>${t('cashNow')} <span id="cashlive">${money(d.left)}</span></b></div><div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div>${btn('skip', t('skip'), 'primary')}`;
   receipt.before(preview); receipt.hidden = true;
   const c = cosmetic = {receipt, preview};
   // The day is already saved. A stalled frame, background tab or interruption cannot change it.
-  c.until = setTimeout(finishVisual, 1900);
+  c.until = setTimeout(finishVisual, 2200);
   preview.querySelector('h1').focus({preventScroll: true});
-  const drone = $('courier'), duration = list.length === 1 ? 950 : 685;
-  const tracks = list.map(i => $('track' + i)), lengths = tracks.map(p => p.getTotalLength());
+  const drone = $('courier'), trail = $('trail'), pop = $('farepop'), faretext = $('faretext');
+  const total = 2100, settle = 220, each = (total - settle) / sorties.length;
+  const tracks = orderTypes.map(i => $('track' + i)), lengths = tracks.map(p => p.getTotalLength());
   const start = performance.now();
+  const done = [0, 0];
+  let cash = d.left, heard = false;
   function frame(now) {
     if (cosmetic !== c) return;
-    const elapsed = Math.max(0, now - start), j = Math.floor(elapsed / duration);
-    let done = 0;
-    list.forEach((i, n) => { const completed = elapsed >= (n + .88) * duration ? d.q[i] : 0; done += completed; $('count' + i).textContent = completed; });
-    $('tally').textContent = done + ' / ' + d.served;
-    if (j < list.length) {
-      const u = Math.min(1, (elapsed / duration - j) / .88), q = tracks[j].getPointAtLength(lengths[j] * u * u * (3 - 2 * u));
-      drone.setAttribute('visibility', 'visible'); drone.setAttribute('transform', 'translate(' + q.x + ' ' + q.y + ')');
+    const elapsed = Math.max(0, now - start);
+    const j = Math.min(sorties.length - 1, Math.floor(elapsed / each));
+    const lane = sorties[j];
+    const u = Math.min(1, (elapsed - j * each) / (each * .86));
+    const eased = u * u * (3 - 2 * u);
+    const q = tracks[lane].getPointAtLength(lengths[lane] * eased);
+    drone.setAttribute('visibility', 'visible');
+    drone.setAttribute('transform', 'translate(' + q.x + ' ' + q.y + ')');
+    const tail = tracks[lane].getPointAtLength(Math.max(0, lengths[lane] * eased - 28));
+    trail.setAttribute('d', 'M' + tail.x + ' ' + tail.y + 'L' + q.x + ' ' + q.y);
+    const arrived = Math.min(sorties.length, Math.floor((elapsed + each * .14) / each));
+    if (arrived > done[0] + done[1]) {
+      const finished = sorties[arrived - 1];
+      done[finished] += 1;
+      cash += E.fare[finished];
+      $('count' + finished).textContent = done[finished];
+      $('tally').textContent = (done[0] + done[1]) + ' / ' + d.served;
+      $('servedNow').textContent = done[0] + done[1];
+      $('cashlive').textContent = money(Math.min(d.closing, cash));
+      const end = tracks[finished].getPointAtLength(lengths[finished]);
+      pop.setAttribute('visibility', 'visible');
+      pop.setAttribute('transform', 'translate(' + end.x + ' ' + end.y + ')');
+      faretext.textContent = '+' + money(E.fare[finished]);
+      if (!heard) { chime(d.profit >= 0 ? 'profit' : 'loss'); heard = true; }
     }
-    if (elapsed >= list.length * duration + 240) finishVisual();
+    if (elapsed >= Math.min(total, sorties.length * each + settle)) finishVisual();
     else c.frame = requestAnimationFrame(frame);
   }
   c.frame = requestAnimationFrame(frame);
@@ -48,6 +69,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) finis
 const $ = id => document.getElementById(id), E = Engine, langs = ['en', 'zh-HK', 'zh-CN'], key = 'harbour.operator.v1';
 const memory = new Map();
 let storage = true, lang = 0, state = null, last = '', pending = null, notice = '', invalid = false;
+let soundOn = false, audio = null, lastUsed = 0, lastLocalW = 0, lastLongW = 0, stopHeard = false;
 function get(k) { try { if (storage) return localStorage.getItem(k); } catch { storage = false; } return memory.get(k) || null; }
 function put(k, value) { memory.set(k, value); try { if (storage) localStorage.setItem(k, value); } catch { storage = false; } }
 function hash(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return (x >>> 0).toString(16).padStart(8, '0'); }
@@ -64,6 +86,7 @@ function unpack(token) {
 const integrated = /\/simulations\/operator\/(index\.html)?$/.test(location.pathname);
 const params = new URLSearchParams(location.search);
 lang = Math.max(0, langs.indexOf([params.get('lang'), integrated && get('harbour.language'), get(key + '.lang'), navigator.language].find(v => langs.includes(v))));
+soundOn = get(key + '.sound') === '1';
 const initCode = params.get('code');
 const backup = location.hash.match(/^#op=(en|zh-HK|zh-CN)~(.*)$/);
 last = get(key) || '';
@@ -116,6 +139,10 @@ function chargeOf(site, replay, lane) {
 function netOf(site, replay, lane) {
   return E.fare[lane] - chargeOf(site, replay, lane);
 }
+function perMin(net, minutes) {
+  const v = net / minutes, sign = v < 0 ? '−' : '';
+  return sign + 'HK$' + Math.abs(v).toFixed(2);
+}
 function maxOrders(site, replay, lane) {
   const s = E.sites[site], charge = chargeOf(site, replay, lane);
   return Math.min(Math.floor(60 / s.time[lane]), Math.floor((260 - s.rent) / charge));
@@ -127,6 +154,71 @@ function breakEven(site, replay, lane) {
 function bar(value, peak) {
   const width = peak > 0 ? Math.max(8, Math.round(100 * value / peak)) : 0;
   return `<div class="barTrack" aria-hidden="true"><i style="--w:${width}%"></i></div>`;
+}
+function moodOf(offers) {
+  const total = offers[0] + offers[1];
+  return total <= 4 ? 'Q' : total <= 7 ? 'M' : 'B';
+}
+function moodLabel(code) {
+  return t(code === 'M' ? 'normal' : code);
+}
+function tightOf(d, site, replay) {
+  return d.left < Math.min(chargeOf(site, replay, 0), chargeOf(site, replay, 1));
+}
+function bottleneckOf(d, site, replay) {
+  if (d.time === 60) return 'full';
+  const leftOffers = [d.offers[0] - d.q[0], d.offers[1] - d.q[1]];
+  if (!leftOffers[0] && !leftOffers[1]) return 'demand';
+  const s = E.sites[site], timeLeft = 60 - d.time;
+  const remain = orderTypes.filter(i => leftOffers[i] > 0);
+  const timeOk = remain.some(i => timeLeft >= s.time[i]);
+  const cashOk = remain.some(i => d.left >= chargeOf(site, replay, i));
+  if (!timeOk && cashOk) return 'time';
+  if (!cashOk && timeOk) return 'cash';
+  if (!timeOk && !cashOk) return timeLeft / 60 <= d.left / Math.max(1, d.balance) ? 'time' : 'cash';
+  return timeLeft / 60 <= d.left / Math.max(1, d.balance) ? 'time' : 'cash';
+}
+function bottleneckLabel(kind) {
+  return t({full: 'fullTime', time: 'timeLimited', cash: 'cashLimited', demand: 'demandLimited'}[kind]);
+}
+function maxLane(r, lane) {
+  const q = r.q.slice();
+  let best = q[lane];
+  for (let n = q[lane]; n <= r.today.offers[lane]; n++) {
+    const trial = q.slice(); trial[lane] = n;
+    if (!E.quote(r.site, r.k, r.cash, r.today.offers, trial).valid) break;
+    best = n;
+  }
+  q[lane] = best;
+  return q;
+}
+function tone(kind) {
+  if (!soundOn) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const now = audio.currentTime;
+    const beep = (freq, start, dur, type, gain) => {
+      const osc = audio.createOscillator(), amp = audio.createGain();
+      osc.type = type; osc.frequency.value = freq;
+      amp.gain.setValueAtTime(0.0001, now + start);
+      amp.gain.exponentialRampToValueAtTime(gain, now + start + 0.012);
+      amp.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+      osc.connect(amp); amp.connect(audio.destination);
+      osc.start(now + start); osc.stop(now + start + dur + 0.02);
+    };
+    if (kind === 'click') beep(740, 0, 0.05, 'triangle', 0.04);
+    else if (kind === 'profit') { beep(523, 0, 0.12, 'sine', 0.05); beep(659, 0.09, 0.12, 'sine', 0.05); beep(784, 0.18, 0.16, 'sine', 0.045); }
+    else beep(196, 0, 0.22, 'sine', 0.05);
+  } catch {}
+}
+function chime(kind) { tone(kind); }
+function paintSound() {
+  const node = $('sound'); if (!node) return;
+  node.textContent = soundOn ? '🔊' : '🔇';
+  node.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+  node.setAttribute('aria-label', t('soundAria') + ' · ' + t(soundOn ? 'soundOn' : 'soundOff'));
+  node.title = t(soundOn ? 'soundOn' : 'soundOff');
 }
 function cashflow() {
   return `<section class="card flow"><div class="between"><h2>${t('howDay')}</h2><span class="tag">${t('illustrative')}</span></div>
@@ -187,6 +279,35 @@ function bill(d, k) {
   return row(t('jobCost'), money(-d.cost)) + (k ? row(t('points'), d.points) + row(t('paid'), money(-d.transfer)) : '') +
     row(t('remaining'), money(d.left), 'rule') + row(t('fares'), '+' + money(d.revenue));
 }
+function timeline(r) {
+  const d = r.today, s = E.sites[r.site];
+  const localW = d.q[0] * s.time[0] / 60 * 100, longW = d.q[1] * s.time[1] / 60 * 100;
+  const used = d.time, free = 60 - used;
+  return `<div class="timeline"><div class="meta"><span>${t('timeline')}</span><b>${used} / 60 ${t('usedOf')} · ${free} ${t('freeMin')}</b></div>
+  <div class="track" role="img" aria-label="${t('timelineAria')}: ${used} / 60 ${t('min')}, ${free} ${t('freeMin')}">
+    <i class="local" style="width:${localW}%"></i><i class="long" style="width:${longW}%"></i><i class="free"></i>
+  </div></div>`;
+}
+function econBadge(r, i) {
+  const net = netOf(r.site, r.k, i), mins = E.sites[r.site].time[i];
+  const sign = net > 0 ? '+' : '';
+  return `<div class="econ ${net < 0 ? 'loss' : ''}" aria-label="${t('econAria')}">${sign}${money(net)}/${t('perOrder')} · ${perMin(net, mins)}/${t('perMin')}</div>`;
+}
+function waterfall(r) {
+  const d = r.today, tight = tightOf(d, r.site, r.k);
+  const peak = Math.max(1, d.balance);
+  const width = Math.max(0, Math.round(100 * d.left / peak));
+  return `<div class="waterfall">
+    <div class="step"><span>${t('opening')}</span><b>${money(d.opening)}</b></div>
+    <div class="step"><span>− ${t('rent')}</span><b>${money(-d.rent)}</b></div>
+    <div class="step"><span>− ${t('jobCost')}</span><b>${money(-d.cost)}</b></div>
+    ${r.k ? `<div class="step"><span>− ${t('paid')}</span><b>${money(-d.transfer)}</b></div>` : ''}
+    <div class="step buffer ${tight ? 'tight' : ''}"><span>${t('buffer')}</span><b>${money(d.left)}</b>${tight ? '<span class="tightNote">' + t('tightCash') + '</span>' : ''}</div>
+    <div class="gauge ${tight ? 'tight' : ''}" role="img" aria-label="${t('liquidity')}: ${money(d.left)}"><i style="--w:${width}%"></i></div>
+    <div class="step in"><span>+ ${t('incoming')}</span><b>+${money(d.revenue)}</b></div>
+    <div class="step result ${d.profit < 0 ? 'loss' : 'gain'}"><span>${t('projected')}</span><b>${money(d.profit)} · ${money(d.closing)}</b></div>
+  </div>`;
+}
 function job(r, i) {
   const d = r.today, s = E.sites[r.site], q = r.q[i], offer = d.offers[i], charge = s.cost[i] + (r.k ? s.points[i] : 0);
   const n = Math.min(offer - q, Math.floor((60 - d.time) / s.time[i]), Math.floor(d.left / charge));
@@ -195,17 +316,27 @@ function job(r, i) {
   if (charge > d.left) why.push(money(charge - d.left));
   const hint = q === offer ? t('available') : n ? n + ' ' + t('more') : t('limit') + ' ' + why.join(' + ');
   const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="hint${i}"`);
-  return `<section class="job"><div class="between"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small></div><div class="controls">${step(-1)}<output aria-label="${label(i)}">${q}</output>${step(1)}</div></div>
+  const maxed = maxLane(r, i)[i] === q;
+  return `<section class="job"><div class="between jobHead"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small>${econBadge(r, i)}</div>
+  <div class="jobTools"><div class="controls">${step(-1)}<output aria-label="${label(i)}">${q}</output>${step(1)}</div>
+  <div class="quick">${btn('max' + i, t('max'), '', maxed, `aria-label="${t('maxAria')} · ${label(i)}"`)}${btn('zero' + i, t('clear'), '', !q, `aria-label="${t('clearAria')} · ${label(i)}"`)}</div></div></div>
   <p class="sub">${time(s.time[i])} · ${t('jobRate')} ${money(s.cost[i])}${r.k ? ' + ' + s.points[i] + ' ' + t('pts') + ' (' + money(s.points[i]) + ')' : ''} · ${t('fare')} ${money(E.fare[i])}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}">${hint}</div></section>`;
 }
 function board(r) {
-  const d = r.today;
-  return `<div class="flow"><div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1><div class="days" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => '<i class="' + (i < r.days ? 'past' : i === r.days ? 'today' : '') + '"></i>').join('')}</div>
+  const d = r.today, mood = moodOf(d.offers), queued = d.served > 0;
+  return `<div class="flow"><div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1>
+  <div class="mood" data-mood="${mood}">${t('mood')} · ${moodLabel(mood)}</div>
+  <div class="days" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => '<i class="' + (i < r.days ? 'past' : i === r.days ? 'today' : '') + '"></i>').join('')}</div>
   <div class="metrics">${metric('time', time(60 - d.time))}${metric('afterRent', money(d.balance))}</div>
-  <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q)}</div>
-  <div class="board flow"><div class="card">${job(r, 0) + job(r, 1)}</div>
-  <div class="card flow"><h2>${t('estimate')}</h2>${r.k ? '<small>' + t('pointsRule') + '</small>' : ''}<div>${bill(d, r.k) + profit('net', d.profit)}</div>
+  <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q, false, r.k)}</div>
+  <div class="board flow"><div class="card"><div class="between"><h2>${t('orders')}</h2>${queued ? btn('clearDay', t('clearDay'), 'clearDay', false, `aria-label="${t('clearDayAria')}"`) : ''}</div>
+  ${timeline(r)}${job(r, 0) + job(r, 1)}<p class="sub keysHint">${t('keysHint')}</p></div>
+  <div class="card flow"><h2>${t('cashflowLive')}</h2>${r.k ? '<small>' + t('pointsRule') + '</small>' : ''}${waterfall(r)}
   <div class="sub">${t('expire')}</div>${btn('commit', t(d.served ? 'settle' : 'zero'), 'primary')}</div></div></div>`;
+}
+function meter(labelText, value, peak) {
+  const width = peak > 0 ? Math.round(100 * value / peak) : 0;
+  return `<div class="meter"><div class="meta"><span>${labelText}</span><b>${value} / ${peak}</b></div><div class="barTrack" aria-hidden="true"><i style="--w:${width}%"></i></div></div>`;
 }
 function lines(d, k) {
   return row(t('local') + ' · ' + t('served'), d.q[0] + ' / ' + d.offers[0]) + row(t('long') + ' · ' + t('served'), d.q[1] + ' / ' + d.offers[1]) + row(t('missed'), d.missed) + row(t('used'), d.time + ' / 60') +
@@ -213,7 +344,12 @@ function lines(d, k) {
     row(t('contribution'), money(d.revenue - d.spend)) + profit('net', d.profit);
 }
 function slip(r) {
-  return `<div class="ticket flow"><div><span class="kicker">${day(r.days)} / 5 · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1></div><div>${lines(r.rows.at(-1), r.k)}</div>${btn('next', t(r.days === 5 || r.stop ? 'finish' : 'next'), 'primary')}</div>`;
+  const d = r.rows.at(-1), kind = bottleneckOf(d, r.site, r.k);
+  return `<div class="ticket flow"><div><span class="kicker">${day(r.days)} / 5 · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1>
+  <div class="heroPill ${d.profit < 0 ? 'loss' : ''}">${t('net')} · ${money(d.profit)}</div>
+  <div class="bottleneck" data-kind="${kind}">${t('bottleneck')} · ${bottleneckLabel(kind)}</div>
+  <div class="meters">${meter(t('timeUsed'), d.time, 60)}${meter(t('ordersServed'), d.served, d.offers[0] + d.offers[1])}</div></div>
+  <div>${lines(d, r.k)}</div>${btn('next', t(r.days === 5 || r.stop ? 'finish' : 'next'), 'primary')}</div>`;
 }
 function historyPanel(r) {
   return `<div class="card"><h2>${t('history')} · ${t(r.k ? 'second' : 'first')}</h2>${r.rows.map((d, i) => `<details><summary>${day(i + 1)} · ${money(d.profit)}</summary>${lines(d, r.k)}</details>`).join('')}</div>`;
@@ -242,6 +378,7 @@ function render(focus = '', go = false) {
   $('foot').textContent = t('fiction') + (storage && state && !invalid ? ' · ' + t('saved') : '');
   $('warning').textContent = [!storage ? t('blocked') : '', notice ? t(notice) : ''].filter(Boolean).join(' ');
   $('settings').textContent = state?.code || t('settings'); $('settings').setAttribute('aria-label', t('settings') + ' ' + (state?.code || ''));
+  paintSound();
   if (invalid || !state) {
     $('game').innerHTML = '<div class="card flow"><h1 tabindex="-1">' + t('bad') + '</h1>' + btn('manage', t('settings'), 'primary') + (state ? btn('resume', t('cancel'), 'wide') : '') + '</div>';
     $('round').textContent = t('code'); return;
@@ -249,9 +386,19 @@ function render(focus = '', go = false) {
   const runs = E.read(state), r = runs.at(-1);
   $('round').textContent = t(r.k ? 'second' : 'first');
   $('game').innerHTML = ({base: setup, plan: board, slip: slip, end: result})[r.stage](r, runs);
+  if (r.stage === 'plan') {
+    const used = r.today.time, s = E.sites[r.site];
+    const localW = r.q[0] * s.time[0] / 60 * 100, longW = r.q[1] * s.time[1] / 60 * 100;
+    const local = document.querySelector('.track .local'), longer = document.querySelector('.track .long');
+    if (local && (lastLocalW !== localW || lastLongW !== longW)) {
+      local.style.width = lastLocalW + '%'; longer.style.width = lastLongW + '%';
+      requestAnimationFrame(() => { local.style.width = localW + '%'; longer.style.width = longW + '%'; });
+    }
+    lastUsed = used; lastLocalW = localW; lastLongW = longW;
+  } else { lastUsed = 0; lastLocalW = 0; lastLongW = 0; }
   if (focus) {
     let el = document.querySelector('[data-act="' + focus + '"]');
-    if (el?.disabled && /plus|minus/.test(focus)) el = el.closest('.controls').querySelector('button:enabled');
+    if (el?.disabled && /plus|minus|max|zero/.test(focus)) el = el.closest('.job')?.querySelector('button:enabled') || el;
     el?.focus({preventScroll: true});
   }
   if (go) { window.scrollTo(0, 0); document.querySelector('h1')?.focus({preventScroll: true}); }
@@ -259,6 +406,8 @@ function render(focus = '', go = false) {
     const d = r.today;
     $('live').textContent = label(0) + ' ' + r.q[0] + ', ' + label(1) + ' ' + r.q[1] + ', ' + t('time') + ' ' + time(60 - d.time) + ', ' + t('remaining') + ' ' + money(d.left) + ', ' + t('net') + ' ' + money(d.profit) + ', ' + $('hint0').textContent + ', ' + $('hint1').textContent;
   }
+  if (r.stage === 'end' && r.stop && !stopHeard) { chime('loss'); stopHeard = true; }
+  if (r.stage !== 'end') stopHeard = false;
 }
 const modal = $('modal');
 function manage(replace = null) {
@@ -278,6 +427,10 @@ function manage(replace = null) {
 function close() { pending = null; modal.close(); if (state && invalid) { invalid = false; persist(); render(); } }
 modal.oncancel = e => { e.preventDefault(); close(); };
 $('settings').onclick = () => manage();
+$('sound').onclick = () => {
+  soundOn = !soundOn; put(key + '.sound', soundOn ? '1' : '0'); paintSound();
+  if (soundOn) tone('click');
+};
 $('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.value); put(key + '.lang', langs[lang]); if (!invalid) clearQuery(); render(); };
 modal.onclick = e => {
   const a = e.target.closest('button')?.dataset.act; if (!a) return;
@@ -300,6 +453,10 @@ modal.onclick = e => {
   } catch { $('error').textContent = t('bad'); $('error').scrollIntoView({block: 'nearest'}); }
 };
 let guard = 0;
+function applySet(q, focus) {
+  const next = E.act(state, 'set', q);
+  state = next; notice = ''; persist(); render(focus, false); tone('click');
+}
 $('game').onclick = e => {
   const node = e.target.closest('button[data-act]'); if (!node || node.disabled || sync()) return;
   const action = node.dataset.act;
@@ -308,19 +465,50 @@ $('game').onclick = e => {
   if (action === 'manage') { manage(); return; }
   if (action === 'resume') { invalid = false; persist(); render(); return; }
   if (action === 'again') { manage(E.start(state.code)); return; }
-  const m = action.match(/^(site|why|plus|minus)([0-2])$/);
+  const m = action.match(/^(site|why|plus|minus|max|zero)([0-2])$/);
   let event = action, value;
   if (m) {
     event = m[1]; value = +m[2];
     if (event === 'plus' || event === 'minus') {
       const q = state.runs.at(-1).q.slice(); q[value] += event === 'plus' ? 1 : -1; value = q; event = 'set';
+    } else if (event === 'max') {
+      value = maxLane(E.read(state).at(-1), value); event = 'set';
+    } else if (event === 'zero') {
+      const q = state.runs.at(-1).q.slice(); q[value] = 0; value = q; event = 'set';
     }
+  } else if (action === 'clearDay') {
+    event = 'set'; value = [0, 0];
   } else if (performance.now() < guard) return;
   const next = E.act(state, event, value);
-  if (!m) guard = performance.now() + 380;
-  state = next; notice = ''; persist(); render(m ? action : '', !m);
-  if (action === 'commit') showDelivery(E.read(state).at(-1));
+  if (!m && action !== 'clearDay') guard = performance.now() + 380;
+  state = next; notice = ''; persist(); render(m || action === 'clearDay' ? action : '', !m && action !== 'clearDay');
+  if ((m && /plus|minus|max|zero/.test(m[1])) || action === 'clearDay') tone('click');
+  if (action === 'commit') {
+    const done = E.read(state).at(-1), dayQuote = done.rows.at(-1);
+    showDelivery(done);
+    if (!cosmetic) chime(dayQuote.profit >= 0 ? 'profit' : 'loss');
+  }
 };
+function typing(el) {
+  return el && (el.closest('input,textarea,select,[contenteditable="true"]') || modal.open);
+}
+document.addEventListener('keydown', e => {
+  if (typing(e.target) || e.altKey || e.ctrlKey || e.metaKey || cosmetic) return;
+  if (!state || invalid) return;
+  const run = E.read(state).at(-1);
+  if (run.stage !== 'plan') return;
+  const digit = e.code === 'Digit1' || e.key === '1' ? 0 : e.code === 'Digit2' || e.key === '2' ? 1 : -1;
+  if (digit < 0) return;
+  e.preventDefault();
+  const q = run.q.slice();
+  if (e.shiftKey) { if (!q[digit]) return; q[digit] -= 1; }
+  else {
+    const trial = q.slice(); trial[digit] += 1;
+    if (!E.quote(run.site, run.k, run.cash, run.today.offers, trial).valid) return;
+    q[digit] += 1;
+  }
+  applySet(q, (e.shiftKey ? 'minus' : 'plus') + digit);
+});
 if (!invalid && !pending) persist();
 render();
 if (pending) manage(pending);
