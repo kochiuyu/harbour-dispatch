@@ -37,10 +37,10 @@ def compile_page():
         "<meta http-equiv=\"Content-Security-Policy\" content=\"default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'\">\n"
         "<title>Operator · Harbour Dispatch</title>\n"
         "<style>" + css + "</style></head><body>\n"
-        "<header><nav><div class=\"brand\">Harbour Dispatch</div><a id=\"menu\" hidden href=\"../index.html\"></a>\n"
+        "<header><nav class=\"wrap\"><div class=\"brand\">Harbour Dispatch</div><a id=\"menu\" hidden href=\"../index.html\"></a>\n"
         "<select id=\"language\" aria-label=\"Language · 語言 · 语言\"><option value=\"en\">English</option>"
         "<option value=\"zh-HK\">繁體中文</option><option value=\"zh-CN\">简体中文</option></select></nav></header>\n"
-        "<main><div class=\"bar\"><div><strong id=\"brand\"></strong> · <b id=\"round\"></b></div>"
+        "<main class=\"wrap\"><div class=\"bar\"><div><strong id=\"brand\"></strong> · <b id=\"round\"></b></div>"
         "<div class=\"tools\"><button id=\"rulesBtn\" type=\"button\" aria-haspopup=\"dialog\"></button>"
         "<button id=\"coach\" type=\"button\"></button>"
         "<button id=\"sound\" type=\"button\"></button>"
@@ -62,7 +62,7 @@ def compile_page():
             raise SystemExit("Compiled Operator page lost language " + lang)
     if "if(typeof module!=='undefined')module.exports=Engine;" not in html:
         raise SystemExit("Compiled Operator page lost the Engine export")
-    if "function solveOptimal" not in html or "function analyzeRun" not in html or "function compareBases" not in html:
+    if "function solveOptimal" not in html or "function analyzeRun" not in html or "function compareBases" not in html or "function playstyleBadge" not in html:
         raise SystemExit("Compiled Operator page lost Analytics")
     if "function trajectoryChart" not in html or "function dailyProfitBars" not in html or "function baseComparisonChart" not in html:
         raise SystemExit("Compiled Operator page lost Charts")

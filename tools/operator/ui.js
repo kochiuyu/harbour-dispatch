@@ -93,6 +93,22 @@ const coachParam = params.get('coach');
 if (coachParam === '0') coachOn = false;
 else if (coachParam === '1') coachOn = true;
 put(coachKey, coachOn ? '1' : '0');
+const projectorKey = 'harbour.operator.projector.v1';
+let projectorOn = get(projectorKey) === '1';
+const presentParam = params.get('present');
+if (presentParam === '1') projectorOn = true;
+else if (presentParam === '0') projectorOn = false;
+put(projectorKey, projectorOn ? '1' : '0');
+function paintProjector() {
+  if (projectorOn) document.documentElement.dataset.present = '1';
+  else delete document.documentElement.dataset.present;
+}
+function setProjector(on) {
+  projectorOn = !!on;
+  put(projectorKey, projectorOn ? '1' : '0');
+  paintProjector();
+}
+paintProjector();
 const initCode = params.get('code');
 const backup = location.hash.match(/^#op=(en|zh-HK|zh-CN)~(.*)$/);
 last = get(key) || '';
@@ -652,11 +668,44 @@ function insightOf(run, comparison) {
   if (other.profit < yours.profit) return fill('insightYours', {yours: t(run.site), other: t(1 - run.site), gap: money(yours.profit - other.profit)});
   return t('insightTie');
 }
+function playstyleOf(run, report) {
+  try {
+    if (typeof Analytics === 'undefined' || typeof Analytics.playstyleBadge !== 'function') return null;
+    return Analytics.playstyleBadge(run, report ? report.optimal : null);
+  } catch { return null; }
+}
+function playstyleName(id) {
+  return t({
+    optimal: 'playstyleOptimal',
+    clock: 'playstyleClock',
+    quiet: 'playstyleQuiet',
+    cash: 'playstyleCash',
+    volume: 'playstyleVolume',
+    steady: 'playstyleSteady'
+  }[id] || 'playstyleSteady');
+}
+function playstyleWhy(id) {
+  return t({
+    optimal: 'playstyleWhyOptimal',
+    clock: 'playstyleWhyClock',
+    quiet: 'playstyleWhyQuiet',
+    cash: 'playstyleWhyCash',
+    volume: 'playstyleWhyVolume',
+    steady: 'playstyleWhySteady'
+  }[id] || 'playstyleWhySteady');
+}
+function playstyleCard(badge) {
+  if (!badge) return '';
+  return `<div class="playstyle" data-playstyle="${esc(badge.id)}"><small>${t('playstyle')}</small>
+    <div class="playstylePill">${esc(playstyleName(badge.id))}</div>
+    <p>${esc(playstyleWhy(badge.id))}</p></div>`;
+}
 function classroomSummary(runs) {
   const current = runs.at(-1), first = runs[0], report = analyzeSafe(current);
   const comparison = compareSafe(current.k);
   const other = comparison ? (current.site === 0 ? comparison.hub : comparison.yard) : null;
   const noise = report ? report.hypotheticalNoisePoints : current.totals.points;
+  const badge = playstyleOf(current, report);
   const linesOut = [
     t('brand') + ' · ' + t('classSummary'),
     t('summaryScenario') + ': ' + state.code,
@@ -664,6 +713,7 @@ function classroomSummary(runs) {
     t('summaryRound1') + ': ' + money(first.profit) + ' · ' + t(first.site)
   ];
   if (runs.length > 1) linesOut.push(t('summaryRound2') + ': ' + money(current.profit) + ' · ' + t(current.site));
+  if (badge) linesOut.push(t('summaryPlaystyle') + ': ' + playstyleName(badge.id));
   if (report) {
     linesOut.push(t('summaryEfficiency') + ': ' + report.efficiency.label + ' ' + Math.round(report.efficiency.percent) + '% · ' + t('gapOptimal') + ' ' + money(report.efficiency.gap));
   }
@@ -888,6 +938,8 @@ function result(r, runs) {
   const celebrate = Boolean(report && (report.efficiency.stars === 3 || (r.profit > 0 && report.efficiency.percent >= 95)));
   const challenge = challengeOf(state.code);
   const personalBest = notePersonalBest(r, report);
+  const badge = playstyleOf(r, report);
+  const otherBase = 1 - r.site;
   return `<div class="results flow"><section class="night heroCard${celebrate ? ' celebrate' : ''}"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
   ${personalBest ? '<p class="bestBadge" role="status">' + t('newBest') + '</p>' : ''}
   ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
@@ -896,6 +948,7 @@ function result(r, runs) {
     <div class="stars" aria-hidden="true">${starIcons(stars)}</div>
     <p><b>${pct}%</b> ${t('ofOptimal')} · ${t('optimalProfit')} ${money(yoursOptimal)} · ${t('gapOptimal')} ${money(gap)}</p>
   </div>
+  ${playstyleCard(badge)}
   <div class="takeaway"><small>${t('takeawayTitle')}</small><p>${takeawayOf(report)}</p></div>
   <small>${t('funding')}</small></section>
   ${policyCompareCard(runs)}
@@ -905,7 +958,8 @@ function result(r, runs) {
   <div class="card chartCard chartBars">${chartSafe(() => Charts.dailyProfitBars(r, labels, money))}</div>
   <div class="card chartCard chartCompare"><h2>${t('counterfactual')}</h2>
   ${chartSafe(() => Charts.baseComparisonChart({realized: r.profit, optimal: yoursOptimal, other: otherOptimal}, r, labels, money))}
-  <p class="insight ${r.k && comparison?.flipped ? 'flip' : ''}">${insightOf(r, comparison)}</p></div>
+  <p class="insight ${r.k && comparison?.flipped ? 'flip' : ''}">${insightOf(r, comparison)}</p>
+  ${btn('tryOtherBase', t(otherBase ? 'tryHub' : 'tryYard'), 'wide tryOtherBase', false, 'id="tryOtherBase"')}</div>
   ${!r.k ? `<div class="card policyPreview"><span class="kicker">${t('second')}</span><h2>${t('policyPreview')}</h2><p>${t('policyBody')}</p><p class="policyCost">${fill('policyCost', {points: noise, fee: money(fee)})}</p></div>` : ''}
   ${challenge ? `<div class="card classQuestion"><h2>${t('classQuestion')}</h2><p>${esc(challenge.question)}</p></div>` : ''}
   <div class="card"><h2>${t('ask')}</h2><p>${t('prediction')} · <b>${reason(r.why)}</b></p><p>${t(r.k ? 'impact' : 'question')}</p>
@@ -955,6 +1009,7 @@ function render(focus = '', go = false) {
     $('menu').href = '../index.html?lang=' + langs[lang];
     put('harbour.language', langs[lang]);
   }
+  paintProjector();
   document.documentElement.lang = langs[lang]; $('language').value = langs[lang]; $('brand').textContent = t('brand');
   document.title = t('brand') + ' · Harbour Dispatch';
   $('foot').textContent = t('fiction') + (storage && state && !invalid ? ' · ' + t('saved') : '');
@@ -1036,7 +1091,8 @@ function manage(replace = null) {
     <label for="classLink">${t('classLink')}</label><input id="classLink" readonly value="${esc(shareUrl)}">
     <p id="copyStatus" role="status" aria-live="polite"></p></section>
     <section class="classBox"><h3>${t('classControls')}</h3>
-    <div class="toggleRow">${btn('coachToggle', t(coachOn ? 'coachOn' : 'coachOff'), '', false, 'aria-pressed="' + (coachOn ? 'true' : 'false') + '"')}${btn('soundToggle', t(soundOn ? 'soundOn' : 'soundOff'), '', false, 'aria-pressed="' + (soundOn ? 'true' : 'false') + '"')}</div>
+    <div class="toggleRow">${btn('coachToggle', t(coachOn ? 'coachOn' : 'coachOff'), '', false, 'aria-pressed="' + (coachOn ? 'true' : 'false') + '"')}${btn('soundToggle', t(soundOn ? 'soundOn' : 'soundOff'), '', false, 'aria-pressed="' + (soundOn ? 'true' : 'false') + '"')}${btn('projectorToggle', t(projectorOn ? 'projectorOn' : 'projectorOff'), '', false, 'id="projectorToggle" aria-pressed="' + (projectorOn ? 'true' : 'false') + '" aria-label="' + t('projector') + '"')}</div>
+    <p class="sub projectorHelp">${t('projectorHelp')}</p>
     <label for="preset">${t('forecast')}</label><select id="preset">${[['Q', t('Q')], ['M', t('normal')], ['B', t('B')], ['CLASS', t('classroom') + ' · OP1-M-CLASS']].map(([k, label]) => '<option value="' + k + '">' + label + '</option>').join('')}</select>
     ${btn('new', t('loadPreset'), 'wide')}
     <label for="scenario">${t('join')}</label><input id="scenario" autocomplete="off" maxlength="24" spellcheck="false" placeholder="OP1-M-CLASS">${btn('join', t('apply'), 'primary')}
@@ -1082,6 +1138,32 @@ function pickChallenge(id, fromModal = false) {
   announce(t('challengePicked') + ' · ' + card.title);
   if (fromModal) manage();
 }
+function tryOtherBase() {
+  if (!state) return;
+  const runs = E.read(state), current = runs.at(-1);
+  if (!current || current.stage !== 'end' || (current.site !== 0 && current.site !== 1)) return;
+  const opposite = 1 - current.site;
+  const code = state.code;
+  if (current.k) {
+    const first = state.runs[0];
+    state = {
+      code,
+      runs: [
+        {site: first.site, why: first.why, jobs: first.jobs.slice(), stage: first.stage, q: [0, 0]},
+        {site: opposite, why: current.why, jobs: [], stage: 'base', q: [0, 0]}
+      ]
+    };
+  } else {
+    state = E.start(code);
+    state = E.act(state, 'site', opposite);
+    if (current.why !== null) state = E.act(state, 'why', current.why);
+  }
+  E.read(state);
+  notice = '';
+  persist();
+  render('site' + opposite, true);
+  announce(fill('tryOtherReady', {base: t(opposite)}));
+}
 function goNextChallenge() {
   const cards = challengeCards();
   const current = challengeOf();
@@ -1123,6 +1205,7 @@ modal.onclick = e => {
   const a = e.target.closest('button')?.dataset.act; if (!a) return;
   if (a === 'close' || a === 'cancel') { close(); return; }
   if (a === 'coachToggle') { setCoach(!coachOn); if (!invalid) render(); manage(pending); return; }
+  if (a === 'projectorToggle') { setProjector(!projectorOn); if (!invalid) render(); manage(pending); announce(t(projectorOn ? 'projectorOn' : 'projectorOff')); return; }
   if (a === 'soundToggle') {
     soundOn = !soundOn; put(key + '.sound', soundOn ? '1' : '0'); paintSound();
     if (soundOn) tone('click');
@@ -1172,6 +1255,7 @@ $('game').onclick = e => {
   if (action === 'nextChallenge') { goNextChallenge(); return; }
   if (action.startsWith('challenge-')) { pickChallenge(action.slice(10), false); return; }
   if (action === 'copySummary') { copyClassroomSummary(node); return; }
+  if (action === 'tryOtherBase') { tryOtherBase(); return; }
   const m = action.match(/^(site|why|plus|minus|max|zero)([0-2])$/);
   let event = action, value;
   if (m) {

@@ -110,6 +110,7 @@ test('Analytics loads as a CommonJS module and as a browser global IIFE', () => 
   assert.equal(typeof sandbox.Analytics.solveOptimal, 'function');
   assert.equal(typeof sandbox.Analytics.analyzeRun, 'function');
   assert.equal(typeof sandbox.Analytics.compareBases, 'function');
+  assert.equal(typeof sandbox.Analytics.playstyleBadge, 'function');
   assert.doesNotMatch(source, /\brequire\s*\(|\bimport\s/);
 });
 
@@ -291,4 +292,84 @@ test('compareBases reports the winning base, advantage, and Round 2 flips', () =
 
   const tied = Analytics.compareBases(Engine, seed('Q', 0x00224ACA), 0);
   if (tied.yard.profit === tied.hub.profit) assert.equal(tied.winner, 'tie');
+});
+
+function fiveDays(partial) {
+  return Array.from({length: 5}, (_, i) => ({
+    time: 20,
+    left: 80,
+    cashBeforeFares: 80,
+    q: [1, 0],
+    served: 1,
+    ...(partial && partial[i] ? partial[i] : partial && !Array.isArray(partial) ? partial : {})
+  }));
+}
+
+test('playstyleBadge awards optimal, clock, quiet, cash, volume and steady deterministically', () => {
+  const optimalRun = play('OP1-M-CLASS', 0, 0, Analytics.solveOptimal(Engine, 'OP1-M-CLASS', 0, 0).schedule);
+  const optimal = Analytics.solveOptimal(Engine, 'OP1-M-CLASS', 0, 0);
+  const optimalBadge = Analytics.playstyleBadge(optimalRun, optimal);
+  assert.equal(optimalBadge.id, 'optimal');
+  assert.ok(optimalBadge.stats.cash >= optimal.closing);
+  assert.deepEqual(Analytics.playstyleBadge(optimalRun, {cash: optimal.closing}).id, 'optimal');
+
+  const clock = Analytics.playstyleBadge({
+    days: 5, cash: 280, site: 1, round: 1, stop: false,
+    rows: fiveDays({time: 54, left: 90, cashBeforeFares: 90, q: [2, 1], served: 3}),
+    totals: {served: 15}
+  }, {cash: 420});
+  assert.equal(clock.id, 'clock');
+  assert.ok(clock.stats.utilization >= 0.85);
+
+  const quiet = Analytics.playstyleBadge({
+    days: 5, cash: 270, site: 0, round: 1, stop: false,
+    rows: fiveDays({time: 20, left: 88, cashBeforeFares: 88, q: [2, 0], served: 2}),
+    totals: {served: 10}
+  }, {closing: 410});
+  assert.equal(quiet.id, 'quiet');
+  assert.ok(quiet.stats.avgNoise <= 1.6);
+
+  const quietRound2 = Analytics.playstyleBadge({
+    days: 5, cash: 265, site: 0, k: 1, stop: false,
+    rows: fiveDays({time: 18, left: 70, cashBeforeFares: 70, q: [1, 0], served: 1, noisePoints: 1}),
+    totals: {served: 5}
+  }, {cash: 390});
+  assert.equal(quietRound2.id, 'quiet');
+
+  const cash = Analytics.playstyleBadge({
+    days: 5, cash: 250, site: 1, round: 1, stop: false,
+    rows: fiveDays([
+      {time: 18, left: 36, cashBeforeFares: 36, q: [2, 0], served: 2},
+      {time: 18, left: 72, cashBeforeFares: 72, q: [2, 0], served: 2},
+      {time: 18, left: 74, cashBeforeFares: 74, q: [1, 0], served: 1},
+      {time: 18, left: 76, cashBeforeFares: 76, q: [1, 0], served: 1},
+      {time: 18, left: 78, cashBeforeFares: 78, q: [1, 0], served: 1}
+    ]),
+    totals: {served: 7}
+  }, {cash: 400});
+  assert.equal(cash.id, 'cash');
+  assert.equal(cash.stats.tightCash, true);
+
+  const volume = Analytics.playstyleBadge({
+    days: 5, cash: 255, site: 1, round: 1, stop: false,
+    rows: fiveDays({time: 30, left: 82, cashBeforeFares: 82, q: [2, 1], served: 3}),
+    totals: {served: 15}
+  }, {cash: 400});
+  assert.equal(volume.id, 'volume');
+  assert.ok(volume.stats.served >= 14);
+  assert.ok(volume.stats.utilization < 0.85);
+
+  const steadyStop = Analytics.playstyleBadge({
+    days: 3, cash: 80, site: 1, round: 1, stop: true,
+    rows: fiveDays().slice(0, 3),
+    totals: {served: 3}
+  }, {cash: 400});
+  assert.equal(steadyStop.id, 'steady');
+
+  const steadyQuietMiss = Analytics.playstyleBadge({
+    days: 5, cash: 240, site: 1, round: 1, stop: false,
+    rows: fiveDays({time: 24, left: 84, cashBeforeFares: 84, q: [1, 1], served: 2}),
+    totals: {served: 10}
+  }, {cash: 400});
+  assert.equal(steadyQuietMiss.id, 'steady');
 });
