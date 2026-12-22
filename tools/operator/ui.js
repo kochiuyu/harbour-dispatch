@@ -317,13 +317,87 @@ function challengeOf(code = state?.code) {
   const api = challengeApi();
   return api && code ? api.getChallengeByCode(code, locale()) : null;
 }
+const bestsKey = 'harbour.operator.bests.v1';
+let celebratedBest = '', recordedBest = '';
+function starGlyph(n) {
+  const stars = Math.max(1, Math.min(3, Number(n) || 1));
+  return stars === 3 ? '★★★' : stars === 2 ? '★★☆' : '★☆☆';
+}
+function bestId(code, round) {
+  return String(code || '') + ':r' + (round === 2 ? 2 : 1);
+}
+function readBests() {
+  try {
+    const raw = get(bestsKey);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch { return {}; }
+}
+function writeBests(map) {
+  try { put(bestsKey, JSON.stringify(map)); } catch {}
+}
+function bestOf(code, round) {
+  const row = readBests()[bestId(code, round)];
+  if (!row || typeof row !== 'object') return null;
+  const stars = Math.max(1, Math.min(3, Number(row.stars) || 1));
+  const cash = Number(row.cash);
+  const pct = Number(row.pct);
+  if (!Number.isFinite(cash)) return null;
+  return {stars, cash, pct: Number.isFinite(pct) ? pct : 0};
+}
+function recordBest(code, round, stars, cash, pct) {
+  const map = readBests();
+  const id = bestId(code, round);
+  const prev = bestOf(code, round);
+  const next = {stars: Math.max(1, Math.min(3, Number(stars) || 1)), cash: Number(cash) || 0, pct: Math.max(0, Math.round(Number(pct) || 0))};
+  const improved = !prev || next.cash > prev.cash || (next.cash === prev.cash && next.stars > prev.stars);
+  if (improved) {
+    map[id] = next;
+    writeBests(map);
+  }
+  return {prev, improved, first: !prev};
+}
+function clearBests() {
+  memory.delete(bestsKey);
+  try { localStorage.removeItem(bestsKey); } catch { storage = false; }
+  celebratedBest = '';
+  recordedBest = state ? pack(state) : '';
+}
+function triedChallenges() {
+  const cards = challengeCards();
+  const map = readBests();
+  return cards.filter(card => map[bestId(card.code, 1)] || map[bestId(card.code, 2)]).length;
+}
+function challengeBest(card, round) {
+  return bestOf(card.code, round) || bestOf(card.code, round === 2 ? 1 : 2);
+}
+function notePersonalBest(r, report) {
+  const token = pack(state);
+  if (recordedBest === token) return celebratedBest === token;
+  recordedBest = token;
+  const stars = report ? report.efficiency.stars : 1;
+  const pct = report ? Math.round(report.efficiency.percent) : 0;
+  const round = r.k ? 2 : 1;
+  const outcome = recordBest(state.code, round, stars, r.cash, pct);
+  const curated = !!challengeOf(state.code);
+  const beatCash = outcome.prev ? r.cash > outcome.prev.cash : curated;
+  if (beatCash) celebratedBest = token;
+  return celebratedBest === token;
+}
 function challengeChips(kind) {
   const cards = challengeCards();
   if (!cards.length) return '';
   const active = challengeOf();
+  const round = E.read(state).at(-1)?.k ? 2 : 1;
   return cards.map(card => {
     const pressed = !!(active && active.id === card.id);
-    return `<button type="button" class="challengeChip" data-act="challenge-${esc(card.id)}" data-challenge="${esc(card.id)}" aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${esc(card.title)} · ${esc(card.badge)}"><strong>${esc(card.title)}</strong><span class="challengeBadge">${esc(card.badge)}</span></button>`;
+    const best = kind === 'setup' ? challengeBest(card, round) : null;
+    const stars = best ? `<span class="chipBest" data-stars="${best.stars}"><b aria-hidden="true">${starGlyph(best.stars)}</b><small>${t('bestCash')} ${money(best.cash)}</small></span>` : '';
+    const aria = best
+      ? `${card.title} · ${card.badge} · ${fill('bestAria', {stars: starGlyph(best.stars), cash: money(best.cash)})}`
+      : `${card.title} · ${card.badge}`;
+    return `<button type="button" class="challengeChip" data-act="challenge-${esc(card.id)}" data-challenge="${esc(card.id)}" aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${esc(aria)}"><strong>${esc(card.title)}</strong><span class="challengeBadge">${esc(card.badge)}</span>${stars}</button>`;
   }).join('');
 }
 function challengeStrip(kind = 'setup') {
@@ -336,9 +410,12 @@ function challengeStrip(kind = 'setup') {
       ? `<p class="challengeBlurb" id="challengeBlurb">${esc(active.blurb)}</p>`
       : `<p class="challengeBlurb custom" id="challengeBlurb">${fill('customChallenge', {code: esc(state?.code || '')})}</p>`)
     : '';
+  const tried = kind === 'setup' ? triedChallenges() : 0;
+  const progress = tried >= 1 ? `<p class="challengeProgress" data-tried="${tried}">${fill('challengesTried', {n: tried, total: cards.length})}</p>` : '';
   return `<section class="challengeStrip${kind === 'teacher' ? ' teacherChallenges' : ''}" aria-labelledby="${heading}">
     <div class="between"><h2 id="${heading}">${t('challengeStrip')}</h2>${kind === 'setup' ? '<span class="tag">' + t('illustrative') + '</span>' : ''}</div>
     ${kind === 'setup' ? '<p class="sub">' + t('challengeHelp') + '</p>' : ''}
+    ${progress}
     <div class="challengeChips" role="group" aria-label="${t('challengeAria')}">${challengeChips(kind)}</div>
     ${blurb}
   </section>`;
@@ -468,10 +545,32 @@ function lines(d, k) {
     row(t('opening'), money(d.opening), 'rule') + row(t('rent'), money(-d.rent)) + row(t('afterRent'), money(d.balance)) + bill(d, k) + row(t('closing'), money(d.closing), 'rule') +
     row(t('contribution'), money(d.revenue - d.spend)) + profit('net', d.profit);
 }
+function cashDelta(n) {
+  return (n > 0 ? '+' : n < 0 ? '−' : '') + 'HK$' + Math.abs(n);
+}
+function tomorrowReady(r, d) {
+  if (r.days >= 5 || r.stop) return '';
+  const rent = E.sites[r.site].rent;
+  const open = d.closing;
+  const spare = open - rent;
+  const kind = open < rent ? 'short' : spare < 60 ? 'tight' : 'ok';
+  const note = kind === 'short' ? t('tomorrowShort') : kind === 'tight' ? t('tomorrowTight') : fill('tomorrowSpare', {open: money(open), rent: money(rent), spare: money(spare)});
+  const width = Math.max(8, Math.min(100, Math.round(100 * Math.max(0, spare) / Math.max(rent, 60))));
+  return `<div class="readyBar ${kind}" data-kind="${kind}" data-open="${open}" data-rent="${rent}" data-spare="${spare}">
+    <div class="meta"><span>${t('tomorrowReady')}</span><b>${kind === 'ok' ? money(spare) : kind === 'tight' ? t('tightCash') : t('stop')}</b></div>
+    <p>${note}</p>
+    <div class="readyTrack" aria-hidden="true"><i style="--w:${width}%"></i></div>
+  </div>`;
+}
 function slip(r) {
   const d = r.rows.at(-1), kind = bottleneckOf(d, r.site, r.k);
-  return `<div class="ticket flow"><div><span class="kicker">${day(r.days)} / 5 · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1>
-  <div class="heroPill ${d.profit < 0 ? 'loss' : ''}">${t('net')} · ${money(d.profit)}</div>
+  const delta = d.closing - d.opening;
+  return `<div class="ticket flow"><div><span class="kicker">${fill('dayOf', {n: r.days})} · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1>
+  <div class="slipPulse">
+    <div class="heroPill ${d.profit < 0 ? 'loss' : ''}">${t('net')} · ${money(d.profit)}</div>
+    <div class="cashDelta ${delta < 0 ? 'loss' : ''}" data-delta="${delta}"><small>${t('cashChange')}</small><b>${cashDelta(delta)}</b></div>
+  </div>
+  ${tomorrowReady(r, d)}
   <div class="bottleneck" data-kind="${kind}">${t('bottleneck')} · ${bottleneckLabel(kind)}</div>
   <div class="meters">${meter(t('timeUsed'), d.time, 60)}${meter(t('ordersServed'), d.served, d.offers[0] + d.offers[1])}</div></div>
   <div>${lines(d, r.k)}${coachReflect(r, d)}</div>${btn('next', t(r.days === 5 || r.stop ? 'finish' : 'next'), 'primary')}</div>`;
@@ -663,7 +762,9 @@ function result(r, runs) {
   const fee = report ? report.hypotheticalNoiseFee : noise;
   const celebrate = Boolean(report && (report.efficiency.stars === 3 || (r.profit > 0 && report.efficiency.percent >= 95)));
   const challenge = challengeOf(state.code);
+  const personalBest = notePersonalBest(r, report);
   return `<div class="results flow"><section class="night heroCard${celebrate ? ' celebrate' : ''}"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
+  ${personalBest ? '<p class="bestBadge" role="status">' + t('newBest') + '</p>' : ''}
   ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
   <div class="metrics metrics4">${metric('profit', money(r.profit))}${metric('cash', money(r.cash))}${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
   <div class="efficiency" aria-label="${t('efficiencyAria')}">
@@ -732,7 +833,7 @@ function render(focus = '', go = false) {
   $('foot').textContent = t('fiction') + (storage && state && !invalid ? ' · ' + t('saved') : '');
   $('warning').textContent = [!storage ? t('blocked') : '', notice ? t(notice) : ''].filter(Boolean).join(' ');
   $('settings').textContent = state?.code || t('settings'); $('settings').setAttribute('aria-label', t('settings') + ' ' + (state?.code || ''));
-  paintSound(); paintCoach();
+  paintSound(); paintCoach(); paintRules();
   if (invalid || !state) {
     $('game').innerHTML = '<div class="card flow"><h1 tabindex="-1">' + t('bad') + '</h1>' + btn('manage', t('settings'), 'primary') + (state ? btn('resume', t('cancel'), 'wide') : '') + '</div>';
     $('round').textContent = t('code'); return;
@@ -764,6 +865,35 @@ function render(focus = '', go = false) {
   if (r.stage !== 'end') stopHeard = false;
 }
 const modal = $('modal');
+const rulesDialog = $('rulesDialog');
+function paintRules() {
+  const node = $('rulesBtn'); if (!node) return;
+  node.textContent = '?';
+  node.setAttribute('aria-label', t('rulesAria') + ' · ' + t('rulesBtn'));
+  node.title = t('rulesBtn');
+}
+function rulesIcon(kind) {
+  if (kind === 1) return '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="14" width="32" height="22" rx="4" fill="#e7f4ee" stroke="#125d4e" stroke-width="2"/><path d="M8 22h32" stroke="#125d4e" stroke-width="2"/><circle cx="24" cy="29" r="4" fill="#d6ac64"/></svg>';
+  if (kind === 2) return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="14" fill="#fff8ea" stroke="#125d4e" stroke-width="2"/><path d="M24 16v9l6 3" fill="none" stroke="#c46a3a" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 30c8-10 24-10 32 0" fill="none" stroke="#125d4e" stroke-width="2.4"/><circle cx="34" cy="16" r="6" fill="#f3d593" stroke="#c9842a"/><rect x="12" y="30" width="24" height="8" rx="2" fill="#d7efe6" stroke="#125d4e"/></svg>';
+}
+function openRules() {
+  if (!rulesDialog) return;
+  finishVisual();
+  if (modal.open) close();
+  const steps = [1, 2, 3].map(n => `<li class="rulesStep"><span class="rulesIcon">${rulesIcon(n)}</span><b>${n}</b><strong>${t('rulesStep' + n)}</strong><p>${t('rulesStep' + n + 'Body')}</p></li>`).join('');
+  $('rulesBody').innerHTML = `<div class="flow"><div class="between"><h2 id="rulesTitle">${t('rulesTitle')}</h2>${btn('closeRules', '×', '', false, 'aria-label="' + t('close') + '"')}</div>
+    <ol class="rulesList">${steps}</ol>
+    <p class="rulesRounds">${t('rulesRounds')}</p>
+    <p class="sub">${t('illustrative')}</p>
+    ${btn('closeRules', t('close'), 'primary')}</div>`;
+  if (!rulesDialog.open) rulesDialog.showModal();
+  ($('rulesBody').querySelector('[data-act="closeRules"]') || $('rulesBody').querySelector('button'))?.focus();
+}
+function closeRules() {
+  if (rulesDialog?.open) rulesDialog.close();
+  $('rulesBtn')?.focus({preventScroll: true});
+}
 function manage(replace = null) {
   finishVisual();
   pending = replace;
@@ -783,7 +913,7 @@ function manage(replace = null) {
     <details><summary>${t('save')}</summary><p>${t('transfer')}</p>
     ${state ? '<label for="copy">' + t('current') + '</label><textarea id="copy" readonly>' + pack(state) + '</textarea>' : ''}
     <label for="paste">${t('import')}</label><textarea id="paste" maxlength="1800" spellcheck="false"></textarea>${btn('load', t('restore'), 'wide')}</details>
-    ${btn('download', t('downloadHtml'), 'wide')}${btn('reset', t('resetRun'), 'wide')}
+    ${btn('download', t('downloadHtml'), 'wide')}${btn('reset', t('resetRun'), 'wide')}${btn('clearBests', t('clearBests'), 'wide')}
     <p class="sub">${t('share')}</p></section>`;
   $('dialogbody').innerHTML = `<div class="flow"><div class="between"><h2 id="title">${t('settings')}</h2>${btn('close', '×', '', false, 'aria-label="' + t('close') + '"')}</div><div id="error" role="alert" class="error"></div>${form}</div>`;
   if (!modal.open) modal.showModal();
@@ -840,6 +970,15 @@ function markCopied(ok) {
 }
 modal.oncancel = e => { e.preventDefault(); close(); };
 $('settings').onclick = () => manage();
+$('rulesBtn').onclick = () => openRules();
+if (rulesDialog) {
+  rulesDialog.oncancel = e => { e.preventDefault(); closeRules(); };
+  rulesDialog.onclick = e => {
+    if (e.target === rulesDialog) { closeRules(); return; }
+    const a = e.target.closest('button')?.dataset.act;
+    if (a === 'closeRules') closeRules();
+  };
+}
 $('coach').onclick = () => {
   setCoach(!coachOn);
   if (!invalid) render();
@@ -849,7 +988,7 @@ $('sound').onclick = () => {
   soundOn = !soundOn; put(key + '.sound', soundOn ? '1' : '0'); paintSound();
   if (soundOn) tone('click');
 };
-$('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.value); put(key + '.lang', langs[lang]); if (!invalid) clearQuery(); render(); };
+$('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.value); put(key + '.lang', langs[lang]); if (!invalid) clearQuery(); render(); if (rulesDialog?.open) openRules(); };
 modal.onclick = e => {
   const a = e.target.closest('button')?.dataset.act; if (!a) return;
   if (a === 'close' || a === 'cancel') { close(); return; }
@@ -862,6 +1001,7 @@ modal.onclick = e => {
   if (a === 'copyCode') { copyText(state?.code || '').then(markCopied); return; }
   if (a === 'copyLink') { copyText(classShareUrl()).then(markCopied); return; }
   if (a === 'download') { downloadOffline(); return; }
+  if (a === 'clearBests') { clearBests(); announce(t('bestsCleared')); if (!invalid) render(); manage(pending); return; }
   if (a.startsWith('challenge-')) { pickChallenge(a.slice(10), true); return; }
   if (sync()) return;
   try {
