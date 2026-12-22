@@ -14,36 +14,60 @@ const icons = [
   drawing('<path fill="#c5eadc" d="M0 43h62v5H0z"/><path fill="#f0c36a" stroke="#173c39" stroke-width="2" d="M5 43V21L30 5l25 16v22z"/><path fill="#fdf8eb" stroke="#173c39" stroke-width="2" d="M15 43V24h30v19zM15 30h30M15 36h30"/>', 62, 48),
   drawing('<path fill="#c5dede" stroke="#173c39" stroke-width="2" d="M6 43V14h25V4h20v39z"/><path fill="#3eae90" stroke="#173c39" stroke-width="2" d="M22 44V24h32v20zM19 23h38v7H19z"/><path stroke="#173c39" stroke-width="3" d="M12 21h5m-5 7h5m-5 7h5m19-23h10m-10 6h10m-18 20h19M2 45h58"/>', 62, 48)
 ];
-// Cosmetic illustration only. One moving marker represents each selected class in turn.
-function harbour(site, counts, moving = false) {
-  const x = site ? 132 : 83, y = site ? 76 : 93;
-  const lanes = [`M${x} ${y} Q${x + 56} 8 254 49`, `M${x} ${y} C177 151 240 71 345 109`];
-  const colour = ['#075c55', '#943f21'];
+// Cosmetic illustration only. Routes, rings and markers never change Engine rules.
+function harbour(site, counts, moving = false, replay = false) {
+  const x = site ? 138 : 86, y = site ? 78 : 96;
+  const lanes = [`M${x} ${y} Q${x + 62} 10 258 46`, `M${x} ${y} C186 158 248 78 348 112`];
+  const colour = ['#0b6b60', '#b4532a'];
+  const dest = [[258, 46], [348, 112]];
   const labels = [t('pier'), t('island')];
   const legend = orderTypes.map(i => `${label(i)} · ${labels[i]} × ${counts[i]}`);
-  const map = `<svg viewBox="0 0 420 158" aria-hidden="true" class="harbour-art">
+  const glow = site ? '#f0c36a' : '#7ee0c4';
+  const marker = site
+    ? `<rect x="-11" y="-8" width="22" height="16" rx="3" fill="#1d4f4a" stroke="#fff" stroke-width="2"/><path d="M-13-8h26l-3 6h-20z" fill="#e8b15a" stroke="#173c39"/><rect x="-4" y="-2" width="8" height="8" fill="#f7f1d8"/>`
+    : `<path d="M-12 8V-2L0-12 12-2V8Z" fill="#f0c36a" stroke="#fff" stroke-width="2"/><path d="M-5 8V1H5V8" fill="#123c38"/>`;
+  const rings = replay ? [22, 34, 46].map((r, i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#f3d593" stroke-opacity="${.42 - i * .1}" stroke-width="1.6" stroke-dasharray="3 5"/>`).join('') : '';
+  const map = `<svg viewBox="0 0 420 176" aria-hidden="true" class="harbour-art">
  <defs>
- <pattern id="ripples" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M5 5q4 2 9 0m13 12q4 2 10 0" stroke="#fff" stroke-opacity=".52" stroke-width="1.5" fill="none"/></pattern>
- <pattern id="homes" width="38" height="30" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)"><rect x="2" y="3" width="18" height="10" fill="#cfad82"/><rect x="4" y="17" width="14" height="8" fill="#fcf1d6"/><rect x="24" y="4" width="11" height="21" fill="#b8c5a7"/></pattern>
- <g id="tree"><ellipse cx="3" cy="4" rx="6" ry="4" fill="#688979"/><circle r="6" fill="#378365"/><circle cx="-2" cy="-2" r="4" fill="#6caa73"/></g>
- <path id="quay" d="M-5 -5H93L79 22 108 36 104 57 144 66 138 91 103 82 96 107 67 101 45 124 57 164H-5Z"/>
+  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ad8d4"/><stop offset="1" stop-color="#6fb8bc"/></linearGradient>
+  <linearGradient id="shore" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ebc8"/><stop offset="1" stop-color="#e4d3a4"/></linearGradient>
+  <filter id="laneGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <pattern id="ripples" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M5 5q4 2 9 0m13 12q4 2 10 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.5" fill="none"/></pattern>
+  <g id="tree"><ellipse cx="3" cy="4" rx="6" ry="4" fill="#688979"/><circle r="6" fill="#378365"/><circle cx="-2" cy="-2" r="4" fill="#6caa73"/></g>
+  <path id="quay" d="M-5 -5H98L84 24 114 40 108 64 148 74 140 102 104 92 96 118 66 112 44 136 58 182H-5Z"/>
  </defs>
- <rect width="420" height="158" fill="#86cecd"/><rect width="420" height="158" fill="url(#ripples)"/>
- <path d="M134 161Q190 117 252 151L271 161M281 -4Q292 42 333 43T425 78V-4" fill="#b6d4a0" stroke="#f8ebc8" stroke-width="6"/>
- <use href="#quay" fill="#f4e7c5" stroke="#fff7e1" stroke-width="6"/>
- <use href="#quay" fill="url(#homes)"/>
- <path d="M-3 91L49 78 69 2M49 78L108 65" fill="none" stroke="#fff8dd" stroke-width="5"/>
- <path d="M288 17L297 38 257 54 251 42Z" fill="#be905d" stroke="#fff4da" stroke-width="3"/>
- <path d="M316 121Q322 97 349 93T388 99Q409 113 399 134T334 145Q310 141 316 121" fill="#accf91" stroke="#fff0c8" stroke-width="5"/>
- <g>${[[18, 47], [38, 39], [27, 32], [47, 122], [20, 110], [381, 110], [391, 118], [371, 116], [320, 20], [336, 28], [357, 32], [399, 46], [216, 148], [204, 149]].map(([a, b]) => `<use href="#tree" x="${a}" y="${b}"/>`).join('')}</g>
- <path d="M170 55l16 6m-19-1 15 5M251 120l13 4m-13 1 10 3" stroke="white" stroke-width="2" opacity=".8"/>
- <g transform="translate(191 66) rotate(20)"><path d="M-10-4H4L11 0 4 4H-10Z" fill="#fffaf0" stroke="#497789"/><path d="M-6-2h8v4h-8z" fill="#cf6543"/></g>
- ${lanes.map((d, i) => `<g data-lane="${i}" data-on="${counts[i] > 0}" opacity="${counts[i] ? 1 : .46}">
- <path d="${d}" fill="none" stroke="#fff" stroke-width="7"/>
- <path id="track${i}" d="${d}" fill="none" stroke="${colour[i]}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${!counts[i] ? '2 9' : i ? '10 6' : 'none'}"/>
- <circle cx="${i ? 345 : 254}" cy="${i ? 109 : 49}" r="7" fill="${colour[i]}" stroke="white" stroke-width="3"/></g>`).join('')}
- <g transform="translate(${x} ${y})"><circle r="15" fill="#123c38" stroke="#fff" stroke-width="3"/><path d="M-8 6V-1L0-8 8-1V6Z" fill="#ffcd72"/><path d="M-4 6V0H4V6" fill="#123c38"/></g>
- ${moving ? '<g id="courier" visibility="hidden"><circle r="15" fill="#fff" stroke="#143e3b" stroke-width="2"/><path d="M-10 -5L0 1 10-5M-13-6H-6M6-6H13" fill="none" stroke="#143e3b" stroke-width="3" stroke-linecap="round"/><rect x="-5" y="1" width="10" height="8" fill="#ffcb61" stroke="#143e3b" stroke-width="2"/></g>' : ''}
+ <rect width="420" height="176" fill="url(#sea)"/><rect width="420" height="176" fill="url(#ripples)"/>
+ <path d="M0 28C70 18 120 46 168 34S270 8 420 30" fill="none" stroke="#d7f3ef" stroke-opacity=".55" stroke-width="10"/>
+ <path d="M0 62C90 48 150 78 210 66S330 42 420 70" fill="none" stroke="#bfe6e2" stroke-opacity=".4" stroke-width="8"/>
+ <path d="M0 118C80 104 150 132 230 118S340 96 420 124" fill="none" stroke="#8ec9c6" stroke-opacity=".45" stroke-width="9"/>
+ <path d="M148 180Q198 132 262 164L286 180M292 -6Q304 46 348 48T426 86V-6" fill="#b7d4a2" stroke="#f8ebc8" stroke-width="6"/>
+ <use href="#quay" fill="url(#shore)" stroke="#fff7e1" stroke-width="6"/>
+ <g fill="#d7b48a" stroke="#8d6a45" stroke-width="1">
+  <rect x="10" y="28" width="16" height="22" rx="1"/><rect x="28" y="22" width="12" height="28"/><rect x="42" y="30" width="18" height="20"/>
+  <rect x="14" y="58" width="20" height="16"/><rect x="36" y="54" width="14" height="20"/><rect x="52" y="60" width="16" height="14"/>
+  <rect x="18" y="86" width="14" height="18"/><rect x="34" y="82" width="18" height="22"/><rect x="54" y="90" width="12" height="14"/>
+ </g>
+ <g fill="#c9a36e"><rect x="12" y="32" width="4" height="4"/><rect x="20" y="32" width="4" height="4"/><rect x="31" y="28" width="3" height="3"/><rect x="46" y="34" width="4" height="4"/></g>
+ <path d="M-3 98L52 84 72 4M52 84L112 70" fill="none" stroke="#fff8dd" stroke-width="5"/>
+ <path d="M292 16L302 40 260 58 252 44Z" fill="#be905d" stroke="#fff4da" stroke-width="3"/>
+ <path d="M318 128Q326 102 354 98T394 106Q414 120 402 144T336 154Q312 150 318 128" fill="#accf91" stroke="#fff0c8" stroke-width="5"/>
+ <g>${[[18, 50], [40, 42], [28, 34], [48, 132], [20, 120], [384, 118], [394, 126], [372, 124], [322, 22], [338, 30], [360, 34], [400, 50], [220, 160], [206, 162]].map(([a, b]) => `<use href="#tree" x="${a}" y="${b}"/>`).join('')}</g>
+ <path d="M176 58l16 6m-19-1 15 5M256 128l13 4m-13 1 10 3" stroke="white" stroke-width="2" opacity=".8"/>
+ <g transform="translate(196 70) rotate(20)"><path d="M-10-4H4L11 0 4 4H-10Z" fill="#fffaf0" stroke="#497789"/><path d="M-6-2h8v4h-8z" fill="#cf6543"/></g>
+ ${rings}
+ ${lanes.map((d, i) => {
+   const on = counts[i] > 0, w = on ? 4 + Math.min(5, counts[i]) : 3;
+   return `<g data-lane="${i}" data-on="${on}" opacity="${on ? 1 : .5}">
+ <path d="${d}" fill="none" stroke="#fff" stroke-width="${w + 5}" stroke-linecap="round"/>
+ <path id="track${i}" d="${d}" fill="none" stroke="${colour[i]}" stroke-width="${w}" stroke-linecap="round" filter="${on ? 'url(#laneGlow)' : 'none'}" stroke-dasharray="${!on ? '2 9' : i ? '10 6' : 'none'}"/>
+ <circle cx="${dest[i][0]}" cy="${dest[i][1]}" r="8" fill="${colour[i]}" stroke="white" stroke-width="3"/>
+ <g class="routeBadge" transform="translate(${dest[i][0] + (i ? -18 : 16)} ${dest[i][1] - 16})">
+  <circle r="11" fill="${colour[i]}" stroke="#fff" stroke-width="2"/><text text-anchor="middle" y="4" fill="#fff" font-size="11" font-weight="800">${counts[i]}</text>
+ </g></g>`;
+ }).join('')}
+ <g transform="translate(${x} ${y})"><circle r="18" fill="${glow}" opacity=".35"/><circle r="15" fill="#123c38" stroke="#fff" stroke-width="3"/>${marker}</g>
+ ${moving ? '<path id="trail" d="" fill="none" stroke="#fff8c8" stroke-width="3" stroke-linecap="round" opacity=".85"/><g id="courier" visibility="hidden"><circle r="15" fill="#fff" stroke="#143e3b" stroke-width="2"/><path d="M-10 -5L0 1 10-5M-13-6H-6M6-6H13" fill="none" stroke="#143e3b" stroke-width="3" stroke-linecap="round"/><rect x="-5" y="1" width="10" height="8" fill="#ffcb61" stroke="#143e3b" stroke-width="2"/></g><g id="farepop" visibility="hidden"><rect x="-28" y="-22" width="56" height="20" rx="10" fill="#123c38"/><text id="faretext" text-anchor="middle" y="-8" fill="#f3d593" font-size="11" font-weight="800">+HK$32</text></g>' : ''}
  </svg>`;
-  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)} · ${legend.join(', ')}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}">${s}</strong>`).join('')}</div>`;
+  const quiet = replay ? ' · ' + t('quietZone') : '';
+  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)}${quiet} · ${legend.join(', ')}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}">${s}</strong>`).join('')}</div>`;
 }

@@ -150,6 +150,21 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.stepPay[1], '先付租金及開支');
   assert.equal(words['0'][1], '共用場地');
   assert.equal(words['1'][2], '市集中心');
+  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone']) {
+    assert.ok(words[key], key);
+  }
+  assert.equal(words.timeline[1], '60 分鐘飛行時間軸');
+  assert.equal(words.clearDay[2], '清空今日');
+  assert.equal(words.fullTime[1], '用盡 60 分鐘');
+});
+
+test('compiled Operator page includes the sound toggle and dispatch widgets', () => {
+  assert.match(html, /id="sound"/);
+  assert.match(html, /key \+ '\.sound'/);
+  assert.match(html, /60-minute flight timeline/);
+  assert.match(html, /Cash buffer before fares/);
+  assert.match(html, /btn\('max' \+ i/);
+  assert.match(html, /clearDay/);
 });
 
 function chromePath() {
@@ -251,6 +266,10 @@ async function overflow(session) {
     slip: !!document.querySelector('.ticket'),
     results: !!document.querySelector('.results'),
     delivery: !!document.querySelector('.delivery'),
+    timeline: !!document.querySelector('.timeline .track'),
+    econ: document.querySelectorAll('.econ').length,
+    mood: !!document.querySelector('.mood'),
+    bottleneck: !!document.querySelector('.bottleneck'),
     lang: document.documentElement.lang
   })`);
 }
@@ -279,14 +298,30 @@ async function playRound(session, site) {
   await click(session, '[data-act="open"]');
   for (let day = 1; day <= 5; day++) {
     await waitFor(session, `!!document.querySelector('.board')`, 'dispatch day ' + day);
+    if (day === 1) {
+      const board = await overflow(session);
+      assert.equal(board.board, true);
+      assert.equal(board.timeline, true);
+      assert.equal(board.econ, 2);
+      assert.equal(board.mood, true);
+      assert.ok(board.scroll <= board.inner + 1, 'board overflow ' + JSON.stringify(board));
+    }
     await takeOrders(session);
     await pause();
     await click(session, '[data-act="commit"]');
     await waitFor(session, `!!document.querySelector('.delivery') || (!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden)`, 'delivery or receipt');
     if (await evaluate(session, `!!document.querySelector('.delivery')`)) {
+      const flight = await overflow(session);
+      assert.equal(flight.delivery, true);
+      assert.ok(flight.scroll <= flight.inner + 1, 'delivery overflow ' + JSON.stringify(flight));
       await click(session, '[data-act="skip"]');
     }
     await waitFor(session, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`, 'daily receipt');
+    if (day === 1) {
+      const slip = await overflow(session);
+      assert.equal(slip.bottleneck, true);
+      assert.ok(slip.scroll <= slip.inner + 1, 'receipt overflow ' + JSON.stringify(slip));
+    }
     await pause();
     await click(session, '[data-act="next"]');
   }
@@ -380,6 +415,135 @@ test('headless Chrome can play Operator on desktop and phones without overflow o
     assert.ok(offline.scroll <= offline.inner + 1, 'offline overflow ' + JSON.stringify(offline));
     const simplified = await evaluate(page, `document.body.innerText`);
     assert.match(simplified, /一天怎样运作/);
+    browser.close();
+  } catch (error) {
+    error.message += '\n' + chromeLog.join('').slice(-2000);
+    throw error;
+  } finally {
+    chrome.kill('SIGKILL');
+    server.close();
+    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
+  }
+});
+
+test('headless Chrome exercises timeline, Max/Clear, unit badges, bottleneck and sound persistence', {timeout: 120000}, async () => {
+  const binary = chromePath();
+  const server = serve(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-board-'));
+  const debug = 9900 + Math.floor(Math.random() * 90);
+  const chrome = spawn(binary, [
+    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
+    `--user-data-dir=${profile}`, 'about:blank'
+  ], {stdio: ['ignore', 'ignore', 'pipe']});
+  const chromeLog = [];
+  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
+  try {
+    const version = await json(`http://127.0.0.1:${debug}/json/version`);
+    const browser = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      browser.addEventListener('open', resolve);
+      browser.addEventListener('error', reject);
+    });
+    const session = attach(browser);
+    const errors = [];
+    session.on(message => {
+      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
+      }
+    });
+    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
+    const page = {send: (method, params) => session.send(method, params, sessionId)};
+    await page.send('Page.enable');
+    await page.send('Runtime.enable');
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en`});
+    await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, 'board boot');
+    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); localStorage.removeItem('harbour.operator.v1.sound'); location.reload()`);
+    await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, 'fresh setup');
+    const soundDefault = await evaluate(page, `({pressed: document.getElementById('sound').getAttribute('aria-pressed'), text: document.getElementById('sound').textContent, stored: localStorage.getItem('harbour.operator.v1.sound')})`);
+    assert.equal(soundDefault.pressed, 'false');
+    assert.match(soundDefault.text, /🔇/);
+    await click(page, '#sound');
+    const soundOn = await evaluate(page, `({pressed: document.getElementById('sound').getAttribute('aria-pressed'), stored: localStorage.getItem('harbour.operator.v1.sound')})`);
+    assert.equal(soundOn.pressed, 'true');
+    assert.equal(soundOn.stored, '1');
+    await evaluate(page, `location.reload()`);
+    await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, 'sound reload');
+    const soundKept = await evaluate(page, `document.getElementById('sound').getAttribute('aria-pressed')`);
+    assert.equal(soundKept, 'true');
+    await click(page, '[data-act="site0"]');
+    await click(page, '[data-act="why0"]');
+    await pause();
+    await click(page, '[data-act="open"]');
+    await waitFor(page, `!!document.querySelector('.board')`, 'day 1 board');
+    const empty = await evaluate(page, `({
+      timeline: document.querySelector('.timeline').innerText,
+      econ: [...document.querySelectorAll('.econ')].map(n => n.textContent),
+      mood: document.querySelector('.mood').textContent,
+      max: !!document.querySelector('[data-act="max0"]'),
+      zero: !!document.querySelector('[data-act="zero0"]'),
+      waterfall: document.querySelector('.waterfall').innerText
+    })`);
+    assert.match(empty.timeline, /0 \/ 60 min · 60 min free/);
+    assert.match(empty.econ[0], /\+HK\$16\/order · HK\$1\.60\/min/);
+    assert.match(empty.econ[1], /\+HK\$26\/order/);
+    assert.match(empty.mood, /Quiet|Normal|Busy/);
+    assert.equal(empty.max, true);
+    assert.equal(empty.zero, true);
+    assert.match(empty.waterfall, /Cash buffer before fares/);
+    await click(page, '[data-act="max0"]');
+    await pause(120);
+    const maxed = await evaluate(page, `({
+      local: document.querySelector('.job output').textContent,
+      timeline: document.querySelector('.timeline').innerText,
+      clear: !!document.querySelector('[data-act="clearDay"]')
+    })`);
+    assert.equal(maxed.local, '2');
+    assert.match(maxed.timeline, /20 \/ 60 min · 40 min free/);
+    assert.equal(maxed.clear, true);
+    await click(page, '[data-act="zero0"]');
+    await pause(120);
+    assert.equal(await evaluate(page, `document.querySelector('.job output').textContent`), '0');
+    await evaluate(page, `document.body.dispatchEvent(new KeyboardEvent('keydown', {key:'1', code:'Digit1', bubbles:true}))`);
+    await pause(80);
+    assert.equal(await evaluate(page, `document.querySelector('.job output').textContent`), '1');
+    await evaluate(page, `document.body.dispatchEvent(new KeyboardEvent('keydown', {key:'1', code:'Digit1', shiftKey:true, bubbles:true}))`);
+    await pause(80);
+    assert.equal(await evaluate(page, `document.querySelector('.job output').textContent`), '0');
+    await click(page, '[data-act="plus0"]');
+    await click(page, '[data-act="plus1"]');
+    await click(page, '[data-act="clearDay"]');
+    await pause(80);
+    assert.equal(await evaluate(page, `[...document.querySelectorAll('.job output')].map(n => n.textContent).join(',')`), '0,0');
+    await click(page, '[data-act="max0"]');
+    await click(page, '[data-act="max1"]');
+    await click(page, '[data-act="commit"]');
+    await waitFor(page, `!!document.querySelector('.delivery') || (!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden)`, 'delivery');
+    if (await evaluate(page, `!!document.querySelector('.delivery')`)) {
+      const flying = await evaluate(page, `({cash: !!document.getElementById('cashlive'), tally: document.getElementById('tally').textContent})`);
+      assert.equal(flying.cash, true);
+      await click(page, '[data-act="skip"]');
+    }
+    await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`, 'receipt');
+    const receipt = await evaluate(page, `({
+      pill: document.querySelector('.heroPill').textContent,
+      bottleneck: document.querySelector('.bottleneck').textContent,
+      kind: document.querySelector('.bottleneck').dataset.kind,
+      meters: document.querySelector('.meters').innerText
+    })`);
+    assert.match(receipt.pill, /Daily profit/);
+    assert.match(receipt.bottleneck, /Time-limited|Cash-limited|Demand-limited|Full 60-min utilization/);
+    assert.ok(['time', 'cash', 'demand', 'full'].includes(receipt.kind));
+    assert.match(receipt.meters, /Time used/);
+    assert.match(receipt.meters, /Orders served/);
+    const layout = await overflow(page);
+    assert.ok(layout.scroll <= layout.inner + 1, 'receipt overflow ' + JSON.stringify(layout));
+    assert.deepEqual(errors, [], 'console/page errors: ' + errors.join(' | '));
     browser.close();
   } catch (error) {
     error.message += '\n' + chromeLog.join('').slice(-2000);

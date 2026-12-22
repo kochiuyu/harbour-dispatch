@@ -42,8 +42,10 @@ nav .brand:before{
 nav a{color:#eee6d0;font-size:.91rem;text-underline-offset:.2em}
 nav select#language{margin-left:auto;background:#173b38;color:#fff;border-color:#527080;border-radius:8px;font-size:14px;padding:8px 10px;min-height:44px}
 .bar{padding:14px 0;color:var(--teal);font-size:14px}
+.bar .tools{display:flex;align-items:center;gap:8px}
 .bar button{font:700 13px ui-monospace,monospace;padding:8px 12px;min-height:44px}
-.bar button:after{content:' ⚙';font:17px system-ui}
+#settings:after{content:' ⚙';font:17px system-ui}
+#sound{min-width:44px;padding:8px 10px;font-size:18px;line-height:1}
 h1,h2,h3{line-height:1.18;letter-spacing:-.03em;text-wrap:balance}
 h1{font-family:Georgia,"Songti TC",serif;font-size:clamp(1.48rem,4.4vw,2.05rem)}
 h2{font-size:1.16rem}h3{font-size:1rem}
@@ -291,6 +293,90 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   nav select#language{font-size:13px}
   .cashflow strong{font-size:.9rem}
 }
+.mood{
+  display:inline-flex;align-items:center;gap:6px;margin-top:8px;padding:4px 10px;border-radius:999px;
+  font-size:.78rem;font-weight:800;letter-spacing:.02em;background:#d7efe6;color:#0d4339;border:1px solid #9ecfbf;
+}
+.mood[data-mood="Q"]{background:#d5ebe3;color:#1d5a4c;border-color:#8fbfb0}
+.mood[data-mood="M"]{background:#f6e6bf;color:#6a4a12;border-color:#e0c27a}
+.mood[data-mood="B"]{background:#f6d3c0;color:#7a3418;border-color:#e0a07a}
+.night .mood{margin-top:8px}
+
+.timeline{margin:0 0 4px}
+.timeline .meta{display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap}
+.timeline .meta b{font-size:.92rem}
+.track{
+  display:flex;width:100%;height:18px;margin-top:8px;border-radius:99px;overflow:hidden;
+  background:#e6eee9;border:1px solid #d3ddd6;
+}
+.track i{display:block;height:100%;width:0;transition:width .28s ease}
+.track .local{background:linear-gradient(90deg,#0f7a6a,#1aa38c)}
+.track .long{background:linear-gradient(90deg,#c9842a,#d4653a)}
+.track .free{flex:1;background:repeating-linear-gradient(90deg,#eef4f0 0 8px,#e4ece7 8px 16px)}
+
+.job .econ{
+  display:inline-flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:5px 9px;border-radius:999px;
+  background:#e7f6f0;color:#0b5348;font-size:.8rem;font-weight:800;
+}
+.job .econ.loss{background:#fff0d9;color:#833800}
+.quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.quick button,.clearDay{
+  min-height:44px;min-width:44px;padding:8px 12px;border-radius:999px;font-size:.82rem;
+  background:#f4efe3;border-color:#e0d4bb;
+}
+.jobHead{align-items:flex-start;gap:8px;flex-wrap:wrap}
+.jobTools{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+
+.waterfall{display:grid;gap:6px;margin-top:8px}
+.waterfall .step{
+  display:flex;justify-content:space-between;gap:10px;align-items:center;
+  padding:8px 10px;border-radius:12px;background:#f7faf7;border:1px solid #e0e8e3;
+}
+.waterfall .step b{font-family:ui-monospace,monospace;font-size:.95rem}
+.waterfall .buffer{background:#eef7f3;border-color:#b7d8cc;font-weight:800}
+.waterfall .buffer.tight{background:#fff1ce;border-color:#e0b15a;color:#71460a}
+.waterfall .buffer{flex-wrap:wrap}
+.waterfall .in{background:#e7f6f0}
+.waterfall .result{font-weight:800}
+.waterfall .result.gain{background:#d9f3e8;color:#0b5348}
+.waterfall .result.loss{background:#fff0d9;color:#833800}
+.gauge{height:10px;border-radius:99px;background:#e6eee9;overflow:hidden;border:1px solid #d3ddd6}
+.gauge i{display:block;height:100%;width:var(--w,0%);background:linear-gradient(90deg,#1d7a68,#7dcea0);transition:width .28s ease}
+.gauge.tight i{background:linear-gradient(90deg,#d6ac64,#c46a3a)}
+.tightNote{color:#933d0c;font-weight:750;font-size:.84rem}
+
+.heroPill{
+  display:inline-flex;align-items:center;gap:8px;padding:8px 14px;border-radius:999px;
+  font-weight:800;font-size:1.05rem;background:#d9f3e8;color:#0b5348;
+}
+.heroPill.loss{background:#fff0d9;color:#833800}
+.bottleneck{
+  display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
+  font-size:.8rem;font-weight:800;background:#f4efe3;border:1px solid #e0d4bb;color:#5a4314;
+}
+.bottleneck[data-kind="full"]{background:#d9f3e8;border-color:#9ecfbf;color:#0b5348}
+.bottleneck[data-kind="time"]{background:#f6e6bf;border-color:#e0c27a}
+.bottleneck[data-kind="cash"]{background:#fff1ce;border-color:#e0b15a;color:#71460a}
+.bottleneck[data-kind="demand"]{background:#e7eef6;border-color:#b7c6d6;color:#234}
+.meters{display:grid;gap:8px;margin-top:8px}
+.meter .meta{display:flex;justify-content:space-between;gap:8px;font-size:.84rem}
+.flightHud{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap;font-weight:800}
+.flightHud b{color:var(--teal)}
+.delivery .pair b{color:#075c55}
+.fareFlash{position:absolute;pointer-events:none}
+
+@media(max-width:720px){
+  .jobHead{flex-direction:column}
+  .jobTools{align-items:stretch;width:100%}
+  .controls,.quick{justify-content:flex-start}
+  .waterfall .step{padding:8px}
+}
+@media(max-width:520px){
+  .bar .tools{gap:6px}
+  .track{height:16px}
+  .job .econ{font-size:.76rem}
+  .heroPill{font-size:.98rem}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{
     animation-duration:.01ms!important;animation-iteration-count:1!important;
@@ -301,7 +387,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 </style></head><body>
 <header><nav><div class="brand">Harbour Dispatch</div><a id="menu" hidden href="../index.html"></a>
 <select id="language" aria-label="Language · 語言 · 语言"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></nav></header>
-<main><div class="bar"><div><strong id="brand"></strong> · <b id="round"></b></div><button id="settings" aria-haspopup="dialog"></button></div><div id="warning" role="status"></div>
+<main><div class="bar"><div><strong id="brand"></strong> · <b id="round"></b></div><div class="tools"><button id="sound" type="button"></button><button id="settings" aria-haspopup="dialog"></button></div></div><div id="warning" role="status"></div>
 <div id="game"></div><div id="live" class="sr" aria-live="polite" aria-atomic="true"></div><footer id="foot"></footer></main>
 <dialog id="modal" aria-labelledby="title"><div id="dialogbody"></div></dialog>
 <script>'use strict';
@@ -517,7 +603,42 @@ const words = {
   selected: ["Selected", "已選", "已选"],
   demandMix: ["Chance of each demand day", "各種需求日的機會", "各种需求日的机会"],
   illustrative: ["Illustrative classroom figures", "課堂模擬數字", "课堂模拟数字"],
-  localLong: ["local / longer", "短程／長程", "短程／长程"]
+  localLong: ["local / longer", "短程／長程", "短程／长程"],
+  timeline: ["60-minute flight timeline", "60 分鐘飛行時間軸", "60 分钟飞行时间轴"],
+  timelineAria: ["Used and remaining flight minutes", "已用及剩餘飛行分鐘", "已用及剩余飞行分钟"],
+  usedOf: ["min", "分鐘", "分钟"],
+  freeMin: ["min free", "分鐘剩餘", "分钟剩余"],
+  cashflowLive: ["Today’s cashflow", "今日現金流", "今日现金流"],
+  buffer: ["Cash buffer before fares", "收運費前現金緩衝", "收运费前现金缓冲"],
+  incoming: ["Incoming fares", "即將入帳運費", "即将入账运费"],
+  projected: ["Projected net · closing cash", "預計淨額 · 期末現金", "预计净额 · 期末现金"],
+  tightCash: ["Cash is tight", "現金偏緊", "现金偏紧"],
+  liquidity: ["Liquidity left after upfront costs", "支付開支後剩餘流動資金", "支付开支后剩余流动资金"],
+  perOrder: ["order", "單", "单"],
+  perMin: ["min", "分鐘", "分钟"],
+  econAria: ["Net profit per order and per minute", "每單及每分鐘淨利潤", "每单及每分钟净利润"],
+  max: ["Max", "最多", "最多"],
+  clear: ["0", "清零", "清零"],
+  clearDay: ["Clear day", "清空今日", "清空今日"],
+  maxAria: ["Select the most possible", "選擇目前最多可接單數", "选择目前最多可接单数"],
+  clearAria: ["Clear these orders", "清除這類訂單", "清除这类订单"],
+  clearDayAria: ["Clear every queued order", "清除今日全部已選訂單", "清除今日全部已选订单"],
+  keysHint: ["Keys: 1 / 2 add Local / Longer, Shift+1 / Shift+2 remove.", "快捷鍵：1／2 增加短程／長程，Shift+1／Shift+2 減少。", "快捷键：1／2 增加短程／长程，Shift+1／Shift+2 减少。"],
+  mood: ["Today’s demand", "今日需求", "今日需求"],
+  soundOn: ["Sound on", "開啟音效", "开启音效"],
+  soundOff: ["Sound off", "關閉音效", "关闭音效"],
+  soundAria: ["Toggle classroom sound", "開關課堂音效", "开关课堂音效"],
+  bottleneck: ["Bottleneck", "限制因素", "限制因素"],
+  timeLimited: ["Time-limited", "時間所限", "时间所限"],
+  cashLimited: ["Cash-limited", "現金所限", "现金所限"],
+  demandLimited: ["Demand-limited", "訂單所限", "订单所限"],
+  fullTime: ["Full 60-min utilization", "用盡 60 分鐘", "用尽 60 分钟"],
+  timeUsed: ["Time used", "已用時間", "已用时间"],
+  ordersServed: ["Orders served", "已接訂單", "已接订单"],
+  quietZone: ["Resident quiet zone", "居民寧靜區", "居民宁静区"],
+  cashNow: ["Cash now", "目前現金", "目前现金"],
+  deliveries: ["Deliveries", "配送", "配送"],
+  routeCount: ["queued", "已排", "已排"]
 };
 const drawing = (s, w = 240, h = 170) => '<svg class="art" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
 const hero = drawing(`<circle cx="150" cy="80" r="77" fill="#b7e4d6"/><circle cx="185" cy="42" r="25" fill="#f3d593"/>
@@ -535,38 +656,62 @@ const icons = [
   drawing('<path fill="#c5eadc" d="M0 43h62v5H0z"/><path fill="#f0c36a" stroke="#173c39" stroke-width="2" d="M5 43V21L30 5l25 16v22z"/><path fill="#fdf8eb" stroke="#173c39" stroke-width="2" d="M15 43V24h30v19zM15 30h30M15 36h30"/>', 62, 48),
   drawing('<path fill="#c5dede" stroke="#173c39" stroke-width="2" d="M6 43V14h25V4h20v39z"/><path fill="#3eae90" stroke="#173c39" stroke-width="2" d="M22 44V24h32v20zM19 23h38v7H19z"/><path stroke="#173c39" stroke-width="3" d="M12 21h5m-5 7h5m-5 7h5m19-23h10m-10 6h10m-18 20h19M2 45h58"/>', 62, 48)
 ];
-// Cosmetic illustration only. One moving marker represents each selected class in turn.
-function harbour(site, counts, moving = false) {
-  const x = site ? 132 : 83, y = site ? 76 : 93;
-  const lanes = [`M${x} ${y} Q${x + 56} 8 254 49`, `M${x} ${y} C177 151 240 71 345 109`];
-  const colour = ['#075c55', '#943f21'];
+// Cosmetic illustration only. Routes, rings and markers never change Engine rules.
+function harbour(site, counts, moving = false, replay = false) {
+  const x = site ? 138 : 86, y = site ? 78 : 96;
+  const lanes = [`M${x} ${y} Q${x + 62} 10 258 46`, `M${x} ${y} C186 158 248 78 348 112`];
+  const colour = ['#0b6b60', '#b4532a'];
+  const dest = [[258, 46], [348, 112]];
   const labels = [t('pier'), t('island')];
   const legend = orderTypes.map(i => `${label(i)} · ${labels[i]} × ${counts[i]}`);
-  const map = `<svg viewBox="0 0 420 158" aria-hidden="true" class="harbour-art">
+  const glow = site ? '#f0c36a' : '#7ee0c4';
+  const marker = site
+    ? `<rect x="-11" y="-8" width="22" height="16" rx="3" fill="#1d4f4a" stroke="#fff" stroke-width="2"/><path d="M-13-8h26l-3 6h-20z" fill="#e8b15a" stroke="#173c39"/><rect x="-4" y="-2" width="8" height="8" fill="#f7f1d8"/>`
+    : `<path d="M-12 8V-2L0-12 12-2V8Z" fill="#f0c36a" stroke="#fff" stroke-width="2"/><path d="M-5 8V1H5V8" fill="#123c38"/>`;
+  const rings = replay ? [22, 34, 46].map((r, i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#f3d593" stroke-opacity="${.42 - i * .1}" stroke-width="1.6" stroke-dasharray="3 5"/>`).join('') : '';
+  const map = `<svg viewBox="0 0 420 176" aria-hidden="true" class="harbour-art">
  <defs>
- <pattern id="ripples" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M5 5q4 2 9 0m13 12q4 2 10 0" stroke="#fff" stroke-opacity=".52" stroke-width="1.5" fill="none"/></pattern>
- <pattern id="homes" width="38" height="30" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)"><rect x="2" y="3" width="18" height="10" fill="#cfad82"/><rect x="4" y="17" width="14" height="8" fill="#fcf1d6"/><rect x="24" y="4" width="11" height="21" fill="#b8c5a7"/></pattern>
- <g id="tree"><ellipse cx="3" cy="4" rx="6" ry="4" fill="#688979"/><circle r="6" fill="#378365"/><circle cx="-2" cy="-2" r="4" fill="#6caa73"/></g>
- <path id="quay" d="M-5 -5H93L79 22 108 36 104 57 144 66 138 91 103 82 96 107 67 101 45 124 57 164H-5Z"/>
+  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ad8d4"/><stop offset="1" stop-color="#6fb8bc"/></linearGradient>
+  <linearGradient id="shore" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ebc8"/><stop offset="1" stop-color="#e4d3a4"/></linearGradient>
+  <filter id="laneGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
+  <pattern id="ripples" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M5 5q4 2 9 0m13 12q4 2 10 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.5" fill="none"/></pattern>
+  <g id="tree"><ellipse cx="3" cy="4" rx="6" ry="4" fill="#688979"/><circle r="6" fill="#378365"/><circle cx="-2" cy="-2" r="4" fill="#6caa73"/></g>
+  <path id="quay" d="M-5 -5H98L84 24 114 40 108 64 148 74 140 102 104 92 96 118 66 112 44 136 58 182H-5Z"/>
  </defs>
- <rect width="420" height="158" fill="#86cecd"/><rect width="420" height="158" fill="url(#ripples)"/>
- <path d="M134 161Q190 117 252 151L271 161M281 -4Q292 42 333 43T425 78V-4" fill="#b6d4a0" stroke="#f8ebc8" stroke-width="6"/>
- <use href="#quay" fill="#f4e7c5" stroke="#fff7e1" stroke-width="6"/>
- <use href="#quay" fill="url(#homes)"/>
- <path d="M-3 91L49 78 69 2M49 78L108 65" fill="none" stroke="#fff8dd" stroke-width="5"/>
- <path d="M288 17L297 38 257 54 251 42Z" fill="#be905d" stroke="#fff4da" stroke-width="3"/>
- <path d="M316 121Q322 97 349 93T388 99Q409 113 399 134T334 145Q310 141 316 121" fill="#accf91" stroke="#fff0c8" stroke-width="5"/>
- <g>${[[18, 47], [38, 39], [27, 32], [47, 122], [20, 110], [381, 110], [391, 118], [371, 116], [320, 20], [336, 28], [357, 32], [399, 46], [216, 148], [204, 149]].map(([a, b]) => `<use href="#tree" x="${a}" y="${b}"/>`).join('')}</g>
- <path d="M170 55l16 6m-19-1 15 5M251 120l13 4m-13 1 10 3" stroke="white" stroke-width="2" opacity=".8"/>
- <g transform="translate(191 66) rotate(20)"><path d="M-10-4H4L11 0 4 4H-10Z" fill="#fffaf0" stroke="#497789"/><path d="M-6-2h8v4h-8z" fill="#cf6543"/></g>
- ${lanes.map((d, i) => `<g data-lane="${i}" data-on="${counts[i] > 0}" opacity="${counts[i] ? 1 : .46}">
- <path d="${d}" fill="none" stroke="#fff" stroke-width="7"/>
- <path id="track${i}" d="${d}" fill="none" stroke="${colour[i]}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${!counts[i] ? '2 9' : i ? '10 6' : 'none'}"/>
- <circle cx="${i ? 345 : 254}" cy="${i ? 109 : 49}" r="7" fill="${colour[i]}" stroke="white" stroke-width="3"/></g>`).join('')}
- <g transform="translate(${x} ${y})"><circle r="15" fill="#123c38" stroke="#fff" stroke-width="3"/><path d="M-8 6V-1L0-8 8-1V6Z" fill="#ffcd72"/><path d="M-4 6V0H4V6" fill="#123c38"/></g>
- ${moving ? '<g id="courier" visibility="hidden"><circle r="15" fill="#fff" stroke="#143e3b" stroke-width="2"/><path d="M-10 -5L0 1 10-5M-13-6H-6M6-6H13" fill="none" stroke="#143e3b" stroke-width="3" stroke-linecap="round"/><rect x="-5" y="1" width="10" height="8" fill="#ffcb61" stroke="#143e3b" stroke-width="2"/></g>' : ''}
+ <rect width="420" height="176" fill="url(#sea)"/><rect width="420" height="176" fill="url(#ripples)"/>
+ <path d="M0 28C70 18 120 46 168 34S270 8 420 30" fill="none" stroke="#d7f3ef" stroke-opacity=".55" stroke-width="10"/>
+ <path d="M0 62C90 48 150 78 210 66S330 42 420 70" fill="none" stroke="#bfe6e2" stroke-opacity=".4" stroke-width="8"/>
+ <path d="M0 118C80 104 150 132 230 118S340 96 420 124" fill="none" stroke="#8ec9c6" stroke-opacity=".45" stroke-width="9"/>
+ <path d="M148 180Q198 132 262 164L286 180M292 -6Q304 46 348 48T426 86V-6" fill="#b7d4a2" stroke="#f8ebc8" stroke-width="6"/>
+ <use href="#quay" fill="url(#shore)" stroke="#fff7e1" stroke-width="6"/>
+ <g fill="#d7b48a" stroke="#8d6a45" stroke-width="1">
+  <rect x="10" y="28" width="16" height="22" rx="1"/><rect x="28" y="22" width="12" height="28"/><rect x="42" y="30" width="18" height="20"/>
+  <rect x="14" y="58" width="20" height="16"/><rect x="36" y="54" width="14" height="20"/><rect x="52" y="60" width="16" height="14"/>
+  <rect x="18" y="86" width="14" height="18"/><rect x="34" y="82" width="18" height="22"/><rect x="54" y="90" width="12" height="14"/>
+ </g>
+ <g fill="#c9a36e"><rect x="12" y="32" width="4" height="4"/><rect x="20" y="32" width="4" height="4"/><rect x="31" y="28" width="3" height="3"/><rect x="46" y="34" width="4" height="4"/></g>
+ <path d="M-3 98L52 84 72 4M52 84L112 70" fill="none" stroke="#fff8dd" stroke-width="5"/>
+ <path d="M292 16L302 40 260 58 252 44Z" fill="#be905d" stroke="#fff4da" stroke-width="3"/>
+ <path d="M318 128Q326 102 354 98T394 106Q414 120 402 144T336 154Q312 150 318 128" fill="#accf91" stroke="#fff0c8" stroke-width="5"/>
+ <g>${[[18, 50], [40, 42], [28, 34], [48, 132], [20, 120], [384, 118], [394, 126], [372, 124], [322, 22], [338, 30], [360, 34], [400, 50], [220, 160], [206, 162]].map(([a, b]) => `<use href="#tree" x="${a}" y="${b}"/>`).join('')}</g>
+ <path d="M176 58l16 6m-19-1 15 5M256 128l13 4m-13 1 10 3" stroke="white" stroke-width="2" opacity=".8"/>
+ <g transform="translate(196 70) rotate(20)"><path d="M-10-4H4L11 0 4 4H-10Z" fill="#fffaf0" stroke="#497789"/><path d="M-6-2h8v4h-8z" fill="#cf6543"/></g>
+ ${rings}
+ ${lanes.map((d, i) => {
+   const on = counts[i] > 0, w = on ? 4 + Math.min(5, counts[i]) : 3;
+   return `<g data-lane="${i}" data-on="${on}" opacity="${on ? 1 : .5}">
+ <path d="${d}" fill="none" stroke="#fff" stroke-width="${w + 5}" stroke-linecap="round"/>
+ <path id="track${i}" d="${d}" fill="none" stroke="${colour[i]}" stroke-width="${w}" stroke-linecap="round" filter="${on ? 'url(#laneGlow)' : 'none'}" stroke-dasharray="${!on ? '2 9' : i ? '10 6' : 'none'}"/>
+ <circle cx="${dest[i][0]}" cy="${dest[i][1]}" r="8" fill="${colour[i]}" stroke="white" stroke-width="3"/>
+ <g class="routeBadge" transform="translate(${dest[i][0] + (i ? -18 : 16)} ${dest[i][1] - 16})">
+  <circle r="11" fill="${colour[i]}" stroke="#fff" stroke-width="2"/><text text-anchor="middle" y="4" fill="#fff" font-size="11" font-weight="800">${counts[i]}</text>
+ </g></g>`;
+ }).join('')}
+ <g transform="translate(${x} ${y})"><circle r="18" fill="${glow}" opacity=".35"/><circle r="15" fill="#123c38" stroke="#fff" stroke-width="3"/>${marker}</g>
+ ${moving ? '<path id="trail" d="" fill="none" stroke="#fff8c8" stroke-width="3" stroke-linecap="round" opacity=".85"/><g id="courier" visibility="hidden"><circle r="15" fill="#fff" stroke="#143e3b" stroke-width="2"/><path d="M-10 -5L0 1 10-5M-13-6H-6M6-6H13" fill="none" stroke="#143e3b" stroke-width="3" stroke-linecap="round"/><rect x="-5" y="1" width="10" height="8" fill="#ffcb61" stroke="#143e3b" stroke-width="2"/></g><g id="farepop" visibility="hidden"><rect x="-28" y="-22" width="56" height="20" rx="10" fill="#123c38"/><text id="faretext" text-anchor="middle" y="-8" fill="#f3d593" font-size="11" font-weight="800">+HK$32</text></g>' : ''}
  </svg>`;
-  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)} · ${legend.join(', ')}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}">${s}</strong>`).join('')}</div>`;
+  const quiet = replay ? ' · ' + t('quietZone') : '';
+  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)}${quiet} · ${legend.join(', ')}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}">${s}</strong>`).join('')}</div>`;
 }
 let cosmetic = null;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -583,29 +728,50 @@ function finishVisual() {
 function showDelivery(r) {
   const d = r.rows.at(-1);
   if (!d.served || motion.matches || document.hidden) return;
-  const list = orderTypes.filter(i => d.q[i]);
+  const sorties = [];
+  orderTypes.forEach(i => { for (let n = 0; n < d.q[i]; n++) sorties.push(i); });
   const receipt = document.querySelector('.ticket'), preview = document.createElement('section');
   preview.className = 'card flow delivery';
-  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true)}<div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div>${btn('skip', t('skip'), 'primary')}`;
+  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true, r.k)}<div class="flightHud"><b>${t('deliveries')} <span id="servedNow">0</span> / ${d.served}</b><b>${t('cashNow')} <span id="cashlive">${money(d.left)}</span></b></div><div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div>${btn('skip', t('skip'), 'primary')}`;
   receipt.before(preview); receipt.hidden = true;
   const c = cosmetic = {receipt, preview};
   // The day is already saved. A stalled frame, background tab or interruption cannot change it.
-  c.until = setTimeout(finishVisual, 1900);
+  c.until = setTimeout(finishVisual, 2200);
   preview.querySelector('h1').focus({preventScroll: true});
-  const drone = $('courier'), duration = list.length === 1 ? 950 : 685;
-  const tracks = list.map(i => $('track' + i)), lengths = tracks.map(p => p.getTotalLength());
+  const drone = $('courier'), trail = $('trail'), pop = $('farepop'), faretext = $('faretext');
+  const total = 2100, settle = 220, each = (total - settle) / sorties.length;
+  const tracks = orderTypes.map(i => $('track' + i)), lengths = tracks.map(p => p.getTotalLength());
   const start = performance.now();
+  const done = [0, 0];
+  let cash = d.left, heard = false;
   function frame(now) {
     if (cosmetic !== c) return;
-    const elapsed = Math.max(0, now - start), j = Math.floor(elapsed / duration);
-    let done = 0;
-    list.forEach((i, n) => { const completed = elapsed >= (n + .88) * duration ? d.q[i] : 0; done += completed; $('count' + i).textContent = completed; });
-    $('tally').textContent = done + ' / ' + d.served;
-    if (j < list.length) {
-      const u = Math.min(1, (elapsed / duration - j) / .88), q = tracks[j].getPointAtLength(lengths[j] * u * u * (3 - 2 * u));
-      drone.setAttribute('visibility', 'visible'); drone.setAttribute('transform', 'translate(' + q.x + ' ' + q.y + ')');
+    const elapsed = Math.max(0, now - start);
+    const j = Math.min(sorties.length - 1, Math.floor(elapsed / each));
+    const lane = sorties[j];
+    const u = Math.min(1, (elapsed - j * each) / (each * .86));
+    const eased = u * u * (3 - 2 * u);
+    const q = tracks[lane].getPointAtLength(lengths[lane] * eased);
+    drone.setAttribute('visibility', 'visible');
+    drone.setAttribute('transform', 'translate(' + q.x + ' ' + q.y + ')');
+    const tail = tracks[lane].getPointAtLength(Math.max(0, lengths[lane] * eased - 28));
+    trail.setAttribute('d', 'M' + tail.x + ' ' + tail.y + 'L' + q.x + ' ' + q.y);
+    const arrived = Math.min(sorties.length, Math.floor((elapsed + each * .14) / each));
+    if (arrived > done[0] + done[1]) {
+      const finished = sorties[arrived - 1];
+      done[finished] += 1;
+      cash += E.fare[finished];
+      $('count' + finished).textContent = done[finished];
+      $('tally').textContent = (done[0] + done[1]) + ' / ' + d.served;
+      $('servedNow').textContent = done[0] + done[1];
+      $('cashlive').textContent = money(Math.min(d.closing, cash));
+      const end = tracks[finished].getPointAtLength(lengths[finished]);
+      pop.setAttribute('visibility', 'visible');
+      pop.setAttribute('transform', 'translate(' + end.x + ' ' + end.y + ')');
+      faretext.textContent = '+' + money(E.fare[finished]);
+      if (!heard) { chime(d.profit >= 0 ? 'profit' : 'loss'); heard = true; }
     }
-    if (elapsed >= list.length * duration + 240) finishVisual();
+    if (elapsed >= Math.min(total, sorties.length * each + settle)) finishVisual();
     else c.frame = requestAnimationFrame(frame);
   }
   c.frame = requestAnimationFrame(frame);
@@ -618,6 +784,7 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) finis
 const $ = id => document.getElementById(id), E = Engine, langs = ['en', 'zh-HK', 'zh-CN'], key = 'harbour.operator.v1';
 const memory = new Map();
 let storage = true, lang = 0, state = null, last = '', pending = null, notice = '', invalid = false;
+let soundOn = false, audio = null, lastUsed = 0, lastLocalW = 0, lastLongW = 0, stopHeard = false;
 function get(k) { try { if (storage) return localStorage.getItem(k); } catch { storage = false; } return memory.get(k) || null; }
 function put(k, value) { memory.set(k, value); try { if (storage) localStorage.setItem(k, value); } catch { storage = false; } }
 function hash(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return (x >>> 0).toString(16).padStart(8, '0'); }
@@ -634,6 +801,7 @@ function unpack(token) {
 const integrated = /\/simulations\/operator\/(index\.html)?$/.test(location.pathname);
 const params = new URLSearchParams(location.search);
 lang = Math.max(0, langs.indexOf([params.get('lang'), integrated && get('harbour.language'), get(key + '.lang'), navigator.language].find(v => langs.includes(v))));
+soundOn = get(key + '.sound') === '1';
 const initCode = params.get('code');
 const backup = location.hash.match(/^#op=(en|zh-HK|zh-CN)~(.*)$/);
 last = get(key) || '';
@@ -686,6 +854,10 @@ function chargeOf(site, replay, lane) {
 function netOf(site, replay, lane) {
   return E.fare[lane] - chargeOf(site, replay, lane);
 }
+function perMin(net, minutes) {
+  const v = net / minutes, sign = v < 0 ? '−' : '';
+  return sign + 'HK$' + Math.abs(v).toFixed(2);
+}
 function maxOrders(site, replay, lane) {
   const s = E.sites[site], charge = chargeOf(site, replay, lane);
   return Math.min(Math.floor(60 / s.time[lane]), Math.floor((260 - s.rent) / charge));
@@ -697,6 +869,71 @@ function breakEven(site, replay, lane) {
 function bar(value, peak) {
   const width = peak > 0 ? Math.max(8, Math.round(100 * value / peak)) : 0;
   return `<div class="barTrack" aria-hidden="true"><i style="--w:${width}%"></i></div>`;
+}
+function moodOf(offers) {
+  const total = offers[0] + offers[1];
+  return total <= 4 ? 'Q' : total <= 7 ? 'M' : 'B';
+}
+function moodLabel(code) {
+  return t(code === 'M' ? 'normal' : code);
+}
+function tightOf(d, site, replay) {
+  return d.left < Math.min(chargeOf(site, replay, 0), chargeOf(site, replay, 1));
+}
+function bottleneckOf(d, site, replay) {
+  if (d.time === 60) return 'full';
+  const leftOffers = [d.offers[0] - d.q[0], d.offers[1] - d.q[1]];
+  if (!leftOffers[0] && !leftOffers[1]) return 'demand';
+  const s = E.sites[site], timeLeft = 60 - d.time;
+  const remain = orderTypes.filter(i => leftOffers[i] > 0);
+  const timeOk = remain.some(i => timeLeft >= s.time[i]);
+  const cashOk = remain.some(i => d.left >= chargeOf(site, replay, i));
+  if (!timeOk && cashOk) return 'time';
+  if (!cashOk && timeOk) return 'cash';
+  if (!timeOk && !cashOk) return timeLeft / 60 <= d.left / Math.max(1, d.balance) ? 'time' : 'cash';
+  return timeLeft / 60 <= d.left / Math.max(1, d.balance) ? 'time' : 'cash';
+}
+function bottleneckLabel(kind) {
+  return t({full: 'fullTime', time: 'timeLimited', cash: 'cashLimited', demand: 'demandLimited'}[kind]);
+}
+function maxLane(r, lane) {
+  const q = r.q.slice();
+  let best = q[lane];
+  for (let n = q[lane]; n <= r.today.offers[lane]; n++) {
+    const trial = q.slice(); trial[lane] = n;
+    if (!E.quote(r.site, r.k, r.cash, r.today.offers, trial).valid) break;
+    best = n;
+  }
+  q[lane] = best;
+  return q;
+}
+function tone(kind) {
+  if (!soundOn) return;
+  try {
+    audio = audio || new (window.AudioContext || window.webkitAudioContext)();
+    if (audio.state === 'suspended') audio.resume();
+    const now = audio.currentTime;
+    const beep = (freq, start, dur, type, gain) => {
+      const osc = audio.createOscillator(), amp = audio.createGain();
+      osc.type = type; osc.frequency.value = freq;
+      amp.gain.setValueAtTime(0.0001, now + start);
+      amp.gain.exponentialRampToValueAtTime(gain, now + start + 0.012);
+      amp.gain.exponentialRampToValueAtTime(0.0001, now + start + dur);
+      osc.connect(amp); amp.connect(audio.destination);
+      osc.start(now + start); osc.stop(now + start + dur + 0.02);
+    };
+    if (kind === 'click') beep(740, 0, 0.05, 'triangle', 0.04);
+    else if (kind === 'profit') { beep(523, 0, 0.12, 'sine', 0.05); beep(659, 0.09, 0.12, 'sine', 0.05); beep(784, 0.18, 0.16, 'sine', 0.045); }
+    else beep(196, 0, 0.22, 'sine', 0.05);
+  } catch {}
+}
+function chime(kind) { tone(kind); }
+function paintSound() {
+  const node = $('sound'); if (!node) return;
+  node.textContent = soundOn ? '🔊' : '🔇';
+  node.setAttribute('aria-pressed', soundOn ? 'true' : 'false');
+  node.setAttribute('aria-label', t('soundAria') + ' · ' + t(soundOn ? 'soundOn' : 'soundOff'));
+  node.title = t(soundOn ? 'soundOn' : 'soundOff');
 }
 function cashflow() {
   return `<section class="card flow"><div class="between"><h2>${t('howDay')}</h2><span class="tag">${t('illustrative')}</span></div>
@@ -757,6 +994,35 @@ function bill(d, k) {
   return row(t('jobCost'), money(-d.cost)) + (k ? row(t('points'), d.points) + row(t('paid'), money(-d.transfer)) : '') +
     row(t('remaining'), money(d.left), 'rule') + row(t('fares'), '+' + money(d.revenue));
 }
+function timeline(r) {
+  const d = r.today, s = E.sites[r.site];
+  const localW = d.q[0] * s.time[0] / 60 * 100, longW = d.q[1] * s.time[1] / 60 * 100;
+  const used = d.time, free = 60 - used;
+  return `<div class="timeline"><div class="meta"><span>${t('timeline')}</span><b>${used} / 60 ${t('usedOf')} · ${free} ${t('freeMin')}</b></div>
+  <div class="track" role="img" aria-label="${t('timelineAria')}: ${used} / 60 ${t('min')}, ${free} ${t('freeMin')}">
+    <i class="local" style="width:${localW}%"></i><i class="long" style="width:${longW}%"></i><i class="free"></i>
+  </div></div>`;
+}
+function econBadge(r, i) {
+  const net = netOf(r.site, r.k, i), mins = E.sites[r.site].time[i];
+  const sign = net > 0 ? '+' : '';
+  return `<div class="econ ${net < 0 ? 'loss' : ''}" aria-label="${t('econAria')}">${sign}${money(net)}/${t('perOrder')} · ${perMin(net, mins)}/${t('perMin')}</div>`;
+}
+function waterfall(r) {
+  const d = r.today, tight = tightOf(d, r.site, r.k);
+  const peak = Math.max(1, d.balance);
+  const width = Math.max(0, Math.round(100 * d.left / peak));
+  return `<div class="waterfall">
+    <div class="step"><span>${t('opening')}</span><b>${money(d.opening)}</b></div>
+    <div class="step"><span>− ${t('rent')}</span><b>${money(-d.rent)}</b></div>
+    <div class="step"><span>− ${t('jobCost')}</span><b>${money(-d.cost)}</b></div>
+    ${r.k ? `<div class="step"><span>− ${t('paid')}</span><b>${money(-d.transfer)}</b></div>` : ''}
+    <div class="step buffer ${tight ? 'tight' : ''}"><span>${t('buffer')}</span><b>${money(d.left)}</b>${tight ? '<span class="tightNote">' + t('tightCash') + '</span>' : ''}</div>
+    <div class="gauge ${tight ? 'tight' : ''}" role="img" aria-label="${t('liquidity')}: ${money(d.left)}"><i style="--w:${width}%"></i></div>
+    <div class="step in"><span>+ ${t('incoming')}</span><b>+${money(d.revenue)}</b></div>
+    <div class="step result ${d.profit < 0 ? 'loss' : 'gain'}"><span>${t('projected')}</span><b>${money(d.profit)} · ${money(d.closing)}</b></div>
+  </div>`;
+}
 function job(r, i) {
   const d = r.today, s = E.sites[r.site], q = r.q[i], offer = d.offers[i], charge = s.cost[i] + (r.k ? s.points[i] : 0);
   const n = Math.min(offer - q, Math.floor((60 - d.time) / s.time[i]), Math.floor(d.left / charge));
@@ -765,17 +1031,27 @@ function job(r, i) {
   if (charge > d.left) why.push(money(charge - d.left));
   const hint = q === offer ? t('available') : n ? n + ' ' + t('more') : t('limit') + ' ' + why.join(' + ');
   const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="hint${i}"`);
-  return `<section class="job"><div class="between"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small></div><div class="controls">${step(-1)}<output aria-label="${label(i)}">${q}</output>${step(1)}</div></div>
+  const maxed = maxLane(r, i)[i] === q;
+  return `<section class="job"><div class="between jobHead"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small>${econBadge(r, i)}</div>
+  <div class="jobTools"><div class="controls">${step(-1)}<output aria-label="${label(i)}">${q}</output>${step(1)}</div>
+  <div class="quick">${btn('max' + i, t('max'), '', maxed, `aria-label="${t('maxAria')} · ${label(i)}"`)}${btn('zero' + i, t('clear'), '', !q, `aria-label="${t('clearAria')} · ${label(i)}"`)}</div></div></div>
   <p class="sub">${time(s.time[i])} · ${t('jobRate')} ${money(s.cost[i])}${r.k ? ' + ' + s.points[i] + ' ' + t('pts') + ' (' + money(s.points[i]) + ')' : ''} · ${t('fare')} ${money(E.fare[i])}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}">${hint}</div></section>`;
 }
 function board(r) {
-  const d = r.today;
-  return `<div class="flow"><div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1><div class="days" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => '<i class="' + (i < r.days ? 'past' : i === r.days ? 'today' : '') + '"></i>').join('')}</div>
+  const d = r.today, mood = moodOf(d.offers), queued = d.served > 0;
+  return `<div class="flow"><div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1>
+  <div class="mood" data-mood="${mood}">${t('mood')} · ${moodLabel(mood)}</div>
+  <div class="days" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => '<i class="' + (i < r.days ? 'past' : i === r.days ? 'today' : '') + '"></i>').join('')}</div>
   <div class="metrics">${metric('time', time(60 - d.time))}${metric('afterRent', money(d.balance))}</div>
-  <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q)}</div>
-  <div class="board flow"><div class="card">${job(r, 0) + job(r, 1)}</div>
-  <div class="card flow"><h2>${t('estimate')}</h2>${r.k ? '<small>' + t('pointsRule') + '</small>' : ''}<div>${bill(d, r.k) + profit('net', d.profit)}</div>
+  <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q, false, r.k)}</div>
+  <div class="board flow"><div class="card"><div class="between"><h2>${t('orders')}</h2>${queued ? btn('clearDay', t('clearDay'), 'clearDay', false, `aria-label="${t('clearDayAria')}"`) : ''}</div>
+  ${timeline(r)}${job(r, 0) + job(r, 1)}<p class="sub keysHint">${t('keysHint')}</p></div>
+  <div class="card flow"><h2>${t('cashflowLive')}</h2>${r.k ? '<small>' + t('pointsRule') + '</small>' : ''}${waterfall(r)}
   <div class="sub">${t('expire')}</div>${btn('commit', t(d.served ? 'settle' : 'zero'), 'primary')}</div></div></div>`;
+}
+function meter(labelText, value, peak) {
+  const width = peak > 0 ? Math.round(100 * value / peak) : 0;
+  return `<div class="meter"><div class="meta"><span>${labelText}</span><b>${value} / ${peak}</b></div><div class="barTrack" aria-hidden="true"><i style="--w:${width}%"></i></div></div>`;
 }
 function lines(d, k) {
   return row(t('local') + ' · ' + t('served'), d.q[0] + ' / ' + d.offers[0]) + row(t('long') + ' · ' + t('served'), d.q[1] + ' / ' + d.offers[1]) + row(t('missed'), d.missed) + row(t('used'), d.time + ' / 60') +
@@ -783,7 +1059,12 @@ function lines(d, k) {
     row(t('contribution'), money(d.revenue - d.spend)) + profit('net', d.profit);
 }
 function slip(r) {
-  return `<div class="ticket flow"><div><span class="kicker">${day(r.days)} / 5 · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1></div><div>${lines(r.rows.at(-1), r.k)}</div>${btn('next', t(r.days === 5 || r.stop ? 'finish' : 'next'), 'primary')}</div>`;
+  const d = r.rows.at(-1), kind = bottleneckOf(d, r.site, r.k);
+  return `<div class="ticket flow"><div><span class="kicker">${day(r.days)} / 5 · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1>
+  <div class="heroPill ${d.profit < 0 ? 'loss' : ''}">${t('net')} · ${money(d.profit)}</div>
+  <div class="bottleneck" data-kind="${kind}">${t('bottleneck')} · ${bottleneckLabel(kind)}</div>
+  <div class="meters">${meter(t('timeUsed'), d.time, 60)}${meter(t('ordersServed'), d.served, d.offers[0] + d.offers[1])}</div></div>
+  <div>${lines(d, r.k)}</div>${btn('next', t(r.days === 5 || r.stop ? 'finish' : 'next'), 'primary')}</div>`;
 }
 function historyPanel(r) {
   return `<div class="card"><h2>${t('history')} · ${t(r.k ? 'second' : 'first')}</h2>${r.rows.map((d, i) => `<details><summary>${day(i + 1)} · ${money(d.profit)}</summary>${lines(d, r.k)}</details>`).join('')}</div>`;
@@ -812,6 +1093,7 @@ function render(focus = '', go = false) {
   $('foot').textContent = t('fiction') + (storage && state && !invalid ? ' · ' + t('saved') : '');
   $('warning').textContent = [!storage ? t('blocked') : '', notice ? t(notice) : ''].filter(Boolean).join(' ');
   $('settings').textContent = state?.code || t('settings'); $('settings').setAttribute('aria-label', t('settings') + ' ' + (state?.code || ''));
+  paintSound();
   if (invalid || !state) {
     $('game').innerHTML = '<div class="card flow"><h1 tabindex="-1">' + t('bad') + '</h1>' + btn('manage', t('settings'), 'primary') + (state ? btn('resume', t('cancel'), 'wide') : '') + '</div>';
     $('round').textContent = t('code'); return;
@@ -819,9 +1101,19 @@ function render(focus = '', go = false) {
   const runs = E.read(state), r = runs.at(-1);
   $('round').textContent = t(r.k ? 'second' : 'first');
   $('game').innerHTML = ({base: setup, plan: board, slip: slip, end: result})[r.stage](r, runs);
+  if (r.stage === 'plan') {
+    const used = r.today.time, s = E.sites[r.site];
+    const localW = r.q[0] * s.time[0] / 60 * 100, longW = r.q[1] * s.time[1] / 60 * 100;
+    const local = document.querySelector('.track .local'), longer = document.querySelector('.track .long');
+    if (local && (lastLocalW !== localW || lastLongW !== longW)) {
+      local.style.width = lastLocalW + '%'; longer.style.width = lastLongW + '%';
+      requestAnimationFrame(() => { local.style.width = localW + '%'; longer.style.width = longW + '%'; });
+    }
+    lastUsed = used; lastLocalW = localW; lastLongW = longW;
+  } else { lastUsed = 0; lastLocalW = 0; lastLongW = 0; }
   if (focus) {
     let el = document.querySelector('[data-act="' + focus + '"]');
-    if (el?.disabled && /plus|minus/.test(focus)) el = el.closest('.controls').querySelector('button:enabled');
+    if (el?.disabled && /plus|minus|max|zero/.test(focus)) el = el.closest('.job')?.querySelector('button:enabled') || el;
     el?.focus({preventScroll: true});
   }
   if (go) { window.scrollTo(0, 0); document.querySelector('h1')?.focus({preventScroll: true}); }
@@ -829,6 +1121,8 @@ function render(focus = '', go = false) {
     const d = r.today;
     $('live').textContent = label(0) + ' ' + r.q[0] + ', ' + label(1) + ' ' + r.q[1] + ', ' + t('time') + ' ' + time(60 - d.time) + ', ' + t('remaining') + ' ' + money(d.left) + ', ' + t('net') + ' ' + money(d.profit) + ', ' + $('hint0').textContent + ', ' + $('hint1').textContent;
   }
+  if (r.stage === 'end' && r.stop && !stopHeard) { chime('loss'); stopHeard = true; }
+  if (r.stage !== 'end') stopHeard = false;
 }
 const modal = $('modal');
 function manage(replace = null) {
@@ -848,6 +1142,10 @@ function manage(replace = null) {
 function close() { pending = null; modal.close(); if (state && invalid) { invalid = false; persist(); render(); } }
 modal.oncancel = e => { e.preventDefault(); close(); };
 $('settings').onclick = () => manage();
+$('sound').onclick = () => {
+  soundOn = !soundOn; put(key + '.sound', soundOn ? '1' : '0'); paintSound();
+  if (soundOn) tone('click');
+};
 $('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.value); put(key + '.lang', langs[lang]); if (!invalid) clearQuery(); render(); };
 modal.onclick = e => {
   const a = e.target.closest('button')?.dataset.act; if (!a) return;
@@ -870,6 +1168,10 @@ modal.onclick = e => {
   } catch { $('error').textContent = t('bad'); $('error').scrollIntoView({block: 'nearest'}); }
 };
 let guard = 0;
+function applySet(q, focus) {
+  const next = E.act(state, 'set', q);
+  state = next; notice = ''; persist(); render(focus, false); tone('click');
+}
 $('game').onclick = e => {
   const node = e.target.closest('button[data-act]'); if (!node || node.disabled || sync()) return;
   const action = node.dataset.act;
@@ -878,19 +1180,50 @@ $('game').onclick = e => {
   if (action === 'manage') { manage(); return; }
   if (action === 'resume') { invalid = false; persist(); render(); return; }
   if (action === 'again') { manage(E.start(state.code)); return; }
-  const m = action.match(/^(site|why|plus|minus)([0-2])$/);
+  const m = action.match(/^(site|why|plus|minus|max|zero)([0-2])$/);
   let event = action, value;
   if (m) {
     event = m[1]; value = +m[2];
     if (event === 'plus' || event === 'minus') {
       const q = state.runs.at(-1).q.slice(); q[value] += event === 'plus' ? 1 : -1; value = q; event = 'set';
+    } else if (event === 'max') {
+      value = maxLane(E.read(state).at(-1), value); event = 'set';
+    } else if (event === 'zero') {
+      const q = state.runs.at(-1).q.slice(); q[value] = 0; value = q; event = 'set';
     }
+  } else if (action === 'clearDay') {
+    event = 'set'; value = [0, 0];
   } else if (performance.now() < guard) return;
   const next = E.act(state, event, value);
-  if (!m) guard = performance.now() + 380;
-  state = next; notice = ''; persist(); render(m ? action : '', !m);
-  if (action === 'commit') showDelivery(E.read(state).at(-1));
+  if (!m && action !== 'clearDay') guard = performance.now() + 380;
+  state = next; notice = ''; persist(); render(m || action === 'clearDay' ? action : '', !m && action !== 'clearDay');
+  if ((m && /plus|minus|max|zero/.test(m[1])) || action === 'clearDay') tone('click');
+  if (action === 'commit') {
+    const done = E.read(state).at(-1), dayQuote = done.rows.at(-1);
+    showDelivery(done);
+    if (!cosmetic) chime(dayQuote.profit >= 0 ? 'profit' : 'loss');
+  }
 };
+function typing(el) {
+  return el && (el.closest('input,textarea,select,[contenteditable="true"]') || modal.open);
+}
+document.addEventListener('keydown', e => {
+  if (typing(e.target) || e.altKey || e.ctrlKey || e.metaKey || cosmetic) return;
+  if (!state || invalid) return;
+  const run = E.read(state).at(-1);
+  if (run.stage !== 'plan') return;
+  const digit = e.code === 'Digit1' || e.key === '1' ? 0 : e.code === 'Digit2' || e.key === '2' ? 1 : -1;
+  if (digit < 0) return;
+  e.preventDefault();
+  const q = run.q.slice();
+  if (e.shiftKey) { if (!q[digit]) return; q[digit] -= 1; }
+  else {
+    const trial = q.slice(); trial[digit] += 1;
+    if (!E.quote(run.site, run.k, run.cash, run.today.offers, trial).valid) return;
+    q[digit] += 1;
+  }
+  applySet(q, (e.shiftKey ? 'minus' : 'plus') + digit);
+});
 if (!invalid && !pending) persist();
 render();
 if (pending) manage(pending);
