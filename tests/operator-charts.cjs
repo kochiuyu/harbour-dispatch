@@ -95,11 +95,8 @@ function assertSvg(svg, viewBox) {
   assert.doesNotMatch(svg, /<script|href="https?:|xlink:href|url\(/i);
   const ids = svg.match(/\sid="/g);
   assert.equal(ids, null);
-  const tmp = path.join(os.tmpdir(), 'hd-chart-' + Math.random().toString(16).slice(2) + '.svg');
-  fs.writeFileSync(tmp, svg);
-  const lint = spawnSync('xmllint', ['--noout', tmp], {encoding: 'utf8'});
-  fs.unlinkSync(tmp);
-  assert.equal(lint.status, 0, lint.stderr || 'SVG is not valid XML');
+  const res = spawnSync('python3', ['-c', 'import sys, xml.etree.ElementTree as ET; ET.fromstring(sys.stdin.read())'], {input: svg, encoding: 'utf8'});
+  assert.equal(res.status, 0, res.stderr || (res.error && res.error.message) || 'SVG is not valid XML');
   for (const match of svg.matchAll(/\s(?:x|y|x1|y1|x2|y2|cx|cy|r|width|height|rx)="([^"]*)"/g)) {
     if (match[1] === '100%' || match[1] === 'auto') continue;
     assert.ok(Number.isFinite(Number(match[1])), 'non-numeric coordinate ' + match[1]);
