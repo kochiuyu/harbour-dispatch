@@ -23,7 +23,8 @@ function loadEngine(source = html) {
 }
 
 function loadWords(source = html) {
-  const ui = scriptsOf(source)[1];
+  const ui = scriptsOf(source).find(script => script.includes('const words'));
+  assert.ok(ui, 'i18n dictionary missing from Operator page');
   const start = ui.indexOf('const words');
   const end = ui.indexOf('const drawing', start);
   assert.ok(start >= 0 && end > start, 'i18n dictionary missing from Operator page');
@@ -57,7 +58,13 @@ test('Operator stays a standalone strict-CSP page in three languages', () => {
   assert.match(html, /Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"/);
   for (const lang of langs) assert.ok(html.includes('value="' + lang + '"'));
   assert.match(html, /if\(typeof module!=='undefined'\)module.exports=Engine;/);
-  assert.equal(scriptsOf(html).length, 2);
+  assert.equal(scriptsOf(html).length, 4);
+  assert.match(html, /function solveOptimal/);
+  assert.match(html, /function analyzeRun/);
+  assert.match(html, /function compareBases/);
+  assert.match(html, /function trajectoryChart/);
+  assert.match(html, /function dailyProfitBars/);
+  assert.match(html, /function baseComparisonChart/);
 });
 
 test('Engine keeps the classroom fixture, generated codes and cash-before-fares quotes', () => {
@@ -150,12 +157,15 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.stepPay[1], '先付租金及開支');
   assert.equal(words['0'][1], '共用場地');
   assert.equal(words['1'][2], '市集中心');
-  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone']) {
+  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop']) {
     assert.ok(words[key], key);
   }
   assert.equal(words.timeline[1], '60 分鐘飛行時間軸');
   assert.equal(words.clearDay[2], '清空今日');
   assert.equal(words.fullTime[1], '用盡 60 分鐘');
+  assert.equal(words.efficiency[1], '效率評級');
+  assert.equal(words.copySummary[2], '复制课堂摘要');
+  assert.equal(words.policyPreview[1], '第二輪政策更新');
 });
 
 test('compiled Operator page includes the sound toggle and dispatch widgets', () => {
@@ -270,6 +280,14 @@ async function overflow(session) {
     econ: document.querySelectorAll('.econ').length,
     mood: !!document.querySelector('.mood'),
     bottleneck: !!document.querySelector('.bottleneck'),
+    efficiency: !!document.querySelector('.efficiency .stars'),
+    trajectory: !!document.querySelector('.chartTrajectory svg'),
+    bars: !!document.querySelector('.chartBars svg'),
+    compare: !!document.querySelector('.chartCompare svg'),
+    policy: !!document.querySelector('.policyPreview'),
+    copy: !!document.querySelector('[data-act="copySummary"]'),
+    log: !!document.querySelector('.logTable'),
+    nan: /NaN|Infinity|undefined/.test(document.body.innerText + document.getElementById('game')?.innerHTML),
     lang: document.documentElement.lang
   })`);
 }
@@ -390,7 +408,17 @@ test('headless Chrome can play Operator on desktop and phones without overflow o
       await playRound(page, 0);
       layout = await overflow(page);
       assert.equal(layout.results, true);
+      assert.equal(layout.efficiency, true);
+      assert.equal(layout.trajectory, true);
+      assert.equal(layout.bars, true);
+      assert.equal(layout.compare, true);
+      assert.equal(layout.policy, true);
+      assert.equal(layout.copy, true);
+      assert.equal(layout.log, true);
+      assert.equal(layout.nan, false);
       assert.ok(layout.scroll <= layout.inner + 1, view.width + ' results overflow ' + JSON.stringify(layout));
+      const preview = await evaluate(page, `document.querySelector('.policyPreview').innerText`);
+      assert.match(preview, /HK\$1|噪音點|噪音点|noise point/);
       await pause();
       await click(page, '[data-act="replay"]');
       await waitFor(page, `!!document.querySelector('.cashflow')`, 'round 2 setup');
@@ -399,7 +427,16 @@ test('headless Chrome can play Operator on desktop and phones without overflow o
       await playRound(page, 1);
       layout = await overflow(page);
       assert.equal(layout.results, true);
+      assert.equal(layout.efficiency, true);
+      assert.equal(layout.trajectory, true);
+      assert.equal(layout.policy, false);
+      assert.equal(layout.nan, false);
       assert.ok(layout.scroll <= layout.inner + 1, view.width + ' round 2 overflow ' + JSON.stringify(layout));
+      const overlay = await evaluate(page, `document.querySelector('.chartTrajectory svg').outerHTML`);
+      assert.match(overlay, /Round 1 Baseline|首輪基準|首轮基准/);
+      assert.match(overlay, /Round 2 Resident Compensation|第二輪居民補償|第二轮居民补偿/);
+      const insight = await evaluate(page, `document.querySelector('.insight').innerText`);
+      assert.match(insight, /flipped|扭轉|扭转|HK\$1/);
       const token = await evaluate(page, `localStorage.getItem('harbour.operator.v1')`);
       assert.match(token, /^SAVE1\./);
       unpack(token, loadEngine());
@@ -544,6 +581,166 @@ test('headless Chrome exercises timeline, Max/Clear, unit badges, bottleneck and
     const layout = await overflow(page);
     assert.ok(layout.scroll <= layout.inner + 1, 'receipt overflow ' + JSON.stringify(layout));
     assert.deepEqual(errors, [], 'console/page errors: ' + errors.join(' | '));
+    browser.close();
+  } catch (error) {
+    error.message += '\n' + chromeLog.join('').slice(-2000);
+    throw error;
+  } finally {
+    chrome.kill('SIGKILL');
+    server.close();
+    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
+  }
+});
+
+function finishRun(Engine, {code = 'OP1-M-CLASS', site = 0, why = 0, jobs, replayFrom = null} = {}) {
+  let state = replayFrom ? Engine.act(replayFrom, 'replay') : Engine.start(code);
+  state = Engine.act(state, 'site', site);
+  state = Engine.act(state, 'why', why);
+  state = Engine.act(state, 'open');
+  const deck = Engine.cards(state.code);
+  const plan = jobs || deck.map(() => [0, 0]);
+  for (const q of plan) {
+    const now = Engine.read(state).at(-1);
+    if (now.stage !== 'plan') break;
+    state = Engine.act(state, 'set', q);
+    state = Engine.act(state, 'commit');
+    state = Engine.act(state, 'next');
+  }
+  return state;
+}
+
+test('headless Chrome debrief covers efficiency, charts, copy, early cash-out and three languages', {timeout: 240000}, async () => {
+  const Engine = loadEngine();
+  const round1 = finishRun(Engine, {site: 0, jobs: [[2, 1], [3, 0], [2, 1], [2, 0], [3, 1]]});
+  assert.equal(Engine.read(round1)[0].stage, 'end');
+  const round2 = finishRun(Engine, {site: 1, jobs: [[2, 1], [4, 2], [3, 2], [3, 1], [4, 2]], replayFrom: round1});
+  assert.equal(Engine.read(round2).length, 2);
+  assert.equal(Engine.read(round2)[1].stage, 'end');
+  const stopped = finishRun(Engine, {site: 1, jobs: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]});
+  const stopRun = Engine.read(stopped)[0];
+  assert.equal(stopRun.stop, true);
+  assert.ok(stopRun.days < 5);
+
+  const binary = chromePath();
+  const server = serve(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-debrief-'));
+  const debug = 9100 + Math.floor(Math.random() * 80);
+  const chrome = spawn(binary, [
+    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
+    `--user-data-dir=${profile}`, 'about:blank'
+  ], {stdio: ['ignore', 'ignore', 'pipe']});
+  const chromeLog = [];
+  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
+  try {
+    const version = await json(`http://127.0.0.1:${debug}/json/version`);
+    const browser = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      browser.addEventListener('open', resolve);
+      browser.addEventListener('error', reject);
+    });
+    const session = attach(browser);
+    const errors = [];
+    session.on(message => {
+      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
+      }
+    });
+    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
+    const page = {send: (method, params) => session.send(method, params, sessionId)};
+    await page.send('Page.enable');
+    await page.send('Runtime.enable');
+    await session.send('Browser.grantPermissions', {
+      origin: `http://127.0.0.1:${port}`,
+      permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']
+    });
+
+    async function openSave(token, lang) {
+      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
+      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)}); location.reload()`);
+      await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.results')`, lang + ' results');
+    }
+
+    const views = [
+      {width: 1280, height: 800, mobile: false},
+      {width: 390, height: 844, mobile: true},
+      {width: 360, height: 780, mobile: true}
+    ];
+    for (const view of views) {
+      for (const lang of langs) {
+        errors.length = 0;
+        await page.send('Emulation.setDeviceMetricsOverride', {
+          width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+        });
+        await openSave(pack(round1), lang);
+        let layout = await overflow(page);
+        assert.equal(layout.results, true, view.width + ' ' + lang + ' round 1 results');
+        assert.equal(layout.efficiency, true);
+        assert.equal(layout.trajectory, true);
+        assert.equal(layout.bars, true);
+        assert.equal(layout.compare, true);
+        assert.equal(layout.policy, true);
+        assert.equal(layout.copy, true);
+        assert.equal(layout.log, true);
+        assert.equal(layout.nan, false, view.width + ' ' + lang + ' NaN');
+        assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + lang + ' round 1 overflow ' + JSON.stringify(layout));
+        const first = await evaluate(page, `({
+          stars: document.querySelector('.efficiency .stars').textContent,
+          score: document.querySelector('.efficiency').innerText,
+          policy: document.querySelector('.policyPreview').innerText,
+          summary: document.getElementById('classSummary').value,
+          charts: [...document.querySelectorAll('.chartCard svg')].map(svg => svg.outerHTML).join('')
+        })`);
+        assert.match(first.stars, /★/);
+        assert.match(first.score, /%|最優|最优|optimum/);
+        assert.match(first.policy, /HK\$1/);
+        assert.match(first.policy, /noise point|噪音點|噪音点/);
+        assert.match(first.summary, /OP1-M-CLASS/);
+        assert.doesNotMatch(first.charts, /NaN|Infinity|undefined/);
+        if (lang === 'zh-HK') assert.match(await evaluate(page, `document.body.innerText`), /效率評級|複製課堂摘要|第二輪政策更新/);
+        if (lang === 'zh-CN') assert.match(await evaluate(page, `document.body.innerText`), /效率评级|复制课堂摘要|第二轮政策更新/);
+        if (view.width === 1280 && lang === 'en') {
+          await click(page, '[data-act="copySummary"]');
+          await waitFor(page, `document.querySelector('[data-act="copySummary"]').textContent.includes('Copied') || document.getElementById('copyStatus').textContent.includes('Copied')`, 'copied confirmation');
+        }
+
+        await openSave(pack(round2), lang);
+        layout = await overflow(page);
+        assert.equal(layout.results, true);
+        assert.equal(layout.policy, false);
+        assert.equal(layout.nan, false);
+        assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + lang + ' round 2 overflow ' + JSON.stringify(layout));
+        const second = await evaluate(page, `({
+          overlay: document.querySelector('.chartTrajectory svg').outerHTML,
+          insight: document.querySelector('.insight').innerText,
+          summary: document.getElementById('classSummary').value
+        })`);
+        assert.match(second.overlay, /Round 1 Baseline|首輪基準|首轮基准/);
+        assert.match(second.overlay, /Round 2 Resident Compensation|第二輪居民補償|第二轮居民补偿/);
+        assert.match(second.insight, /flipped|扭轉|扭转/);
+        assert.match(second.summary, /Round 2 profit|第二輪利潤|第二轮利润/);
+
+        await openSave(pack(stopped), lang);
+        layout = await overflow(page);
+        assert.equal(layout.results, true);
+        assert.equal(layout.nan, false, view.width + ' ' + lang + ' early cash-out NaN');
+        assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + lang + ' early cash-out overflow ' + JSON.stringify(layout));
+        const early = await evaluate(page, `({
+          text: document.body.innerText,
+          bars: document.querySelector('.chartBars svg').outerHTML,
+          traj: document.querySelector('.chartTrajectory svg').outerHTML
+        })`);
+        assert.match(early.text, /Early cash-out|提早收檔|提早收档|Unable to open|無法開業|无法开业/);
+        assert.match(early.bars, /Not played|未進行|未进行|—/);
+        assert.doesNotMatch(early.bars + early.traj, /NaN|Infinity|undefined/);
+        assert.deepEqual(errors, [], view.width + ' ' + lang + ' console/page errors: ' + errors.join(' | '));
+      }
+    }
     browser.close();
   } catch (error) {
     error.message += '\n' + chromeLog.join('').slice(-2000);

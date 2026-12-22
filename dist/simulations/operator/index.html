@@ -197,7 +197,8 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 @media(min-width:720px){
   .board{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}
   .board>.card{margin:0}
-  .ticket,.results{max-width:610px;margin-inline:auto}
+  .ticket{max-width:610px;margin-inline:auto}
+  .results{max-width:100%}
   .site svg{float:left;margin-right:10px}
   .site .price{clear:both}
   .site strong{line-height:40px}
@@ -377,6 +378,73 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .job .econ{font-size:.76rem}
   .heroPill{font-size:.98rem}
 }
+.results{max-width:100%}
+.heroCard .metrics4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.heroCard .stars,.efficiency .stars{
+  font-size:1.55rem;letter-spacing:.14em;color:var(--gold);line-height:1.1;
+}
+.efficiency{margin-top:12px}
+.efficiency p{margin-top:4px;color:#d7efe6}
+.takeaway{
+  margin-top:12px;padding:10px 12px;border-radius:14px;
+  background:#1c4b48;border:1px solid #2f6b64;
+}
+.takeaway small{display:block;color:#96efd3;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.takeaway p{margin-top:4px;color:#f4fff8}
+.cashOut{margin-top:8px;color:#ffe0b0}
+.chartCard h2{margin-bottom:10px}
+.chartCard svg{display:block;width:100%;height:auto;max-width:100%}
+.insight{margin-top:10px;font-weight:650}
+.insight.flip{
+  padding:10px 12px;border-radius:12px;background:#fff1ce;border:1px solid #e0b15a;color:#71460a;
+}
+.policyPreview{
+  background:linear-gradient(135deg,#fff8ea,#f4efe3);
+  border-color:#e0c27a;
+}
+.policyPreview .kicker{color:#8a5410}
+.policyCost{
+  margin-top:8px;padding:10px 12px;border-radius:12px;
+  background:#fff;border:1px dashed #d6ac64;font-weight:700;
+}
+.summaryBox{
+  display:block;width:100%;min-height:148px;margin-top:8px;resize:vertical;
+  font:0.86rem/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;
+  white-space:pre-wrap;
+}
+.copyRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.copyRow .copyBtn{
+  width:auto;min-width:min(100%,240px);background:var(--teal);border-color:var(--teal);color:#fff;
+}
+.copyRow .copyBtn.copied{background:#0f6d5c}
+.copyStatus{font-weight:800;color:var(--teal)}
+.logCard{overflow:hidden}
+.logTable{width:100%;border-collapse:collapse;margin-top:8px;font-size:.9rem}
+.logTable th,.logTable td{
+  padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.logTable th:first-child,.logTable td:first-child,.logTable th[scope="row"]{text-align:left}
+.logTable thead th{color:var(--muted);font-size:.78rem;font-weight:800}
+.logTable tbody th{font-weight:750}
+
+@media(min-width:720px){
+  .heroCard .metrics4{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:520px){
+  .heroCard .metrics4{gap:8px}
+  .heroCard .metrics4 strong{font-size:1.18rem}
+  .copyRow .copyBtn{width:100%}
+  .logTable{font-size:.8rem}
+  .logTable th,.logTable td{padding:7px 4px}
+  .summaryBox{min-height:168px;font-size:.8rem}
+  .logTable thead{display:none}
+  .logTable,.logTable tbody,.logTable tr,.logTable th,.logTable td{display:block;width:100%}
+  .logTable tr{padding:8px 0;border-bottom:1px solid var(--line)}
+  .logTable td,.logTable th[scope="row"]{text-align:left;border:0;padding:2px 0}
+  .logTable td:before{content:attr(data-label);display:inline-block;min-width:7.5rem;color:var(--muted);font-weight:700}
+}
+
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{
     animation-duration:.01ms!important;animation-iteration-count:1!important;
@@ -472,6 +540,663 @@ const Engine=(()=>{
  return {fixture,sites,fare,rates,cards,quote,start,read,act};
 })();
 if(typeof module!=='undefined')module.exports=Engine;
+</script><script>'use strict';
+const Analytics = (() => {
+  const START = 260;
+  const DAYS = 5;
+  const CAP = 60;
+
+  const assert = (ok, message) => {
+    if (!ok) throw Error(message || 'Invalid analytics request');
+  };
+
+  const pair = value => [Number(value[0]), Number(value[1])];
+  const cloneSchedule = schedule => schedule.map(pair);
+
+  function demandTier(offers) {
+    const local = offers[0], longer = offers[1];
+    if (local >= 7 || longer >= 4) return 'B';
+    if (local >= 4 || longer >= 3) return 'M';
+    return 'Q';
+  }
+
+  function noiseOf(Engine, site, q) {
+    const points = Engine.sites[site].points;
+    return q[0] * points[0] + q[1] * points[1];
+  }
+
+  function chargeOf(Engine, site, replay, index) {
+    const base = Engine.sites[site];
+    return base.cost[index] + (replay ? base.points[index] : 0);
+  }
+
+  function enumerateDay(Engine, site, replay, cash, offers) {
+    const rent = Engine.sites[site].rent;
+    if (cash < rent) return [];
+    const time = Engine.sites[site].time;
+    const found = [];
+    for (let local = 0; local <= offers[0]; local++) {
+      if (local * time[0] > CAP) break;
+      for (let longer = 0; longer <= offers[1]; longer++) {
+        if (local * time[0] + longer * time[1] > CAP) break;
+        const quote = Engine.quote(site, replay, cash, offers, [local, longer]);
+        if (quote.valid) found.push({
+          q: pair(quote.q),
+          profit: quote.profit,
+          closing: quote.closing,
+          served: quote.served,
+          missed: quote.missed,
+          points: quote.points,
+          time: quote.time,
+          left: quote.left,
+          opening: quote.opening,
+          balance: quote.balance
+        });
+      }
+    }
+    return found;
+  }
+
+  function betterPath(candidate, incumbent) {
+    if (!incumbent) return true;
+    if (candidate.profit !== incumbent.profit) return candidate.profit > incumbent.profit;
+    if (candidate.days !== incumbent.days) return candidate.days > incumbent.days;
+    if (candidate.served !== incumbent.served) return candidate.served > incumbent.served;
+    const a = JSON.stringify(candidate.schedule), b = JSON.stringify(incumbent.schedule);
+    return a < b;
+  }
+
+  function solveOptimal(Engine, code, site, replay) {
+    assert(Engine && typeof Engine.cards === 'function' && typeof Engine.quote === 'function', 'Engine is required');
+    assert(site === 0 || site === 1, 'site must be 0 or 1');
+    assert(replay === 0 || replay === 1, 'replay must be 0 or 1');
+    const deck = Array.from(Engine.cards(code), pair);
+    const rent = Engine.sites[site].rent;
+    const memo = new Map();
+
+    function key(day, cash) {
+      return day * 100000 + cash;
+    }
+
+    function search(day, cash, served, missed, points, schedule) {
+      const cached = memo.get(key(day, cash));
+      if (cached) {
+        return {
+          profit: cached.profit,
+          closing: cached.closing,
+          served: served + cached.served,
+          missed: missed + cached.missed,
+          points: points + cached.points,
+          schedule: schedule.concat(cloneSchedule(cached.schedule)),
+          days: day + cached.days,
+          stop: cached.stop,
+          survived: cached.survived
+        };
+      }
+
+      if (day === DAYS || cash < rent) {
+        const terminal = {
+          profit: cash - START,
+          closing: cash,
+          served: 0,
+          missed: 0,
+          points: 0,
+          schedule: [],
+          days: 0,
+          stop: day < DAYS && cash < rent,
+          survived: day === DAYS
+        };
+        memo.set(key(day, cash), terminal);
+        return {
+          profit: terminal.profit,
+          closing: terminal.closing,
+          served, missed, points,
+          schedule: schedule.slice(),
+          days: day,
+          stop: terminal.stop,
+          survived: terminal.survived
+        };
+      }
+
+      let winner = null;
+      const offers = deck[day];
+      for (const quote of enumerateDay(Engine, site, replay, cash, offers)) {
+        const next = search(
+          day + 1,
+          quote.closing,
+          served + quote.served,
+          missed + quote.missed,
+          points + quote.points,
+          schedule.concat([quote.q.slice()])
+        );
+        if (betterPath(next, winner)) winner = next;
+      }
+      assert(winner, 'No feasible dispatch on an open day');
+
+      memo.set(key(day, cash), {
+        profit: winner.profit,
+        closing: winner.closing,
+        served: winner.served - served,
+        missed: winner.missed - missed,
+        points: winner.points - points,
+        schedule: winner.schedule.slice(schedule.length),
+        days: winner.days - day,
+        stop: winner.stop,
+        survived: winner.survived
+      });
+      return winner;
+    }
+
+    const best = search(0, START, 0, 0, 0, []);
+    return {
+      code,
+      site,
+      replay,
+      profit: best.profit,
+      closing: best.closing,
+      schedule: cloneSchedule(best.schedule),
+      served: best.served,
+      missed: best.missed,
+      points: best.points,
+      days: best.days,
+      stop: best.stop,
+      survived: best.survived
+    };
+  }
+
+  function greedyDay(Engine, site, replay, cash, offers) {
+    let winner = null;
+    for (const quote of enumerateDay(Engine, site, replay, cash, offers)) {
+      if (!winner || quote.profit > winner.profit
+        || (quote.profit === winner.profit && quote.served > winner.served)
+        || (quote.profit === winner.profit && quote.served === winner.served
+          && (quote.q[0] < winner.q[0] || (quote.q[0] === winner.q[0] && quote.q[1] < winner.q[1])))) {
+        winner = quote;
+      }
+    }
+    return winner;
+  }
+
+  function bottleneckOf(Engine, site, replay, row, stoppedAfter) {
+    if (stoppedAfter) return 'stopped';
+    const offers = row.offers, q = row.q;
+    const leftover = [0, 1].filter(i => q[i] < offers[i]);
+    if (!leftover.length) {
+      const timeLeft = CAP - row.time;
+      const minTime = Math.min(Engine.sites[site].time[0], Engine.sites[site].time[1]);
+      const minCharge = Math.min(chargeOf(Engine, site, replay, 0), chargeOf(Engine, site, replay, 1));
+      return (timeLeft < minTime && row.left < minCharge) ? 'full' : 'demand';
+    }
+    let timeBlock = false, cashBlock = false, otherBlock = false;
+    for (const i of leftover) {
+      const next = q.slice();
+      next[i] += 1;
+      const trial = Engine.quote(site, replay, row.opening, offers, next);
+      if (trial.valid) {
+        otherBlock = true;
+        continue;
+      }
+      if (row.time + Engine.sites[site].time[i] > CAP) timeBlock = true;
+      if (chargeOf(Engine, site, replay, i) > row.left) cashBlock = true;
+    }
+    if (otherBlock && !timeBlock && !cashBlock) {
+      const timeLeft = CAP - row.time;
+      const cashShare = row.left / Math.max(1, row.balance);
+      const timeShare = timeLeft / CAP;
+      if (cashShare + 1e-9 < timeShare) return 'cash';
+      if (timeShare + 1e-9 < cashShare) return 'time';
+      return 'full';
+    }
+    if (timeBlock && cashBlock) return 'full';
+    if (timeBlock) return 'time';
+    if (cashBlock) return 'cash';
+    return 'demand';
+  }
+
+  function rateRun(playerProfit, optimalProfit) {
+    const gap = optimalProfit - playerProfit;
+    let percent;
+    if (playerProfit === optimalProfit) percent = 100;
+    else if (optimalProfit > 0) percent = 100 * playerProfit / optimalProfit;
+    else percent = 100 * (1 - gap / Math.max(1, Math.abs(optimalProfit)));
+    if (!Number.isFinite(percent)) percent = 0;
+    percent = Math.max(0, Math.min(100, percent));
+    const stars = playerProfit === optimalProfit || percent >= 95 ? 3 : percent >= 75 ? 2 : 1;
+    return {
+      playerProfit,
+      optimalProfit,
+      gap,
+      percent,
+      stars,
+      label: stars === 3 ? '★★★' : stars === 2 ? '★★☆' : '★☆☆'
+    };
+  }
+
+  function analyzeRun(Engine, code, run) {
+    assert(Engine && typeof Engine.cards === 'function', 'Engine is required');
+    assert(run && (run.site === 0 || run.site === 1), 'run.site must be 0 or 1');
+    const replay = run.k === 1 ? 1 : 0;
+    const deck = Array.from(Engine.cards(code), pair);
+    const optimal = solveOptimal(Engine, code, run.site, replay);
+    const rows = Array.from(run.rows || [], row => ({
+      offers: pair(row.offers),
+      q: pair(row.q),
+      opening: row.opening,
+      profit: row.profit,
+      time: row.time,
+      left: row.left,
+      balance: row.balance
+    }));
+    const playerProfit = Number.isFinite(run.profit) ? run.profit : (Number.isFinite(run.cash) ? run.cash - START : 0);
+    const dayInsights = rows.map((row, day) => {
+      const greedy = greedyDay(Engine, run.site, replay, row.opening, row.offers);
+      const stoppedAfter = Boolean(run.stop) && day === rows.length - 1 && rows.length < DAYS;
+      const optimalQ = optimal.schedule[day] || null;
+      return {
+        day: day + 1,
+        offers: pair(row.offers),
+        demand: demandTier(row.offers),
+        bottleneck: bottleneckOf(Engine, run.site, replay, row, stoppedAfter),
+        q: pair(row.q),
+        profit: row.profit,
+        greedyQ: greedy ? pair(greedy.q) : [0, 0],
+        greedyProfit: greedy ? greedy.profit : 0,
+        matchedGreedy: Boolean(greedy) && row.profit === greedy.profit,
+        optimalQ: optimalQ ? optimalQ.slice() : null,
+        matchedOptimal: Boolean(optimalQ) && row.q[0] === optimalQ[0] && row.q[1] === optimalQ[1],
+        noisePoints: noiseOf(Engine, run.site, row.q)
+      };
+    });
+    const hypotheticalNoisePoints = rows.reduce((sum, row) => sum + noiseOf(Engine, run.site, row.q), 0);
+    return {
+      code,
+      site: run.site,
+      replay,
+      stage: run.stage,
+      days: rows.length,
+      stop: Boolean(run.stop),
+      profit: playerProfit,
+      cash: Number.isFinite(run.cash) ? run.cash : START + playerProfit,
+      optimal,
+      efficiency: rateRun(playerProfit, optimal.profit),
+      dayInsights,
+      hypotheticalNoisePoints,
+      hypotheticalNoiseFee: hypotheticalNoisePoints,
+      deck
+    };
+  }
+
+  function compareBases(Engine, code, replay) {
+    assert(replay === 0 || replay === 1, 'replay must be 0 or 1');
+    const yard = solveOptimal(Engine, code, 0, replay);
+    const hub = solveOptimal(Engine, code, 1, replay);
+    const winner = yard.profit === hub.profit ? 'tie' : yard.profit > hub.profit ? 0 : 1;
+    const advantage = Math.abs(yard.profit - hub.profit);
+    let flipped = false;
+    let baseline = null;
+    if (replay === 1) {
+      baseline = compareBases(Engine, code, 0);
+      flipped = baseline.winner !== winner;
+    }
+    return {
+      code,
+      replay,
+      yard,
+      hub,
+      winner,
+      advantage,
+      flipped,
+      baselineWinner: baseline ? baseline.winner : winner
+    };
+  }
+
+  return {solveOptimal, analyzeRun, compareBases, demandTier};
+})();
+if (typeof module !== 'undefined') module.exports = Analytics;
+if (typeof globalThis !== 'undefined') globalThis.Analytics = Analytics;
+</script><script>'use strict';
+const Charts=(()=>{
+ const FONT='system-ui, -apple-system, sans-serif';
+ const START=260,TEAL='#0f6d5c',TEAL_SOFT='#6a8f88',AMBER='#c86a1f',TERR='#b5522a';
+ const INK='#173c39',MUTED='#4d655f',GRID='#d5ddd4',PAPER='#fffef9',PILL='#f4efe3',PILL_LINE='#e0d4bb';
+ const RENT_FILL='#c86a1f24',RENT_LINE='#c46a3a',ZERO='#8aa39b',STOP='#9aa8a3';
+
+ const esc=value=>String(value??'').replace(/&/g,'&amp;').replace(/</g,'&lt;').replace(/>/g,'&gt;').replace(/"/g,'&quot;').replace(/'/g,'&apos;');
+ const finite=n=>Number.isFinite(Number(n));
+ const num=(n,d=2)=>{
+  const x=Number(n);
+  if(!Number.isFinite(x))return '0';
+  const f=10**d,r=Math.round(x*f)/f;
+  return Object.is(r,-0)?'0':String(r);
+ };
+ const clamp=(n,a,b)=>Math.min(b,Math.max(a,n));
+ const moneyDefault=n=>{
+  const v=Math.round(Number(n)||0);
+  return (v<0?'−':'')+'HK$'+Math.abs(v);
+ };
+ function moneyOf(moneyFn,n){
+  if(typeof moneyFn!=='function')return moneyDefault(n);
+  try{
+   const out=moneyFn(n);
+   return out==null?moneyDefault(n):String(out);
+  }catch{return moneyDefault(n)}
+ }
+ function pick(labels,keys,fallback){
+  if(!labels)return fallback;
+  if(typeof labels==='function'){
+   for(const key of keys){
+    try{const v=labels(key);if(v!=null&&v!=='')return String(v)}catch{}
+   }
+   return fallback;
+  }
+  for(const key of keys){
+   const v=labels[key];
+   if(typeof v==='string'||typeof v==='number')return String(v);
+  }
+  return fallback;
+ }
+ function textWidth(text,size=11){
+  let w=0;
+  for(const ch of String(text))w+=ch.charCodeAt(0)>255?size*1.02:size*0.58;
+  return w;
+ }
+ function dayText(labels,n){
+  if(labels&&Array.isArray(labels.days)&&labels.days[n]!=null&&labels.days[n]!=='')return String(labels.days[n]);
+  if(n===0)return pick(labels,['start','day0','startDay'],'Start');
+  const day=pick(labels,['day'],'Day'),suffix=pick(labels,['suffix'],'');
+  if(day==='第'||suffix)return day+' '+n+suffix;
+  return day+' '+n;
+ }
+ function svgOpen(w,h,title,aria){
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" width="100%" height="auto" role="img" aria-label="'+esc(aria)+'" font-family="'+FONT+'" style="font-variant-numeric:tabular-nums;display:block;max-width:100%;height:auto">'+
+   '<title>'+esc(title)+'</title>';
+ }
+ function textEl(x,y,content,opt={}){
+  const size=opt.size||11,anchor=opt.anchor||'start',fill=opt.fill||INK,weight=opt.weight||'600';
+  return '<text x="'+num(x)+'" y="'+num(y)+'" fill="'+fill+'" font-size="'+size+'" font-weight="'+weight+'" font-family="'+FONT+'" text-anchor="'+anchor+'" style="font-variant-numeric:tabular-nums">'+esc(content)+'</text>';
+ }
+ function asRuns(runs){
+  if(!runs)return [];
+  if(Array.isArray(runs))return runs.filter(Boolean);
+  return [runs];
+ }
+ function cashPoints(run){
+  const points=[{day:0,cash:finite(run?.startCash)?Number(run.startCash):START}];
+  const rows=Array.isArray(run?.rows)?run.rows:[];
+  if(rows.length){
+   rows.forEach((row,i)=>{
+    const cash=finite(row?.closing)?Number(row.closing):finite(row?.cash)?Number(row.cash):points[points.length-1].cash;
+    points.push({day:i+1,cash});
+   });
+   return points;
+  }
+  if(Array.isArray(run?.cashByDay)){
+   run.cashByDay.forEach((cash,i)=>points.push({day:i+1,cash:finite(cash)?Number(cash):points[points.length-1].cash}));
+   return points;
+  }
+  if(finite(run?.cash)&&(run.days>0||run.stage==='end'))points.push({day:Math.max(1,Number(run.days)||1),cash:Number(run.cash)});
+  return points;
+ }
+ function rentOf(run){
+  if(finite(run?.rent)&&Number(run.rent)>0)return Number(run.rent);
+  const rowRent=run?.rows?.[0]?.rent;
+  if(finite(rowRent)&&Number(rowRent)>0)return Number(rowRent);
+  if(run?.site===0)return 60;
+  if(run?.site===1)return 100;
+  return null;
+ }
+ function profitsOf(run){
+  const rows=Array.isArray(run?.rows)?run.rows:[];
+  const days=Math.max(0,Math.min(5,Number(run?.days)||rows.length||0));
+  return [0,1,2,3,4].map(i=>{
+   if(i<rows.length){
+    const row=rows[i]||{};
+    if(finite(row.profit))return {played:true,profit:Number(row.profit)};
+    if(finite(row.closing)&&finite(row.opening))return {played:true,profit:Number(row.closing)-Number(row.opening)};
+    return {played:true,profit:0};
+   }
+   if(i<days&&Array.isArray(run?.profits)&&finite(run.profits[i]))return {played:true,profit:Number(run.profits[i])};
+   return {played:false,profit:null};
+  });
+ }
+ function niceDomain(values,extra=[]){
+  const all=values.concat(extra).filter(finite).map(Number);
+  let min=Math.min(...all),max=Math.max(...all);
+  if(!Number.isFinite(min)||!Number.isFinite(max)){min=0;max=START}
+  if(min===max){min-=20;max+=20}
+  const pad=Math.max(12,(max-min)*0.14);
+  return [min-pad,max+pad];
+ }
+ function yScale(min,max,top,bottom){
+  const span=max-min||1;
+  return v=>bottom-(Number(v)-min)/span*(bottom-top);
+ }
+ function xScale(day,left,right){
+  return left+(day/5)*(right-left);
+ }
+ function niceStep(span){
+  const raw=Math.max(span,1)/4,pow=10**Math.floor(Math.log10(raw)),n=raw/pow;
+  return (n<=1?1:n<=2?2:n<=5?5:10)*pow;
+ }
+ function pill(x,y,color,label,dashed){
+  const w=Math.ceil(22+textWidth(label,11)+10);
+  const mark=dashed
+   ?'<line x1="'+num(x+8)+'" y1="'+num(y+9)+'" x2="'+num(x+20)+'" y2="'+num(y+9)+'" stroke="'+color+'" stroke-width="2.2" stroke-dasharray="3.5 2.5" stroke-linecap="round"/>'
+   :'<circle cx="'+num(x+13)+'" cy="'+num(y+9)+'" r="3.4" fill="'+color+'"/>';
+  return '<g>'+
+   '<rect x="'+num(x)+'" y="'+num(y)+'" width="'+w+'" height="18" rx="9" fill="'+PILL+'" stroke="'+PILL_LINE+'"/>'+
+   mark+
+   textEl(x+24,y+13,label,{size:11,fill:INK,weight:'700'})+
+   '</g>';
+ }
+ function spreadLabels(items,minY,maxY,gap){
+  const placed=items.map(item=>({...item,ly:item.y})).sort((a,b)=>a.ly-b.ly);
+  for(let i=1;i<placed.length;i++){
+   if(placed[i].ly-placed[i-1].ly<gap)placed[i].ly=placed[i-1].ly+gap;
+  }
+  const overflow=placed.length?placed[placed.length-1].ly-maxY:0;
+  if(overflow>0)for(const item of placed)item.ly-=overflow;
+  if(placed.length&&placed[0].ly<minY){
+   const shift=minY-placed[0].ly;
+   for(const item of placed)item.ly+=shift;
+  }
+  return placed;
+ }
+
+ function trajectoryChart(runs,labels,moneyFn){
+  const W=560,H=220,list=asRuns(runs).slice(0,2);
+  const title=pick(labels,['trajectory','cashTrajectory','title'],'Cash Trajectory');
+  const series=list.map((run,i)=>({
+   run,points:cashPoints(run),
+   name:i===0?pick(labels,['baseline','first','round1'],'Round 1 Baseline'):pick(labels,['compensation','second','round2'],'Round 2 Resident Compensation'),
+   color:list.length===1?TEAL:i===0?TEAL_SOFT:AMBER,
+   dashed:list.length>1&&i===0,
+   width:list.length>1&&i===1?3:2.4
+  }));
+  const cashValues=series.flatMap(s=>s.points.map(p=>p.cash));
+  const rents=list.map(rentOf).filter(v=>v!=null);
+  const minCash=cashValues.length?Math.min(...cashValues):START;
+  const rent=rents.length?Math.min(...rents):null;
+  const stopped=list.some(run=>run&&(run.stop||(Number(run.days)||cashPoints(run).length-1)<5&&(run.stage==='end'||run.stop)));
+  const showRent=rent!=null&&(stopped||minCash<=rent*1.8||cashValues.some(v=>v<=rent));
+  const [rawMin,rawMax]=niceDomain(cashValues.length?cashValues:[START],[START].concat(showRent?[rent,0]:[]).concat(minCash<0?[0]:[]));
+  const yMin=Math.floor(rawMin),yMax=Math.ceil(rawMax);
+  const left=84,right=468,top=40,bottom=186;
+  const y=yScale(yMin,yMax,top,bottom),x=day=>xScale(day,left+10,right-8);
+  const ariaBits=[title,moneyOf(moneyFn,START)];
+  series.forEach(s=>{
+   const last=s.points[s.points.length-1];
+   ariaBits.push(s.name+' '+moneyOf(moneyFn,last.cash));
+  });
+  let out=svgOpen(W,H,title,ariaBits.join(' · '));
+  out+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+PAPER+'"/>';
+  if(showRent){
+   const yRent=y(rent);
+   out+='<rect x="'+num(left)+'" y="'+num(Math.min(yRent,bottom))+'" width="'+num(right-left)+'" height="'+num(Math.max(0,bottom-Math.min(yRent,bottom)))+'" fill="'+RENT_FILL+'"/>';
+   out+='<line x1="'+num(left)+'" y1="'+num(yRent)+'" x2="'+num(right)+'" y2="'+num(yRent)+'" stroke="'+RENT_LINE+'" stroke-width="1" stroke-dasharray="3 3" opacity=".7"/>';
+   const rentLabel=pick(labels,['rentFloor','rent'],'Rent floor')+' '+moneyOf(moneyFn,rent);
+   const rentY=clamp(yRent+13,top+12,bottom-4);
+   out+=textEl(left+8,rentY,rentLabel,{size:10,fill:RENT_LINE,weight:'700'});
+  }
+  const be=y(START);
+  out+='<line x1="'+num(left)+'" y1="'+num(be)+'" x2="'+num(right)+'" y2="'+num(be)+'" stroke="'+TEAL+'" stroke-width="1.15" stroke-dasharray="4.5 3.5" opacity=".55"/>';
+  const beLabel=pick(labels,['breakEven'],moneyOf(moneyFn,START));
+  out+=textEl(right+6,clamp(be+3,top+10,bottom-2),beLabel,{size:10,fill:TEAL,weight:'700'});
+  if(yMin<0&&yMax>0){
+   out+='<line x1="'+num(left)+'" y1="'+num(y(0))+'" x2="'+num(right)+'" y2="'+num(y(0))+'" stroke="'+ZERO+'" stroke-width="1"/>';
+  }
+  const step=niceStep(yMax-yMin),ticks=[];
+  for(let tick=Math.ceil(yMin/step)*step;tick<=yMax;tick+=step)ticks.push(Math.round(tick));
+  if(yMin<0&&yMax>0)ticks.push(0);
+  const used=[];
+  ticks.forEach(tick=>{
+   const yy=y(tick);
+   if(Math.abs(tick-START)<step*0.45)return;
+   if(used.some(v=>Math.abs(v-yy)<13))return;
+   used.push(yy);
+   out+='<line x1="'+num(left-4)+'" y1="'+num(yy)+'" x2="'+num(left)+'" y2="'+num(yy)+'" stroke="'+GRID+'"/>';
+   out+=textEl(left-8,yy+3,moneyOf(moneyFn,Math.round(tick)),{size:10,anchor:'end',fill:MUTED,weight:'600'});
+  });
+  out+=textEl(left-8,clamp(be+3,top+10,bottom-2),moneyOf(moneyFn,START),{size:10,anchor:'end',fill:TEAL,weight:'700'});
+  for(let d=0;d<=5;d++){
+   const xx=x(d);
+   out+='<line x1="'+num(xx)+'" y1="'+num(bottom)+'" x2="'+num(xx)+'" y2="'+num(bottom+4)+'" stroke="'+GRID+'"/>';
+   const played=series.some(s=>s.points.some(p=>p.day===d));
+   out+=textEl(xx,H-10,dayText(labels,d),{size:10,anchor:'middle',fill:played?MUTED:STOP,weight:'700'});
+  }
+  let legendX=12;
+  series.forEach(s=>{
+   out+=pill(legendX,10,s.color,s.name,s.dashed);
+   legendX+=Math.ceil(22+textWidth(s.name,11)+18);
+  });
+  const ends=[];
+  series.forEach(s=>{
+   if(!s.points.length)return;
+   const d=s.points.map((p,i)=>(i?'L':'M')+num(x(p.day))+' '+num(y(p.cash))).join(' ');
+   out+='<path d="'+d+'" fill="none" stroke="'+s.color+'" stroke-width="'+s.width+'" stroke-linecap="round" stroke-linejoin="round"'+(s.dashed?' stroke-dasharray="6 4"':'')+'/>';
+   s.points.forEach(p=>{
+    out+='<circle cx="'+num(x(p.day))+'" cy="'+num(y(p.cash))+'" r="3.6" fill="'+PAPER+'" stroke="'+s.color+'" stroke-width="2"/>';
+   });
+   const last=s.points[s.points.length-1];
+   ends.push({x:x(last.day),y:y(last.cash),text:moneyOf(moneyFn,last.cash),color:s.color,day:last.day});
+  });
+  const placed=spreadLabels(ends,top+8,bottom-6,14);
+  placed.forEach(item=>{
+   const tw=textWidth(item.text,11);
+   let tx=item.x+8,anchor='start';
+   if(tx+tw>W-8){tx=item.x-8;anchor='end'}
+   if(anchor==='end'&&tx-tw<left){tx=clamp(item.x,left+tw,W-8);anchor='end'}
+   out+=textEl(tx,item.ly+4,item.text,{size:11,anchor,fill:item.color,weight:'800'});
+  });
+  return out+'</svg>';
+ }
+
+ function dailyProfitBars(run,labels,moneyFn){
+  const W=560,H=170,title=pick(labels,['dailyProfit','dailyNetProfit','net'],'Daily Net Profit');
+  const days=profitsOf(run||{});
+  const played=days.filter(d=>d.played).map(d=>d.profit);
+  const maxP=Math.max(0,...played,0),minP=Math.min(0,...played,0);
+  const span=Math.max(maxP-minP,1);
+  const left=28,right=532,top=30,bottom=132;
+  const y=yScale(minP-span*0.18,maxP+span*0.22,top,bottom);
+  const zero=y(0),slot=(right-left)/5,barW=Math.min(42,slot*0.46);
+  const aria=title+' · '+days.map((d,i)=>dayText(labels,i+1)+' '+(d.played?moneyOf(moneyFn,d.profit):pick(labels,['unplayed','stop'],'Not played'))).join(', ');
+  let out=svgOpen(W,H,title,aria);
+  out+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+PAPER+'"/>';
+  out+=textEl(16,18,title,{size:12,fill:INK,weight:'800'});
+  out+='<line x1="'+num(left)+'" y1="'+num(zero)+'" x2="'+num(right)+'" y2="'+num(zero)+'" stroke="'+INK+'" stroke-width="1.2" opacity=".55"/>';
+  out+=textEl(left,clamp(zero-4,12,H-8),moneyOf(moneyFn,0),{size:9,fill:MUTED,weight:'600'});
+  days.forEach((d,i)=>{
+   const cx=left+slot*i+slot/2;
+   out+=textEl(cx,H-10,dayText(labels,i+1),{size:11,anchor:'middle',fill:d.played?MUTED:STOP,weight:'700'});
+   if(!d.played){
+    out+='<circle cx="'+num(cx)+'" cy="'+num(zero)+'" r="4.2" fill="'+STOP+'" opacity=".55"/>';
+    out+=textEl(cx,zero-10,pick(labels,['unplayed','stop'],'—'),{size:10,anchor:'middle',fill:STOP,weight:'700'});
+    return;
+   }
+   const profit=d.profit,positive=profit>=0;
+   const yVal=y(profit);
+   const topBar=Math.min(zero,yVal),height=Math.max(2,Math.abs(zero-yVal));
+   const fill=profit>0?TEAL:profit<0?TERR:TEAL_SOFT;
+   out+='<rect x="'+num(cx-barW/2)+'" y="'+num(topBar)+'" width="'+num(barW)+'" height="'+num(height)+'" rx="6" fill="'+fill+'"/>';
+   const label=moneyOf(moneyFn,profit);
+   const ly=positive?clamp(topBar-6,12,zero-4):clamp(topBar+height+13,zero+12,H-22);
+   out+=textEl(cx,ly,label,{size:10,anchor:'middle',fill:positive?TEAL:TERR,weight:'800'});
+  });
+  return out+'</svg>';
+ }
+
+ function comparisonRows(comparison,playerRun,labels){
+  const realizedFallback=finite(playerRun?.profit)?Number(playerRun.profit):finite(playerRun?.cash)?Number(playerRun.cash)-START:0;
+  const read=(obj,keys)=>{
+   if(obj==null)return null;
+   if(typeof obj==='number'&&finite(obj))return Number(obj);
+   for(const key of keys)if(finite(obj[key]))return Number(obj[key]);
+   return null;
+  };
+  let realized=realizedFallback,optimal=realizedFallback,other=realizedFallback;
+  if(Array.isArray(comparison)){
+   if(finite(comparison[0]))realized=Number(comparison[0]);
+   if(finite(comparison[1]))optimal=Number(comparison[1]);
+   if(finite(comparison[2]))other=Number(comparison[2]);
+  }else if(comparison&&typeof comparison==='object'){
+   const r=read(comparison,['realized','realizedProfit','playerProfit','yours','profit']);
+   const o=read(comparison,['optimal','optimalProfit','optimalYourBase','yourOptimal','dp']);
+   const w=read(comparison,['other','otherOptimal','optimalOtherBase','otherBase','whatIf','otherProfit']);
+   if(r!=null)realized=r;
+   if(o!=null)optimal=o;
+   if(w!=null)other=w;
+   if(Array.isArray(comparison.rows)&&comparison.rows.length>=3){
+    const vals=comparison.rows.map(row=>finite(row?.value)?Number(row.value):finite(row)?Number(row):null);
+    if(vals[0]!=null)realized=vals[0];
+    if(vals[1]!=null)optimal=vals[1];
+    if(vals[2]!=null)other=vals[2];
+   }
+  }
+  return [
+   {key:'realized',value:realized,label:pick(labels,['realized','yourProfit','realizedProfit'],'Your realized profit'),color:TEAL},
+   {key:'optimal',value:optimal,label:pick(labels,['optimalYours','optimal','optimalYourBase'],'Optimal profit at your base'),color:'#c9842a'},
+   {key:'other',value:other,label:pick(labels,['optimalOther','other','whatIf'],'Optimal profit at the other base'),color:'#5d7d86'}
+  ];
+ }
+
+ function baseComparisonChart(comparison,playerRun,labels,moneyFn){
+  const W=560,H=155,title=pick(labels,['comparison','baseComparison','compare'],'Base comparison');
+  const rows=comparisonRows(comparison,playerRun,labels);
+  const values=rows.map(r=>r.value);
+  const minV=Math.min(0,...values),maxV=Math.max(0,...values);
+  const span=Math.max(maxV-minV,1);
+  const leftPad=minV<0?86:18,rightPad=maxV>0||minV===0?86:18;
+  const plotL=leftPad,plotR=W-rightPad;
+  const x=v=>plotL+(Number(v)-minV)/span*(plotR-plotL);
+  const zero=x(0);
+  const aria=title+' · '+rows.map(r=>r.label+' '+moneyOf(moneyFn,r.value)).join(', ');
+  let out=svgOpen(W,H,title,aria);
+  out+='<rect x="0" y="0" width="'+W+'" height="'+H+'" fill="'+PAPER+'"/>';
+  out+='<line x1="'+num(zero)+'" y1="8" x2="'+num(zero)+'" y2="'+(H-8)+'" stroke="'+INK+'" stroke-width="1.15" opacity=".45"/>';
+  rows.forEach((row,i)=>{
+   const y=10+i*48;
+   out+=textEl(12,y+12,row.label,{size:11,fill:INK,weight:'700'});
+   const xVal=x(row.value),barX=Math.min(zero,xVal),barW=Math.max(2,Math.abs(xVal-zero));
+   out+='<rect x="'+num(barX)+'" y="'+num(y+18)+'" width="'+num(barW)+'" height="16" rx="6" fill="'+row.color+'"/>';
+   const value=moneyOf(moneyFn,row.value),tw=textWidth(value,11);
+   if(row.value>=0){
+    let tx=xVal+6;
+    if(tx+tw>W-8)tx=Math.max(zero+4,W-8-tw);
+    out+=textEl(tx,y+30,value,{size:11,fill:row.color,weight:'800'});
+   }else{
+    let tx=xVal-6;
+    if(tx-tw<8)tx=Math.min(zero-4,8+tw);
+    out+=textEl(tx,y+30,value,{size:11,anchor:'end',fill:row.color,weight:'800'});
+   }
+  });
+  return out+'</svg>';
+ }
+
+ return {trajectoryChart,dailyProfitBars,baseComparisonChart,escape:esc};
+})();
+if(typeof module!=='undefined')module.exports=Charts;
+if(typeof globalThis!=='undefined')globalThis.Charts=Charts;
 </script><script>(()=>{
 'use strict';
 const words = {
@@ -638,7 +1363,58 @@ const words = {
   quietZone: ["Resident quiet zone", "居民寧靜區", "居民宁静区"],
   cashNow: ["Cash now", "目前現金", "目前现金"],
   deliveries: ["Deliveries", "配送", "配送"],
-  routeCount: ["queued", "已排", "已排"]
+  routeCount: ["queued", "已排", "已排"],
+  efficiency: ["Efficiency rating", "效率評級", "效率评级"],
+  efficiencyAria: ["Efficiency versus the exact optimum on this deck", "相對這副牌精確最優的效率", "相对这副牌精确最优的效率"],
+  ofOptimal: ["of the exact optimum", "相對精確最優", "相对精确最优"],
+  gapOptimal: ["Gap vs optimal", "與最優的差距", "与最优的差距"],
+  optimalProfit: ["Exact optimal profit", "精確最優利潤", "精确最优利润"],
+  takeawayTitle: ["What drove this result", "這個結果由甚麼造成", "这个结果由什么造成"],
+  takeawayStrong: ["Strong execution: your dispatch stayed close to the exact five-day optimum on this deck.", "執行出色：你的調度接近這副牌在該基地的精確五日最優。", "执行出色：你的调度接近这副牌在该基地的精确五日最优。"],
+  takeawayCash: ["A liquidity crunch limited later days: cash after rent could not cover the next useful order.", "流動資金緊張限制了其後日子：交租後的現金不足以支付下一張合適訂單。", "流动资金紧张限制了其后日子：交租后的现金不足以支付下一张合适订单。"],
+  takeawayTime: ["The 60-minute ceiling limited how many orders you could fly.", "60 分鐘上限限制了可飛的單數。", "60 分钟上限限制了可飞的单数。"],
+  takeawayDemand: ["Demand mix limited the result: some days simply offered fewer useful orders.", "需求組合限制了結果：有些日子本身可接的合適訂單較少。", "需求组合限制了结果：有些日子本身可接的合适订单较少。"],
+  takeawayStop: ["Early cash-out: closing cash fell below the next day's rent, so the remaining days stayed closed.", "提早收檔：期末現金低於翌日租金，餘下日子無法開業。", "提早收档：期末现金低于翌日租金，余下日子无法开业。"],
+  takeawayMix: ["Time, cash and demand each shaped different days. Compare your mix with the exact optimum.", "時間、現金和需求分別影響了不同日子。可把你的組合與精確最優比較。", "时间、现金和需求分别影响了不同日子。可把你的组合与精确最优比较。"],
+  trajectoryTitle: ["5-day cash trajectory", "五日現金走勢", "五日现金走势"],
+  dailyProfitTitle: ["Daily net profit", "每日淨利潤", "每日净利润"],
+  counterfactual: ["What if you picked the other base?", "如果當初選了另一個基地？", "如果当初选了另一个基地？"],
+  insightYours: ["On this deck, the exact optimum at {yours} is {gap} higher than at {other}.", "在這副牌上，{yours} 的精確最優比 {other} 高 {gap}。", "在这副牌上，{yours} 的精确最优比 {other} 高 {gap}。"],
+  insightOther: ["On this deck, the exact optimum at {other} is {gap} higher than at {yours}.", "在這副牌上，{other} 的精確最優比 {yours} 高 {gap}。", "在这副牌上，{other} 的精确最优比 {yours} 高 {gap}。"],
+  insightTie: ["On this deck, both bases share the same exact optimal profit.", "在這副牌上，兩個基地的精確最優利潤相同。", "在这副牌上，两个基地的精确最优利润相同。"],
+  insightFlip: ["Round 2's fictional HK$1 per noise point flipped the winning base: {from} led in Round 1, and {to} leads under Round 2 rules.", "第二輪每個模擬噪音點 HK$1 的補償，扭轉了勝出基地：首輪由 {from} 領先，按第二輪規則則由 {to} 領先。", "第二轮每个模拟噪音点 HK$1 的补偿，扭转了胜出基地：首轮由 {from} 领先，按第二轮规则则由 {to} 领先。"],
+  insightFlipTie: ["Round 2's fictional HK$1 per noise point changed the base comparison: Round 1 leader {from}, Round 2 result {to}.", "第二輪每個模擬噪音點 HK$1 的補償改變了基地比較：首輪領先為 {from}，第二輪結果為 {to}。", "第二轮每个模拟噪音点 HK$1 的补偿改变了基地比较：首轮领先为 {from}，第二轮结果为 {to}。"],
+  bothBases: ["both bases", "兩個基地", "两个基地"],
+  policyPreview: ["Round 2 policy update", "第二輪政策更新", "第二轮政策更新"],
+  policyBody: ["Round 2 keeps the same orders and a fresh HK$260. Before fares, residents receive a fictional HK$1 for each noise point.", "第二輪訂單不變，並重新以 HK$260 開始。收運費前，居民會按每個模擬噪音點收取虛構的 HK$1。", "第二轮订单不变，并重新以 HK$260 开始。收运费前，居民会按每个模拟噪音点收取虚构的 HK$1。"],
+  policyCost: ["Your Round 1 dispatches produced {points} noise points. Under Round 2 rules that would have cost {fee} before fares.", "你首輪的調度共產生 {points} 個噪音點。若按第二輪規則，收運費前須先支付 {fee}。", "你首轮的调度共产生 {points} 个噪音点。若按第二轮规则，收运费前须先支付 {fee}。"],
+  copySummary: ["Copy classroom summary", "複製課堂摘要", "复制课堂摘要"],
+  copied: ["Copied!", "已複製！", "已复制！"],
+  copyFailed: ["Could not copy. Select the summary and copy it yourself.", "未能複製。請自行選取摘要後複製。", "未能复制。请自行选取摘要后复制。"],
+  classSummary: ["Classroom summary", "課堂摘要", "课堂摘要"],
+  classSummaryHelp: ["Paste this into class chat or the LMS. It includes the scenario, bases, profits, efficiency and noise points.", "可貼到課堂聊天或學習平台。內容包括情境碼、基地、利潤、效率及噪音點。", "可贴到课堂聊天或学习平台。内容包括情境码、基地、利润、效率及噪音点。"],
+  dayLog: ["Day-by-day log", "逐日紀錄", "逐日记录"],
+  chartBaseline: ["Round 1 Baseline", "首輪基準", "首轮基准"],
+  chartCompensation: ["Round 2 Resident Compensation", "第二輪居民補償", "第二轮居民补偿"],
+  chartStart: ["Start", "開始", "开始"],
+  chartBreakEven: ["HK$260", "HK$260", "HK$260"],
+  chartRent: ["Rent floor", "租金下限", "租金下限"],
+  chartRealized: ["Your realized profit", "你的已實現利潤", "你的已实现利润"],
+  chartOptimal: ["Optimal profit at your base", "你的基地最優利潤", "你的基地最优利润"],
+  chartOther: ["Optimal profit at the other base", "另一基地最優利潤", "另一基地最优利润"],
+  chartUnplayed: ["Not played", "未進行", "未进行"],
+  noisePoints: ["Noise points", "噪音點", "噪音点"],
+  yourBase: ["Your base", "你的基地", "你的基地"],
+  otherBase: ["Other base", "另一基地", "另一基地"],
+  daysDone: ["Days completed", "完成日數", "完成日数"],
+  earlyCashOut: ["Early cash-out", "提早收檔", "提早收档"],
+  chartUnavailable: ["Chart unavailable for this run.", "這次營運未能繪製圖表。", "这次运营未能绘制图表。"],
+  summaryScenario: ["Scenario", "情境碼", "情境码"],
+  summaryRound1: ["Round 1 profit", "首輪利潤", "首轮利润"],
+  summaryRound2: ["Round 2 profit", "第二輪利潤", "第二轮利润"],
+  summaryEfficiency: ["Efficiency vs optimal", "相對最優的效率", "相对最优的效率"],
+  summaryOther: ["Other-base optimal", "另一基地最優", "另一基地最优"],
+  logLimit: ["Limit", "限制", "限制"]
 };
 const drawing = (s, w = 240, h = 170) => '<svg class="art" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
 const hero = drawing(`<circle cx="150" cy="80" r="77" fill="#b7e4d6"/><circle cx="185" cy="42" r="25" fill="#f3d593"/>
@@ -1069,17 +1845,163 @@ function slip(r) {
 function historyPanel(r) {
   return `<div class="card"><h2>${t('history')} · ${t(r.k ? 'second' : 'first')}</h2>${r.rows.map((d, i) => `<details><summary>${day(i + 1)} · ${money(d.profit)}</summary>${lines(d, r.k)}</details>`).join('')}</div>`;
 }
+function fill(key, values) {
+  return t(key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
+}
+function chartLabels() {
+  return {
+    trajectory: t('trajectoryTitle'),
+    dailyProfit: t('dailyProfitTitle'),
+    comparison: t('counterfactual'),
+    start: t('chartStart'),
+    day: t('day'),
+    suffix: t('suffix'),
+    baseline: t('chartBaseline'),
+    compensation: t('chartCompensation'),
+    breakEven: t('chartBreakEven'),
+    rentFloor: t('chartRent'),
+    realized: t('chartRealized'),
+    optimalYours: t('chartOptimal'),
+    optimalOther: t('chartOther'),
+    unplayed: t('chartUnplayed')
+  };
+}
+function analyzeSafe(run) {
+  try { return Analytics.analyzeRun(E, state.code, run); }
+  catch { return null; }
+}
+function compareSafe(replay) {
+  try { return Analytics.compareBases(E, state.code, replay); }
+  catch { return null; }
+}
+function chartSafe(draw) {
+  try {
+    const svg = draw();
+    return typeof svg === 'string' && svg.startsWith('<svg') && !/NaN|Infinity|undefined/.test(svg) ? svg : '<p class="sub">' + t('chartUnavailable') + '</p>';
+  } catch { return '<p class="sub">' + t('chartUnavailable') + '</p>'; }
+}
+function takeawayOf(report) {
+  if (!report) return t('takeawayMix');
+  if (report.stop) return t('takeawayStop');
+  if (report.efficiency.stars === 3) return t('takeawayStrong');
+  const kinds = report.dayInsights.map(day => day.bottleneck);
+  const cash = kinds.filter(kind => kind === 'cash').length;
+  const time = kinds.filter(kind => kind === 'time' || kind === 'full').length;
+  const demand = kinds.filter(kind => kind === 'demand').length;
+  if (cash && cash >= time && cash >= demand) return t('takeawayCash');
+  if (time && time >= demand) return t('takeawayTime');
+  if (demand) return t('takeawayDemand');
+  return t('takeawayMix');
+}
+function winnerName(winner) {
+  return winner === 'tie' ? t('bothBases') : t(winner);
+}
+function insightOf(run, comparison) {
+  if (!comparison) return t('insightTie');
+  const yours = run.site === 0 ? comparison.yard : comparison.hub;
+  const other = run.site === 0 ? comparison.hub : comparison.yard;
+  if (run.k && comparison.flipped) {
+    const from = winnerName(comparison.baselineWinner), to = winnerName(comparison.winner);
+    return fill(comparison.baselineWinner === 'tie' || comparison.winner === 'tie' ? 'insightFlipTie' : 'insightFlip', {from, to});
+  }
+  if (other.profit > yours.profit) return fill('insightOther', {yours: t(run.site), other: t(1 - run.site), gap: money(other.profit - yours.profit)});
+  if (other.profit < yours.profit) return fill('insightYours', {yours: t(run.site), other: t(1 - run.site), gap: money(yours.profit - other.profit)});
+  return t('insightTie');
+}
+function classroomSummary(runs) {
+  const current = runs.at(-1), first = runs[0], report = analyzeSafe(current);
+  const comparison = compareSafe(current.k);
+  const other = comparison ? (current.site === 0 ? comparison.hub : comparison.yard) : null;
+  const noise = report ? report.hypotheticalNoisePoints : current.totals.points;
+  const linesOut = [
+    t('brand') + ' · ' + t('classSummary'),
+    t('summaryScenario') + ': ' + state.code,
+    t('yourBase') + ': ' + t(current.site),
+    t('summaryRound1') + ': ' + money(first.profit) + ' · ' + t(first.site)
+  ];
+  if (runs.length > 1) linesOut.push(t('summaryRound2') + ': ' + money(current.profit) + ' · ' + t(current.site));
+  if (report) {
+    linesOut.push(t('summaryEfficiency') + ': ' + report.efficiency.label + ' ' + Math.round(report.efficiency.percent) + '% · ' + t('gapOptimal') + ' ' + money(report.efficiency.gap));
+  }
+  if (other) linesOut.push(t('summaryOther') + ': ' + t(1 - current.site) + ' ' + money(other.profit));
+  linesOut.push(t('noisePoints') + ': ' + noise);
+  if (current.stop) linesOut.push(t('earlyCashOut') + ': ' + current.days + ' / 5');
+  return linesOut.join('\n');
+}
+function dayLog(run, report) {
+  const rows = run.rows.map((d, i) => {
+    const insight = report?.dayInsights[i];
+    const limit = insight ? bottleneckLabel(insight.bottleneck === 'stopped' ? 'cash' : insight.bottleneck) : '—';
+    return `<tr><th scope="row">${day(i + 1)}</th><td data-label="${t('local')}">${d.q[0]} / ${d.offers[0]}</td><td data-label="${t('long')}">${d.q[1]} / ${d.offers[1]}</td><td data-label="${t('net')}">${money(d.profit)}</td><td data-label="${t('closing')}">${money(d.closing)}</td><td data-label="${t('logLimit')}">${limit}</td></tr>`;
+  }).join('');
+  const dayHead = t('suffix') ? t('daysDone') : t('day');
+  return `<div class="card logCard"><h2>${t('dayLog')} · ${t(run.k ? 'second' : 'first')}</h2>
+  <table class="logTable"><thead><tr><th>${dayHead}</th><th>${t('local')}</th><th>${t('long')}</th><th>${t('net')}</th><th>${t('closing')}</th><th>${t('logLimit')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 function result(r, runs) {
-  const a = r.totals;
-  return `<div class="results flow"><section class="night"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
-  ${r.stop ? '<p>' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
-  <div class="metrics">${metric('profit', money(r.profit)) + metric('cash', money(r.cash))}</div><small>${t('funding')}</small></section>
+  const a = r.totals, report = analyzeSafe(r), comparison = compareSafe(r.k);
+  const labels = chartLabels();
+  const overlay = r.k && runs.length > 1 ? [runs[0], runs[1]] : [r];
+  const yoursOptimal = report ? report.optimal.profit : r.profit;
+  const otherOptimal = comparison ? (r.site === 0 ? comparison.hub.profit : comparison.yard.profit) : r.profit;
+  const stars = report ? report.efficiency.label : '☆☆☆';
+  const pct = report ? Math.round(report.efficiency.percent) : 0;
+  const gap = report ? report.efficiency.gap : 0;
+  const noise = report ? report.hypotheticalNoisePoints : a.points;
+  const fee = report ? report.hypotheticalNoiseFee : noise;
+  return `<div class="results flow"><section class="night heroCard"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
+  ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
+  <div class="metrics metrics4">${metric('profit', money(r.profit))}${metric('cash', money(r.cash))}${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
+  <div class="efficiency" aria-label="${t('efficiencyAria')}">
+    <div class="stars" aria-hidden="true">${stars}</div>
+    <p><b>${pct}%</b> ${t('ofOptimal')} · ${t('optimalProfit')} ${money(yoursOptimal)} · ${t('gapOptimal')} ${money(gap)}</p>
+  </div>
+  <div class="takeaway"><small>${t('takeawayTitle')}</small><p>${takeawayOf(report)}</p></div>
+  <small>${t('funding')}</small></section>
   <div class="card"><div class="trio">${['days', 'served', 'missed'].map((k, i) => metric(k, [r.days + ' / 5', a.served, a.missed][i])).join('')}</div>
-  ${row(t('fares'), money(a.revenue), 'rule') + row(t('rent'), money(-a.rent)) + row(t('jobCost'), money(-a.cost)) + (r.k ? row(t('points'), a.points) + row(t('paid'), money(-a.transfer)) : '')}</div>
+  ${row(t('fares'), money(a.revenue), 'rule') + row(t('rent'), money(-a.rent)) + row(t('jobCost'), money(-a.cost)) + (r.k ? row(t('points'), a.points) + row(t('paid'), money(-a.transfer)) : row(t('noisePoints'), noise))}</div>
+  <div class="card chartCard chartTrajectory"><h2>${t('trajectoryTitle')}</h2>${chartSafe(() => Charts.trajectoryChart(overlay, labels, money))}</div>
+  <div class="card chartCard chartBars">${chartSafe(() => Charts.dailyProfitBars(r, labels, money))}</div>
+  <div class="card chartCard chartCompare"><h2>${t('counterfactual')}</h2>
+  ${chartSafe(() => Charts.baseComparisonChart({realized: r.profit, optimal: yoursOptimal, other: otherOptimal}, r, labels, money))}
+  <p class="insight ${r.k && comparison?.flipped ? 'flip' : ''}">${insightOf(r, comparison)}</p></div>
+  ${!r.k ? `<div class="card policyPreview"><span class="kicker">${t('second')}</span><h2>${t('policyPreview')}</h2><p>${t('policyBody')}</p><p class="policyCost">${fill('policyCost', {points: noise, fee: money(fee)})}</p></div>` : ''}
   <div class="card"><h2>${t('ask')}</h2><p>${t('prediction')} · <b>${reason(r.why)}</b></p><p>${t(r.k ? 'impact' : 'question')}</p>
-  <details ${r.k ? 'open' : ''}><summary>${t('compare')}</summary>${runs.map(v => row(t(v.k ? 'second' : 'first') + ' · ' + t(v.site), money(v.profit))).join('')}<p>${t('summary')}</p></details></div>
+  <details ${r.k ? 'open' : ''}><summary>${t('compare')}</summary>${runs.map(v => row(t(v.k ? 'second' : 'first') + ' · ' + t(v.site), money(v.profit))).join('')}<p>${t('summary')}</p></details>
+  <h2>${t('classSummary')}</h2><p class="sub">${t('classSummaryHelp')}</p>
+  <textarea id="classSummary" class="summaryBox" readonly>${classroomSummary(runs)}</textarea>
+  <div class="copyRow">${btn('copySummary', t('copySummary'), 'wide copyBtn')}<span id="copyStatus" class="copyStatus" role="status"></span></div></div>
   ${!r.k ? btn('replay', t('replay'), 'primary') : ''}
+  ${runs.slice().reverse().map(v => dayLog(v, analyzeSafe(v))).join('')}
   ${runs.slice().reverse().map(historyPanel).join('')}${btn('again', t('again'), 'wide')}</div>`;
+}
+async function copyClassroomSummary(node) {
+  const text = $('classSummary')?.value || classroomSummary(E.read(state));
+  let ok = false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch {}
+  if (!ok) {
+    try {
+      const box = $('classSummary');
+      if (box) { box.focus(); box.select(); ok = document.execCommand('copy'); }
+    } catch {}
+  }
+  const status = $('copyStatus');
+  if (ok) {
+    node.textContent = t('copied');
+    node.classList.add('copied');
+    if (status) status.textContent = t('copied');
+    setTimeout(() => {
+      if (!node.isConnected) return;
+      node.textContent = t('copySummary');
+      node.classList.remove('copied');
+      if (status) status.textContent = '';
+    }, 1800);
+  } else if (status) status.textContent = t('copyFailed');
 }
 function render(focus = '', go = false) {
   discard();
@@ -1180,6 +2102,7 @@ $('game').onclick = e => {
   if (action === 'manage') { manage(); return; }
   if (action === 'resume') { invalid = false; persist(); render(); return; }
   if (action === 'again') { manage(E.start(state.code)); return; }
+  if (action === 'copySummary') { copyClassroomSummary(node); return; }
   const m = action.match(/^(site|why|plus|minus|max|zero)([0-2])$/);
   let event = action, value;
   if (m) {

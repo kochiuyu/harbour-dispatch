@@ -354,17 +354,163 @@ function slip(r) {
 function historyPanel(r) {
   return `<div class="card"><h2>${t('history')} · ${t(r.k ? 'second' : 'first')}</h2>${r.rows.map((d, i) => `<details><summary>${day(i + 1)} · ${money(d.profit)}</summary>${lines(d, r.k)}</details>`).join('')}</div>`;
 }
+function fill(key, values) {
+  return t(key).replace(/\{(\w+)\}/g, (_, name) => values[name] ?? '');
+}
+function chartLabels() {
+  return {
+    trajectory: t('trajectoryTitle'),
+    dailyProfit: t('dailyProfitTitle'),
+    comparison: t('counterfactual'),
+    start: t('chartStart'),
+    day: t('day'),
+    suffix: t('suffix'),
+    baseline: t('chartBaseline'),
+    compensation: t('chartCompensation'),
+    breakEven: t('chartBreakEven'),
+    rentFloor: t('chartRent'),
+    realized: t('chartRealized'),
+    optimalYours: t('chartOptimal'),
+    optimalOther: t('chartOther'),
+    unplayed: t('chartUnplayed')
+  };
+}
+function analyzeSafe(run) {
+  try { return Analytics.analyzeRun(E, state.code, run); }
+  catch { return null; }
+}
+function compareSafe(replay) {
+  try { return Analytics.compareBases(E, state.code, replay); }
+  catch { return null; }
+}
+function chartSafe(draw) {
+  try {
+    const svg = draw();
+    return typeof svg === 'string' && svg.startsWith('<svg') && !/NaN|Infinity|undefined/.test(svg) ? svg : '<p class="sub">' + t('chartUnavailable') + '</p>';
+  } catch { return '<p class="sub">' + t('chartUnavailable') + '</p>'; }
+}
+function takeawayOf(report) {
+  if (!report) return t('takeawayMix');
+  if (report.stop) return t('takeawayStop');
+  if (report.efficiency.stars === 3) return t('takeawayStrong');
+  const kinds = report.dayInsights.map(day => day.bottleneck);
+  const cash = kinds.filter(kind => kind === 'cash').length;
+  const time = kinds.filter(kind => kind === 'time' || kind === 'full').length;
+  const demand = kinds.filter(kind => kind === 'demand').length;
+  if (cash && cash >= time && cash >= demand) return t('takeawayCash');
+  if (time && time >= demand) return t('takeawayTime');
+  if (demand) return t('takeawayDemand');
+  return t('takeawayMix');
+}
+function winnerName(winner) {
+  return winner === 'tie' ? t('bothBases') : t(winner);
+}
+function insightOf(run, comparison) {
+  if (!comparison) return t('insightTie');
+  const yours = run.site === 0 ? comparison.yard : comparison.hub;
+  const other = run.site === 0 ? comparison.hub : comparison.yard;
+  if (run.k && comparison.flipped) {
+    const from = winnerName(comparison.baselineWinner), to = winnerName(comparison.winner);
+    return fill(comparison.baselineWinner === 'tie' || comparison.winner === 'tie' ? 'insightFlipTie' : 'insightFlip', {from, to});
+  }
+  if (other.profit > yours.profit) return fill('insightOther', {yours: t(run.site), other: t(1 - run.site), gap: money(other.profit - yours.profit)});
+  if (other.profit < yours.profit) return fill('insightYours', {yours: t(run.site), other: t(1 - run.site), gap: money(yours.profit - other.profit)});
+  return t('insightTie');
+}
+function classroomSummary(runs) {
+  const current = runs.at(-1), first = runs[0], report = analyzeSafe(current);
+  const comparison = compareSafe(current.k);
+  const other = comparison ? (current.site === 0 ? comparison.hub : comparison.yard) : null;
+  const noise = report ? report.hypotheticalNoisePoints : current.totals.points;
+  const linesOut = [
+    t('brand') + ' · ' + t('classSummary'),
+    t('summaryScenario') + ': ' + state.code,
+    t('yourBase') + ': ' + t(current.site),
+    t('summaryRound1') + ': ' + money(first.profit) + ' · ' + t(first.site)
+  ];
+  if (runs.length > 1) linesOut.push(t('summaryRound2') + ': ' + money(current.profit) + ' · ' + t(current.site));
+  if (report) {
+    linesOut.push(t('summaryEfficiency') + ': ' + report.efficiency.label + ' ' + Math.round(report.efficiency.percent) + '% · ' + t('gapOptimal') + ' ' + money(report.efficiency.gap));
+  }
+  if (other) linesOut.push(t('summaryOther') + ': ' + t(1 - current.site) + ' ' + money(other.profit));
+  linesOut.push(t('noisePoints') + ': ' + noise);
+  if (current.stop) linesOut.push(t('earlyCashOut') + ': ' + current.days + ' / 5');
+  return linesOut.join('\n');
+}
+function dayLog(run, report) {
+  const rows = run.rows.map((d, i) => {
+    const insight = report?.dayInsights[i];
+    const limit = insight ? bottleneckLabel(insight.bottleneck === 'stopped' ? 'cash' : insight.bottleneck) : '—';
+    return `<tr><th scope="row">${day(i + 1)}</th><td data-label="${t('local')}">${d.q[0]} / ${d.offers[0]}</td><td data-label="${t('long')}">${d.q[1]} / ${d.offers[1]}</td><td data-label="${t('net')}">${money(d.profit)}</td><td data-label="${t('closing')}">${money(d.closing)}</td><td data-label="${t('logLimit')}">${limit}</td></tr>`;
+  }).join('');
+  const dayHead = t('suffix') ? t('daysDone') : t('day');
+  return `<div class="card logCard"><h2>${t('dayLog')} · ${t(run.k ? 'second' : 'first')}</h2>
+  <table class="logTable"><thead><tr><th>${dayHead}</th><th>${t('local')}</th><th>${t('long')}</th><th>${t('net')}</th><th>${t('closing')}</th><th>${t('logLimit')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
+}
 function result(r, runs) {
-  const a = r.totals;
-  return `<div class="results flow"><section class="night"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
-  ${r.stop ? '<p>' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
-  <div class="metrics">${metric('profit', money(r.profit)) + metric('cash', money(r.cash))}</div><small>${t('funding')}</small></section>
+  const a = r.totals, report = analyzeSafe(r), comparison = compareSafe(r.k);
+  const labels = chartLabels();
+  const overlay = r.k && runs.length > 1 ? [runs[0], runs[1]] : [r];
+  const yoursOptimal = report ? report.optimal.profit : r.profit;
+  const otherOptimal = comparison ? (r.site === 0 ? comparison.hub.profit : comparison.yard.profit) : r.profit;
+  const stars = report ? report.efficiency.label : '☆☆☆';
+  const pct = report ? Math.round(report.efficiency.percent) : 0;
+  const gap = report ? report.efficiency.gap : 0;
+  const noise = report ? report.hypotheticalNoisePoints : a.points;
+  const fee = report ? report.hypotheticalNoiseFee : noise;
+  return `<div class="results flow"><section class="night heroCard"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
+  ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
+  <div class="metrics metrics4">${metric('profit', money(r.profit))}${metric('cash', money(r.cash))}${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
+  <div class="efficiency" aria-label="${t('efficiencyAria')}">
+    <div class="stars" aria-hidden="true">${stars}</div>
+    <p><b>${pct}%</b> ${t('ofOptimal')} · ${t('optimalProfit')} ${money(yoursOptimal)} · ${t('gapOptimal')} ${money(gap)}</p>
+  </div>
+  <div class="takeaway"><small>${t('takeawayTitle')}</small><p>${takeawayOf(report)}</p></div>
+  <small>${t('funding')}</small></section>
   <div class="card"><div class="trio">${['days', 'served', 'missed'].map((k, i) => metric(k, [r.days + ' / 5', a.served, a.missed][i])).join('')}</div>
-  ${row(t('fares'), money(a.revenue), 'rule') + row(t('rent'), money(-a.rent)) + row(t('jobCost'), money(-a.cost)) + (r.k ? row(t('points'), a.points) + row(t('paid'), money(-a.transfer)) : '')}</div>
+  ${row(t('fares'), money(a.revenue), 'rule') + row(t('rent'), money(-a.rent)) + row(t('jobCost'), money(-a.cost)) + (r.k ? row(t('points'), a.points) + row(t('paid'), money(-a.transfer)) : row(t('noisePoints'), noise))}</div>
+  <div class="card chartCard chartTrajectory"><h2>${t('trajectoryTitle')}</h2>${chartSafe(() => Charts.trajectoryChart(overlay, labels, money))}</div>
+  <div class="card chartCard chartBars">${chartSafe(() => Charts.dailyProfitBars(r, labels, money))}</div>
+  <div class="card chartCard chartCompare"><h2>${t('counterfactual')}</h2>
+  ${chartSafe(() => Charts.baseComparisonChart({realized: r.profit, optimal: yoursOptimal, other: otherOptimal}, r, labels, money))}
+  <p class="insight ${r.k && comparison?.flipped ? 'flip' : ''}">${insightOf(r, comparison)}</p></div>
+  ${!r.k ? `<div class="card policyPreview"><span class="kicker">${t('second')}</span><h2>${t('policyPreview')}</h2><p>${t('policyBody')}</p><p class="policyCost">${fill('policyCost', {points: noise, fee: money(fee)})}</p></div>` : ''}
   <div class="card"><h2>${t('ask')}</h2><p>${t('prediction')} · <b>${reason(r.why)}</b></p><p>${t(r.k ? 'impact' : 'question')}</p>
-  <details ${r.k ? 'open' : ''}><summary>${t('compare')}</summary>${runs.map(v => row(t(v.k ? 'second' : 'first') + ' · ' + t(v.site), money(v.profit))).join('')}<p>${t('summary')}</p></details></div>
+  <details ${r.k ? 'open' : ''}><summary>${t('compare')}</summary>${runs.map(v => row(t(v.k ? 'second' : 'first') + ' · ' + t(v.site), money(v.profit))).join('')}<p>${t('summary')}</p></details>
+  <h2>${t('classSummary')}</h2><p class="sub">${t('classSummaryHelp')}</p>
+  <textarea id="classSummary" class="summaryBox" readonly>${classroomSummary(runs)}</textarea>
+  <div class="copyRow">${btn('copySummary', t('copySummary'), 'wide copyBtn')}<span id="copyStatus" class="copyStatus" role="status"></span></div></div>
   ${!r.k ? btn('replay', t('replay'), 'primary') : ''}
+  ${runs.slice().reverse().map(v => dayLog(v, analyzeSafe(v))).join('')}
   ${runs.slice().reverse().map(historyPanel).join('')}${btn('again', t('again'), 'wide')}</div>`;
+}
+async function copyClassroomSummary(node) {
+  const text = $('classSummary')?.value || classroomSummary(E.read(state));
+  let ok = false;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      ok = true;
+    }
+  } catch {}
+  if (!ok) {
+    try {
+      const box = $('classSummary');
+      if (box) { box.focus(); box.select(); ok = document.execCommand('copy'); }
+    } catch {}
+  }
+  const status = $('copyStatus');
+  if (ok) {
+    node.textContent = t('copied');
+    node.classList.add('copied');
+    if (status) status.textContent = t('copied');
+    setTimeout(() => {
+      if (!node.isConnected) return;
+      node.textContent = t('copySummary');
+      node.classList.remove('copied');
+      if (status) status.textContent = '';
+    }, 1800);
+  } else if (status) status.textContent = t('copyFailed');
 }
 function render(focus = '', go = false) {
   discard();
@@ -465,6 +611,7 @@ $('game').onclick = e => {
   if (action === 'manage') { manage(); return; }
   if (action === 'resume') { invalid = false; persist(); render(); return; }
   if (action === 'again') { manage(E.start(state.code)); return; }
+  if (action === 'copySummary') { copyClassroomSummary(node); return; }
   const m = action.match(/^(site|why|plus|minus|max|zero)([0-2])$/);
   let event = action, value;
   if (m) {

@@ -1165,6 +1165,8 @@ tests/observation-wheel.cjs
 tests/oil-street-art-space.cjs
 tests/old-stanley-police-station.cjs
 tests/old-tai-po-railway-station.cjs
+tests/operator-analytics.cjs
+tests/operator-charts.cjs
 tests/operator.cjs
 tests/outdoors.cjs
 tests/phone-flight-card.cjs
@@ -1232,4 +1234,7 @@ tests/what-if.cjs
 tests/wind-tower-detail.cjs
 tests/yuen-long-theatre.cjs
 tests/yuk-hui-temple.cjs
+tools/operator/analytics.js
+tools/operator/charts.js
+tools/operator/engine.js
 wang-tau-hom.html

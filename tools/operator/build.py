@@ -26,6 +26,8 @@ def read(name):
 def compile_page():
     css = read("styles.css")
     engine = read("engine.js")
+    analytics = read("analytics.js")
+    charts = read("charts.js")
     ui = "(()=>{\n'use strict';\n" + read("i18n.js") + read("art.js") + read("ui.js") + "})();\n"
     html = (
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\n"
@@ -42,7 +44,7 @@ def compile_page():
         "<div id=\"game\"></div><div id=\"live\" class=\"sr\" aria-live=\"polite\" aria-atomic=\"true\"></div>"
         "<footer id=\"foot\"></footer></main>\n"
         "<dialog id=\"modal\" aria-labelledby=\"title\"><div id=\"dialogbody\"></div></dialog>\n"
-        "<script>" + engine + "</script><script>" + ui + "</script></body></html>\n"
+        "<script>" + engine + "</script><script>" + analytics + "</script><script>" + charts + "</script><script>" + ui + "</script></body></html>\n"
     )
     lowered = html.lower()
     for token in FORBIDDEN:
@@ -55,6 +57,12 @@ def compile_page():
             raise SystemExit("Compiled Operator page lost language " + lang)
     if "if(typeof module!=='undefined')module.exports=Engine;" not in html:
         raise SystemExit("Compiled Operator page lost the Engine export")
+    if "function solveOptimal" not in html or "function analyzeRun" not in html or "function compareBases" not in html:
+        raise SystemExit("Compiled Operator page lost Analytics")
+    if "function trajectoryChart" not in html or "function dailyProfitBars" not in html or "function baseComparisonChart" not in html:
+        raise SystemExit("Compiled Operator page lost Charts")
+    if html.count("<script>") != 4:
+        raise SystemExit("Compiled Operator page must inline Engine, Analytics, Charts and UI")
     return html
 
 
