@@ -87,6 +87,12 @@ const integrated = /\/simulations\/operator\/(index\.html)?$/.test(location.path
 const params = new URLSearchParams(location.search);
 lang = Math.max(0, langs.indexOf([params.get('lang'), integrated && get('harbour.language'), get(key + '.lang'), navigator.language].find(v => langs.includes(v))));
 soundOn = get(key + '.sound') === '1';
+const coachKey = 'harbour.operator.coach.v1';
+let coachOn = get(coachKey) !== '0';
+const coachParam = params.get('coach');
+if (coachParam === '0') coachOn = false;
+else if (coachParam === '1') coachOn = true;
+put(coachKey, coachOn ? '1' : '0');
 const initCode = params.get('code');
 const backup = location.hash.match(/^#op=(en|zh-HK|zh-CN)~(.*)$/);
 last = get(key) || '';
@@ -122,6 +128,77 @@ function sync() {
 window.addEventListener('storage', e => { if (e.key === key) sync(); });
 window.addEventListener('pageshow', e => { if (e.persisted) sync(); });
 const t = k => words[k][lang], money = n => (n < 0 ? '−' : '') + 'HK$' + Math.abs(n);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function locale() { return langs[lang]; }
+function pageBase() {
+  try {
+    if (location.protocol === 'file:' || !location.origin || location.origin === 'null') {
+      return String(location.href || '').split('#')[0].split('?')[0];
+    }
+    return location.origin + location.pathname;
+  } catch { return ''; }
+}
+function classShareUrl() {
+  const code = state?.code || E.fixture;
+  let url = pageBase() + '?code=' + encodeURIComponent(code) + '&lang=' + encodeURIComponent(locale());
+  if (!coachOn) url += '&coach=0';
+  return url;
+}
+function fallbackCopy(text) {
+  const area = document.createElement('textarea');
+  area.value = text; area.setAttribute('readonly', '');
+  area.style.position = 'fixed'; area.style.left = '-9999px';
+  document.body.appendChild(area); area.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  area.remove();
+  return ok;
+}
+function copyText(text) {
+  const value = String(text || '');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(value).then(() => true).catch(() => fallbackCopy(value));
+  }
+  return Promise.resolve(fallbackCopy(value));
+}
+function downloadOffline() {
+  try {
+    const html = '<!doctype html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([html], {type: 'text/html;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = 'Operator.html';
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1500);
+  } catch {}
+}
+function paintCoach() {
+  const node = $('coach'); if (!node) return;
+  node.textContent = t(coachOn ? 'coachOn' : 'coachOff');
+  node.setAttribute('aria-pressed', coachOn ? 'true' : 'false');
+  node.setAttribute('aria-label', t('coachAria') + ' · ' + t(coachOn ? 'coachOn' : 'coachOff'));
+  node.title = t(coachOn ? 'coachOn' : 'coachOff');
+}
+function setCoach(on) {
+  coachOn = !!on; put(coachKey, coachOn ? '1' : '0'); paintCoach();
+}
+function coachCard(r) {
+  if (!coachOn || typeof Coach === 'undefined' || !Coach.dayHint) return '';
+  const hint = Coach.dayHint(E, r, locale());
+  if (!hint) return '';
+  return `<aside class="coachHint" data-level="${esc(hint.level)}" aria-live="polite"><span class="kicker">${t('coachHint')}</span><strong>${esc(hint.title)}</strong><p>${esc(hint.body)}</p></aside>`;
+}
+function coachReflect(r, d) {
+  if (!coachOn || typeof Coach === 'undefined' || !Coach.receiptReflection) return '';
+  const note = Coach.receiptReflection(E, d, r, locale());
+  if (!note || !note.text) return '';
+  return `<p class="coachReflect" data-tag="${esc(note.tag)}">${esc(note.text)}</p>`;
+}
+function baseHelp() {
+  if (typeof Coach === 'undefined' || !Coach.baseChecklist) return '';
+  const items = Coach.baseChecklist(locale());
+  return `<details class="baseHelp"><summary>${t('compareBases')}</summary><ol>${items.map(q => '<li>' + esc(q) + '</li>').join('')}</ol></details>`;
+}
 const day = n => t('day') + ' ' + n + t('suffix');
 const label = i => t(i ? 'long' : 'local'), reason = i => t(['cheap', 'fast', 'cost'][i]);
 const time = n => n + ' ' + t('min');
@@ -271,6 +348,7 @@ function setup(r) {
   <section class="flow"><h2>${t('pick')}</h2>
   <div class="sub fareNote">${t('fares')} · ${t('local')} ${money(E.fare[0])} · ${t('long')} ${money(E.fare[1])}<br>${t('rate')}${r.k ? ' + ' + t('points') : ''} · ${t('illustrative')}</div>
   <div class="pair">${E.sites.map((_, i) => siteCard(i, r.site, r.k)).join('')}</div>
+  ${baseHelp()}
   <h2>${t('reason')}</h2><div class="reasons">${[0, 1, 2].map(i => choose('why', i, r.why, reason(i), '')).join('')}</div>
   ${r.site === null || r.why === null ? '<div class="sub">' + t('chooseBoth') + '</div>' : ''}
   ${btn('open', t('open'), 'primary', r.site === null || r.why === null)}</section></div>`;
@@ -329,6 +407,7 @@ function board(r) {
   <div class="days" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => '<i class="' + (i < r.days ? 'past' : i === r.days ? 'today' : '') + '"></i>').join('')}</div>
   <div class="metrics">${metric('time', time(60 - d.time))}${metric('afterRent', money(d.balance))}</div>
   <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q, false, r.k)}</div>
+  ${coachCard(r)}
   <div class="board flow"><div class="card"><div class="between"><h2>${t('orders')}</h2>${queued ? btn('clearDay', t('clearDay'), 'clearDay', false, `aria-label="${t('clearDayAria')}"`) : ''}</div>
   ${timeline(r)}${job(r, 0) + job(r, 1)}<p class="sub keysHint">${t('keysHint')}</p></div>
   <div class="card flow"><h2>${t('cashflowLive')}</h2>${r.k ? '<small>' + t('pointsRule') + '</small>' : ''}${waterfall(r)}
@@ -349,7 +428,7 @@ function slip(r) {
   <div class="heroPill ${d.profit < 0 ? 'loss' : ''}">${t('net')} · ${money(d.profit)}</div>
   <div class="bottleneck" data-kind="${kind}">${t('bottleneck')} · ${bottleneckLabel(kind)}</div>
   <div class="meters">${meter(t('timeUsed'), d.time, 60)}${meter(t('ordersServed'), d.served, d.offers[0] + d.offers[1])}</div></div>
-  <div>${lines(d, r.k)}</div>${btn('next', t(r.days === 5 || r.stop ? 'finish' : 'next'), 'primary')}</div>`;
+  <div>${lines(d, r.k)}${coachReflect(r, d)}</div>${btn('next', t(r.days === 5 || r.stop ? 'finish' : 'next'), 'primary')}</div>`;
 }
 function historyPanel(r) {
   return `<div class="card"><h2>${t('history')} · ${t(r.k ? 'second' : 'first')}</h2>${r.rows.map((d, i) => `<details><summary>${day(i + 1)} · ${money(d.profit)}</summary>${lines(d, r.k)}</details>`).join('')}</div>`;
@@ -524,7 +603,7 @@ function render(focus = '', go = false) {
   $('foot').textContent = t('fiction') + (storage && state && !invalid ? ' · ' + t('saved') : '');
   $('warning').textContent = [!storage ? t('blocked') : '', notice ? t(notice) : ''].filter(Boolean).join(' ');
   $('settings').textContent = state?.code || t('settings'); $('settings').setAttribute('aria-label', t('settings') + ' ' + (state?.code || ''));
-  paintSound();
+  paintSound(); paintCoach();
   if (invalid || !state) {
     $('game').innerHTML = '<div class="card flow"><h1 tabindex="-1">' + t('bad') + '</h1>' + btn('manage', t('settings'), 'primary') + (state ? btn('resume', t('cancel'), 'wide') : '') + '</div>';
     $('round').textContent = t('code'); return;
@@ -559,20 +638,45 @@ const modal = $('modal');
 function manage(replace = null) {
   finishVisual();
   pending = replace;
+  const shareUrl = classShareUrl();
   const form = replace ? `<p>${t('replace')}</p><b>${replace.code}</b>${btn('replace', t('confirm'), 'primary')}${btn('cancel', t('cancel'), 'wide')}` :
-    `<label for="scenario">${t('join')}</label><input id="scenario" autocomplete="off" maxlength="24" spellcheck="false" placeholder="OP1-M-CLASS">${btn('join', t('apply'), 'primary')}
+    `<section class="shareBox"><h3>${t('shareTitle')}</h3>
+    <p class="codeShow"><span>${t('code')}</span><b id="activeCode">${esc(state?.code || '')}</b></p>
+    <div class="shareActions">${btn('copyCode', t('copyCode'))}${btn('copyLink', t('copyLink'))}</div>
+    <label for="classLink">${t('classLink')}</label><input id="classLink" readonly value="${esc(shareUrl)}">
+    <p id="copyStatus" role="status"></p></section>
+    <section class="classBox"><h3>${t('classControls')}</h3>
+    <div class="toggleRow">${btn('coachToggle', t(coachOn ? 'coachOn' : 'coachOff'), '', false, 'aria-pressed="' + (coachOn ? 'true' : 'false') + '"')}${btn('soundToggle', t(soundOn ? 'soundOn' : 'soundOff'), '', false, 'aria-pressed="' + (soundOn ? 'true' : 'false') + '"')}</div>
+    <label for="preset">${t('forecast')}</label><select id="preset">${[['Q', t('Q')], ['M', t('normal')], ['B', t('B')], ['CLASS', t('classroom') + ' · OP1-M-CLASS']].map(([k, label]) => '<option value="' + k + '">' + label + '</option>').join('')}</select>
+    ${btn('new', t('loadPreset'), 'wide')}
+    <label for="scenario">${t('join')}</label><input id="scenario" autocomplete="off" maxlength="24" spellcheck="false" placeholder="OP1-M-CLASS">${btn('join', t('apply'), 'primary')}
     <details><summary>${t('save')}</summary><p>${t('transfer')}</p>
     ${state ? '<label for="copy">' + t('current') + '</label><textarea id="copy" readonly>' + pack(state) + '</textarea>' : ''}
     <label for="paste">${t('import')}</label><textarea id="paste" maxlength="1800" spellcheck="false"></textarea>${btn('load', t('restore'), 'wide')}</details>
-    <details><summary>${t('teacher')}</summary><div class="flow"><p>${t('share')}</p><label for="preset">${t('forecast')}</label><select id="preset">${['M', 'Q', 'B'].map(k => '<option value="' + k + '">' + t(k) + '</option>').join('')}</select>
-    ${btn('new', t('new'), 'wide')}${btn('fixture', t('fixed'), 'wide')}</div></details>`;
+    ${btn('download', t('downloadHtml'), 'wide')}${btn('reset', t('resetRun'), 'wide')}
+    <p class="sub">${t('share')}</p></section>`;
   $('dialogbody').innerHTML = `<div class="flow"><div class="between"><h2 id="title">${t('settings')}</h2>${btn('close', '×', '', false, 'aria-label="' + t('close') + '"')}</div><div id="error" role="alert" class="error"></div>${form}</div>`;
-  if (!modal.open) modal.showModal(); else $('dialogbody').querySelector('button').focus();
+  if (!modal.open) modal.showModal();
+  ($('dialogbody').querySelector('[data-act="close"]') || $('dialogbody').querySelector('button'))?.focus();
   if ($('copy')) $('copy').onclick = () => $('copy').select();
+  if ($('classLink')) $('classLink').onclick = () => $('classLink').select();
 }
-function close() { pending = null; modal.close(); if (state && invalid) { invalid = false; persist(); render(); } }
+function close() {
+  pending = null; modal.close();
+  if (state && invalid) { invalid = false; persist(); render(); }
+  $('settings')?.focus({preventScroll: true});
+}
+function markCopied(ok) {
+  const status = $('copyStatus');
+  if (status) status.textContent = ok ? t('copied') : t('copyFailed');
+}
 modal.oncancel = e => { e.preventDefault(); close(); };
 $('settings').onclick = () => manage();
+$('coach').onclick = () => {
+  setCoach(!coachOn);
+  if (!invalid) render();
+  if (modal.open) manage(pending);
+};
 $('sound').onclick = () => {
   soundOn = !soundOn; put(key + '.sound', soundOn ? '1' : '0'); paintSound();
   if (soundOn) tone('click');
@@ -581,6 +685,15 @@ $('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.va
 modal.onclick = e => {
   const a = e.target.closest('button')?.dataset.act; if (!a) return;
   if (a === 'close' || a === 'cancel') { close(); return; }
+  if (a === 'coachToggle') { setCoach(!coachOn); if (!invalid) render(); manage(pending); return; }
+  if (a === 'soundToggle') {
+    soundOn = !soundOn; put(key + '.sound', soundOn ? '1' : '0'); paintSound();
+    if (soundOn) tone('click');
+    manage(pending); return;
+  }
+  if (a === 'copyCode') { copyText(state?.code || '').then(markCopied); return; }
+  if (a === 'copyLink') { copyText(classShareUrl()).then(markCopied); return; }
+  if (a === 'download') { downloadOffline(); return; }
   if (sync()) return;
   try {
     if (a === 'replace' && pending) {
@@ -590,10 +703,16 @@ modal.onclick = e => {
     if (a === 'join') request = E.start($('scenario').value.trim().toUpperCase());
     if (a === 'load') request = unpack($('paste').value.trim());
     if (a === 'fixture') request = E.start();
+    if (a === 'reset' && state) { manage(E.start(state.code)); return; }
     if (a === 'new') {
-      const seed = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0').toUpperCase();
-      request = E.start('OP1-' + $('preset').value + '-' + seed);
+      const preset = $('preset').value;
+      if (preset === 'CLASS') request = E.start();
+      else {
+        const seed = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0').toUpperCase();
+        request = E.start('OP1-' + preset + '-' + seed);
+      }
     }
+    if (!request) return;
     if (a !== 'load' && request.code === state?.code) { close(); return; }
     manage(request);
   } catch { $('error').textContent = t('bad'); $('error').scrollIntoView({block: 'nearest'}); }
