@@ -76,6 +76,10 @@ test('Operator stays a standalone strict-CSP page in three languages', () => {
   assert.match(html, /harbour\.operator\.coach\.v1/);
   assert.match(html, /id="rulesBtn"/);
   assert.match(html, /id="rulesDialog"/);
+  assert.match(html, /id="policyCompare"|policyCompareCard/);
+  assert.match(html, /id="instructorKey"|instructorKeyCard/);
+  assert.match(html, /id="keysLegend"|keysLegend/);
+  assert.match(html, /data-final-cash/);
   assert.match(html, /harbour\.operator\.bests\.v1/);
 });
 
@@ -201,6 +205,17 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.rulesTitle[2], '每日运作流程');
   assert.equal(words.clearBests[1], '清除個人最佳紀錄');
   assert.equal(words.tomorrowReady[2], '明日准备');
+  assert.equal(words.policyCompareTitle[0], 'Policy impact comparison');
+  assert.equal(words.policyCompareTitle[1], '政策影響比較');
+  assert.equal(words.policyCompareTitle[2], '政策影响比较');
+  assert.equal(words.instructorKey[0], 'Instructor key (spoilers)');
+  assert.equal(words.instructorKey[1], '教師參考答案（劇透）');
+  assert.equal(words.instructorKey[2], '教师参考答案（剧透）');
+  assert.equal(words.instructorFlip[1], '第二輪最優基地切換');
+  assert.equal(words.instructorFlip[2], '第二轮最优基地切换');
+  assert.equal(words.keysLegend[0], 'Keyboard shortcuts');
+  assert.equal(words.keysLegend[1], '鍵盤快捷鍵');
+  assert.equal(words.keysLegend[2], '键盘快捷键');
   assert.doesNotMatch(words.keysHint[1], /Shift/);
   assert.doesNotMatch(words.keysHint[2], /Shift/);
 });
@@ -1700,3 +1715,231 @@ test('headless Chrome records personal bests, live harbour routes, rent readines
     try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
   }
 });
+
+function loadAnalytics(source = html) {
+  const module = {exports: {}};
+  vm.runInNewContext(scriptsOf(source)[1], {module});
+  return module.exports;
+}
+
+function noiseOfRun(Engine, run) {
+  const pts = Engine.sites[run.site].points;
+  return run.rows.reduce((sum, row) => sum + row.q[0] * pts[0] + row.q[1] * pts[1], 0);
+}
+
+test('headless Chrome shows policy comparison, instructor key and keyboard legend', {timeout: 240000}, async () => {
+  const Engine = loadEngine();
+  const Analytics = loadAnalytics();
+  const round1 = finishRun(Engine, {site: 0, jobs: [[2, 1], [3, 0], [2, 1], [2, 0], [3, 1]]});
+  const switched = finishRun(Engine, {site: 1, jobs: [[2, 1], [4, 2], [3, 2], [3, 1], [4, 2]], replayFrom: round1});
+  const stayed = finishRun(Engine, {site: 0, jobs: [[2, 1], [3, 0], [2, 1], [2, 0], [3, 1]], replayFrom: round1});
+  const r1 = Engine.read(round1)[0];
+  const r2switch = Engine.read(switched)[1];
+  const r2stay = Engine.read(stayed)[1];
+  const classYard1 = Analytics.solveOptimal(Engine, 'OP1-M-CLASS', 0, 0);
+  const classHub1 = Analytics.solveOptimal(Engine, 'OP1-M-CLASS', 1, 0);
+  const classYard2 = Analytics.solveOptimal(Engine, 'OP1-M-CLASS', 0, 1);
+  const classHub2 = Analytics.solveOptimal(Engine, 'OP1-M-CLASS', 1, 1);
+  const flipYard1 = Analytics.solveOptimal(Engine, 'OP1-M-00001347', 0, 0);
+  const flipHub1 = Analytics.solveOptimal(Engine, 'OP1-M-00001347', 1, 0);
+  const flipYard2 = Analytics.solveOptimal(Engine, 'OP1-M-00001347', 0, 1);
+  const flipHub2 = Analytics.solveOptimal(Engine, 'OP1-M-00001347', 1, 1);
+  assert.equal(Analytics.compareBases(Engine, 'OP1-M-00001347', 1).flipped, true);
+
+  const binary = chromePath();
+  const server = serve(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-wave8-'));
+  const debug = 9800 + Math.floor(Math.random() * 80);
+  const chrome = spawn(binary, [
+    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
+    `--user-data-dir=${profile}`, 'about:blank'
+  ], {stdio: ['ignore', 'ignore', 'pipe']});
+  const chromeLog = [];
+  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
+  const keysCopy = {
+    en: ['Keyboard shortcuts', 'Add Local / Longer', 'Remove Local / Longer', 'Close modal', 'Esc'],
+    'zh-HK': ['鍵盤快捷鍵', '增加短程／長程', '減少短程／長程', '關閉視窗', 'Esc'],
+    'zh-CN': ['键盘快捷键', '增加短程／长程', '减少短程／长程', '关闭窗口', 'Esc']
+  };
+  try {
+    const version = await json(`http://127.0.0.1:${debug}/json/version`);
+    const browser = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      browser.addEventListener('open', resolve);
+      browser.addEventListener('error', reject);
+    });
+    const session = attach(browser);
+    const errors = [];
+    session.on(message => {
+      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
+      }
+    });
+    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
+    const page = {send: (method, params) => session.send(method, params, sessionId)};
+    await page.send('Page.enable');
+    await page.send('Runtime.enable');
+
+    async function openSave(token, lang) {
+      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
+      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)}); location.reload()`);
+      await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.results')`, lang + ' results');
+      await waitFor(page, `document.getElementById('heroCash') && document.getElementById('heroCash').dataset.finalCash`, lang + ' cash');
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await openSave(pack(switched), 'en');
+    const switchedCard = await evaluate(page, `({
+      present: !!document.getElementById('policyCompare'),
+      r1: document.querySelector('#policyCompare [data-round="1"]')?.innerText || '',
+      r2: document.querySelector('#policyCompare [data-round="2"]')?.innerText || '',
+      takeaway: document.getElementById('policyTakeaway')?.innerText || '',
+      cash: document.getElementById('heroCash')?.dataset.finalCash || ''
+    })`);
+    assert.equal(switchedCard.present, true);
+    assert.match(switchedCard.r1, /Round 1 \(Baseline\)/);
+    assert.match(switchedCard.r1, /Shared Yard/);
+    assert.match(switchedCard.r1, new RegExp('HK\\$' + r1.cash));
+    assert.match(switchedCard.r1, new RegExp(String(r1.totals.served)));
+    assert.match(switchedCard.r1, new RegExp(noiseOfRun(Engine, r1) + ' pts'));
+    assert.match(switchedCard.r2, /Round 2 \(Resident compensation\)/);
+    assert.match(switchedCard.r2, /Market Hub/);
+    assert.match(switchedCard.r2, new RegExp('HK\\$' + r2switch.cash));
+    assert.match(switchedCard.r2, new RegExp(String(r2switch.totals.served)));
+    assert.match(switchedCard.r2, new RegExp('HK\\$' + r2switch.totals.transfer));
+    assert.match(switchedCard.takeaway, /You switched from Shared Yard to Market Hub/);
+    assert.match(switchedCard.takeaway, new RegExp('noise points from ' + noiseOfRun(Engine, r1) + ' to ' + noiseOfRun(Engine, r2switch)));
+    assert.match(switchedCard.takeaway, new RegExp('HK\\$' + r1.cash));
+    assert.match(switchedCard.takeaway, new RegExp('HK\\$' + r2switch.cash));
+    assert.equal(switchedCard.cash, String(r2switch.cash));
+
+    await openSave(pack(stayed), 'en');
+    const stayCard = await evaluate(page, `({
+      r1: document.querySelector('#policyCompare [data-round="1"]')?.innerText || '',
+      r2: document.querySelector('#policyCompare [data-round="2"]')?.innerText || '',
+      takeaway: document.getElementById('policyTakeaway')?.innerText || ''
+    })`);
+    assert.match(stayCard.r1, /Shared Yard/);
+    assert.match(stayCard.r2, /Shared Yard/);
+    assert.match(stayCard.takeaway, /You stayed at Shared Yard and paid HK\$/);
+    assert.match(stayCard.takeaway, new RegExp('HK\\$' + r2stay.totals.transfer));
+    assert.match(stayCard.r2, new RegExp('HK\\$' + r2stay.totals.transfer));
+
+    await click(page, '#settings');
+    await waitFor(page, `document.getElementById('modal').open && !!document.getElementById('instructorKey')`, 'instructor key present');
+    const closed = await evaluate(page, `({
+      open: document.getElementById('instructorKey').open,
+      label: document.querySelector('#instructorKey summary')?.textContent || ''
+    })`);
+    assert.equal(closed.open, false);
+    assert.match(closed.label, /Instructor key \(spoilers\)/);
+    await evaluate(page, `document.querySelector('#instructorKey summary').click()`);
+    await waitFor(page, `document.getElementById('instructorKey').open`, 'instructor key expanded');
+    const classKey = await evaluate(page, `document.getElementById('instructorKey').innerText`);
+    assert.match(classKey, /Day 1: 2L · 1R/);
+    assert.match(classKey, /Day 5: 7L · 4R/);
+    assert.match(classKey, new RegExp('Shared Yard HK\\$' + classYard1.closing));
+    assert.match(classKey, new RegExp('Market Hub HK\\$' + classHub1.closing));
+    assert.match(classKey, new RegExp('Shared Yard HK\\$' + classYard2.closing));
+    assert.match(classKey, new RegExp('Market Hub HK\\$' + classHub2.closing));
+    await page.send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+    await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+    await waitFor(page, `!document.getElementById('modal').open`, 'settings closed');
+
+    await click(page, '#settings');
+    await waitFor(page, `document.getElementById('modal').open && !!document.getElementById('instructorKey')`, 'settings reopen');
+    assert.equal(await evaluate(page, `document.getElementById('instructorKey').open`), false);
+    await click(page, '[data-challenge="policy-flip"]');
+    await waitFor(page, `document.getElementById('modal').open && !!document.querySelector('[data-act="replace"]')`, 'replace for flip code');
+    await click(page, '[data-act="replace"]');
+    await waitFor(page, `document.getElementById('settings').textContent.includes('OP1-M-00001347')`, 'switched to flip code');
+    await click(page, '#settings');
+    await waitFor(page, `document.getElementById('modal').open && !!document.getElementById('instructorKey')`, 'flip instructor key');
+    assert.equal(await evaluate(page, `document.getElementById('instructorKey').open`), false);
+    await evaluate(page, `document.querySelector('#instructorKey summary').click()`);
+    await waitFor(page, `document.getElementById('instructorKey').open && !!document.getElementById('baseFlipBadge')`, 'flip badge');
+    const flipKey = await evaluate(page, `document.getElementById('instructorKey').innerText`);
+    assert.match(flipKey, /OP1-M-00001347/);
+    assert.match(flipKey, /Day 1: 2L · 1R/);
+    assert.match(flipKey, /Day 3: 8L · 2R/);
+    assert.match(flipKey, /Day 5: 10L · 3R/);
+    assert.match(flipKey, new RegExp('Shared Yard HK\\$' + flipYard1.closing));
+    assert.match(flipKey, new RegExp('Market Hub HK\\$' + flipHub1.closing));
+    assert.match(flipKey, new RegExp('Shared Yard HK\\$' + flipYard2.closing));
+    assert.match(flipKey, new RegExp('Market Hub HK\\$' + flipHub2.closing));
+    assert.match(flipKey, /Base flip under Round 2/);
+    await page.send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+    await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+    await waitFor(page, `!document.getElementById('modal').open`, 'settings closed after flip');
+
+    const views = [
+      {width: 1280, height: 800, mobile: false, lang: 'en'},
+      {width: 390, height: 844, mobile: true, lang: 'zh-HK'},
+      {width: 360, height: 780, mobile: true, lang: 'zh-CN'}
+    ];
+    for (const view of views) {
+      errors.length = 0;
+      await page.send('Emulation.setDeviceMetricsOverride', {
+        width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+      });
+      await openSave(pack(switched), view.lang);
+      let layout = await overflow(page);
+      assert.equal(layout.results, true);
+      assert.equal(await evaluate(page, `!!document.getElementById('policyCompare')`), true);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' compare overflow ' + JSON.stringify(layout));
+      const localized = await evaluate(page, `document.getElementById('policyCompare').innerText`);
+      if (view.lang === 'zh-HK') assert.match(localized, /政策影響比較|首輪（基準）|第二輪（居民補償）/);
+      if (view.lang === 'zh-CN') assert.match(localized, /政策影响比较|首轮（基准）|第二轮（居民补偿）/);
+      if (view.lang === 'en') assert.match(localized, /Policy impact comparison/);
+
+      await click(page, '#settings');
+      await waitFor(page, `document.getElementById('modal').open && !!document.getElementById('instructorKey')`, view.lang + ' settings');
+      assert.equal(await evaluate(page, `document.getElementById('instructorKey').open`), false);
+      await evaluate(page, `document.querySelector('#instructorKey summary').click()`);
+      await waitFor(page, `document.getElementById('instructorKey').open`, view.lang + ' key open');
+      const modalLayout = await evaluate(page, `({
+        scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, document.getElementById('modal').scrollWidth),
+        inner: window.innerWidth,
+        text: document.getElementById('instructorKey').innerText
+      })`);
+      assert.ok(modalLayout.scroll <= modalLayout.inner + 1, view.width + ' ' + view.lang + ' instructor overflow ' + JSON.stringify(modalLayout));
+      if (view.lang === 'zh-HK') assert.match(modalLayout.text, /教師參考答案（劇透）|五日需求|第二輪最優基地切換/);
+      if (view.lang === 'zh-CN') assert.match(modalLayout.text, /教师参考答案（剧透）|五日需求|第二轮最优基地切换/);
+      await page.send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+      await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+      await waitFor(page, `!document.getElementById('modal').open`, view.lang + ' settings escape');
+
+      await click(page, '#rulesBtn');
+      await waitFor(page, `document.getElementById('rulesDialog')?.open && !!document.getElementById('keysLegend')`, view.lang + ' rules legend');
+      const rulesText = await evaluate(page, `({
+        text: document.getElementById('rulesDialog').innerText,
+        legend: document.getElementById('keysLegend').innerText,
+        scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, document.getElementById('rulesDialog').scrollWidth),
+        inner: window.innerWidth
+      })`);
+      for (const line of keysCopy[view.lang]) assert.match(rulesText.legend, new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      assert.match(rulesText.legend, /1/);
+      assert.match(rulesText.legend, /2/);
+      assert.ok(rulesText.scroll <= rulesText.inner + 1, view.width + ' ' + view.lang + ' rules overflow');
+      await page.send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+      await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+      await waitFor(page, `!document.getElementById('rulesDialog').open`, view.lang + ' rules escape');
+      assert.deepEqual(errors, [], view.width + ' ' + view.lang + ' console/page errors: ' + errors.join(' | '));
+    }
+    browser.close();
+  } catch (error) {
+    error.message += '\n' + chromeLog.join('').slice(-2000);
+    throw error;
+  } finally {
+    chrome.kill('SIGKILL');
+    server.close();
+    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
+  }
+});
+

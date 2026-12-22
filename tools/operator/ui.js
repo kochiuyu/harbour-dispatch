@@ -61,7 +61,7 @@ function showDelivery(r) {
   }
   c.frame = requestAnimationFrame(frame);
 }
-motion.addEventListener?.('change', e => { if (e.matches) finishVisual(); });
+motion.addEventListener?.('change', e => { if (e.matches) { finishVisual(); snapHeroCash($('heroCash')); cancelAnimationFrame(cashAnim); } });
 window.addEventListener('pagehide', finishVisual);
 window.addEventListener('popstate', finishVisual);
 document.addEventListener('visibilitychange', () => { if (document.hidden) finishVisual(); });
@@ -749,6 +749,120 @@ function replayCompare(run) {
     <div class="replayMobile">${cards.join('')}</div>
   </details>`;
 }
+function noisePointsOf(run) {
+  const report = analyzeSafe(run);
+  if (report) return report.hypotheticalNoisePoints;
+  const pts = E.sites[run.site].points;
+  return (run.rows || []).reduce((sum, row) => sum + row.q[0] * pts[0] + row.q[1] * pts[1], 0);
+}
+function finishedRounds(runs) {
+  return runs.length > 1 && runs[0].stage === 'end' && runs[1].stage === 'end' ? [runs[0], runs[1]] : null;
+}
+function policyTakeaway(r1, r2) {
+  const n1 = noisePointsOf(r1), n2 = noisePointsOf(r2);
+  if (r1.site !== r2.site) {
+    const key = n2 < n1 ? 'policyTakeawaySwitchCut' : n2 > n1 ? 'policyTakeawaySwitchRise' : 'policyTakeawaySwitch';
+    return fill(key, {from: t(r1.site), to: t(r2.site), n1, n2, c1: money(r1.cash), c2: money(r2.cash)});
+  }
+  return fill('policyTakeawayStay', {
+    base: t(r1.site), fee: money(r2.totals.transfer),
+    c1: money(r1.cash), c2: money(r2.cash),
+    f1: r1.totals.served, f2: r2.totals.served
+  });
+}
+function policyCompareCard(runs) {
+  const pair = finishedRounds(runs);
+  if (!pair) return '';
+  const [r1, r2] = pair;
+  const n1 = noisePointsOf(r1);
+  return `<section class="card policyCompare" id="policyCompare">
+    <div class="between"><h2>${t('policyCompareTitle')}</h2><span class="tag">${t('illustrative')}</span></div>
+    <p class="sub">${t('policyCompareHelp')}</p>
+    <div class="policyCompareGrid">
+      <article class="policyRound" data-round="1" data-site="${r1.site}">
+        <h3>${t('round1Baseline')}</h3>
+        ${row(t('yourBase'), t(r1.site))}
+        ${row(t('closingCash'), money(r1.cash))}
+        ${row(t('totalFlights'), String(r1.totals.served))}
+        ${row(t('noisePoints'), fill('noisePts', {n: n1}))}
+      </article>
+      <article class="policyRound" data-round="2" data-site="${r2.site}">
+        <h3>${t('round2Compensation')}</h3>
+        ${row(t('yourBase'), t(r2.site))}
+        ${row(t('closingCash'), money(r2.cash))}
+        ${row(t('totalFlights'), String(r2.totals.served))}
+        ${row(t('noiseFeesPaid'), money(r2.totals.transfer))}
+      </article>
+    </div>
+    <p class="policyTakeaway" id="policyTakeaway">${policyTakeaway(r1, r2)}</p>
+  </section>`;
+}
+function starIcons(label) {
+  return [...String(label || '')].map((ch, i) => ch === '★'
+    ? `<span class="starPop" style="--i:${i}">★</span>`
+    : `<span>${ch}</span>`).join('');
+}
+function instructorKeyCard() {
+  const code = state?.code;
+  if (!code) return '';
+  let body = `<p class="sub">${t('instructorUnavailable')}</p>`;
+  try {
+    const deck = Array.from(E.cards(code), pair => [Number(pair[0]), Number(pair[1])]);
+    const r1Yard = Analytics.solveOptimal(E, code, 0, 0);
+    const r1Hub = Analytics.solveOptimal(E, code, 1, 0);
+    const r2Yard = Analytics.solveOptimal(E, code, 0, 1);
+    const r2Hub = Analytics.solveOptimal(E, code, 1, 1);
+    const comparison = Analytics.compareBases(E, code, 1);
+    const days = deck.map((offers, i) => `<li>${fill('instructorDay', {n: i + 1, local: offers[0], long: offers[1]})}</li>`).join('');
+    const badge = comparison.flipped
+      ? `<p class="flipBadge" id="baseFlipBadge">${t('instructorFlip')}</p>`
+      : `<p class="stayBadge">${comparison.winner === 'tie' ? t('instructorStayTie') : fill('instructorStay', {base: t(comparison.winner)})}</p>`;
+    body = `<p class="sub">${t('instructorHelp')}</p>
+      <p><b>${t('instructorDeck')}</b> · ${esc(code)}</p>
+      <ol class="instructorDeck">${days}</ol>
+      <div class="instructorCash">
+        <p>${t('instructorR1')}: ${t(0)} ${money(r1Yard.closing)} · ${t(1)} ${money(r1Hub.closing)}</p>
+        <p>${t('instructorR2')}: ${t(0)} ${money(r2Yard.closing)} · ${t(1)} ${money(r2Hub.closing)}</p>
+      </div>
+      ${badge}`;
+  } catch {}
+  return `<details id="instructorKey" class="instructorKey"><summary>${t('instructorKey')}</summary>${body}</details>`;
+}
+function keysLegend() {
+  return `<footer class="keysLegend" id="keysLegend">
+    <h3>${t('keysLegend')}</h3>
+    <ul>
+      <li><kbd>1</kbd> / <kbd>2</kbd> <span>${t('keysAdd')}</span></li>
+      <li><kbd>Shift</kbd>+<kbd>1</kbd> / <kbd>Shift</kbd>+<kbd>2</kbd> <span>${t('keysRemove')}</span></li>
+      <li><kbd>Esc</kbd> <span>${t('keysClose')}</span></li>
+    </ul>
+  </footer>`;
+}
+let cashAnim = 0;
+function snapHeroCash(node) {
+  if (!node) return;
+  const final = Number(node.dataset.finalCash);
+  if (Number.isFinite(final)) node.textContent = money(final);
+}
+function paintResultsMotion() {
+  cancelAnimationFrame(cashAnim);
+  const node = $('heroCash');
+  if (!node) return;
+  const final = Number(node.dataset.finalCash);
+  snapHeroCash(node);
+  const allow = matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  if (!allow || document.hidden || !Number.isFinite(final)) return;
+  const start = performance.now(), from = 0, dur = 380;
+  const ease = u => 1 - Math.pow(1 - u, 3);
+  node.textContent = money(from);
+  function frame(now) {
+    const u = Math.min(1, (now - start) / dur);
+    node.textContent = money(u >= 1 ? final : Math.round(from + (final - from) * ease(u)));
+    if (u < 1) cashAnim = requestAnimationFrame(frame);
+    else snapHeroCash(node);
+  }
+  cashAnim = requestAnimationFrame(frame);
+}
 function result(r, runs) {
   const a = r.totals, report = analyzeSafe(r), comparison = compareSafe(r.k);
   const labels = chartLabels();
@@ -766,13 +880,14 @@ function result(r, runs) {
   return `<div class="results flow"><section class="night heroCard${celebrate ? ' celebrate' : ''}"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
   ${personalBest ? '<p class="bestBadge" role="status">' + t('newBest') + '</p>' : ''}
   ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
-  <div class="metrics metrics4">${metric('profit', money(r.profit))}${metric('cash', money(r.cash))}${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
+  <div class="metrics metrics4">${metric('profit', money(r.profit))}<div><small>${t('cash')}</small><strong id="heroCash" data-final-cash="${r.cash}">${money(r.cash)}</strong></div>${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
   <div class="efficiency" aria-label="${t('efficiencyAria')}">
-    <div class="stars" aria-hidden="true">${stars}</div>
+    <div class="stars" aria-hidden="true">${starIcons(stars)}</div>
     <p><b>${pct}%</b> ${t('ofOptimal')} · ${t('optimalProfit')} ${money(yoursOptimal)} · ${t('gapOptimal')} ${money(gap)}</p>
   </div>
   <div class="takeaway"><small>${t('takeawayTitle')}</small><p>${takeawayOf(report)}</p></div>
   <small>${t('funding')}</small></section>
+  ${policyCompareCard(runs)}
   <div class="card"><div class="trio">${['days', 'served', 'missed'].map((k, i) => metric(k, [r.days + ' / 5', a.served, a.missed][i])).join('')}</div>
   ${row(t('fares'), money(a.revenue), 'rule') + row(t('rent'), money(-a.rent)) + row(t('jobCost'), money(-a.cost)) + (r.k ? row(t('points'), a.points) + row(t('paid'), money(-a.transfer)) : row(t('noisePoints'), noise))}</div>
   <div class="card chartCard chartTrajectory"><h2>${t('trajectoryTitle')}</h2>${chartSafe(() => Charts.trajectoryChart(overlay, labels, money))}</div>
@@ -823,6 +938,7 @@ async function copyClassroomSummary(node) {
 }
 function render(focus = '', go = false) {
   discard();
+  cancelAnimationFrame(cashAnim);
   if (integrated) {
     $('menu').hidden = false; $('menu').textContent = '← ' + t('menu');
     $('menu').href = '../index.html?lang=' + langs[lang];
@@ -863,6 +979,7 @@ function render(focus = '', go = false) {
   }
   if (r.stage === 'end' && r.stop && !stopHeard) { chime('loss'); stopHeard = true; }
   if (r.stage !== 'end') stopHeard = false;
+  if (r.stage === 'end') paintResultsMotion();
 }
 const modal = $('modal');
 const rulesDialog = $('rulesDialog');
@@ -886,6 +1003,7 @@ function openRules() {
     <ol class="rulesList">${steps}</ol>
     <p class="rulesRounds">${t('rulesRounds')}</p>
     <p class="sub">${t('illustrative')}</p>
+    ${keysLegend()}
     ${btn('closeRules', t('close'), 'primary')}</div>`;
   if (!rulesDialog.open) rulesDialog.showModal();
   ($('rulesBody').querySelector('[data-act="closeRules"]') || $('rulesBody').querySelector('button'))?.focus();
@@ -903,6 +1021,7 @@ function manage(replace = null) {
     <p class="codeShow"><span>${t('code')}</span><b id="activeCode">${esc(state?.code || '')}</b></p>
     <div class="shareActions">${btn('copyCode', t('copyCode'))}${btn('copyLink', t('copyLink'))}</div>
     ${challengeStrip('teacher')}
+    ${instructorKeyCard()}
     <label for="classLink">${t('classLink')}</label><input id="classLink" readonly value="${esc(shareUrl)}">
     <p id="copyStatus" role="status" aria-live="polite"></p></section>
     <section class="classBox"><h3>${t('classControls')}</h3>
@@ -988,7 +1107,7 @@ $('sound').onclick = () => {
   soundOn = !soundOn; put(key + '.sound', soundOn ? '1' : '0'); paintSound();
   if (soundOn) tone('click');
 };
-$('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.value); put(key + '.lang', langs[lang]); if (!invalid) clearQuery(); render(); if (rulesDialog?.open) openRules(); };
+$('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.value); put(key + '.lang', langs[lang]); if (!invalid) clearQuery(); render(); if (rulesDialog?.open) openRules(); if (modal.open) manage(pending); };
 modal.onclick = e => {
   const a = e.target.closest('button')?.dataset.act; if (!a) return;
   if (a === 'close' || a === 'cancel') { close(); return; }
