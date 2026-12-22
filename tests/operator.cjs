@@ -85,6 +85,16 @@ test('Operator stays a standalone strict-CSP page in three languages', () => {
   assert.match(html, /id="tryOtherBase"/);
   assert.match(html, /harbour\.operator\.projector\.v1/);
   assert.match(html, /data-present|dataset\.present/);
+  assert.match(html, /id="dispatchPresets"/);
+  assert.match(html, /data-preset="\$\{kind\}"/);
+  assert.match(html, /\['local', 'presetLocal'/);
+  assert.match(html, /\['longer', 'presetLonger'/);
+  assert.match(html, /\['balanced', 'presetBalanced'/);
+  assert.match(html, /\['clear', 'presetClear'/);
+  assert.match(html, /id="localLimitNote"|localLimitNote/);
+  assert.match(html, /id="longerLimitNote"|longerLimitNote/);
+  assert.match(html, /id="skipAnimBtn"|skipAnimBtn/);
+  assert.match(html, /id="flightStatusBanner"|flightStatusBanner/);
 });
 
 test('Engine keeps the classroom fixture, generated codes and cash-before-fares quotes', () => {
@@ -177,7 +187,7 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.stepPay[1], '先付租金及開支');
   assert.equal(words['0'][1], '共用場地');
   assert.equal(words['1'][2], '市集中心');
-  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext', 'newBest', 'clearBests', 'challengesTried', 'rulesTitle', 'rulesStep1', 'rulesStep2', 'rulesStep3', 'tomorrowReady', 'tomorrowSpare', 'cashChange', 'playstyleOptimal', 'playstyleClock', 'playstyleQuiet', 'playstyleCash', 'playstyleVolume', 'playstyleSteady', 'tryYard', 'tryHub', 'projector', 'projectorOn', 'projectorOff']) {
+  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext', 'newBest', 'clearBests', 'challengesTried', 'rulesTitle', 'rulesStep1', 'rulesStep2', 'rulesStep3', 'tomorrowReady', 'tomorrowSpare', 'cashChange', 'playstyleOptimal', 'playstyleClock', 'playstyleQuiet', 'playstyleCash', 'playstyleVolume', 'playstyleSteady', 'tryYard', 'tryHub', 'projector', 'projectorOn', 'projectorOff', 'presetStrip', 'presetLocal', 'presetLonger', 'presetBalanced', 'presetClear', 'limitFilled', 'limitBoth', 'limitTime', 'limitCash', 'skipAnim', 'flightFlying', 'flightRest']) {
     assert.ok(words[key], key);
   }
   assert.equal(words.timeline[1], '60 分鐘飛行時間軸');
@@ -237,6 +247,22 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.tryHub[1], '本週改試市集中心');
   assert.equal(words.projector[1], '投影模式');
   assert.equal(words.projector[2], '投影模式');
+  assert.equal(words.presetLocal[0], 'Local first');
+  assert.equal(words.presetLocal[1], '先接短程');
+  assert.equal(words.presetLonger[2], '先接长程');
+  assert.equal(words.presetBalanced[1], '均衡搭配');
+  assert.equal(words.presetClear[2], '清空');
+  assert.equal(words.limitFilled[0], 'All orders filled');
+  assert.equal(words.limitFilled[1], '已排滿訂單');
+  assert.equal(words.limitFilled[2], '已排满订单');
+  assert.equal(words.limitTime[1], '差 {min} 分鐘');
+  assert.equal(words.limitTime[2], '差 {min} 分钟');
+  assert.equal(words.limitCash[1], '差 {cash} 現金');
+  assert.equal(words.limitCash[2], '差 {cash} 现金');
+  assert.equal(words.skipAnim[0], 'Skip');
+  assert.equal(words.skipAnim[1], '略過');
+  assert.equal(words.skipAnim[2], '跳过');
+  assert.equal(words.flightRest[0], 'Resting today · rent paid');
   assert.doesNotMatch(words.keysHint[1], /Shift/);
   assert.doesNotMatch(words.keysHint[2], /Shift/);
 });
@@ -273,6 +299,13 @@ test('compiled Operator page includes the sound toggle and dispatch widgets', ()
   assert.match(html, /tryOtherBase/);
   assert.match(html, /projectorToggle/);
   assert.match(html, /class="wrap"/);
+  assert.match(html, /dispatchPresets/);
+  assert.match(html, /presetMix/);
+  assert.match(html, /localLimitNote/);
+  assert.match(html, /longerLimitNote/);
+  assert.match(html, /skipAnimBtn/);
+  assert.match(html, /flightStatusBanner/);
+  assert.doesNotMatch(html, /presetMix[\s\S]{0,400}Analytics/);
 });
 
 function chromePath() {
@@ -2170,4 +2203,331 @@ test('headless Chrome shows playstyle badges, other-base replay and projector mo
     await waitFor(page, `!document.documentElement.dataset.present && localStorage.getItem('harbour.operator.projector.v1') === '0'`, 'projector toggled off');
   });
 });
+
+function greedyPreset(Engine, run, kind) {
+  const canAdd = (q, lane) => {
+    const trial = q.slice();
+    trial[lane] += 1;
+    return Engine.quote(run.site, run.k, run.cash, run.today.offers, trial).valid;
+  };
+  const q = [0, 0];
+  if (kind === 'clear') return q;
+  if (kind === 'local') {
+    while (canAdd(q, 0)) q[0] += 1;
+    while (canAdd(q, 1)) q[1] += 1;
+    return q;
+  }
+  if (kind === 'longer') {
+    while (canAdd(q, 1)) q[1] += 1;
+    while (canAdd(q, 0)) q[0] += 1;
+    return q;
+  }
+  let prefer = 1;
+  for (;;) {
+    if (canAdd(q, prefer)) {
+      q[prefer] += 1;
+      prefer = 1 - prefer;
+    } else if (canAdd(q, 1 - prefer)) {
+      q[1 - prefer] += 1;
+    } else break;
+  }
+  return q;
+}
+
+function quotePlan(Engine, run, q) {
+  return Engine.quote(run.site, run.k, run.cash, run.today.offers, q);
+}
+
+test('headless Chrome covers quick dispatch presets, constraint notes, skip and three languages', {timeout: 300000}, async () => {
+  const Engine = loadEngine();
+  const words = loadWords();
+  const round1End = finishRun(Engine, {site: 0, jobs: [[2, 1], [3, 0], [2, 1], [2, 0], [3, 1]]});
+  const yardR1 = planSave(Engine, {site: 0});
+  const hubR1 = planSave(Engine, {site: 1});
+  const hubR2 = planSave(Engine, {site: 1, replayFrom: round1End});
+  const yardDay2 = (() => {
+    let state = Engine.act(yardR1, 'set', [2, 1]);
+    state = Engine.act(state, 'commit');
+    return Engine.act(state, 'next');
+  })();
+  const hubDay2 = (() => {
+    let state = Engine.act(hubR1, 'set', [2, 1]);
+    state = Engine.act(state, 'commit');
+    return Engine.act(state, 'next');
+  })();
+  const hubR2Day2 = (() => {
+    let state = Engine.act(hubR2, 'set', [2, 1]);
+    state = Engine.act(state, 'commit');
+    return Engine.act(state, 'next');
+  })();
+
+  await withBrowser(async ({page, port, errors}) => {
+    async function openSave(token, lang, ready = `!!document.querySelector('.board')`) {
+      await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`, `!!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)})`);
+      await reload(page, ready, lang + ' restore');
+    }
+    async function boardState() {
+      return evaluate(page, `({
+        q: [...document.querySelectorAll('.job output')].map(n => n.textContent).join(','),
+        localPressed: document.querySelector('[data-preset="local"]')?.getAttribute('aria-pressed'),
+        longerPressed: document.querySelector('[data-preset="longer"]')?.getAttribute('aria-pressed'),
+        balancedPressed: document.querySelector('[data-preset="balanced"]')?.getAttribute('aria-pressed'),
+        clearPressed: document.querySelector('[data-preset="clear"]')?.getAttribute('aria-pressed'),
+        presets: !!document.getElementById('dispatchPresets'),
+        localNote: document.getElementById('localLimitNote')?.hidden ? '' : (document.getElementById('localLimitNote')?.textContent || ''),
+        longerNote: document.getElementById('longerLimitNote')?.hidden ? '' : (document.getElementById('longerLimitNote')?.textContent || ''),
+        localKind: document.getElementById('localLimitNote')?.dataset.limit || '',
+        longerKind: document.getElementById('longerLimitNote')?.dataset.limit || '',
+        plus0: document.querySelector('[data-act="plus0"]')?.disabled,
+        plus1: document.querySelector('[data-act="plus1"]')?.disabled,
+        timeline: document.querySelector('.timeline')?.innerText || '',
+        waterfall: document.querySelector('.waterfall')?.innerText || '',
+        hud: document.querySelector('.planHud')?.innerText || '',
+        coach: document.querySelector('.coachHint')?.innerText || '',
+        routes: document.querySelector('.mapBox')?.getAttribute('aria-label') || '',
+        skip: !!document.getElementById('skipAnimBtn'),
+        banner: document.getElementById('flightStatusBanner')?.textContent || '',
+        lang: document.documentElement.lang
+      })`);
+    }
+    async function assertPresetFits(run, kind, label) {
+      const expected = greedyPreset(Engine, run, kind);
+      const quote = quotePlan(Engine, run, expected);
+      assert.equal(quote.valid, true, label + ' quote');
+      assert.ok(expected[0] <= run.today.offers[0] && expected[1] <= run.today.offers[1], label + ' orders');
+      assert.ok(quote.time <= 60, label + ' clock');
+      assert.ok(quote.left >= 0, label + ' cash');
+      await click(page, '[data-preset="' + kind + '"]');
+      await waitFor(page, `[...document.querySelectorAll('.job output')].map(n => n.textContent).join(',') === '${expected[0]},${expected[1]}'`, label);
+      const shown = await boardState();
+      assert.equal(shown.q, expected[0] + ',' + expected[1], label + ' mix');
+      assert.equal(shown.presets, true);
+      assert.match(shown.timeline, new RegExp(quote.time + ' / 60'));
+      assert.match(shown.waterfall, /Cash buffer before fares|收運費前現金緩衝|收运费前现金缓冲/);
+      assert.match(shown.routes, new RegExp(String(expected[0])));
+      return shown;
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await openSave(pack(yardR1), 'en');
+    let board = await boardState();
+    assert.equal(board.presets, true);
+    assert.equal(board.skip, false);
+    assert.equal(board.clearPressed, 'true');
+    assert.equal(board.localNote, '');
+    assert.equal(board.longerNote, '');
+    const day1 = Engine.read(yardR1).at(-1);
+    board = await assertPresetFits(day1, 'local', 'r1 yard day1 local');
+    assert.equal(board.q, '2,1');
+    assert.equal(board.localPressed, 'true');
+    assert.equal(board.plus0, true);
+    assert.equal(board.plus1, true);
+    assert.equal(board.localKind, 'filled');
+    assert.equal(board.longerKind, 'filled');
+    assert.equal(board.localNote, words.limitFilled[0]);
+    assert.equal(board.longerNote, words.limitFilled[0]);
+    await click(page, '[data-preset="clear"]');
+    await waitFor(page, `[...document.querySelectorAll('.job output')].map(n => n.textContent).join(',') === '0,0'`, 'clear preset');
+    board = await boardState();
+    assert.equal(board.clearPressed, 'true');
+    assert.equal(board.localNote, '');
+    await click(page, '[data-act="plus0"]');
+    await pause(80);
+    board = await boardState();
+    assert.equal(board.q, '1,0');
+    assert.equal(board.localPressed, 'false');
+    assert.equal(board.plus0, false);
+    assert.equal(board.localNote, '');
+
+    await openSave(pack(yardDay2), 'en');
+    const yard2 = Engine.read(yardDay2).at(-1);
+    assert.deepEqual(greedyPreset(Engine, yard2, 'local'), [6, 0]);
+    assert.deepEqual(greedyPreset(Engine, yard2, 'longer'), [2, 2]);
+    assert.deepEqual(greedyPreset(Engine, yard2, 'balanced'), [2, 2]);
+    board = await assertPresetFits(yard2, 'local', 'r1 yard day2 local');
+    assert.equal(board.q, '6,0');
+    assert.equal(board.localPressed, 'true');
+    assert.equal(board.plus0, true);
+    assert.equal(board.localKind, 'time');
+    assert.equal(board.localNote, 'Need +10 min');
+    assert.equal(board.longerKind, 'time');
+    assert.equal(board.longerNote, 'Need +16 min');
+    board = await assertPresetFits(yard2, 'longer', 'r1 yard day2 longer');
+    assert.equal(board.q, '2,2');
+    assert.equal(board.longerPressed, 'true');
+    board = await assertPresetFits(yard2, 'balanced', 'r1 yard day2 balanced');
+    assert.equal(board.q, '2,2');
+    await click(page, '[data-act="minus0"]');
+    await pause(80);
+    board = await boardState();
+    assert.equal(board.q, '1,2');
+    assert.equal(board.longerPressed, 'false');
+    assert.equal(board.balancedPressed, 'false');
+
+    await openSave(pack(hubDay2), 'en');
+    const hub2 = Engine.read(hubDay2).at(-1);
+    board = await assertPresetFits(hub2, 'longer', 'r1 hub day2 longer');
+    assert.equal(board.q, '6,2');
+    assert.equal(board.plus0, true);
+    assert.equal(board.localKind, 'both');
+    assert.match(board.localNote, /Need \+6 min & \+HK\$4/);
+
+    await openSave(pack(hubR2Day2), 'en');
+    const hubR2d2 = Engine.read(hubR2Day2).at(-1);
+    assert.equal(hubR2d2.k, 1);
+    board = await assertPresetFits(hubR2d2, 'local', 'r2 hub day2 local');
+    const r2Local = greedyPreset(Engine, hubR2d2, 'local');
+    const r2Longer = greedyPreset(Engine, hubR2d2, 'longer');
+    const r2Balanced = greedyPreset(Engine, hubR2d2, 'balanced');
+    for (const [kind, mix] of [['local', r2Local], ['longer', r2Longer], ['balanced', r2Balanced]]) {
+      const quote = quotePlan(Engine, hubR2d2, mix);
+      assert.equal(quote.valid, true, 'r2 ' + kind);
+      assert.ok(quote.left >= 0 && quote.time <= 60);
+      assert.ok(quote.transfer >= 0);
+    }
+    board = await assertPresetFits(hubR2d2, 'longer', 'r2 hub day2 longer');
+    board = await assertPresetFits(hubR2d2, 'balanced', 'r2 hub day2 balanced');
+    await click(page, '[data-preset="local"]');
+    await waitFor(page, `[...document.querySelectorAll('.job output')].map(n => n.textContent).join(',') === '${r2Local[0]},${r2Local[1]}'`, 'r2 local again');
+    board = await boardState();
+    if (r2Local[0] === hubR2d2.today.offers[0] && r2Local[1] < hubR2d2.today.offers[1]) {
+      assert.equal(board.plus1, true);
+      assert.equal(board.longerKind, 'cash');
+      assert.match(board.longerNote, /Need \+HK\$\d+ cash/);
+    }
+
+    await openSave(pack(yardR1), 'en');
+    await click(page, '[data-preset="local"]');
+    await pause();
+    await click(page, '[data-act="commit"]');
+    await waitFor(page, `!!document.querySelector('.delivery') && !!document.getElementById('skipAnimBtn') && !!document.getElementById('flightStatusBanner')`, 'flight banner');
+    const flying = await evaluate(page, `({
+      banner: document.getElementById('flightStatusBanner').textContent,
+      skip: document.getElementById('skipAnimBtn').textContent,
+      skipHidden: document.getElementById('skipAnimBtn').hidden,
+      skipH: document.getElementById('skipAnimBtn').getBoundingClientRect().height,
+      cash: localStorage.getItem('harbour.operator.v1')
+    })`);
+    assert.match(flying.banner, /Flying 2 Local \+ 1 Longer · \+HK\$116 fares incoming/);
+    assert.equal(flying.skip, 'Skip');
+    assert.equal(flying.skipHidden, false);
+    assert.ok(flying.skipH >= 44);
+    const committed = unpack(flying.cash, Engine);
+    const closing = Engine.read(committed).at(-1).rows.at(-1).closing;
+    await click(page, '#skipAnimBtn');
+    await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden && !document.getElementById('skipAnimBtn') && !document.querySelector('.delivery')`, 'skip receipt');
+    await pause(2400);
+    const afterSkip = await evaluate(page, `({
+      save: localStorage.getItem('harbour.operator.v1'),
+      receipt: !!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden,
+      skip: !!document.getElementById('skipAnimBtn'),
+      delivery: !!document.querySelector('.delivery'),
+      cash: document.body.innerText
+    })`);
+    const settled = unpack(afterSkip.save, Engine);
+    assert.equal(Engine.read(settled).at(-1).rows.length, 1);
+    assert.equal(Engine.read(settled).at(-1).cash, closing);
+    assert.equal(afterSkip.receipt, true);
+    assert.equal(afterSkip.skip, false);
+    assert.equal(afterSkip.delivery, false);
+    assert.equal(afterSkip.cash.includes('HK$' + closing), true);
+
+    await pause();
+    await click(page, '[data-act="next"]');
+    await waitFor(page, `!!document.querySelector('.board')`, 'day 2 after skip');
+    await click(page, '[data-preset="longer"]');
+    await pause();
+    await click(page, '[data-act="commit"]');
+    await waitFor(page, `!!document.getElementById('skipAnimBtn')`, 'day 2 flight');
+    await evaluate(page, `document.dispatchEvent(new KeyboardEvent('keydown', {key:'Escape', bubbles:true}))`);
+    await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden && !document.getElementById('skipAnimBtn')`, 'escape skip');
+    const afterEsc = unpack(await evaluate(page, `localStorage.getItem('harbour.operator.v1')`), Engine);
+    assert.equal(Engine.read(afterEsc).at(-1).rows.length, 2);
+
+    await pause();
+    await click(page, '[data-act="next"]');
+    await waitFor(page, `!!document.querySelector('.board')`, 'day 3');
+    await click(page, '[data-preset="balanced"]');
+    await pause();
+    await click(page, '[data-act="commit"]');
+    await waitFor(page, `!!document.getElementById('skipAnimBtn')`, 'day 3 flight');
+    await evaluate(page, `document.dispatchEvent(new KeyboardEvent('keydown', {key:' ', code:'Space', bubbles:true}))`);
+    await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden && !document.getElementById('skipAnimBtn')`, 'space skip');
+
+    await page.send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'reduce'}]});
+    await openSave(pack(yardR1), 'en');
+    await click(page, '[data-preset="local"]');
+    await pause();
+    await click(page, '[data-act="commit"]');
+    await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`, 'reduced motion receipt');
+    assert.equal(await evaluate(page, `!!document.querySelector('.delivery') || !!document.getElementById('skipAnimBtn')`), false);
+    await page.send('Emulation.setEmulatedMedia', {features: [{name: 'prefers-reduced-motion', value: 'no-preference'}]});
+
+    const views = [
+      {width: 1280, height: 800, mobile: false, lang: 'en'},
+      {width: 390, height: 844, mobile: true, lang: 'zh-HK'},
+      {width: 360, height: 780, mobile: true, lang: 'zh-CN'}
+    ];
+    const copy = {
+      en: {local: 'Local first', filled: 'All orders filled', time: 'Need +10 min', skip: 'Skip', flying: /Flying 6 Local \+ 0 Longer · \+HK\$192 fares incoming/},
+      'zh-HK': {local: '先接短程', filled: '已排滿訂單', time: '差 10 分鐘', skip: '略過', flying: /正在飛 6 短程 \+ 0 長程 · 即將入帳 HK\$192/},
+      'zh-CN': {local: '先接短程', filled: '已排满订单', time: '差 10 分钟', skip: '跳过', flying: /正在飞 6 短程 \+ 0 长程 · 即将入账 HK\$192/}
+    };
+    for (const view of views) {
+      errors.length = 0;
+      await page.send('Emulation.setDeviceMetricsOverride', {
+        width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+      });
+      await openSave(pack(yardR1), view.lang);
+      let layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' preset board overflow ' + JSON.stringify(layout));
+      const labels = await evaluate(page, `({
+        strip: document.getElementById('dispatchPresets')?.innerText || '',
+        chips: [...document.querySelectorAll('#dispatchPresets .presetChip')].map(n => n.textContent),
+        h: document.querySelector('[data-preset="local"]')?.getBoundingClientRect().height || 0
+      })`);
+      assert.equal(labels.chips[0], copy[view.lang].local);
+      assert.ok(labels.h >= 44, view.width + ' preset height');
+      await click(page, '[data-act="max0"]');
+      await pause(80);
+      const filled = await boardState();
+      assert.equal(filled.localNote, copy[view.lang].filled);
+      layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' filled overflow ' + JSON.stringify(layout));
+      await openSave(pack(yardDay2), view.lang);
+      await click(page, '[data-preset="local"]');
+      await pause();
+      const timed = await boardState();
+      assert.equal(timed.localNote, copy[view.lang].time);
+      layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' time-limit overflow ' + JSON.stringify(layout));
+      await click(page, '[data-act="commit"]');
+      await waitFor(page, `!!document.querySelector('.delivery') || (!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden)`, view.lang + ' flight');
+      if (await evaluate(page, `!!document.querySelector('.delivery')`)) {
+        const live = await evaluate(page, `({
+          banner: document.getElementById('flightStatusBanner')?.textContent || '',
+          skip: document.getElementById('skipAnimBtn')?.textContent || ''
+        })`);
+        assert.match(live.banner, copy[view.lang].flying);
+        assert.equal(live.skip, copy[view.lang].skip);
+        layout = await overflow(page);
+        assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' flight overflow ' + JSON.stringify(layout));
+        await click(page, '#skipAnimBtn');
+      }
+      await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`, view.lang + ' receipt');
+      assert.deepEqual(errors, [], view.width + ' ' + view.lang + ' console/page errors: ' + errors.join(' | '));
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en&present=1`, `document.documentElement.dataset.present === '1'`, 'present presets');
+    await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(pack(yardDay2))})`);
+    await reload(page, `!!document.querySelector('.board') && !!document.getElementById('dispatchPresets') && document.documentElement.dataset.present === '1'`, 'projector presets');
+    const present = await overflow(page);
+    assert.ok(present.scroll <= present.inner + 1, 'projector preset overflow ' + JSON.stringify(present));
+    assert.equal(await evaluate(page, `getComputedStyle(document.getElementById('dispatchPresets')).display !== 'none'`), true);
+    assert.deepEqual(errors, [], 'wave 11 console/page errors: ' + errors.join(' | '));
+  });
+});
+
 

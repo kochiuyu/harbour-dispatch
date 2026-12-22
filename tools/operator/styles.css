@@ -382,6 +382,38 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   box-shadow:inset 0 0 0 1px #f0c36a55;
 }
 .job .fareLine{margin-top:6px}
+.dispatchPresets{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;
+}
+.presetLabel{
+  flex:1 1 100%;font-size:.78rem;font-weight:800;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--teal);
+}
+.presetChip{
+  flex:1 1 7.2rem;min-width:min(100%,7.2rem);min-height:44px;padding:8px 10px;
+  border-radius:999px;font-size:.82rem;background:#f4efe3;border-color:#e0d4bb;
+  color:var(--ink);
+}
+.presetChip[aria-pressed="true"]{
+  border-color:var(--teal);background:#e7f7f0;color:#054c42;
+  box-shadow:0 0 0 3px #125d4e33;
+}
+.limitNote{
+  display:inline-flex;align-items:center;max-width:100%;margin-top:8px;
+  padding:6px 10px;border-radius:999px;border:1px solid #c9842a;
+  background:#fff4d6;color:#6a3208;font-size:.82rem;font-weight:800;line-height:1.3;
+  overflow-wrap:anywhere;
+}
+.limitNote[hidden]{display:none}
+.limitNote[data-limit="filled"]{background:#e7f4ee;border-color:#7aa89a;color:#0d4339}
+.flightStatusBanner{
+  margin:10px 0 0;padding:10px 12px;border-radius:12px;
+  background:#143a38;color:#f4fff8;font-weight:800;line-height:1.35;
+  overflow-wrap:anywhere;
+}
+#skipAnimBtn{margin-top:4px}
+#skipAnimBtn.primary:not(:disabled):after{content:none}
+.job .hint[hidden]{display:none}
 .quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .quick button,.clearDay{
   min-height:44px;min-width:44px;padding:8px 12px;border-radius:999px;font-size:.82rem;
@@ -791,7 +823,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .policyCompareGrid{grid-template-columns:1fr}
   .jobHead>div{min-width:0;width:100%}
   .econChip{white-space:normal}
-  .challengeChip strong,.reasons button,.quick button,.clearDay{overflow-wrap:anywhere}
+  .challengeChip strong,.reasons button,.quick button,.clearDay,.presetChip,.limitNote,.flightStatusBanner{overflow-wrap:anywhere}
   .bar .tools button{white-space:nowrap}
 }
 @media(max-width:520px){
@@ -813,6 +845,11 @@ html[data-present="1"] .metrics strong,
 html[data-present="1"] .heroCard .metrics4 strong,
 html[data-present="1"] .planHud b{
   font-weight:800;
+}
+html[data-present="1"] .presetChip,
+html[data-present="1"] .limitNote,
+html[data-present="1"] .flightStatusBanner{
+  font-size:1.02em;
 }
 @media(min-width:900px){
   html[data-present="1"]{font-size:110%}

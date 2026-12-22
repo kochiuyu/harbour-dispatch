@@ -386,6 +386,38 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   box-shadow:inset 0 0 0 1px #f0c36a55;
 }
 .job .fareLine{margin-top:6px}
+.dispatchPresets{
+  display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin:10px 0 4px;
+}
+.presetLabel{
+  flex:1 1 100%;font-size:.78rem;font-weight:800;letter-spacing:.04em;
+  text-transform:uppercase;color:var(--teal);
+}
+.presetChip{
+  flex:1 1 7.2rem;min-width:min(100%,7.2rem);min-height:44px;padding:8px 10px;
+  border-radius:999px;font-size:.82rem;background:#f4efe3;border-color:#e0d4bb;
+  color:var(--ink);
+}
+.presetChip[aria-pressed="true"]{
+  border-color:var(--teal);background:#e7f7f0;color:#054c42;
+  box-shadow:0 0 0 3px #125d4e33;
+}
+.limitNote{
+  display:inline-flex;align-items:center;max-width:100%;margin-top:8px;
+  padding:6px 10px;border-radius:999px;border:1px solid #c9842a;
+  background:#fff4d6;color:#6a3208;font-size:.82rem;font-weight:800;line-height:1.3;
+  overflow-wrap:anywhere;
+}
+.limitNote[hidden]{display:none}
+.limitNote[data-limit="filled"]{background:#e7f4ee;border-color:#7aa89a;color:#0d4339}
+.flightStatusBanner{
+  margin:10px 0 0;padding:10px 12px;border-radius:12px;
+  background:#143a38;color:#f4fff8;font-weight:800;line-height:1.35;
+  overflow-wrap:anywhere;
+}
+#skipAnimBtn{margin-top:4px}
+#skipAnimBtn.primary:not(:disabled):after{content:none}
+.job .hint[hidden]{display:none}
 .quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .quick button,.clearDay{
   min-height:44px;min-width:44px;padding:8px 12px;border-radius:999px;font-size:.82rem;
@@ -795,7 +827,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .policyCompareGrid{grid-template-columns:1fr}
   .jobHead>div{min-width:0;width:100%}
   .econChip{white-space:normal}
-  .challengeChip strong,.reasons button,.quick button,.clearDay{overflow-wrap:anywhere}
+  .challengeChip strong,.reasons button,.quick button,.clearDay,.presetChip,.limitNote,.flightStatusBanner{overflow-wrap:anywhere}
   .bar .tools button{white-space:nowrap}
 }
 @media(max-width:520px){
@@ -817,6 +849,11 @@ html[data-present="1"] .metrics strong,
 html[data-present="1"] .heroCard .metrics4 strong,
 html[data-present="1"] .planHud b{
   font-weight:800;
+}
+html[data-present="1"] .presetChip,
+html[data-present="1"] .limitNote,
+html[data-present="1"] .flightStatusBanner{
+  font-size:1.02em;
 }
 @media(min-width:900px){
   html[data-present="1"]{font-size:110%}
@@ -2643,7 +2680,21 @@ const words = {
   projector: ["Projector mode", "投影模式", "投影模式"],
   projectorOn: ["Projector on", "投影開", "投影开"],
   projectorOff: ["Projector off", "投影關", "投影关"],
-  projectorHelp: ["Larger type and a narrower board for lecture-hall projection. Class links stay on the normal student layout.", "放大字級並收窄版面，方便課室投影。課堂連結仍使用學生的一般版面。", "放大字级并收窄版面，方便课室投影。课堂链接仍使用学生的一般版面。"]
+  projectorHelp: ["Larger type and a narrower board for lecture-hall projection. Class links stay on the normal student layout.", "放大字級並收窄版面，方便課室投影。課堂連結仍使用學生的一般版面。", "放大字级并收窄版面，方便课室投影。课堂链接仍使用学生的一般版面。"],
+  presetStrip: ["Quick dispatch", "快速調度", "快速调度"],
+  presetAria: ["Quick dispatch presets", "快速調度預設", "快速调度预设"],
+  presetLocal: ["Local first", "先接短程", "先接短程"],
+  presetLonger: ["Longer first", "先接長程", "先接长程"],
+  presetBalanced: ["Balanced", "均衡搭配", "均衡搭配"],
+  presetClear: ["Clear", "清空", "清空"],
+  limitFilled: ["All orders filled", "已排滿訂單", "已排满订单"],
+  limitBoth: ["Need +{min} min & +{cash}", "差 {min} 分鐘及 {cash}", "差 {min} 分钟及 {cash}"],
+  limitTime: ["Need +{min} min", "差 {min} 分鐘", "差 {min} 分钟"],
+  limitCash: ["Need +{cash} cash", "差 {cash} 現金", "差 {cash} 现金"],
+  skipAnim: ["Skip", "略過", "跳过"],
+  skipAnimAria: ["Skip flight animation and open the daily receipt", "略過飛行動畫並打開每日收據", "跳过飞行动画并打开每日收据"],
+  flightFlying: ["Flying {local} Local + {long} Longer · +{fares} fares incoming", "正在飛 {local} 短程 + {long} 長程 · 即將入帳 {fares}", "正在飞 {local} 短程 + {long} 长程 · 即将入账 {fares}"],
+  flightRest: ["Resting today · rent paid", "今日休息 · 租金已付", "今日休息 · 租金已付"]
 };
 const drawing = (s, w = 240, h = 170) => '<svg class="art" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
 const hero = drawing(`<circle cx="150" cy="80" r="77" fill="#b7e4d6"/><circle cx="185" cy="42" r="25" fill="#f3d593"/>
@@ -2838,7 +2889,10 @@ let cosmetic = null;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 function discard() {
   const c = cosmetic; if (!c) return;
-  cosmetic = null; cancelAnimationFrame(c.frame); clearTimeout(c.until);
+  cosmetic = null;
+  if (c.frame) cancelAnimationFrame(c.frame);
+  if (c.until) clearTimeout(c.until);
+  c.frame = 0; c.until = 0;
   c.preview.remove(); c.receipt.hidden = false;
 }
 function finishVisual() {
@@ -2853,7 +2907,7 @@ function showDelivery(r) {
   orderTypes.forEach(i => { for (let n = 0; n < d.q[i]; n++) sorties.push(i); });
   const receipt = document.querySelector('.ticket'), preview = document.createElement('section');
   preview.className = 'card flow delivery';
-  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true, r.k, r.days, moodOf(d.offers))}<div class="flightHud"><b>${t('deliveries')} <span id="servedNow">0</span> / ${d.served}</b><b>${t('cashNow')} <span id="cashlive">${money(d.left)}</span></b></div><div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div>${btn('skip', t('skip'), 'primary')}`;
+  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true, r.k, r.days, moodOf(d.offers))}<p class="flightStatusBanner" id="flightStatusBanner" role="status" aria-live="polite">${flightBanner(d)}</p><div class="flightHud"><b>${t('deliveries')} <span id="servedNow">0</span> / ${d.served}</b><b>${t('cashNow')} <span id="cashlive">${money(d.left)}</span></b></div><div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div><button type="button" id="skipAnimBtn" data-act="skip" class="primary" aria-label="${esc(t('skipAnimAria'))}">${t('skipAnim')}</button>`;
   receipt.before(preview); receipt.hidden = true;
   const c = cosmetic = {receipt, preview};
   // The day is already saved. A stalled frame, background tab or interruption cannot change it.
@@ -3121,6 +3175,76 @@ function maxLane(r, lane) {
   q[lane] = best;
   return q;
 }
+function canAddFlight(r, q, lane) {
+  const trial = q.slice();
+  trial[lane] += 1;
+  return E.quote(r.site, r.k, r.cash, r.today.offers, trial).valid;
+}
+function presetMix(r, kind) {
+  const q = [0, 0];
+  if (kind === 'clear') return q;
+  if (kind === 'local') {
+    while (canAddFlight(r, q, 0)) q[0] += 1;
+    while (canAddFlight(r, q, 1)) q[1] += 1;
+    return q;
+  }
+  if (kind === 'longer') {
+    while (canAddFlight(r, q, 1)) q[1] += 1;
+    while (canAddFlight(r, q, 0)) q[0] += 1;
+    return q;
+  }
+  let prefer = 1;
+  for (;;) {
+    if (canAddFlight(r, q, prefer)) {
+      q[prefer] += 1;
+      prefer = 1 - prefer;
+    } else if (canAddFlight(r, q, 1 - prefer)) {
+      q[1 - prefer] += 1;
+    } else break;
+  }
+  return q;
+}
+function sameMix(a, b) {
+  return a[0] === b[0] && a[1] === b[1];
+}
+function dispatchPresets(r) {
+  const chips = [
+    ['local', 'presetLocal', 'Local'],
+    ['longer', 'presetLonger', 'Longer'],
+    ['balanced', 'presetBalanced', 'Balanced'],
+    ['clear', 'presetClear', 'Clear']
+  ];
+  return `<div class="dispatchPresets" id="dispatchPresets" role="group" aria-label="${esc(t('presetAria'))}">
+    <span class="presetLabel">${t('presetStrip')}</span>
+    ${chips.map(([kind, key, act]) => {
+      const pressed = sameMix(r.q, presetMix(r, kind));
+      return `<button type="button" class="presetChip" data-preset="${kind}" data-act="preset${act}" aria-pressed="${pressed ? 'true' : 'false'}">${t(key)}</button>`;
+    }).join('')}
+  </div>`;
+}
+function addLimit(r, lane) {
+  const d = r.today, s = E.sites[r.site], q = r.q[lane], offer = d.offers[lane];
+  if (q >= offer) return {kind: 'filled', text: t('limitFilled')};
+  const trial = r.q.slice(); trial[lane] += 1;
+  if (E.quote(r.site, r.k, r.cash, d.offers, trial).valid) return null;
+  const charge = chargeOf(r.site, r.k, lane);
+  const timeNeed = Math.max(0, d.time + s.time[lane] - 60);
+  const cashNeed = Math.max(0, charge - d.left);
+  if (timeNeed && cashNeed) return {kind: 'both', text: fill('limitBoth', {min: timeNeed, cash: money(cashNeed)})};
+  if (timeNeed) return {kind: 'time', text: fill('limitTime', {min: timeNeed})};
+  if (cashNeed) return {kind: 'cash', text: fill('limitCash', {cash: money(cashNeed)})};
+  return {kind: 'blocked', text: t('limit')};
+}
+function limitNote(r, lane) {
+  const id = lane ? 'longerLimitNote' : 'localLimitNote';
+  const limit = addLimit(r, lane);
+  if (!limit) return `<p class="limitNote" id="${id}" hidden></p>`;
+  return `<p class="limitNote" id="${id}" data-limit="${limit.kind}">${esc(limit.text)}</p>`;
+}
+function flightBanner(d) {
+  if (!d.served) return t('flightRest');
+  return fill('flightFlying', {local: d.q[0], long: d.q[1], fares: money(d.revenue)});
+}
 function tone(kind) {
   if (!soundOn) return;
   try {
@@ -3370,13 +3494,16 @@ function job(r, i) {
   if (d.time + s.time[i] > 60) why.push(time(d.time + s.time[i] - 60));
   if (charge > d.left) why.push(money(charge - d.left));
   const hint = q === offer ? t('available') : n ? n + ' ' + t('more') : t('limit') + ' ' + why.join(' + ');
-  const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="hint${i}"`);
+  const noteId = i ? 'longerLimitNote' : 'localLimitNote';
+  const described = !n ? 'hint' + i + ' ' + noteId : 'hint' + i;
+  const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="${sign > 0 ? described : 'hint' + i}"`);
   const maxed = maxLane(r, i)[i] === q;
   return `<section class="job"><div class="jobHead"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small></div>
   <div class="jobTools"><div class="controls">${step(-1)}<output aria-label="${label(i)}">${q}</output>${step(1)}</div>
   <div class="quick">${btn('max' + i, t('max'), '', maxed, `aria-label="${t('maxAria')} · ${label(i)}"`)}${btn('zero' + i, t('clear'), '', !q, `aria-label="${t('clearAria')} · ${label(i)}"`)}</div></div></div>
   ${econBadge(r, i)}
-  <p class="sub fareLine">${t('fare')} ${money(E.fare[i])}${r.k ? ' · ' + t('fee') : ''}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}">${hint}</div></section>`;
+  <p class="sub fareLine">${t('fare')} ${money(E.fare[i])}${r.k ? ' · ' + t('fee') : ''}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}" ${!n ? 'hidden' : ''}>${hint}</div>
+  ${limitNote(r, i)}</section>`;
 }
 function planHud(r) {
   const d = r.today;
@@ -3395,7 +3522,7 @@ function board(r) {
   <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q, false, r.k, r.days + 1, mood)}</div>
   ${coachCard(r)}
   <div class="board flow"><div class="card"><div class="between"><h2>${t('orders')}</h2>${queued ? btn('clearDay', t('clearDay'), 'clearDay', false, `aria-label="${t('clearDayAria')}"`) : ''}</div>
-  ${timeline(r)}${job(r, 0) + job(r, 1)}<p class="sub keysHint">${t('keysHint')}</p></div>
+  ${timeline(r)}${dispatchPresets(r)}${job(r, 0) + job(r, 1)}<p class="sub keysHint">${t('keysHint')}</p></div>
   <div class="card flow"><h2>${t('cashflowLive')}</h2>${r.k ? '<small>' + t('pointsRule') + '</small>' : ''}${waterfall(r)}
   <div class="sub">${t('expire')}</div>${btn('commit', t(d.served ? 'settle' : 'zero'), 'primary')}</div></div></div>`;
 }
@@ -4092,9 +4219,14 @@ $('game').onclick = e => {
   if (action.startsWith('challenge-')) { pickChallenge(action.slice(10), false); return; }
   if (action === 'copySummary') { copyClassroomSummary(node); return; }
   if (action === 'tryOtherBase') { tryOtherBase(); return; }
+  const preset = action.match(/^preset(Local|Longer|Balanced|Clear)$/);
   const m = action.match(/^(site|why|plus|minus|max|zero)([0-2])$/);
   let event = action, value;
-  if (m) {
+  if (preset) {
+    const run = E.read(state).at(-1);
+    event = 'set';
+    value = presetMix(run, preset[1].toLowerCase());
+  } else if (m) {
     event = m[1]; value = +m[2];
     if (event === 'plus' || event === 'minus') {
       const q = state.runs.at(-1).q.slice(); q[value] += event === 'plus' ? 1 : -1; value = q; event = 'set';
@@ -4107,9 +4239,9 @@ $('game').onclick = e => {
     event = 'set'; value = [0, 0];
   } else if (performance.now() < guard) return;
   const next = E.act(state, event, value);
-  if (!m && action !== 'clearDay') guard = performance.now() + 380;
-  state = next; notice = ''; persist(); render(m || action === 'clearDay' ? action : '', !m && action !== 'clearDay');
-  if ((m && /plus|minus|max|zero/.test(m[1])) || action === 'clearDay') tone('click');
+  if (!m && action !== 'clearDay' && !preset) guard = performance.now() + 380;
+  state = next; notice = ''; persist(); render(m || action === 'clearDay' || preset ? action : '', !m && action !== 'clearDay' && !preset);
+  if ((m && /plus|minus|max|zero/.test(m[1])) || action === 'clearDay' || preset) tone('click');
   if (action === 'commit') {
     const done = E.read(state).at(-1), dayQuote = done.rows.at(-1);
     showDelivery(done);
@@ -4120,7 +4252,14 @@ function typing(el) {
   return el && (el.closest('input,textarea,select,[contenteditable="true"]') || modal.open);
 }
 document.addEventListener('keydown', e => {
-  if (typing(e.target) || e.altKey || e.ctrlKey || e.metaKey || cosmetic) return;
+  if (cosmetic) {
+    if (e.key === 'Escape' || e.key === ' ' || e.code === 'Space') {
+      e.preventDefault();
+      finishVisual();
+    }
+    return;
+  }
+  if (typing(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
   if (!state || invalid) return;
   const run = E.read(state).at(-1);
   if (run.stage !== 'plan') return;
