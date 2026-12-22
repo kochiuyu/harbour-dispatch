@@ -59,6 +59,9 @@ test('Operator stays a standalone strict-CSP page in three languages', () => {
   for (const lang of langs) assert.ok(html.includes('value="' + lang + '"'));
   assert.match(html, /if\(typeof module!=='undefined'\)module.exports=Engine;/);
   assert.equal(scriptsOf(html).length, 4);
+  assert.match(html, /if \(typeof module !== 'undefined'\) module.exports = OperatorChallenges;/);
+  assert.match(html, /function getChallenges/);
+  assert.match(html, /function getChallengeByCode/);
   assert.match(html, /function solveOptimal/);
   assert.match(html, /function analyzeRun/);
   assert.match(html, /function compareBases/);
@@ -163,7 +166,7 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.stepPay[1], '先付租金及開支');
   assert.equal(words['0'][1], '共用場地');
   assert.equal(words['1'][2], '市集中心');
-  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet']) {
+  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext']) {
     assert.ok(words[key], key);
   }
   assert.equal(words.timeline[1], '60 分鐘飛行時間軸');
@@ -182,6 +185,14 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.comparePlay[2], '比较你的五天与最佳打法');
   assert.equal(words.matchedBest[1], '每天都與最佳打法相同！');
   assert.equal(words.hudMin[2], '剩余分钟');
+  assert.equal(words.challengeStrip[0], 'Scenario / Challenge');
+  assert.equal(words.challengeStrip[1], '情境／挑戰');
+  assert.equal(words.challengeStrip[2], '情境／挑战');
+  assert.equal(words.tryNext[1], '下一個挑戰 →');
+  assert.equal(words.downloadHtml[1], '下載離線頁面');
+  assert.equal(words.downloadHtml[2], '下载离线页面');
+  assert.doesNotMatch(words.keysHint[1], /Shift/);
+  assert.doesNotMatch(words.keysHint[2], /Shift/);
 });
 
 test('compiled Operator page includes the sound toggle and dispatch widgets', () => {
@@ -197,6 +208,9 @@ test('compiled Operator page includes the sound toggle and dispatch widgets', ()
   assert.match(html, /copyLink/);
   assert.match(html, /comparePlay/);
   assert.match(html, /planHud/);
+  assert.match(html, /challengeStrip/);
+  assert.match(html, /nextChallenge/);
+  assert.match(html, /aria-live="polite"/);
   assert.match(html, /acousticRing/);
   assert.match(html, /@media print/);
   assert.match(html, /prefers-reduced-motion/);
@@ -1181,6 +1195,209 @@ test('headless Chrome covers day-mood maps, Round 2 buffer ring, replay inspecto
         assert.deepEqual(errors, [], view.width + ' ' + lang + ' console/page errors: ' + errors.join(' | '));
       }
     }
+    browser.close();
+  } catch (error) {
+    error.message += '\n' + chromeLog.join('').slice(-2000);
+    throw error;
+  } finally {
+    chrome.kill('SIGKILL');
+    server.close();
+    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
+  }
+});
+
+function finishedSave(code) {
+  const Engine = loadEngine();
+  let state = Engine.start(code);
+  state = Engine.act(state, 'site', 0);
+  state = Engine.act(state, 'why', 0);
+  state = Engine.act(state, 'open');
+  for (let step = 0; step < 12; step++) {
+    const run = Engine.read(state).at(-1);
+    if (run.stage === 'end') break;
+    if (run.stage === 'plan') {
+      state = Engine.act(state, 'set', [0, 0]);
+      state = Engine.act(state, 'commit');
+    } else if (run.stage === 'slip') {
+      state = Engine.act(state, 'next');
+    } else break;
+  }
+  assert.equal(Engine.read(state).at(-1).stage, 'end');
+  return pack(state);
+}
+
+test('headless Chrome wires classroom challenges, custom codes, debrief questions and next-challenge replay', {timeout: 240000}, async () => {
+  const binary = chromePath();
+  const server = serve(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-challenges-'));
+  const debug = 9600 + Math.floor(Math.random() * 80);
+  const chrome = spawn(binary, [
+    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
+    `--user-data-dir=${profile}`, 'about:blank'
+  ], {stdio: ['ignore', 'ignore', 'pipe']});
+  const chromeLog = [];
+  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
+  const titles = {
+    en: ['Classroom baseline', 'When the rule changes', 'Cash before the fares', 'Quiet five-day survival', 'Peak-hour rush'],
+    'zh-HK': ['課堂基準情境', '規則一改，排序也改', '運費未到，現金先緊', '淡靜五日求存', '繁忙時段搶時間'],
+    'zh-CN': ['课堂基准情境', '规则一改，排序也改', '运费未到，现金先紧', '淡静五日求存', '繁忙时段抢时间']
+  };
+  const questions = {
+    en: 'Before the orders appear, which base would you lock in, and what evidence would change that choice?',
+    'zh-HK': '訂單出現之前，你會鎖定哪個基地？甚麼證據會令你改變這個選擇？',
+    'zh-CN': '订单出现之前，你会锁定哪个基地？什么证据会令你改变这个选择？'
+  };
+  try {
+    const version = await json(`http://127.0.0.1:${debug}/json/version`);
+    const browser = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      browser.addEventListener('open', resolve);
+      browser.addEventListener('error', reject);
+    });
+    const session = attach(browser);
+    const errors = [];
+    session.on(message => {
+      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
+      }
+    });
+    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
+    const page = {send: (method, params) => session.send(method, params, sessionId)};
+    await page.send('Page.enable');
+    await page.send('Runtime.enable');
+    const viewports = [
+      {width: 1280, height: 800, mobile: false},
+      {width: 390, height: 844, mobile: true},
+      {width: 360, height: 780, mobile: true}
+    ];
+    for (const view of viewports) {
+      for (const lang of langs) {
+        errors.length = 0;
+        await page.send('Emulation.setDeviceMetricsOverride', {
+          width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+        });
+        await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
+        await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
+        await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.reload()`);
+        await waitFor(page, `document.readyState === 'complete' && document.querySelectorAll('.challengeChip').length === 5`, lang + ' challenge chips');
+        const setup = await evaluate(page, `({
+          chips: [...document.querySelectorAll('.challengeChip')].map(node => ({
+            id: node.dataset.challenge,
+            pressed: node.getAttribute('aria-pressed'),
+            title: node.querySelector('strong')?.textContent || '',
+            badge: node.querySelector('.challengeBadge')?.textContent || '',
+            height: node.getBoundingClientRect().height
+          })),
+          code: document.getElementById('settings').textContent,
+          forecast: document.getElementById('forecastCard')?.innerText || '',
+          blurb: document.getElementById('challengeBlurb')?.textContent || '',
+          live: document.getElementById('live')?.getAttribute('aria-live'),
+          scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+          inner: window.innerWidth
+        })`);
+        assert.deepEqual(setup.chips.map(chip => chip.id), ['classroom', 'policy-flip', 'liquidity-squeeze', 'quiet-survival', 'peak-rush']);
+        assert.deepEqual(setup.chips.map(chip => chip.title), titles[lang]);
+        assert.equal(setup.chips[0].pressed, 'true');
+        assert.ok(setup.chips.every(chip => chip.badge && chip.height >= 44), view.width + ' ' + lang + ' chip tap targets');
+        assert.match(setup.code, /OP1-M-CLASS/);
+        assert.match(setup.forecast, /40%|Mixed|混合/);
+        assert.ok(setup.blurb.length > 20, lang + ' classroom blurb');
+        assert.equal(setup.live, 'polite');
+        assert.ok(setup.scroll <= setup.inner + 1, view.width + ' ' + lang + ' setup overflow ' + JSON.stringify(setup));
+
+        await click(page, '[data-act="challenge-peak-rush"]');
+        await waitFor(page, `document.getElementById('settings').textContent.includes('OP1-B-00000636')`, lang + ' switched to peak-rush');
+        const switched = await evaluate(page, `({
+          pressed: document.querySelector('[data-challenge="peak-rush"]').getAttribute('aria-pressed'),
+          classroom: document.querySelector('[data-challenge="classroom"]').getAttribute('aria-pressed'),
+          forecast: document.getElementById('forecastCard').innerText,
+          blurb: document.getElementById('challengeBlurb').textContent,
+          live: document.getElementById('live').textContent,
+          scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+          inner: window.innerWidth
+        })`);
+        assert.equal(switched.pressed, 'true');
+        assert.equal(switched.classroom, 'false');
+        assert.match(switched.forecast, /50%|Busy|繁忙/);
+        assert.ok(switched.blurb.length > 20);
+        assert.match(switched.live, /Peak-hour rush|繁忙時段搶時間|繁忙时段抢时间/);
+        assert.ok(switched.scroll <= switched.inner + 1, view.width + ' ' + lang + ' switched overflow');
+
+        await click(page, '#settings');
+        await waitFor(page, `document.getElementById('modal').open && document.querySelectorAll('#modal .challengeChip').length === 5`, lang + ' teacher chips');
+        const teacher = await evaluate(page, `({
+          pressed: document.querySelector('#modal [data-challenge="peak-rush"]').getAttribute('aria-pressed'),
+          link: document.getElementById('classLink').value,
+          copyLive: document.getElementById('copyStatus').getAttribute('aria-live'),
+          scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, document.getElementById('modal').scrollWidth),
+          inner: window.innerWidth
+        })`);
+        assert.equal(teacher.pressed, 'true');
+        assert.match(teacher.link, /code=OP1-B-00000636/);
+        assert.match(teacher.link, new RegExp('lang=' + lang));
+        assert.equal(teacher.copyLive, 'polite');
+        await click(page, '#modal [data-act="challenge-liquidity-squeeze"]');
+        await waitFor(page, `document.getElementById('classLink') && document.getElementById('classLink').value.includes('OP1-M-000020B0')`, lang + ' teacher picked liquidity');
+        const teacherLink = await evaluate(page, `document.getElementById('classLink').value`);
+        assert.match(teacherLink, /code=OP1-M-000020B0/);
+        await page.send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+        await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+        await waitFor(page, `!document.getElementById('modal').open && document.activeElement && document.activeElement.id === 'settings'`, lang + ' escape closes settings');
+
+        await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(finishedSave('OP1-M-CLASS'))}); location.reload()`);
+        await waitFor(page, `!!document.querySelector('.results') && !!document.querySelector('.classQuestion')`, lang + ' results discussion');
+        const results = await evaluate(page, `({
+          question: document.querySelector('.classQuestion').innerText,
+          summary: document.getElementById('classSummary').value,
+          next: !!document.querySelector('[data-act="nextChallenge"]'),
+          again: !!document.querySelector('[data-act="again"]'),
+          scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+          inner: window.innerWidth
+        })`);
+        assert.match(results.question, new RegExp(questions[lang].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+        assert.match(results.summary, new RegExp(questions[lang].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+        assert.equal(results.next, true);
+        assert.equal(results.again, true);
+        assert.ok(results.scroll <= results.inner + 1, view.width + ' ' + lang + ' results overflow');
+        await click(page, '[data-act="nextChallenge"]');
+        await waitFor(page, `document.querySelectorAll('.challengeChip').length === 5 && document.getElementById('settings').textContent.includes('OP1-M-00001347')`, lang + ' next challenge');
+        const next = await evaluate(page, `document.querySelector('[data-challenge="policy-flip"]').getAttribute('aria-pressed')`);
+        assert.equal(next, 'true');
+        assert.deepEqual(errors, [], view.width + ' ' + lang + ' console/page errors: ' + errors.join(' | '));
+      }
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en`});
+    await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, 'policy boot');
+    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.search = '?code=OP1-M-00001347&lang=en'`);
+    await waitFor(page, `document.readyState === 'complete' && document.querySelector('[data-challenge="policy-flip"]')`, 'policy-flip setup');
+    const policy = await evaluate(page, `({
+      pressed: document.querySelector('[data-challenge="policy-flip"]').getAttribute('aria-pressed'),
+      code: document.getElementById('settings').textContent
+    })`);
+    assert.equal(policy.pressed, 'true');
+    assert.match(policy.code, /OP1-M-00001347/);
+
+    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.search = '?code=OP1-B-00001234&lang=en'`);
+    await waitFor(page, `document.readyState === 'complete' && document.querySelectorAll('.challengeChip').length === 5`, 'custom code setup');
+    const custom = await evaluate(page, `({
+      code: document.getElementById('settings').textContent,
+      pressed: [...document.querySelectorAll('.challengeChip')].map(node => node.getAttribute('aria-pressed')),
+      blurb: document.getElementById('challengeBlurb').textContent,
+      forecast: document.getElementById('forecastCard').innerText
+    })`);
+    assert.match(custom.code, /OP1-B-00001234/);
+    assert.deepEqual(custom.pressed, ['false', 'false', 'false', 'false', 'false']);
+    assert.match(custom.blurb, /OP1-B-00001234/);
+    assert.match(custom.forecast, /50%|Busy/);
+    await click(page, '[data-act="challenge-classroom"]');
+    await waitFor(page, `document.getElementById('settings').textContent.includes('OP1-M-CLASS')`, 'custom code can switch');
     browser.close();
   } catch (error) {
     error.message += '\n' + chromeLog.join('').slice(-2000);

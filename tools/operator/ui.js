@@ -306,10 +306,47 @@ function cashflow() {
   </ol>
   <p class="note sub">${t('cashflowNote')}</p></section>`;
 }
+function challengeApi() {
+  return typeof OperatorChallenges !== 'undefined' ? OperatorChallenges : null;
+}
+function challengeCards() {
+  const api = challengeApi();
+  return api ? api.getChallenges(locale()) : [];
+}
+function challengeOf(code = state?.code) {
+  const api = challengeApi();
+  return api && code ? api.getChallengeByCode(code, locale()) : null;
+}
+function challengeChips(kind) {
+  const cards = challengeCards();
+  if (!cards.length) return '';
+  const active = challengeOf();
+  return cards.map(card => {
+    const pressed = !!(active && active.id === card.id);
+    return `<button type="button" class="challengeChip" data-act="challenge-${esc(card.id)}" data-challenge="${esc(card.id)}" aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${esc(card.title)} · ${esc(card.badge)}"><strong>${esc(card.title)}</strong><span class="challengeBadge">${esc(card.badge)}</span></button>`;
+  }).join('');
+}
+function challengeStrip(kind = 'setup') {
+  const cards = challengeCards();
+  if (!cards.length) return '';
+  const active = challengeOf();
+  const heading = kind === 'setup' ? 'challengeHeading' : 'teacherChallengeHeading';
+  const blurb = kind === 'setup'
+    ? (active
+      ? `<p class="challengeBlurb" id="challengeBlurb">${esc(active.blurb)}</p>`
+      : `<p class="challengeBlurb custom" id="challengeBlurb">${fill('customChallenge', {code: esc(state?.code || '')})}</p>`)
+    : '';
+  return `<section class="challengeStrip${kind === 'teacher' ? ' teacherChallenges' : ''}" aria-labelledby="${heading}">
+    <div class="between"><h2 id="${heading}">${t('challengeStrip')}</h2>${kind === 'setup' ? '<span class="tag">' + t('illustrative') + '</span>' : ''}</div>
+    ${kind === 'setup' ? '<p class="sub">' + t('challengeHelp') + '</p>' : ''}
+    <div class="challengeChips" role="group" aria-label="${t('challengeAria')}">${challengeChips(kind)}</div>
+    ${blurb}
+  </section>`;
+}
 function forecastCard() {
   const rates = E.rates[state.code[4]];
   const mix = rates.map((n, i) => t(forecast[i]) + ' ' + n + '%').join(', ');
-  return `<div class="card"><div class="between forecastHead"><h2>${t('forecast')} · ${t(state.code[4])}</h2><span class="tag">5 × 60 ${t('min')}</span></div>
+  return `<div class="card" id="forecastCard"><div class="between forecastHead"><h2>${t('forecast')} · ${t(state.code[4])}</h2><span class="tag">5 × 60 ${t('min')}</span></div>
   <p>${t('rules')}</p>
   <p class="sub">${t('demandMix')}</p>
   <div class="prob" role="img" aria-label="${t('demandMix')}: ${mix}">
@@ -344,6 +381,7 @@ function siteCard(site, selected, replay) {
 function setup(r) {
   return `<div class="flow"><section class="hero"><div><b class="kicker">${t('base')}</b><h1 tabindex="-1">${t(r.k ? 'replayGoal' : 'goal')}</h1></div>${hero}<p class="intro">${t(r.k ? 'replayInfo' : 'intro')}</p></section>
   ${cashflow()}
+  ${r.k ? '' : challengeStrip('setup')}
   ${forecastCard()}
   <section class="flow"><h2>${t('pick')}</h2>
   <div class="sub fareNote">${t('fares')} · ${t('local')} ${money(E.fare[0])} · ${t('long')} ${money(E.fare[1])}<br>${t('rate')}${r.k ? ' + ' + t('points') : ''} · ${t('illustrative')}</div>
@@ -522,6 +560,8 @@ function classroomSummary(runs) {
   if (other) linesOut.push(t('summaryOther') + ': ' + t(1 - current.site) + ' ' + money(other.profit));
   linesOut.push(t('noisePoints') + ': ' + noise);
   if (current.stop) linesOut.push(t('earlyCashOut') + ': ' + current.days + ' / 5');
+  const challenge = challengeOf(state.code);
+  if (challenge) linesOut.push(t('classQuestion') + ': ' + challenge.question);
   return linesOut.join('\n');
 }
 function dayLog(run, report) {
@@ -622,6 +662,7 @@ function result(r, runs) {
   const noise = report ? report.hypotheticalNoisePoints : a.points;
   const fee = report ? report.hypotheticalNoiseFee : noise;
   const celebrate = Boolean(report && (report.efficiency.stars === 3 || (r.profit > 0 && report.efficiency.percent >= 95)));
+  const challenge = challengeOf(state.code);
   return `<div class="results flow"><section class="night heroCard${celebrate ? ' celebrate' : ''}"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
   ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
   <div class="metrics metrics4">${metric('profit', money(r.profit))}${metric('cash', money(r.cash))}${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
@@ -639,15 +680,17 @@ function result(r, runs) {
   ${chartSafe(() => Charts.baseComparisonChart({realized: r.profit, optimal: yoursOptimal, other: otherOptimal}, r, labels, money))}
   <p class="insight ${r.k && comparison?.flipped ? 'flip' : ''}">${insightOf(r, comparison)}</p></div>
   ${!r.k ? `<div class="card policyPreview"><span class="kicker">${t('second')}</span><h2>${t('policyPreview')}</h2><p>${t('policyBody')}</p><p class="policyCost">${fill('policyCost', {points: noise, fee: money(fee)})}</p></div>` : ''}
+  ${challenge ? `<div class="card classQuestion"><h2>${t('classQuestion')}</h2><p>${esc(challenge.question)}</p></div>` : ''}
   <div class="card"><h2>${t('ask')}</h2><p>${t('prediction')} · <b>${reason(r.why)}</b></p><p>${t(r.k ? 'impact' : 'question')}</p>
   <details ${r.k ? 'open' : ''}><summary>${t('compare')}</summary>${runs.map(v => row(t(v.k ? 'second' : 'first') + ' · ' + t(v.site), money(v.profit))).join('')}<p>${t('summary')}</p></details>
   <h2>${t('classSummary')}</h2><p class="sub">${t('classSummaryHelp')}</p>
   <textarea id="classSummary" class="summaryBox" readonly>${classroomSummary(runs)}</textarea>
-  <div class="copyRow">${btn('copySummary', t('copySummary'), 'wide copyBtn')}<span id="copyStatus" class="copyStatus" role="status"></span></div></div>
+  <div class="copyRow">${btn('copySummary', t('copySummary'), 'wide copyBtn')}<span id="copyStatus" class="copyStatus" role="status" aria-live="polite"></span></div></div>
   ${replayCompare(r)}
   ${!r.k ? btn('replay', t('replay'), 'primary') : ''}
   ${runs.slice().reverse().map(v => dayLog(v, analyzeSafe(v))).join('')}
-  ${runs.slice().reverse().map(historyPanel).join('')}${btn('again', t('again'), 'wide')}</div>`;
+  ${runs.slice().reverse().map(historyPanel).join('')}
+  <div class="resultActions">${btn('again', t('tryAgain'), 'wide')}${challenge ? btn('nextChallenge', t('tryNext'), 'primary') : ''}</div></div>`;
 }
 async function copyClassroomSummary(node) {
   const text = $('classSummary')?.value || classroomSummary(E.read(state));
@@ -729,8 +772,9 @@ function manage(replace = null) {
     `<section class="shareBox"><h3>${t('shareTitle')}</h3>
     <p class="codeShow"><span>${t('code')}</span><b id="activeCode">${esc(state?.code || '')}</b></p>
     <div class="shareActions">${btn('copyCode', t('copyCode'))}${btn('copyLink', t('copyLink'))}</div>
+    ${challengeStrip('teacher')}
     <label for="classLink">${t('classLink')}</label><input id="classLink" readonly value="${esc(shareUrl)}">
-    <p id="copyStatus" role="status"></p></section>
+    <p id="copyStatus" role="status" aria-live="polite"></p></section>
     <section class="classBox"><h3>${t('classControls')}</h3>
     <div class="toggleRow">${btn('coachToggle', t(coachOn ? 'coachOn' : 'coachOff'), '', false, 'aria-pressed="' + (coachOn ? 'true' : 'false') + '"')}${btn('soundToggle', t(soundOn ? 'soundOn' : 'soundOff'), '', false, 'aria-pressed="' + (soundOn ? 'true' : 'false') + '"')}</div>
     <label for="preset">${t('forecast')}</label><select id="preset">${[['Q', t('Q')], ['M', t('normal')], ['B', t('B')], ['CLASS', t('classroom') + ' · OP1-M-CLASS']].map(([k, label]) => '<option value="' + k + '">' + label + '</option>').join('')}</select>
@@ -751,6 +795,44 @@ function close() {
   pending = null; modal.close();
   if (state && invalid) { invalid = false; persist(); render(); }
   $('settings')?.focus({preventScroll: true});
+}
+function announce(text) {
+  const live = $('live');
+  if (live) live.textContent = text;
+}
+function pickChallenge(id, fromModal = false) {
+  const card = challengeCards().find(item => item.id === id);
+  if (!card || !state) return;
+  if (state.code === card.code) {
+    if (fromModal) manage(pending);
+    else render('challenge-' + id);
+    return;
+  }
+  const run = E.read(state).at(-1);
+  const freshSetup = run && run.stage === 'base' && !run.k;
+  if (fromModal && !freshSetup) {
+    manage(E.start(card.code));
+    return;
+  }
+  if (!fromModal && !(run && run.stage === 'base' && !run.k)) return;
+  state = E.start(card.code);
+  notice = '';
+  persist();
+  render(fromModal ? '' : 'challenge-' + id, !fromModal);
+  announce(t('challengePicked') + ' · ' + card.title);
+  if (fromModal) manage();
+}
+function goNextChallenge() {
+  const cards = challengeCards();
+  const current = challengeOf();
+  if (!cards.length || !current) return;
+  const index = cards.findIndex(card => card.id === current.id);
+  const next = cards[(index + 1) % cards.length];
+  state = E.start(next.code);
+  notice = '';
+  persist();
+  render('', true);
+  announce(t('challengePicked') + ' · ' + next.title);
 }
 function markCopied(ok) {
   const status = $('copyStatus');
@@ -780,6 +862,7 @@ modal.onclick = e => {
   if (a === 'copyCode') { copyText(state?.code || '').then(markCopied); return; }
   if (a === 'copyLink') { copyText(classShareUrl()).then(markCopied); return; }
   if (a === 'download') { downloadOffline(); return; }
+  if (a.startsWith('challenge-')) { pickChallenge(a.slice(10), true); return; }
   if (sync()) return;
   try {
     if (a === 'replace' && pending) {
@@ -816,6 +899,8 @@ $('game').onclick = e => {
   if (action === 'manage') { manage(); return; }
   if (action === 'resume') { invalid = false; persist(); render(); return; }
   if (action === 'again') { manage(E.start(state.code)); return; }
+  if (action === 'nextChallenge') { goNextChallenge(); return; }
+  if (action.startsWith('challenge-')) { pickChallenge(action.slice(10), false); return; }
   if (action === 'copySummary') { copyClassroomSummary(node); return; }
   const m = action.match(/^(site|why|plus|minus|max|zero)([0-2])$/);
   let event = action, value;

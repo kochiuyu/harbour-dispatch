@@ -21,10 +21,12 @@ button,select,input,textarea{
 }
 button,select,summary{cursor:pointer}
 button,summary{font-weight:700}
-button:disabled{cursor:default;color:#63747d;background:#edf1f2;border-color:#d3dcdf;box-shadow:none}
+button:disabled{cursor:default;color:#2f4248;background:#e8eef0;border-color:#c5d0d4;box-shadow:none}
 button:active:not(:disabled){transform:translateY(1px) scale(.98);filter:brightness(.94)}
 button:hover:not(:disabled){border-color:var(--teal);filter:brightness(.97)}
-:focus-visible{outline:3px solid #df791b;outline-offset:3px}
+:focus-visible{outline:3px solid #173c39;outline-offset:2px;box-shadow:0 0 0 2px #fffef9}
+header :focus-visible,.night :focus-visible,.planHud :focus-visible{outline-color:#f3d593;box-shadow:0 0 0 2px #143a38}
+.night .primary:focus-visible{outline-color:#173c39;box-shadow:0 0 0 2px #fffef9}
 h1:focus{outline:none}
 header{background:#143a38;color:#fff;border-bottom:2px solid var(--gold)}
 nav,main{max-width:1040px;margin:auto;padding:0 22px}
@@ -78,7 +80,7 @@ small,.sub,footer,.hint{font-size:.875rem;color:var(--muted);line-height:1.45}
 .site svg{width:54px;height:40px;display:block;margin-bottom:8px}
 .site:after{
   content:'';position:absolute;right:14px;top:16px;width:22px;height:22px;
-  border:2px solid #9cb0b9;border-radius:50%;background:#fff;
+  border:2px solid #5d7a84;border-radius:50%;background:#fff;
 }
 [aria-pressed=true]{border-color:var(--teal);background:#e7f7f0;color:#054c42}
 .site[aria-pressed=true]{box-shadow:0 0 0 3px #125d4e33,0 8px 18px #125d4e1a}
@@ -93,13 +95,13 @@ small,.sub,footer,.hint{font-size:.875rem;color:var(--muted);line-height:1.45}
 .metrics strong{display:block;font-size:clamp(1.3rem,5vw,1.85rem);letter-spacing:-.035em}
 .night .metrics strong{color:#9af5cf}
 .days{display:flex;gap:5px;margin-top:12px}
-.days i{flex:1;height:5px;border-radius:4px;background:#406274}
+.days i{flex:1;height:5px;border-radius:4px;background:#7aa0ad}
 .days i.past{background:#84eac8}.days i.today{background:var(--gold)}
 .job{padding:16px 0}
 .job+.job{border-top:1px dashed #acbfc4}
 .controls{flex-shrink:0;gap:6px}
 .controls button{font-size:23px;width:44px;height:44px;line-height:1;padding:0;background:#e0f4ef;color:var(--teal);border-color:#a0ccc1}
-.controls button:disabled{background:#edf1f2;color:#6b7c85;border-color:#d3dcdf}
+.controls button:disabled{background:#e8eef0;color:#2f4248;border-color:#c5d0d4}
 .controls output{font-size:1.4rem;font-weight:800;min-width:31px;text-align:center}
 .hint{color:var(--teal);font-weight:620;margin-top:6px}
 .blocked,#warning,.error{color:#933d0c}
@@ -494,6 +496,51 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   #coach{font-size:12px;padding:8px 10px}
   dialog{padding:14px}
 }
+.challengeStrip{
+  padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--paper);
+  box-shadow:0 8px 24px var(--shadow);
+}
+.challengeStrip h2{font-size:1.08rem}
+.challengeChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.challengeChip{
+  flex:1 1 148px;min-width:min(100%,148px);min-height:44px;padding:10px 12px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;
+  background:#fff;border:2px solid #c9d6d0;border-radius:14px;
+}
+.challengeChip strong{font-size:.92rem;line-height:1.25}
+.challengeBadge{
+  display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
+  background:#f4efe3;border:1px solid #e0d4bb;color:#5a4314;font-size:.74rem;font-weight:800;
+}
+.challengeChip[aria-pressed="true"]{
+  border-color:var(--teal);background:#e7f7f0;color:#054c42;
+  box-shadow:0 0 0 3px #125d4e33;
+}
+.challengeChip[aria-pressed="true"] .challengeBadge{background:#d7efe6;border-color:#9ecfbf;color:#0d4339}
+.challengeBlurb{
+  margin-top:10px;padding:10px 12px;border-radius:12px;
+  background:#f4f7ef;border:1px solid #b7d0c4;color:var(--ink);line-height:1.45;
+}
+.challengeBlurb.custom{background:#fff8ea;border-color:#e0c27a;color:#6a4a12}
+.teacherChallenges{margin-top:10px;padding:10px;box-shadow:none;background:#fff}
+.teacherChallenges h2{font-size:1rem}
+@media(max-width:520px){
+  .challengeStrip{padding:12px}
+  .challengeChip{flex:1 1 100%;min-width:100%}
+}
+.classQuestion{
+  background:linear-gradient(135deg,#f4f7ef,#eef6f2);
+  border-color:#b7d0c4;
+}
+.classQuestion h2{margin-bottom:6px}
+.classQuestion p{margin:0;line-height:1.45}
+.resultActions{display:grid;gap:10px}
+.resultActions .primary{width:100%}
+.resultActions .primary:after{content:none}
+.chartCard svg text[fill="#9aa8a3"]{fill:#4d655f}
+.chartCard svg text[fill="#c46a3a"]{fill:#8a3d18}
+.chartCard svg text[fill="#c86a1f"]{fill:#8a4510}
+.chartCard svg text[fill="#5d7d86"]{fill:#3d5a64}
 .planHud{display:none}
 .heroCard.celebrate{
   box-shadow:0 0 0 3px #d6ac64,0 14px 32px #d6ac6438;
@@ -554,7 +601,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 }
 @media print{
   :root,html,body{background:#fff!important;color:#111!important}
-  header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,button,.keysHint,#warning{display:none!important}
+  header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,.challengeStrip,.resultActions,button,.keysHint,#warning{display:none!important}
   main{max-width:none;padding:0}
   .card,.ticket,.night,.hero,.heroCard,.replayCompare{
     box-shadow:none!important;border:1px solid #ccc!important;background:#fff!important;color:#111!important;

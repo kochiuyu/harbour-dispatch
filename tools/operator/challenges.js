@@ -81,9 +81,9 @@ const OperatorChallenges = (() => {
         '运费未到，现金先紧'
       ],
       badge: [
-        'Till pressure',
-        '現金壓力',
-        '现金压力'
+        'Cash runs thin',
+        '現金偏緊',
+        '现金偏紧'
       ],
       blurb: [
         'Early Market Hub days can drain cash-before-fares, so a thin till may block the next flight or tomorrow’s rent.',
@@ -102,9 +102,9 @@ const OperatorChallenges = (() => {
       level: 'Q',
       difficulty: 'standard',
       title: [
-        'Quiet-week survival',
-        '淡靜一週求存',
-        '淡静一周求存'
+        'Quiet five-day survival',
+        '淡靜五日求存',
+        '淡静五日求存'
       ],
       badge: [
         'Thin demand',
@@ -133,9 +133,9 @@ const OperatorChallenges = (() => {
         '繁忙时段抢时间'
       ],
       badge: [
-        'Clock binds',
-        '時鐘卡住',
-        '时钟卡住'
+        'Hour runs out',
+        '時間用盡',
+        '时间用尽'
       ],
       blurb: [
         'The order book stays packed, so the 60-minute clock is the scarce resource on every busy day.',

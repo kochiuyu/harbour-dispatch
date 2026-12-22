@@ -48,7 +48,7 @@ const Coach = (() => {
     ],
     noiseBody: [
       'Round 2 charges HK$1 per noise point before fares. Market Hub and Longer flights carry more points, so a higher fare is not automatically the better use of a minute. After the resident payment, Local nets {localNet}/min and Longer nets {longNet}/min — compare those margins, not the sticker fare.',
-      '第二輪在收取運費前，每個噪音點須支付 HK$1。市集中心和長程航班的點數較高，因此運費較高並不代表每分鐘更划算。扣除居民補償後，短程每分鐘淨額 {localNet}，長程每分鐘淨額 {longNet}。請比較這些利潤，而不是只看運費。',
+      '第二輪在收取運費前，每個噪音點須支付 HK$1。市集中心和長程航班的點數較高，因此運費較高並不代表每分鐘更劃算。扣除居民補償後，短程每分鐘淨額 {localNet}，長程每分鐘淨額 {longNet}。請比較這些利潤，而不是只看運費。',
       '第二轮在收取运费前，每个噪音点须支付 HK$1。市集中心和长程航班的点数较高，因此运费较高并不代表每分钟更划算。扣除居民补偿后，短程每分钟净额 {localNet}，长程每分钟净额 {longNet}。请比较这些利润，而不是只看运费。'
     ],
     capacityTag: ['Idle capacity', '尚有運力', '尚有运力'],
