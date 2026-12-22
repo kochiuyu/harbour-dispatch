@@ -28,8 +28,9 @@ def compile_page():
     engine = read("engine.js")
     analytics = read("analytics.js")
     charts = read("charts.js")
+    challenges = read("challenges.js")
     coach = read("coach.js")
-    ui = coach + "(()=>{\n'use strict';\n" + read("i18n.js") + read("art.js") + read("ui.js") + "})();\n"
+    ui = challenges + coach + "(()=>{\n'use strict';\n" + read("i18n.js") + read("art.js") + read("ui.js") + "})();\n"
     html = (
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\n"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
@@ -42,7 +43,7 @@ def compile_page():
         "<main><div class=\"bar\"><div><strong id=\"brand\"></strong> · <b id=\"round\"></b></div>"
         "<div class=\"tools\"><button id=\"coach\" type=\"button\"></button>"
         "<button id=\"sound\" type=\"button\"></button>"
-        "<button id=\"settings\" aria-haspopup=\"dialog\"></button></div></div><div id=\"warning\" role=\"status\"></div>\n"
+        "<button id=\"settings\" aria-haspopup=\"dialog\"></button></div></div><div id=\"warning\" role=\"status\" aria-live=\"polite\"></div>\n"
         "<div id=\"game\"></div><div id=\"live\" class=\"sr\" aria-live=\"polite\" aria-atomic=\"true\"></div>"
         "<footer id=\"foot\"></footer></main>\n"
         "<dialog id=\"modal\" aria-labelledby=\"title\"><div id=\"dialogbody\"></div></dialog>\n"
@@ -65,6 +66,10 @@ def compile_page():
         raise SystemExit("Compiled Operator page lost Charts")
     if html.count("<script>") != 4:
         raise SystemExit("Compiled Operator page must inline Engine, Analytics, Charts and UI")
+    if "if (typeof module !== 'undefined') module.exports = OperatorChallenges;" not in html:
+        raise SystemExit("Compiled Operator page lost the Challenges export")
+    if "function getChallenges" not in html or "function getChallengeByCode" not in html:
+        raise SystemExit("Compiled Operator page lost Challenges")
     if "if (typeof module !== 'undefined') module.exports = Coach;" not in html:
         raise SystemExit("Compiled Operator page lost the Coach export")
     if "Coach.dayHint" not in html or "Coach.receiptReflection" not in html or "Coach.baseChecklist" not in html:

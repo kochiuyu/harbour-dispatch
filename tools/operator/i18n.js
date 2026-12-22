@@ -147,7 +147,7 @@ const words = {
   maxAria: ["Select the most possible", "選擇目前最多可接單數", "选择目前最多可接单数"],
   clearAria: ["Clear these orders", "清除這類訂單", "清除这类订单"],
   clearDayAria: ["Clear every queued order", "清除今日全部已選訂單", "清除今日全部已选订单"],
-  keysHint: ["Keys: 1 / 2 add Local / Longer, Shift+1 / Shift+2 remove.", "快捷鍵：1／2 增加短程／長程，Shift+1／Shift+2 減少。", "快捷键：1／2 增加短程／长程，Shift+1／Shift+2 减少。"],
+  keysHint: ["Keys: 1 / 2 add Local / Longer, Shift+1 / Shift+2 remove.", "快捷鍵：1／2 增加短程／長程，同時按上檔鍵可減少。", "快捷键：1／2 增加短程／长程，同时按上档键可减少。"],
   mood: ["Today’s demand", "今日需求", "今日需求"],
   soundOn: ["Sound on", "開啟音效", "开启音效"],
   soundOff: ["Sound off", "關閉音效", "关闭音效"],
@@ -226,7 +226,7 @@ const words = {
   classControls: ["Classroom controls", "課堂控制", "课堂控制"],
   classroom: ["Classroom", "課堂", "课堂"],
   loadPreset: ["Load preset", "載入預設情境", "载入预设情境"],
-  downloadHtml: ["Download offline HTML", "下載離線 HTML", "下载离线 HTML"],
+  downloadHtml: ["Download offline HTML", "下載離線頁面", "下载离线页面"],
   resetRun: ["Reset run", "重設本次營運", "重置本次运营"],
   sound: ["Sound", "音效", "音效"],
   hudCash: ["Cash", "現金", "现金"],
@@ -243,5 +243,13 @@ const words = {
   largestGap: ["{day} had the largest gap ({gap}). Replay that day to close in on best play.", "{day}的差距最大（{gap}）。重玩那天，最能拉近與最佳打法的距離。", "{day}的差距最大（{gap}）。重玩那天，最能拉近与最佳打法的距离。"],
   cashOutGap: ["The run closed early, so later days show best play beside an unplayed gap.", "這次提早收檔，其後日子會並列最佳打法與未進行的差距。", "这次提早收档，其后日子会并列最佳打法与未进行的差距。"],
   notPlayedDay: ["Not played", "未進行", "未进行"],
-  localLonger: ["Local / Longer", "短程／長程", "短程／长程"]
+  localLonger: ["Local / Longer", "短程／長程", "短程／长程"],
+  challengeStrip: ["Scenario / Challenge", "情境／挑戰", "情境／挑战"],
+  challengeHelp: ["Tap a classroom challenge. The five-day forecast updates with that code.", "點選課堂挑戰，五日需求預測會隨情境碼更新。", "点选课堂挑战，五日需求预测会随情境码更新。"],
+  challengeAria: ["Classroom challenges", "課堂挑戰", "课堂挑战"],
+  customChallenge: ["Using class code {code}. Tap a challenge if you want to switch.", "現正使用課堂情境碼 {code}。如要轉換，可點選上面的挑戰。", "现正使用课堂情境码 {code}。如要转换，可点选上面的挑战。"],
+  classQuestion: ["Class discussion", "課堂討論", "课堂讨论"],
+  tryAgain: ["Try again", "再試一次", "再试一次"],
+  tryNext: ["Try next challenge →", "下一個挑戰 →", "下一个挑战 →"],
+  challengePicked: ["Loaded challenge", "已載入挑戰", "已载入挑战"]
 };

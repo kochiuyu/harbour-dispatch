@@ -25,10 +25,12 @@ button,select,input,textarea{
 }
 button,select,summary{cursor:pointer}
 button,summary{font-weight:700}
-button:disabled{cursor:default;color:#63747d;background:#edf1f2;border-color:#d3dcdf;box-shadow:none}
+button:disabled{cursor:default;color:#2f4248;background:#e8eef0;border-color:#c5d0d4;box-shadow:none}
 button:active:not(:disabled){transform:translateY(1px) scale(.98);filter:brightness(.94)}
 button:hover:not(:disabled){border-color:var(--teal);filter:brightness(.97)}
-:focus-visible{outline:3px solid #df791b;outline-offset:3px}
+:focus-visible{outline:3px solid #173c39;outline-offset:2px;box-shadow:0 0 0 2px #fffef9}
+header :focus-visible,.night :focus-visible,.planHud :focus-visible{outline-color:#f3d593;box-shadow:0 0 0 2px #143a38}
+.night .primary:focus-visible{outline-color:#173c39;box-shadow:0 0 0 2px #fffef9}
 h1:focus{outline:none}
 header{background:#143a38;color:#fff;border-bottom:2px solid var(--gold)}
 nav,main{max-width:1040px;margin:auto;padding:0 22px}
@@ -82,7 +84,7 @@ small,.sub,footer,.hint{font-size:.875rem;color:var(--muted);line-height:1.45}
 .site svg{width:54px;height:40px;display:block;margin-bottom:8px}
 .site:after{
   content:'';position:absolute;right:14px;top:16px;width:22px;height:22px;
-  border:2px solid #9cb0b9;border-radius:50%;background:#fff;
+  border:2px solid #5d7a84;border-radius:50%;background:#fff;
 }
 [aria-pressed=true]{border-color:var(--teal);background:#e7f7f0;color:#054c42}
 .site[aria-pressed=true]{box-shadow:0 0 0 3px #125d4e33,0 8px 18px #125d4e1a}
@@ -97,13 +99,13 @@ small,.sub,footer,.hint{font-size:.875rem;color:var(--muted);line-height:1.45}
 .metrics strong{display:block;font-size:clamp(1.3rem,5vw,1.85rem);letter-spacing:-.035em}
 .night .metrics strong{color:#9af5cf}
 .days{display:flex;gap:5px;margin-top:12px}
-.days i{flex:1;height:5px;border-radius:4px;background:#406274}
+.days i{flex:1;height:5px;border-radius:4px;background:#7aa0ad}
 .days i.past{background:#84eac8}.days i.today{background:var(--gold)}
 .job{padding:16px 0}
 .job+.job{border-top:1px dashed #acbfc4}
 .controls{flex-shrink:0;gap:6px}
 .controls button{font-size:23px;width:44px;height:44px;line-height:1;padding:0;background:#e0f4ef;color:var(--teal);border-color:#a0ccc1}
-.controls button:disabled{background:#edf1f2;color:#6b7c85;border-color:#d3dcdf}
+.controls button:disabled{background:#e8eef0;color:#2f4248;border-color:#c5d0d4}
 .controls output{font-size:1.4rem;font-weight:800;min-width:31px;text-align:center}
 .hint{color:var(--teal);font-weight:620;margin-top:6px}
 .blocked,#warning,.error{color:#933d0c}
@@ -498,6 +500,51 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   #coach{font-size:12px;padding:8px 10px}
   dialog{padding:14px}
 }
+.challengeStrip{
+  padding:16px 18px;border:1px solid var(--line);border-radius:18px;background:var(--paper);
+  box-shadow:0 8px 24px var(--shadow);
+}
+.challengeStrip h2{font-size:1.08rem}
+.challengeChips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.challengeChip{
+  flex:1 1 148px;min-width:min(100%,148px);min-height:44px;padding:10px 12px;
+  display:flex;flex-direction:column;align-items:flex-start;gap:6px;text-align:left;
+  background:#fff;border:2px solid #c9d6d0;border-radius:14px;
+}
+.challengeChip strong{font-size:.92rem;line-height:1.25}
+.challengeBadge{
+  display:inline-flex;align-items:center;padding:2px 8px;border-radius:999px;
+  background:#f4efe3;border:1px solid #e0d4bb;color:#5a4314;font-size:.74rem;font-weight:800;
+}
+.challengeChip[aria-pressed="true"]{
+  border-color:var(--teal);background:#e7f7f0;color:#054c42;
+  box-shadow:0 0 0 3px #125d4e33;
+}
+.challengeChip[aria-pressed="true"] .challengeBadge{background:#d7efe6;border-color:#9ecfbf;color:#0d4339}
+.challengeBlurb{
+  margin-top:10px;padding:10px 12px;border-radius:12px;
+  background:#f4f7ef;border:1px solid #b7d0c4;color:var(--ink);line-height:1.45;
+}
+.challengeBlurb.custom{background:#fff8ea;border-color:#e0c27a;color:#6a4a12}
+.teacherChallenges{margin-top:10px;padding:10px;box-shadow:none;background:#fff}
+.teacherChallenges h2{font-size:1rem}
+@media(max-width:520px){
+  .challengeStrip{padding:12px}
+  .challengeChip{flex:1 1 100%;min-width:100%}
+}
+.classQuestion{
+  background:linear-gradient(135deg,#f4f7ef,#eef6f2);
+  border-color:#b7d0c4;
+}
+.classQuestion h2{margin-bottom:6px}
+.classQuestion p{margin:0;line-height:1.45}
+.resultActions{display:grid;gap:10px}
+.resultActions .primary{width:100%}
+.resultActions .primary:after{content:none}
+.chartCard svg text[fill="#9aa8a3"]{fill:#4d655f}
+.chartCard svg text[fill="#c46a3a"]{fill:#8a3d18}
+.chartCard svg text[fill="#c86a1f"]{fill:#8a4510}
+.chartCard svg text[fill="#5d7d86"]{fill:#3d5a64}
 .planHud{display:none}
 .heroCard.celebrate{
   box-shadow:0 0 0 3px #d6ac64,0 14px 32px #d6ac6438;
@@ -558,7 +605,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 }
 @media print{
   :root,html,body{background:#fff!important;color:#111!important}
-  header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,button,.keysHint,#warning{display:none!important}
+  header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,.challengeStrip,.resultActions,button,.keysHint,#warning{display:none!important}
   main{max-width:none;padding:0}
   .card,.ticket,.night,.hero,.heroCard,.replayCompare{
     box-shadow:none!important;border:1px solid #ccc!important;background:#fff!important;color:#111!important;
@@ -584,7 +631,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 </style></head><body>
 <header><nav><div class="brand">Harbour Dispatch</div><a id="menu" hidden href="../index.html"></a>
 <select id="language" aria-label="Language · 語言 · 语言"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></nav></header>
-<main><div class="bar"><div><strong id="brand"></strong> · <b id="round"></b></div><div class="tools"><button id="coach" type="button"></button><button id="sound" type="button"></button><button id="settings" aria-haspopup="dialog"></button></div></div><div id="warning" role="status"></div>
+<main><div class="bar"><div><strong id="brand"></strong> · <b id="round"></b></div><div class="tools"><button id="coach" type="button"></button><button id="sound" type="button"></button><button id="settings" aria-haspopup="dialog"></button></div></div><div id="warning" role="status" aria-live="polite"></div>
 <div id="game"></div><div id="live" class="sr" aria-live="polite" aria-atomic="true"></div><footer id="foot"></footer></main>
 <dialog id="modal" aria-labelledby="title"><div id="dialogbody"></div></dialog>
 <script>'use strict';
@@ -1328,6 +1375,220 @@ if(typeof module!=='undefined')module.exports=Charts;
 if(typeof globalThis!=='undefined')globalThis.Charts=Charts;
 </script><script>'use strict';
 /**
+ * Curated classroom Operator challenges.
+ *
+ * Pure, deterministic catalogue: no DOM, network, or storage. Each code is a
+ * valid Engine scenario (`OP1-M-CLASS` or `OP1-[QMB]-[0-9A-F]{8}`). Copy stays
+ * inside the fictional classroom model and does not prescribe Local / Longer
+ * mixes.
+ *
+ * Live Engine facts this module relies on:
+ *   start cash HK$260 · Shared Yard rent 60 · Market Hub rent 100
+ *   quote pays rent, then job cost (and Round 2 noise) before fares
+ *   a day is valid only when cash-before-fares stays ≥ 0 and time ≤ 60
+ */
+const OperatorChallenges = (() => {
+  const LANGS = ['en', 'zh-HK', 'zh-CN'];
+  const CODE_RE = /^OP1-[QMB]-[0-9A-F]{8}$/;
+  const CLASSROOM = 'OP1-M-CLASS';
+
+  const CATALOGUE = [
+    {
+      id: 'classroom',
+      code: CLASSROOM,
+      level: 'M',
+      difficulty: 'intro',
+      title: [
+        'Classroom baseline',
+        '課堂基準情境',
+        '课堂基准情境'
+      ],
+      badge: [
+        'Shared start',
+        '共同起點',
+        '共同起点'
+      ],
+      blurb: [
+        'A mixed five-day order book the whole class can share while comparing rent, turnaround speed, and cash before fares.',
+        '這是全班共用的五日混合訂單，方便一起比較租金、周轉速度，以及收運費前的現金。',
+        '这是全班共用的五日混合订单，方便一起比较租金、周转速度，以及收运费前的现金。'
+      ],
+      question: [
+        'Before the orders appear, which base would you lock in, and what evidence would change that choice?',
+        '訂單出現之前，你會鎖定哪個基地？甚麼證據會令你改變這個選擇？',
+        '订单出现之前，你会锁定哪个基地？什么证据会令你改变这个选择？'
+      ]
+    },
+    {
+      id: 'policy-flip',
+      code: 'OP1-M-00001347',
+      level: 'M',
+      difficulty: 'tricky',
+      title: [
+        'When the rule changes',
+        '規則一改，排序也改',
+        '规则一改，排序也改'
+      ],
+      badge: [
+        'Round 2 twist',
+        '第二輪轉折',
+        '第二轮转折'
+      ],
+      blurb: [
+        'The same orders return in Round 2 with a fictional HK$1 charge for each noise point, paid before fares arrive.',
+        '第二輪沿用同一批訂單，並在收運費前按每個模擬噪音點收取虛構的 HK$1。',
+        '第二轮沿用同一批订单，并在收运费前按每个模拟噪音点收取虚构的 HK$1。'
+      ],
+      question: [
+        'If Round 1 cash ranks one base ahead, why might Round 2 reverse that ranking?',
+        '如果首輪現金讓某個基地領先，為甚麼第二輪可能把這個排序倒轉？',
+        '如果首轮现金让某个基地领先，为什么第二轮可能把这个排序倒转？'
+      ]
+    },
+    {
+      id: 'liquidity-squeeze',
+      code: 'OP1-M-000020B0',
+      level: 'M',
+      difficulty: 'tricky',
+      title: [
+        'Cash before the fares',
+        '運費未到，現金先緊',
+        '运费未到，现金先紧'
+      ],
+      badge: [
+        'Cash runs thin',
+        '現金偏緊',
+        '现金偏紧'
+      ],
+      blurb: [
+        'Early Market Hub days can drain cash-before-fares, so a thin till may block the next flight or tomorrow’s rent.',
+        '市集中心開局幾天可能把收運費前的現金抽得很緊，錢不夠就接不了下一單，也可能付不出明天租金。',
+        '市集中心开局几天可能把收运费前的现金抽得很紧，钱不够就接不了下一单，也可能付不出明天租金。'
+      ],
+      question: [
+        'When fares arrive only after rent and job costs, how do you keep enough cash to reopen tomorrow?',
+        '運費要在租金和每單成本之後才入帳，你怎樣保留足夠現金，好讓明天仍能開業？',
+        '运费要在租金和每单成本之后才入账，你怎样保留足够现金，好让明天仍能开业？'
+      ]
+    },
+    {
+      id: 'quiet-survival',
+      code: 'OP1-Q-000008E1',
+      level: 'Q',
+      difficulty: 'standard',
+      title: [
+        'Quiet five-day survival',
+        '淡靜五日求存',
+        '淡静五日求存'
+      ],
+      badge: [
+        'Thin demand',
+        '淡靜需求',
+        '淡静需求'
+      ],
+      blurb: [
+        'Orders stay thin, so the daily rent bill can matter more than a faster turnaround.',
+        '訂單一直偏少，每日租金可能比更快的周轉更關鍵。',
+        '订单一直偏少，每日租金可能比更快的周转更关键。'
+      ],
+      question: [
+        'On a quiet book, is extra speed worth the higher fixed rent?',
+        '訂單淡靜時，較快的速度是否值得付出較高的固定租金？',
+        '订单淡静时，较快的速度是否值得付出较高的固定租金？'
+      ]
+    },
+    {
+      id: 'peak-rush',
+      code: 'OP1-B-00000636',
+      level: 'B',
+      difficulty: 'standard',
+      title: [
+        'Peak-hour rush',
+        '繁忙時段搶時間',
+        '繁忙时段抢时间'
+      ],
+      badge: [
+        'Hour runs out',
+        '時間用盡',
+        '时间用尽'
+      ],
+      blurb: [
+        'The order book stays packed, so the 60-minute clock is the scarce resource on every busy day.',
+        '訂單一直擠滿，每個繁忙日真正稀缺的都是那 60 分鐘。',
+        '订单一直挤满，每个繁忙日真正稀缺的都是那 60 分钟。'
+      ],
+      question: [
+        'When the hour runs out before the orders do, what is a faster turnaround worth?',
+        '如果時間先用完、訂單還在，更快的周轉值多少？',
+        '如果时间先用完、订单还在，更快的周转值多少？'
+      ]
+    }
+  ];
+
+  function freezeChallenge(entry) {
+    return Object.freeze({
+      id: entry.id,
+      code: entry.code,
+      level: entry.level,
+      difficulty: entry.difficulty,
+      title: Object.freeze(entry.title.slice()),
+      badge: Object.freeze(entry.badge.slice()),
+      blurb: Object.freeze(entry.blurb.slice()),
+      question: Object.freeze(entry.question.slice())
+    });
+  }
+
+  const CHALLENGES = Object.freeze(CATALOGUE.map(freezeChallenge));
+
+  function langIndex(lang) {
+    const index = LANGS.indexOf(lang);
+    return index < 0 ? 0 : index;
+  }
+
+  function localize(entry, lang) {
+    const index = langIndex(lang);
+    return Object.freeze({
+      id: entry.id,
+      code: entry.code,
+      level: entry.level,
+      difficulty: entry.difficulty,
+      title: entry.title[index],
+      badge: entry.badge[index],
+      blurb: entry.blurb[index],
+      question: entry.question[index]
+    });
+  }
+
+  function isScenarioCode(code) {
+    return code === CLASSROOM || (typeof code === 'string' && CODE_RE.test(code));
+  }
+
+  /**
+   * Localized challenge cards for classroom pickers.
+   * Unknown languages fall back to English.
+   * @returns {ReadonlyArray<{id: string, code: string, level: 'Q'|'M'|'B', difficulty: string, title: string, badge: string, blurb: string, question: string}>}
+   */
+  function getChallenges(lang) {
+    return Object.freeze(CHALLENGES.map(entry => localize(entry, lang)));
+  }
+
+  /**
+   * Look up one challenge by Engine scenario code.
+   * @returns {object|null}
+   */
+  function getChallengeByCode(code, lang) {
+    if (!isScenarioCode(code)) return null;
+    const entry = CHALLENGES.find(item => item.code === code);
+    return entry ? localize(entry, lang) : null;
+  }
+
+  return {CHALLENGES, getChallenges, getChallengeByCode};
+})();
+if (typeof module !== 'undefined') module.exports = OperatorChallenges;
+if (typeof window !== 'undefined') window.OperatorChallenges = OperatorChallenges;
+if (typeof globalThis !== 'undefined') globalThis.OperatorChallenges = OperatorChallenges;
+'use strict';
+/**
  * Classroom coach for the Operator dispatch lesson.
  *
  * Pure, deterministic helpers: no DOM, network, or storage. Copy teaches the
@@ -1376,7 +1637,7 @@ const Coach = (() => {
     ],
     noiseBody: [
       'Round 2 charges HK$1 per noise point before fares. Market Hub and Longer flights carry more points, so a higher fare is not automatically the better use of a minute. After the resident payment, Local nets {localNet}/min and Longer nets {longNet}/min — compare those margins, not the sticker fare.',
-      '第二輪在收取運費前，每個噪音點須支付 HK$1。市集中心和長程航班的點數較高，因此運費較高並不代表每分鐘更划算。扣除居民補償後，短程每分鐘淨額 {localNet}，長程每分鐘淨額 {longNet}。請比較這些利潤，而不是只看運費。',
+      '第二輪在收取運費前，每個噪音點須支付 HK$1。市集中心和長程航班的點數較高，因此運費較高並不代表每分鐘更劃算。扣除居民補償後，短程每分鐘淨額 {localNet}，長程每分鐘淨額 {longNet}。請比較這些利潤，而不是只看運費。',
       '第二轮在收取运费前，每个噪音点须支付 HK$1。市集中心和长程航班的点数较高，因此运费较高并不代表每分钟更划算。扣除居民补偿后，短程每分钟净额 {localNet}，长程每分钟净额 {longNet}。请比较这些利润，而不是只看运费。'
     ],
     capacityTag: ['Idle capacity', '尚有運力', '尚有运力'],
@@ -1898,7 +2159,7 @@ const words = {
   maxAria: ["Select the most possible", "選擇目前最多可接單數", "选择目前最多可接单数"],
   clearAria: ["Clear these orders", "清除這類訂單", "清除这类订单"],
   clearDayAria: ["Clear every queued order", "清除今日全部已選訂單", "清除今日全部已选订单"],
-  keysHint: ["Keys: 1 / 2 add Local / Longer, Shift+1 / Shift+2 remove.", "快捷鍵：1／2 增加短程／長程，Shift+1／Shift+2 減少。", "快捷键：1／2 增加短程／长程，Shift+1／Shift+2 减少。"],
+  keysHint: ["Keys: 1 / 2 add Local / Longer, Shift+1 / Shift+2 remove.", "快捷鍵：1／2 增加短程／長程，同時按上檔鍵可減少。", "快捷键：1／2 增加短程／长程，同时按上档键可减少。"],
   mood: ["Today’s demand", "今日需求", "今日需求"],
   soundOn: ["Sound on", "開啟音效", "开启音效"],
   soundOff: ["Sound off", "關閉音效", "关闭音效"],
@@ -1977,7 +2238,7 @@ const words = {
   classControls: ["Classroom controls", "課堂控制", "课堂控制"],
   classroom: ["Classroom", "課堂", "课堂"],
   loadPreset: ["Load preset", "載入預設情境", "载入预设情境"],
-  downloadHtml: ["Download offline HTML", "下載離線 HTML", "下载离线 HTML"],
+  downloadHtml: ["Download offline HTML", "下載離線頁面", "下载离线页面"],
   resetRun: ["Reset run", "重設本次營運", "重置本次运营"],
   sound: ["Sound", "音效", "音效"],
   hudCash: ["Cash", "現金", "现金"],
@@ -1994,7 +2255,15 @@ const words = {
   largestGap: ["{day} had the largest gap ({gap}). Replay that day to close in on best play.", "{day}的差距最大（{gap}）。重玩那天，最能拉近與最佳打法的距離。", "{day}的差距最大（{gap}）。重玩那天，最能拉近与最佳打法的距离。"],
   cashOutGap: ["The run closed early, so later days show best play beside an unplayed gap.", "這次提早收檔，其後日子會並列最佳打法與未進行的差距。", "这次提早收档，其后日子会并列最佳打法与未进行的差距。"],
   notPlayedDay: ["Not played", "未進行", "未进行"],
-  localLonger: ["Local / Longer", "短程／長程", "短程／长程"]
+  localLonger: ["Local / Longer", "短程／長程", "短程／长程"],
+  challengeStrip: ["Scenario / Challenge", "情境／挑戰", "情境／挑战"],
+  challengeHelp: ["Tap a classroom challenge. The five-day forecast updates with that code.", "點選課堂挑戰，五日需求預測會隨情境碼更新。", "点选课堂挑战，五日需求预测会随情境码更新。"],
+  challengeAria: ["Classroom challenges", "課堂挑戰", "课堂挑战"],
+  customChallenge: ["Using class code {code}. Tap a challenge if you want to switch.", "現正使用課堂情境碼 {code}。如要轉換，可點選上面的挑戰。", "现正使用课堂情境码 {code}。如要转换，可点选上面的挑战。"],
+  classQuestion: ["Class discussion", "課堂討論", "课堂讨论"],
+  tryAgain: ["Try again", "再試一次", "再试一次"],
+  tryNext: ["Try next challenge →", "下一個挑戰 →", "下一个挑战 →"],
+  challengePicked: ["Loaded challenge", "已載入挑戰", "已载入挑战"]
 };
 const drawing = (s, w = 240, h = 170) => '<svg class="art" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
 const hero = drawing(`<circle cx="150" cy="80" r="77" fill="#b7e4d6"/><circle cx="185" cy="42" r="25" fill="#f3d593"/>
@@ -2435,10 +2704,47 @@ function cashflow() {
   </ol>
   <p class="note sub">${t('cashflowNote')}</p></section>`;
 }
+function challengeApi() {
+  return typeof OperatorChallenges !== 'undefined' ? OperatorChallenges : null;
+}
+function challengeCards() {
+  const api = challengeApi();
+  return api ? api.getChallenges(locale()) : [];
+}
+function challengeOf(code = state?.code) {
+  const api = challengeApi();
+  return api && code ? api.getChallengeByCode(code, locale()) : null;
+}
+function challengeChips(kind) {
+  const cards = challengeCards();
+  if (!cards.length) return '';
+  const active = challengeOf();
+  return cards.map(card => {
+    const pressed = !!(active && active.id === card.id);
+    return `<button type="button" class="challengeChip" data-act="challenge-${esc(card.id)}" data-challenge="${esc(card.id)}" aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${esc(card.title)} · ${esc(card.badge)}"><strong>${esc(card.title)}</strong><span class="challengeBadge">${esc(card.badge)}</span></button>`;
+  }).join('');
+}
+function challengeStrip(kind = 'setup') {
+  const cards = challengeCards();
+  if (!cards.length) return '';
+  const active = challengeOf();
+  const heading = kind === 'setup' ? 'challengeHeading' : 'teacherChallengeHeading';
+  const blurb = kind === 'setup'
+    ? (active
+      ? `<p class="challengeBlurb" id="challengeBlurb">${esc(active.blurb)}</p>`
+      : `<p class="challengeBlurb custom" id="challengeBlurb">${fill('customChallenge', {code: esc(state?.code || '')})}</p>`)
+    : '';
+  return `<section class="challengeStrip${kind === 'teacher' ? ' teacherChallenges' : ''}" aria-labelledby="${heading}">
+    <div class="between"><h2 id="${heading}">${t('challengeStrip')}</h2>${kind === 'setup' ? '<span class="tag">' + t('illustrative') + '</span>' : ''}</div>
+    ${kind === 'setup' ? '<p class="sub">' + t('challengeHelp') + '</p>' : ''}
+    <div class="challengeChips" role="group" aria-label="${t('challengeAria')}">${challengeChips(kind)}</div>
+    ${blurb}
+  </section>`;
+}
 function forecastCard() {
   const rates = E.rates[state.code[4]];
   const mix = rates.map((n, i) => t(forecast[i]) + ' ' + n + '%').join(', ');
-  return `<div class="card"><div class="between forecastHead"><h2>${t('forecast')} · ${t(state.code[4])}</h2><span class="tag">5 × 60 ${t('min')}</span></div>
+  return `<div class="card" id="forecastCard"><div class="between forecastHead"><h2>${t('forecast')} · ${t(state.code[4])}</h2><span class="tag">5 × 60 ${t('min')}</span></div>
   <p>${t('rules')}</p>
   <p class="sub">${t('demandMix')}</p>
   <div class="prob" role="img" aria-label="${t('demandMix')}: ${mix}">
@@ -2473,6 +2779,7 @@ function siteCard(site, selected, replay) {
 function setup(r) {
   return `<div class="flow"><section class="hero"><div><b class="kicker">${t('base')}</b><h1 tabindex="-1">${t(r.k ? 'replayGoal' : 'goal')}</h1></div>${hero}<p class="intro">${t(r.k ? 'replayInfo' : 'intro')}</p></section>
   ${cashflow()}
+  ${r.k ? '' : challengeStrip('setup')}
   ${forecastCard()}
   <section class="flow"><h2>${t('pick')}</h2>
   <div class="sub fareNote">${t('fares')} · ${t('local')} ${money(E.fare[0])} · ${t('long')} ${money(E.fare[1])}<br>${t('rate')}${r.k ? ' + ' + t('points') : ''} · ${t('illustrative')}</div>
@@ -2651,6 +2958,8 @@ function classroomSummary(runs) {
   if (other) linesOut.push(t('summaryOther') + ': ' + t(1 - current.site) + ' ' + money(other.profit));
   linesOut.push(t('noisePoints') + ': ' + noise);
   if (current.stop) linesOut.push(t('earlyCashOut') + ': ' + current.days + ' / 5');
+  const challenge = challengeOf(state.code);
+  if (challenge) linesOut.push(t('classQuestion') + ': ' + challenge.question);
   return linesOut.join('\n');
 }
 function dayLog(run, report) {
@@ -2751,6 +3060,7 @@ function result(r, runs) {
   const noise = report ? report.hypotheticalNoisePoints : a.points;
   const fee = report ? report.hypotheticalNoiseFee : noise;
   const celebrate = Boolean(report && (report.efficiency.stars === 3 || (r.profit > 0 && report.efficiency.percent >= 95)));
+  const challenge = challengeOf(state.code);
   return `<div class="results flow"><section class="night heroCard${celebrate ? ' celebrate' : ''}"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
   ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
   <div class="metrics metrics4">${metric('profit', money(r.profit))}${metric('cash', money(r.cash))}${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
@@ -2768,15 +3078,17 @@ function result(r, runs) {
   ${chartSafe(() => Charts.baseComparisonChart({realized: r.profit, optimal: yoursOptimal, other: otherOptimal}, r, labels, money))}
   <p class="insight ${r.k && comparison?.flipped ? 'flip' : ''}">${insightOf(r, comparison)}</p></div>
   ${!r.k ? `<div class="card policyPreview"><span class="kicker">${t('second')}</span><h2>${t('policyPreview')}</h2><p>${t('policyBody')}</p><p class="policyCost">${fill('policyCost', {points: noise, fee: money(fee)})}</p></div>` : ''}
+  ${challenge ? `<div class="card classQuestion"><h2>${t('classQuestion')}</h2><p>${esc(challenge.question)}</p></div>` : ''}
   <div class="card"><h2>${t('ask')}</h2><p>${t('prediction')} · <b>${reason(r.why)}</b></p><p>${t(r.k ? 'impact' : 'question')}</p>
   <details ${r.k ? 'open' : ''}><summary>${t('compare')}</summary>${runs.map(v => row(t(v.k ? 'second' : 'first') + ' · ' + t(v.site), money(v.profit))).join('')}<p>${t('summary')}</p></details>
   <h2>${t('classSummary')}</h2><p class="sub">${t('classSummaryHelp')}</p>
   <textarea id="classSummary" class="summaryBox" readonly>${classroomSummary(runs)}</textarea>
-  <div class="copyRow">${btn('copySummary', t('copySummary'), 'wide copyBtn')}<span id="copyStatus" class="copyStatus" role="status"></span></div></div>
+  <div class="copyRow">${btn('copySummary', t('copySummary'), 'wide copyBtn')}<span id="copyStatus" class="copyStatus" role="status" aria-live="polite"></span></div></div>
   ${replayCompare(r)}
   ${!r.k ? btn('replay', t('replay'), 'primary') : ''}
   ${runs.slice().reverse().map(v => dayLog(v, analyzeSafe(v))).join('')}
-  ${runs.slice().reverse().map(historyPanel).join('')}${btn('again', t('again'), 'wide')}</div>`;
+  ${runs.slice().reverse().map(historyPanel).join('')}
+  <div class="resultActions">${btn('again', t('tryAgain'), 'wide')}${challenge ? btn('nextChallenge', t('tryNext'), 'primary') : ''}</div></div>`;
 }
 async function copyClassroomSummary(node) {
   const text = $('classSummary')?.value || classroomSummary(E.read(state));
@@ -2858,8 +3170,9 @@ function manage(replace = null) {
     `<section class="shareBox"><h3>${t('shareTitle')}</h3>
     <p class="codeShow"><span>${t('code')}</span><b id="activeCode">${esc(state?.code || '')}</b></p>
     <div class="shareActions">${btn('copyCode', t('copyCode'))}${btn('copyLink', t('copyLink'))}</div>
+    ${challengeStrip('teacher')}
     <label for="classLink">${t('classLink')}</label><input id="classLink" readonly value="${esc(shareUrl)}">
-    <p id="copyStatus" role="status"></p></section>
+    <p id="copyStatus" role="status" aria-live="polite"></p></section>
     <section class="classBox"><h3>${t('classControls')}</h3>
     <div class="toggleRow">${btn('coachToggle', t(coachOn ? 'coachOn' : 'coachOff'), '', false, 'aria-pressed="' + (coachOn ? 'true' : 'false') + '"')}${btn('soundToggle', t(soundOn ? 'soundOn' : 'soundOff'), '', false, 'aria-pressed="' + (soundOn ? 'true' : 'false') + '"')}</div>
     <label for="preset">${t('forecast')}</label><select id="preset">${[['Q', t('Q')], ['M', t('normal')], ['B', t('B')], ['CLASS', t('classroom') + ' · OP1-M-CLASS']].map(([k, label]) => '<option value="' + k + '">' + label + '</option>').join('')}</select>
@@ -2880,6 +3193,44 @@ function close() {
   pending = null; modal.close();
   if (state && invalid) { invalid = false; persist(); render(); }
   $('settings')?.focus({preventScroll: true});
+}
+function announce(text) {
+  const live = $('live');
+  if (live) live.textContent = text;
+}
+function pickChallenge(id, fromModal = false) {
+  const card = challengeCards().find(item => item.id === id);
+  if (!card || !state) return;
+  if (state.code === card.code) {
+    if (fromModal) manage(pending);
+    else render('challenge-' + id);
+    return;
+  }
+  const run = E.read(state).at(-1);
+  const freshSetup = run && run.stage === 'base' && !run.k;
+  if (fromModal && !freshSetup) {
+    manage(E.start(card.code));
+    return;
+  }
+  if (!fromModal && !(run && run.stage === 'base' && !run.k)) return;
+  state = E.start(card.code);
+  notice = '';
+  persist();
+  render(fromModal ? '' : 'challenge-' + id, !fromModal);
+  announce(t('challengePicked') + ' · ' + card.title);
+  if (fromModal) manage();
+}
+function goNextChallenge() {
+  const cards = challengeCards();
+  const current = challengeOf();
+  if (!cards.length || !current) return;
+  const index = cards.findIndex(card => card.id === current.id);
+  const next = cards[(index + 1) % cards.length];
+  state = E.start(next.code);
+  notice = '';
+  persist();
+  render('', true);
+  announce(t('challengePicked') + ' · ' + next.title);
 }
 function markCopied(ok) {
   const status = $('copyStatus');
@@ -2909,6 +3260,7 @@ modal.onclick = e => {
   if (a === 'copyCode') { copyText(state?.code || '').then(markCopied); return; }
   if (a === 'copyLink') { copyText(classShareUrl()).then(markCopied); return; }
   if (a === 'download') { downloadOffline(); return; }
+  if (a.startsWith('challenge-')) { pickChallenge(a.slice(10), true); return; }
   if (sync()) return;
   try {
     if (a === 'replace' && pending) {
@@ -2945,6 +3297,8 @@ $('game').onclick = e => {
   if (action === 'manage') { manage(); return; }
   if (action === 'resume') { invalid = false; persist(); render(); return; }
   if (action === 'again') { manage(E.start(state.code)); return; }
+  if (action === 'nextChallenge') { goNextChallenge(); return; }
+  if (action.startsWith('challenge-')) { pickChallenge(action.slice(10), false); return; }
   if (action === 'copySummary') { copyClassroomSummary(node); return; }
   const m = action.match(/^(site|why|plus|minus|max|zero)([0-2])$/);
   let event = action, value;
