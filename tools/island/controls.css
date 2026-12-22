@@ -1,0 +1,33 @@
+
+#island-board{display:none}
+#scene[data-north-place^="hong-kong-island-tram"]:not(.tram-riding) #island-board{display:block;position:absolute;z-index:99;left:50%;bottom:13%;transform:translateX(-50%);padding:11px 20px;border:2px solid white;border-radius:24px;background:#165544;color:white;font-weight:bold;cursor:pointer}
+#scene.tram-riding #transit-overlay,body:has(.tram-riding) #hd-altitude,body:has(.tram-riding) #hd .hd-modes{display:none!important}
+#island-ride select{padding:5px;font-size:14px}
+@media(max-width:740px),(max-height:500px){
+#scene #island-ride{width:min(94%,660px);box-sizing:border-box;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr) auto auto;bottom:max(8px,env(safe-area-inset-bottom))!important}
+#scene #island-ride select{max-width:100%!important;width:100%;font-size:16px}
+#scene #island-ride :is(button,select){min-height:44px}
+body:has(.tram-riding) #hd{display:none!important}
+}
+@media(max-width:510px){#scene #island-ride{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+#scene.tram-riding :is(.chart-north,#map-north,.chart-ruler){display:none!important}
+.island-direction{display:contents}
+.island-direction span{display:none}
+@media(max-width:740px),(max-height:500px){
+.hd-ready #scene #island-board{bottom:auto!important;top:47%;transform:translate(-50%,-50%)!important}
+#scene .island-direction{display:grid;position:relative;min-width:0;background:white;color:#133c37;border-radius:7px;align-items:center}
+#scene .island-direction span{display:block;font:15px system-ui;text-align:left;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;padding:0 5px}
+#scene .island-direction select{position:absolute;inset:0;opacity:0;height:100%}
+#scene .island-direction:focus-within{outline:2px solid #ffc479}
+}
+#scene[data-north-place^="hong-kong-island-tram"]{overflow:clip!important}
+#scene #island-ride .island-status{position:absolute;left:0;right:0;bottom:calc(100% + 3px);display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:5px 9px;background:#102f31f5;color:#fff;border-radius:9px;line-height:1.22;font:600 14px/1.22 system-ui,sans-serif;text-align:left;pointer-events:none}
+#scene .island-status b{border-radius:5px;background:#b8e4fa;color:#102f31;padding:3px 6px;white-space:nowrap;font:700 12px/1.25 system-ui}
+#scene .island-status[data-phase=stop] b{background:#9fe4c0}
+#scene .island-status:is([data-phase=end],[data-phase=approach]) b{background:#ffd381}
+#scene .island-status[data-phase=pause] b{background:#ece4d7}
+#scene .island-status small{margin-left:auto;white-space:nowrap;color:#ccded9;font:500 12px system-ui;font-variant-numeric:tabular-nums}
+#scene .island-status span{overflow-wrap:anywhere}
+@media(min-width:741px) and (min-height:501px){#scene #island-ride{width:min(700px,94%)}#island-ride select{flex:1;min-width:0}}
+@media(max-width:390px){#scene #island-ride .island-status{font-size:13px;gap:6px;padding:5px 7px}#scene .island-status b{white-space:normal;max-width:31%}}

@@ -1,4 +1,4 @@
-﻿"""Apply the checked classroom renderer to the staged Pages tree."""
+"""Apply the checked classroom renderer to the staged Pages tree."""
 from pathlib import Path
 import re, sys, shutil, zipfile, hashlib, subprocess
 sys.path.insert(0,str(Path(__file__).resolve().parent/'sync'))
@@ -54,7 +54,10 @@ for n,renderer in renderers.items():
 p=d/'Launch.html'
 s=p.read_text('utf8').replace('Mountain-Rescue-Map.html?explore=1&','explore.html?').replace(MAPS[0],'index.html')
 p.write_bytes(s.encode())
-shutil.copyfile(bundle,d/ARCHIVE)
+from island import publish
+publish(d, bundle, MAPS)
+for script in ['island-curves.js','rail-paths.js']:
+    subprocess.run(['node','--check',d/script],check=True)
 for n in [*[f for f in CINEMA if f.endswith('.js')],TAXI+'cinema.js',*SCRIPTS,'transit-guide.js',*renderers.values(),'play.js','teaching-studies.js',TAXI+'airport-map.js',TAXI+'pricing.js',TAXI+'flight-window.js']:
     subprocess.run(['node','--check',d/n],check=True)
 for n in ['index.html','explore.html',TAXI+'index.html',TAXI+'planner.html','Launch.html','Fly.html']:
