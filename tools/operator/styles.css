@@ -193,7 +193,8 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 @media(min-width:720px){
   .board{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}
   .board>.card{margin:0}
-  .ticket,.results{max-width:610px;margin-inline:auto}
+  .ticket{max-width:610px;margin-inline:auto}
+  .results{max-width:100%}
   .site svg{float:left;margin-right:10px}
   .site .price{clear:both}
   .site strong{line-height:40px}
@@ -373,6 +374,73 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .job .econ{font-size:.76rem}
   .heroPill{font-size:.98rem}
 }
+.results{max-width:100%}
+.heroCard .metrics4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.heroCard .stars,.efficiency .stars{
+  font-size:1.55rem;letter-spacing:.14em;color:var(--gold);line-height:1.1;
+}
+.efficiency{margin-top:12px}
+.efficiency p{margin-top:4px;color:#d7efe6}
+.takeaway{
+  margin-top:12px;padding:10px 12px;border-radius:14px;
+  background:#1c4b48;border:1px solid #2f6b64;
+}
+.takeaway small{display:block;color:#96efd3;font-weight:800;letter-spacing:.04em;text-transform:uppercase}
+.takeaway p{margin-top:4px;color:#f4fff8}
+.cashOut{margin-top:8px;color:#ffe0b0}
+.chartCard h2{margin-bottom:10px}
+.chartCard svg{display:block;width:100%;height:auto;max-width:100%}
+.insight{margin-top:10px;font-weight:650}
+.insight.flip{
+  padding:10px 12px;border-radius:12px;background:#fff1ce;border:1px solid #e0b15a;color:#71460a;
+}
+.policyPreview{
+  background:linear-gradient(135deg,#fff8ea,#f4efe3);
+  border-color:#e0c27a;
+}
+.policyPreview .kicker{color:#8a5410}
+.policyCost{
+  margin-top:8px;padding:10px 12px;border-radius:12px;
+  background:#fff;border:1px dashed #d6ac64;font-weight:700;
+}
+.summaryBox{
+  display:block;width:100%;min-height:148px;margin-top:8px;resize:vertical;
+  font:0.86rem/1.45 ui-monospace,SFMono-Regular,Menlo,monospace;
+  white-space:pre-wrap;
+}
+.copyRow{display:flex;align-items:center;gap:10px;flex-wrap:wrap;margin-top:10px}
+.copyRow .copyBtn{
+  width:auto;min-width:min(100%,240px);background:var(--teal);border-color:var(--teal);color:#fff;
+}
+.copyRow .copyBtn.copied{background:#0f6d5c}
+.copyStatus{font-weight:800;color:var(--teal)}
+.logCard{overflow:hidden}
+.logTable{width:100%;border-collapse:collapse;margin-top:8px;font-size:.9rem}
+.logTable th,.logTable td{
+  padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;
+  font-variant-numeric:tabular-nums;
+}
+.logTable th:first-child,.logTable td:first-child,.logTable th[scope="row"]{text-align:left}
+.logTable thead th{color:var(--muted);font-size:.78rem;font-weight:800}
+.logTable tbody th{font-weight:750}
+
+@media(min-width:720px){
+  .heroCard .metrics4{grid-template-columns:repeat(4,minmax(0,1fr))}
+}
+@media(max-width:520px){
+  .heroCard .metrics4{gap:8px}
+  .heroCard .metrics4 strong{font-size:1.18rem}
+  .copyRow .copyBtn{width:100%}
+  .logTable{font-size:.8rem}
+  .logTable th,.logTable td{padding:7px 4px}
+  .summaryBox{min-height:168px;font-size:.8rem}
+  .logTable thead{display:none}
+  .logTable,.logTable tbody,.logTable tr,.logTable th,.logTable td{display:block;width:100%}
+  .logTable tr{padding:8px 0;border-bottom:1px solid var(--line)}
+  .logTable td,.logTable th[scope="row"]{text-align:left;border:0;padding:2px 0}
+  .logTable td:before{content:attr(data-label);display:inline-block;min-width:7.5rem;color:var(--muted);font-weight:700}
+}
+
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{
     animation-duration:.01ms!important;animation-iteration-count:1!important;
