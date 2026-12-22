@@ -1165,6 +1165,7 @@ tests/observation-wheel.cjs
 tests/oil-street-art-space.cjs
 tests/old-stanley-police-station.cjs
 tests/old-tai-po-railway-station.cjs
+tests/operator.cjs
 tests/outdoors.cjs
 tests/phone-flight-card.cjs
 tests/phone-status-layout.cjs
