@@ -33,7 +33,7 @@ header :focus-visible,.night :focus-visible,.planHud :focus-visible{outline-colo
 .night .primary:focus-visible{outline-color:#173c39;box-shadow:0 0 0 2px #fffef9}
 h1:focus{outline:none}
 header{background:#143a38;color:#fff;border-bottom:2px solid var(--gold)}
-nav,main{max-width:1040px;margin:auto;padding:0 22px}
+nav,main,.wrap{max-width:1040px;margin:auto;padding:0 22px}
 nav,.bar,.row,.brand,.controls,.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
 nav{min-height:62px;flex-wrap:wrap;padding-block:8px}
 nav .brand{font:600 1.36rem Georgia,"Songti TC",serif;color:white;display:flex;align-items:center;gap:8px}
@@ -604,6 +604,23 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   display:inline-flex;align-items:center;margin:10px 0 0;padding:6px 12px;border-radius:999px;
   background:#ffe7a8;color:#6a4a12;font-weight:800;letter-spacing:.02em;
 }
+.playstyle{
+  margin-top:12px;padding:10px 12px;border-radius:14px;
+  background:#1c4b48;border:1px solid #2f6b64;
+}
+.playstyle small{
+  display:block;color:#96efd3;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+}
+.playstylePill{
+  display:inline-flex;align-items:center;margin-top:8px;padding:8px 14px;min-height:44px;
+  border-radius:999px;background:#ffe7a8;color:#3d2a08;font-weight:800;letter-spacing:.01em;
+  border:1px solid #e0b15a;
+}
+.playstyle p{margin-top:8px;color:#f4fff8;line-height:1.45}
+.tryOtherBase{
+  margin-top:12px;width:100%;min-height:44px;
+  background:#fff;border:2px solid #125d4e;color:#0d4339;font-weight:800;
+}
 .challengeBlurb{
   margin-top:10px;padding:10px 12px;border-radius:12px;
   background:#f4f7ef;border:1px solid #b7d0c4;color:var(--ink);line-height:1.45;
@@ -782,6 +799,27 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .rulesIcon,.rulesIcon svg{width:40px;height:40px}
   #rulesBtn{padding:8px 10px}
 }
+html[data-present="1"] .wrap,
+html[data-present="1"] nav,
+html[data-present="1"] main{max-width:980px}
+html[data-present="1"] .card,
+html[data-present="1"] .ticket,
+html[data-present="1"] .night,
+html[data-present="1"] .hero,
+html[data-present="1"] .heroCard{
+  border-width:2px;border-color:#8aa39a;
+}
+html[data-present="1"] .metrics strong,
+html[data-present="1"] .heroCard .metrics4 strong,
+html[data-present="1"] .planHud b{
+  font-weight:800;
+}
+@media(min-width:900px){
+  html[data-present="1"]{font-size:110%}
+  html[data-present="1"] h1{font-size:clamp(1.62rem,4.6vw,2.22rem)}
+  html[data-present="1"] .metrics strong{font-size:clamp(1.42rem,4.4vw,2.02rem)}
+}
+.projectorHelp{margin-top:8px}
 @media print{
   :root,html,body{background:#fff!important;color:#111!important}
   header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,.challengeStrip,.resultActions,button,.keysHint,#warning{display:none!important}

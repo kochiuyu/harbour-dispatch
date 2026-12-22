@@ -37,7 +37,7 @@ header :focus-visible,.night :focus-visible,.planHud :focus-visible{outline-colo
 .night .primary:focus-visible{outline-color:#173c39;box-shadow:0 0 0 2px #fffef9}
 h1:focus{outline:none}
 header{background:#143a38;color:#fff;border-bottom:2px solid var(--gold)}
-nav,main{max-width:1040px;margin:auto;padding:0 22px}
+nav,main,.wrap{max-width:1040px;margin:auto;padding:0 22px}
 nav,.bar,.row,.brand,.controls,.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
 nav{min-height:62px;flex-wrap:wrap;padding-block:8px}
 nav .brand{font:600 1.36rem Georgia,"Songti TC",serif;color:white;display:flex;align-items:center;gap:8px}
@@ -608,6 +608,23 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   display:inline-flex;align-items:center;margin:10px 0 0;padding:6px 12px;border-radius:999px;
   background:#ffe7a8;color:#6a4a12;font-weight:800;letter-spacing:.02em;
 }
+.playstyle{
+  margin-top:12px;padding:10px 12px;border-radius:14px;
+  background:#1c4b48;border:1px solid #2f6b64;
+}
+.playstyle small{
+  display:block;color:#96efd3;font-weight:800;letter-spacing:.04em;text-transform:uppercase;
+}
+.playstylePill{
+  display:inline-flex;align-items:center;margin-top:8px;padding:8px 14px;min-height:44px;
+  border-radius:999px;background:#ffe7a8;color:#3d2a08;font-weight:800;letter-spacing:.01em;
+  border:1px solid #e0b15a;
+}
+.playstyle p{margin-top:8px;color:#f4fff8;line-height:1.45}
+.tryOtherBase{
+  margin-top:12px;width:100%;min-height:44px;
+  background:#fff;border:2px solid #125d4e;color:#0d4339;font-weight:800;
+}
 .challengeBlurb{
   margin-top:10px;padding:10px 12px;border-radius:12px;
   background:#f4f7ef;border:1px solid #b7d0c4;color:var(--ink);line-height:1.45;
@@ -786,6 +803,27 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .rulesIcon,.rulesIcon svg{width:40px;height:40px}
   #rulesBtn{padding:8px 10px}
 }
+html[data-present="1"] .wrap,
+html[data-present="1"] nav,
+html[data-present="1"] main{max-width:980px}
+html[data-present="1"] .card,
+html[data-present="1"] .ticket,
+html[data-present="1"] .night,
+html[data-present="1"] .hero,
+html[data-present="1"] .heroCard{
+  border-width:2px;border-color:#8aa39a;
+}
+html[data-present="1"] .metrics strong,
+html[data-present="1"] .heroCard .metrics4 strong,
+html[data-present="1"] .planHud b{
+  font-weight:800;
+}
+@media(min-width:900px){
+  html[data-present="1"]{font-size:110%}
+  html[data-present="1"] h1{font-size:clamp(1.62rem,4.6vw,2.22rem)}
+  html[data-present="1"] .metrics strong{font-size:clamp(1.42rem,4.4vw,2.02rem)}
+}
+.projectorHelp{margin-top:8px}
 @media print{
   :root,html,body{background:#fff!important;color:#111!important}
   header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,.challengeStrip,.resultActions,button,.keysHint,#warning{display:none!important}
@@ -816,9 +854,9 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   a{color:#111;text-decoration:none}
 }
 </style></head><body>
-<header><nav><div class="brand">Harbour Dispatch</div><a id="menu" hidden href="../index.html"></a>
+<header><nav class="wrap"><div class="brand">Harbour Dispatch</div><a id="menu" hidden href="../index.html"></a>
 <select id="language" aria-label="Language · 語言 · 语言"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></nav></header>
-<main><div class="bar"><div><strong id="brand"></strong> · <b id="round"></b></div><div class="tools"><button id="rulesBtn" type="button" aria-haspopup="dialog"></button><button id="coach" type="button"></button><button id="sound" type="button"></button><button id="settings" aria-haspopup="dialog"></button></div></div><div id="warning" role="status" aria-live="polite"></div>
+<main class="wrap"><div class="bar"><div><strong id="brand"></strong> · <b id="round"></b></div><div class="tools"><button id="rulesBtn" type="button" aria-haspopup="dialog"></button><button id="coach" type="button"></button><button id="sound" type="button"></button><button id="settings" aria-haspopup="dialog"></button></div></div><div id="warning" role="status" aria-live="polite"></div>
 <div id="game"></div><div id="live" class="sr" aria-live="polite" aria-atomic="true"></div><footer id="foot"></footer></main>
 <dialog id="modal" aria-labelledby="title"><div id="dialogbody"></div></dialog>
 <dialog id="rulesDialog" aria-labelledby="rulesTitle"><div id="rulesBody"></div></dialog>
@@ -1190,6 +1228,88 @@ const Analytics = (() => {
     };
   }
 
+  function roundOf(run) {
+    if (run && (run.round === 2 || run.round === '2')) return 2;
+    if (run && (run.k === 1 || run.replay === 1)) return 2;
+    return 1;
+  }
+
+  function rowsOf(run) {
+    return Array.isArray(run && run.rows) ? run.rows : [];
+  }
+
+  function servedOf(run, rows) {
+    if (Number.isFinite(run && run.totals && run.totals.served)) return Number(run.totals.served);
+    return rows.reduce((sum, row) => {
+      if (Number.isFinite(row && row.served)) return sum + Number(row.served);
+      const q = row && row.q ? row.q : [0, 0];
+      return sum + (Number(q[0]) || 0) + (Number(q[1]) || 0);
+    }, 0);
+  }
+
+  function noiseOfRun(run, rows) {
+    const site = run && run.site === 1 ? 1 : 0;
+    const points = site === 1 ? [2, 4] : [1, 2];
+    return rows.reduce((sum, row) => {
+      if (Number.isFinite(row && row.noisePoints)) return sum + Number(row.noisePoints);
+      const q = row && row.q ? row.q : [0, 0];
+      return sum + (Number(q[0]) || 0) * points[0] + (Number(q[1]) || 0) * points[1];
+    }, 0);
+  }
+
+  function cashBeforeOf(row) {
+    if (!row) return Infinity;
+    if (Number.isFinite(row.cashBeforeFares)) return Number(row.cashBeforeFares);
+    if (Number.isFinite(row.left)) return Number(row.left);
+    return Infinity;
+  }
+
+  function playstyleBadge(run, optimal) {
+    const rows = rowsOf(run);
+    const days = Number.isFinite(run && run.days) ? Number(run.days) : rows.length;
+    const cash = Number(run && run.cash);
+    const site = run && run.site === 1 ? 1 : 0;
+    const round = roundOf(run);
+    const finished = days >= DAYS && !(run && run.stop);
+    const served = servedOf(run, rows);
+    const timeUsed = rows.reduce((sum, row) => sum + (Number(row && row.time) || 0), 0);
+    const utilization = rows.length ? timeUsed / (rows.length * CAP) : 0;
+    const noise = noiseOfRun(run, rows);
+    const avgNoise = served > 0 ? noise / served : 0;
+    const tightCash = rows.some(row => cashBeforeOf(row) <= 40);
+    const optimalCash = Number.isFinite(optimal && optimal.cash) ? Number(optimal.cash)
+      : Number.isFinite(optimal && optimal.closing) ? Number(optimal.closing)
+      : NaN;
+    const stats = {
+      days,
+      cash: Number.isFinite(cash) ? cash : null,
+      site,
+      round,
+      served,
+      utilization,
+      avgNoise,
+      tightCash,
+      finished,
+      optimalCash: Number.isFinite(optimalCash) ? optimalCash : null
+    };
+    if (Number.isFinite(cash) && Number.isFinite(optimalCash) && cash >= optimalCash) {
+      return {id: 'optimal', stats};
+    }
+    if (finished && utilization + 1e-12 >= 0.85) {
+      return {id: 'clock', stats};
+    }
+    if (finished && (round === 2 || site === 0) && served > 0 && avgNoise <= 1.6 + 1e-12) {
+      return {id: 'quiet', stats};
+    }
+    if (finished && tightCash) {
+      return {id: 'cash', stats};
+    }
+    if (finished && served >= 14) {
+      return {id: 'volume', stats};
+    }
+    return {id: 'steady', stats};
+  }
+
   function compareBases(Engine, code, replay) {
     assert(replay === 0 || replay === 1, 'replay must be 0 or 1');
     const yard = solveOptimal(Engine, code, 0, replay);
@@ -1214,7 +1334,7 @@ const Analytics = (() => {
     };
   }
 
-  return {solveOptimal, analyzeRun, compareBases, demandTier};
+  return {solveOptimal, analyzeRun, compareBases, demandTier, playstyleBadge};
 })();
 if (typeof module !== 'undefined') module.exports = Analytics;
 if (typeof globalThis !== 'undefined') globalThis.Analytics = Analytics;
@@ -2502,7 +2622,28 @@ const words = {
   keysLegend: ["Keyboard shortcuts", "鍵盤快捷鍵", "键盘快捷键"],
   keysAdd: ["Add Local / Longer", "增加短程／長程", "增加短程／长程"],
   keysRemove: ["Remove Local / Longer", "減少短程／長程", "减少短程／长程"],
-  keysClose: ["Close modal", "關閉視窗", "关闭窗口"]
+  keysClose: ["Close modal", "關閉視窗", "关闭窗口"],
+  playstyle: ["Playstyle", "營運風格", "运营风格"],
+  playstyleOptimal: ["Optimal Navigator", "最佳領航員", "最佳领航员"],
+  playstyleClock: ["Clock Master", "時間大師", "时间大师"],
+  playstyleQuiet: ["Quiet-Sky Strategist", "低噪策略家", "低噪策略家"],
+  playstyleCash: ["Cash Guardian", "現金守門員", "现金守门员"],
+  playstyleVolume: ["Full-Throttle Dispatcher", "全速調度員", "全速调度员"],
+  playstyleSteady: ["Steady Operator", "穩健營運員", "稳健运营员"],
+  playstyleWhyOptimal: ["You matched the exact optimal closing cash on this week’s orders.", "你在本週訂單上達到了精確最優的期末現金。", "你在本周订单上达到了精确最优的期末现金。"],
+  playstyleWhyClock: ["You finished all five days and used at least 85% of the 60-minute window on average.", "你完成了五天，平均用上每日 60 分鐘時段的至少 85%。", "你完成了五天，平均用上每日 60 分钟时段的至少 85%。"],
+  playstyleWhyQuiet: ["You finished all five days with a low average of noise points per flight.", "你完成了五天，平均每班噪音點偏低。", "你完成了五天，平均每班噪音点偏低。"],
+  playstyleWhyCash: ["You finished all five days after at least one tight cash-before-fares day.", "你完成了五天，期間至少有一天收運費前現金偏緊。", "你完成了五天，期间至少有一天收运费前现金偏紧。"],
+  playstyleWhyVolume: ["You finished all five days and flew a high number of orders.", "你完成了五天，並飛出較多班次。", "你完成了五天，并飞出较多班次。"],
+  playstyleWhySteady: ["You kept a steady week. Try another order mix, or the other base, to push further.", "這週節奏穩健。可再試另一種接單組合，或改選另一基地。", "这周节奏稳健。可再试另一种接单组合，或改选另一基地。"],
+  summaryPlaystyle: ["Playstyle", "營運風格", "运营风格"],
+  tryYard: ["Try Shared Yard on this week", "本週改試共用場地", "本周改试共用场地"],
+  tryHub: ["Try Market Hub on this week", "本週改試市集中心", "本周改试市集中心"],
+  tryOtherReady: ["{base} is selected for this week. Tap Start week when you are ready.", "本週已選 {base}。準備好後即可開始。", "本周已选 {base}。准备好后即可开始。"],
+  projector: ["Projector mode", "投影模式", "投影模式"],
+  projectorOn: ["Projector on", "投影開", "投影开"],
+  projectorOff: ["Projector off", "投影關", "投影关"],
+  projectorHelp: ["Larger type and a narrower board for lecture-hall projection. Class links stay on the normal student layout.", "放大字級並收窄版面，方便課室投影。課堂連結仍使用學生的一般版面。", "放大字级并收窄版面，方便课室投影。课堂链接仍使用学生的一般版面。"]
 };
 const drawing = (s, w = 240, h = 170) => '<svg class="art" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
 const hero = drawing(`<circle cx="150" cy="80" r="77" fill="#b7e4d6"/><circle cx="185" cy="42" r="25" fill="#f3d593"/>
@@ -2788,6 +2929,22 @@ const coachParam = params.get('coach');
 if (coachParam === '0') coachOn = false;
 else if (coachParam === '1') coachOn = true;
 put(coachKey, coachOn ? '1' : '0');
+const projectorKey = 'harbour.operator.projector.v1';
+let projectorOn = get(projectorKey) === '1';
+const presentParam = params.get('present');
+if (presentParam === '1') projectorOn = true;
+else if (presentParam === '0') projectorOn = false;
+put(projectorKey, projectorOn ? '1' : '0');
+function paintProjector() {
+  if (projectorOn) document.documentElement.dataset.present = '1';
+  else delete document.documentElement.dataset.present;
+}
+function setProjector(on) {
+  projectorOn = !!on;
+  put(projectorKey, projectorOn ? '1' : '0');
+  paintProjector();
+}
+paintProjector();
 const initCode = params.get('code');
 const backup = location.hash.match(/^#op=(en|zh-HK|zh-CN)~(.*)$/);
 last = get(key) || '';
@@ -3347,11 +3504,44 @@ function insightOf(run, comparison) {
   if (other.profit < yours.profit) return fill('insightYours', {yours: t(run.site), other: t(1 - run.site), gap: money(yours.profit - other.profit)});
   return t('insightTie');
 }
+function playstyleOf(run, report) {
+  try {
+    if (typeof Analytics === 'undefined' || typeof Analytics.playstyleBadge !== 'function') return null;
+    return Analytics.playstyleBadge(run, report ? report.optimal : null);
+  } catch { return null; }
+}
+function playstyleName(id) {
+  return t({
+    optimal: 'playstyleOptimal',
+    clock: 'playstyleClock',
+    quiet: 'playstyleQuiet',
+    cash: 'playstyleCash',
+    volume: 'playstyleVolume',
+    steady: 'playstyleSteady'
+  }[id] || 'playstyleSteady');
+}
+function playstyleWhy(id) {
+  return t({
+    optimal: 'playstyleWhyOptimal',
+    clock: 'playstyleWhyClock',
+    quiet: 'playstyleWhyQuiet',
+    cash: 'playstyleWhyCash',
+    volume: 'playstyleWhyVolume',
+    steady: 'playstyleWhySteady'
+  }[id] || 'playstyleWhySteady');
+}
+function playstyleCard(badge) {
+  if (!badge) return '';
+  return `<div class="playstyle" data-playstyle="${esc(badge.id)}"><small>${t('playstyle')}</small>
+    <div class="playstylePill">${esc(playstyleName(badge.id))}</div>
+    <p>${esc(playstyleWhy(badge.id))}</p></div>`;
+}
 function classroomSummary(runs) {
   const current = runs.at(-1), first = runs[0], report = analyzeSafe(current);
   const comparison = compareSafe(current.k);
   const other = comparison ? (current.site === 0 ? comparison.hub : comparison.yard) : null;
   const noise = report ? report.hypotheticalNoisePoints : current.totals.points;
+  const badge = playstyleOf(current, report);
   const linesOut = [
     t('brand') + ' · ' + t('classSummary'),
     t('summaryScenario') + ': ' + state.code,
@@ -3359,6 +3549,7 @@ function classroomSummary(runs) {
     t('summaryRound1') + ': ' + money(first.profit) + ' · ' + t(first.site)
   ];
   if (runs.length > 1) linesOut.push(t('summaryRound2') + ': ' + money(current.profit) + ' · ' + t(current.site));
+  if (badge) linesOut.push(t('summaryPlaystyle') + ': ' + playstyleName(badge.id));
   if (report) {
     linesOut.push(t('summaryEfficiency') + ': ' + report.efficiency.label + ' ' + Math.round(report.efficiency.percent) + '% · ' + t('gapOptimal') + ' ' + money(report.efficiency.gap));
   }
@@ -3583,6 +3774,8 @@ function result(r, runs) {
   const celebrate = Boolean(report && (report.efficiency.stars === 3 || (r.profit > 0 && report.efficiency.percent >= 95)));
   const challenge = challengeOf(state.code);
   const personalBest = notePersonalBest(r, report);
+  const badge = playstyleOf(r, report);
+  const otherBase = 1 - r.site;
   return `<div class="results flow"><section class="night heroCard${celebrate ? ' celebrate' : ''}"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
   ${personalBest ? '<p class="bestBadge" role="status">' + t('newBest') + '</p>' : ''}
   ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
@@ -3591,6 +3784,7 @@ function result(r, runs) {
     <div class="stars" aria-hidden="true">${starIcons(stars)}</div>
     <p><b>${pct}%</b> ${t('ofOptimal')} · ${t('optimalProfit')} ${money(yoursOptimal)} · ${t('gapOptimal')} ${money(gap)}</p>
   </div>
+  ${playstyleCard(badge)}
   <div class="takeaway"><small>${t('takeawayTitle')}</small><p>${takeawayOf(report)}</p></div>
   <small>${t('funding')}</small></section>
   ${policyCompareCard(runs)}
@@ -3600,7 +3794,8 @@ function result(r, runs) {
   <div class="card chartCard chartBars">${chartSafe(() => Charts.dailyProfitBars(r, labels, money))}</div>
   <div class="card chartCard chartCompare"><h2>${t('counterfactual')}</h2>
   ${chartSafe(() => Charts.baseComparisonChart({realized: r.profit, optimal: yoursOptimal, other: otherOptimal}, r, labels, money))}
-  <p class="insight ${r.k && comparison?.flipped ? 'flip' : ''}">${insightOf(r, comparison)}</p></div>
+  <p class="insight ${r.k && comparison?.flipped ? 'flip' : ''}">${insightOf(r, comparison)}</p>
+  ${btn('tryOtherBase', t(otherBase ? 'tryHub' : 'tryYard'), 'wide tryOtherBase', false, 'id="tryOtherBase"')}</div>
   ${!r.k ? `<div class="card policyPreview"><span class="kicker">${t('second')}</span><h2>${t('policyPreview')}</h2><p>${t('policyBody')}</p><p class="policyCost">${fill('policyCost', {points: noise, fee: money(fee)})}</p></div>` : ''}
   ${challenge ? `<div class="card classQuestion"><h2>${t('classQuestion')}</h2><p>${esc(challenge.question)}</p></div>` : ''}
   <div class="card"><h2>${t('ask')}</h2><p>${t('prediction')} · <b>${reason(r.why)}</b></p><p>${t(r.k ? 'impact' : 'question')}</p>
@@ -3650,6 +3845,7 @@ function render(focus = '', go = false) {
     $('menu').href = '../index.html?lang=' + langs[lang];
     put('harbour.language', langs[lang]);
   }
+  paintProjector();
   document.documentElement.lang = langs[lang]; $('language').value = langs[lang]; $('brand').textContent = t('brand');
   document.title = t('brand') + ' · Harbour Dispatch';
   $('foot').textContent = t('fiction') + (storage && state && !invalid ? ' · ' + t('saved') : '');
@@ -3731,7 +3927,8 @@ function manage(replace = null) {
     <label for="classLink">${t('classLink')}</label><input id="classLink" readonly value="${esc(shareUrl)}">
     <p id="copyStatus" role="status" aria-live="polite"></p></section>
     <section class="classBox"><h3>${t('classControls')}</h3>
-    <div class="toggleRow">${btn('coachToggle', t(coachOn ? 'coachOn' : 'coachOff'), '', false, 'aria-pressed="' + (coachOn ? 'true' : 'false') + '"')}${btn('soundToggle', t(soundOn ? 'soundOn' : 'soundOff'), '', false, 'aria-pressed="' + (soundOn ? 'true' : 'false') + '"')}</div>
+    <div class="toggleRow">${btn('coachToggle', t(coachOn ? 'coachOn' : 'coachOff'), '', false, 'aria-pressed="' + (coachOn ? 'true' : 'false') + '"')}${btn('soundToggle', t(soundOn ? 'soundOn' : 'soundOff'), '', false, 'aria-pressed="' + (soundOn ? 'true' : 'false') + '"')}${btn('projectorToggle', t(projectorOn ? 'projectorOn' : 'projectorOff'), '', false, 'id="projectorToggle" aria-pressed="' + (projectorOn ? 'true' : 'false') + '" aria-label="' + t('projector') + '"')}</div>
+    <p class="sub projectorHelp">${t('projectorHelp')}</p>
     <label for="preset">${t('forecast')}</label><select id="preset">${[['Q', t('Q')], ['M', t('normal')], ['B', t('B')], ['CLASS', t('classroom') + ' · OP1-M-CLASS']].map(([k, label]) => '<option value="' + k + '">' + label + '</option>').join('')}</select>
     ${btn('new', t('loadPreset'), 'wide')}
     <label for="scenario">${t('join')}</label><input id="scenario" autocomplete="off" maxlength="24" spellcheck="false" placeholder="OP1-M-CLASS">${btn('join', t('apply'), 'primary')}
@@ -3777,6 +3974,32 @@ function pickChallenge(id, fromModal = false) {
   announce(t('challengePicked') + ' · ' + card.title);
   if (fromModal) manage();
 }
+function tryOtherBase() {
+  if (!state) return;
+  const runs = E.read(state), current = runs.at(-1);
+  if (!current || current.stage !== 'end' || (current.site !== 0 && current.site !== 1)) return;
+  const opposite = 1 - current.site;
+  const code = state.code;
+  if (current.k) {
+    const first = state.runs[0];
+    state = {
+      code,
+      runs: [
+        {site: first.site, why: first.why, jobs: first.jobs.slice(), stage: first.stage, q: [0, 0]},
+        {site: opposite, why: current.why, jobs: [], stage: 'base', q: [0, 0]}
+      ]
+    };
+  } else {
+    state = E.start(code);
+    state = E.act(state, 'site', opposite);
+    if (current.why !== null) state = E.act(state, 'why', current.why);
+  }
+  E.read(state);
+  notice = '';
+  persist();
+  render('site' + opposite, true);
+  announce(fill('tryOtherReady', {base: t(opposite)}));
+}
 function goNextChallenge() {
   const cards = challengeCards();
   const current = challengeOf();
@@ -3818,6 +4041,7 @@ modal.onclick = e => {
   const a = e.target.closest('button')?.dataset.act; if (!a) return;
   if (a === 'close' || a === 'cancel') { close(); return; }
   if (a === 'coachToggle') { setCoach(!coachOn); if (!invalid) render(); manage(pending); return; }
+  if (a === 'projectorToggle') { setProjector(!projectorOn); if (!invalid) render(); manage(pending); announce(t(projectorOn ? 'projectorOn' : 'projectorOff')); return; }
   if (a === 'soundToggle') {
     soundOn = !soundOn; put(key + '.sound', soundOn ? '1' : '0'); paintSound();
     if (soundOn) tone('click');
@@ -3867,6 +4091,7 @@ $('game').onclick = e => {
   if (action === 'nextChallenge') { goNextChallenge(); return; }
   if (action.startsWith('challenge-')) { pickChallenge(action.slice(10), false); return; }
   if (action === 'copySummary') { copyClassroomSummary(node); return; }
+  if (action === 'tryOtherBase') { tryOtherBase(); return; }
   const m = action.match(/^(site|why|plus|minus|max|zero)([0-2])$/);
   let event = action, value;
   if (m) {

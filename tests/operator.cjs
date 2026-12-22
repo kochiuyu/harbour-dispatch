@@ -81,6 +81,10 @@ test('Operator stays a standalone strict-CSP page in three languages', () => {
   assert.match(html, /id="keysLegend"|keysLegend/);
   assert.match(html, /data-final-cash/);
   assert.match(html, /harbour\.operator\.bests\.v1/);
+  assert.match(html, /function playstyleBadge/);
+  assert.match(html, /id="tryOtherBase"/);
+  assert.match(html, /harbour\.operator\.projector\.v1/);
+  assert.match(html, /data-present|dataset\.present/);
 });
 
 test('Engine keeps the classroom fixture, generated codes and cash-before-fares quotes', () => {
@@ -173,7 +177,7 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.stepPay[1], '先付租金及開支');
   assert.equal(words['0'][1], '共用場地');
   assert.equal(words['1'][2], '市集中心');
-  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext', 'newBest', 'clearBests', 'challengesTried', 'rulesTitle', 'rulesStep1', 'rulesStep2', 'rulesStep3', 'tomorrowReady', 'tomorrowSpare', 'cashChange']) {
+  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext', 'newBest', 'clearBests', 'challengesTried', 'rulesTitle', 'rulesStep1', 'rulesStep2', 'rulesStep3', 'tomorrowReady', 'tomorrowSpare', 'cashChange', 'playstyleOptimal', 'playstyleClock', 'playstyleQuiet', 'playstyleCash', 'playstyleVolume', 'playstyleSteady', 'tryYard', 'tryHub', 'projector', 'projectorOn', 'projectorOff']) {
     assert.ok(words[key], key);
   }
   assert.equal(words.timeline[1], '60 分鐘飛行時間軸');
@@ -221,6 +225,18 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.econNet[2], '净额 {net}／班');
   assert.equal(words.econNoise[1], '+ {fee} 噪音');
   assert.equal(words.econNoise[2], '+ {fee} 噪音');
+  assert.equal(words.playstyleOptimal[0], 'Optimal Navigator');
+  assert.equal(words.playstyleOptimal[1], '最佳領航員');
+  assert.equal(words.playstyleOptimal[2], '最佳领航员');
+  assert.equal(words.playstyleClock[1], '時間大師');
+  assert.equal(words.playstyleQuiet[2], '低噪策略家');
+  assert.equal(words.playstyleCash[1], '現金守門員');
+  assert.equal(words.playstyleVolume[2], '全速调度员');
+  assert.equal(words.playstyleSteady[1], '穩健營運員');
+  assert.equal(words.tryYard[0], 'Try Shared Yard on this week');
+  assert.equal(words.tryHub[1], '本週改試市集中心');
+  assert.equal(words.projector[1], '投影模式');
+  assert.equal(words.projector[2], '投影模式');
   assert.doesNotMatch(words.keysHint[1], /Shift/);
   assert.doesNotMatch(words.keysHint[2], /Shift/);
 });
@@ -253,6 +269,10 @@ test('compiled Operator page includes the sound toggle and dispatch widgets', ()
   assert.match(html, /waterShimmer/);
   assert.match(html, /harbourSilhouette/);
   assert.match(html, /skyGlowBands/);
+  assert.match(html, /playstylePill/);
+  assert.match(html, /tryOtherBase/);
+  assert.match(html, /projectorToggle/);
+  assert.match(html, /class="wrap"/);
 });
 
 function chromePath() {
@@ -2200,6 +2220,206 @@ test('headless Chrome shows round-aware unit economics, harbour atmosphere and n
         assert.deepEqual(errors, [], view.width + ' ' + lang + ' console/page errors: ' + errors.join(' | '));
       }
     }
+    browser.close();
+  } catch (error) {
+    error.message += '\n' + chromeLog.join('').slice(-2000);
+    throw error;
+  } finally {
+    chrome.kill('SIGKILL');
+    server.close();
+    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
+  }
+});
+
+test('headless Chrome shows playstyle badges, other-base replay and projector mode', {timeout: 300000}, async () => {
+  const Engine = loadEngine();
+  const Analytics = loadAnalytics();
+  const yardRun = finishRun(Engine, {site: 0, jobs: [[2, 1], [3, 0], [2, 1], [2, 0], [3, 1]]});
+  const hubRun = finishRun(Engine, {site: 1, jobs: [[2, 1], [4, 2], [3, 2], [3, 1], [4, 2]]});
+  const round2 = finishRun(Engine, {site: 1, jobs: [[2, 1], [4, 2], [3, 2], [3, 1], [4, 2]], replayFrom: yardRun});
+  const yardRead = Engine.read(yardRun)[0];
+  const yardBadge = Analytics.playstyleBadge(yardRead, Analytics.solveOptimal(Engine, 'OP1-M-CLASS', 0, 0));
+  const names = {
+    en: {
+      optimal: 'Optimal Navigator', clock: 'Clock Master', quiet: 'Quiet-Sky Strategist',
+      cash: 'Cash Guardian', volume: 'Full-Throttle Dispatcher', steady: 'Steady Operator'
+    },
+    'zh-HK': {
+      optimal: '最佳領航員', clock: '時間大師', quiet: '低噪策略家',
+      cash: '現金守門員', volume: '全速調度員', steady: '穩健營運員'
+    },
+    'zh-CN': {
+      optimal: '最佳领航员', clock: '时间大师', quiet: '低噪策略家',
+      cash: '现金守门员', volume: '全速调度员', steady: '稳健运营员'
+    }
+  };
+
+  const binary = chromePath();
+  const server = serve(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-wave10-'));
+  const debug = 9300 + Math.floor(Math.random() * 80);
+  const chrome = spawn(binary, [
+    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
+    `--user-data-dir=${profile}`, 'about:blank'
+  ], {stdio: ['ignore', 'ignore', 'pipe']});
+  const chromeLog = [];
+  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
+  try {
+    const version = await json(`http://127.0.0.1:${debug}/json/version`);
+    const browser = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      browser.addEventListener('open', resolve);
+      browser.addEventListener('error', reject);
+    });
+    const session = attach(browser);
+    const errors = [];
+    session.on(message => {
+      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
+      }
+    });
+    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
+    const page = {send: (method, params) => session.send(method, params, sessionId)};
+    await page.send('Page.enable');
+    await page.send('Runtime.enable');
+    await session.send('Browser.grantPermissions', {
+      origin: `http://127.0.0.1:${port}`,
+      permissions: ['clipboardReadWrite', 'clipboardSanitizedWrite']
+    });
+
+    async function openSave(token, lang, extra = '') {
+      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}${extra}`});
+      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)}); localStorage.removeItem('harbour.operator.projector.v1'); location.reload()`);
+      await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.results')`, lang + ' results');
+    }
+
+    const badgeViews = [
+      {width: 1280, height: 800, mobile: false, lang: 'en'},
+      {width: 768, height: 1024, mobile: false, lang: 'en'},
+      {width: 390, height: 844, mobile: true, lang: 'zh-HK'},
+      {width: 360, height: 780, mobile: true, lang: 'zh-CN'}
+    ];
+    for (const view of badgeViews) {
+      errors.length = 0;
+      await page.send('Emulation.setDeviceMetricsOverride', {
+        width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+      });
+      await openSave(pack(yardRun), view.lang);
+      const shown = await evaluate(page, `({
+        id: document.querySelector('.playstyle')?.dataset.playstyle || '',
+        name: document.querySelector('.playstylePill')?.textContent || '',
+        why: document.querySelector('.playstyle p')?.textContent || '',
+        summary: document.getElementById('classSummary')?.value || '',
+        tryBtn: document.getElementById('tryOtherBase')?.textContent || '',
+        tryH: document.getElementById('tryOtherBase')?.getBoundingClientRect().height || 0
+      })`);
+      assert.equal(shown.id, yardBadge.id);
+      assert.equal(shown.name, names[view.lang][yardBadge.id]);
+      assert.ok(shown.why.length > 8, view.lang + ' playstyle explanation');
+      assert.match(shown.summary, new RegExp(names[view.lang][yardBadge.id].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      assert.match(shown.tryBtn, view.lang === 'en' ? /Try Market Hub on this week/ : view.lang === 'zh-HK' ? /本週改試市集中心/ : /本周改试市集中心/);
+      assert.ok(shown.tryH >= 44, view.width + ' tryOtherBase height ' + shown.tryH);
+      await click(page, '[data-act="copySummary"]');
+      const copied = await evaluate(page, `document.getElementById('classSummary').value`);
+      assert.match(copied, new RegExp(names[view.lang][yardBadge.id].replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      const layout = await overflow(page);
+      assert.equal(layout.results, true);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' badge overflow ' + JSON.stringify(layout));
+      assert.deepEqual(errors, [], view.width + ' ' + view.lang + ' console/page errors: ' + errors.join(' | '));
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await openSave(pack(yardRun), 'en');
+    await click(page, '#tryOtherBase');
+    await waitFor(page, `!!document.querySelector('.cashflow') && document.querySelector('[data-act="site1"]')?.getAttribute('aria-pressed') === 'true'`, 'other base setup');
+    const switched = await evaluate(page, `({
+      code: document.getElementById('settings').textContent,
+      round: document.getElementById('round').textContent,
+      site1: document.querySelector('[data-act="site1"]')?.getAttribute('aria-pressed'),
+      site0: document.querySelector('[data-act="site0"]')?.getAttribute('aria-pressed'),
+      live: document.getElementById('live')?.textContent || '',
+      open: !document.querySelector('[data-act="open"]')?.disabled
+    })`);
+    assert.match(switched.code, /OP1-M-CLASS/);
+    assert.match(switched.round, /Baseline/);
+    assert.equal(switched.site1, 'true');
+    assert.equal(switched.site0, 'false');
+    assert.match(switched.live, /Market Hub/);
+    assert.equal(switched.open, true);
+
+    await openSave(pack(hubRun), 'en');
+    await click(page, '#tryOtherBase');
+    await waitFor(page, `!!document.querySelector('.cashflow') && document.querySelector('[data-act="site0"]')?.getAttribute('aria-pressed') === 'true'`, 'yard selected');
+    assert.match(await evaluate(page, `document.getElementById('round').textContent`), /Baseline/);
+
+    await openSave(pack(round2), 'en');
+    const r2code = await evaluate(page, `document.getElementById('settings').textContent`);
+    await click(page, '#tryOtherBase');
+    await waitFor(page, `!!document.querySelector('.cashflow') && document.querySelector('[data-act="site0"]')?.getAttribute('aria-pressed') === 'true'`, 'round 2 other base');
+    const r2 = await evaluate(page, `({
+      code: document.getElementById('settings').textContent,
+      round: document.getElementById('round').textContent,
+      save: localStorage.getItem('harbour.operator.v1')
+    })`);
+    assert.equal(r2.code, r2code);
+    assert.match(r2.round, /Resident compensation/);
+    const restored = unpack(r2.save, Engine);
+    assert.equal(restored.runs.length, 2);
+    assert.equal(restored.runs[0].stage, 'end');
+    assert.equal(restored.runs[0].site, 0);
+    assert.equal(restored.runs[1].stage, 'base');
+    assert.equal(restored.runs[1].site, 0);
+
+    await evaluate(page, `localStorage.removeItem('harbour.operator.projector.v1'); localStorage.removeItem('harbour.operator.v1')`);
+    await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en&present=1`});
+    await waitFor(page, `document.readyState === 'complete' && document.documentElement.dataset.present === '1'`, 'present query');
+    await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(pack(planSave(Engine, {site: 0})))}); location.reload()`);
+    await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.board') && document.documentElement.dataset.present === '1'`, 'projector board');
+
+    const presentViews = [
+      {width: 1280, height: 800, mobile: false},
+      {width: 768, height: 1024, mobile: false},
+      {width: 390, height: 844, mobile: true},
+      {width: 360, height: 780, mobile: true}
+    ];
+    for (const view of presentViews) {
+      await page.send('Emulation.setDeviceMetricsOverride', {
+        width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+      });
+      const board = await overflow(page);
+      assert.equal(await evaluate(page, `document.documentElement.dataset.present`), '1');
+      assert.ok(board.scroll <= board.inner + 1, view.width + ' projector board overflow ' + JSON.stringify(board));
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(pack(yardRun))}); location.reload()`);
+      await waitFor(page, `!!document.querySelector('.results') && document.documentElement.dataset.present === '1'`, view.width + ' projector results');
+      const results = await overflow(page);
+      assert.ok(results.scroll <= results.inner + 1, view.width + ' projector results overflow ' + JSON.stringify(results));
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en&present=0`});
+    await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, 'present 0 boot');
+    assert.notEqual(await evaluate(page, `document.documentElement.dataset.present || ''`), '1');
+    await click(page, '#settings');
+    await waitFor(page, `document.getElementById('modal').open && !!document.getElementById('projectorToggle')`, 'projector toggle');
+    await click(page, '#projectorToggle');
+    await waitFor(page, `document.documentElement.dataset.present === '1' && localStorage.getItem('harbour.operator.projector.v1') === '1'`, 'projector toggled on');
+    const share = await evaluate(page, `document.getElementById('classLink')?.value || ''`);
+    assert.doesNotMatch(share, /present=1/);
+    const modalLayout = await evaluate(page, `({
+      scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, document.getElementById('modal').scrollWidth),
+      inner: window.innerWidth,
+      h: document.getElementById('projectorToggle').getBoundingClientRect().height
+    })`);
+    assert.ok(modalLayout.h >= 44);
+    assert.ok(modalLayout.scroll <= modalLayout.inner + 1, 'projector modal overflow ' + JSON.stringify(modalLayout));
+    await click(page, '#projectorToggle');
+    await waitFor(page, `!document.documentElement.dataset.present && localStorage.getItem('harbour.operator.projector.v1') === '0'`, 'projector toggled off');
     browser.close();
   } catch (error) {
     error.message += '\n' + chromeLog.join('').slice(-2000);

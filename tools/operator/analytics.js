@@ -284,6 +284,88 @@ const Analytics = (() => {
     };
   }
 
+  function roundOf(run) {
+    if (run && (run.round === 2 || run.round === '2')) return 2;
+    if (run && (run.k === 1 || run.replay === 1)) return 2;
+    return 1;
+  }
+
+  function rowsOf(run) {
+    return Array.isArray(run && run.rows) ? run.rows : [];
+  }
+
+  function servedOf(run, rows) {
+    if (Number.isFinite(run && run.totals && run.totals.served)) return Number(run.totals.served);
+    return rows.reduce((sum, row) => {
+      if (Number.isFinite(row && row.served)) return sum + Number(row.served);
+      const q = row && row.q ? row.q : [0, 0];
+      return sum + (Number(q[0]) || 0) + (Number(q[1]) || 0);
+    }, 0);
+  }
+
+  function noiseOfRun(run, rows) {
+    const site = run && run.site === 1 ? 1 : 0;
+    const points = site === 1 ? [2, 4] : [1, 2];
+    return rows.reduce((sum, row) => {
+      if (Number.isFinite(row && row.noisePoints)) return sum + Number(row.noisePoints);
+      const q = row && row.q ? row.q : [0, 0];
+      return sum + (Number(q[0]) || 0) * points[0] + (Number(q[1]) || 0) * points[1];
+    }, 0);
+  }
+
+  function cashBeforeOf(row) {
+    if (!row) return Infinity;
+    if (Number.isFinite(row.cashBeforeFares)) return Number(row.cashBeforeFares);
+    if (Number.isFinite(row.left)) return Number(row.left);
+    return Infinity;
+  }
+
+  function playstyleBadge(run, optimal) {
+    const rows = rowsOf(run);
+    const days = Number.isFinite(run && run.days) ? Number(run.days) : rows.length;
+    const cash = Number(run && run.cash);
+    const site = run && run.site === 1 ? 1 : 0;
+    const round = roundOf(run);
+    const finished = days >= DAYS && !(run && run.stop);
+    const served = servedOf(run, rows);
+    const timeUsed = rows.reduce((sum, row) => sum + (Number(row && row.time) || 0), 0);
+    const utilization = rows.length ? timeUsed / (rows.length * CAP) : 0;
+    const noise = noiseOfRun(run, rows);
+    const avgNoise = served > 0 ? noise / served : 0;
+    const tightCash = rows.some(row => cashBeforeOf(row) <= 40);
+    const optimalCash = Number.isFinite(optimal && optimal.cash) ? Number(optimal.cash)
+      : Number.isFinite(optimal && optimal.closing) ? Number(optimal.closing)
+      : NaN;
+    const stats = {
+      days,
+      cash: Number.isFinite(cash) ? cash : null,
+      site,
+      round,
+      served,
+      utilization,
+      avgNoise,
+      tightCash,
+      finished,
+      optimalCash: Number.isFinite(optimalCash) ? optimalCash : null
+    };
+    if (Number.isFinite(cash) && Number.isFinite(optimalCash) && cash >= optimalCash) {
+      return {id: 'optimal', stats};
+    }
+    if (finished && utilization + 1e-12 >= 0.85) {
+      return {id: 'clock', stats};
+    }
+    if (finished && (round === 2 || site === 0) && served > 0 && avgNoise <= 1.6 + 1e-12) {
+      return {id: 'quiet', stats};
+    }
+    if (finished && tightCash) {
+      return {id: 'cash', stats};
+    }
+    if (finished && served >= 14) {
+      return {id: 'volume', stats};
+    }
+    return {id: 'steady', stats};
+  }
+
   function compareBases(Engine, code, replay) {
     assert(replay === 0 || replay === 1, 'replay must be 0 or 1');
     const yard = solveOptimal(Engine, code, 0, replay);
@@ -308,7 +390,7 @@ const Analytics = (() => {
     };
   }
 
-  return {solveOptimal, analyzeRun, compareBases, demandTier};
+  return {solveOptimal, analyzeRun, compareBases, demandTier, playstyleBadge};
 })();
 if (typeof module !== 'undefined') module.exports = Analytics;
 if (typeof globalThis !== 'undefined') globalThis.Analytics = Analytics;
