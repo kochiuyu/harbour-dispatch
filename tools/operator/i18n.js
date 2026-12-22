@@ -323,5 +323,19 @@ const words = {
   projector: ["Projector mode", "投影模式", "投影模式"],
   projectorOn: ["Projector on", "投影開", "投影开"],
   projectorOff: ["Projector off", "投影關", "投影关"],
-  projectorHelp: ["Larger type and a narrower board for lecture-hall projection. Class links stay on the normal student layout.", "放大字級並收窄版面，方便課室投影。課堂連結仍使用學生的一般版面。", "放大字级并收窄版面，方便课室投影。课堂链接仍使用学生的一般版面。"]
+  projectorHelp: ["Larger type and a narrower board for lecture-hall projection. Class links stay on the normal student layout.", "放大字級並收窄版面，方便課室投影。課堂連結仍使用學生的一般版面。", "放大字级并收窄版面，方便课室投影。课堂链接仍使用学生的一般版面。"],
+  presetStrip: ["Quick dispatch", "快速調度", "快速调度"],
+  presetAria: ["Quick dispatch presets", "快速調度預設", "快速调度预设"],
+  presetLocal: ["Local first", "先接短程", "先接短程"],
+  presetLonger: ["Longer first", "先接長程", "先接长程"],
+  presetBalanced: ["Balanced", "均衡搭配", "均衡搭配"],
+  presetClear: ["Clear", "清空", "清空"],
+  limitFilled: ["All orders filled", "已排滿訂單", "已排满订单"],
+  limitBoth: ["Need +{min} min & +{cash}", "差 {min} 分鐘及 {cash}", "差 {min} 分钟及 {cash}"],
+  limitTime: ["Need +{min} min", "差 {min} 分鐘", "差 {min} 分钟"],
+  limitCash: ["Need +{cash} cash", "差 {cash} 現金", "差 {cash} 现金"],
+  skipAnim: ["Skip", "略過", "跳过"],
+  skipAnimAria: ["Skip flight animation and open the daily receipt", "略過飛行動畫並打開每日收據", "跳过飞行动画并打开每日收据"],
+  flightFlying: ["Flying {local} Local + {long} Longer · +{fares} fares incoming", "正在飛 {local} 短程 + {long} 長程 · 即將入帳 {fares}", "正在飞 {local} 短程 + {long} 长程 · 即将入账 {fares}"],
+  flightRest: ["Resting today · rent paid", "今日休息 · 租金已付", "今日休息 · 租金已付"]
 };

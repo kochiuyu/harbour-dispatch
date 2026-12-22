@@ -2,7 +2,10 @@ let cosmetic = null;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
 function discard() {
   const c = cosmetic; if (!c) return;
-  cosmetic = null; cancelAnimationFrame(c.frame); clearTimeout(c.until);
+  cosmetic = null;
+  if (c.frame) cancelAnimationFrame(c.frame);
+  if (c.until) clearTimeout(c.until);
+  c.frame = 0; c.until = 0;
   c.preview.remove(); c.receipt.hidden = false;
 }
 function finishVisual() {
@@ -17,7 +20,7 @@ function showDelivery(r) {
   orderTypes.forEach(i => { for (let n = 0; n < d.q[i]; n++) sorties.push(i); });
   const receipt = document.querySelector('.ticket'), preview = document.createElement('section');
   preview.className = 'card flow delivery';
-  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true, r.k, r.days, moodOf(d.offers))}<div class="flightHud"><b>${t('deliveries')} <span id="servedNow">0</span> / ${d.served}</b><b>${t('cashNow')} <span id="cashlive">${money(d.left)}</span></b></div><div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div>${btn('skip', t('skip'), 'primary')}`;
+  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true, r.k, r.days, moodOf(d.offers))}<p class="flightStatusBanner" id="flightStatusBanner" role="status" aria-live="polite">${flightBanner(d)}</p><div class="flightHud"><b>${t('deliveries')} <span id="servedNow">0</span> / ${d.served}</b><b>${t('cashNow')} <span id="cashlive">${money(d.left)}</span></b></div><div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div><button type="button" id="skipAnimBtn" data-act="skip" class="primary" aria-label="${esc(t('skipAnimAria'))}">${t('skipAnim')}</button>`;
   receipt.before(preview); receipt.hidden = true;
   const c = cosmetic = {receipt, preview};
   // The day is already saved. A stalled frame, background tab or interruption cannot change it.
@@ -285,6 +288,76 @@ function maxLane(r, lane) {
   q[lane] = best;
   return q;
 }
+function canAddFlight(r, q, lane) {
+  const trial = q.slice();
+  trial[lane] += 1;
+  return E.quote(r.site, r.k, r.cash, r.today.offers, trial).valid;
+}
+function presetMix(r, kind) {
+  const q = [0, 0];
+  if (kind === 'clear') return q;
+  if (kind === 'local') {
+    while (canAddFlight(r, q, 0)) q[0] += 1;
+    while (canAddFlight(r, q, 1)) q[1] += 1;
+    return q;
+  }
+  if (kind === 'longer') {
+    while (canAddFlight(r, q, 1)) q[1] += 1;
+    while (canAddFlight(r, q, 0)) q[0] += 1;
+    return q;
+  }
+  let prefer = 1;
+  for (;;) {
+    if (canAddFlight(r, q, prefer)) {
+      q[prefer] += 1;
+      prefer = 1 - prefer;
+    } else if (canAddFlight(r, q, 1 - prefer)) {
+      q[1 - prefer] += 1;
+    } else break;
+  }
+  return q;
+}
+function sameMix(a, b) {
+  return a[0] === b[0] && a[1] === b[1];
+}
+function dispatchPresets(r) {
+  const chips = [
+    ['local', 'presetLocal', 'Local'],
+    ['longer', 'presetLonger', 'Longer'],
+    ['balanced', 'presetBalanced', 'Balanced'],
+    ['clear', 'presetClear', 'Clear']
+  ];
+  return `<div class="dispatchPresets" id="dispatchPresets" role="group" aria-label="${esc(t('presetAria'))}">
+    <span class="presetLabel">${t('presetStrip')}</span>
+    ${chips.map(([kind, key, act]) => {
+      const pressed = sameMix(r.q, presetMix(r, kind));
+      return `<button type="button" class="presetChip" data-preset="${kind}" data-act="preset${act}" aria-pressed="${pressed ? 'true' : 'false'}">${t(key)}</button>`;
+    }).join('')}
+  </div>`;
+}
+function addLimit(r, lane) {
+  const d = r.today, s = E.sites[r.site], q = r.q[lane], offer = d.offers[lane];
+  if (q >= offer) return {kind: 'filled', text: t('limitFilled')};
+  const trial = r.q.slice(); trial[lane] += 1;
+  if (E.quote(r.site, r.k, r.cash, d.offers, trial).valid) return null;
+  const charge = chargeOf(r.site, r.k, lane);
+  const timeNeed = Math.max(0, d.time + s.time[lane] - 60);
+  const cashNeed = Math.max(0, charge - d.left);
+  if (timeNeed && cashNeed) return {kind: 'both', text: fill('limitBoth', {min: timeNeed, cash: money(cashNeed)})};
+  if (timeNeed) return {kind: 'time', text: fill('limitTime', {min: timeNeed})};
+  if (cashNeed) return {kind: 'cash', text: fill('limitCash', {cash: money(cashNeed)})};
+  return {kind: 'blocked', text: t('limit')};
+}
+function limitNote(r, lane) {
+  const id = lane ? 'longerLimitNote' : 'localLimitNote';
+  const limit = addLimit(r, lane);
+  if (!limit) return `<p class="limitNote" id="${id}" hidden></p>`;
+  return `<p class="limitNote" id="${id}" data-limit="${limit.kind}">${esc(limit.text)}</p>`;
+}
+function flightBanner(d) {
+  if (!d.served) return t('flightRest');
+  return fill('flightFlying', {local: d.q[0], long: d.q[1], fares: money(d.revenue)});
+}
 function tone(kind) {
   if (!soundOn) return;
   try {
@@ -534,13 +607,16 @@ function job(r, i) {
   if (d.time + s.time[i] > 60) why.push(time(d.time + s.time[i] - 60));
   if (charge > d.left) why.push(money(charge - d.left));
   const hint = q === offer ? t('available') : n ? n + ' ' + t('more') : t('limit') + ' ' + why.join(' + ');
-  const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="hint${i}"`);
+  const noteId = i ? 'longerLimitNote' : 'localLimitNote';
+  const described = !n ? 'hint' + i + ' ' + noteId : 'hint' + i;
+  const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="${sign > 0 ? described : 'hint' + i}"`);
   const maxed = maxLane(r, i)[i] === q;
   return `<section class="job"><div class="jobHead"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small></div>
   <div class="jobTools"><div class="controls">${step(-1)}<output aria-label="${label(i)}">${q}</output>${step(1)}</div>
   <div class="quick">${btn('max' + i, t('max'), '', maxed, `aria-label="${t('maxAria')} · ${label(i)}"`)}${btn('zero' + i, t('clear'), '', !q, `aria-label="${t('clearAria')} · ${label(i)}"`)}</div></div></div>
   ${econBadge(r, i)}
-  <p class="sub fareLine">${t('fare')} ${money(E.fare[i])}${r.k ? ' · ' + t('fee') : ''}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}">${hint}</div></section>`;
+  <p class="sub fareLine">${t('fare')} ${money(E.fare[i])}${r.k ? ' · ' + t('fee') : ''}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}" ${!n ? 'hidden' : ''}>${hint}</div>
+  ${limitNote(r, i)}</section>`;
 }
 function planHud(r) {
   const d = r.today;
@@ -559,7 +635,7 @@ function board(r) {
   <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q, false, r.k, r.days + 1, mood)}</div>
   ${coachCard(r)}
   <div class="board flow"><div class="card"><div class="between"><h2>${t('orders')}</h2>${queued ? btn('clearDay', t('clearDay'), 'clearDay', false, `aria-label="${t('clearDayAria')}"`) : ''}</div>
-  ${timeline(r)}${job(r, 0) + job(r, 1)}<p class="sub keysHint">${t('keysHint')}</p></div>
+  ${timeline(r)}${dispatchPresets(r)}${job(r, 0) + job(r, 1)}<p class="sub keysHint">${t('keysHint')}</p></div>
   <div class="card flow"><h2>${t('cashflowLive')}</h2>${r.k ? '<small>' + t('pointsRule') + '</small>' : ''}${waterfall(r)}
   <div class="sub">${t('expire')}</div>${btn('commit', t(d.served ? 'settle' : 'zero'), 'primary')}</div></div></div>`;
 }
@@ -1256,9 +1332,14 @@ $('game').onclick = e => {
   if (action.startsWith('challenge-')) { pickChallenge(action.slice(10), false); return; }
   if (action === 'copySummary') { copyClassroomSummary(node); return; }
   if (action === 'tryOtherBase') { tryOtherBase(); return; }
+  const preset = action.match(/^preset(Local|Longer|Balanced|Clear)$/);
   const m = action.match(/^(site|why|plus|minus|max|zero)([0-2])$/);
   let event = action, value;
-  if (m) {
+  if (preset) {
+    const run = E.read(state).at(-1);
+    event = 'set';
+    value = presetMix(run, preset[1].toLowerCase());
+  } else if (m) {
     event = m[1]; value = +m[2];
     if (event === 'plus' || event === 'minus') {
       const q = state.runs.at(-1).q.slice(); q[value] += event === 'plus' ? 1 : -1; value = q; event = 'set';
@@ -1271,9 +1352,9 @@ $('game').onclick = e => {
     event = 'set'; value = [0, 0];
   } else if (performance.now() < guard) return;
   const next = E.act(state, event, value);
-  if (!m && action !== 'clearDay') guard = performance.now() + 380;
-  state = next; notice = ''; persist(); render(m || action === 'clearDay' ? action : '', !m && action !== 'clearDay');
-  if ((m && /plus|minus|max|zero/.test(m[1])) || action === 'clearDay') tone('click');
+  if (!m && action !== 'clearDay' && !preset) guard = performance.now() + 380;
+  state = next; notice = ''; persist(); render(m || action === 'clearDay' || preset ? action : '', !m && action !== 'clearDay' && !preset);
+  if ((m && /plus|minus|max|zero/.test(m[1])) || action === 'clearDay' || preset) tone('click');
   if (action === 'commit') {
     const done = E.read(state).at(-1), dayQuote = done.rows.at(-1);
     showDelivery(done);
@@ -1284,7 +1365,14 @@ function typing(el) {
   return el && (el.closest('input,textarea,select,[contenteditable="true"]') || modal.open);
 }
 document.addEventListener('keydown', e => {
-  if (typing(e.target) || e.altKey || e.ctrlKey || e.metaKey || cosmetic) return;
+  if (cosmetic) {
+    if (e.key === 'Escape' || e.key === ' ' || e.code === 'Space') {
+      e.preventDefault();
+      finishVisual();
+    }
+    return;
+  }
+  if (typing(e.target) || e.altKey || e.ctrlKey || e.metaKey) return;
   if (!state || invalid) return;
   const run = E.read(state).at(-1);
   if (run.stage !== 'plan') return;
