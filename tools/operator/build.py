@@ -41,12 +41,14 @@ def compile_page():
         "<select id=\"language\" aria-label=\"Language · 語言 · 语言\"><option value=\"en\">English</option>"
         "<option value=\"zh-HK\">繁體中文</option><option value=\"zh-CN\">简体中文</option></select></nav></header>\n"
         "<main><div class=\"bar\"><div><strong id=\"brand\"></strong> · <b id=\"round\"></b></div>"
-        "<div class=\"tools\"><button id=\"coach\" type=\"button\"></button>"
+        "<div class=\"tools\"><button id=\"rulesBtn\" type=\"button\" aria-haspopup=\"dialog\"></button>"
+        "<button id=\"coach\" type=\"button\"></button>"
         "<button id=\"sound\" type=\"button\"></button>"
         "<button id=\"settings\" aria-haspopup=\"dialog\"></button></div></div><div id=\"warning\" role=\"status\" aria-live=\"polite\"></div>\n"
         "<div id=\"game\"></div><div id=\"live\" class=\"sr\" aria-live=\"polite\" aria-atomic=\"true\"></div>"
         "<footer id=\"foot\"></footer></main>\n"
         "<dialog id=\"modal\" aria-labelledby=\"title\"><div id=\"dialogbody\"></div></dialog>\n"
+        "<dialog id=\"rulesDialog\" aria-labelledby=\"rulesTitle\"><div id=\"rulesBody\"></div></dialog>\n"
         "<script>" + engine + "</script><script>" + analytics + "</script><script>" + charts + "</script><script>" + ui + "</script></body></html>\n"
     )
     lowered = html.lower()
@@ -76,6 +78,8 @@ def compile_page():
         raise SystemExit("Compiled Operator page lost classroom Coach wiring")
     if 'id="coach"' not in html:
         raise SystemExit("Compiled Operator page lost the Coach toggle")
+    if 'id="rulesBtn"' not in html or 'id="rulesDialog"' not in html:
+        raise SystemExit("Compiled Operator page lost the Quick Rules control")
     return html
 
 

@@ -52,6 +52,10 @@ nav select#language{margin-left:auto;background:#173b38;color:#fff;border-color:
   min-width:44px;min-height:44px;padding:8px 12px;border-radius:999px;
   font:700 13px system-ui,"PingFang HK","Noto Sans HK",sans-serif;
 }
+#rulesBtn{
+  min-width:44px;min-height:44px;padding:8px 12px;border-radius:999px;
+  font:800 18px/1 system-ui,"PingFang HK","Noto Sans HK",sans-serif;
+}
 #coach[aria-pressed="true"]{background:#e7f7f0;border-color:var(--teal);color:#054c42}
 h1,h2,h3{line-height:1.18;letter-spacing:-.03em;text-wrap:balance}
 h1{font-family:Georgia,"Songti TC",serif;font-size:clamp(1.48rem,4.4vw,2.05rem)}
@@ -151,6 +155,10 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .acousticRing{pointer-events:none}
 @media(prefers-reduced-motion:no-preference){
   .acousticRing circle:first-child{animation:bufferPulse 3.4s ease-in-out infinite}
+  .harbour-art .laneFlow{animation:laneDash 1.15s linear infinite}
+}
+@keyframes laneDash{
+  to{stroke-dashoffset:-32}
 }
 @keyframes bufferPulse{
   0%,100%{stroke-opacity:.55}
@@ -373,6 +381,28 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   font-weight:800;font-size:1.05rem;background:#d9f3e8;color:#0b5348;
 }
 .heroPill.loss{background:#fff0d9;color:#833800}
+.slipPulse{display:flex;flex-wrap:wrap;gap:10px;align-items:center;margin-top:8px}
+.cashDelta{
+  display:inline-flex;flex-direction:column;justify-content:center;min-height:44px;
+  padding:6px 12px;border-radius:14px;background:#e7f6f0;color:#0b5348;
+}
+.cashDelta small{color:#0b5348;font-weight:800}
+.cashDelta b{font-size:1.12rem;letter-spacing:-.02em}
+.cashDelta.loss{background:#fff0d9;color:#833800}
+.cashDelta.loss small{color:#833800}
+.readyBar{
+  margin-top:10px;padding:10px 12px;border-radius:14px;border:1px solid #9ecfbf;background:#e5f6ee;color:#0b5348;
+}
+.readyBar .meta{display:flex;justify-content:space-between;gap:8px;align-items:baseline;font-weight:800}
+.readyBar p{margin:6px 0 0;font-size:.88rem;line-height:1.4}
+.readyTrack{height:8px;margin-top:8px;border-radius:99px;background:#d5ebe3;overflow:hidden}
+.readyTrack i{display:block;height:100%;width:var(--w,0%);background:linear-gradient(90deg,#1d7a68,#7dcea0)}
+.readyBar.tight{background:#fff1ce;border-color:#e0b15a;color:#71460a}
+.readyBar.tight .readyTrack{background:#f3e2b8}
+.readyBar.tight .readyTrack i{background:linear-gradient(90deg,#d6ac64,#c9842a)}
+.readyBar.short{background:#f8e4d8;border-color:#d08968;color:#7a3418}
+.readyBar.short .readyTrack{background:#efd0c0}
+.readyBar.short .readyTrack i{background:linear-gradient(90deg,#c46a3a,#933d0c)}
 .bottleneck{
   display:inline-flex;align-items:center;gap:6px;padding:5px 10px;border-radius:999px;
   font-size:.8rem;font-weight:800;background:#f4efe3;border:1px solid #e0d4bb;color:#5a4314;
@@ -521,6 +551,19 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   box-shadow:0 0 0 3px #125d4e33;
 }
 .challengeChip[aria-pressed="true"] .challengeBadge{background:#d7efe6;border-color:#9ecfbf;color:#0d4339}
+.chipBest{
+  display:flex;flex-wrap:wrap;align-items:baseline;gap:6px;margin-top:2px;
+  color:#0d4339;font-size:.82rem;
+}
+.chipBest b{letter-spacing:.08em;color:#8a5410;font-size:.95rem}
+.chipBest small{color:var(--muted);font-weight:700}
+.challengeProgress{
+  margin-top:8px;font-size:.84rem;font-weight:800;color:var(--teal);
+}
+.bestBadge{
+  display:inline-flex;align-items:center;margin:10px 0 0;padding:6px 12px;border-radius:999px;
+  background:#ffe7a8;color:#6a4a12;font-weight:800;letter-spacing:.02em;
+}
 .challengeBlurb{
   margin-top:10px;padding:10px 12px;border-radius:12px;
   background:#f4f7ef;border:1px solid #b7d0c4;color:var(--ink);line-height:1.45;
@@ -601,7 +644,29 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
     transition-duration:.01ms!important;scroll-behavior:auto!important;
   }
   button:active:not(:disabled){transform:none}
-  .acousticRing circle{animation:none!important}
+  .acousticRing circle,.harbour-art .laneFlow{animation:none!important}
+}
+.rulesList{display:grid;gap:10px;padding:0;margin:8px 0 0;list-style:none}
+.rulesStep{
+  display:grid;grid-template-columns:48px 28px 1fr;gap:8px 10px;align-items:start;
+  padding:12px;border:1px solid var(--line);border-radius:16px;background:#f7faf7;
+}
+.rulesIcon{grid-row:1/3;width:48px;height:48px}
+.rulesIcon svg{display:block;width:48px;height:48px}
+.rulesStep b{
+  display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:var(--teal);color:#fff;font-size:.85rem;
+}
+.rulesStep strong{align-self:center}
+.rulesStep p{grid-column:2/-1;margin:0;color:var(--ink);line-height:1.4}
+.rulesRounds{
+  margin-top:4px;padding:10px 12px;border-radius:12px;background:#fff8ea;
+  border:1px solid #e0c27a;color:#6a4a12;font-weight:700;line-height:1.4;
+}
+@media(max-width:520px){
+  .rulesStep{grid-template-columns:40px 28px 1fr;padding:10px}
+  .rulesIcon,.rulesIcon svg{width:40px;height:40px}
+  #rulesBtn{padding:8px 10px}
 }
 @media print{
   :root,html,body{background:#fff!important;color:#111!important}
@@ -631,9 +696,10 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 </style></head><body>
 <header><nav><div class="brand">Harbour Dispatch</div><a id="menu" hidden href="../index.html"></a>
 <select id="language" aria-label="Language · 語言 · 语言"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></nav></header>
-<main><div class="bar"><div><strong id="brand"></strong> · <b id="round"></b></div><div class="tools"><button id="coach" type="button"></button><button id="sound" type="button"></button><button id="settings" aria-haspopup="dialog"></button></div></div><div id="warning" role="status" aria-live="polite"></div>
+<main><div class="bar"><div><strong id="brand"></strong> · <b id="round"></b></div><div class="tools"><button id="rulesBtn" type="button" aria-haspopup="dialog"></button><button id="coach" type="button"></button><button id="sound" type="button"></button><button id="settings" aria-haspopup="dialog"></button></div></div><div id="warning" role="status" aria-live="polite"></div>
 <div id="game"></div><div id="live" class="sr" aria-live="polite" aria-atomic="true"></div><footer id="foot"></footer></main>
 <dialog id="modal" aria-labelledby="title"><div id="dialogbody"></div></dialog>
+<dialog id="rulesDialog" aria-labelledby="rulesTitle"><div id="rulesBody"></div></dialog>
 <script>'use strict';
 const Engine=(()=>{
  const fixture='OP1-M-CLASS',sites=[
@@ -2263,7 +2329,29 @@ const words = {
   classQuestion: ["Class discussion", "課堂討論", "课堂讨论"],
   tryAgain: ["Try again", "再試一次", "再试一次"],
   tryNext: ["Try next challenge →", "下一個挑戰 →", "下一个挑战 →"],
-  challengePicked: ["Loaded challenge", "已載入挑戰", "已载入挑战"]
+  challengePicked: ["Loaded challenge", "已載入挑戰", "已载入挑战"],
+  newBest: ["New personal best!", "新個人最佳！", "新个人最佳！"],
+  bestCash: ["Best cash", "最佳現金", "最佳现金"],
+  challengesTried: ["{n} / {total} challenges tried", "已試 {n}／{total} 個挑戰", "已试 {n}／{total} 个挑战"],
+  clearBests: ["Clear personal bests", "清除個人最佳紀錄", "清除个人最佳纪录"],
+  bestsCleared: ["Personal bests cleared", "已清除個人最佳紀錄", "已清除个人最佳纪录"],
+  bestAria: ["Personal best {stars}, closing cash {cash}", "個人最佳 {stars}，期末現金 {cash}", "个人最佳 {stars}，期末现金 {cash}"],
+  rulesBtn: ["Rules", "規則", "规则"],
+  rulesAria: ["How a day works", "每日運作流程", "每日运作流程"],
+  rulesTitle: ["How a day works", "每日運作流程", "每日运作流程"],
+  rulesStep1: ["Pay rent first", "先付租金", "先付租金"],
+  rulesStep1Body: ["Shared Yard HK$60 or Market Hub HK$100 comes out at the start of every day.", "共用場地每日 HK$60，或市集中心每日 HK$100，每天開業時先扣除。", "共用场地每日 HK$60，或市集中心每日 HK$100，每天开业时先扣除。"],
+  rulesStep2: ["Dispatch within 60 min & cash", "在 60 分鐘及現金內調度", "在 60 分钟及现金内调度"],
+  rulesStep2Body: ["Flight cost — plus HK$1 per noise point in Round 2 — is paid before fares arrive.", "飛行成本（第二輪另加每個噪音點 HK$1）會在運費入帳前支付。", "飞行成本（第二轮另加每个噪音点 HK$1）会在运费入账前支付。"],
+  rulesStep3: ["Collect fares at dusk", "黃昏收取運費", "黄昏收取运费"],
+  rulesStep3Body: ["Local HK$32 and Longer HK$52 land at day’s end to fund tomorrow.", "短程 HK$32、長程 HK$52 於當日結束時入帳，用來應付明天。", "短程 HK$32、长程 HK$52 于当日结束时入账，用来应付明天。"],
+  rulesRounds: ["Round 1 is the baseline. Round 2 keeps the same orders and pays residents a fictional HK$1 per noise point.", "首輪是基準規則。第二輪訂單不變，並按每個模擬噪音點向居民支付虛構的 HK$1。", "首轮是基准规则。第二轮订单不变，并按每个模拟噪音点向居民支付虚构的 HK$1。"],
+  tomorrowReady: ["Tomorrow’s readiness", "明日準備", "明日准备"],
+  tomorrowSpare: ["Opening tomorrow {open} − Rent {rent} = {spare} spare for orders", "明日開業現金 {open} − 租金 {rent} = 尚餘 {spare} 可供接單", "明日开业现金 {open} − 租金 {rent} = 尚余 {spare} 可供接单"],
+  tomorrowTight: ["Cash after tomorrow’s rent is tight.", "明日交租後現金偏緊。", "明日交租后现金偏紧。"],
+  tomorrowShort: ["Closing cash is below tomorrow’s rent, so the next day cannot open.", "期末現金低於明日租金，下一天無法開業。", "期末现金低于明日租金，下一天无法开业。"],
+  cashChange: ["Cash change", "現金變動", "现金变动"],
+  dayOf: ["Day {n} / 5", "第 {n} 天／5", "第 {n} 天／5"]
 };
 const drawing = (s, w = 240, h = 170) => '<svg class="art" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
 const hero = drawing(`<circle cx="150" cy="80" r="77" fill="#b7e4d6"/><circle cx="185" cy="42" r="25" fill="#f3d593"/>
@@ -2329,11 +2417,37 @@ function atmosphereOf(day, mood) {
     sunY: code === 'Q' ? 28 : code === 'B' ? 36 : 22
   };
 }
+function quadPoint(p0, p1, p2, t) {
+  const u = 1 - t;
+  return [u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]];
+}
+function cubicPoint(p0, p1, p2, p3, t) {
+  const u = 1 - t;
+  return [
+    u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+    u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]
+  ];
+}
+function sortieDots(site, lane, count, colour) {
+  const n = Math.min(6, Math.max(0, Number(count) || 0));
+  if (!n) return '';
+  const x = site ? 138 : 86, y = site ? 78 : 96;
+  const dots = [];
+  for (let k = 1; k <= n; k++) {
+    const u = k / (n + 1);
+    const p = lane
+      ? cubicPoint([x, y], [186, 158], [248, 78], [348, 112], u)
+      : quadPoint([x, y], [x + 62, 10], [258, 46], u);
+    dots.push(`<circle class="sortieDot" data-lane="${lane}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.1" fill="#fff8c8" stroke="${colour}" stroke-width="1.5"/>`);
+  }
+  return `<g class="sortieDots" data-lane="${lane}" data-count="${n}">${dots.join('')}</g>`;
+}
 function harbour(site, counts, moving = false, replay = false, day = 1, mood = 'M') {
   const x = site ? 138 : 86, y = site ? 78 : 96;
   const air = atmosphereOf(day, mood);
   const lanes = [`M${x} ${y} Q${x + 62} 10 258 46`, `M${x} ${y} C186 158 248 78 348 112`];
   const colour = ['#0b6b60', '#b4532a'];
+  const live = ['#14b89a', '#ef7a3a'];
   const dest = [[258, 46], [348, 112]];
   const labels = [t('pier'), t('island')];
   const legend = orderTypes.map(i => `${label(i)} · ${labels[i]} × ${counts[i]}`);
@@ -2347,7 +2461,7 @@ function harbour(site, counts, moving = false, replay = false, day = 1, mood = '
     <circle cx="${x}" cy="${y}" r="${bufferR}" fill="${bufferStroke}" fill-opacity="${site ? 0.14 : 0.08}" stroke="${bufferStroke}" stroke-opacity="${site ? 0.78 : 0.52}" stroke-width="${site ? 3.2 : 2.1}" stroke-dasharray="4 5"/>
     <circle cx="${x}" cy="${y}" r="${bufferR + 9}" fill="none" stroke="${bufferStroke}" stroke-opacity="${site ? 0.42 : 0.28}" stroke-width="1.4" stroke-dasharray="2 7"/>
   </g>` : '';
-  const map = `<svg viewBox="0 0 420 176" aria-hidden="true" class="harbour-art" data-day="${air.day}" data-mood="${air.mood}" data-round="${replay ? 2 : 1}">
+  const map = `<svg viewBox="0 0 420 176" aria-hidden="true" class="harbour-art" data-day="${air.day}" data-mood="${air.mood}" data-round="${replay ? 2 : 1}" data-local="${counts[0]}" data-long="${counts[1]}">
  <defs>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sky0}"/><stop offset="1" stop-color="${air.sky1}"/></linearGradient>
   <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sea0}"/><stop offset="1" stop-color="${air.sea1}"/></linearGradient>
@@ -2380,13 +2494,16 @@ function harbour(site, counts, moving = false, replay = false, day = 1, mood = '
  <g transform="translate(196 70) rotate(20)"><path d="M-10-4H4L11 0 4 4H-10Z" fill="#fffaf0" stroke="#497789"/><path d="M-6-2h8v4h-8z" fill="#cf6543"/></g>
  ${rings}
  ${lanes.map((d, i) => {
-   const on = counts[i] > 0, w = on ? 4 + Math.min(5, counts[i]) : 3;
-   return `<g data-lane="${i}" data-on="${on}" opacity="${on ? 1 : .5}">
+   const on = counts[i] > 0, w = on ? 5 + Math.min(6, counts[i]) : 2.4;
+   const ink = on && !moving ? live[i] : colour[i];
+   const dash = !on ? '2 9' : moving ? (i ? '10 6' : 'none') : '9 7';
+   return `<g class="lane${on ? ' live' : ' idle'}" data-lane="${i}" data-on="${on}" data-count="${counts[i]}" opacity="${on ? 1 : .38}">
  <path d="${d}" fill="none" stroke="#fff" stroke-width="${w + 5}" stroke-linecap="round"/>
- <path id="track${i}" d="${d}" fill="none" stroke="${colour[i]}" stroke-width="${w}" stroke-linecap="round" filter="${on ? 'url(#laneGlow)' : 'none'}" stroke-dasharray="${!on ? '2 9' : i ? '10 6' : 'none'}"/>
- <circle cx="${dest[i][0]}" cy="${dest[i][1]}" r="8" fill="${colour[i]}" stroke="white" stroke-width="3"/>
- <g class="routeBadge" transform="translate(${dest[i][0] + (i ? -18 : 16)} ${dest[i][1] - 16})">
-  <circle r="11" fill="${colour[i]}" stroke="#fff" stroke-width="2"/><text text-anchor="middle" y="4" fill="#fff" font-size="11" font-weight="800">${counts[i]}</text>
+ <path id="track${i}" class="${on && !moving ? 'laneFlow' : ''}" d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" filter="${on ? 'url(#laneGlow)' : 'none'}" stroke-dasharray="${dash}"/>
+ ${!moving && on ? sortieDots(site, i, counts[i], ink) : ''}
+ <circle cx="${dest[i][0]}" cy="${dest[i][1]}" r="${on ? 9 : 7}" fill="${ink}" stroke="white" stroke-width="3"/>
+ <g class="routeBadge" data-lane="${i}" data-count="${counts[i]}" transform="translate(${dest[i][0] + (i ? -18 : 16)} ${dest[i][1] - 16})">
+  <circle r="11" fill="${ink}" stroke="#fff" stroke-width="2"/><text text-anchor="middle" y="4" fill="#fff" font-size="11" font-weight="800">${counts[i]}</text>
  </g></g>`;
  }).join('')}
  <g transform="translate(${x} ${y})"><circle r="18" fill="${glow}" opacity=".35"/><circle r="15" fill="#123c38" stroke="#fff" stroke-width="3"/>${marker}</g>
@@ -2394,7 +2511,7 @@ function harbour(site, counts, moving = false, replay = false, day = 1, mood = '
  </svg>`;
   const quiet = replay ? ' · ' + t('quietZone') : '';
   const bufferTag = replay ? `<em class="bufferTag" data-buffer="${site ? 'hub' : 'yard'}">${t('quietZone')}</em>` : '';
-  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)}${quiet} · ${legend.join(', ')}" data-day="${air.day}" data-mood="${air.mood}" data-round="${replay ? 2 : 1}" data-site="${site}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}">${s}</strong>`).join('')}${bufferTag}</div>`;
+  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)}${quiet} · ${legend.join(', ')}" data-day="${air.day}" data-mood="${air.mood}" data-round="${replay ? 2 : 1}" data-site="${site}" data-local="${counts[0]}" data-long="${counts[1]}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}" data-count="${counts[i]}">${s}</strong>`).join('')}${bufferTag}</div>`;
 }
 let cosmetic = null;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -2715,13 +2832,87 @@ function challengeOf(code = state?.code) {
   const api = challengeApi();
   return api && code ? api.getChallengeByCode(code, locale()) : null;
 }
+const bestsKey = 'harbour.operator.bests.v1';
+let celebratedBest = '', recordedBest = '';
+function starGlyph(n) {
+  const stars = Math.max(1, Math.min(3, Number(n) || 1));
+  return stars === 3 ? '★★★' : stars === 2 ? '★★☆' : '★☆☆';
+}
+function bestId(code, round) {
+  return String(code || '') + ':r' + (round === 2 ? 2 : 1);
+}
+function readBests() {
+  try {
+    const raw = get(bestsKey);
+    if (!raw) return {};
+    const parsed = JSON.parse(raw);
+    return parsed && typeof parsed === 'object' && !Array.isArray(parsed) ? parsed : {};
+  } catch { return {}; }
+}
+function writeBests(map) {
+  try { put(bestsKey, JSON.stringify(map)); } catch {}
+}
+function bestOf(code, round) {
+  const row = readBests()[bestId(code, round)];
+  if (!row || typeof row !== 'object') return null;
+  const stars = Math.max(1, Math.min(3, Number(row.stars) || 1));
+  const cash = Number(row.cash);
+  const pct = Number(row.pct);
+  if (!Number.isFinite(cash)) return null;
+  return {stars, cash, pct: Number.isFinite(pct) ? pct : 0};
+}
+function recordBest(code, round, stars, cash, pct) {
+  const map = readBests();
+  const id = bestId(code, round);
+  const prev = bestOf(code, round);
+  const next = {stars: Math.max(1, Math.min(3, Number(stars) || 1)), cash: Number(cash) || 0, pct: Math.max(0, Math.round(Number(pct) || 0))};
+  const improved = !prev || next.cash > prev.cash || (next.cash === prev.cash && next.stars > prev.stars);
+  if (improved) {
+    map[id] = next;
+    writeBests(map);
+  }
+  return {prev, improved, first: !prev};
+}
+function clearBests() {
+  memory.delete(bestsKey);
+  try { localStorage.removeItem(bestsKey); } catch { storage = false; }
+  celebratedBest = '';
+  recordedBest = state ? pack(state) : '';
+}
+function triedChallenges() {
+  const cards = challengeCards();
+  const map = readBests();
+  return cards.filter(card => map[bestId(card.code, 1)] || map[bestId(card.code, 2)]).length;
+}
+function challengeBest(card, round) {
+  return bestOf(card.code, round) || bestOf(card.code, round === 2 ? 1 : 2);
+}
+function notePersonalBest(r, report) {
+  const token = pack(state);
+  if (recordedBest === token) return celebratedBest === token;
+  recordedBest = token;
+  const stars = report ? report.efficiency.stars : 1;
+  const pct = report ? Math.round(report.efficiency.percent) : 0;
+  const round = r.k ? 2 : 1;
+  const outcome = recordBest(state.code, round, stars, r.cash, pct);
+  const curated = !!challengeOf(state.code);
+  const beatCash = outcome.prev ? r.cash > outcome.prev.cash : curated;
+  if (beatCash) celebratedBest = token;
+  return celebratedBest === token;
+}
 function challengeChips(kind) {
   const cards = challengeCards();
   if (!cards.length) return '';
   const active = challengeOf();
+  const round = E.read(state).at(-1)?.k ? 2 : 1;
   return cards.map(card => {
     const pressed = !!(active && active.id === card.id);
-    return `<button type="button" class="challengeChip" data-act="challenge-${esc(card.id)}" data-challenge="${esc(card.id)}" aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${esc(card.title)} · ${esc(card.badge)}"><strong>${esc(card.title)}</strong><span class="challengeBadge">${esc(card.badge)}</span></button>`;
+    const best = kind === 'setup' ? challengeBest(card, round) : null;
+    const stars = best ? `<span class="chipBest" data-stars="${best.stars}"><b aria-hidden="true">${starGlyph(best.stars)}</b><small>${t('bestCash')} ${money(best.cash)}</small></span>` : '';
+    const aria = best
+      ? `${card.title} · ${card.badge} · ${fill('bestAria', {stars: starGlyph(best.stars), cash: money(best.cash)})}`
+      : `${card.title} · ${card.badge}`;
+    return `<button type="button" class="challengeChip" data-act="challenge-${esc(card.id)}" data-challenge="${esc(card.id)}" aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${esc(aria)}"><strong>${esc(card.title)}</strong><span class="challengeBadge">${esc(card.badge)}</span>${stars}</button>`;
   }).join('');
 }
 function challengeStrip(kind = 'setup') {
@@ -2734,9 +2925,12 @@ function challengeStrip(kind = 'setup') {
       ? `<p class="challengeBlurb" id="challengeBlurb">${esc(active.blurb)}</p>`
       : `<p class="challengeBlurb custom" id="challengeBlurb">${fill('customChallenge', {code: esc(state?.code || '')})}</p>`)
     : '';
+  const tried = kind === 'setup' ? triedChallenges() : 0;
+  const progress = tried >= 1 ? `<p class="challengeProgress" data-tried="${tried}">${fill('challengesTried', {n: tried, total: cards.length})}</p>` : '';
   return `<section class="challengeStrip${kind === 'teacher' ? ' teacherChallenges' : ''}" aria-labelledby="${heading}">
     <div class="between"><h2 id="${heading}">${t('challengeStrip')}</h2>${kind === 'setup' ? '<span class="tag">' + t('illustrative') + '</span>' : ''}</div>
     ${kind === 'setup' ? '<p class="sub">' + t('challengeHelp') + '</p>' : ''}
+    ${progress}
     <div class="challengeChips" role="group" aria-label="${t('challengeAria')}">${challengeChips(kind)}</div>
     ${blurb}
   </section>`;
@@ -2866,10 +3060,32 @@ function lines(d, k) {
     row(t('opening'), money(d.opening), 'rule') + row(t('rent'), money(-d.rent)) + row(t('afterRent'), money(d.balance)) + bill(d, k) + row(t('closing'), money(d.closing), 'rule') +
     row(t('contribution'), money(d.revenue - d.spend)) + profit('net', d.profit);
 }
+function cashDelta(n) {
+  return (n > 0 ? '+' : n < 0 ? '−' : '') + 'HK$' + Math.abs(n);
+}
+function tomorrowReady(r, d) {
+  if (r.days >= 5 || r.stop) return '';
+  const rent = E.sites[r.site].rent;
+  const open = d.closing;
+  const spare = open - rent;
+  const kind = open < rent ? 'short' : spare < 60 ? 'tight' : 'ok';
+  const note = kind === 'short' ? t('tomorrowShort') : kind === 'tight' ? t('tomorrowTight') : fill('tomorrowSpare', {open: money(open), rent: money(rent), spare: money(spare)});
+  const width = Math.max(8, Math.min(100, Math.round(100 * Math.max(0, spare) / Math.max(rent, 60))));
+  return `<div class="readyBar ${kind}" data-kind="${kind}" data-open="${open}" data-rent="${rent}" data-spare="${spare}">
+    <div class="meta"><span>${t('tomorrowReady')}</span><b>${kind === 'ok' ? money(spare) : kind === 'tight' ? t('tightCash') : t('stop')}</b></div>
+    <p>${note}</p>
+    <div class="readyTrack" aria-hidden="true"><i style="--w:${width}%"></i></div>
+  </div>`;
+}
 function slip(r) {
   const d = r.rows.at(-1), kind = bottleneckOf(d, r.site, r.k);
-  return `<div class="ticket flow"><div><span class="kicker">${day(r.days)} / 5 · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1>
-  <div class="heroPill ${d.profit < 0 ? 'loss' : ''}">${t('net')} · ${money(d.profit)}</div>
+  const delta = d.closing - d.opening;
+  return `<div class="ticket flow"><div><span class="kicker">${fill('dayOf', {n: r.days})} · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1>
+  <div class="slipPulse">
+    <div class="heroPill ${d.profit < 0 ? 'loss' : ''}">${t('net')} · ${money(d.profit)}</div>
+    <div class="cashDelta ${delta < 0 ? 'loss' : ''}" data-delta="${delta}"><small>${t('cashChange')}</small><b>${cashDelta(delta)}</b></div>
+  </div>
+  ${tomorrowReady(r, d)}
   <div class="bottleneck" data-kind="${kind}">${t('bottleneck')} · ${bottleneckLabel(kind)}</div>
   <div class="meters">${meter(t('timeUsed'), d.time, 60)}${meter(t('ordersServed'), d.served, d.offers[0] + d.offers[1])}</div></div>
   <div>${lines(d, r.k)}${coachReflect(r, d)}</div>${btn('next', t(r.days === 5 || r.stop ? 'finish' : 'next'), 'primary')}</div>`;
@@ -3061,7 +3277,9 @@ function result(r, runs) {
   const fee = report ? report.hypotheticalNoiseFee : noise;
   const celebrate = Boolean(report && (report.efficiency.stars === 3 || (r.profit > 0 && report.efficiency.percent >= 95)));
   const challenge = challengeOf(state.code);
+  const personalBest = notePersonalBest(r, report);
   return `<div class="results flow"><section class="night heroCard${celebrate ? ' celebrate' : ''}"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
+  ${personalBest ? '<p class="bestBadge" role="status">' + t('newBest') + '</p>' : ''}
   ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
   <div class="metrics metrics4">${metric('profit', money(r.profit))}${metric('cash', money(r.cash))}${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
   <div class="efficiency" aria-label="${t('efficiencyAria')}">
@@ -3130,7 +3348,7 @@ function render(focus = '', go = false) {
   $('foot').textContent = t('fiction') + (storage && state && !invalid ? ' · ' + t('saved') : '');
   $('warning').textContent = [!storage ? t('blocked') : '', notice ? t(notice) : ''].filter(Boolean).join(' ');
   $('settings').textContent = state?.code || t('settings'); $('settings').setAttribute('aria-label', t('settings') + ' ' + (state?.code || ''));
-  paintSound(); paintCoach();
+  paintSound(); paintCoach(); paintRules();
   if (invalid || !state) {
     $('game').innerHTML = '<div class="card flow"><h1 tabindex="-1">' + t('bad') + '</h1>' + btn('manage', t('settings'), 'primary') + (state ? btn('resume', t('cancel'), 'wide') : '') + '</div>';
     $('round').textContent = t('code'); return;
@@ -3162,6 +3380,35 @@ function render(focus = '', go = false) {
   if (r.stage !== 'end') stopHeard = false;
 }
 const modal = $('modal');
+const rulesDialog = $('rulesDialog');
+function paintRules() {
+  const node = $('rulesBtn'); if (!node) return;
+  node.textContent = '?';
+  node.setAttribute('aria-label', t('rulesAria') + ' · ' + t('rulesBtn'));
+  node.title = t('rulesBtn');
+}
+function rulesIcon(kind) {
+  if (kind === 1) return '<svg viewBox="0 0 48 48" aria-hidden="true"><rect x="8" y="14" width="32" height="22" rx="4" fill="#e7f4ee" stroke="#125d4e" stroke-width="2"/><path d="M8 22h32" stroke="#125d4e" stroke-width="2"/><circle cx="24" cy="29" r="4" fill="#d6ac64"/></svg>';
+  if (kind === 2) return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="14" fill="#fff8ea" stroke="#125d4e" stroke-width="2"/><path d="M24 16v9l6 3" fill="none" stroke="#c46a3a" stroke-width="2.4" stroke-linecap="round"/></svg>';
+  return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 30c8-10 24-10 32 0" fill="none" stroke="#125d4e" stroke-width="2.4"/><circle cx="34" cy="16" r="6" fill="#f3d593" stroke="#c9842a"/><rect x="12" y="30" width="24" height="8" rx="2" fill="#d7efe6" stroke="#125d4e"/></svg>';
+}
+function openRules() {
+  if (!rulesDialog) return;
+  finishVisual();
+  if (modal.open) close();
+  const steps = [1, 2, 3].map(n => `<li class="rulesStep"><span class="rulesIcon">${rulesIcon(n)}</span><b>${n}</b><strong>${t('rulesStep' + n)}</strong><p>${t('rulesStep' + n + 'Body')}</p></li>`).join('');
+  $('rulesBody').innerHTML = `<div class="flow"><div class="between"><h2 id="rulesTitle">${t('rulesTitle')}</h2>${btn('closeRules', '×', '', false, 'aria-label="' + t('close') + '"')}</div>
+    <ol class="rulesList">${steps}</ol>
+    <p class="rulesRounds">${t('rulesRounds')}</p>
+    <p class="sub">${t('illustrative')}</p>
+    ${btn('closeRules', t('close'), 'primary')}</div>`;
+  if (!rulesDialog.open) rulesDialog.showModal();
+  ($('rulesBody').querySelector('[data-act="closeRules"]') || $('rulesBody').querySelector('button'))?.focus();
+}
+function closeRules() {
+  if (rulesDialog?.open) rulesDialog.close();
+  $('rulesBtn')?.focus({preventScroll: true});
+}
 function manage(replace = null) {
   finishVisual();
   pending = replace;
@@ -3181,7 +3428,7 @@ function manage(replace = null) {
     <details><summary>${t('save')}</summary><p>${t('transfer')}</p>
     ${state ? '<label for="copy">' + t('current') + '</label><textarea id="copy" readonly>' + pack(state) + '</textarea>' : ''}
     <label for="paste">${t('import')}</label><textarea id="paste" maxlength="1800" spellcheck="false"></textarea>${btn('load', t('restore'), 'wide')}</details>
-    ${btn('download', t('downloadHtml'), 'wide')}${btn('reset', t('resetRun'), 'wide')}
+    ${btn('download', t('downloadHtml'), 'wide')}${btn('reset', t('resetRun'), 'wide')}${btn('clearBests', t('clearBests'), 'wide')}
     <p class="sub">${t('share')}</p></section>`;
   $('dialogbody').innerHTML = `<div class="flow"><div class="between"><h2 id="title">${t('settings')}</h2>${btn('close', '×', '', false, 'aria-label="' + t('close') + '"')}</div><div id="error" role="alert" class="error"></div>${form}</div>`;
   if (!modal.open) modal.showModal();
@@ -3238,6 +3485,15 @@ function markCopied(ok) {
 }
 modal.oncancel = e => { e.preventDefault(); close(); };
 $('settings').onclick = () => manage();
+$('rulesBtn').onclick = () => openRules();
+if (rulesDialog) {
+  rulesDialog.oncancel = e => { e.preventDefault(); closeRules(); };
+  rulesDialog.onclick = e => {
+    if (e.target === rulesDialog) { closeRules(); return; }
+    const a = e.target.closest('button')?.dataset.act;
+    if (a === 'closeRules') closeRules();
+  };
+}
 $('coach').onclick = () => {
   setCoach(!coachOn);
   if (!invalid) render();
@@ -3247,7 +3503,7 @@ $('sound').onclick = () => {
   soundOn = !soundOn; put(key + '.sound', soundOn ? '1' : '0'); paintSound();
   if (soundOn) tone('click');
 };
-$('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.value); put(key + '.lang', langs[lang]); if (!invalid) clearQuery(); render(); };
+$('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.value); put(key + '.lang', langs[lang]); if (!invalid) clearQuery(); render(); if (rulesDialog?.open) openRules(); };
 modal.onclick = e => {
   const a = e.target.closest('button')?.dataset.act; if (!a) return;
   if (a === 'close' || a === 'cancel') { close(); return; }
@@ -3260,6 +3516,7 @@ modal.onclick = e => {
   if (a === 'copyCode') { copyText(state?.code || '').then(markCopied); return; }
   if (a === 'copyLink') { copyText(classShareUrl()).then(markCopied); return; }
   if (a === 'download') { downloadOffline(); return; }
+  if (a === 'clearBests') { clearBests(); announce(t('bestsCleared')); if (!invalid) render(); manage(pending); return; }
   if (a.startsWith('challenge-')) { pickChallenge(a.slice(10), true); return; }
   if (sync()) return;
   try {

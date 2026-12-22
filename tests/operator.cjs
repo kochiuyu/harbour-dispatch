@@ -74,6 +74,9 @@ test('Operator stays a standalone strict-CSP page in three languages', () => {
   assert.match(html, /Coach\.baseChecklist/);
   assert.match(html, /id="coach"/);
   assert.match(html, /harbour\.operator\.coach\.v1/);
+  assert.match(html, /id="rulesBtn"/);
+  assert.match(html, /id="rulesDialog"/);
+  assert.match(html, /harbour\.operator\.bests\.v1/);
 });
 
 test('Engine keeps the classroom fixture, generated codes and cash-before-fares quotes', () => {
@@ -166,7 +169,7 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.stepPay[1], '先付租金及開支');
   assert.equal(words['0'][1], '共用場地');
   assert.equal(words['1'][2], '市集中心');
-  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext']) {
+  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext', 'newBest', 'clearBests', 'challengesTried', 'rulesTitle', 'rulesStep1', 'rulesStep2', 'rulesStep3', 'tomorrowReady', 'tomorrowSpare', 'cashChange']) {
     assert.ok(words[key], key);
   }
   assert.equal(words.timeline[1], '60 分鐘飛行時間軸');
@@ -191,6 +194,13 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.tryNext[1], '下一個挑戰 →');
   assert.equal(words.downloadHtml[1], '下載離線頁面');
   assert.equal(words.downloadHtml[2], '下载离线页面');
+  assert.equal(words.newBest[0], 'New personal best!');
+  assert.equal(words.newBest[1], '新個人最佳！');
+  assert.equal(words.newBest[2], '新个人最佳！');
+  assert.equal(words.rulesTitle[1], '每日運作流程');
+  assert.equal(words.rulesTitle[2], '每日运作流程');
+  assert.equal(words.clearBests[1], '清除個人最佳紀錄');
+  assert.equal(words.tomorrowReady[2], '明日准备');
   assert.doesNotMatch(words.keysHint[1], /Shift/);
   assert.doesNotMatch(words.keysHint[2], /Shift/);
 });
@@ -214,6 +224,10 @@ test('compiled Operator page includes the sound toggle and dispatch widgets', ()
   assert.match(html, /acousticRing/);
   assert.match(html, /@media print/);
   assert.match(html, /prefers-reduced-motion/);
+  assert.match(html, /id="rulesBtn"/);
+  assert.match(html, /Tomorrow’s readiness|tomorrowReady/);
+  assert.match(html, /laneFlow/);
+  assert.match(html, /sortieDot/);
 });
 
 function chromePath() {
@@ -1398,6 +1412,284 @@ test('headless Chrome wires classroom challenges, custom codes, debrief question
     assert.match(custom.forecast, /50%|Busy/);
     await click(page, '[data-act="challenge-classroom"]');
     await waitFor(page, `document.getElementById('settings').textContent.includes('OP1-M-CLASS')`, 'custom code can switch');
+    browser.close();
+  } catch (error) {
+    error.message += '\n' + chromeLog.join('').slice(-2000);
+    throw error;
+  } finally {
+    chrome.kill('SIGKILL');
+    server.close();
+    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
+  }
+});
+
+test('headless Chrome records personal bests, live harbour routes, rent readiness and quick rules', {timeout: 240000}, async () => {
+  const binary = chromePath();
+  const server = serve(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-wave7-'));
+  const debug = 9700 + Math.floor(Math.random() * 80);
+  const chrome = spawn(binary, [
+    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
+    `--user-data-dir=${profile}`, 'about:blank'
+  ], {stdio: ['ignore', 'ignore', 'pipe']});
+  const chromeLog = [];
+  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
+  const rulesCopy = {
+    en: ['How a day works', 'Pay rent first', 'Dispatch within 60 min & cash', 'Collect fares at dusk', 'Round 1 is the baseline'],
+    'zh-HK': ['每日運作流程', '先付租金', '在 60 分鐘及現金內調度', '黃昏收取運費', '首輪是基準規則'],
+    'zh-CN': ['每日运作流程', '先付租金', '在 60 分钟及现金内调度', '黄昏收取运费', '首轮是基准规则']
+  };
+  try {
+    const version = await json(`http://127.0.0.1:${debug}/json/version`);
+    const browser = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      browser.addEventListener('open', resolve);
+      browser.addEventListener('error', reject);
+    });
+    const session = attach(browser);
+    const errors = [];
+    session.on(message => {
+      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
+      }
+    });
+    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
+    const page = {send: (method, params) => session.send(method, params, sessionId)};
+    await page.send('Page.enable');
+    await page.send('Runtime.enable');
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en`});
+    await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, 'wave7 boot');
+    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); localStorage.removeItem('harbour.operator.bests.v1'); location.reload()`);
+    await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, 'wave7 fresh setup');
+
+    const rulesBtn = await evaluate(page, `({
+      id: document.getElementById('rulesBtn')?.id,
+      label: document.getElementById('rulesBtn')?.getAttribute('aria-label') || '',
+      w: document.getElementById('rulesBtn')?.getBoundingClientRect().width || 0,
+      h: document.getElementById('rulesBtn')?.getBoundingClientRect().height || 0
+    })`);
+    assert.equal(rulesBtn.id, 'rulesBtn');
+    assert.match(rulesBtn.label, /How a day works/);
+    assert.ok(rulesBtn.w >= 44 && rulesBtn.h >= 44, 'rules button tap target');
+
+    await click(page, '#rulesBtn');
+    await waitFor(page, `document.getElementById('rulesDialog')?.open`, 'rules open');
+    const rulesEn = await evaluate(page, `document.getElementById('rulesDialog').innerText`);
+    for (const line of rulesCopy.en) assert.match(rulesEn, new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    assert.equal(await evaluate(page, `document.querySelectorAll('#rulesDialog .rulesStep').length`), 3);
+    await page.send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+    await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+    await waitFor(page, `!document.getElementById('rulesDialog').open && document.activeElement && document.activeElement.id === 'rulesBtn'`, 'escape restores rules focus');
+
+    await click(page, '[data-act="site0"]');
+    await click(page, '[data-act="why0"]');
+    await pause();
+    await click(page, '[data-act="open"]');
+    await waitFor(page, `!!document.querySelector('.board')`, 'wave7 day 1 board');
+    const idle = await evaluate(page, `({
+      local: document.querySelector('.mapBox')?.dataset.local,
+      long: document.querySelector('.mapBox')?.dataset.long,
+      lane0: document.querySelector('[data-lane="0"]')?.dataset.on,
+      dest0: document.querySelector('.dest0')?.textContent || '',
+      dots: document.querySelectorAll('.sortieDot').length
+    })`);
+    assert.equal(idle.local, '0');
+    assert.equal(idle.long, '0');
+    assert.equal(idle.lane0, 'false');
+    assert.match(idle.dest0, /Local · Pier × 0/);
+    assert.equal(idle.dots, 0);
+
+    await click(page, '[data-act="plus0"]');
+    await pause(80);
+    const liveLocal = await evaluate(page, `({
+      local: document.querySelector('.mapBox')?.dataset.local,
+      count: document.querySelector('.harbour-art [data-lane="0"]')?.dataset.count,
+      on: document.querySelector('.harbour-art [data-lane="0"]')?.dataset.on,
+      width: document.querySelector('#track0')?.getAttribute('stroke-width'),
+      dest: document.querySelector('.dest0')?.textContent || '',
+      badge: document.querySelector('.routeBadge[data-lane="0"]')?.dataset.count,
+      dots: document.querySelectorAll('.sortieDot[data-lane="0"]').length,
+      flow: document.querySelector('#track0')?.classList.contains('laneFlow')
+    })`);
+    assert.equal(liveLocal.local, '1');
+    assert.equal(liveLocal.count, '1');
+    assert.equal(liveLocal.on, 'true');
+    assert.ok(Number(liveLocal.width) >= 6, 'active local route thickens');
+    assert.match(liveLocal.dest, /Local · Pier × 1/);
+    assert.equal(liveLocal.badge, '1');
+    assert.equal(liveLocal.dots, 1);
+    assert.equal(liveLocal.flow, true);
+
+    await click(page, '[data-act="plus1"]');
+    await pause(80);
+    const liveBoth = await evaluate(page, `({
+      long: document.querySelector('.mapBox')?.dataset.long,
+      dest: document.querySelector('.dest1')?.textContent || '',
+      dots: document.querySelectorAll('.sortieDot[data-lane="1"]').length
+    })`);
+    assert.equal(liveBoth.long, '1');
+    assert.match(liveBoth.dest, /Longer · Island × 1/);
+    assert.equal(liveBoth.dots, 1);
+
+    await click(page, '[data-act="max0"]');
+    await pause(80);
+    const maxed = await evaluate(page, `document.querySelector('.mapBox').dataset.local`);
+    assert.equal(maxed, '2');
+    await click(page, '[data-act="zero0"]');
+    await pause(80);
+    assert.equal(await evaluate(page, `document.querySelector('.mapBox').dataset.local`), '0');
+    await click(page, '[data-act="clearDay"]');
+    await pause(80);
+    const cleared = await evaluate(page, `({
+      local: document.querySelector('.mapBox').dataset.local,
+      long: document.querySelector('.mapBox').dataset.long,
+      dots: document.querySelectorAll('.sortieDot').length
+    })`);
+    assert.equal(cleared.local, '0');
+    assert.equal(cleared.long, '0');
+    assert.equal(cleared.dots, 0);
+
+    await takeOrders(page);
+    await pause();
+    await click(page, '[data-act="commit"]');
+    await waitFor(page, `!!document.querySelector('.delivery') || (!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden)`, 'wave7 delivery');
+    if (await evaluate(page, `!!document.querySelector('.delivery')`)) await click(page, '[data-act="skip"]');
+    await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`, 'wave7 day 1 receipt');
+    const receipt = await evaluate(page, `({
+      ready: document.querySelector('.readyBar')?.innerText || '',
+      kind: document.querySelector('.readyBar')?.dataset.kind || '',
+      delta: document.querySelector('.cashDelta')?.innerText || '',
+      day: document.querySelector('.ticket .kicker')?.textContent || '',
+      spare: document.querySelector('.readyBar')?.dataset.spare || ''
+    })`);
+    assert.match(receipt.ready, /Tomorrow’s readiness|Opening tomorrow/);
+    assert.ok(['ok', 'tight', 'short'].includes(receipt.kind));
+    assert.match(receipt.delta, /[+\−-]?HK\$/);
+    assert.match(receipt.day, /Day 1 \/ 5/);
+    assert.ok(receipt.spare !== '');
+
+    for (let day = 2; day <= 5; day++) {
+      await pause();
+      await click(page, '[data-act="next"]');
+      await waitFor(page, `!!document.querySelector('.board') || !!document.querySelector('.results')`, 'wave7 continue ' + day);
+      if (await evaluate(page, `!!document.querySelector('.results')`)) break;
+      await takeOrders(page);
+      await pause();
+      await click(page, '[data-act="commit"]');
+      await waitFor(page, `!!document.querySelector('.delivery') || (!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden)`, 'wave7 delivery ' + day);
+      if (await evaluate(page, `!!document.querySelector('.delivery')`)) await click(page, '[data-act="skip"]');
+      await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`, 'wave7 receipt ' + day);
+      const ready = await evaluate(page, `!!document.querySelector('.readyBar')`);
+      if (day < 5) assert.equal(ready, true, 'rent readiness on day ' + day);
+      else assert.equal(ready, false, 'no tomorrow bar after day 5');
+    }
+    await pause();
+    await click(page, '[data-act="next"]');
+    await waitFor(page, `!!document.querySelector('.results')`, 'wave7 results');
+    const firstBest = await evaluate(page, `({
+      badge: document.querySelector('.bestBadge')?.textContent || '',
+      stored: localStorage.getItem('harbour.operator.bests.v1'),
+      cash: document.querySelector('.heroCard')?.innerText || ''
+    })`);
+    assert.match(firstBest.badge, /New personal best!/);
+    const parsed = JSON.parse(firstBest.stored);
+    assert.ok(parsed['OP1-M-CLASS:r1']);
+    assert.ok(parsed['OP1-M-CLASS:r1'].stars >= 1);
+    assert.ok(Number.isFinite(parsed['OP1-M-CLASS:r1'].cash));
+    const saveBeforeClear = await evaluate(page, `localStorage.getItem('harbour.operator.v1')`);
+    assert.match(saveBeforeClear, /^SAVE1\./);
+
+    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.reload()`);
+    await waitFor(page, `document.readyState === 'complete' && document.querySelectorAll('.challengeChip').length === 5`, 'setup with bests');
+    const chips = await evaluate(page, `({
+      stars: document.querySelector('[data-challenge="classroom"] .chipBest')?.innerText || '',
+      progress: document.querySelector('.challengeProgress')?.textContent || '',
+      other: document.querySelector('[data-challenge="peak-rush"] .chipBest')
+    })`);
+    assert.match(chips.stars, /★/);
+    assert.match(chips.stars, /HK\$/);
+    assert.match(chips.progress, /1 \/ 5 challenges tried/);
+    assert.equal(chips.other, null);
+
+    await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(finishedSave('OP1-M-CLASS'))}); location.reload()`);
+    await waitFor(page, `!!document.querySelector('.results')`, 'reload finished save');
+    const saveKept = await evaluate(page, `localStorage.getItem('harbour.operator.v1')`);
+    assert.match(saveKept, /^SAVE1\./);
+    await click(page, '#settings');
+    await waitFor(page, `document.getElementById('modal').open && !!document.querySelector('[data-act="clearBests"]')`, 'settings clear bests');
+    await click(page, '[data-act="clearBests"]');
+    await waitFor(page, `!localStorage.getItem('harbour.operator.bests.v1')`, 'bests cleared');
+    const saveAfterClear = await evaluate(page, `localStorage.getItem('harbour.operator.v1')`);
+    assert.equal(saveAfterClear, saveKept);
+    await page.send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+    await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+    await waitFor(page, `!document.getElementById('modal').open`, 'settings closed after clear');
+    await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.reload()`);
+    await waitFor(page, `document.readyState === 'complete' && document.querySelectorAll('.challengeChip').length === 5`, 'setup after clear');
+    const clearedChips = await evaluate(page, `({
+      stars: document.querySelector('[data-challenge="classroom"] .chipBest'),
+      progress: document.querySelector('.challengeProgress')
+    })`);
+    assert.equal(clearedChips.stars, null);
+    assert.equal(clearedChips.progress, null);
+
+    const viewports = [
+      {width: 1280, height: 800, mobile: false, lang: 'en'},
+      {width: 390, height: 844, mobile: true, lang: 'zh-HK'},
+      {width: 360, height: 780, mobile: true, lang: 'zh-CN'}
+    ];
+    for (const view of viewports) {
+      errors.length = 0;
+      await page.send('Emulation.setDeviceMetricsOverride', {
+        width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+      });
+      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${view.lang}`});
+      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, view.lang + ' wave7 boot');
+      await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); localStorage.removeItem('harbour.operator.bests.v1'); location.reload()`);
+      await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, view.lang + ' wave7 setup');
+      let layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' setup overflow ' + JSON.stringify(layout));
+      await click(page, '#rulesBtn');
+      await waitFor(page, `document.getElementById('rulesDialog')?.open`, view.lang + ' rules');
+      const rulesText = await evaluate(page, `({
+        text: document.getElementById('rulesDialog').innerText,
+        steps: document.querySelectorAll('#rulesDialog .rulesStep').length,
+        scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth, document.getElementById('rulesDialog').scrollWidth),
+        inner: window.innerWidth
+      })`);
+      assert.equal(rulesText.steps, 3);
+      for (const line of rulesCopy[view.lang]) assert.match(rulesText.text, new RegExp(line.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      assert.ok(rulesText.scroll <= rulesText.inner + 1, view.width + ' ' + view.lang + ' rules overflow');
+      await page.send('Input.dispatchKeyEvent', {type: 'keyDown', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+      await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
+      await waitFor(page, `!document.getElementById('rulesDialog').open && document.activeElement?.id === 'rulesBtn'`, view.lang + ' rules escape');
+      await click(page, '[data-act="site0"]');
+      await click(page, '[data-act="why0"]');
+      await pause();
+      await click(page, '[data-act="open"]');
+      await waitFor(page, `!!document.querySelector('.board')`, view.lang + ' board');
+      await click(page, '[data-act="plus0"]');
+      layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' board overflow ' + JSON.stringify(layout));
+      await takeOrders(page);
+      await pause();
+      await click(page, '[data-act="commit"]');
+      await waitFor(page, `!!document.querySelector('.delivery') || (!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden)`, view.lang + ' fly');
+      if (await evaluate(page, `!!document.querySelector('.delivery')`)) await click(page, '[data-act="skip"]');
+      await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`, view.lang + ' receipt');
+      const readyText = await evaluate(page, `document.querySelector('.readyBar')?.innerText || ''`);
+      assert.match(readyText, /Tomorrow’s readiness|明日準備|明日准备/);
+      layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' receipt overflow ' + JSON.stringify(layout));
+      assert.deepEqual(errors, [], view.width + ' ' + view.lang + ' console/page errors: ' + errors.join(' | '));
+    }
     browser.close();
   } catch (error) {
     error.message += '\n' + chromeLog.join('').slice(-2000);

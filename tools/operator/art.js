@@ -62,11 +62,37 @@ function atmosphereOf(day, mood) {
     sunY: code === 'Q' ? 28 : code === 'B' ? 36 : 22
   };
 }
+function quadPoint(p0, p1, p2, t) {
+  const u = 1 - t;
+  return [u * u * p0[0] + 2 * u * t * p1[0] + t * t * p2[0], u * u * p0[1] + 2 * u * t * p1[1] + t * t * p2[1]];
+}
+function cubicPoint(p0, p1, p2, p3, t) {
+  const u = 1 - t;
+  return [
+    u * u * u * p0[0] + 3 * u * u * t * p1[0] + 3 * u * t * t * p2[0] + t * t * t * p3[0],
+    u * u * u * p0[1] + 3 * u * u * t * p1[1] + 3 * u * t * t * p2[1] + t * t * t * p3[1]
+  ];
+}
+function sortieDots(site, lane, count, colour) {
+  const n = Math.min(6, Math.max(0, Number(count) || 0));
+  if (!n) return '';
+  const x = site ? 138 : 86, y = site ? 78 : 96;
+  const dots = [];
+  for (let k = 1; k <= n; k++) {
+    const u = k / (n + 1);
+    const p = lane
+      ? cubicPoint([x, y], [186, 158], [248, 78], [348, 112], u)
+      : quadPoint([x, y], [x + 62, 10], [258, 46], u);
+    dots.push(`<circle class="sortieDot" data-lane="${lane}" cx="${p[0].toFixed(1)}" cy="${p[1].toFixed(1)}" r="3.1" fill="#fff8c8" stroke="${colour}" stroke-width="1.5"/>`);
+  }
+  return `<g class="sortieDots" data-lane="${lane}" data-count="${n}">${dots.join('')}</g>`;
+}
 function harbour(site, counts, moving = false, replay = false, day = 1, mood = 'M') {
   const x = site ? 138 : 86, y = site ? 78 : 96;
   const air = atmosphereOf(day, mood);
   const lanes = [`M${x} ${y} Q${x + 62} 10 258 46`, `M${x} ${y} C186 158 248 78 348 112`];
   const colour = ['#0b6b60', '#b4532a'];
+  const live = ['#14b89a', '#ef7a3a'];
   const dest = [[258, 46], [348, 112]];
   const labels = [t('pier'), t('island')];
   const legend = orderTypes.map(i => `${label(i)} · ${labels[i]} × ${counts[i]}`);
@@ -80,7 +106,7 @@ function harbour(site, counts, moving = false, replay = false, day = 1, mood = '
     <circle cx="${x}" cy="${y}" r="${bufferR}" fill="${bufferStroke}" fill-opacity="${site ? 0.14 : 0.08}" stroke="${bufferStroke}" stroke-opacity="${site ? 0.78 : 0.52}" stroke-width="${site ? 3.2 : 2.1}" stroke-dasharray="4 5"/>
     <circle cx="${x}" cy="${y}" r="${bufferR + 9}" fill="none" stroke="${bufferStroke}" stroke-opacity="${site ? 0.42 : 0.28}" stroke-width="1.4" stroke-dasharray="2 7"/>
   </g>` : '';
-  const map = `<svg viewBox="0 0 420 176" aria-hidden="true" class="harbour-art" data-day="${air.day}" data-mood="${air.mood}" data-round="${replay ? 2 : 1}">
+  const map = `<svg viewBox="0 0 420 176" aria-hidden="true" class="harbour-art" data-day="${air.day}" data-mood="${air.mood}" data-round="${replay ? 2 : 1}" data-local="${counts[0]}" data-long="${counts[1]}">
  <defs>
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sky0}"/><stop offset="1" stop-color="${air.sky1}"/></linearGradient>
   <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sea0}"/><stop offset="1" stop-color="${air.sea1}"/></linearGradient>
@@ -113,13 +139,16 @@ function harbour(site, counts, moving = false, replay = false, day = 1, mood = '
  <g transform="translate(196 70) rotate(20)"><path d="M-10-4H4L11 0 4 4H-10Z" fill="#fffaf0" stroke="#497789"/><path d="M-6-2h8v4h-8z" fill="#cf6543"/></g>
  ${rings}
  ${lanes.map((d, i) => {
-   const on = counts[i] > 0, w = on ? 4 + Math.min(5, counts[i]) : 3;
-   return `<g data-lane="${i}" data-on="${on}" opacity="${on ? 1 : .5}">
+   const on = counts[i] > 0, w = on ? 5 + Math.min(6, counts[i]) : 2.4;
+   const ink = on && !moving ? live[i] : colour[i];
+   const dash = !on ? '2 9' : moving ? (i ? '10 6' : 'none') : '9 7';
+   return `<g class="lane${on ? ' live' : ' idle'}" data-lane="${i}" data-on="${on}" data-count="${counts[i]}" opacity="${on ? 1 : .38}">
  <path d="${d}" fill="none" stroke="#fff" stroke-width="${w + 5}" stroke-linecap="round"/>
- <path id="track${i}" d="${d}" fill="none" stroke="${colour[i]}" stroke-width="${w}" stroke-linecap="round" filter="${on ? 'url(#laneGlow)' : 'none'}" stroke-dasharray="${!on ? '2 9' : i ? '10 6' : 'none'}"/>
- <circle cx="${dest[i][0]}" cy="${dest[i][1]}" r="8" fill="${colour[i]}" stroke="white" stroke-width="3"/>
- <g class="routeBadge" transform="translate(${dest[i][0] + (i ? -18 : 16)} ${dest[i][1] - 16})">
-  <circle r="11" fill="${colour[i]}" stroke="#fff" stroke-width="2"/><text text-anchor="middle" y="4" fill="#fff" font-size="11" font-weight="800">${counts[i]}</text>
+ <path id="track${i}" class="${on && !moving ? 'laneFlow' : ''}" d="${d}" fill="none" stroke="${ink}" stroke-width="${w}" stroke-linecap="round" filter="${on ? 'url(#laneGlow)' : 'none'}" stroke-dasharray="${dash}"/>
+ ${!moving && on ? sortieDots(site, i, counts[i], ink) : ''}
+ <circle cx="${dest[i][0]}" cy="${dest[i][1]}" r="${on ? 9 : 7}" fill="${ink}" stroke="white" stroke-width="3"/>
+ <g class="routeBadge" data-lane="${i}" data-count="${counts[i]}" transform="translate(${dest[i][0] + (i ? -18 : 16)} ${dest[i][1] - 16})">
+  <circle r="11" fill="${ink}" stroke="#fff" stroke-width="2"/><text text-anchor="middle" y="4" fill="#fff" font-size="11" font-weight="800">${counts[i]}</text>
  </g></g>`;
  }).join('')}
  <g transform="translate(${x} ${y})"><circle r="18" fill="${glow}" opacity=".35"/><circle r="15" fill="#123c38" stroke="#fff" stroke-width="3"/>${marker}</g>
@@ -127,5 +156,5 @@ function harbour(site, counts, moving = false, replay = false, day = 1, mood = '
  </svg>`;
   const quiet = replay ? ' · ' + t('quietZone') : '';
   const bufferTag = replay ? `<em class="bufferTag" data-buffer="${site ? 'hub' : 'yard'}">${t('quietZone')}</em>` : '';
-  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)}${quiet} · ${legend.join(', ')}" data-day="${air.day}" data-mood="${air.mood}" data-round="${replay ? 2 : 1}" data-site="${site}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}">${s}</strong>`).join('')}${bufferTag}</div>`;
+  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)}${quiet} · ${legend.join(', ')}" data-day="${air.day}" data-mood="${air.mood}" data-round="${replay ? 2 : 1}" data-site="${site}" data-local="${counts[0]}" data-long="${counts[1]}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}" data-count="${counts[i]}">${s}</strong>`).join('')}${bufferTag}</div>`;
 }
