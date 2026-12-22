@@ -73,6 +73,7 @@ const $ = id => document.getElementById(id), E = Engine, langs = ['en', 'zh-HK',
 const memory = new Map();
 let storage = true, lang = 0, state = null, last = '', pending = null, notice = '', invalid = false;
 let soundOn = false, audio = null, lastUsed = 0, lastLocalW = 0, lastLongW = 0, stopHeard = false;
+let peerDraft = '', peerView = null, peerOpen = false, peerCopyNote = '';
 function get(k) { try { if (storage) return localStorage.getItem(k); } catch { storage = false; } return memory.get(k) || null; }
 function put(k, value) { memory.set(k, value); try { if (storage) localStorage.setItem(k, value); } catch { storage = false; } }
 function hash(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return (x >>> 0).toString(16).padStart(8, '0'); }
@@ -96,6 +97,7 @@ const coachParam = params.get('coach');
 if (coachParam === '0') coachOn = false;
 else if (coachParam === '1') coachOn = true;
 put(coachKey, coachOn ? '1' : '0');
+const seenTipKey = 'harbour.operator.seenTip.v1';
 const projectorKey = 'harbour.operator.projector.v1';
 let projectorOn = get(projectorKey) === '1';
 const presentParam = params.get('present');
@@ -665,13 +667,187 @@ function planHud(r) {
     <div><small>${t('hudNet')}</small><b class="${d.profit < 0 ? 'loss' : ''}">${money(d.profit)}</b></div>
   </div>`;
 }
+function clearPeer() { peerDraft = ''; peerView = null; peerOpen = false; peerCopyNote = ''; }
+function tipSeen() { return get(seenTipKey) === '1'; }
+function markTipSeen() { put(seenTipKey, '1'); }
+function showStarterTip(r) {
+  return !projectorOn && !tipSeen() && r && r.k === 0 && r.stage === 'plan' && r.days === 0;
+}
+function starterTip(r) {
+  if (!showStarterTip(r)) return '';
+  return `<aside id="starterTip" class="starterTip" role="note"><p>${esc(t('starterTip'))}</p>
+    <button type="button" id="dismissStarterTip" data-act="dismissStarterTip" aria-label="${esc(t('dismissStarterTip'))}">×</button></aside>`;
+}
+function weekDayText(n, compact) {
+  return fill(compact ? 'weekDayCompact' : 'weekDayWide', {n});
+}
+function weekStepper(r) {
+  const played = Array.isArray(r.rows) ? r.rows.length : 0;
+  const items = [0, 1, 2, 3, 4].map(i => {
+    let stateName = 'upcoming';
+    let tone = '';
+    let delta = '';
+    if (i < played) {
+      stateName = 'done';
+      const net = r.rows[i].profit;
+      delta = cashDelta(net);
+      tone = net < 0 ? 'down' : 'up';
+    } else if (r.stop) {
+      stateName = 'stopped';
+    } else if (r.stage === 'plan' && i === r.days) {
+      stateName = 'current';
+    }
+    const wide = weekDayText(i + 1, false), compact = weekDayText(i + 1, true);
+    const aria = stateName === 'done' ? fill('weekDoneAria', {day: wide, delta})
+      : stateName === 'current' ? fill('weekCurrentAria', {day: wide})
+      : stateName === 'stopped' ? fill('weekStoppedAria', {day: wide})
+      : fill('weekUpcomingAria', {day: wide});
+    const current = stateName === 'current' ? ' aria-current="step"' : '';
+    const toneAttr = tone ? ` data-tone="${tone}"` : '';
+    const extra = stateName === 'done' ? `<b class="weekDelta">${esc(delta)}</b>`
+      : stateName === 'stopped' ? `<b class="weekDelta">${esc(t('weekStopped'))}</b>` : '';
+    const check = stateName === 'done' ? '<span class="weekCheck" aria-hidden="true">✓</span>' : '';
+    return `<li data-state="${stateName}" data-day="${i + 1}"${toneAttr}${current} aria-label="${esc(aria)}">${check}<span class="weekWide">${esc(wide)}</span><span class="weekCompact">${esc(compact)}</span>${extra}</li>`;
+  }).join('');
+  return `<nav id="weekStepper" class="weekStepper" aria-label="${esc(t('weekStepperAria'))}"><ol>${items}</ol></nav>`;
+}
+function packRun(run, code) {
+  const payload = {
+    code,
+    round: run.k ? 2 : 1,
+    site: run.site,
+    days: (run.jobs || []).map(q => [Number(q[0]), Number(q[1])])
+  };
+  const raw = JSON.stringify(payload);
+  return 'OPRUN1.' + btoa(raw) + '.' + hash(raw);
+}
+function peerFail(key) {
+  const err = Error(key);
+  err.peerKey = key;
+  throw err;
+}
+function validPeerDays(days) {
+  return Array.isArray(days) && days.length >= 1 && days.length <= 5 && days.every(q =>
+    Array.isArray(q) && q.length === 2 && q.every(v => Number.isSafeInteger(v) && v >= 0 && v <= 100));
+}
+function finishPeerDays(state, site, days) {
+  state = E.act(state, 'site', site);
+  state = E.act(state, 'why', 0);
+  state = E.act(state, 'open');
+  for (const q of days) {
+    const now = E.read(state).at(-1);
+    if (now.stage !== 'plan') peerFail('peerBadToken');
+    state = E.act(state, 'set', q);
+    state = E.act(state, 'commit');
+    state = E.act(state, 'next');
+  }
+  const end = E.read(state).at(-1);
+  if (end.stage !== 'end') peerFail('peerIncomplete');
+  return {state, run: end};
+}
+function replayPeer(payload) {
+  if (!payload || typeof payload !== 'object') peerFail('peerBadToken');
+  const code = payload.code, round = payload.round, site = payload.site, days = payload.days;
+  if (typeof code !== 'string' || (round !== 1 && round !== 2) || (site !== 0 && site !== 1) || !validPeerDays(days)) peerFail('peerBadToken');
+  let state = E.start(code);
+  if (round === 2) {
+    if (typeof Analytics === 'undefined' || typeof Analytics.solveOptimal !== 'function') peerFail('peerBadToken');
+    const dummy = Analytics.solveOptimal(E, code, 0, 0);
+    const opened = finishPeerDays(state, 0, dummy.schedule);
+    state = E.act(opened.state, 'replay');
+  }
+  return {code, run: finishPeerDays(state, site, days).run};
+}
+function readPeerToken(raw) {
+  const token = String(raw || '').trim();
+  if (!token) peerFail('peerEmpty');
+  if (token.length > 1800) peerFail('peerBadToken');
+  if (token.startsWith('SAVE1.')) {
+    let saved;
+    try { saved = unpack(token); } catch { peerFail('peerBadToken'); }
+    const runs = E.read(saved);
+    const finished = runs.slice().reverse().find(run => run.stage === 'end');
+    if (!finished) peerFail('peerIncomplete');
+    return {code: saved.code, run: finished};
+  }
+  if (!token.startsWith('OPRUN1.')) peerFail('peerBadToken');
+  const parts = token.split('.');
+  if (parts.length !== 3 || parts[0] !== 'OPRUN1' || !parts[1] || !parts[2]) peerFail('peerBadToken');
+  let rawJson;
+  try { rawJson = atob(parts[1]); } catch { peerFail('peerBadToken'); }
+  if (parts[2] !== hash(rawJson)) peerFail('peerBadToken');
+  let payload;
+  try { payload = JSON.parse(rawJson); } catch { peerFail('peerBadToken'); }
+  try { return replayPeer(payload); }
+  catch (err) { if (err && err.peerKey) throw err; peerFail('peerBadToken'); }
+}
+function peerSnapshot(run, code) {
+  let report = null;
+  try { report = Analytics.analyzeRun(E, code, run); } catch {}
+  const badge = playstyleOf(run, report);
+  const noise = report ? report.hypotheticalNoisePoints : noisePointsOf(run);
+  return {
+    code,
+    round: run.k ? 2 : 1,
+    site: run.site,
+    cash: run.cash,
+    flights: run.totals.served,
+    noise,
+    fee: run.k ? (run.totals.transfer || 0) : 0,
+    stars: report ? report.efficiency.label : '☆☆☆',
+    playstyle: badge ? playstyleName(badge.id) : t('playstyleSteady')
+  };
+}
+function peerLead(youCash, peerCash) {
+  const diff = youCash - peerCash;
+  if (diff > 0) return {kind: 'ahead', text: fill('peerAhead', {cash: money(diff)})};
+  if (diff < 0) return {kind: 'behind', text: fill('peerBehind', {cash: money(-diff)})};
+  return {kind: 'tied', text: t('peerTied')};
+}
+function peerCompareResult(you, peer) {
+  const lead = peerLead(you.cash, peer.cash);
+  const mismatch = you.code !== peer.code || you.round !== peer.round;
+  const cell = (label, a, b) => `<div>${esc(label)}</div><div>${a}</div><div>${b}</div>`;
+  return `${mismatch ? '<p class="peerNotice" id="peerMismatch" role="status">' + esc(t('peerMismatch')) + '</p>' : ''}
+    <div id="peerCompareResult" class="peerCompareResult">
+      <div class="peerGrid">
+        <b class="peerHead"></b><b class="peerHead">${esc(t('peerYou'))}</b><b class="peerHead">${esc(t('peerClassmate'))}</b>
+        ${cell(t('peerBase'), esc(t(you.site)), esc(t(peer.site)))}
+        ${cell(t('peerEndingCash'), esc(money(you.cash)), esc(money(peer.cash)))}
+        ${cell(t('peerFlights'), String(you.flights), String(peer.flights))}
+        ${cell(t('peerNoise'), String(you.noise), String(peer.noise))}
+        ${cell(t('peerNoiseFee'), esc(money(you.fee)), esc(money(peer.fee)))}
+        ${cell(t('peerStars'), esc(you.stars), esc(peer.stars))}
+        ${cell(t('peerPlaystyle'), esc(you.playstyle), esc(peer.playstyle))}
+      </div>
+      <p class="peerDelta" data-lead="${lead.kind}" data-you="${you.cash}" data-peer="${peer.cash}">${esc(lead.text)}</p>
+    </div>`;
+}
+function peerCompareCard(r) {
+  const input = `<label for="peerTokenInput">${esc(t('peerTokenLabel'))}</label>
+    <input id="peerTokenInput" type="text" maxlength="1800" autocomplete="off" spellcheck="false" placeholder="${esc(t('peerTokenPlaceholder'))}" value="${esc(peerDraft)}">`;
+  let body = '';
+  if (peerView?.error) body = `<p class="peerError" id="peerCompareError" role="status">${esc(t(peerView.error))}</p>`;
+  else if (peerView?.run) body = peerCompareResult(peerSnapshot(r, state.code), peerSnapshot(peerView.run, peerView.code));
+  return `<details id="peerCompare" class="card peerCompare"${peerOpen ? ' open' : ''}>
+    <summary>${esc(t('peerCompare'))}</summary>
+    <p class="sub peerHelp">${esc(t('peerCompareHelp'))}</p>
+    <div class="peerActions">${btn('copyRunToken', t('copyRunToken'), 'wide copyBtn', false, 'id="copyRunTokenBtn"')}</div>
+    <p id="peerCopyStatus" class="copyStatus" role="status" aria-live="polite">${esc(peerCopyNote)}</p>
+    <div class="peerTokenRow">${input}
+      <div class="peerActions">${btn('peerCompare', t('peerCompareBtn'), 'primary', false, 'id="peerCompareBtn"')}${btn('peerClear', t('peerClearBtn'), '', false, 'id="peerClearBtn"')}</div>
+    </div>
+    ${body}
+  </details>`;
+}
 function board(r) {
   const d = r.today, mood = moodOf(d.offers), queued = d.served > 0;
-  return `<div class="flow">${planHud(r)}<div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1>
+  return `<div class="flow">${weekStepper(r)}${planHud(r)}<div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1>
   <div class="mood" data-mood="${mood}">${t('mood')} · ${moodLabel(mood)}</div>
   <div class="days" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => '<i class="' + (i < r.days ? 'past' : i === r.days ? 'today' : '') + '"></i>').join('')}</div>
   <div class="metrics">${metric('time', time(60 - d.time))}${metric('afterRent', money(d.balance))}</div>
   <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q, false, r.k, r.days + 1, mood)}</div>
+  ${starterTip(r)}
   ${coachCard(r)}
   <div class="board flow"><div class="card"><div class="between"><h2>${t('orders')}</h2>${queued ? btn('clearDay', t('clearDay'), 'clearDay', false, `aria-label="${t('clearDayAria')}"`) : ''}</div>
   ${timeline(r)}${dispatchPresets(r)}${job(r, 0) + job(r, 1)}<p class="sub keysHint">${t('keysHint')}</p></div>
@@ -707,7 +883,7 @@ function tomorrowReady(r, d) {
 function slip(r) {
   const d = r.rows.at(-1), kind = bottleneckOf(d, r.site, r.k);
   const delta = d.closing - d.opening;
-  return `<div class="ticket flow"><div><span class="kicker">${fill('dayOf', {n: r.days})} · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1>
+  return `<div class="ticket flow">${weekStepper(r)}<div><span class="kicker">${fill('dayOf', {n: r.days})} · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1>
   <div class="slipPulse">
     <div class="heroPill ${d.profit < 0 ? 'loss' : ''}">${t('net')} · ${money(d.profit)}</div>
     <div class="cashDelta ${delta < 0 ? 'loss' : ''}" data-delta="${delta}"><small>${t('cashChange')}</small><b>${cashDelta(delta)}</b></div>
@@ -1212,7 +1388,7 @@ function result(r, runs) {
   const personalBest = notePersonalBest(r, report);
   const badge = playstyleOf(r, report);
   const otherBase = 1 - r.site;
-  return `<div class="results flow"><section class="night heroCard${celebrate ? ' celebrate' : ''}"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
+  return `<div class="results flow">${weekStepper(r)}<section class="night heroCard${celebrate ? ' celebrate' : ''}"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
   ${personalBest ? '<p class="bestBadge" role="status">' + t('newBest') + '</p>' : ''}
   ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
   <div class="metrics metrics4">${metric('profit', money(r.profit))}<div><small>${t('cash')}</small><strong id="heroCash" data-final-cash="${r.cash}">${money(r.cash)}</strong></div>${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
@@ -1240,6 +1416,7 @@ function result(r, runs) {
   <textarea id="classSummary" class="summaryBox" readonly>${classroomSummary(runs)}</textarea>
   <div class="copyRow">${btn('copySummary', t('copySummary'), 'wide copyBtn')}${csvExportLink(r)}<span id="copyStatus" class="copyStatus" role="status" aria-live="polite"></span></div></div>
   ${replayCompare(r)}
+  ${peerCompareCard(r)}
   ${!r.k ? btn('replay', t('replay'), 'primary') : ''}
   ${runs.slice().reverse().map(v => dayLog(v, analyzeSafe(v))).join('')}
   ${runs.slice().reverse().map(historyPanel).join('')}
@@ -1320,6 +1497,10 @@ function render(focus = '', go = false) {
   if (r.stage === 'end') {
     paintResultsMotion();
     bindChartInspect(r);
+    const peerBox = $('peerCompare');
+    if (peerBox) peerBox.addEventListener('toggle', () => { peerOpen = peerBox.open; });
+    const peerInput = $('peerTokenInput');
+    if (peerInput) peerInput.addEventListener('input', () => { peerDraft = peerInput.value; });
   } else chartInspectDay = 0;
 }
 const modal = $('modal');
@@ -1526,11 +1707,40 @@ $('game').onclick = e => {
   if (cosmetic) return;
   if (action === 'manage') { manage(); return; }
   if (action === 'resume') { invalid = false; persist(); render(); return; }
-  if (action === 'again') { manage(E.start(state.code)); return; }
-  if (action === 'nextChallenge') { goNextChallenge(); return; }
+  if (action === 'again') { clearPeer(); manage(E.start(state.code)); return; }
+  if (action === 'nextChallenge') { clearPeer(); goNextChallenge(); return; }
   if (action.startsWith('challenge-')) { pickChallenge(action.slice(10), false); return; }
   if (action === 'copySummary') { copyClassroomSummary(node); return; }
-  if (action === 'tryOtherBase') { tryOtherBase(); return; }
+  if (action === 'tryOtherBase') { clearPeer(); tryOtherBase(); return; }
+  if (action === 'dismissStarterTip') { markTipSeen(); render(); return; }
+  if (action === 'copyRunToken') {
+    const run = E.read(state).at(-1);
+    if (run.stage !== 'end') return;
+    copyText(packRun(run, state.code)).then(ok => {
+      peerCopyNote = ok ? t('peerCopied') : t('copyFailed');
+      const status = $('peerCopyStatus');
+      if (status) status.textContent = peerCopyNote;
+      if (ok) node.textContent = t('copied');
+    });
+    return;
+  }
+  if (action === 'peerCompare') {
+    peerDraft = $('peerTokenInput')?.value || '';
+    peerOpen = true;
+    try {
+      const parsed = readPeerToken(peerDraft);
+      peerView = {code: parsed.code, run: parsed.run};
+    } catch (err) {
+      peerView = {error: err && err.peerKey ? err.peerKey : 'peerBadToken'};
+    }
+    render();
+    return;
+  }
+  if (action === 'peerClear') {
+    peerDraft = ''; peerView = null; peerCopyNote = ''; peerOpen = true;
+    render();
+    return;
+  }
   const preset = action.match(/^preset(Local|Longer|Balanced|Clear)$/);
   const m = action.match(/^(site|why|plus|minus|max|zero)([0-2])$/);
   let event = action, value;
@@ -1550,12 +1760,14 @@ $('game').onclick = e => {
   } else if (action === 'clearDay') {
     event = 'set'; value = [0, 0];
   } else if (performance.now() < guard) return;
+  if (event === 'replay') clearPeer();
   const next = E.act(state, event, value);
   if (!m && action !== 'clearDay' && !preset) guard = performance.now() + 380;
   state = next; notice = ''; persist(); render(m || action === 'clearDay' || preset ? action : '', !m && action !== 'clearDay' && !preset);
   if ((m && /plus|minus|max|zero/.test(m[1])) || action === 'clearDay' || preset) tone('click');
   if (action === 'commit') {
     const done = E.read(state).at(-1), dayQuote = done.rows.at(-1);
+    if (done.k === 0 && done.days === 1) markTipSeen();
     showDelivery(done);
     if (!cosmetic) chime(dayQuote.profit >= 0 ? 'profit' : 'loss');
   }
@@ -1592,6 +1804,8 @@ if (typeof globalThis !== 'undefined') {
   globalThis.csvEscape = csvEscape;
   globalThis.csvSpecFromRun = csvSpecFromRun;
   globalThis.csvFileName = csvFileName;
+  globalThis.packRun = packRun;
+  globalThis.readPeerToken = readPeerToken;
 }
 if (!invalid && !pending) persist();
 render();

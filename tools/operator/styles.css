@@ -930,7 +930,7 @@ html[data-present="1"] .chartReadout{min-height:6.2rem}
 .projectorHelp{margin-top:8px}
 @media print{
   :root,html,body{background:#fff!important;color:#111!important}
-  header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,.challengeStrip,.resultActions,button,.keysHint,#warning,.chartReadout{display:none!important}
+  header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,.challengeStrip,.resultActions,button,.keysHint,#warning,.chartReadout,.starterTip,#peerCompare{display:none!important}
   main{max-width:none;padding:0}
   .card,.ticket,.night,.hero,.heroCard,.replayCompare,.policyCompare{
     box-shadow:none!important;border:1px solid #ccc!important;background:#fff!important;color:#111!important;
@@ -957,3 +957,69 @@ html[data-present="1"] .chartReadout{min-height:6.2rem}
   details.replayCompare>summary{display:block!important;font-weight:800}
   a{color:#111;text-decoration:none}
 }
+.weekStepper{margin:0 0 10px}
+.weekStepper ol{
+  display:flex;flex-wrap:nowrap;align-items:stretch;gap:4px;padding:0;list-style:none;
+  width:100%;max-width:100%;
+}
+.weekStepper li{
+  flex:1 1 0;min-width:0;display:flex;flex-direction:column;align-items:center;justify-content:center;
+  gap:1px;padding:6px 2px;border-radius:12px;border:1px solid #c5d4ce;background:#f4f7f5;
+  color:var(--muted);text-align:center;line-height:1.15;
+}
+.weekStepper .weekWide,.weekStepper .weekCompact{font-size:.72rem;font-weight:800;letter-spacing:.01em}
+.weekStepper .weekWide{display:none}
+.weekStepper .weekCompact{display:inline}
+.weekStepper .weekCheck{font-size:.7rem;font-weight:800;color:#0b6a45}
+.weekStepper .weekDelta{display:block;max-width:100%;font-size:.62rem;font-weight:800;overflow-wrap:anywhere}
+.weekStepper li[data-state="done"]{background:#e7f6ee;border-color:#8fbfae;color:#0d4339}
+.weekStepper li[data-state="done"][data-tone="down"]{background:#fff4d6;border-color:#e0b15a;color:#7a3e08}
+.weekStepper li[data-state="done"][data-tone="down"] .weekCheck{color:#8a5410}
+.weekStepper li[data-state="current"]{
+  background:#143a38;border-color:#143a38;color:#fff;box-shadow:0 0 0 3px #d6ac6455;
+}
+.weekStepper li[data-state="upcoming"]{background:#eef2f0;border-color:#d5ddd4;color:#5b726c}
+.weekStepper li[data-state="stopped"]{background:#f3eee6;border-color:#d8cbb8;color:#6a5844;border-style:dashed}
+.weekStepper li[data-state="stopped"] .weekDelta{font-weight:700}
+@media(min-width:521px){
+  .weekStepper ol{gap:8px}
+  .weekStepper li{padding:8px 6px;border-radius:14px}
+  .weekStepper .weekWide{display:inline;font-size:.8rem}
+  .weekStepper .weekCompact{display:none}
+  .weekStepper .weekDelta{font-size:.74rem}
+}
+.starterTip{
+  display:flex;align-items:flex-start;gap:8px;margin:0 0 10px;padding:8px 10px;
+  border-radius:12px;border:1px solid #d6ac64;background:#fff8ea;color:#5a4314;
+}
+.starterTip p{flex:1;min-width:0;margin:0;font-size:.86rem;line-height:1.35}
+.starterTip button{
+  flex:0 0 auto;min-width:44px;min-height:44px;padding:0;border-radius:10px;
+  background:#fffef9;border-color:#e0c27a;color:#5a4314;font-size:1.15rem;line-height:1;
+}
+#peerCompare{margin-top:12px}
+#peerCompare .peerHelp{margin-top:6px}
+.peerTokenRow{display:grid;gap:8px;margin-top:10px}
+.peerTokenRow input{width:100%}
+.peerActions{display:flex;flex-wrap:wrap;gap:8px}
+.peerActions button{flex:1 1 8rem}
+.peerNotice{
+  margin-top:10px;padding:8px 10px;border-radius:12px;border:1px solid #e0b15a;
+  background:#fff4d6;color:#7a3e08;font-size:.9rem;font-weight:700;
+}
+.peerError{
+  margin-top:10px;padding:8px 10px;border-radius:12px;border:1px solid #d7a08a;
+  background:#fff1ea;color:#7a3418;font-size:.9rem;font-weight:700;
+}
+.peerGrid{display:grid;grid-template-columns:minmax(0,1.1fr) minmax(0,1fr) minmax(0,1fr);gap:6px;margin-top:10px}
+.peerGrid>div,.peerGrid>b{min-width:0;padding:8px;border-radius:10px;background:#f6faf7;border:1px solid #dce6e1;overflow-wrap:anywhere}
+.peerGrid .peerHead{background:#e7f4ee;font-weight:800;color:var(--teal)}
+.peerDelta{margin-top:8px;font-weight:800}
+.peerDelta[data-lead="ahead"]{color:#0b6a45}
+.peerDelta[data-lead="behind"]{color:#8a5410}
+@media(max-width:520px){
+  .peerGrid{grid-template-columns:minmax(0,.9fr) minmax(0,1fr) minmax(0,1fr);font-size:.82rem}
+  .weekStepper{margin-bottom:8px}
+}
+html[data-present="1"] .weekStepper li{font-size:1.02em}
+html[data-present="1"] .starterTip{display:none!important}

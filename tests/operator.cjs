@@ -100,6 +100,16 @@ test('Operator stays a standalone strict-CSP page in three languages', () => {
   assert.match(html, /id="chartReadout"|chartReadout/);
   assert.match(html, /function buildRunCsv/);
   assert.match(html, /data:text\/csv;charset=utf-8/);
+  assert.match(html, /id="weekStepper"|weekStepper/);
+  assert.match(html, /id="starterTip"|starterTip/);
+  assert.match(html, /id="dismissStarterTip"|dismissStarterTip/);
+  assert.match(html, /harbour\.operator\.seenTip\.v1/);
+  assert.match(html, /id="peerCompare"|peerCompare/);
+  assert.match(html, /id="copyRunTokenBtn"|copyRunTokenBtn/);
+  assert.match(html, /id="peerTokenInput"|peerTokenInput/);
+  assert.match(html, /id="peerCompareBtn"|peerCompareBtn/);
+  assert.match(html, /id="peerClearBtn"|peerClearBtn/);
+  assert.match(html, /OPRUN1\./);
   assert.doesNotMatch(html, /blob:|fetch\(/);
 });
 
@@ -193,7 +203,7 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.stepPay[1], '先付租金及開支');
   assert.equal(words['0'][1], '共用場地');
   assert.equal(words['1'][2], '市集中心');
-  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext', 'newBest', 'clearBests', 'challengesTried', 'rulesTitle', 'rulesStep1', 'rulesStep2', 'rulesStep3', 'tomorrowReady', 'tomorrowSpare', 'cashChange', 'playstyleOptimal', 'playstyleClock', 'playstyleQuiet', 'playstyleCash', 'playstyleVolume', 'playstyleSteady', 'tryYard', 'tryHub', 'projector', 'projectorOn', 'projectorOff', 'presetStrip', 'presetLocal', 'presetLonger', 'presetBalanced', 'presetClear', 'limitFilled', 'limitBoth', 'limitTime', 'limitCash', 'skipAnim', 'flightFlying', 'flightRest', 'baseCompareTitle', 'baseCompareRent', 'baseCompareTime', 'baseCompareCost', 'baseCompareNoise', 'baseCompareNoiseNote', 'exportCsv', 'csvSummary', 'chartReadoutPrompt', 'chartInspectDay', 'chartDayCash', 'chartDayFlights', 'chartDayMoney', 'chartDayOptimal']) {
+  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext', 'newBest', 'clearBests', 'challengesTried', 'rulesTitle', 'rulesStep1', 'rulesStep2', 'rulesStep3', 'tomorrowReady', 'tomorrowSpare', 'cashChange', 'playstyleOptimal', 'playstyleClock', 'playstyleQuiet', 'playstyleCash', 'playstyleVolume', 'playstyleSteady', 'tryYard', 'tryHub', 'projector', 'projectorOn', 'projectorOff', 'presetStrip', 'presetLocal', 'presetLonger', 'presetBalanced', 'presetClear', 'limitFilled', 'limitBoth', 'limitTime', 'limitCash', 'skipAnim', 'flightFlying', 'flightRest', 'baseCompareTitle', 'baseCompareRent', 'baseCompareTime', 'baseCompareCost', 'baseCompareNoise', 'baseCompareNoiseNote', 'exportCsv', 'csvSummary', 'chartReadoutPrompt', 'chartInspectDay', 'chartDayCash', 'chartDayFlights', 'chartDayMoney', 'chartDayOptimal', 'weekStepperAria', 'weekDayWide', 'weekDayCompact', 'starterTip', 'dismissStarterTip', 'peerCompare', 'copyRunToken', 'peerTokenLabel', 'peerCompareBtn', 'peerClearBtn', 'peerAhead', 'peerBehind', 'peerTied', 'peerMismatch', 'peerBadToken']) {
     assert.ok(words[key], key);
   }
   assert.equal(words.timeline[1], '60 分鐘飛行時間軸');
@@ -276,6 +286,19 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.baseCompareTime[2], '飞行周转');
   assert.equal(words.chartInspectDay[0], 'Inspect {day}');
   assert.equal(words.csvSummary[1], '總結');
+  assert.equal(words.weekDayWide[0], 'Day {n}');
+  assert.equal(words.weekDayWide[1], '第{n}日');
+  assert.equal(words.weekDayWide[2], '第{n}天');
+  assert.equal(words.weekDayCompact[0], 'D{n}');
+  assert.equal(words.weekDayCompact[1], '{n}日');
+  assert.equal(words.weekDayCompact[2], '{n}天');
+  assert.equal(words.starterTip[0], 'Tip: Rent and upfront flight costs come out of cash before fares arrive after landing.');
+  assert.equal(words.dismissStarterTip[0], 'Dismiss tip');
+  assert.equal(words.peerCompare[0], 'Compare with a classmate');
+  assert.equal(words.peerCompare[1], '與同學比較');
+  assert.equal(words.peerCompare[2], '与同学比较');
+  assert.equal(words.copyRunToken[1], '複製我的紀錄碼');
+  assert.equal(words.peerMismatch[2], '注意：同学玩的是不同情境码或回合。');
   assert.doesNotMatch(words.keysHint[1], /Shift/);
   assert.doesNotMatch(words.keysHint[2], /Shift/);
 });
@@ -322,6 +345,11 @@ test('compiled Operator page includes the sound toggle and dispatch widgets', ()
   assert.match(html, /exportCsvBtn/);
   assert.match(html, /chartReadout/);
   assert.match(html, /buildRunCsv/);
+  assert.match(html, /weekStepper/);
+  assert.match(html, /starterTip/);
+  assert.match(html, /peerCompare/);
+  assert.match(html, /copyRunTokenBtn/);
+  assert.match(html, /peerTokenInput/);
   assert.doesNotMatch(html, /presetMix[\s\S]{0,400}Analytics/);
 });
 
@@ -2802,6 +2830,288 @@ test('headless Chrome shows Wave 12 base tradeoffs, CSV export and interactive c
     assert.deepEqual(errors, [], 'wave 12 console/page errors: ' + errors.join(' | '));
   });
 });
+
+test('headless Chrome shows Wave 13 week stepper, starter tip and classmate comparison', {timeout: 300000}, async () => {
+  await withBrowser(async ({page, port, errors}) => {
+    const Engine = loadEngine();
+    const copy = {
+      en: {day1: 'Day 1', compact: 'D1', tip: 'Tip: Rent and upfront flight costs come out of cash before fares arrive after landing.', dismiss: 'Dismiss tip', compare: 'Compare with a classmate', yard: 'Shared Yard', hub: 'Market Hub', mismatch: 'Note: your classmate played a different code/round.', bad: 'That token is invalid or corrupted. Ask your classmate to copy a fresh run token.', ahead: /ahead|Tied|behind/},
+      'zh-HK': {day1: '第1日', compact: '1日', tip: '提示：租金和預付飛行成本會先從現金扣除，運費要等降落後才入帳。', dismiss: '關閉提示', compare: '與同學比較', yard: '共用場地', hub: '市集中心', mismatch: '注意：同學玩的是不同情境碼或回合。', bad: '這個紀錄碼無效或已損壞。請同學重新複製完成局的紀錄碼。', ahead: /領先|打和|落後/},
+      'zh-CN': {day1: '第1天', compact: '1天', tip: '提示：租金和预付飞行成本会先从现金扣除，运费要等降落后才入账。', dismiss: '关闭提示', compare: '与同学比较', yard: '共用场地', hub: '市集中心', mismatch: '注意：同学玩的是不同情境码或回合。', bad: '这个纪录码无效或已损坏。请同学重新复制完成局的纪录码。', ahead: /领先|打和|落后/}
+    };
+    const views = [
+      {width: 1280, height: 800, mobile: false, lang: 'en'},
+      {width: 390, height: 844, mobile: true, lang: 'zh-HK'},
+      {width: 360, height: 780, mobile: true, lang: 'zh-CN'}
+    ];
+
+    async function boot(lang, extra = '') {
+      await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}${extra}`, `!!document.getElementById('game')`, lang + extra + ' boot');
+    }
+
+    async function openDay1(site = 0) {
+      await click(page, '[data-act="site' + site + '"]');
+      await click(page, '[data-act="why0"]');
+      await pause();
+      await click(page, '[data-act="open"]');
+      await waitFor(page, `!!document.querySelector('.board') && !!document.getElementById('weekStepper')`, 'day 1 board');
+    }
+
+    async function finishDay() {
+      await takeOrders(page);
+      await pause();
+      await click(page, '[data-act="commit"]');
+      await waitFor(page, `!!document.querySelector('.delivery') || (!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden)`, 'delivery or receipt');
+      if (await evaluate(page, `!!document.querySelector('.delivery')`)) await click(page, '[data-act="skip"]');
+      await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`, 'daily receipt');
+      await pause();
+      await click(page, '[data-act="next"]');
+    }
+
+    async function stepperState() {
+      return evaluate(page, `(() => {
+        const nav = document.getElementById('weekStepper');
+        const steps = [...(nav?.querySelectorAll('li') || [])].map(node => ({
+          day: node.getAttribute('data-day'),
+          state: node.getAttribute('data-state'),
+          tone: node.getAttribute('data-tone') || '',
+          current: node.getAttribute('aria-current') || '',
+          text: node.innerText.replace(/\\s+/g, ' ').trim(),
+          delta: node.querySelector('.weekDelta')?.textContent || '',
+          wide: node.querySelector('.weekWide')?.textContent || '',
+          compact: node.querySelector('.weekCompact')?.textContent || ''
+        }));
+        return {
+          present: !!nav,
+          count: steps.length,
+          steps,
+          width: nav ? nav.scrollWidth : 0,
+          client: nav ? nav.clientWidth : 0,
+          page: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+          inner: window.innerWidth
+        };
+      })()`);
+    }
+
+    for (const view of views) {
+      errors.length = 0;
+      await page.send('Emulation.setDeviceMetricsOverride', {
+        width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+      });
+      await evaluate(page, `(() => { localStorage.clear(); sessionStorage.clear(); })()`);
+      await boot(view.lang);
+      await openDay1(0);
+      const day1 = await stepperState();
+      assert.equal(day1.present, true);
+      assert.equal(day1.count, 5);
+      assert.equal(day1.steps[0].state, 'current');
+      assert.equal(day1.steps[0].current, 'step');
+      assert.deepEqual(day1.steps.slice(1).map(step => step.state), ['upcoming', 'upcoming', 'upcoming', 'upcoming']);
+      if (view.width >= 521) assert.equal(day1.steps[0].wide, copy[view.lang].day1);
+      else assert.equal(day1.steps[0].compact, copy[view.lang].compact);
+      assert.ok(day1.width <= day1.client + 1, view.width + ' ' + view.lang + ' stepper overflow ' + JSON.stringify(day1));
+      assert.ok(day1.page <= day1.inner + 1, view.width + ' ' + view.lang + ' day 1 overflow ' + JSON.stringify(day1));
+      const tip = await evaluate(page, `(() => {
+        const node = document.getElementById('starterTip');
+        const dismiss = document.getElementById('dismissStarterTip');
+        return {
+          present: !!node,
+          text: node?.innerText || '',
+          aria: dismiss?.getAttribute('aria-label') || '',
+          hidden: !node || node.hidden || getComputedStyle(node).display === 'none'
+        };
+      })()`);
+      assert.equal(tip.present, true);
+      assert.equal(tip.hidden, false);
+      assert.match(tip.text, new RegExp(copy[view.lang].tip.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+      assert.equal(tip.aria, copy[view.lang].dismiss);
+
+      await finishDay();
+      await waitFor(page, `!!document.querySelector('.board') && document.querySelector('#weekStepper li[data-day="2"]')?.getAttribute('data-state') === 'current'`, view.lang + ' day 2 board');
+      const token = await evaluate(page, `localStorage.getItem('harbour.operator.v1')`);
+      const saved = unpack(token, Engine);
+      const run = Engine.read(saved)[0];
+      const delta = run.rows[0].profit;
+      const deltaText = (delta > 0 ? '+' : delta < 0 ? '−' : '') + 'HK$' + Math.abs(delta);
+      const day2 = await stepperState();
+      assert.equal(day2.steps[0].state, 'done');
+      assert.equal(day2.steps[0].delta, deltaText);
+      assert.equal(day2.steps[0].tone, delta < 0 ? 'down' : 'up');
+      assert.equal(day2.steps[1].state, 'current');
+      assert.equal(day2.steps[1].current, 'step');
+      assert.equal(await evaluate(page, `!document.getElementById('starterTip')`), true);
+      assert.equal(await evaluate(page, `localStorage.getItem('harbour.operator.seenTip.v1')`), '1');
+      assert.ok(day2.width <= day2.client + 1, view.width + ' ' + view.lang + ' day 2 stepper overflow ' + JSON.stringify(day2));
+      const layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' day 2 overflow ' + JSON.stringify(layout));
+      assert.deepEqual(errors, [], view.lang + ' wave 13 board errors: ' + errors.join(' | '));
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await evaluate(page, `(() => { localStorage.clear(); sessionStorage.clear(); })()`);
+    await boot('en');
+    await openDay1(0);
+    await click(page, '#dismissStarterTip');
+    await waitFor(page, `!document.getElementById('starterTip') && localStorage.getItem('harbour.operator.seenTip.v1') === '1'`, 'tip dismissed');
+    await reload(page, `!!document.querySelector('.board') && !!document.getElementById('weekStepper')`, 'reload after tip dismiss');
+    assert.equal(await evaluate(page, `!document.getElementById('starterTip')`), true);
+    assert.equal(await evaluate(page, `localStorage.getItem('harbour.operator.seenTip.v1')`), '1');
+
+    await evaluate(page, `(() => { localStorage.clear(); sessionStorage.clear(); })()`);
+    await boot('en', '&present=1');
+    await waitFor(page, `document.documentElement.dataset.present === '1' && !!document.getElementById('baseCompareStrip')`, 'projector setup');
+    await openDay1(0);
+    const presentTip = await evaluate(page, `({
+      present: document.documentElement.dataset.present,
+      tip: !!document.getElementById('starterTip'),
+      stepper: !!document.getElementById('weekStepper'),
+      current: document.querySelector('#weekStepper li[data-day="1"]')?.getAttribute('data-state') || ''
+    })`);
+    assert.equal(presentTip.present, '1');
+    assert.equal(presentTip.tip, false);
+    assert.equal(presentTip.stepper, true);
+    assert.equal(presentTip.current, 'current');
+    const presentLayout = await overflow(page);
+    assert.ok(presentLayout.scroll <= presentLayout.inner + 1, 'projector day 1 overflow ' + JSON.stringify(presentLayout));
+
+    await evaluate(page, `(() => { localStorage.clear(); sessionStorage.clear(); })()`);
+    await boot('en');
+    await playRound(page, 0);
+    const yardSave = await evaluate(page, `localStorage.getItem('harbour.operator.v1')`);
+    const yardRun = Engine.read(unpack(yardSave, Engine))[0];
+    await evaluate(page, `document.getElementById('peerCompare').open = true`);
+    await click(page, '#copyRunTokenBtn');
+    await waitFor(page, `document.getElementById('peerCopyStatus')?.textContent.includes('Run token copied') || document.getElementById('copyRunTokenBtn')?.textContent.includes('Copied')`, 'copied run token');
+    const yardToken = await evaluate(page, `navigator.clipboard.readText()`);
+    assert.match(yardToken, /^OPRUN1\.[A-Za-z0-9+/=]+\.[0-9a-f]{8}$/);
+    const replayed = await evaluate(page, `(() => {
+      const parsed = readPeerToken(${JSON.stringify(yardToken)});
+      return {code: parsed.code, cash: parsed.run.cash, site: parsed.run.site, served: parsed.run.totals.served, days: parsed.run.days, stage: parsed.run.stage};
+    })()`);
+    assert.equal(replayed.code, 'OP1-M-CLASS');
+    assert.equal(replayed.cash, yardRun.cash);
+    assert.equal(replayed.site, 0);
+    assert.equal(replayed.served, yardRun.totals.served);
+    assert.equal(replayed.stage, 'end');
+
+    await click(page, '[data-act="again"]');
+    await waitFor(page, `document.getElementById('modal').open && !!document.querySelector('[data-act="replace"]')`, 'replace for hub run');
+    await click(page, '[data-act="replace"]');
+    await waitFor(page, `!!document.querySelector('.site')`, 'hub setup');
+    await playRound(page, 1);
+    const hubSave = await evaluate(page, `localStorage.getItem('harbour.operator.v1')`);
+    const hubRun = Engine.read(unpack(hubSave, Engine))[0];
+    await evaluate(page, `document.getElementById('peerCompare').open = true`);
+    await evaluate(page, `document.getElementById('peerTokenInput').value = ${JSON.stringify(yardToken)}`);
+    await click(page, '#peerCompareBtn');
+    await waitFor(page, `!!document.getElementById('peerCompareResult')`, 'peer compare result');
+    const compared = await evaluate(page, `(() => {
+      const box = document.getElementById('peerCompareResult');
+      const text = box?.innerText || '';
+      const delta = document.querySelector('.peerDelta');
+      return {
+        open: document.getElementById('peerCompare')?.open || false,
+        text,
+        lead: delta?.getAttribute('data-lead') || '',
+        you: Number(delta?.getAttribute('data-you')),
+        peer: Number(delta?.getAttribute('data-peer')),
+        mismatch: !!document.getElementById('peerMismatch'),
+        summary: document.querySelector('#peerCompare summary')?.textContent || ''
+      };
+    })()`);
+    assert.equal(compared.open, true);
+    assert.equal(compared.summary, 'Compare with a classmate');
+    assert.match(compared.text, /Shared Yard/);
+    assert.match(compared.text, /Market Hub/);
+    assert.match(compared.text, new RegExp('HK\\$' + hubRun.cash));
+    assert.match(compared.text, new RegExp('HK\\$' + yardRun.cash));
+    assert.equal(compared.you, hubRun.cash);
+    assert.equal(compared.peer, yardRun.cash);
+    const cashDiff = hubRun.cash - yardRun.cash;
+    if (cashDiff > 0) {
+      assert.equal(compared.lead, 'ahead');
+      assert.match(compared.text, new RegExp('\\+HK\\$' + cashDiff + ' ahead'));
+    } else if (cashDiff < 0) {
+      assert.equal(compared.lead, 'behind');
+      assert.match(compared.text, new RegExp('−HK\\$' + Math.abs(cashDiff) + ' behind'));
+    } else {
+      assert.equal(compared.lead, 'tied');
+      assert.match(compared.text, /Tied/);
+    }
+    assert.match(compared.text, new RegExp(String(hubRun.totals.served)));
+    assert.match(compared.text, new RegExp(String(yardRun.totals.served)));
+    assert.equal(compared.mismatch, false);
+    const compareLayout = await overflow(page);
+    assert.ok(compareLayout.scroll <= compareLayout.inner + 1, 'peer compare overflow ' + JSON.stringify(compareLayout));
+
+    await evaluate(page, `document.getElementById('peerTokenInput').value = ${JSON.stringify(yardSave)}`);
+    await click(page, '#peerCompareBtn');
+    await waitFor(page, `document.querySelector('.peerDelta')?.getAttribute('data-peer') === ${JSON.stringify(String(yardRun.cash))}`, 'SAVE1 classmate compare');
+    const saveCompare = await evaluate(page, `document.getElementById('peerCompareResult')?.innerText || ''`);
+    assert.match(saveCompare, /Shared Yard/);
+
+    let other = Engine.start('OP1-Q-A1B2C3D4');
+    other = Engine.act(other, 'site', 0);
+    other = Engine.act(other, 'why', 0);
+    other = Engine.act(other, 'open');
+    for (let step = 0; step < 12; step++) {
+      const current = Engine.read(other).at(-1);
+      if (current.stage === 'end') break;
+      if (current.stage === 'plan') {
+        other = Engine.act(other, 'set', [0, 0]);
+        other = Engine.act(other, 'commit');
+      } else if (current.stage === 'slip') other = Engine.act(other, 'next');
+      else break;
+    }
+    const otherRun = Engine.read(other).at(-1);
+    assert.equal(otherRun.stage, 'end');
+    const otherToken = await evaluate(page, `packRun(Engine.read(${JSON.stringify(other)})[0], 'OP1-Q-A1B2C3D4')`);
+    await evaluate(page, `document.getElementById('peerTokenInput').value = ${JSON.stringify(otherToken)}`);
+    await click(page, '#peerCompareBtn');
+    await waitFor(page, `!!document.getElementById('peerMismatch') && !!document.getElementById('peerCompareResult')`, 'mismatch notice');
+    const mismatch = await evaluate(page, `({
+      note: document.getElementById('peerMismatch')?.textContent || '',
+      text: document.getElementById('peerCompareResult')?.innerText || ''
+    })`);
+    assert.equal(mismatch.note, copy.en.mismatch);
+    assert.match(mismatch.text, /HK\$/);
+
+    const broken = yardToken.slice(0, -1) + (yardToken.endsWith('0') ? '1' : '0');
+    await evaluate(page, `document.getElementById('peerTokenInput').value = ${JSON.stringify(broken)}`);
+    await click(page, '#peerCompareBtn');
+    await waitFor(page, `!!document.getElementById('peerCompareError')`, 'corrupt token error');
+    const corrupt = await evaluate(page, `document.getElementById('peerCompareError')?.textContent || ''`);
+    assert.equal(corrupt, copy.en.bad);
+    await click(page, '#peerClearBtn');
+    await waitFor(page, `!document.getElementById('peerCompareResult') && !document.getElementById('peerCompareError') && document.getElementById('peerTokenInput').value === ''`, 'peer cleared');
+
+    for (const lang of ['zh-HK', 'zh-CN']) {
+      await evaluate(page, `document.getElementById('language').value = ${JSON.stringify(lang)}; document.getElementById('language').dispatchEvent(new Event('change'))`);
+      await waitFor(page, `document.documentElement.lang === ${JSON.stringify(lang)} && !!document.getElementById('peerCompare')`, lang + ' results');
+      const localized = await evaluate(page, `({
+        summary: document.querySelector('#peerCompare summary')?.textContent || '',
+        copy: document.getElementById('copyRunTokenBtn')?.textContent || '',
+        compare: document.getElementById('peerCompareBtn')?.textContent || '',
+        clear: document.getElementById('peerClearBtn')?.textContent || ''
+      })`);
+      assert.equal(localized.summary, copy[lang].compare);
+      assert.ok(localized.copy.length > 0);
+      assert.ok(localized.compare.length > 0);
+      assert.ok(localized.clear.length > 0);
+      await evaluate(page, `document.getElementById('peerCompare').open = true; document.getElementById('peerTokenInput').value = ${JSON.stringify(broken)}`);
+      await click(page, '#peerCompareBtn');
+      await waitFor(page, `document.getElementById('peerCompareError')?.textContent === ${JSON.stringify(copy[lang].bad)}`, lang + ' localized token error');
+      const layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, lang + ' peer results overflow ' + JSON.stringify(layout));
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 360, height: 780, deviceScaleFactor: 1, mobile: true});
+    const phone = await overflow(page);
+    assert.ok(phone.scroll <= phone.inner + 1, '360 peer overflow ' + JSON.stringify(phone));
+    assert.deepEqual(errors, [], 'wave 13 console/page errors: ' + errors.join(' | '));
+  });
+});
+
 
 
 
