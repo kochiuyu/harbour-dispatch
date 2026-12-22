@@ -95,9 +95,14 @@ small,.sub,footer,.hint{font-size:.875rem;color:var(--muted);line-height:1.45}
 .site[aria-pressed=true]:after{content:'✓';background:var(--teal);border-color:var(--teal);color:white;text-align:center;font-size:15px;line-height:18px}
 .reasons{gap:8px}
 .reasons button{font-size:.92rem;padding:10px 8px;min-height:44px}
-.primary{background:var(--teal);border-color:var(--teal);color:white;box-shadow:0 3px 0 #064339;padding:13px;width:100%;font-weight:760;font-size:1.05rem}
+.primary{
+  background:linear-gradient(180deg,#1b7d6a,#125d4e);border-color:#0d4339;color:#fff;
+  box-shadow:0 4px 0 #064339,0 12px 24px #125d4e38;padding:14px 16px;width:100%;
+  font-weight:800;font-size:1.08rem;letter-spacing:.01em;min-height:48px;
+}
 .primary:not(:disabled):after{content:'  →'}
-.night .primary{background:var(--gold);color:var(--ink);border:none}
+.primary:disabled{background:#d5dee0;color:#2f4248;border-color:#c5d0d4;box-shadow:none}
+.night .primary{background:linear-gradient(180deg,#e4c27a,#d6ac64);color:#173c39;border:none;box-shadow:0 4px 0 #8a6a2e,0 10px 20px #d6ac6433}
 .wide{width:100%}
 .metrics{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .metrics strong{display:block;font-size:clamp(1.3rem,5vw,1.85rem);letter-spacing:-.035em}
@@ -124,7 +129,7 @@ small,.sub,footer,.hint{font-size:.875rem;color:var(--muted);line-height:1.45}
 details{margin-top:12px}
 summary{color:var(--teal);padding:8px 0;min-height:44px}
 details p{font-size:.94rem}
-footer{text-align:center;padding:20px 0 30px}
+footer{text-align:center;padding:20px 8px 30px;overflow-wrap:anywhere}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 dialog{border:0;border-radius:20px;color:inherit;max-width:min(94vw,560px);padding:20px;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#0f2c40af}
@@ -139,11 +144,16 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .trio strong{display:block;font-size:1.3rem;line-height:1.3}
 .trio>div{border-left:3px solid #a7e5cc;padding-left:8px}
 .trio small{display:block;font-size:.82rem}
-.mapBox{position:relative;overflow:hidden;border-radius:13px;isolation:isolate;background:#86cecd;border:1px solid #aec4b6}
+.mapBox{position:relative;overflow:hidden;border-radius:13px;isolation:isolate;background:#86cecd;border:1px solid #aec4b6;transition:background .45s ease}
 .mapBox[data-mood="Q"]{background:#c5e6e3}
 .mapBox[data-mood="M"]{background:#86d0cc}
 .mapBox[data-mood="B"]{background:#8fc6b8}
-.harbour-art{display:block;width:100%}
+.harbour-art{display:block;width:100%;height:auto}
+.harbour-art .waterShimmer .shimmer{
+  fill:none;stroke:#fff;stroke-opacity:.42;stroke-width:1.6;stroke-linecap:round;
+}
+.harbour-art .harbourSilhouette{pointer-events:none}
+.harbour-art .skyGlowBands{pointer-events:none}
 .mapBox b,.mapBox strong,.mapBox .bufferTag{position:absolute;font-size:clamp(12px,1.9vw,15px);line-height:1.3;padding:3px 7px;background:#123c38;color:white;border:1px solid #fff9;border-radius:6px;box-shadow:0 2px 3px #123c3833}
 .mapBox .origin{left:2%;top:5%}
 .mapBox .dest0{right:2%;top:5%;background:#075c55}
@@ -156,6 +166,9 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){
   .acousticRing circle:first-child{animation:bufferPulse 3.4s ease-in-out infinite}
   .harbour-art .laneFlow{animation:laneDash 1.15s linear infinite}
+  .harbour-art .waterShimmer .shimmer{animation:waterShimmer 7.2s ease-in-out infinite}
+  .harbour-art .waterShimmer .shimmer.delay{animation-delay:-2.4s}
+  .harbour-art .waterShimmer .shimmer.slow{animation-duration:9.4s;animation-delay:-4.1s}
 }
 @keyframes laneDash{
   to{stroke-dashoffset:-32}
@@ -163,6 +176,10 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 @keyframes bufferPulse{
   0%,100%{stroke-opacity:.55}
   50%{stroke-opacity:.9}
+}
+@keyframes waterShimmer{
+  0%,100%{stroke-opacity:.22;transform:translateX(0)}
+  50%{stroke-opacity:.58;transform:translateX(7px)}
 }
 .delivery{max-width:610px;margin:auto}
 .delivery .pair b{color:#075c55}
@@ -262,7 +279,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .hero{grid-template-columns:1fr 92px;padding-right:0;min-height:130px}
   .hero p{grid-column:1/-1;margin-right:12px;font-size:.92rem}
   .hero svg{grid-column:2;grid-row:1}
-  .hero h1{font-size:1.31rem}
+  .hero h1{font-size:1.28rem;text-wrap:pretty}
   .hero .kicker{font-size:10px}
   .pair{gap:10px}
   .site{padding:12px}
@@ -345,30 +362,51 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .track .long{background:linear-gradient(90deg,#c9842a,#d4653a)}
 .track .free{flex:1;background:repeating-linear-gradient(90deg,#eef4f0 0 8px,#e4ece7 8px 16px)}
 
-.job .econ{
-  display:inline-flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:5px 9px;border-radius:999px;
-  background:#e7f6f0;color:#0b5348;font-size:.8rem;font-weight:800;
+.job .econ,.job .econStrip{
+  display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:0;background:transparent;border:0;
+  color:inherit;font-size:.8rem;font-weight:800;
 }
-.job .econ.loss{background:#fff0d9;color:#833800}
+.job .econ.loss{background:transparent;color:inherit}
+.econChip{
+  display:inline-flex;align-items:center;min-height:28px;padding:4px 8px;border-radius:999px;
+  background:#e7f6f0;color:#0b5348;border:1px solid #b7d8cc;line-height:1.25;white-space:nowrap;
+  font-size:.78rem;
+}
+.econChip.cost{background:#eef4f8;color:#234656;border-color:#b7c6d6}
+.econChip.time{background:#f4f7ef;color:#23443c;border-color:#c5d6cc}
+.econChip.net{background:#d9f3e8;color:#0b5348;border-color:#9ecfbf}
+.econChip.net.loss,.econChip.loss{background:#fff0d9;color:#833800;border-color:#e0b15a}
+.econChip.yield{background:#f7f1de;color:#5a4314;border-color:#e0c27a}
+.econChip.noise{
+  background:#fff1ce;color:#7a3e08;border-color:#e0a04a;
+  box-shadow:inset 0 0 0 1px #f0c36a55;
+}
+.job .fareLine{margin-top:6px}
 .quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .quick button,.clearDay{
   min-height:44px;min-width:44px;padding:8px 12px;border-radius:999px;font-size:.82rem;
   background:#f4efe3;border-color:#e0d4bb;
 }
-.jobHead{align-items:flex-start;gap:8px;flex-wrap:wrap}
+.jobHead{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px;
+}
+.jobHead>div:first-child{min-width:0}
 .jobTools{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.job .econStrip{margin-top:10px}
 
 .waterfall{display:grid;gap:6px;margin-top:8px}
 .waterfall .step{
   display:flex;justify-content:space-between;gap:10px;align-items:center;
   padding:8px 10px;border-radius:12px;background:#f7faf7;border:1px solid #e0e8e3;
 }
-.waterfall .step b{font-family:ui-monospace,monospace;font-size:.95rem}
+.waterfall .step span{min-width:0}
+.waterfall .step b{font-family:ui-monospace,monospace;font-size:.95rem;white-space:nowrap;margin-left:auto}
 .waterfall .buffer{background:#eef7f3;border-color:#b7d8cc;font-weight:800}
 .waterfall .buffer.tight{background:#fff1ce;border-color:#e0b15a;color:#71460a}
 .waterfall .buffer{flex-wrap:wrap}
 .waterfall .in{background:#e7f6f0}
-.waterfall .result{font-weight:800}
+.waterfall .result{font-weight:800;align-items:flex-start}
+.waterfall .result span{flex:1 1 9rem}
 .waterfall .result.gain{background:#d9f3e8;color:#0b5348}
 .waterfall .result.loss{background:#fff0d9;color:#833800}
 .gauge{height:10px;border-radius:99px;background:#e6eee9;overflow:hidden;border:1px solid #d3ddd6}
@@ -419,7 +457,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .fareFlash{position:absolute;pointer-events:none}
 
 @media(max-width:720px){
-  .jobHead{flex-direction:column}
+  .jobHead{grid-template-columns:1fr}
   .jobTools{align-items:stretch;width:100%}
   .controls,.quick{justify-content:flex-start}
   .waterfall .step{padding:8px}
@@ -427,7 +465,9 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 @media(max-width:520px){
   .bar .tools{gap:6px}
   .track{height:16px}
-  .job .econ{font-size:.76rem}
+  .job .econ,.econChip{font-size:.74rem}
+  .econChip{padding:4px 8px;min-height:28px}
+  footer{font-size:.8rem;padding-inline:2px}
   .heroPill{font-size:.98rem}
 }
 .results{max-width:100%}
@@ -648,7 +688,8 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .quick button:active:not(:disabled),
   .clearDay:active:not(:disabled),
   .primary:active:not(:disabled){transform:none}
-  .acousticRing circle,.harbour-art .laneFlow{animation:none!important}
+  .acousticRing circle,.harbour-art .laneFlow,.harbour-art .waterShimmer .shimmer{animation:none!important}
+  .harbour-art .waterShimmer .shimmer{transform:none;stroke-opacity:.38}
 }
 .rulesList{display:grid;gap:10px;padding:0;margin:8px 0 0;list-style:none}
 .rulesStep{
@@ -725,8 +766,16 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   from{transform:scale(.45);opacity:0}
   to{transform:scale(1);opacity:1}
 }
+@media(max-width:768px){
+  .job .econStrip{gap:5px}
+  .site .lane p{font-size:.78rem}
+}
 @media(max-width:520px){
   .policyCompareGrid{grid-template-columns:1fr}
+  .jobHead>div{min-width:0;width:100%}
+  .econChip{white-space:normal}
+  .challengeChip strong,.reasons button,.quick button,.clearDay{overflow-wrap:anywhere}
+  .bar .tools button{white-space:nowrap}
 }
 @media(max-width:520px){
   .rulesStep{grid-template-columns:40px 28px 1fr;padding:10px}

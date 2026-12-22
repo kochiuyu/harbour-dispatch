@@ -99,9 +99,14 @@ small,.sub,footer,.hint{font-size:.875rem;color:var(--muted);line-height:1.45}
 .site[aria-pressed=true]:after{content:'✓';background:var(--teal);border-color:var(--teal);color:white;text-align:center;font-size:15px;line-height:18px}
 .reasons{gap:8px}
 .reasons button{font-size:.92rem;padding:10px 8px;min-height:44px}
-.primary{background:var(--teal);border-color:var(--teal);color:white;box-shadow:0 3px 0 #064339;padding:13px;width:100%;font-weight:760;font-size:1.05rem}
+.primary{
+  background:linear-gradient(180deg,#1b7d6a,#125d4e);border-color:#0d4339;color:#fff;
+  box-shadow:0 4px 0 #064339,0 12px 24px #125d4e38;padding:14px 16px;width:100%;
+  font-weight:800;font-size:1.08rem;letter-spacing:.01em;min-height:48px;
+}
 .primary:not(:disabled):after{content:'  →'}
-.night .primary{background:var(--gold);color:var(--ink);border:none}
+.primary:disabled{background:#d5dee0;color:#2f4248;border-color:#c5d0d4;box-shadow:none}
+.night .primary{background:linear-gradient(180deg,#e4c27a,#d6ac64);color:#173c39;border:none;box-shadow:0 4px 0 #8a6a2e,0 10px 20px #d6ac6433}
 .wide{width:100%}
 .metrics{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
 .metrics strong{display:block;font-size:clamp(1.3rem,5vw,1.85rem);letter-spacing:-.035em}
@@ -128,7 +133,7 @@ small,.sub,footer,.hint{font-size:.875rem;color:var(--muted);line-height:1.45}
 details{margin-top:12px}
 summary{color:var(--teal);padding:8px 0;min-height:44px}
 details p{font-size:.94rem}
-footer{text-align:center;padding:20px 0 30px}
+footer{text-align:center;padding:20px 8px 30px;overflow-wrap:anywhere}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
 dialog{border:0;border-radius:20px;color:inherit;max-width:min(94vw,560px);padding:20px;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#0f2c40af}
@@ -143,11 +148,16 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .trio strong{display:block;font-size:1.3rem;line-height:1.3}
 .trio>div{border-left:3px solid #a7e5cc;padding-left:8px}
 .trio small{display:block;font-size:.82rem}
-.mapBox{position:relative;overflow:hidden;border-radius:13px;isolation:isolate;background:#86cecd;border:1px solid #aec4b6}
+.mapBox{position:relative;overflow:hidden;border-radius:13px;isolation:isolate;background:#86cecd;border:1px solid #aec4b6;transition:background .45s ease}
 .mapBox[data-mood="Q"]{background:#c5e6e3}
 .mapBox[data-mood="M"]{background:#86d0cc}
 .mapBox[data-mood="B"]{background:#8fc6b8}
-.harbour-art{display:block;width:100%}
+.harbour-art{display:block;width:100%;height:auto}
+.harbour-art .waterShimmer .shimmer{
+  fill:none;stroke:#fff;stroke-opacity:.42;stroke-width:1.6;stroke-linecap:round;
+}
+.harbour-art .harbourSilhouette{pointer-events:none}
+.harbour-art .skyGlowBands{pointer-events:none}
 .mapBox b,.mapBox strong,.mapBox .bufferTag{position:absolute;font-size:clamp(12px,1.9vw,15px);line-height:1.3;padding:3px 7px;background:#123c38;color:white;border:1px solid #fff9;border-radius:6px;box-shadow:0 2px 3px #123c3833}
 .mapBox .origin{left:2%;top:5%}
 .mapBox .dest0{right:2%;top:5%;background:#075c55}
@@ -160,6 +170,9 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 @media(prefers-reduced-motion:no-preference){
   .acousticRing circle:first-child{animation:bufferPulse 3.4s ease-in-out infinite}
   .harbour-art .laneFlow{animation:laneDash 1.15s linear infinite}
+  .harbour-art .waterShimmer .shimmer{animation:waterShimmer 7.2s ease-in-out infinite}
+  .harbour-art .waterShimmer .shimmer.delay{animation-delay:-2.4s}
+  .harbour-art .waterShimmer .shimmer.slow{animation-duration:9.4s;animation-delay:-4.1s}
 }
 @keyframes laneDash{
   to{stroke-dashoffset:-32}
@@ -167,6 +180,10 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 @keyframes bufferPulse{
   0%,100%{stroke-opacity:.55}
   50%{stroke-opacity:.9}
+}
+@keyframes waterShimmer{
+  0%,100%{stroke-opacity:.22;transform:translateX(0)}
+  50%{stroke-opacity:.58;transform:translateX(7px)}
 }
 .delivery{max-width:610px;margin:auto}
 .delivery .pair b{color:#075c55}
@@ -266,7 +283,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .hero{grid-template-columns:1fr 92px;padding-right:0;min-height:130px}
   .hero p{grid-column:1/-1;margin-right:12px;font-size:.92rem}
   .hero svg{grid-column:2;grid-row:1}
-  .hero h1{font-size:1.31rem}
+  .hero h1{font-size:1.28rem;text-wrap:pretty}
   .hero .kicker{font-size:10px}
   .pair{gap:10px}
   .site{padding:12px}
@@ -349,30 +366,51 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .track .long{background:linear-gradient(90deg,#c9842a,#d4653a)}
 .track .free{flex:1;background:repeating-linear-gradient(90deg,#eef4f0 0 8px,#e4ece7 8px 16px)}
 
-.job .econ{
-  display:inline-flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:5px 9px;border-radius:999px;
-  background:#e7f6f0;color:#0b5348;font-size:.8rem;font-weight:800;
+.job .econ,.job .econStrip{
+  display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:0;background:transparent;border:0;
+  color:inherit;font-size:.8rem;font-weight:800;
 }
-.job .econ.loss{background:#fff0d9;color:#833800}
+.job .econ.loss{background:transparent;color:inherit}
+.econChip{
+  display:inline-flex;align-items:center;min-height:28px;padding:4px 8px;border-radius:999px;
+  background:#e7f6f0;color:#0b5348;border:1px solid #b7d8cc;line-height:1.25;white-space:nowrap;
+  font-size:.78rem;
+}
+.econChip.cost{background:#eef4f8;color:#234656;border-color:#b7c6d6}
+.econChip.time{background:#f4f7ef;color:#23443c;border-color:#c5d6cc}
+.econChip.net{background:#d9f3e8;color:#0b5348;border-color:#9ecfbf}
+.econChip.net.loss,.econChip.loss{background:#fff0d9;color:#833800;border-color:#e0b15a}
+.econChip.yield{background:#f7f1de;color:#5a4314;border-color:#e0c27a}
+.econChip.noise{
+  background:#fff1ce;color:#7a3e08;border-color:#e0a04a;
+  box-shadow:inset 0 0 0 1px #f0c36a55;
+}
+.job .fareLine{margin-top:6px}
 .quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
 .quick button,.clearDay{
   min-height:44px;min-width:44px;padding:8px 12px;border-radius:999px;font-size:.82rem;
   background:#f4efe3;border-color:#e0d4bb;
 }
-.jobHead{align-items:flex-start;gap:8px;flex-wrap:wrap}
+.jobHead{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;align-items:start;gap:8px 12px;
+}
+.jobHead>div:first-child{min-width:0}
 .jobTools{display:flex;flex-direction:column;align-items:flex-end;gap:6px}
+.job .econStrip{margin-top:10px}
 
 .waterfall{display:grid;gap:6px;margin-top:8px}
 .waterfall .step{
   display:flex;justify-content:space-between;gap:10px;align-items:center;
   padding:8px 10px;border-radius:12px;background:#f7faf7;border:1px solid #e0e8e3;
 }
-.waterfall .step b{font-family:ui-monospace,monospace;font-size:.95rem}
+.waterfall .step span{min-width:0}
+.waterfall .step b{font-family:ui-monospace,monospace;font-size:.95rem;white-space:nowrap;margin-left:auto}
 .waterfall .buffer{background:#eef7f3;border-color:#b7d8cc;font-weight:800}
 .waterfall .buffer.tight{background:#fff1ce;border-color:#e0b15a;color:#71460a}
 .waterfall .buffer{flex-wrap:wrap}
 .waterfall .in{background:#e7f6f0}
-.waterfall .result{font-weight:800}
+.waterfall .result{font-weight:800;align-items:flex-start}
+.waterfall .result span{flex:1 1 9rem}
 .waterfall .result.gain{background:#d9f3e8;color:#0b5348}
 .waterfall .result.loss{background:#fff0d9;color:#833800}
 .gauge{height:10px;border-radius:99px;background:#e6eee9;overflow:hidden;border:1px solid #d3ddd6}
@@ -423,7 +461,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .fareFlash{position:absolute;pointer-events:none}
 
 @media(max-width:720px){
-  .jobHead{flex-direction:column}
+  .jobHead{grid-template-columns:1fr}
   .jobTools{align-items:stretch;width:100%}
   .controls,.quick{justify-content:flex-start}
   .waterfall .step{padding:8px}
@@ -431,7 +469,9 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 @media(max-width:520px){
   .bar .tools{gap:6px}
   .track{height:16px}
-  .job .econ{font-size:.76rem}
+  .job .econ,.econChip{font-size:.74rem}
+  .econChip{padding:4px 8px;min-height:28px}
+  footer{font-size:.8rem;padding-inline:2px}
   .heroPill{font-size:.98rem}
 }
 .results{max-width:100%}
@@ -652,7 +692,8 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .quick button:active:not(:disabled),
   .clearDay:active:not(:disabled),
   .primary:active:not(:disabled){transform:none}
-  .acousticRing circle,.harbour-art .laneFlow{animation:none!important}
+  .acousticRing circle,.harbour-art .laneFlow,.harbour-art .waterShimmer .shimmer{animation:none!important}
+  .harbour-art .waterShimmer .shimmer{transform:none;stroke-opacity:.38}
 }
 .rulesList{display:grid;gap:10px;padding:0;margin:8px 0 0;list-style:none}
 .rulesStep{
@@ -729,8 +770,16 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   from{transform:scale(.45);opacity:0}
   to{transform:scale(1);opacity:1}
 }
+@media(max-width:768px){
+  .job .econStrip{gap:5px}
+  .site .lane p{font-size:.78rem}
+}
 @media(max-width:520px){
   .policyCompareGrid{grid-template-columns:1fr}
+  .jobHead>div{min-width:0;width:100%}
+  .econChip{white-space:normal}
+  .challengeChip strong,.reasons button,.quick button,.clearDay{overflow-wrap:anywhere}
+  .bar .tools button{white-space:nowrap}
 }
 @media(max-width:520px){
   .rulesStep{grid-template-columns:40px 28px 1fr;padding:10px}
@@ -2291,7 +2340,10 @@ const words = {
   liquidity: ["Liquidity left after upfront costs", "支付開支後剩餘流動資金", "支付开支后剩余流动资金"],
   perOrder: ["order", "單", "单"],
   perMin: ["min", "分鐘", "分钟"],
-  econAria: ["Net profit per order and per minute", "每單及每分鐘淨利潤", "每单及每分钟净利润"],
+  perFlight: ["flight", "班", "班"],
+  econAria: ["Upfront cost, net profit per flight, flight time and yield per minute", "每班預付成本、淨利潤、飛行時間及每分鐘收益", "每班预付成本、净利润、飞行时间及每分钟收益"],
+  econNoise: ["+ {fee} noise", "+ {fee} 噪音", "+ {fee} 噪音"],
+  econNet: ["Net {net} / flight", "淨額 {net}／班", "净额 {net}／班"],
   max: ["Max", "最多", "最多"],
   clear: ["0", "清零", "清零"],
   clearDay: ["Clear day", "清空今日", "清空今日"],
@@ -2480,7 +2532,9 @@ function atmosphereOf(day, mood) {
       sea1: ['#97cfcc', '#90c8c6', '#89c1c0', '#82baba', '#7bb3b4'],
       mist: [0.7, 0.64, 0.58, 0.52, 0.46],
       sun: '#f4efe0',
-      glow: 0.18
+      glow: 0.18,
+      band: ['#e7f3f0', '#e2efec', '#dcebe8', '#d6e7e4', '#d0e3e0'],
+      haze: ['#f4fbf8', '#eef7f4', '#e8f3f0', '#e2efec', '#dcebe8']
     },
     M: {
       sky0: ['#d9f0f5', '#d3ecf3', '#cde8f1', '#c7e4ef', '#c1e0ed'],
@@ -2489,7 +2543,9 @@ function atmosphereOf(day, mood) {
       sea1: ['#5aadae', '#54a8a9', '#4ea3a4', '#489e9f', '#42999a'],
       mist: [0.34, 0.3, 0.26, 0.22, 0.18],
       sun: '#f7e7b0',
-      glow: 0.28
+      glow: 0.28,
+      band: ['#c5e4ea', '#bddfe6', '#b5dae2', '#add5de', '#a5d0da'],
+      haze: ['#e8f6f8', '#e2f2f5', '#dceef2', '#d6eaef', '#d0e6ec']
     },
     B: {
       sky0: ['#f7e4c8', '#f5dcba', '#f3d4ac', '#f1cc9e', '#efc490'],
@@ -2498,7 +2554,9 @@ function atmosphereOf(day, mood) {
       sea1: ['#6aa392', '#679c8c', '#649586', '#618e80', '#5e877a'],
       mist: [0.22, 0.2, 0.18, 0.16, 0.14],
       sun: '#f0b45a',
-      glow: 0.42
+      glow: 0.42,
+      band: ['#f0d2a4', '#ebc898', '#e6be8c', '#e1b480', '#dcaa74'],
+      haze: ['#f8e6c8', '#f5dfbc', '#f2d8b0', '#efd1a4', '#ecca98']
     }
   };
   const p = palettes[code], i = n - 1;
@@ -2512,8 +2570,11 @@ function atmosphereOf(day, mood) {
     mist: p.mist[i],
     sun: p.sun,
     glow: p.glow,
+    band: p.band[i],
+    haze: p.haze[i],
     sunX: 318 + i * 8,
-    sunY: code === 'Q' ? 28 : code === 'B' ? 36 : 22
+    sunY: code === 'Q' ? 28 : code === 'B' ? 36 : 22,
+    bandY: 16 + i * 2.4
   };
 }
 function quadPoint(p0, p1, p2, t) {
@@ -2565,29 +2626,49 @@ function harbour(site, counts, moving = false, replay = false, day = 1, mood = '
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sky0}"/><stop offset="1" stop-color="${air.sky1}"/></linearGradient>
   <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sea0}"/><stop offset="1" stop-color="${air.sea1}"/></linearGradient>
   <linearGradient id="shore" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ebc8"/><stop offset="1" stop-color="#e4d3a4"/></linearGradient>
+  <linearGradient id="skyGlow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sun}" stop-opacity="${0.42 + air.glow}"/><stop offset="1" stop-color="${air.sky1}" stop-opacity="0"/></linearGradient>
   <filter id="laneGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  <pattern id="ripples" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M5 5q4 2 9 0m13 12q4 2 10 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.5" fill="none"/></pattern>
+  <pattern id="ripples" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M5 5q4 2 9 0m13 12q4 2 10 0" stroke="#fff" stroke-opacity=".32" stroke-width="1.4" fill="none"/></pattern>
   <g id="tree"><ellipse cx="3" cy="4" rx="6" ry="4" fill="#688979"/><circle r="6" fill="#378365"/><circle cx="-2" cy="-2" r="4" fill="#6caa73"/></g>
-  <path id="quay" d="M-5 -5H98L84 24 114 40 108 64 148 74 140 102 104 92 96 118 66 112 44 136 58 182H-5Z"/>
+  <path id="quay" d="M-6 -6H96Q90 10 86 22 108 34 116 42 110 56 106 66 132 74 146 78 142 92 136 104 112 98 102 94 98 112 92 120 70 114 62 112 48 128 42 138 54 168 58 184H-6Z"/>
  </defs>
  <rect width="420" height="176" fill="url(#sea)"/><rect width="420" height="176" fill="url(#ripples)"/>
- <rect width="420" height="54" fill="url(#sky)"/>
+ <g class="waterShimmer" data-layer="shimmer">
+  <path class="shimmer" d="M28 74c16 4 32-4 48 0s32 4 48 0 32-4 48 0"/>
+  <path class="shimmer delay" d="M86 102c18 5 36-5 54 0s36 5 54 0 36-5 54 0"/>
+  <path class="shimmer slow" d="M148 138c20 4 40-4 60 0s40 4 60 0 36-4 52 0"/>
+  <path class="shimmer delay" d="M210 88c14 3 28-3 42 0s28 3 42 0"/>
+ </g>
+ <rect width="420" height="58" fill="url(#sky)"/>
+ <g class="skyGlowBands" data-layer="glow" data-day="${air.day}" data-mood="${air.mood}">
+  <ellipse cx="${air.sunX}" cy="${air.sunY + 10}" rx="78" ry="30" fill="url(#skyGlow)"/>
+  <path d="M0 ${air.bandY}C78 ${air.bandY - 8} 140 ${air.bandY + 10} 210 ${air.bandY}S330 ${air.bandY - 12} 420 ${air.bandY + 4}V0H0Z" fill="${air.band}" opacity="${0.28 + air.glow * 0.35}"/>
+  <path d="M0 46C90 36 160 58 230 46S350 28 420 50" fill="none" stroke="${air.haze}" stroke-opacity="${0.42 + air.mist * 0.3}" stroke-width="12"/>
+ </g>
  <circle cx="${air.sunX}" cy="${air.sunY}" r="${air.mood === 'B' ? 16 : 12}" fill="${air.sun}" opacity="${0.55 + air.glow}"/>
- <ellipse cx="210" cy="50" rx="210" ry="18" fill="#fff" opacity="${air.mist}"/>
- <path d="M0 28C70 18 120 46 168 34S270 8 420 30" fill="none" stroke="#d7f3ef" stroke-opacity=".55" stroke-width="10"/>
- <path d="M0 62C90 48 150 78 210 66S330 42 420 70" fill="none" stroke="#bfe6e2" stroke-opacity=".4" stroke-width="8"/>
- <path d="M0 118C80 104 150 132 230 118S340 96 420 124" fill="none" stroke="#8ec9c6" stroke-opacity=".45" stroke-width="9"/>
- <path d="M148 180Q198 132 262 164L286 180M292 -6Q304 46 348 48T426 86V-6" fill="#b7d4a2" stroke="#f8ebc8" stroke-width="6"/>
- <use href="#quay" fill="url(#shore)" stroke="#fff7e1" stroke-width="6"/>
+ <ellipse cx="210" cy="52" rx="210" ry="16" fill="#fff" opacity="${air.mist}"/>
+ <g class="harbourSilhouette" data-layer="silhouette" fill="#2a5850" fill-opacity=".26">
+  <path d="M168 56L186 40 206 50 228 36 252 50 274 42 292 54V60H168Z"/>
+  <rect x="300" y="28" width="9" height="26" rx="1"/>
+  <rect x="312" y="22" width="7" height="32"/>
+  <rect x="322" y="30" width="11" height="24"/>
+  <path d="M338 54V34h8l6 8v12z"/>
+  <rect x="356" y="26" width="8" height="28"/>
+ </g>
+ <path d="M148 182Q196 128 258 160L288 182M290 -8Q306 44 350 48T428 88V-8" fill="#b7d4a2" stroke="#f8ebc8" stroke-width="5.5"/>
+ <use href="#quay" fill="url(#shore)" stroke="#fff7e1" stroke-width="5.5"/>
  <g fill="#d7b48a" stroke="#8d6a45" stroke-width="1">
   <rect x="10" y="28" width="16" height="22" rx="1"/><rect x="28" y="22" width="12" height="28"/><rect x="42" y="30" width="18" height="20"/>
   <rect x="14" y="58" width="20" height="16"/><rect x="36" y="54" width="14" height="20"/><rect x="52" y="60" width="16" height="14"/>
   <rect x="18" y="86" width="14" height="18"/><rect x="34" y="82" width="18" height="22"/><rect x="54" y="90" width="12" height="14"/>
  </g>
  <g fill="#c9a36e"><rect x="12" y="32" width="4" height="4"/><rect x="20" y="32" width="4" height="4"/><rect x="31" y="28" width="3" height="3"/><rect x="46" y="34" width="4" height="4"/></g>
- <path d="M-3 98L52 84 72 4M52 84L112 70" fill="none" stroke="#fff8dd" stroke-width="5"/>
- <path d="M292 16L302 40 260 58 252 44Z" fill="#be905d" stroke="#fff4da" stroke-width="3"/>
- <path d="M318 128Q326 102 354 98T394 106Q414 120 402 144T336 154Q312 150 318 128" fill="#accf91" stroke="#fff0c8" stroke-width="5"/>
+ <path d="M-2 100Q28 92 54 84 64 44 74 6M54 84Q84 76 114 70" fill="none" stroke="#fff8dd" stroke-width="4.6" stroke-linecap="round"/>
+ <g class="pierPosts" fill="#c9a36e" stroke="#8d6a45" stroke-width=".8">
+  <rect x="50" y="82" width="3.2" height="10" rx=".6"/><rect x="68" y="78" width="3.2" height="11" rx=".6"/><rect x="86" y="74" width="3.2" height="10" rx=".6"/>
+ </g>
+ <path d="M290 18Q298 28 304 40 278 52 258 58 252 50 256 42 274 30 290 18Z" fill="#be905d" stroke="#fff4da" stroke-width="2.6"/>
+ <path d="M316 130Q328 100 356 96T396 106Q416 122 400 146T334 156Q310 150 316 130" fill="#accf91" stroke="#fff0c8" stroke-width="4.6"/>
  <g>${[[18, 50], [40, 42], [28, 34], [48, 132], [20, 120], [384, 118], [394, 126], [372, 124], [322, 22], [338, 30], [360, 34], [400, 50], [220, 160], [206, 162]].map(([a, b]) => `<use href="#tree" x="${a}" y="${b}"/>`).join('')}</g>
  <path d="M176 58l16 6m-19-1 15 5M256 128l13 4m-13 1 10 3" stroke="white" stroke-width="2" opacity=".8"/>
  <g transform="translate(196 70) rotate(20)"><path d="M-10-4H4L11 0 4 4H-10Z" fill="#fffaf0" stroke="#497789"/><path d="M-6-2h8v4h-8z" fill="#cf6543"/></g>
@@ -3095,10 +3176,20 @@ function timeline(r) {
     <i class="local" style="width:${localW}%"></i><i class="long" style="width:${longW}%"></i><i class="free"></i>
   </div></div>`;
 }
+function signedCash(n) {
+  return (n > 0 ? '+' : n < 0 ? '−' : '') + 'HK$' + Math.abs(n);
+}
 function econBadge(r, i) {
-  const net = netOf(r.site, r.k, i), mins = E.sites[r.site].time[i];
-  const sign = net > 0 ? '+' : '';
-  return `<div class="econ ${net < 0 ? 'loss' : ''}" aria-label="${t('econAria')}">${sign}${money(net)}/${t('perOrder')} · ${perMin(net, mins)}/${t('perMin')}</div>`;
+  const s = E.sites[r.site], cost = s.cost[i], noise = r.k ? s.points[i] : 0;
+  const net = netOf(r.site, r.k, i), mins = s.time[i];
+  const chips = [
+    `<span class="econChip time" data-econ="time">${time(mins)}</span>`,
+    `<span class="econChip cost" data-econ="cost">${t('jobRate')} ${money(cost)}</span>`
+  ];
+  if (r.k) chips.push(`<span class="econChip noise" data-econ="noise">${fill('econNoise', {fee: money(noise)})}</span>`);
+  chips.push(`<span class="econChip net ${net < 0 ? 'loss' : ''}" data-econ="net">${fill('econNet', {net: signedCash(net)})}</span>`);
+  chips.push(`<span class="econChip yield" data-econ="yield">${perMin(net, mins)}/${t('perMin')}</span>`);
+  return `<div class="econ econStrip ${net < 0 ? 'loss' : ''}" data-round="${r.k ? 2 : 1}" data-lane="${i}" data-cost="${cost}" data-noise="${noise}" data-net="${net}" data-time="${mins}" aria-label="${t('econAria')}">${chips.join('')}</div>`;
 }
 function waterfall(r) {
   const d = r.today, tight = tightOf(d, r.site, r.k);
@@ -3124,10 +3215,11 @@ function job(r, i) {
   const hint = q === offer ? t('available') : n ? n + ' ' + t('more') : t('limit') + ' ' + why.join(' + ');
   const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="hint${i}"`);
   const maxed = maxLane(r, i)[i] === q;
-  return `<section class="job"><div class="between jobHead"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small>${econBadge(r, i)}</div>
+  return `<section class="job"><div class="jobHead"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small></div>
   <div class="jobTools"><div class="controls">${step(-1)}<output aria-label="${label(i)}">${q}</output>${step(1)}</div>
   <div class="quick">${btn('max' + i, t('max'), '', maxed, `aria-label="${t('maxAria')} · ${label(i)}"`)}${btn('zero' + i, t('clear'), '', !q, `aria-label="${t('clearAria')} · ${label(i)}"`)}</div></div></div>
-  <p class="sub">${time(s.time[i])} · ${t('jobRate')} ${money(s.cost[i])}${r.k ? ' + ' + s.points[i] + ' ' + t('pts') + ' (' + money(s.points[i]) + ')' : ''} · ${t('fare')} ${money(E.fare[i])}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}">${hint}</div></section>`;
+  ${econBadge(r, i)}
+  <p class="sub fareLine">${t('fare')} ${money(E.fare[i])}${r.k ? ' · ' + t('fee') : ''}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}">${hint}</div></section>`;
 }
 function planHud(r) {
   const d = r.today;
