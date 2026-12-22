@@ -232,6 +232,21 @@ const Charts=(()=>{
    if(anchor==='end'&&tx-tw<left){tx=clamp(item.x,left+tw,W-8);anchor='end'}
    out+=textEl(tx,item.ly+4,item.text,{size:11,anchor,fill:item.color,weight:'800'});
   });
+  const inspect=series.length?series[series.length-1]:null;
+  if(inspect){
+   inspect.points.forEach(p=>{
+    if(!(p.day>=1&&p.day<=5))return;
+    const cx=x(p.day),cy=y(p.cash);
+    const hitR=12;
+    const hx=clamp(cx,hitR+1,W-hitR-1),hy=clamp(cy,hitR+1,H-hitR-1);
+    const dayLabel=dayText(labels,p.day);
+    const aria=pick(labels,['inspectDay'],'Inspect {day}').replace(/\{day\}/g,dayLabel).replace(/\{n\}/g,String(p.day));
+    out+='<g class="chartDayHit" data-day="'+p.day+'" tabindex="0" role="button" aria-label="'+esc(aria)+'">';
+    out+='<circle cx="'+num(hx)+'" cy="'+num(hy)+'" r="'+hitR+'" fill="'+PAPER+'" fill-opacity="0.01" stroke="'+inspect.color+'" stroke-opacity="0.01" stroke-width="2"/>';
+    out+='<circle class="chartDayMark" cx="'+num(cx)+'" cy="'+num(cy)+'" r="5.2" fill="none" stroke="'+inspect.color+'" stroke-width="1.6" opacity=".0"/>';
+    out+='</g>';
+   });
+  }
   return out+'</svg>';
  }
 

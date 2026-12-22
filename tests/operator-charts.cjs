@@ -46,7 +46,8 @@ function labelsFor(langIndex) {
     realized: t('realized'),
     optimalYours: t('optimalYours'),
     optimalOther: t('optimalOther'),
-    unplayed: t('unplayed')
+    unplayed: t('unplayed'),
+    inspectDay: ['Inspect {day}', '查看{day}', '查看{day}'][langIndex]
   };
 }
 
@@ -131,6 +132,13 @@ test('trajectory, daily bars and comparison stay valid SVG for classroom engine 
   assert.match(bars, /Day 1/);
   assert.match(bars, /Day 5/);
   assert.match(compare, /Your realized profit/);
+  for (let day = 1; day <= 5; day++) {
+    assert.match(traj, new RegExp('data-day="' + day + '"'));
+  }
+  assert.match(traj, /tabindex="0"/);
+  assert.match(traj, /role="button"/);
+  assert.match(traj, /aria-label="Inspect Day 1"/);
+  assert.doesNotMatch(traj, /onclick=/i);
 });
 
 test('negative, zero and mixed profits keep labels and a shifting zero axis', () => {
@@ -217,6 +225,8 @@ test('English, Hong Kong Traditional and Simplified labels are escaped in SVG te
     assert.match(traj, new RegExp(labels.baseline.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     assert.match(bars, new RegExp((labels.day === 'Day' ? 'Day 1' : labels.day + ' 1' + labels.suffix).replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
     assert.match(compare, new RegExp(labels.realized.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')));
+    const inspect = labels.inspectDay.replace('{day}', labels.day === 'Day' ? 'Day 1' : labels.day + ' 1' + labels.suffix);
+    assert.match(traj, new RegExp('aria-label="' + inspect.replace(/[.*+?^${}()|[\]\\]/g, '\\$&') + '"'));
     assert.equal(typeof lang, 'string');
   }
 });
