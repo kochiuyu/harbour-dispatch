@@ -1051,6 +1051,7 @@ docs/wan-chai-sports.md
 docs/western-harbour-crossing.md
 docs/wind-tower-detail.md
 docs/yuen-long-theatre.md
+fire-rescue-test.html
 index.html
 skyline-remaining.json
 skyline-sites.json
