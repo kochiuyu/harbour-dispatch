@@ -562,7 +562,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 @media(max-width:520px){
   .heroCard .metrics4{gap:8px}
   .heroCard .metrics4 strong{font-size:1.18rem}
-  .copyRow .copyBtn{width:100%}
+  .copyRow .copyBtn,.copyRow .exportCsvBtn{width:100%}
   .logTable{font-size:.8rem}
   .logTable th,.logTable td{padding:7px 4px}
   .summaryBox{min-height:168px;font-size:.8rem}
@@ -573,6 +573,74 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .logTable td:before{content:attr(data-label);display:inline-block;min-width:7.5rem;color:var(--muted);font-weight:700}
 }
 
+.baseCompareStrip{
+  margin-top:12px;padding:14px 14px 12px;border:1px solid var(--line);
+  border-radius:16px;background:var(--paper);min-width:0;
+}
+.baseCompareStrip h3{font-size:1.02rem}
+.baseCompareStrip .compareHeads,
+.baseCompareStrip .comparePair{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.baseCompareStrip .compareHeads{margin-top:10px}
+.baseCompareStrip .compareHead{
+  min-width:0;padding:8px 10px;border-radius:12px;font-size:.92rem;
+  background:#f4f7f5;border:1px solid #c9d6d0;
+}
+.baseCompareStrip .compareMetric{margin-top:10px;min-width:0}
+.baseCompareStrip .compareMetricHead{
+  display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;
+}
+.baseCompareStrip .compareMetricHead b{font-size:.9rem}
+.baseCompareStrip .compareMetricHead small{font-size:.75rem}
+.baseCompareStrip .compareCell{
+  min-width:0;padding:8px;border-radius:12px;background:#f7f6ee;border:1px solid transparent;
+}
+.baseCompareStrip .compareCell span{
+  display:block;font-weight:800;font-size:.86rem;line-height:1.3;overflow-wrap:anywhere;
+}
+.baseCompareStrip .compareBars{display:grid;gap:4px;margin-top:6px}
+.baseCompareStrip .compareBar{
+  display:block;height:7px;border-radius:99px;background:#d5ddd4;position:relative;overflow:hidden;
+}
+.baseCompareStrip .compareBar:after{
+  content:'';display:block;height:100%;width:var(--w,0%);border-radius:inherit;background:#8aa39b;
+}
+.baseCompareStrip[data-active-base="0"] .compareHead[data-base="0"],
+.baseCompareStrip[data-active-base="1"] .compareHead[data-base="1"],
+.baseCompareStrip[data-active-base="0"] .compareCell[data-base="0"],
+.baseCompareStrip[data-active-base="1"] .compareCell[data-base="1"]{
+  background:#e7f7f0;border-color:var(--teal);color:#054c42;
+  box-shadow:0 0 0 2px #125d4e22;
+}
+.baseCompareStrip[data-active-base="0"] .compareCell[data-base="0"] .compareBar:after,
+.baseCompareStrip[data-active-base="1"] .compareCell[data-base="1"] .compareBar:after{
+  background:var(--teal);
+}
+.baseCompareStrip .compareNoiseNote{margin-top:10px}
+.chartReadout{
+  margin-top:10px;padding:10px 12px;border-radius:12px;background:#f4f7f5;
+  border:1px solid #c9d6d0;min-height:5.6rem;
+}
+.chartReadout p{margin:0;line-height:1.4}
+.chartReadout p+p{margin-top:4px}
+.chartTrajectory [data-day]{cursor:pointer;outline:none}
+.chartTrajectory [data-day]:focus-visible .chartDayMark,
+.chartTrajectory [data-day].is-active .chartDayMark,
+.chartTrajectory [data-day]:hover .chartDayMark{
+  opacity:1;stroke-width:2.4;
+}
+.logTable tbody tr[data-highlighted="true"]{
+  background:#e7f7f0;box-shadow:inset 3px 0 0 var(--teal);
+}
+.logTable tbody tr[data-highlighted="true"] th,
+.logTable tbody tr[data-highlighted="true"] td{border-bottom-color:#9ecfbf}
+.copyRow .exportCsvBtn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:auto;min-width:min(100%,180px);min-height:44px;padding:10px 12px;
+  border-radius:12px;border:1px solid var(--teal);background:#fff;color:var(--teal);
+  font-weight:800;text-decoration:none;
+}
 .baseHelp{
   margin-top:12px;padding:4px 14px 10px;border:1px solid var(--line);
   border-radius:14px;background:var(--paper);
@@ -852,9 +920,12 @@ html[data-present="1"] .planHud b{
 }
 html[data-present="1"] .presetChip,
 html[data-present="1"] .limitNote,
-html[data-present="1"] .flightStatusBanner{
+html[data-present="1"] .flightStatusBanner,
+html[data-present="1"] .baseCompareStrip,
+html[data-present="1"] .chartReadout{
   font-size:1.02em;
 }
+html[data-present="1"] .chartReadout{min-height:6.2rem}
 @media(min-width:900px){
   html[data-present="1"]{font-size:110%}
   html[data-present="1"] h1{font-size:clamp(1.62rem,4.6vw,2.22rem)}
@@ -863,7 +934,7 @@ html[data-present="1"] .flightStatusBanner{
 .projectorHelp{margin-top:8px}
 @media print{
   :root,html,body{background:#fff!important;color:#111!important}
-  header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,.challengeStrip,.resultActions,button,.keysHint,#warning{display:none!important}
+  header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,.challengeStrip,.resultActions,button,.keysHint,#warning,.chartReadout{display:none!important}
   main{max-width:none;padding:0}
   .card,.ticket,.night,.hero,.heroCard,.replayCompare,.policyCompare{
     box-shadow:none!important;border:1px solid #ccc!important;background:#fff!important;color:#111!important;
@@ -1609,6 +1680,21 @@ const Charts=(()=>{
    if(anchor==='end'&&tx-tw<left){tx=clamp(item.x,left+tw,W-8);anchor='end'}
    out+=textEl(tx,item.ly+4,item.text,{size:11,anchor,fill:item.color,weight:'800'});
   });
+  const inspect=series.length?series[series.length-1]:null;
+  if(inspect){
+   inspect.points.forEach(p=>{
+    if(!(p.day>=1&&p.day<=5))return;
+    const cx=x(p.day),cy=y(p.cash);
+    const hitR=12;
+    const hx=clamp(cx,hitR+1,W-hitR-1),hy=clamp(cy,hitR+1,H-hitR-1);
+    const dayLabel=dayText(labels,p.day);
+    const aria=pick(labels,['inspectDay'],'Inspect {day}').replace(/\{day\}/g,dayLabel).replace(/\{n\}/g,String(p.day));
+    out+='<g class="chartDayHit" data-day="'+p.day+'" tabindex="0" role="button" aria-label="'+esc(aria)+'">';
+    out+='<circle cx="'+num(hx)+'" cy="'+num(hy)+'" r="'+hitR+'" fill="'+PAPER+'" fill-opacity="0.01" stroke="'+inspect.color+'" stroke-opacity="0.01" stroke-width="2"/>';
+    out+='<circle class="chartDayMark" cx="'+num(cx)+'" cy="'+num(cy)+'" r="5.2" fill="none" stroke="'+inspect.color+'" stroke-width="1.6" opacity=".0"/>';
+    out+='</g>';
+   });
+  }
   return out+'</svg>';
  }
 
@@ -2694,7 +2780,28 @@ const words = {
   skipAnim: ["Skip", "略過", "跳过"],
   skipAnimAria: ["Skip flight animation and open the daily receipt", "略過飛行動畫並打開每日收據", "跳过飞行动画并打开每日收据"],
   flightFlying: ["Flying {local} Local + {long} Longer · +{fares} fares incoming", "正在飛 {local} 短程 + {long} 長程 · 即將入帳 {fares}", "正在飞 {local} 短程 + {long} 长程 · 即将入账 {fares}"],
-  flightRest: ["Resting today · rent paid", "今日休息 · 租金已付", "今日休息 · 租金已付"]
+  flightRest: ["Resting today · rent paid", "今日休息 · 租金已付", "今日休息 · 租金已付"],
+  baseCompareTitle: ["Base tradeoffs at a glance", "兩個基地的取捨一覽", "两个基地的取舍一览"],
+  baseCompareHelp: ["Same five days, different rent, speed, cost and noise. Lower rent is lighter; shorter flights are faster.", "同樣五天，租金、速度、成本和噪音不同。租金愈低愈輕；飛行愈短愈快。", "同样五天，租金、速度、成本和噪音不同。租金越低越轻；飞行越短越快。"],
+  baseCompareRent: ["Daily rent", "每日租金", "每日租金"],
+  baseCompareTime: ["Flight turnaround", "飛行周轉", "飞行周转"],
+  baseCompareCost: ["Upfront flight cost", "預付飛行成本", "预付飞行成本"],
+  baseCompareNoise: ["Noise footprint", "噪音足跡", "噪音足迹"],
+  baseCompareLighter: ["lower is lighter", "愈低愈輕", "越低越轻"],
+  baseCompareFaster: ["shorter is faster", "愈短愈快", "越短越快"],
+  baseCompareCheaper: ["lower is cheaper", "愈低愈平", "越低越便宜"],
+  baseCompareQuieter: ["lower is quieter", "愈低愈靜", "越低越静"],
+  baseCompareNoiseNote: ["Round 2 pays residents a fictional HK$1 per noise point.", "第二輪按每個模擬噪音點向居民支付虛構的 HK$1。", "第二轮按每个模拟噪音点向居民支付虚构的 HK$1。"],
+  baseCompareAria: ["Compare Shared Yard and Market Hub", "比較共用場地與市集中心", "比较共用场地与市集中心"],
+  exportCsv: ["Download CSV", "下載 CSV", "下载 CSV"],
+  csvSummary: ["Summary", "總結", "总结"],
+  chartReadoutPrompt: ["Hover, tap or focus a day on the cash chart to inspect that day’s cash, flights and bottleneck.", "把游標移到、點選或聚焦現金走勢上的某一天，即可查看當日現金、班次和限制因素。", "把光标移到、点选或聚焦现金走势上的某一天，即可查看当日现金、班次和限制因素。"],
+  chartInspectDay: ["Inspect {day}", "查看{day}", "查看{day}"],
+  chartDayCash: ["{day}: start {start} → end {end}", "{day}：期初 {start} → 期末 {end}", "{day}：期初 {start} → 期末 {end}"],
+  chartDayFlights: ["{local} Local + {long} Longer", "{local} 短程 + {long} 長程", "{local} 短程 + {long} 长程"],
+  chartDayMoney: ["Fares {fares} · upfront {cost} · noise fee {fee}", "運費 {fares} · 預付 {cost} · 噪音補償 {fee}", "运费 {fares} · 预付 {cost} · 噪音补偿 {fee}"],
+  chartDayOptimal: ["Optimal cash that day {cash} · gap {gap}", "當日最優現金 {cash} · 差距 {gap}", "当日最优现金 {cash} · 差距 {gap}"],
+  chartDayUnplayed: ["{day} was not played.", "{day}未進行。", "{day}未进行。"]
 };
 const drawing = (s, w = 240, h = 170) => '<svg class="art" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
 const hero = drawing(`<circle cx="150" cy="80" r="77" fill="#b7e4d6"/><circle cx="185" cy="42" r="25" fill="#f3d593"/>
@@ -3408,6 +3515,44 @@ function forecastCard() {
   <div class="chips">${rates.map((n, i) => `<span>${t(forecast[i])} · ${n}% <small>${orderRanges[i]} ${t('localLong')}</small></span>`).join('')}</div>
   <p class="sub">${t('rangeHelp')}</p></div>`;
 }
+function pairText(values, unit) {
+  return values[0] + ' / ' + values[1] + (unit ? ' ' + unit : '');
+}
+function compareBar(value, peak) {
+  const width = peak > 0 ? Math.max(8, Math.round(100 * value / peak)) : 0;
+  return `<i class="compareBar" style="--w:${width}%"></i>`;
+}
+function baseCompareStrip(selected) {
+  const yard = E.sites[0], hub = E.sites[1];
+  const peakRent = Math.max(yard.rent, hub.rent);
+  const peakTime = Math.max(...yard.time, ...hub.time);
+  const peakCost = Math.max(...yard.cost, ...hub.cost);
+  const peakNoise = Math.max(...yard.points, ...hub.points);
+  const active = selected === 0 || selected === 1 ? String(selected) : '';
+  const metric = (key, hint, yardVal, hubVal, yardBars, hubBars) => `<div class="compareMetric" data-metric="${key}">
+    <div class="compareMetricHead"><b>${t(key)}</b><small>${t(hint)}</small></div>
+    <div class="comparePair">
+      <div class="compareCell" data-base="0"><span>${yardVal}</span><div class="compareBars" aria-hidden="true">${yardBars}</div></div>
+      <div class="compareCell" data-base="1"><span>${hubVal}</span><div class="compareBars" aria-hidden="true">${hubBars}</div></div>
+    </div>
+  </div>`;
+  const timeBars = site => site.time.map(v => compareBar(v, peakTime)).join('');
+  const costBars = site => site.cost.map(v => compareBar(v, peakCost)).join('');
+  const noiseBars = site => site.points.map(v => compareBar(v, peakNoise)).join('');
+  return `<section class="baseCompareStrip" id="baseCompareStrip" data-active-base="${active}" aria-label="${esc(t('baseCompareAria'))}">
+    <div class="between"><h3>${t('baseCompareTitle')}</h3><span class="tag">${t('illustrative')}</span></div>
+    <p class="sub">${t('baseCompareHelp')}</p>
+    <div class="compareHeads">
+      <button type="button" class="compareHead" data-act="site0" data-base="0" aria-pressed="${selected === 0 ? 'true' : 'false'}">${t(0)}</button>
+      <button type="button" class="compareHead" data-act="site1" data-base="1" aria-pressed="${selected === 1 ? 'true' : 'false'}">${t(1)}</button>
+    </div>
+    ${metric('baseCompareRent', 'baseCompareLighter', money(yard.rent), money(hub.rent), compareBar(yard.rent, peakRent), compareBar(hub.rent, peakRent))}
+    ${metric('baseCompareTime', 'baseCompareFaster', pairText(yard.time, t('min')), pairText(hub.time, t('min')), timeBars(yard), timeBars(hub))}
+    ${metric('baseCompareCost', 'baseCompareCheaper', money(yard.cost[0]) + ' / ' + yard.cost[1], money(hub.cost[0]) + ' / ' + hub.cost[1], costBars(yard), costBars(hub))}
+    ${metric('baseCompareNoise', 'baseCompareQuieter', pairText(yard.points, t('pts')), pairText(hub.points, t('pts')), noiseBars(yard), noiseBars(hub))}
+    <p class="sub compareNoiseNote">${t('baseCompareNoiseNote')}</p>
+  </section>`;
+}
 function siteCard(site, selected, replay) {
   const s = E.sites[site];
   const peakRent = Math.max(...E.sites.map(v => v.rent));
@@ -3439,6 +3584,7 @@ function setup(r) {
   <section class="flow"><h2>${t('pick')}</h2>
   <div class="sub fareNote">${t('fares')} · ${t('local')} ${money(E.fare[0])} · ${t('long')} ${money(E.fare[1])}<br>${t('rate')}${r.k ? ' + ' + t('points') : ''} · ${t('illustrative')}</div>
   <div class="pair">${E.sites.map((_, i) => siteCard(i, r.site, r.k)).join('')}</div>
+  ${baseCompareStrip(r.site)}
   ${baseHelp()}
   <h2>${t('reason')}</h2><div class="reasons">${[0, 1, 2].map(i => choose('why', i, r.why, reason(i), '')).join('')}</div>
   ${r.site === null || r.why === null ? '<div class="sub">' + t('chooseBoth') + '</div>' : ''}
@@ -3586,7 +3732,8 @@ function chartLabels() {
     realized: t('chartRealized'),
     optimalYours: t('chartOptimal'),
     optimalOther: t('chartOther'),
-    unplayed: t('chartUnplayed')
+    unplayed: t('chartUnplayed'),
+    inspectDay: t('chartInspectDay')
   };
 }
 function analyzeSafe(run) {
@@ -3687,11 +3834,167 @@ function classroomSummary(runs) {
   if (challenge) linesOut.push(t('classQuestion') + ': ' + challenge.question);
   return linesOut.join('\n');
 }
+function csvEscape(value) {
+  const text = String(value ?? '');
+  return /[",\r\n]/.test(text) ? '"' + text.replace(/"/g, '""') + '"' : text;
+}
+function csvRoundOf(run) {
+  return run && (run.k === 1 || run.round === 2) ? 2 : 1;
+}
+function csvBottleneck(run, row, index, report) {
+  const insight = report?.dayInsights?.[index];
+  if (insight) return bottleneckLabel(insight.bottleneck === 'stopped' ? 'cash' : insight.bottleneck);
+  return bottleneckLabel(bottleneckOf(row, run.site, csvRoundOf(run) === 2 ? 1 : 0));
+}
+function csvNoisePoints(run, row) {
+  if (Number.isFinite(row?.points) && csvRoundOf(run) === 2) return Number(row.points);
+  const pts = E.sites[run.site === 1 ? 1 : 0].points;
+  const q = row?.q || [0, 0];
+  return (Number(q[0]) || 0) * pts[0] + (Number(q[1]) || 0) * pts[1];
+}
+function csvSpecFromRun(run, meta = {}) {
+  const report = meta.report !== undefined ? meta.report : analyzeSafe(run);
+  const badge = meta.playstyle !== undefined ? meta.playstyle : playstyleOf(run, report);
+  const stars = meta.stars || (report ? report.efficiency.label : '');
+  const optimalEnd = meta.optimalEndCash != null ? meta.optimalEndCash : (report ? report.optimal.closing : '');
+  const playstyle = meta.playstyleName || (badge ? playstyleName(badge.id) : '');
+  const rows = (run.rows || []).map((row, i) => ({
+    round: csvRoundOf(run),
+    code: meta.code || state?.code || '',
+    base: meta.base || t(run.site),
+    day: i + 1,
+    localOrders: row.offers[0],
+    longerOrders: row.offers[1],
+    localFlown: row.q[0],
+    longerFlown: row.q[1],
+    rent: row.rent,
+    opsCost: row.cost,
+    noisePoints: csvNoisePoints(run, row),
+    noiseFee: row.transfer || 0,
+    fares: row.revenue,
+    endCash: row.closing,
+    bottleneck: csvBottleneck(run, row, i, report),
+    optimalEndCash: optimalEnd,
+    stars,
+    playstyle
+  }));
+  const sum = key => rows.reduce((total, row) => total + (Number(row[key]) || 0), 0);
+  return {
+    rows,
+    summary: {
+      round: csvRoundOf(run),
+      code: meta.code || state?.code || '',
+      base: meta.base || t(run.site),
+      day: meta.summaryLabel || t('csvSummary'),
+      localOrders: sum('localOrders'),
+      longerOrders: sum('longerOrders'),
+      localFlown: sum('localFlown'),
+      longerFlown: sum('longerFlown'),
+      rent: sum('rent'),
+      opsCost: sum('opsCost'),
+      noisePoints: sum('noisePoints'),
+      noiseFee: sum('noiseFee'),
+      fares: sum('fares'),
+      endCash: run.cash,
+      bottleneck: run.stop ? t('earlyCashOut') : '',
+      optimalEndCash: optimalEnd,
+      stars,
+      playstyle
+    }
+  };
+}
+function buildRunCsv(spec) {
+  const header = ['Round', 'ScenarioCode', 'Base', 'Day', 'LocalOrders', 'LongerOrders', 'LocalFlown', 'LongerFlown', 'RentHKD', 'OpsCostHKD', 'NoisePoints', 'NoiseFeeHKD', 'FaresHKD', 'EndCashHKD', 'Bottleneck', 'OptimalEndCashHKD', 'Stars', 'PlaystyleBadge'];
+  const line = row => [
+    row.round, row.code, row.base, row.day, row.localOrders, row.longerOrders, row.localFlown, row.longerFlown,
+    row.rent, row.opsCost, row.noisePoints, row.noiseFee, row.fares, row.endCash, row.bottleneck,
+    row.optimalEndCash, row.stars, row.playstyle
+  ].map(csvEscape).join(',');
+  const days = Array.isArray(spec?.rows) ? spec.rows : [];
+  const body = days.map(line);
+  if (spec?.summary) body.push(line(spec.summary));
+  return '\uFEFF' + [header.map(csvEscape).join(',')].concat(body).join('\r\n') + '\r\n';
+}
+function csvFileName(code, round) {
+  const token = typeof code === 'string' && /^OP1-(?:[QMB]-[0-9A-F]{8}|M-CLASS)$/.test(code) ? code : 'custom';
+  return 'operator-' + token + '-r' + (round === 2 ? 2 : 1) + '.csv';
+}
+function csvDataUrl(csv) {
+  return 'data:text/csv;charset=utf-8,' + encodeURIComponent(csv);
+}
+function csvExportLink(run) {
+  const csv = buildRunCsv(csvSpecFromRun(run));
+  const name = csvFileName(state?.code, csvRoundOf(run));
+  return `<a id="exportCsvBtn" class="wide copyBtn exportCsvBtn" download="${esc(name)}" href="${esc(csvDataUrl(csv))}">${t('exportCsv')}</a>`;
+}
+function optimalCashOnDay(run, dayNum) {
+  try {
+    const best = bestDaysOf(run);
+    const row = best.days[dayNum - 1];
+    return row && !row.closed ? row.closing : null;
+  } catch { return null; }
+}
+function chartReadoutHtml(run, dayNum) {
+  const n = Number(dayNum);
+  const row = run?.rows?.[n - 1];
+  if (!row) {
+    if (n >= 1) return `<p>${fill('chartDayUnplayed', {day: day(n)})}</p>`;
+    return `<p>${t('chartReadoutPrompt')}</p>`;
+  }
+  const report = analyzeSafe(run);
+  const limit = csvBottleneck(run, row, n - 1, report);
+  const optimal = optimalCashOnDay(run, n);
+  const gap = optimal == null ? null : optimal - row.closing;
+  return `<p><b>${fill('chartDayCash', {day: day(n), start: money(row.opening), end: money(row.closing)})}</b></p>
+    <p>${fill('chartDayFlights', {local: row.q[0], long: row.q[1]})} · ${t('bottleneck')} ${esc(limit)}</p>
+    <p>${fill('chartDayMoney', {fares: money(row.revenue), cost: money(row.cost), fee: money(row.transfer || 0)})}</p>
+    ${optimal == null ? '' : `<p>${fill('chartDayOptimal', {cash: money(optimal), gap: money(gap)})}</p>`}`;
+}
+let chartInspectDay = 0;
+function defaultChartDay(run) {
+  return run?.rows?.length ? run.rows.length : 0;
+}
+function paintChartInspect(run, dayNum) {
+  const n = Number(dayNum) || defaultChartDay(run);
+  chartInspectDay = n;
+  const readout = $('chartReadout');
+  if (readout) readout.innerHTML = chartReadoutHtml(run, n);
+  document.querySelectorAll('.chartTrajectory [data-day]').forEach(node => {
+    const on = Number(node.getAttribute('data-day')) === n;
+    node.setAttribute('aria-pressed', on ? 'true' : 'false');
+    node.classList.toggle('is-active', on);
+  });
+  document.querySelectorAll('.logTable tbody tr[data-day]').forEach(row => {
+    const on = Number(row.getAttribute('data-day')) === n;
+    if (on) row.setAttribute('data-highlighted', 'true');
+    else row.removeAttribute('data-highlighted');
+  });
+}
+function bindChartInspect(run) {
+  const card = document.querySelector('.chartTrajectory');
+  if (!card || !run) return;
+  const pickDay = node => {
+    const n = Number(node?.getAttribute('data-day'));
+    if (n >= 1) paintChartInspect(run, n);
+  };
+  card.querySelectorAll('[data-day]').forEach(node => {
+    node.addEventListener('mouseenter', () => pickDay(node));
+    node.addEventListener('focus', () => pickDay(node));
+    node.addEventListener('click', () => pickDay(node));
+    node.addEventListener('keydown', e => {
+      if (e.key === 'Enter' || e.key === ' ' || e.code === 'Space') {
+        e.preventDefault();
+        pickDay(node);
+      }
+    });
+  });
+  paintChartInspect(run, chartInspectDay || defaultChartDay(run));
+}
 function dayLog(run, report) {
   const rows = run.rows.map((d, i) => {
     const insight = report?.dayInsights[i];
     const limit = insight ? bottleneckLabel(insight.bottleneck === 'stopped' ? 'cash' : insight.bottleneck) : '—';
-    return `<tr><th scope="row">${day(i + 1)}</th><td data-label="${t('local')}">${d.q[0]} / ${d.offers[0]}</td><td data-label="${t('long')}">${d.q[1]} / ${d.offers[1]}</td><td data-label="${t('net')}">${money(d.profit)}</td><td data-label="${t('closing')}">${money(d.closing)}</td><td data-label="${t('logLimit')}">${limit}</td></tr>`;
+    return `<tr data-day="${i + 1}"><th scope="row">${day(i + 1)}</th><td data-label="${t('local')}">${d.q[0]} / ${d.offers[0]}</td><td data-label="${t('long')}">${d.q[1]} / ${d.offers[1]}</td><td data-label="${t('net')}">${money(d.profit)}</td><td data-label="${t('closing')}">${money(d.closing)}</td><td data-label="${t('logLimit')}">${limit}</td></tr>`;
   }).join('');
   const dayHead = t('suffix') ? t('daysDone') : t('day');
   return `<div class="card logCard"><h2>${t('dayLog')} · ${t(run.k ? 'second' : 'first')}</h2>
@@ -3917,7 +4220,7 @@ function result(r, runs) {
   ${policyCompareCard(runs)}
   <div class="card"><div class="trio">${['days', 'served', 'missed'].map((k, i) => metric(k, [r.days + ' / 5', a.served, a.missed][i])).join('')}</div>
   ${row(t('fares'), money(a.revenue), 'rule') + row(t('rent'), money(-a.rent)) + row(t('jobCost'), money(-a.cost)) + (r.k ? row(t('points'), a.points) + row(t('paid'), money(-a.transfer)) : row(t('noisePoints'), noise))}</div>
-  <div class="card chartCard chartTrajectory"><h2>${t('trajectoryTitle')}</h2>${chartSafe(() => Charts.trajectoryChart(overlay, labels, money))}</div>
+  <div class="card chartCard chartTrajectory"><h2>${t('trajectoryTitle')}</h2>${chartSafe(() => Charts.trajectoryChart(overlay, labels, money))}<div id="chartReadout" class="chartReadout" role="status" aria-live="polite">${chartReadoutHtml(r, defaultChartDay(r))}</div></div>
   <div class="card chartCard chartBars">${chartSafe(() => Charts.dailyProfitBars(r, labels, money))}</div>
   <div class="card chartCard chartCompare"><h2>${t('counterfactual')}</h2>
   ${chartSafe(() => Charts.baseComparisonChart({realized: r.profit, optimal: yoursOptimal, other: otherOptimal}, r, labels, money))}
@@ -3929,7 +4232,7 @@ function result(r, runs) {
   <details ${r.k ? 'open' : ''}><summary>${t('compare')}</summary>${runs.map(v => row(t(v.k ? 'second' : 'first') + ' · ' + t(v.site), money(v.profit))).join('')}<p>${t('summary')}</p></details>
   <h2>${t('classSummary')}</h2><p class="sub">${t('classSummaryHelp')}</p>
   <textarea id="classSummary" class="summaryBox" readonly>${classroomSummary(runs)}</textarea>
-  <div class="copyRow">${btn('copySummary', t('copySummary'), 'wide copyBtn')}<span id="copyStatus" class="copyStatus" role="status" aria-live="polite"></span></div></div>
+  <div class="copyRow">${btn('copySummary', t('copySummary'), 'wide copyBtn')}${csvExportLink(r)}<span id="copyStatus" class="copyStatus" role="status" aria-live="polite"></span></div></div>
   ${replayCompare(r)}
   ${!r.k ? btn('replay', t('replay'), 'primary') : ''}
   ${runs.slice().reverse().map(v => dayLog(v, analyzeSafe(v))).join('')}
@@ -4008,7 +4311,10 @@ function render(focus = '', go = false) {
   }
   if (r.stage === 'end' && r.stop && !stopHeard) { chime('loss'); stopHeard = true; }
   if (r.stage !== 'end') stopHeard = false;
-  if (r.stage === 'end') paintResultsMotion();
+  if (r.stage === 'end') {
+    paintResultsMotion();
+    bindChartInspect(r);
+  } else chartInspectDay = 0;
 }
 const modal = $('modal');
 const rulesDialog = $('rulesDialog');
@@ -4275,6 +4581,12 @@ document.addEventListener('keydown', e => {
   }
   applySet(q, (e.shiftKey ? 'minus' : 'plus') + digit);
 });
+if (typeof globalThis !== 'undefined') {
+  globalThis.buildRunCsv = buildRunCsv;
+  globalThis.csvEscape = csvEscape;
+  globalThis.csvSpecFromRun = csvSpecFromRun;
+  globalThis.csvFileName = csvFileName;
+}
 if (!invalid && !pending) persist();
 render();
 if (pending) manage(pending);

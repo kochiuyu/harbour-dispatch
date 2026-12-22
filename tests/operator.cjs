@@ -95,6 +95,12 @@ test('Operator stays a standalone strict-CSP page in three languages', () => {
   assert.match(html, /id="longerLimitNote"|longerLimitNote/);
   assert.match(html, /id="skipAnimBtn"|skipAnimBtn/);
   assert.match(html, /id="flightStatusBanner"|flightStatusBanner/);
+  assert.match(html, /id="baseCompareStrip"|baseCompareStrip/);
+  assert.match(html, /id="exportCsvBtn"|exportCsvBtn/);
+  assert.match(html, /id="chartReadout"|chartReadout/);
+  assert.match(html, /function buildRunCsv/);
+  assert.match(html, /data:text\/csv;charset=utf-8/);
+  assert.doesNotMatch(html, /blob:|fetch\(/);
 });
 
 test('Engine keeps the classroom fixture, generated codes and cash-before-fares quotes', () => {
@@ -187,7 +193,7 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.stepPay[1], '先付租金及開支');
   assert.equal(words['0'][1], '共用場地');
   assert.equal(words['1'][2], '市集中心');
-  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext', 'newBest', 'clearBests', 'challengesTried', 'rulesTitle', 'rulesStep1', 'rulesStep2', 'rulesStep3', 'tomorrowReady', 'tomorrowSpare', 'cashChange', 'playstyleOptimal', 'playstyleClock', 'playstyleQuiet', 'playstyleCash', 'playstyleVolume', 'playstyleSteady', 'tryYard', 'tryHub', 'projector', 'projectorOn', 'projectorOff', 'presetStrip', 'presetLocal', 'presetLonger', 'presetBalanced', 'presetClear', 'limitFilled', 'limitBoth', 'limitTime', 'limitCash', 'skipAnim', 'flightFlying', 'flightRest']) {
+  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext', 'newBest', 'clearBests', 'challengesTried', 'rulesTitle', 'rulesStep1', 'rulesStep2', 'rulesStep3', 'tomorrowReady', 'tomorrowSpare', 'cashChange', 'playstyleOptimal', 'playstyleClock', 'playstyleQuiet', 'playstyleCash', 'playstyleVolume', 'playstyleSteady', 'tryYard', 'tryHub', 'projector', 'projectorOn', 'projectorOff', 'presetStrip', 'presetLocal', 'presetLonger', 'presetBalanced', 'presetClear', 'limitFilled', 'limitBoth', 'limitTime', 'limitCash', 'skipAnim', 'flightFlying', 'flightRest', 'baseCompareTitle', 'baseCompareRent', 'baseCompareTime', 'baseCompareCost', 'baseCompareNoise', 'baseCompareNoiseNote', 'exportCsv', 'csvSummary', 'chartReadoutPrompt', 'chartInspectDay', 'chartDayCash', 'chartDayFlights', 'chartDayMoney', 'chartDayOptimal']) {
     assert.ok(words[key], key);
   }
   assert.equal(words.timeline[1], '60 分鐘飛行時間軸');
@@ -263,6 +269,13 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.skipAnim[1], '略過');
   assert.equal(words.skipAnim[2], '跳过');
   assert.equal(words.flightRest[0], 'Resting today · rent paid');
+  assert.equal(words.exportCsv[0], 'Download CSV');
+  assert.equal(words.exportCsv[1], '下載 CSV');
+  assert.equal(words.exportCsv[2], '下载 CSV');
+  assert.equal(words.baseCompareRent[1], '每日租金');
+  assert.equal(words.baseCompareTime[2], '飞行周转');
+  assert.equal(words.chartInspectDay[0], 'Inspect {day}');
+  assert.equal(words.csvSummary[1], '總結');
   assert.doesNotMatch(words.keysHint[1], /Shift/);
   assert.doesNotMatch(words.keysHint[2], /Shift/);
 });
@@ -305,7 +318,105 @@ test('compiled Operator page includes the sound toggle and dispatch widgets', ()
   assert.match(html, /longerLimitNote/);
   assert.match(html, /skipAnimBtn/);
   assert.match(html, /flightStatusBanner/);
+  assert.match(html, /baseCompareStrip/);
+  assert.match(html, /exportCsvBtn/);
+  assert.match(html, /chartReadout/);
+  assert.match(html, /buildRunCsv/);
   assert.doesNotMatch(html, /presetMix[\s\S]{0,400}Analytics/);
+});
+
+function loadCsvHelpers(source = html) {
+  const ui = scriptsOf(source).find(script => script.includes('function buildRunCsv'));
+  assert.ok(ui, 'CSV helper missing from Operator page');
+  const escapeStart = ui.indexOf('function csvEscape');
+  const escapeEnd = ui.indexOf('function csvRoundOf');
+  const buildStart = ui.indexOf('function buildRunCsv');
+  const buildEnd = ui.indexOf('function csvFileName');
+  assert.ok(escapeStart >= 0 && escapeEnd > escapeStart && buildStart >= 0 && buildEnd > buildStart);
+  return vm.runInNewContext(ui.slice(escapeStart, escapeEnd) + ui.slice(buildStart, buildEnd) + '; ({csvEscape, buildRunCsv})');
+}
+
+function playEngineRun(Engine, site, jobs, replay = false) {
+  let state = Engine.start();
+  if (replay) {
+    state = playEngineRun(Engine, 0, [[2, 1], [3, 0], [2, 1], [2, 0], [3, 1]]).state;
+    state = Engine.act(state, 'replay');
+  }
+  state = Engine.act(state, 'site', site);
+  state = Engine.act(state, 'why', 1);
+  state = Engine.act(state, 'open');
+  for (const q of jobs) {
+    const now = Engine.read(state).at(-1);
+    if (now.stage !== 'plan') break;
+    state = Engine.act(state, 'set', q);
+    state = Engine.act(state, 'commit');
+    state = Engine.act(state, 'next');
+  }
+  return {state, run: Engine.read(state).at(-1)};
+}
+
+test('buildRunCsv writes a UTF-8 BOM classroom sheet with RFC-4180 escaping', () => {
+  const Engine = loadEngine();
+  const {csvEscape, buildRunCsv} = loadCsvHelpers();
+  assert.equal(csvEscape('plain'), 'plain');
+  assert.equal(csvEscape('Yard, Hub'), '"Yard, Hub"');
+  assert.equal(csvEscape('He said "go"'), '"He said ""go"""');
+  assert.equal(csvEscape('line\nbreak'), '"line\nbreak"');
+  const played = playEngineRun(Engine, 0, [[2, 1], [3, 0], [2, 1], [2, 0], [3, 1]]);
+  assert.equal(played.run.days, 5);
+  const rows = played.run.rows.map((row, i) => ({
+    round: 1,
+    code: 'OP1-M-CLASS',
+    base: 'Shared Yard',
+    day: i + 1,
+    localOrders: row.offers[0],
+    longerOrders: row.offers[1],
+    localFlown: row.q[0],
+    longerFlown: row.q[1],
+    rent: row.rent,
+    opsCost: row.cost,
+    noisePoints: row.q[0] * 1 + row.q[1] * 2,
+    noiseFee: row.transfer,
+    fares: row.revenue,
+    endCash: row.closing,
+    bottleneck: 'Time-limited',
+    optimalEndCash: 400,
+    stars: '★★☆',
+    playstyle: 'Steady, "Operator"'
+  }));
+  const csv = buildRunCsv({
+    rows,
+    summary: {
+      round: 1, code: 'OP1-M-CLASS', base: 'Shared Yard', day: 'Summary',
+      localOrders: rows.reduce((n, row) => n + row.localOrders, 0),
+      longerOrders: rows.reduce((n, row) => n + row.longerOrders, 0),
+      localFlown: rows.reduce((n, row) => n + row.localFlown, 0),
+      longerFlown: rows.reduce((n, row) => n + row.longerFlown, 0),
+      rent: rows.reduce((n, row) => n + row.rent, 0),
+      opsCost: rows.reduce((n, row) => n + row.opsCost, 0),
+      noisePoints: rows.reduce((n, row) => n + row.noisePoints, 0),
+      noiseFee: 0,
+      fares: rows.reduce((n, row) => n + row.fares, 0),
+      endCash: played.run.cash,
+      bottleneck: '',
+      optimalEndCash: 400,
+      stars: '★★☆',
+      playstyle: 'Steady, "Operator"'
+    }
+  });
+  assert.equal(csv.charCodeAt(0), 0xFEFF);
+  const lines = csv.slice(1).trimEnd().split('\r\n');
+  assert.equal(lines[0], 'Round,ScenarioCode,Base,Day,LocalOrders,LongerOrders,LocalFlown,LongerFlown,RentHKD,OpsCostHKD,NoisePoints,NoiseFeeHKD,FaresHKD,EndCashHKD,Bottleneck,OptimalEndCashHKD,Stars,PlaystyleBadge');
+  assert.equal(lines.length, 7);
+  assert.match(lines[1], /^1,OP1-M-CLASS,Shared Yard,1,2,1,2,1,60,/);
+  assert.equal(played.run.rows[0].offers[0], 2);
+  assert.equal(played.run.rows[0].q[0], 2);
+  assert.equal(played.run.rows[0].rent, 60);
+  assert.equal(played.run.rows[4].closing, played.run.cash);
+  assert.match(lines[5], /,5,/);
+  assert.match(lines[6], /^1,OP1-M-CLASS,Shared Yard,Summary,/);
+  assert.match(csv, /"Steady, ""Operator"""/);
+  assert.doesNotMatch(csv, /blob:|fetch\(/);
 });
 
 function chromePath() {
@@ -2529,5 +2640,168 @@ test('headless Chrome covers quick dispatch presets, constraint notes, skip and 
     assert.deepEqual(errors, [], 'wave 11 console/page errors: ' + errors.join(' | '));
   });
 });
+
+test('headless Chrome shows Wave 12 base tradeoffs, CSV export and interactive cash chart', {timeout: 300000}, async () => {
+  await withBrowser(async ({page, port, errors}) => {
+    const Engine = loadEngine();
+    const copy = {
+      en: {csv: 'Download CSV', yard: 'Shared Yard', hub: 'Market Hub', rent: 'Daily rent', inspect: 'Inspect Day 3', readout: /Day 3/, promptDay: /Day 5/},
+      'zh-HK': {csv: '下載 CSV', yard: '共用場地', hub: '市集中心', rent: '每日租金', inspect: '查看第 3天', readout: /第 3天/, promptDay: /第 5天/},
+      'zh-CN': {csv: '下载 CSV', yard: '共用场地', hub: '市集中心', rent: '每日租金', inspect: '查看第 3天', readout: /第 3天/, promptDay: /第 5天/}
+    };
+    const views = [
+      {width: 1280, height: 800, mobile: false, lang: 'en'},
+      {width: 768, height: 1024, mobile: false, lang: 'en'},
+      {width: 390, height: 844, mobile: true, lang: 'zh-HK'},
+      {width: 360, height: 780, mobile: true, lang: 'zh-CN'}
+    ];
+
+    async function boot(lang, extra = '') {
+      await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}${extra}`, `!!document.getElementById('baseCompareStrip')`, lang + extra + ' setup');
+    }
+
+    async function stripState() {
+      return evaluate(page, `(() => {
+        const strip = document.getElementById('baseCompareStrip');
+        const text = strip ? strip.innerText : '';
+        return {
+          present: !!strip,
+          active: strip?.getAttribute('data-active-base') || '',
+          text,
+          yardRent: text.includes('HK$60'),
+          hubRent: text.includes('HK$100'),
+          yardTime: /10 \\/ 16/.test(text),
+          hubTime: /6 \\/ 12/.test(text),
+          yardCost: /HK\\$16 \\/ 26/.test(text),
+          hubCost: /HK\\$12 \\/ 24/.test(text),
+          yardNoise: /1 \\/ 2/.test(text),
+          hubNoise: /2 \\/ 4/.test(text),
+          bars: strip ? strip.querySelectorAll('.compareBar').length : 0,
+          site0: document.querySelector('[data-act="site0"]')?.getAttribute('aria-pressed'),
+          site1: document.querySelector('[data-act="site1"]')?.getAttribute('aria-pressed')
+        };
+      })()`);
+    }
+
+    for (const view of views) {
+      await page.send('Emulation.setDeviceMetricsOverride', {
+        width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+      });
+      await boot(view.lang);
+      let layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' setup overflow ' + JSON.stringify(layout));
+      const idle = await stripState();
+      assert.equal(idle.present, true);
+      assert.equal(idle.yardRent && idle.hubRent && idle.yardTime && idle.hubTime && idle.yardCost && idle.hubCost && idle.yardNoise && idle.hubNoise, true, view.lang + ' strip values ' + idle.text);
+      assert.ok(idle.bars >= 8, 'expected proportional bars');
+      assert.match(idle.text, new RegExp(copy[view.lang].rent));
+      await click(page, '#baseCompareStrip [data-act="site0"]');
+      await waitFor(page, `document.getElementById('baseCompareStrip')?.getAttribute('data-active-base') === '0'`, view.lang + ' yard strip');
+      const yard = await stripState();
+      assert.equal(yard.active, '0');
+      assert.equal(yard.site0, 'true');
+      await click(page, '[data-act="site1"]');
+      await waitFor(page, `document.getElementById('baseCompareStrip')?.getAttribute('data-active-base') === '1'`, view.lang + ' hub strip');
+      const hub = await stripState();
+      assert.equal(hub.active, '1');
+      assert.equal(hub.site1, 'true');
+      layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' switched setup overflow ' + JSON.stringify(layout));
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await boot('en');
+    await playRound(page, 0);
+    const results = await evaluate(page, `(() => {
+      const btn = document.getElementById('exportCsvBtn');
+      const href = btn?.getAttribute('href') || '';
+      const csv = href.startsWith('data:text/csv;charset=utf-8,') ? decodeURIComponent(href.slice(href.indexOf(',') + 1)) : '';
+      return {
+        csvLabel: btn?.textContent || '',
+        download: btn?.getAttribute('download') || '',
+        href,
+        csv,
+        days: [...document.querySelectorAll('.chartTrajectory [data-day]')].map(n => n.getAttribute('data-day')),
+        roles: [...document.querySelectorAll('.chartTrajectory [data-day]')].map(n => n.getAttribute('role') + ':' + n.getAttribute('tabindex')),
+        readout: document.getElementById('chartReadout')?.innerText || '',
+        highlighted: document.querySelector('.logTable tbody tr[data-highlighted="true"]')?.getAttribute('data-day') || '',
+        blob: href.includes('blob:'),
+        fetchUsed: /fetch\\(/.test(document.documentElement.outerHTML)
+      };
+    })()`);
+    assert.equal(results.csvLabel, 'Download CSV');
+    assert.equal(results.download, 'operator-OP1-M-CLASS-r1.csv');
+    assert.match(results.href, /^data:text\/csv;charset=utf-8,/);
+    assert.equal(results.blob, false);
+    assert.equal(results.csv.charCodeAt(0), 0xFEFF);
+    const csvLines = results.csv.slice(1).trimEnd().split(/\r?\n/);
+    assert.equal(csvLines[0], 'Round,ScenarioCode,Base,Day,LocalOrders,LongerOrders,LocalFlown,LongerFlown,RentHKD,OpsCostHKD,NoisePoints,NoiseFeeHKD,FaresHKD,EndCashHKD,Bottleneck,OptimalEndCashHKD,Stars,PlaystyleBadge');
+    assert.equal(csvLines.length, 7);
+    const token = await evaluate(page, `localStorage.getItem('harbour.operator.v1')`);
+    const saved = unpack(token, Engine);
+    const run = Engine.read(saved)[0];
+    for (let i = 0; i < 5; i++) {
+      const row = run.rows[i];
+      const line = csvLines[i + 1];
+      assert.match(line, new RegExp('^1,OP1-M-CLASS,Shared Yard,' + (i + 1) + ',' + row.offers[0] + ',' + row.offers[1] + ',' + row.q[0] + ',' + row.q[1] + ',60,' + row.cost + ','));
+      assert.match(line, new RegExp(',' + row.revenue + ',' + row.closing + ','));
+    }
+    assert.match(csvLines[6], /^1,OP1-M-CLASS,Shared Yard,Summary,/);
+    assert.match(csvLines[6], new RegExp(',' + run.cash + ','));
+    const helperCsv = await evaluate(page, `buildRunCsv(csvSpecFromRun(Engine.read(JSON.parse(atob(localStorage.getItem('harbour.operator.v1').split('.')[1]))).at(-1)))`);
+    assert.equal(helperCsv.charCodeAt(0), 0xFEFF);
+    assert.equal(helperCsv, results.csv);
+    assert.deepEqual(results.days, ['1', '2', '3', '4', '5']);
+    assert.deepEqual(results.roles, ['button:0', 'button:0', 'button:0', 'button:0', 'button:0']);
+    assert.match(results.readout, /Day 5/);
+    assert.equal(results.highlighted, '5');
+
+    await evaluate(page, `document.querySelector('.chartTrajectory [data-day="3"]').dispatchEvent(new MouseEvent('mouseenter', {bubbles:true}))`);
+    await waitFor(page, `document.getElementById('chartReadout').innerText.includes('Day 3') && document.querySelector('.logTable tbody tr[data-day="3"]')?.getAttribute('data-highlighted') === 'true'`, 'hover day 3');
+    await evaluate(page, `document.querySelector('.chartTrajectory [data-day="2"]').focus()`);
+    await waitFor(page, `document.getElementById('chartReadout').innerText.includes('Day 2') && document.querySelector('.logTable tbody tr[data-day="2"]')?.getAttribute('data-highlighted') === 'true'`, 'focus day 2');
+    await evaluate(page, `document.querySelector('.chartTrajectory [data-day="4"]').dispatchEvent(new MouseEvent('click', {bubbles:true}))`);
+    await waitFor(page, `document.getElementById('chartReadout').innerText.includes('Day 4') && document.querySelector('.logTable tbody tr[data-day="4"]')?.getAttribute('data-highlighted') === 'true'`, 'click day 4');
+    const day4 = await evaluate(page, `document.getElementById('chartReadout').innerText`);
+    assert.match(day4, /Local \+ .* Longer/);
+    assert.match(day4, /HK\$/);
+    assert.match(day4, /Bottleneck|Time-limited|Cash-limited|Demand-limited|Full 60-min/);
+
+    for (const view of views) {
+      await page.send('Emulation.setDeviceMetricsOverride', {
+        width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+      });
+      if (view.lang !== 'en') {
+        await evaluate(page, `document.getElementById('language').value = ${JSON.stringify(view.lang)}; document.getElementById('language').dispatchEvent(new Event('change'))`);
+        await waitFor(page, `document.documentElement.lang === ${JSON.stringify(view.lang)} && !!document.getElementById('exportCsvBtn')`, view.lang + ' results lang');
+        await evaluate(page, `document.querySelector('.chartTrajectory [data-day="3"]').dispatchEvent(new MouseEvent('click', {bubbles:true}))`);
+        await waitFor(page, `document.getElementById('chartReadout').innerText.includes(${JSON.stringify(view.lang === 'en' ? 'Day 3' : '第 3天')})`, view.lang + ' localized day 3');
+        const localized = await evaluate(page, `({
+          csv: document.getElementById('exportCsvBtn').textContent,
+          readout: document.getElementById('chartReadout').innerText,
+          aria: document.querySelector('.chartTrajectory [data-day="3"]')?.getAttribute('aria-label') || ''
+        })`);
+        assert.equal(localized.csv, copy[view.lang].csv);
+        assert.equal(localized.aria, copy[view.lang].inspect);
+        assert.match(localized.readout, copy[view.lang].readout);
+      }
+      const layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' results overflow ' + JSON.stringify(layout));
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await evaluate(page, `(() => { localStorage.clear(); sessionStorage.clear(); })()`);
+    await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=en&present=1`, `document.documentElement.dataset.present === '1' && !!document.getElementById('baseCompareStrip')`, 'projector setup');
+    let present = await overflow(page);
+    assert.ok(present.scroll <= present.inner + 1, 'projector setup overflow ' + JSON.stringify(present));
+    await playRound(page, 1);
+    present = await overflow(page);
+    assert.ok(present.scroll <= present.inner + 1, 'projector results overflow ' + JSON.stringify(present));
+    const presentCsv = await evaluate(page, `document.getElementById('exportCsvBtn')?.getAttribute('download') || ''`);
+    assert.equal(presentCsv, 'operator-OP1-M-CLASS-r1.csv');
+    assert.deepEqual(errors, [], 'wave 12 console/page errors: ' + errors.join(' | '));
+  });
+});
+
 
 

@@ -558,7 +558,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 @media(max-width:520px){
   .heroCard .metrics4{gap:8px}
   .heroCard .metrics4 strong{font-size:1.18rem}
-  .copyRow .copyBtn{width:100%}
+  .copyRow .copyBtn,.copyRow .exportCsvBtn{width:100%}
   .logTable{font-size:.8rem}
   .logTable th,.logTable td{padding:7px 4px}
   .summaryBox{min-height:168px;font-size:.8rem}
@@ -569,6 +569,74 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .logTable td:before{content:attr(data-label);display:inline-block;min-width:7.5rem;color:var(--muted);font-weight:700}
 }
 
+.baseCompareStrip{
+  margin-top:12px;padding:14px 14px 12px;border:1px solid var(--line);
+  border-radius:16px;background:var(--paper);min-width:0;
+}
+.baseCompareStrip h3{font-size:1.02rem}
+.baseCompareStrip .compareHeads,
+.baseCompareStrip .comparePair{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px;
+}
+.baseCompareStrip .compareHeads{margin-top:10px}
+.baseCompareStrip .compareHead{
+  min-width:0;padding:8px 10px;border-radius:12px;font-size:.92rem;
+  background:#f4f7f5;border:1px solid #c9d6d0;
+}
+.baseCompareStrip .compareMetric{margin-top:10px;min-width:0}
+.baseCompareStrip .compareMetricHead{
+  display:flex;justify-content:space-between;gap:8px;align-items:baseline;flex-wrap:wrap;
+}
+.baseCompareStrip .compareMetricHead b{font-size:.9rem}
+.baseCompareStrip .compareMetricHead small{font-size:.75rem}
+.baseCompareStrip .compareCell{
+  min-width:0;padding:8px;border-radius:12px;background:#f7f6ee;border:1px solid transparent;
+}
+.baseCompareStrip .compareCell span{
+  display:block;font-weight:800;font-size:.86rem;line-height:1.3;overflow-wrap:anywhere;
+}
+.baseCompareStrip .compareBars{display:grid;gap:4px;margin-top:6px}
+.baseCompareStrip .compareBar{
+  display:block;height:7px;border-radius:99px;background:#d5ddd4;position:relative;overflow:hidden;
+}
+.baseCompareStrip .compareBar:after{
+  content:'';display:block;height:100%;width:var(--w,0%);border-radius:inherit;background:#8aa39b;
+}
+.baseCompareStrip[data-active-base="0"] .compareHead[data-base="0"],
+.baseCompareStrip[data-active-base="1"] .compareHead[data-base="1"],
+.baseCompareStrip[data-active-base="0"] .compareCell[data-base="0"],
+.baseCompareStrip[data-active-base="1"] .compareCell[data-base="1"]{
+  background:#e7f7f0;border-color:var(--teal);color:#054c42;
+  box-shadow:0 0 0 2px #125d4e22;
+}
+.baseCompareStrip[data-active-base="0"] .compareCell[data-base="0"] .compareBar:after,
+.baseCompareStrip[data-active-base="1"] .compareCell[data-base="1"] .compareBar:after{
+  background:var(--teal);
+}
+.baseCompareStrip .compareNoiseNote{margin-top:10px}
+.chartReadout{
+  margin-top:10px;padding:10px 12px;border-radius:12px;background:#f4f7f5;
+  border:1px solid #c9d6d0;min-height:5.6rem;
+}
+.chartReadout p{margin:0;line-height:1.4}
+.chartReadout p+p{margin-top:4px}
+.chartTrajectory [data-day]{cursor:pointer;outline:none}
+.chartTrajectory [data-day]:focus-visible .chartDayMark,
+.chartTrajectory [data-day].is-active .chartDayMark,
+.chartTrajectory [data-day]:hover .chartDayMark{
+  opacity:1;stroke-width:2.4;
+}
+.logTable tbody tr[data-highlighted="true"]{
+  background:#e7f7f0;box-shadow:inset 3px 0 0 var(--teal);
+}
+.logTable tbody tr[data-highlighted="true"] th,
+.logTable tbody tr[data-highlighted="true"] td{border-bottom-color:#9ecfbf}
+.copyRow .exportCsvBtn{
+  display:inline-flex;align-items:center;justify-content:center;
+  width:auto;min-width:min(100%,180px);min-height:44px;padding:10px 12px;
+  border-radius:12px;border:1px solid var(--teal);background:#fff;color:var(--teal);
+  font-weight:800;text-decoration:none;
+}
 .baseHelp{
   margin-top:12px;padding:4px 14px 10px;border:1px solid var(--line);
   border-radius:14px;background:var(--paper);
@@ -848,9 +916,12 @@ html[data-present="1"] .planHud b{
 }
 html[data-present="1"] .presetChip,
 html[data-present="1"] .limitNote,
-html[data-present="1"] .flightStatusBanner{
+html[data-present="1"] .flightStatusBanner,
+html[data-present="1"] .baseCompareStrip,
+html[data-present="1"] .chartReadout{
   font-size:1.02em;
 }
+html[data-present="1"] .chartReadout{min-height:6.2rem}
 @media(min-width:900px){
   html[data-present="1"]{font-size:110%}
   html[data-present="1"] h1{font-size:clamp(1.62rem,4.6vw,2.22rem)}
@@ -859,7 +930,7 @@ html[data-present="1"] .flightStatusBanner{
 .projectorHelp{margin-top:8px}
 @media print{
   :root,html,body{background:#fff!important;color:#111!important}
-  header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,.challengeStrip,.resultActions,button,.keysHint,#warning{display:none!important}
+  header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,.challengeStrip,.resultActions,button,.keysHint,#warning,.chartReadout{display:none!important}
   main{max-width:none;padding:0}
   .card,.ticket,.night,.hero,.heroCard,.replayCompare,.policyCompare{
     box-shadow:none!important;border:1px solid #ccc!important;background:#fff!important;color:#111!important;
