@@ -228,5 +228,20 @@ const words = {
   loadPreset: ["Load preset", "載入預設情境", "载入预设情境"],
   downloadHtml: ["Download offline HTML", "下載離線 HTML", "下载离线 HTML"],
   resetRun: ["Reset run", "重設本次營運", "重置本次运营"],
-  sound: ["Sound", "音效", "音效"]
+  sound: ["Sound", "音效", "音效"],
+  hudCash: ["Cash", "現金", "现金"],
+  hudMin: ["Min left", "剩餘分鐘", "剩余分钟"],
+  hudNet: ["Projected net", "預計淨額", "预计净额"],
+  comparePlay: ["Compare your 5 days vs. best play", "比較你的五天與最佳打法", "比较你的五天与最佳打法"],
+  comparePlayHelp: ["Same orders, same base and the same round. Best play is the exact five-day optimum on this deck.", "訂單、基地與回合相同。最佳打法是這副牌的精確五日最優。", "订单、基地与回合相同。最佳打法是这副牌的精确五日最优。"],
+  yourDispatch: ["Your dispatch", "你的調度", "你的调度"],
+  bestPlay: ["Best play", "最佳打法", "最佳打法"],
+  gap: ["Gap", "差距", "差距"],
+  availableOrders: ["Available orders", "可接訂單", "可接订单"],
+  endingCash: ["Ending cash", "期末現金", "期末现金"],
+  matchedBest: ["Matched best play on every day!", "每天都與最佳打法相同！", "每天都与最佳打法相同！"],
+  largestGap: ["{day} had the largest gap ({gap}). Replay that day to close in on best play.", "{day}的差距最大（{gap}）。重玩那天，最能拉近與最佳打法的距離。", "{day}的差距最大（{gap}）。重玩那天，最能拉近与最佳打法的距离。"],
+  cashOutGap: ["The run closed early, so later days show best play beside an unplayed gap.", "這次提早收檔，其後日子會並列最佳打法與未進行的差距。", "这次提早收档，其后日子会并列最佳打法与未进行的差距。"],
+  notPlayedDay: ["Not played", "未進行", "未进行"],
+  localLonger: ["Local / Longer", "短程／長程", "短程／长程"]
 };

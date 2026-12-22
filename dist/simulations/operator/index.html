@@ -26,7 +26,7 @@ button,select,input,textarea{
 button,select,summary{cursor:pointer}
 button,summary{font-weight:700}
 button:disabled{cursor:default;color:#63747d;background:#edf1f2;border-color:#d3dcdf;box-shadow:none}
-button:active:not(:disabled){transform:translateY(1px)}
+button:active:not(:disabled){transform:translateY(1px) scale(.98);filter:brightness(.94)}
 button:hover:not(:disabled){border-color:var(--teal);filter:brightness(.97)}
 :focus-visible{outline:3px solid #df791b;outline-offset:3px}
 h1:focus{outline:none}
@@ -134,11 +134,26 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .trio>div{border-left:3px solid #a7e5cc;padding-left:8px}
 .trio small{display:block;font-size:.82rem}
 .mapBox{position:relative;overflow:hidden;border-radius:13px;isolation:isolate;background:#86cecd;border:1px solid #aec4b6}
+.mapBox[data-mood="Q"]{background:#c5e6e3}
+.mapBox[data-mood="M"]{background:#86d0cc}
+.mapBox[data-mood="B"]{background:#8fc6b8}
 .harbour-art{display:block;width:100%}
-.mapBox b,.mapBox strong{position:absolute;font-size:clamp(12px,1.9vw,15px);line-height:1.3;padding:3px 7px;background:#123c38;color:white;border:1px solid #fff9;border-radius:6px;box-shadow:0 2px 3px #123c3833}
+.mapBox b,.mapBox strong,.mapBox .bufferTag{position:absolute;font-size:clamp(12px,1.9vw,15px);line-height:1.3;padding:3px 7px;background:#123c38;color:white;border:1px solid #fff9;border-radius:6px;box-shadow:0 2px 3px #123c3833}
 .mapBox .origin{left:2%;top:5%}
 .mapBox .dest0{right:2%;top:5%;background:#075c55}
 .mapBox .dest1{right:2%;bottom:3%;background:#943f21}
+.mapBox .bufferTag{
+  left:2%;bottom:3%;font-style:normal;font-weight:800;background:#5a3a22;max-width:46%;
+}
+.mapBox[data-site="1"] .bufferTag{background:#7a3418}
+.acousticRing{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .acousticRing circle:first-child{animation:bufferPulse 3.4s ease-in-out infinite}
+}
+@keyframes bufferPulse{
+  0%,100%{stroke-opacity:.55}
+  50%{stroke-opacity:.9}
+}
 .delivery{max-width:610px;margin:auto}
 .delivery .pair b{color:#075c55}
 .delivery .pair b+b{color:#943f21}
@@ -483,12 +498,88 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   #coach{font-size:12px;padding:8px 10px}
   dialog{padding:14px}
 }
+.planHud{display:none}
+.heroCard.celebrate{
+  box-shadow:0 0 0 3px #d6ac64,0 14px 32px #d6ac6438;
+}
+.heroCard.celebrate .stars{color:#ffe7a8;text-shadow:0 0 12px #f3d59388}
+.replayCompare{padding:8px 16px 16px}
+.replayCompare summary{font-size:1.02rem}
+.replayInsight{
+  margin:8px 0 12px;padding:10px 12px;border-radius:12px;
+  background:#fff6e4;border:1px solid #e0c27a;font-weight:700;color:#6a4a12;
+}
+.replayInsight.matched{background:#e5f6ee;border-color:#9ecfbf;color:#0b5348}
+.replayTable{width:100%;border-collapse:collapse;font-size:.9rem}
+.replayTable th,.replayTable td{
+  padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;
+  font-variant-numeric:tabular-nums;vertical-align:top;
+}
+.replayTable th:first-child,.replayTable td:first-child,.replayTable th[scope="row"]{text-align:left}
+.replayTable thead th{color:var(--muted);font-size:.78rem;font-weight:800}
+.replayTable td small{display:block;margin-top:3px;color:var(--muted);font-weight:600}
+.replayTable tr.gapDay{background:#fff6e4}
+.replayMobile{display:none}
+.replayCard{
+  padding:12px;border:1px solid var(--line);border-radius:14px;background:#f7faf7;margin-top:10px;
+}
+.replayCard.gapDay{background:#fff6e4;border-color:#e0c27a}
+.replayHead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.replayHead span{color:var(--muted);font-size:.82rem;font-weight:700}
+.replayCard div{display:grid;gap:2px;margin-top:8px}
+.replayCard small{color:var(--muted);font-weight:700}
+.replayCard .gapLine{display:flex;justify-content:space-between;align-items:baseline}
+@media(max-width:640px){
+  .planHud{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+    position:sticky;top:0;z-index:20;
+    padding:8px 10px;border-radius:14px;
+    background:#143a38;color:#fff;border:1px solid #2f6b64;
+    box-shadow:0 8px 18px #173c3926;
+  }
+  .planHud small{display:block;color:#96efd3;font-size:.72rem;font-weight:800;letter-spacing:.03em}
+  .planHud b{display:block;margin-top:2px;font-size:.98rem;letter-spacing:-.02em}
+  .planHud b.loss{color:#ffd7a8;background:transparent}
+  .replayDesktop{display:none}
+  .replayMobile{display:block}
+}
+@media(max-width:390px){
+  .planHud{gap:6px;padding:8px}
+  .planHud b{font-size:.9rem}
+  .mapBox .bufferTag{font-size:11px;max-width:52%}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{
     animation-duration:.01ms!important;animation-iteration-count:1!important;
     transition-duration:.01ms!important;scroll-behavior:auto!important;
   }
   button:active:not(:disabled){transform:none}
+  .acousticRing circle{animation:none!important}
+}
+@media print{
+  :root,html,body{background:#fff!important;color:#111!important}
+  header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,button,.keysHint,#warning{display:none!important}
+  main{max-width:none;padding:0}
+  .card,.ticket,.night,.hero,.heroCard,.replayCompare{
+    box-shadow:none!important;border:1px solid #ccc!important;background:#fff!important;color:#111!important;
+    break-inside:avoid;
+  }
+  .night,.heroCard,.night h1,.night .kicker,.night small,.efficiency p,.takeaway,.takeaway p,.takeaway small{
+    background:#fff!important;color:#111!important;border-color:#ccc!important;
+  }
+  .chartCard svg,.harbour-art{max-width:100%;height:auto}
+  .logTable,.replayTable{font-size:11pt}
+  .logTable thead,.replayTable thead{display:table-header-group!important}
+  .logTable,.logTable tbody,.logTable tr,.logTable th,.logTable td,
+  .replayTable,.replayTable tbody,.replayTable tr,.replayTable th,.replayTable td{
+    display:revert;width:auto;
+  }
+  .logTable td:before{content:none}
+  .replayMobile{display:none!important}
+  .replayDesktop{display:block!important}
+  details.replayCompare,details.replayCompare>*{display:block!important}
+  details.replayCompare>summary{display:block!important;font-weight:800}
+  a{color:#111;text-decoration:none}
 }
 </style></head><body>
 <header><nav><div class="brand">Harbour Dispatch</div><a id="menu" hidden href="../index.html"></a>
@@ -1888,7 +1979,22 @@ const words = {
   loadPreset: ["Load preset", "載入預設情境", "载入预设情境"],
   downloadHtml: ["Download offline HTML", "下載離線 HTML", "下载离线 HTML"],
   resetRun: ["Reset run", "重設本次營運", "重置本次运营"],
-  sound: ["Sound", "音效", "音效"]
+  sound: ["Sound", "音效", "音效"],
+  hudCash: ["Cash", "現金", "现金"],
+  hudMin: ["Min left", "剩餘分鐘", "剩余分钟"],
+  hudNet: ["Projected net", "預計淨額", "预计净额"],
+  comparePlay: ["Compare your 5 days vs. best play", "比較你的五天與最佳打法", "比较你的五天与最佳打法"],
+  comparePlayHelp: ["Same orders, same base and the same round. Best play is the exact five-day optimum on this deck.", "訂單、基地與回合相同。最佳打法是這副牌的精確五日最優。", "订单、基地与回合相同。最佳打法是这副牌的精确五日最优。"],
+  yourDispatch: ["Your dispatch", "你的調度", "你的调度"],
+  bestPlay: ["Best play", "最佳打法", "最佳打法"],
+  gap: ["Gap", "差距", "差距"],
+  availableOrders: ["Available orders", "可接訂單", "可接订单"],
+  endingCash: ["Ending cash", "期末現金", "期末现金"],
+  matchedBest: ["Matched best play on every day!", "每天都與最佳打法相同！", "每天都与最佳打法相同！"],
+  largestGap: ["{day} had the largest gap ({gap}). Replay that day to close in on best play.", "{day}的差距最大（{gap}）。重玩那天，最能拉近與最佳打法的距離。", "{day}的差距最大（{gap}）。重玩那天，最能拉近与最佳打法的距离。"],
+  cashOutGap: ["The run closed early, so later days show best play beside an unplayed gap.", "這次提早收檔，其後日子會並列最佳打法與未進行的差距。", "这次提早收档，其后日子会并列最佳打法与未进行的差距。"],
+  notPlayedDay: ["Not played", "未進行", "未进行"],
+  localLonger: ["Local / Longer", "短程／長程", "短程／长程"]
 };
 const drawing = (s, w = 240, h = 170) => '<svg class="art" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
 const hero = drawing(`<circle cx="150" cy="80" r="77" fill="#b7e4d6"/><circle cx="185" cy="42" r="25" fill="#f3d593"/>
@@ -1907,8 +2013,56 @@ const icons = [
   drawing('<path fill="#c5dede" stroke="#173c39" stroke-width="2" d="M6 43V14h25V4h20v39z"/><path fill="#3eae90" stroke="#173c39" stroke-width="2" d="M22 44V24h32v20zM19 23h38v7H19z"/><path stroke="#173c39" stroke-width="3" d="M12 21h5m-5 7h5m-5 7h5m19-23h10m-10 6h10m-18 20h19M2 45h58"/>', 62, 48)
 ];
 // Cosmetic illustration only. Routes, rings and markers never change Engine rules.
-function harbour(site, counts, moving = false, replay = false) {
+function atmosphereOf(day, mood) {
+  const n = Math.max(1, Math.min(5, Number(day) || 1));
+  const code = mood === 'Q' || mood === 'B' ? mood : 'M';
+  const palettes = {
+    Q: {
+      sky0: ['#f3f8f6', '#eef5f3', '#e9f2f0', '#e4efed', '#dfecea'],
+      sky1: ['#d7ece8', '#d1e7e4', '#cbe2df', '#c5ddda', '#bfd8d5'],
+      sea0: ['#c5e6e3', '#bddfdd', '#b5d8d7', '#add1d1', '#a5cacb'],
+      sea1: ['#97cfcc', '#90c8c6', '#89c1c0', '#82baba', '#7bb3b4'],
+      mist: [0.7, 0.64, 0.58, 0.52, 0.46],
+      sun: '#f4efe0',
+      glow: 0.18
+    },
+    M: {
+      sky0: ['#d9f0f5', '#d3ecf3', '#cde8f1', '#c7e4ef', '#c1e0ed'],
+      sky1: ['#9fd2de', '#98cddb', '#91c8d8', '#8ac3d5', '#83bed2'],
+      sea0: ['#86d0cc', '#7fcbc8', '#78c6c4', '#71c1c0', '#6abcbc'],
+      sea1: ['#5aadae', '#54a8a9', '#4ea3a4', '#489e9f', '#42999a'],
+      mist: [0.34, 0.3, 0.26, 0.22, 0.18],
+      sun: '#f7e7b0',
+      glow: 0.28
+    },
+    B: {
+      sky0: ['#f7e4c8', '#f5dcba', '#f3d4ac', '#f1cc9e', '#efc490'],
+      sky1: ['#efc48c', '#ecbb80', '#e9b274', '#e6a968', '#e3a05c'],
+      sea0: ['#8fc6b8', '#8abfb0', '#85b8a8', '#80b1a0', '#7baa98'],
+      sea1: ['#6aa392', '#679c8c', '#649586', '#618e80', '#5e877a'],
+      mist: [0.22, 0.2, 0.18, 0.16, 0.14],
+      sun: '#f0b45a',
+      glow: 0.42
+    }
+  };
+  const p = palettes[code], i = n - 1;
+  return {
+    day: n,
+    mood: code,
+    sky0: p.sky0[i],
+    sky1: p.sky1[i],
+    sea0: p.sea0[i],
+    sea1: p.sea1[i],
+    mist: p.mist[i],
+    sun: p.sun,
+    glow: p.glow,
+    sunX: 318 + i * 8,
+    sunY: code === 'Q' ? 28 : code === 'B' ? 36 : 22
+  };
+}
+function harbour(site, counts, moving = false, replay = false, day = 1, mood = 'M') {
   const x = site ? 138 : 86, y = site ? 78 : 96;
+  const air = atmosphereOf(day, mood);
   const lanes = [`M${x} ${y} Q${x + 62} 10 258 46`, `M${x} ${y} C186 158 248 78 348 112`];
   const colour = ['#0b6b60', '#b4532a'];
   const dest = [[258, 46], [348, 112]];
@@ -1918,10 +2072,16 @@ function harbour(site, counts, moving = false, replay = false) {
   const marker = site
     ? `<rect x="-11" y="-8" width="22" height="16" rx="3" fill="#1d4f4a" stroke="#fff" stroke-width="2"/><path d="M-13-8h26l-3 6h-20z" fill="#e8b15a" stroke="#173c39"/><rect x="-4" y="-2" width="8" height="8" fill="#f7f1d8"/>`
     : `<path d="M-12 8V-2L0-12 12-2V8Z" fill="#f0c36a" stroke="#fff" stroke-width="2"/><path d="M-5 8V1H5V8" fill="#123c38"/>`;
-  const rings = replay ? [22, 34, 46].map((r, i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#f3d593" stroke-opacity="${.42 - i * .1}" stroke-width="1.6" stroke-dasharray="3 5"/>`).join('') : '';
-  const map = `<svg viewBox="0 0 420 176" aria-hidden="true" class="harbour-art">
+  const bufferR = site ? 56 : 36;
+  const bufferStroke = site ? '#c46a3a' : '#5f8f82';
+  const rings = replay ? `<g class="acousticRing" data-buffer="${site ? 'hub' : 'yard'}">
+    <circle cx="${x}" cy="${y}" r="${bufferR}" fill="${bufferStroke}" fill-opacity="${site ? 0.14 : 0.08}" stroke="${bufferStroke}" stroke-opacity="${site ? 0.78 : 0.52}" stroke-width="${site ? 3.2 : 2.1}" stroke-dasharray="4 5"/>
+    <circle cx="${x}" cy="${y}" r="${bufferR + 9}" fill="none" stroke="${bufferStroke}" stroke-opacity="${site ? 0.42 : 0.28}" stroke-width="1.4" stroke-dasharray="2 7"/>
+  </g>` : '';
+  const map = `<svg viewBox="0 0 420 176" aria-hidden="true" class="harbour-art" data-day="${air.day}" data-mood="${air.mood}" data-round="${replay ? 2 : 1}">
  <defs>
-  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ad8d4"/><stop offset="1" stop-color="#6fb8bc"/></linearGradient>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sky0}"/><stop offset="1" stop-color="${air.sky1}"/></linearGradient>
+  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sea0}"/><stop offset="1" stop-color="${air.sea1}"/></linearGradient>
   <linearGradient id="shore" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ebc8"/><stop offset="1" stop-color="#e4d3a4"/></linearGradient>
   <filter id="laneGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   <pattern id="ripples" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M5 5q4 2 9 0m13 12q4 2 10 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.5" fill="none"/></pattern>
@@ -1929,6 +2089,9 @@ function harbour(site, counts, moving = false, replay = false) {
   <path id="quay" d="M-5 -5H98L84 24 114 40 108 64 148 74 140 102 104 92 96 118 66 112 44 136 58 182H-5Z"/>
  </defs>
  <rect width="420" height="176" fill="url(#sea)"/><rect width="420" height="176" fill="url(#ripples)"/>
+ <rect width="420" height="54" fill="url(#sky)"/>
+ <circle cx="${air.sunX}" cy="${air.sunY}" r="${air.mood === 'B' ? 16 : 12}" fill="${air.sun}" opacity="${0.55 + air.glow}"/>
+ <ellipse cx="210" cy="50" rx="210" ry="18" fill="#fff" opacity="${air.mist}"/>
  <path d="M0 28C70 18 120 46 168 34S270 8 420 30" fill="none" stroke="#d7f3ef" stroke-opacity=".55" stroke-width="10"/>
  <path d="M0 62C90 48 150 78 210 66S330 42 420 70" fill="none" stroke="#bfe6e2" stroke-opacity=".4" stroke-width="8"/>
  <path d="M0 118C80 104 150 132 230 118S340 96 420 124" fill="none" stroke="#8ec9c6" stroke-opacity=".45" stroke-width="9"/>
@@ -1961,7 +2124,8 @@ function harbour(site, counts, moving = false, replay = false) {
  ${moving ? '<path id="trail" d="" fill="none" stroke="#fff8c8" stroke-width="3" stroke-linecap="round" opacity=".85"/><g id="courier" visibility="hidden"><circle r="15" fill="#fff" stroke="#143e3b" stroke-width="2"/><path d="M-10 -5L0 1 10-5M-13-6H-6M6-6H13" fill="none" stroke="#143e3b" stroke-width="3" stroke-linecap="round"/><rect x="-5" y="1" width="10" height="8" fill="#ffcb61" stroke="#143e3b" stroke-width="2"/></g><g id="farepop" visibility="hidden"><rect x="-28" y="-22" width="56" height="20" rx="10" fill="#123c38"/><text id="faretext" text-anchor="middle" y="-8" fill="#f3d593" font-size="11" font-weight="800">+HK$32</text></g>' : ''}
  </svg>`;
   const quiet = replay ? ' · ' + t('quietZone') : '';
-  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)}${quiet} · ${legend.join(', ')}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}">${s}</strong>`).join('')}</div>`;
+  const bufferTag = replay ? `<em class="bufferTag" data-buffer="${site ? 'hub' : 'yard'}">${t('quietZone')}</em>` : '';
+  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)}${quiet} · ${legend.join(', ')}" data-day="${air.day}" data-mood="${air.mood}" data-round="${replay ? 2 : 1}" data-site="${site}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}">${s}</strong>`).join('')}${bufferTag}</div>`;
 }
 let cosmetic = null;
 const motion = matchMedia('(prefers-reduced-motion: reduce)');
@@ -1982,7 +2146,7 @@ function showDelivery(r) {
   orderTypes.forEach(i => { for (let n = 0; n < d.q[i]; n++) sorties.push(i); });
   const receipt = document.querySelector('.ticket'), preview = document.createElement('section');
   preview.className = 'card flow delivery';
-  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true, r.k)}<div class="flightHud"><b>${t('deliveries')} <span id="servedNow">0</span> / ${d.served}</b><b>${t('cashNow')} <span id="cashlive">${money(d.left)}</span></b></div><div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div>${btn('skip', t('skip'), 'primary')}`;
+  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true, r.k, r.days, moodOf(d.offers))}<div class="flightHud"><b>${t('deliveries')} <span id="servedNow">0</span> / ${d.served}</b><b>${t('cashNow')} <span id="cashlive">${money(d.left)}</span></b></div><div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div>${btn('skip', t('skip'), 'primary')}`;
   receipt.before(preview); receipt.hidden = true;
   const c = cosmetic = {receipt, preview};
   // The day is already saved. A stalled frame, background tab or interruption cannot change it.
@@ -2365,13 +2529,21 @@ function job(r, i) {
   <div class="quick">${btn('max' + i, t('max'), '', maxed, `aria-label="${t('maxAria')} · ${label(i)}"`)}${btn('zero' + i, t('clear'), '', !q, `aria-label="${t('clearAria')} · ${label(i)}"`)}</div></div></div>
   <p class="sub">${time(s.time[i])} · ${t('jobRate')} ${money(s.cost[i])}${r.k ? ' + ' + s.points[i] + ' ' + t('pts') + ' (' + money(s.points[i]) + ')' : ''} · ${t('fare')} ${money(E.fare[i])}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}">${hint}</div></section>`;
 }
+function planHud(r) {
+  const d = r.today;
+  return `<div class="planHud" role="status" aria-live="polite">
+    <div><small>${t('hudCash')}</small><b>${money(d.left)}</b></div>
+    <div><small>${t('hudMin')}</small><b>${60 - d.time}</b></div>
+    <div><small>${t('hudNet')}</small><b class="${d.profit < 0 ? 'loss' : ''}">${money(d.profit)}</b></div>
+  </div>`;
+}
 function board(r) {
   const d = r.today, mood = moodOf(d.offers), queued = d.served > 0;
-  return `<div class="flow"><div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1>
+  return `<div class="flow">${planHud(r)}<div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1>
   <div class="mood" data-mood="${mood}">${t('mood')} · ${moodLabel(mood)}</div>
   <div class="days" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => '<i class="' + (i < r.days ? 'past' : i === r.days ? 'today' : '') + '"></i>').join('')}</div>
   <div class="metrics">${metric('time', time(60 - d.time))}${metric('afterRent', money(d.balance))}</div>
-  <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q, false, r.k)}</div>
+  <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q, false, r.k, r.days + 1, mood)}</div>
   ${coachCard(r)}
   <div class="board flow"><div class="card"><div class="between"><h2>${t('orders')}</h2>${queued ? btn('clearDay', t('clearDay'), 'clearDay', false, `aria-label="${t('clearDayAria')}"`) : ''}</div>
   ${timeline(r)}${job(r, 0) + job(r, 1)}<p class="sub keysHint">${t('keysHint')}</p></div>
@@ -2491,6 +2663,82 @@ function dayLog(run, report) {
   return `<div class="card logCard"><h2>${t('dayLog')} · ${t(run.k ? 'second' : 'first')}</h2>
   <table class="logTable"><thead><tr><th>${dayHead}</th><th>${t('local')}</th><th>${t('long')}</th><th>${t('net')}</th><th>${t('closing')}</th><th>${t('logLimit')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
+function mixLabel(q) {
+  return q[0] + ' / ' + q[1];
+}
+function bestDaysOf(run) {
+  const replay = run.k === 1 ? 1 : 0;
+  const optimal = Analytics.solveOptimal(E, state.code, run.site, replay);
+  const deck = Array.from(E.cards(state.code), pair => [Number(pair[0]), Number(pair[1])]);
+  let cash = 260;
+  const days = [];
+  for (let i = 0; i < 5; i++) {
+    const offers = deck[i];
+    if (cash < E.sites[run.site].rent) {
+      days.push({day: i + 1, offers, closed: true, q: null, profit: 0, closing: cash});
+      continue;
+    }
+    const q = (optimal.schedule[i] || [0, 0]).slice();
+    const quote = E.quote(run.site, replay, cash, offers, q);
+    days.push({
+      day: i + 1,
+      offers,
+      closed: !quote.valid,
+      q: quote.valid ? q : null,
+      profit: quote.valid ? quote.profit : 0,
+      closing: quote.valid ? quote.closing : cash
+    });
+    if (quote.valid) cash = quote.closing;
+  }
+  return {optimal, days};
+}
+function replayCompare(run) {
+  let best;
+  try { best = bestDaysOf(run); }
+  catch { return ''; }
+  let maxGap = -Infinity, maxDay = 1, matched = run.rows.length === 5 && !run.stop;
+  const cards = [];
+  const rows = [];
+  for (let i = 0; i < 5; i++) {
+    const yours = run.rows[i] || null;
+    const opt = best.days[i];
+    const yourNet = yours ? yours.profit : null;
+    const bestNet = opt.closed ? null : opt.profit;
+    const gap = yourNet == null || bestNet == null ? (bestNet == null ? 0 : bestNet) : bestNet - yourNet;
+    if (yourNet == null || bestNet == null || gap !== 0) matched = false;
+    if (gap > maxGap) { maxGap = gap; maxDay = i + 1; }
+    const yourMix = yours ? mixLabel(yours.q) : t('notPlayedDay');
+    const bestMix = opt.q ? mixLabel(opt.q) : t('notPlayedDay');
+    const yourCash = yours ? money(yours.closing) : '—';
+    const bestCash = opt.closed ? '—' : money(opt.closing);
+    const gapText = yourNet == null && bestNet == null ? '—' : money(gap);
+    const highlight = !matched && gap === maxGap && maxGap > 0 ? ' gapDay' : '';
+    rows.push(`<tr class="${highlight.trim()}"><th scope="row">${day(i + 1)}</th>
+      <td data-label="${t('availableOrders')}">${mixLabel(opt.offers)}</td>
+      <td data-label="${t('yourDispatch')}">${yourMix}<small>${yourNet == null ? t('notPlayedDay') : money(yourNet) + ' · ' + yourCash}</small></td>
+      <td data-label="${t('bestPlay')}">${bestMix}<small>${bestNet == null ? t('notPlayedDay') : money(bestNet) + ' · ' + bestCash}</small></td>
+      <td data-label="${t('gap')}">${gapText}</td></tr>`);
+    cards.push(`<article class="replayCard${highlight}" data-day="${i + 1}">
+      <div class="replayHead"><b>${day(i + 1)}</b><span>${t('availableOrders')} · ${mixLabel(opt.offers)}</span></div>
+      <div><small>${t('yourDispatch')}</small><strong>${yourMix}</strong><span>${yourNet == null ? t('notPlayedDay') : money(yourNet) + ' · ' + t('endingCash') + ' ' + yourCash}</span></div>
+      <div><small>${t('bestPlay')}</small><strong>${bestMix}</strong><span>${bestNet == null ? t('notPlayedDay') : money(bestNet) + ' · ' + t('endingCash') + ' ' + bestCash}</span></div>
+      <div class="gapLine"><small>${t('gap')}</small><b>${gapText}</b></div>
+    </article>`);
+  }
+  const insight = matched ? t('matchedBest')
+    : run.stop ? t('cashOutGap') + ' ' + fill('largestGap', {day: day(maxDay), gap: money(Math.max(0, maxGap === -Infinity ? 0 : maxGap))})
+    : fill('largestGap', {day: day(maxDay), gap: money(Math.max(0, maxGap === -Infinity ? 0 : maxGap))});
+  return `<details class="replayCompare card">
+    <summary>${t('comparePlay')}</summary>
+    <p class="sub">${t('comparePlayHelp')}</p>
+    <p class="replayInsight ${matched ? 'matched' : ''}">${insight}</p>
+    <div class="replayDesktop"><table class="replayTable">
+      <thead><tr><th>${t('suffix') ? t('daysDone') : t('day')}</th><th>${t('availableOrders')}</th><th>${t('yourDispatch')}</th><th>${t('bestPlay')}</th><th>${t('gap')}</th></tr></thead>
+      <tbody>${rows.join('')}</tbody>
+    </table></div>
+    <div class="replayMobile">${cards.join('')}</div>
+  </details>`;
+}
 function result(r, runs) {
   const a = r.totals, report = analyzeSafe(r), comparison = compareSafe(r.k);
   const labels = chartLabels();
@@ -2502,7 +2750,8 @@ function result(r, runs) {
   const gap = report ? report.efficiency.gap : 0;
   const noise = report ? report.hypotheticalNoisePoints : a.points;
   const fee = report ? report.hypotheticalNoiseFee : noise;
-  return `<div class="results flow"><section class="night heroCard"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
+  const celebrate = Boolean(report && (report.efficiency.stars === 3 || (r.profit > 0 && report.efficiency.percent >= 95)));
+  return `<div class="results flow"><section class="night heroCard${celebrate ? ' celebrate' : ''}"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
   ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
   <div class="metrics metrics4">${metric('profit', money(r.profit))}${metric('cash', money(r.cash))}${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
   <div class="efficiency" aria-label="${t('efficiencyAria')}">
@@ -2524,6 +2773,7 @@ function result(r, runs) {
   <h2>${t('classSummary')}</h2><p class="sub">${t('classSummaryHelp')}</p>
   <textarea id="classSummary" class="summaryBox" readonly>${classroomSummary(runs)}</textarea>
   <div class="copyRow">${btn('copySummary', t('copySummary'), 'wide copyBtn')}<span id="copyStatus" class="copyStatus" role="status"></span></div></div>
+  ${replayCompare(r)}
   ${!r.k ? btn('replay', t('replay'), 'primary') : ''}
   ${runs.slice().reverse().map(v => dayLog(v, analyzeSafe(v))).join('')}
   ${runs.slice().reverse().map(historyPanel).join('')}${btn('again', t('again'), 'wide')}</div>`;
