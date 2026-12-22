@@ -2,51 +2,302 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <meta http-equiv="Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'">
 <title>Operator · Harbour Dispatch</title>
-<style>*{box-sizing:border-box} :root{--ink:#132f41;--teal:#026554;--line:#c9d6d7;--soft:#e2f6ee;--gold:#ffcb66;--muted:#496373;background:#f3f6f5;color:var(--ink);font:16px/1.43 system-ui,"PingFang HK",sans-serif;font-variant-numeric:tabular-nums}
-body,h1,h2,h3,p{margin:0}body{background:radial-gradient(#c3d1d187 .8px,transparent 1px) 0 0/16px 16px;min-height:100vh}
-button,select,input,textarea{font:inherit;color:inherit;padding:9px 12px;border:1px solid #acc1c5;border-radius:10px;background:white;max-width:100%;min-height:44px}button,select,summary{cursor:pointer}button,summary{font-weight:700}button:disabled{cursor:default;color:#63747d;background:#edf1f2;border-color:#d3dcdf;box-shadow:none}button:active:not(:disabled){transform:translateY(1px)}button:hover:not(:disabled){border-color:var(--teal);filter:brightness(.96)}
-:focus-visible{outline:3px solid #df791b;outline-offset:3px}h1:focus{outline:none}
-header,.night{background:var(--ink);color:#fff}nav,main{max-width:820px;margin:auto;padding:0 22px}nav,.bar,.row,.brand,.controls,.between{display:flex;align-items:center;justify-content:space-between;gap:10px}nav{height:72px}nav small{display:block;letter-spacing:1.6px;font-weight:800;color:#9ddccb;font-size:10px}nav strong{font-size:21px;line-height:1.1;letter-spacing:-.6px}select#language{background:#234457;color:#fff;border-color:#527080;font-size:14px;padding:6px;min-height:40px}
-.bar{padding:15px 0;color:var(--teal);font-size:14px}.bar button{font:700 13px ui-monospace,monospace;padding:5px 10px;min-height:36px}.bar button:after{content:' ⚙';font:17px system-ui}
-h1,h2,h3{line-height:1.16;letter-spacing:-.03em;text-wrap:balance}h1{font-size:clamp(1.48rem,4.4vw,2rem)}h2{font-size:1.14rem}h3{font-size:1rem}p{margin-top:6px}small,.sub,footer,.hint{font-size:.875rem;color:var(--muted);line-height:1.45}
-.card,.ticket,.hero,.night{padding:19px;border-radius:18px}.card,.ticket{background:white;border:1px solid var(--line);box-shadow:0 3px 0 #10293609}
-.flow>*+*{margin-top:14px}.hero{position:relative;overflow:hidden;background:#ccefe6;display:grid;grid-template-columns:1fr 32%;align-items:center;min-height:166px;padding-right:0}.hero p{max-width:45ch}.art{width:100%;align-self:center}.kicker{font-size:12px;display:block;color:var(--teal);font-weight:800;letter-spacing:1.15px;text-transform:uppercase;margin-bottom:6px}.night .kicker{color:#96efd3}.night small{color:#c8e5e8}.night h1{color:white}
-.pair,.trio,.reasons{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}.trio,.reasons{grid-template-columns:repeat(3,minmax(0,1fr))}.site{text-align:left;position:relative;min-width:0;padding:16px;border:2px solid #c9d6d7;border-radius:17px;line-height:1.3}.site strong{font-size:1.16rem}.site .price{font-size:1.6rem;letter-spacing:-.04em;display:block;margin:7px 0 10px}.price small{font-weight:500;letter-spacing:0}.site .rate{margin:6px 0;display:flex;justify-content:space-between;gap:4px;flex-wrap:wrap;font-size:.93rem}.rate span{font-weight:500;color:var(--muted)}.site svg{width:54px;height:40px;display:block;margin-bottom:8px}.site:after{content:'';position:absolute;right:14px;top:16px;width:20px;height:20px;border:2px solid #9cb0b9;border-radius:50%}
-[aria-pressed=true]{border-color:var(--teal);background:#e4faf1;color:#054c42}.site[aria-pressed=true]:after{content:'✓';background:var(--teal);border-color:var(--teal);color:white;text-align:center;font-size:15px}
-.reasons{gap:7px}.reasons button{font-size:.9rem;padding:9px}.primary{background:var(--teal);border-color:var(--teal);color:white;box-shadow:0 3px 0 #064339;padding:13px;width:100%;font-weight:760;font-size:1.05rem}.primary:not(:disabled):after{content:'  →'}.night .primary{background:var(--gold);color:var(--ink);border:none}.wide{width:100%}.metrics{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}.metrics strong{display:block;font-size:clamp(1.3rem,5vw,1.85rem);letter-spacing:-.035em}.night .metrics strong{color:#9af5cf}
-.days{display:flex;gap:5px;margin-top:12px}.days i{flex:1;height:5px;border-radius:4px;background:#406274}.days i.past{background:#84eac8}.days i.today{background:var(--gold)}
-.job{padding:16px 0}.job+.job{border-top:1px dashed #acbfc4}.controls{flex-shrink:0;gap:6px}.controls button{font-size:23px;width:44px;height:44px;line-height:1;padding:0;background:#e0f4ef;color:var(--teal);border-color:#a0ccc1}.controls button:disabled{background:#edf1f2;color:#6b7c85;border-color:#d3dcdf}.controls output{font-size:1.4rem;font-weight:800;min-width:31px;text-align:center}.hint{color:var(--teal);font-weight:620;margin-top:6px}.blocked,#warning,.error{color:#933d0c}.tag{display:inline-block;font-size:13px;padding:3px 8px;border-radius:6px;background:#fff1ce;color:#71460a;font-weight:700}.row{align-items:baseline;padding:5px 0;gap:7px;flex-wrap:wrap}.row b{margin-left:auto}.rule{border-top:1px dashed #96adb0;margin-top:6px;padding-top:10px;font-weight:700}.total{border-radius:10px;background:#e3f5ee;padding:10px;color:#00594b;margin-top:8px}.loss{background:#fff0d9;color:#833800}.ticket{border-top:6px solid var(--teal);background:linear-gradient(#fffef9,#fff)}.ticket .row b{font-family:ui-monospace,monospace;font-size:.97rem}
-details{margin-top:12px}summary{color:var(--teal);padding:8px 0}details p{font-size:.94rem}footer{text-align:center;padding:20px 0 30px}.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}dialog{border:0;border-radius:20px;color:inherit;max-width:min(94vw,500px);padding:20px;max-height:92dvh}dialog::backdrop{background:#0f2c40af}dialog input,dialog textarea{display:block;width:100%;font-family:monospace;margin:8px 0}dialog label{font-weight:600}dialog select{display:block;width:100%}.error:not(:empty),#warning:not(:empty){padding:10px;background:#fff2df;border-radius:8px;margin:0 0 12px}button,.card,dialog,footer{overflow-wrap:anywhere}
-@media(min-width:720px){.board{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}.board>.card{margin:0}.ticket,.results{max-width:610px;margin-inline:auto}.site svg{float:left;margin-right:10px}.site .price{clear:both}.site strong{line-height:40px}}
-@media(max-width:520px){nav,main{padding-inline:12px}nav{height:60px}.brand{gap:6px}.brand svg{width:30px}.brand small{font-size:8px}.brand strong{font-size:18px}.bar{padding:9px 0;gap:5px;font-size:.8rem}.bar button{font-size:12px;padding:4px 7px}.card,.ticket,.night,.hero{padding:13px;border-radius:14px}.hero{grid-template-columns:1fr 92px;padding-right:0;min-height:130px}.hero p{grid-column:1/-1;margin-right:12px;font-size:.92rem}.hero svg{grid-column:2;grid-row:1}.hero h1{font-size:1.31rem}.hero .kicker{font-size:10px}.pair{gap:7px}.site{padding:10px}.site .rate{display:grid;font-size:14px}.site strong{font-size:1rem}.site .price{font-size:1.24rem}.site .price small{font-size:13px}.site:after{top:10px;right:9px}.reasons button{font-size:13px;padding:7px 3px}.flow>*+*{margin-top:10px}.job{padding:10px 0}.row{font-size:.92rem}.controls{gap:3px}.between{gap:6px}.metrics{gap:5px;margin-top:9px}.sub{font-size:.84rem}.night .kicker{font-size:11px}.hint{font-size:.82rem}.trio{gap:6px}.trio b{display:block}.ticket .row b{font-size:.9rem}dialog{padding:14px}}
-.hero .intro{grid-column:1/-1}.site .price small{display:block}.site .rate b{white-space:normal}
-@media(min-width:521px){.hero svg{grid-row:1/3;grid-column:2}.hero .intro{grid-column:1;align-self:start}.hero div{align-self:end}.site .price small{display:inline}}
-@media(max-width:520px){.board .card:first-child{padding-block:2px}.board .card.flow>*+*{margin-top:7px}.board .row{padding-block:3px}.board .total{padding:7px}.board .rule{margin-top:4px}.board .job p{margin-top:4px}.board .controls button{width:44px}.board .job{padding:9px 0}.board .hint{margin-top:3px}.board .sub{font-size:.81rem}.board .primary{padding:11px}.board .card.flow{padding:11px}.site .price{margin:6px 0}.site .rate{gap:1px}.bar b{line-height:1.2}}
-.trio strong{display:block;font-size:1.3rem;line-height:1.3}.trio>div{border-left:3px solid #a7e5cc;padding-left:8px}.trio small{display:block;font-size:.82rem}.intro{padding-right:8px}
-@media(max-width:520px){
- body:has(.board) nav{height:48px}body:has(.board) .bar{padding:4px 0}
- .night:has(.days){padding:10px 13px}.night:has(.days) h1{font-size:1.25rem}
- .night:has(.days) .metrics,.days{margin-top:5px}.night:has(.days) .kicker{margin-bottom:3px}
- .board .card.flow>h2{font-size:1rem}.board .job{padding:7px 0}.board .hint{margin-top:2px}
- .board .card.flow>*+*{margin-top:5px}.board .row{padding-block:2px}.board .total{padding:6px}
- .trio{align-items:stretch}.trio small{font-size:12px}.trio strong{font-size:1.14rem}
+<style>*{box-sizing:border-box}
+:root{
+  --ink:#173c39;--teal:#125d4e;--teal-deep:#0d4339;--line:#d5ddd4;--soft:#e7f4ee;
+  --gold:#d6ac64;--amber:#c9842a;--cream:#f7f6ee;--paper:#fffef9;--muted:#4d655f;
+  --quiet:#7aa89a;--normal:#d6ac64;--busy:#c46a3a;--shadow:#173c3914;
+  background:var(--cream);color:var(--ink);
+  font:16px/1.45 system-ui,"PingFang HK","Noto Sans HK",sans-serif;
+  font-variant-numeric:tabular-nums;
 }
-:root{--ink:#173c39;--teal:#125d4e;background:#f7f6ee}
-header{background:#102e2c;border-bottom:3px solid #c99754}
-nav{max-width:1040px;height:auto!important;min-height:62px;flex-wrap:wrap;padding-block:8px}
-nav .brand{font:600 1.36rem Georgia,serif;color:white}nav a{color:#eee6d0;font-size:.91rem;text-underline-offset:.2em}nav select#language{margin-left:auto;background:#173b38;border-radius:5px}
-h1{font-family:Georgia,"Songti TC",serif}
+html,body{max-width:100%;overflow-x:clip}
+body,h1,h2,h3,p,ol,ul{margin:0}
+body{
+  min-height:100vh;
+  background:
+    radial-gradient(#c9d4c888 .8px,transparent 1px) 0 0/18px 18px,
+    linear-gradient(#f8f6ee,#f3f1e6);
+}
+button,select,input,textarea{
+  font:inherit;color:inherit;padding:10px 12px;border:1px solid #b7c6bf;
+  border-radius:12px;background:var(--paper);max-width:100%;min-height:44px;
+}
+button,select,summary{cursor:pointer}
+button,summary{font-weight:700}
+button:disabled{cursor:default;color:#63747d;background:#edf1f2;border-color:#d3dcdf;box-shadow:none}
+button:active:not(:disabled){transform:translateY(1px)}
+button:hover:not(:disabled){border-color:var(--teal);filter:brightness(.97)}
+:focus-visible{outline:3px solid #df791b;outline-offset:3px}
+h1:focus{outline:none}
+header{background:#143a38;color:#fff;border-bottom:2px solid var(--gold)}
+nav,main{max-width:1040px;margin:auto;padding:0 22px}
+nav,.bar,.row,.brand,.controls,.between{display:flex;align-items:center;justify-content:space-between;gap:10px}
+nav{min-height:62px;flex-wrap:wrap;padding-block:8px}
+nav .brand{font:600 1.36rem Georgia,"Songti TC",serif;color:white;display:flex;align-items:center;gap:8px}
+nav .brand:before{
+  content:"✦";display:grid;place-items:center;width:27px;height:27px;
+  border:1px solid #d8c99d;border-radius:50%;font:22px/1 Georgia,serif;color:#f3d593;
+}
+nav a{color:#eee6d0;font-size:.91rem;text-underline-offset:.2em}
+nav select#language{margin-left:auto;background:#173b38;color:#fff;border-color:#527080;border-radius:8px;font-size:14px;padding:8px 10px;min-height:44px}
+.bar{padding:14px 0;color:var(--teal);font-size:14px}
+.bar button{font:700 13px ui-monospace,monospace;padding:8px 12px;min-height:44px}
+.bar button:after{content:' ⚙';font:17px system-ui}
+h1,h2,h3{line-height:1.18;letter-spacing:-.03em;text-wrap:balance}
+h1{font-family:Georgia,"Songti TC",serif;font-size:clamp(1.48rem,4.4vw,2.05rem)}
+h2{font-size:1.16rem}h3{font-size:1rem}
+p{margin-top:6px}
+small,.sub,footer,.hint{font-size:.875rem;color:var(--muted);line-height:1.45}
+.card,.ticket,.hero,.night{padding:20px;border-radius:20px}
+.card,.ticket{background:var(--paper);border:1px solid var(--line);box-shadow:0 8px 24px var(--shadow),0 2px 0 #173c390d}
+.flow>*+*{margin-top:16px}
+.hero{
+  position:relative;overflow:hidden;background:linear-gradient(135deg,#d7f1e7,#c5e8dc 55%,#f3e6c4);
+  display:grid;grid-template-columns:1fr 32%;align-items:center;min-height:176px;padding-right:0;
+  border:1px solid #c5ddd3;
+}
+.hero p{max-width:48ch}
+.art{width:100%;align-self:center}
+.kicker{font-size:12px;display:block;color:var(--teal);font-weight:800;letter-spacing:1.15px;text-transform:uppercase;margin-bottom:6px}
+.night{background:#143a38;color:#fff}
+.night .kicker{color:#96efd3}.night small{color:#c8e5e8}.night h1{color:white}
+.pair,.trio,.reasons{display:grid;gap:12px;grid-template-columns:repeat(2,minmax(0,1fr))}
+.trio,.reasons{grid-template-columns:repeat(3,minmax(0,1fr))}
+.site{
+  text-align:left;position:relative;min-width:0;padding:16px 16px 14px;
+  border:2px solid #c9d6d0;border-radius:18px;line-height:1.3;background:#fff;
+  box-shadow:0 2px 0 #173c390d;
+}
+.site strong{font-size:1.18rem;display:block}
+.site .price{font-size:1.55rem;letter-spacing:-.04em;display:block;margin:8px 0 10px;color:var(--teal-deep)}
+.price small{font-weight:500;letter-spacing:0;color:var(--muted)}
+.site svg{width:54px;height:40px;display:block;margin-bottom:8px}
+.site:after{
+  content:'';position:absolute;right:14px;top:16px;width:22px;height:22px;
+  border:2px solid #9cb0b9;border-radius:50%;background:#fff;
+}
+[aria-pressed=true]{border-color:var(--teal);background:#e7f7f0;color:#054c42}
+.site[aria-pressed=true]{box-shadow:0 0 0 3px #125d4e33,0 8px 18px #125d4e1a}
+.site[aria-pressed=true]:after{content:'✓';background:var(--teal);border-color:var(--teal);color:white;text-align:center;font-size:15px;line-height:18px}
+.reasons{gap:8px}
+.reasons button{font-size:.92rem;padding:10px 8px;min-height:44px}
+.primary{background:var(--teal);border-color:var(--teal);color:white;box-shadow:0 3px 0 #064339;padding:13px;width:100%;font-weight:760;font-size:1.05rem}
+.primary:not(:disabled):after{content:'  →'}
+.night .primary{background:var(--gold);color:var(--ink);border:none}
+.wide{width:100%}
+.metrics{margin-top:14px;display:grid;grid-template-columns:1fr 1fr;gap:12px}
+.metrics strong{display:block;font-size:clamp(1.3rem,5vw,1.85rem);letter-spacing:-.035em}
+.night .metrics strong{color:#9af5cf}
+.days{display:flex;gap:5px;margin-top:12px}
+.days i{flex:1;height:5px;border-radius:4px;background:#406274}
+.days i.past{background:#84eac8}.days i.today{background:var(--gold)}
+.job{padding:16px 0}
+.job+.job{border-top:1px dashed #acbfc4}
+.controls{flex-shrink:0;gap:6px}
+.controls button{font-size:23px;width:44px;height:44px;line-height:1;padding:0;background:#e0f4ef;color:var(--teal);border-color:#a0ccc1}
+.controls button:disabled{background:#edf1f2;color:#6b7c85;border-color:#d3dcdf}
+.controls output{font-size:1.4rem;font-weight:800;min-width:31px;text-align:center}
+.hint{color:var(--teal);font-weight:620;margin-top:6px}
+.blocked,#warning,.error{color:#933d0c}
+.tag{display:inline-block;font-size:13px;padding:4px 9px;border-radius:999px;background:#fff1ce;color:#71460a;font-weight:700}
+.row{align-items:baseline;padding:5px 0;gap:7px;flex-wrap:wrap}
+.row b{margin-left:auto}
+.rule{border-top:1px dashed #96adb0;margin-top:6px;padding-top:10px;font-weight:700}
+.total{border-radius:10px;background:#e3f5ee;padding:10px;color:#00594b;margin-top:8px}
+.loss{background:#fff0d9;color:#833800}
+.ticket{border-top:6px solid var(--teal);background:linear-gradient(#fffef9,#fff)}
+.ticket .row b{font-family:ui-monospace,monospace;font-size:.97rem}
+details{margin-top:12px}
+summary{color:var(--teal);padding:8px 0;min-height:44px}
+details p{font-size:.94rem}
+footer{text-align:center;padding:20px 0 30px}
+.sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+dialog{border:0;border-radius:20px;color:inherit;max-width:min(94vw,500px);padding:20px;max-height:92dvh}
+dialog::backdrop{background:#0f2c40af}
+dialog input,dialog textarea{display:block;width:100%;font-family:monospace;margin:8px 0}
+dialog label{font-weight:600}
+dialog select{display:block;width:100%}
+.error:not(:empty),#warning:not(:empty){padding:10px;background:#fff2df;border-radius:8px;margin:0 0 12px}
+button,.card,dialog,footer{overflow-wrap:anywhere}
+.hero .intro{grid-column:1/-1}
+.site .price small{display:block}
+.intro{padding-right:8px}
+.trio strong{display:block;font-size:1.3rem;line-height:1.3}
+.trio>div{border-left:3px solid #a7e5cc;padding-left:8px}
+.trio small{display:block;font-size:.82rem}
 .mapBox{position:relative;overflow:hidden;border-radius:13px;isolation:isolate;background:#86cecd;border:1px solid #aec4b6}
 .harbour-art{display:block;width:100%}
 .mapBox b,.mapBox strong{position:absolute;font-size:clamp(12px,1.9vw,15px);line-height:1.3;padding:3px 7px;background:#123c38;color:white;border:1px solid #fff9;border-radius:6px;box-shadow:0 2px 3px #123c3833}
-.mapBox .origin{left:2%;top:5%}.mapBox .dest0{right:2%;top:5%;background:#075c55}.mapBox .dest1{right:2%;bottom:3%;background:#943f21}
-.delivery{max-width:610px;margin:auto}.delivery .pair b{color:#075c55}.delivery .pair b+b{color:#943f21}
-.job h2:before{content:'';display:inline-block;width:18px;border-top:4px solid #075c55;vertical-align:middle;margin-right:6px}.job+.job h2:before{border-top:4px dashed #943f21}
-@media(min-width:720px){.planning{display:grid;grid-template-columns:1fr 1.2fr;gap:12px;align-items:center}.planning .mapBox{margin:0}}
-@media(max-width:719px){.planning .mapBox{margin-top:8px}.planning .night{padding-block:10px}.planning .days{margin-top:6px}}
-@media(max-width:520px){nav{gap:6px;min-height:50px}nav .brand{font-size:1.12rem}nav a{order:3;width:100%;font-size:.84rem}.mapBox b,.mapBox strong{font-size:12px;padding:2px 5px}.mapBox .dest0{top:3%}.mapBox .dest1{bottom:2%}}
-header{background:#143a38;border-bottom:2px solid #d6ac64}nav .brand:before{content:"✦";display:grid;place-items:center;width:27px;height:27px;border:1px solid #d8c99d;border-radius:50%;font:22px/1 Georgia,serif;color:#f3d593}
-@media(max-width:360px){nav .brand{font-size:1rem}nav .brand:before{width:22px;height:22px;font-size:18px}nav select#language{font-size:13px}}
+.mapBox .origin{left:2%;top:5%}
+.mapBox .dest0{right:2%;top:5%;background:#075c55}
+.mapBox .dest1{right:2%;bottom:3%;background:#943f21}
+.delivery{max-width:610px;margin:auto}
+.delivery .pair b{color:#075c55}
+.delivery .pair b+b{color:#943f21}
+.job h2:before{content:'';display:inline-block;width:18px;border-top:4px solid #075c55;vertical-align:middle;margin-right:6px}
+.job+.job h2:before{border-top:4px dashed #943f21}
+
+.cashflow{
+  display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:10px;padding:0;list-style:none;
+}
+.cashflow li{
+  position:relative;background:var(--paper);border:1px solid var(--line);border-radius:16px;
+  padding:14px 14px 12px;min-height:108px;box-shadow:0 4px 14px var(--shadow);
+}
+.cashflow li:not(:last-child):after{
+  content:'→';position:absolute;right:-12px;top:50%;transform:translateY(-50%);
+  color:var(--amber);font-weight:800;z-index:1;
+}
+.cashflow b{
+  display:grid;place-items:center;width:28px;height:28px;border-radius:50%;
+  background:var(--teal);color:#fff;font-size:.85rem;margin-bottom:8px;
+}
+.cashflow strong{display:block;font-size:.95rem;line-height:1.25}
+.cashflow span{display:block;margin-top:4px;color:var(--muted);font-size:.84rem}
+.cashflow .note{grid-column:1/-1;margin:0;color:var(--muted);font-size:.88rem}
+
+.forecastHead{align-items:flex-start}
+.prob{
+  display:flex;width:100%;min-height:44px;border-radius:12px;overflow:hidden;
+  border:1px solid #d7c7a4;margin-top:12px;background:#efe6d2;
+}
+.prob span{
+  display:flex;align-items:center;justify-content:center;gap:4px;min-width:0;
+  color:#173c39;font-size:.78rem;font-weight:800;padding:6px 4px;text-align:center;
+}
+.prob .q{background:#b7d8cc}
+.prob .n{background:#f0d7a0}
+.prob .b{background:#efb48a}
+.chips{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.chips span{
+  display:inline-flex;align-items:center;gap:6px;padding:6px 10px;border-radius:999px;
+  background:#f4efe3;border:1px solid #e0d4bb;font-size:.82rem;font-weight:700;color:var(--ink);
+}
+.chips small{font-weight:600}
+
+.site .picked{
+  display:inline-block;margin:8px 0 0;padding:3px 8px;border-radius:999px;
+  background:var(--teal);color:#fff;font-size:.75rem;letter-spacing:.04em;
+}
+.stat{margin-top:8px}
+.stat .meta{display:flex;justify-content:space-between;gap:8px;font-size:.82rem;color:var(--muted)}
+.stat .meta b{color:var(--ink);font-weight:750}
+.barTrack{height:7px;border-radius:99px;background:#e6eee9;overflow:hidden;margin-top:4px}
+.barTrack i{display:block;height:100%;width:var(--w,0%);background:linear-gradient(90deg,#1d7a68,#d6ac64);border-radius:99px}
+.site .split{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:10px}
+.site .lane{background:#f6faf7;border:1px solid #e0e8e3;border-radius:12px;padding:8px}
+.site .lane h3{font-size:.78rem;color:var(--teal);letter-spacing:.04em;text-transform:uppercase;margin-bottom:4px}
+.site .lane p{margin:0;font-size:.8rem;color:var(--muted);line-height:1.35}
+.site .lane b{color:var(--ink)}
+.fareNote{margin-top:4px}
+
+@media(min-width:720px){
+  .board{display:grid;grid-template-columns:1.3fr 1fr;gap:14px;align-items:start}
+  .board>.card{margin:0}
+  .ticket,.results{max-width:610px;margin-inline:auto}
+  .site svg{float:left;margin-right:10px}
+  .site .price{clear:both}
+  .site strong{line-height:40px}
+  .planning{display:grid;grid-template-columns:1fr 1.2fr;gap:12px;align-items:center}
+  .planning .mapBox{margin:0}
+}
+@media(min-width:521px){
+  .hero svg{grid-row:1/3;grid-column:2}
+  .hero .intro{grid-column:1;align-self:start}
+  .hero div{align-self:end}
+  .site .price small{display:inline}
+}
+@media(max-width:719px){
+  .planning .mapBox{margin-top:8px}
+  .planning .night{padding-block:10px}
+  .planning .days{margin-top:6px}
+}
+@media(max-width:720px){
+  .cashflow{grid-template-columns:1fr;gap:8px}
+  .cashflow li{min-height:0;padding:12px 14px}
+  .cashflow li:not(:last-child):after{content:'↓';right:16px;top:auto;bottom:-14px;transform:none}
+  .pair{grid-template-columns:1fr}
+}
+@media(max-width:520px){
+  nav,main{padding-inline:12px}
+  nav{gap:6px;min-height:50px}
+  nav .brand{font-size:1.12rem}
+  nav a{order:3;width:100%;font-size:.84rem}
+  .bar{padding:9px 0;gap:5px;font-size:.8rem}
+  .card,.ticket,.night,.hero{padding:14px;border-radius:16px}
+  .hero{grid-template-columns:1fr 92px;padding-right:0;min-height:130px}
+  .hero p{grid-column:1/-1;margin-right:12px;font-size:.92rem}
+  .hero svg{grid-column:2;grid-row:1}
+  .hero h1{font-size:1.31rem}
+  .hero .kicker{font-size:10px}
+  .pair{gap:10px}
+  .site{padding:12px}
+  .site strong{font-size:1.02rem}
+  .site .price{font-size:1.28rem;margin:6px 0}
+  .site .price small{font-size:13px}
+  .site:after{top:10px;right:9px}
+  .reasons{grid-template-columns:1fr}
+  .flow>*+*{margin-top:12px}
+  .job{padding:10px 0}
+  .row{font-size:.92rem}
+  .controls{gap:3px}
+  .between{gap:6px}
+  .metrics{gap:5px;margin-top:9px}
+  .sub{font-size:.84rem}
+  .night .kicker{font-size:11px}
+  .hint{font-size:.82rem}
+  .trio{gap:6px}
+  .trio b{display:block}
+  .ticket .row b{font-size:.9rem}
+  dialog{padding:14px}
+  .board .card:first-child{padding-block:2px}
+  .board .card.flow>*+*{margin-top:7px}
+  .board .row{padding-block:3px}
+  .board .total{padding:7px}
+  .board .rule{margin-top:4px}
+  .board .job p{margin-top:4px}
+  .board .controls button{width:44px}
+  .board .job{padding:9px 0}
+  .board .hint{margin-top:3px}
+  .board .sub{font-size:.81rem}
+  .board .primary{padding:11px}
+  .board .card.flow{padding:11px}
+  .bar b{line-height:1.2}
+  .mapBox b,.mapBox strong{font-size:12px;padding:2px 5px}
+  .mapBox .dest0{top:3%}
+  .mapBox .dest1{bottom:2%}
+  body:has(.board) nav{min-height:48px}
+  body:has(.board) .bar{padding:4px 0}
+  .night:has(.days){padding:10px 13px}
+  .night:has(.days) h1{font-size:1.25rem}
+  .night:has(.days) .metrics,.days{margin-top:5px}
+  .night:has(.days) .kicker{margin-bottom:3px}
+  .board .card.flow>h2{font-size:1rem}
+  .board .job{padding:7px 0}
+  .board .hint{margin-top:2px}
+  .board .card.flow>*+*{margin-top:5px}
+  .board .row{padding-block:2px}
+  .board .total{padding:6px}
+  .trio{align-items:stretch}
+  .trio small{font-size:12px}
+  .trio strong{font-size:1.14rem}
+  .prob span{font-size:.7rem}
+  .site .split{grid-template-columns:1fr}
+}
+@media(max-width:360px){
+  nav .brand{font-size:1rem}
+  nav .brand:before{width:22px;height:22px;font-size:18px}
+  nav select#language{font-size:13px}
+  .cashflow strong{font-size:.9rem}
+}
+@media(prefers-reduced-motion:reduce){
+  *,*::before,*::after{
+    animation-duration:.01ms!important;animation-iteration-count:1!important;
+    transition-duration:.01ms!important;scroll-behavior:auto!important;
+  }
+  button:active:not(:disabled){transform:none}
+}
 </style></head><body>
 <header><nav><div class="brand">Harbour Dispatch</div><a id="menu" hidden href="../index.html"></a>
 <select id="language" aria-label="Language · 語言 · 语言"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></nav></header>
@@ -137,28 +388,161 @@ const Engine=(()=>{
 if(typeof module!=='undefined')module.exports=Engine;
 </script><script>(()=>{
 'use strict';
-const words={"brand": ["Operator", "配送營運", "配送运营"], "base": ["Choose your base", "選擇基地", "选择基地"], "first": ["Baseline", "首輪", "首轮"], "second": ["Resident compensation", "居民補償", "居民补偿"], "goal": ["Would you pay more rent to deliver faster?", "你願意多付租金，加快配送嗎？", "你愿意多付租金，加快配送吗？"], "intro": ["Run one drone for five days. Start with HK$260 and aim for the highest total profit.", "用一架無人機經營五天。起始資金為 HK$260，目標是賺取最高總利潤。", "用一架无人机经营五天。起始资金为 HK$260，目标是赚取最高总利润。"], "rules": ["Choose once before seeing orders. Each day has 60 simulated minutes. Pay rent, then all delivery costs before fares arrive.", "先選定五天的基地，再看訂單。每天有 60 分鐘模擬時間。先交租，再支付全部配送成本，最後才收取運費。", "先选定五天的基地，再看订单。每天有 60 分钟模拟时间。先交租，再支付全部配送成本，最后才收取运费。"], "replayInfo": ["Same orders, fresh HK$260. Choose either base again. Pay residents HK$1 per fictional noise point before collecting fares.", "訂單不變，重新以 HK$260 開始。可另選基地。收運費前，每個模擬噪音點須補償居民 HK$1。", "订单不变，重新以 HK$260 开始。可另选基地。收运费前，每个模拟噪音点须补偿居民 HK$1。"], "replayGoal": ["Which base would you choose with the new charge?", "加入補償後，你會選哪個基地？", "加入补偿后，你会选哪个基地？"], "forecast": ["Forecast", "需求預測", "需求预测"], "Q": ["Quiet", "淡靜", "淡静"], "M": ["Mixed", "混合", "混合"], "B": ["Busy", "繁忙", "繁忙"], "normal": ["Normal", "一般", "一般"], "ranges": ["Possible daily orders (local / longer)", "每日可能的訂單量（短程／長程）", "每日可能的订单量（短程／长程）"], "pick": ["Pick one base for all five days", "選定五天使用的基地", "选定五天使用的基地"], "0": ["Shared Yard", "共用場地", "共用场地"], "1": ["Market Hub", "市集中心", "市集中心"], "rentDay": ["rent / day", "每日租金", "每日租金"], "local": ["Local", "短程", "短程"], "long": ["Longer", "長程", "长程"], "min": ["min", "分鐘", "分钟"], "points": ["Noise points", "噪音點", "噪音点"], "pts": ["pt", "點", "点"], "reason": ["What matters most in your prediction?", "作預測時，你最重視甚麼？", "作预测时，你最重视什么？"], "cheap": ["Lower rent", "租金較低", "租金较低"], "fast": ["More capacity", "配送量較高", "配送量较高"], "cost": ["Lower job cost", "每單成本較低", "每单成本较低"], "chooseBoth": ["Select a base and a reason to start.", "選擇基地和原因後便可開始。", "选择基地和原因后便可开始。"], "open": ["Lock in base & reveal day 1", "確定基地，查看第 1 天訂單", "确定基地，查看第 1 天订单"], "rate": ["Time and cost per order", "每單時間及成本", "每单时间及成本"], "fares": ["Fares", "運費收入", "运费收入"], "day": ["Day", "第", "第"], "suffix": ["", "天", "天"], "time": ["Time left", "剩餘時間", "剩余时间"], "afterRent": ["Cash after rent", "交租後現金", "交租后现金"], "opening": ["Opening cash", "期初現金", "期初现金"], "rent": ["Rent", "租金", "租金"], "orders": ["Choose your orders", "選擇訂單", "选择订单"], "offered": ["offered", "單可接", "单可接"], "each": ["per order", "每單", "每单"], "add": ["Add one", "增加一單", "增加一单"], "remove": ["Remove one", "減少一單", "减少一单"], "more": ["more possible", "單仍可接", "单仍可接"], "limit": ["Another order needs", "再接一單尚欠", "再接一单尚欠"], "available": ["All orders selected", "已選全部訂單", "已选全部订单"], "remaining": ["Cash before fares", "收運費前餘額", "收运费前余额"], "spend": ["Due before fares", "收運費前支付", "收运费前支付"], "jobCost": ["Delivery costs", "配送成本", "配送成本"], "paid": ["Paid to residents", "支付居民補償", "支付居民补偿"], "net": ["Daily profit", "當日利潤", "当日利润"], "estimate": ["Plan for today", "今天的計劃", "今天的计划"], "settle": ["Confirm orders", "確認訂單", "确认订单"], "zero": ["Close with zero orders", "今天不接單，結算", "今天不接单，结算"], "expire": ["Confirm once. Unserved orders expire. Rent is due even with zero orders.", "確認後不能更改。未接訂單即日失效。即使不接單也要交租。", "确认后不能更改。未接订单即日失效。即使不接单也要交租。"], "slip": ["Daily receipt", "每日收據", "每日收据"], "served": ["Served", "已完成", "已完成"], "missed": ["Missed", "未承接", "未承接"], "used": ["Minutes used", "已用分鐘", "已用分钟"], "contribution": ["Fares less job costs", "運費扣除每單成本", "运费扣除每单成本"], "closing": ["Closing cash", "期末現金", "期末现金"], "next": ["Open next day", "開展下一天", "开展下一天"], "finish": ["See results", "查看結果", "查看结果"], "stop": ["Unable to open", "無法開業", "无法开业"], "stopText": ["Cash is below rent. No new charge or orders.", "現金不足以支付租金。沒有再扣款或發出訂單。", "现金不足以支付租金。没有再扣款或发出订单。"], "done": ["Five days complete", "完成五天營運", "完成五天运营"], "profit": ["Total profit", "總利潤", "总利润"], "cash": ["Final cash", "最終現金", "最终现金"], "days": ["Days open", "營運日數", "运营日数"], "funding": ["Profit excludes the HK$260 starting cash.", "利潤已扣除起始資金 HK$260。", "利润已扣除起始资金 HK$260。"], "history": ["Receipts", "收據紀錄", "收据记录"], "ask": ["Talk it over", "一起討論", "一起讨论"], "prediction": ["Your prediction", "你的預測", "你的预测"], "question": ["Did that choice pay off? Find a day when time, cash or a lack of orders limited you. What would you change?", "選擇奏效嗎？找出受時間、現金或訂單量限制的一天。你會怎樣改變決定？", "选择奏效吗？找出受时间、现金或订单量限制的一天。你会怎样改变决定？"], "impact": ["Residents receive the transfer. The noise points remain. Would you choose the same base again?", "居民收到補償，噪音點仍然存在。你還會選擇同一基地嗎？", "居民收到补偿，噪音点仍然存在。你还会选择同一基地吗？"], "fiction": ["Fictional classroom model • No real flights or measured noise", "課堂模擬 • 航程及噪音數據均屬虛構", "课堂模拟 • 航程及噪音数据均属虚构"], "replay": ["Replay with resident compensation", "重玩相同訂單，加入居民補償", "重玩相同订单，加入居民补偿"], "again": ["Restart baseline with the same orders", "相同訂單，重新開始首輪", "相同订单，重新开始首轮"], "compare": ["Compare results", "比較結果", "比较结果"], "summary": ["Share your code, base and profit with another team. How did your order choices differ?", "與另一組分享情境碼、基地及利潤。你們選的訂單有何不同？", "与另一组分享情境码、基地及利润。你们选的订单有何不同？"], "settings": ["Scenario & saves", "情境與存檔", "情境与存档"], "code": ["Scenario code", "情境碼", "情境码"], "join": ["Enter a class code", "輸入課堂情境碼", "输入课堂情境码"], "apply": ["Load scenario", "載入情境", "载入情境"], "teacher": ["Teacher setup", "教師設定", "教师设置"], "new": ["Create new scenario", "建立新情境", "创建新情境"], "fixed": ["Use the class fixture", "使用固定課堂情境", "使用固定课堂情境"], "share": ["Create once and share one code with the class. Everyone gets the same five draws.", "建立一次，向全班分享同一情境碼。各組將獲相同的五天訂單。", "创建一次，向全班分享同一情境码。各组将获得相同的五天订单。"], "save": ["Move to another device", "轉到另一部裝置", "转到另一台设备"], "transfer": ["Copy this progress code, then paste it on the other device. A scenario code alone shares orders only.", "複製進度碼，在另一部裝置貼上。情境碼只會分享訂單。", "复制进度码，在另一台设备粘贴。情境码只会分享订单。"], "current": ["Your progress code", "你的進度碼", "你的进度码"], "import": ["Paste a progress code", "貼上進度碼", "粘贴进度码"], "restore": ["Restore progress", "還原進度", "恢复进度"], "close": ["Close", "關閉", "关闭"], "cancel": ["Cancel", "取消", "取消"], "replace": ["Replace this run? Save your progress code first if you want to return.", "要取代本次進度嗎？如要保留，請先複製進度碼。", "要替换本次进度吗？如要保留，请先复制进度码。"], "confirm": ["Replace run", "取代進度", "替换进度"], "bad": ["Invalid or unsupported code. Check the version and try again.", "情境碼或進度碼無效，請確認版本後再試。", "情境码或进度码无效，请确认版本后再试。"], "blocked": ["Browser saving is unavailable. Copy your progress code before leaving.", "瀏覽器無法儲存。離開前請複製進度碼。", "浏览器无法保存。离开前请复制进度码。"], "saved": ["Saved on this browser", "已儲存於此瀏覽器", "已保存在此浏览器"], "conflict": ["Progress changed in another tab. Showing the latest save.", "另一分頁已更改進度，現顯示最新存檔。", "另一标签页已更改进度，现显示最新存档。"], "rangeHelp": ["Each day is drawn separately. The same scenario code keeps all five days identical for every team.", "每天獨立抽取。使用同一情境碼的各組會得到相同的五天訂單。", "每天独立抽取。使用同一情境码的各组会得到相同的五天订单。"], "jobRate": ["Cost", "成本", "成本"], "fare": ["Fare", "運費", "运费"], "fee": ["Includes resident payment", "已包括居民補償", "已包括居民补偿"], "unit": ["per order", "每單", "每单"], "count": ["Orders", "訂單", "订单"], "pointsRule": ["1 point costs HK$1. The payment goes to residents.", "每點 HK$1，補償金支付給居民。", "每点 HK$1，补偿金支付给居民。"], "guide": ["Your class code is at the top. Use it to save or load progress.", "點選上方的情境碼以儲存或載入進度。", "点击上方的情境码以保存或载入进度。"], "menu": ["Teaching simulations", "教學模擬", "教学模拟"], "pier": ["Pier", "碼頭", "码头"], "island": ["Island", "小島", "小岛"], "sketch": ["Illustrative harbour", "虛構海港", "虚构海港"], "skip": ["Skip to receipt", "跳到收據", "跳到收据"], "completed": ["Delivered", "已送達", "已送达"]};
-const drawing=(s,w=240,h=170)=>'<svg class="art" viewBox="0 0 '+w+' '+h+'" aria-hidden="true">'+s+'</svg>';
-const hero=drawing(`<circle cx="150" cy="80" r="77" fill="#a0ddcd"/><circle cx="185" cy="42" r="25" fill="#ffe4a0"/>
-<path fill="#eafff5" d="M18 50q0-10 13-10a17 17 0 0 1 33-4q16 0 16 14M159 90q0-10 11-10a13 13 0 0 1 25 1q16 0 16 9"/>
-<path d="M0 150C12 103 82 170 107 100" fill="none" stroke-width="2" stroke="#287869" stroke-dasharray="5 5"/>
-<g transform="rotate(-8 113 85)" stroke="#132f41" stroke-linejoin="round" stroke-width="3">
-<path fill="#ffb858" d="M87 85h57v43l-56-1z"/><path fill="#f08b3f" d="M127 85l18 2v41h-18z"/><path stroke="none" fill="#ffe8ad" d="M102 88h10v16h-10z"/>
+const words = {
+  brand: ["Operator", "配送營運", "配送运营"],
+  base: ["Choose your base", "選擇基地", "选择基地"],
+  first: ["Baseline", "首輪", "首轮"],
+  second: ["Resident compensation", "居民補償", "居民补偿"],
+  goal: ["Would you pay more rent to deliver faster?", "你願意多付租金，加快配送嗎？", "你愿意多付租金，加快配送吗？"],
+  intro: ["Run one drone for five days. Start with HK$260 and aim for the highest total profit.", "用一架無人機經營五天。起始資金為 HK$260，目標是賺取最高總利潤。", "用一架无人机经营五天。起始资金为 HK$260，目标是赚取最高总利润。"],
+  rules: ["Choose once before seeing orders. Each day has 60 simulated minutes. Pay rent, then all delivery costs before fares arrive.", "先選定五天的基地，再看訂單。每天有 60 分鐘模擬時間。先交租，再支付全部配送成本，最後才收取運費。", "先选定五天的基地，再看订单。每天有 60 分钟模拟时间。先交租，再支付全部配送成本，最后才收取运费。"],
+  replayInfo: ["Same orders, fresh HK$260. Choose either base again. Pay residents HK$1 per fictional noise point before collecting fares.", "訂單不變，重新以 HK$260 開始。可另選基地。收運費前，每個模擬噪音點須補償居民 HK$1。", "订单不变，重新以 HK$260 开始。可另选基地。收运费前，每个模拟噪音点须补偿居民 HK$1。"],
+  replayGoal: ["Which base would you choose with the new charge?", "加入補償後，你會選哪個基地？", "加入补偿后，你会选哪个基地？"],
+  forecast: ["Forecast", "需求預測", "需求预测"],
+  Q: ["Quiet", "淡靜", "淡静"],
+  M: ["Mixed", "混合", "混合"],
+  B: ["Busy", "繁忙", "繁忙"],
+  normal: ["Normal", "一般", "一般"],
+  ranges: ["Possible daily orders (local / longer)", "每日可能的訂單量（短程／長程）", "每日可能的订单量（短程／长程）"],
+  pick: ["Pick one base for all five days", "選定五天使用的基地", "选定五天使用的基地"],
+  0: ["Shared Yard", "共用場地", "共用场地"],
+  1: ["Market Hub", "市集中心", "市集中心"],
+  rentDay: ["rent / day", "每日租金", "每日租金"],
+  local: ["Local", "短程", "短程"],
+  long: ["Longer", "長程", "长程"],
+  min: ["min", "分鐘", "分钟"],
+  points: ["Noise points", "噪音點", "噪音点"],
+  pts: ["pt", "點", "点"],
+  reason: ["What matters most in your prediction?", "作預測時，你最重視甚麼？", "作预测时，你最重视什么？"],
+  cheap: ["Lower rent", "租金較低", "租金较低"],
+  fast: ["More capacity", "配送量較高", "配送量较高"],
+  cost: ["Lower job cost", "每單成本較低", "每单成本较低"],
+  chooseBoth: ["Select a base and a reason to start.", "選擇基地和原因後便可開始。", "选择基地和原因后便可开始。"],
+  open: ["Lock in base & reveal day 1", "確定基地，查看第 1 天訂單", "确定基地，查看第 1 天订单"],
+  rate: ["Time and cost per order", "每單時間及成本", "每单时间及成本"],
+  fares: ["Fares", "運費收入", "运费收入"],
+  day: ["Day", "第", "第"],
+  suffix: ["", "天", "天"],
+  time: ["Time left", "剩餘時間", "剩余时间"],
+  afterRent: ["Cash after rent", "交租後現金", "交租后现金"],
+  opening: ["Opening cash", "期初現金", "期初现金"],
+  rent: ["Rent", "租金", "租金"],
+  orders: ["Choose your orders", "選擇訂單", "选择订单"],
+  offered: ["offered", "單可接", "单可接"],
+  each: ["per order", "每單", "每单"],
+  add: ["Add one", "增加一單", "增加一单"],
+  remove: ["Remove one", "減少一單", "减少一单"],
+  more: ["more possible", "單仍可接", "单仍可接"],
+  limit: ["Another order needs", "再接一單尚欠", "再接一单尚欠"],
+  available: ["All orders selected", "已選全部訂單", "已选全部订单"],
+  remaining: ["Cash before fares", "收運費前餘額", "收运费前余额"],
+  spend: ["Due before fares", "收運費前支付", "收运费前支付"],
+  jobCost: ["Delivery costs", "配送成本", "配送成本"],
+  paid: ["Paid to residents", "支付居民補償", "支付居民补偿"],
+  net: ["Daily profit", "當日利潤", "当日利润"],
+  estimate: ["Plan for today", "今天的計劃", "今天的计划"],
+  settle: ["Confirm orders", "確認訂單", "确认订单"],
+  zero: ["Close with zero orders", "今天不接單，結算", "今天不接单，结算"],
+  expire: ["Confirm once. Unserved orders expire. Rent is due even with zero orders.", "確認後不能更改。未接訂單即日失效。即使不接單也要交租。", "确认后不能更改。未接订单即日失效。即使不接单也要交租。"],
+  slip: ["Daily receipt", "每日收據", "每日收据"],
+  served: ["Served", "已完成", "已完成"],
+  missed: ["Missed", "未承接", "未承接"],
+  used: ["Minutes used", "已用分鐘", "已用分钟"],
+  contribution: ["Fares less job costs", "運費扣除每單成本", "运费扣除每单成本"],
+  closing: ["Closing cash", "期末現金", "期末现金"],
+  next: ["Open next day", "開展下一天", "开展下一天"],
+  finish: ["See results", "查看結果", "查看结果"],
+  stop: ["Unable to open", "無法開業", "无法开业"],
+  stopText: ["Cash is below rent. No new charge or orders.", "現金不足以支付租金。沒有再扣款或發出訂單。", "现金不足以支付租金。没有再扣款或发出订单。"],
+  done: ["Five days complete", "完成五天營運", "完成五天运营"],
+  profit: ["Total profit", "總利潤", "总利润"],
+  cash: ["Final cash", "最終現金", "最终现金"],
+  days: ["Days open", "營運日數", "运营日数"],
+  funding: ["Profit excludes the HK$260 starting cash.", "利潤已扣除起始資金 HK$260。", "利润已扣除起始资金 HK$260。"],
+  history: ["Receipts", "收據紀錄", "收据记录"],
+  ask: ["Talk it over", "一起討論", "一起讨论"],
+  prediction: ["Your prediction", "你的預測", "你的预测"],
+  question: ["Did that choice pay off? Find a day when time, cash or a lack of orders limited you. What would you change?", "選擇奏效嗎？找出受時間、現金或訂單量限制的一天。你會怎樣改變決定？", "选择奏效吗？找出受时间、现金或订单量限制的一天。你会怎样改变决定？"],
+  impact: ["Residents receive the transfer. The noise points remain. Would you choose the same base again?", "居民收到補償，噪音點仍然存在。你還會選擇同一基地嗎？", "居民收到补偿，噪音点仍然存在。你还会选择同一基地吗？"],
+  fiction: ["Fictional classroom model • No real flights or measured noise", "課堂模擬 • 航程及噪音數據均屬虛構", "课堂模拟 • 航程及噪音数据均属虚构"],
+  replay: ["Replay with resident compensation", "重玩相同訂單，加入居民補償", "重玩相同订单，加入居民补偿"],
+  again: ["Restart baseline with the same orders", "相同訂單，重新開始首輪", "相同订单，重新开始首轮"],
+  compare: ["Compare results", "比較結果", "比较结果"],
+  summary: ["Share your code, base and profit with another team. How did your order choices differ?", "與另一組分享情境碼、基地及利潤。你們選的訂單有何不同？", "与另一组分享情境码、基地及利润。你们选的订单有何不同？"],
+  settings: ["Scenario & saves", "情境與存檔", "情境与存档"],
+  code: ["Scenario code", "情境碼", "情境码"],
+  join: ["Enter a class code", "輸入課堂情境碼", "输入课堂情境码"],
+  apply: ["Load scenario", "載入情境", "载入情境"],
+  teacher: ["Teacher setup", "教師設定", "教师设置"],
+  new: ["Create new scenario", "建立新情境", "创建新情境"],
+  fixed: ["Use the class fixture", "使用固定課堂情境", "使用固定课堂情境"],
+  share: ["Create once and share one code with the class. Everyone gets the same five draws.", "建立一次，向全班分享同一情境碼。各組將獲相同的五天訂單。", "创建一次，向全班分享同一情境码。各组将获得相同的五天订单。"],
+  save: ["Move to another device", "轉到另一部裝置", "转到另一台设备"],
+  transfer: ["Copy this progress code, then paste it on the other device. A scenario code alone shares orders only.", "複製進度碼，在另一部裝置貼上。情境碼只會分享訂單。", "复制进度码，在另一台设备粘贴。情境码只会分享订单。"],
+  current: ["Your progress code", "你的進度碼", "你的进度码"],
+  import: ["Paste a progress code", "貼上進度碼", "粘贴进度码"],
+  restore: ["Restore progress", "還原進度", "恢复进度"],
+  close: ["Close", "關閉", "关闭"],
+  cancel: ["Cancel", "取消", "取消"],
+  replace: ["Replace this run? Save your progress code first if you want to return.", "要取代本次進度嗎？如要保留，請先複製進度碼。", "要替换本次进度吗？如要保留，请先复制进度码。"],
+  confirm: ["Replace run", "取代進度", "替换进度"],
+  bad: ["Invalid or unsupported code. Check the version and try again.", "情境碼或進度碼無效，請確認版本後再試。", "情境码或进度码无效，请确认版本后再试。"],
+  blocked: ["Browser saving is unavailable. Copy your progress code before leaving.", "瀏覽器無法儲存。離開前請複製進度碼。", "浏览器无法保存。离开前请复制进度码。"],
+  saved: ["Saved on this browser", "已儲存於此瀏覽器", "已保存在此浏览器"],
+  conflict: ["Progress changed in another tab. Showing the latest save.", "另一分頁已更改進度，現顯示最新存檔。", "另一标签页已更改进度，现显示最新存档。"],
+  rangeHelp: ["Each day is drawn separately. The same scenario code keeps all five days identical for every team.", "每天獨立抽取。使用同一情境碼的各組會得到相同的五天訂單。", "每天独立抽取。使用同一情境码的各组会得到相同的五天订单。"],
+  jobRate: ["Cost", "成本", "成本"],
+  fare: ["Fare", "運費", "运费"],
+  fee: ["Includes resident payment", "已包括居民補償", "已包括居民补偿"],
+  unit: ["per order", "每單", "每单"],
+  count: ["Orders", "訂單", "订单"],
+  pointsRule: ["1 point costs HK$1. The payment goes to residents.", "每點 HK$1，補償金支付給居民。", "每点 HK$1，补偿金支付给居民。"],
+  guide: ["Your class code is at the top. Use it to save or load progress.", "點選上方的情境碼以儲存或載入進度。", "点击上方的情境码以保存或载入进度。"],
+  menu: ["Teaching simulations", "教學模擬", "教学模拟"],
+  pier: ["Pier", "碼頭", "码头"],
+  island: ["Island", "小島", "小岛"],
+  sketch: ["Illustrative harbour", "虛構海港", "虚构海港"],
+  skip: ["Skip to receipt", "跳到收據", "跳到收据"],
+  completed: ["Delivered", "已送達", "已送达"],
+  howDay: ["How a day works", "一天怎樣運作", "一天怎样运作"],
+  stepCash: ["Start cash", "起始現金", "起始现金"],
+  stepPay: ["Pay rent and upfront costs", "先付租金及開支", "先付租金及开支"],
+  stepFly: ["Fly and collect fares", "飛行後收取運費", "飞行后收取运费"],
+  cashflowNote: ["Fares arrive only after rent and delivery costs are paid.", "運費要在交租及支付配送成本後才入帳。", "运费要在交租及支付配送成本后才入账。"],
+  startCash: ["Starting cash", "起始資金", "起始资金"],
+  netOrder: ["Net per order", "每單淨額", "每单净额"],
+  speed: ["Time per order", "每單時間", "每单时间"],
+  maxOrders: ["Max orders in 60 min", "60 分鐘最多單數", "60 分钟最多单数"],
+  breakEven: ["Break-even orders / day", "每日打和單數", "每日打和单数"],
+  selected: ["Selected", "已選", "已选"],
+  demandMix: ["Chance of each demand day", "各種需求日的機會", "各种需求日的机会"],
+  illustrative: ["Illustrative classroom figures", "課堂模擬數字", "课堂模拟数字"],
+  localLong: ["local / longer", "短程／長程", "短程／长程"]
+};
+const drawing = (s, w = 240, h = 170) => '<svg class="art" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
+const hero = drawing(`<circle cx="150" cy="80" r="77" fill="#b7e4d6"/><circle cx="185" cy="42" r="25" fill="#f3d593"/>
+<path fill="#f4fff8" d="M18 50q0-10 13-10a17 17 0 0 1 33-4q16 0 16 14M159 90q0-10 11-10a13 13 0 0 1 25 1q16 0 16 9"/>
+<path d="M0 150C12 103 82 170 107 100" fill="none" stroke-width="2" stroke="#1d6b5c" stroke-dasharray="5 5"/>
+<g transform="rotate(-8 113 85)" stroke="#173c39" stroke-linejoin="round" stroke-width="3">
+<path fill="#f0b45a" d="M87 85h57v43l-56-1z"/><path fill="#d9893d" d="M127 85l18 2v41h-18z"/><path stroke="none" fill="#ffe8ad" d="M102 88h10v16h-10z"/>
 <path fill="#fff" d="M93 112h18v8H93z"/>
 <path fill="none" stroke-width="7" d="M105 76L69 58V45M136 75l40-16V45M109 82L48 78V66M138 81l61-3V66"/>
-<g fill="#4eb99b"><ellipse cx="69" cy="43" rx="29" ry="5"/><ellipse cx="176" cy="43" rx="29" ry="5"/><ellipse cx="48" cy="64" rx="33" ry="6"/><ellipse cx="199" cy="64" rx="33" ry="6"/></g>
-<rect x="77" y="64" width="78" height="28" rx="14" fill="#fcfcf0"/><rect x="86" y="73" width="34" height="12" rx="6" fill="#132f41"/>
+<g fill="#3eae90"><ellipse cx="69" cy="43" rx="29" ry="5"/><ellipse cx="176" cy="43" rx="29" ry="5"/><ellipse cx="48" cy="64" rx="33" ry="6"/><ellipse cx="199" cy="64" rx="33" ry="6"/></g>
+<rect x="77" y="64" width="78" height="28" rx="14" fill="#fcfcf0"/><rect x="86" y="73" width="34" height="12" rx="6" fill="#173c39"/>
 <circle cx="96" cy="79" r="3" fill="#83f6c7" stroke="none"/><circle cx="110" cy="79" r="3" fill="#83f6c7" stroke="none"/>
 <path fill="none" d="M130 76h14m-14 6h10M74 91l-5 29H59m97-29 5 29h10"/></g>`);
-const icons=[drawing('<path fill="#b3e7d5" d="M0 43h62v5H0z"/><path fill="#ffcb66" stroke="#132f41" stroke-width="2" d="M5 43V21L30 5l25 16v22z"/><path fill="#fdf8eb" stroke="#132f41" stroke-width="2" d="M15 43V24h30v19zM15 30h30M15 36h30"/>',62,48),drawing('<path fill="#b9dada" stroke="#132f41" stroke-width="2" d="M6 43V14h25V4h20v39z"/><path fill="#45b694" stroke="#132f41" stroke-width="2" d="M22 44V24h32v20zM19 23h38v7H19z"/><path stroke="#132f41" stroke-width="3" d="M12 21h5m-5 7h5m-5 7h5m19-23h10m-10 6h10m-18 20h19M2 45h58"/>',62,48)];
+const icons = [
+  drawing('<path fill="#c5eadc" d="M0 43h62v5H0z"/><path fill="#f0c36a" stroke="#173c39" stroke-width="2" d="M5 43V21L30 5l25 16v22z"/><path fill="#fdf8eb" stroke="#173c39" stroke-width="2" d="M15 43V24h30v19zM15 30h30M15 36h30"/>', 62, 48),
+  drawing('<path fill="#c5dede" stroke="#173c39" stroke-width="2" d="M6 43V14h25V4h20v39z"/><path fill="#3eae90" stroke="#173c39" stroke-width="2" d="M22 44V24h32v20zM19 23h38v7H19z"/><path stroke="#173c39" stroke-width="3" d="M12 21h5m-5 7h5m-5 7h5m19-23h10m-10 6h10m-18 20h19M2 45h58"/>', 62, 48)
+];
 // Cosmetic illustration only. One moving marker represents each selected class in turn.
-function harbour(site,counts,moving=false){
- const x=site?132:83,y=site?76:93;
- const lanes=[`M${x} ${y} Q${x+56} 8 254 49`,`M${x} ${y} C177 151 240 71 345 109`];
- const colour=['#075c55','#943f21'];
- const labels=[t('pier'),t('island')];
- const legend=orderTypes.map(i=>`${label(i)} · ${labels[i]} × ${counts[i]}`);
- const map=`<svg viewBox="0 0 420 158" aria-hidden="true" class="harbour-art">
+function harbour(site, counts, moving = false) {
+  const x = site ? 132 : 83, y = site ? 76 : 93;
+  const lanes = [`M${x} ${y} Q${x + 56} 8 254 49`, `M${x} ${y} C177 151 240 71 345 109`];
+  const colour = ['#075c55', '#943f21'];
+  const labels = [t('pier'), t('island')];
+  const legend = orderTypes.map(i => `${label(i)} · ${labels[i]} × ${counts[i]}`);
+  const map = `<svg viewBox="0 0 420 158" aria-hidden="true" class="harbour-art">
  <defs>
  <pattern id="ripples" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M5 5q4 2 9 0m13 12q4 2 10 0" stroke="#fff" stroke-opacity=".52" stroke-width="1.5" fill="none"/></pattern>
  <pattern id="homes" width="38" height="30" patternUnits="userSpaceOnUse" patternTransform="rotate(-14)"><rect x="2" y="3" width="18" height="10" fill="#cfad82"/><rect x="4" y="17" width="14" height="8" fill="#fcf1d6"/><rect x="24" y="4" width="11" height="21" fill="#b8c5a7"/></pattern>
@@ -172,281 +556,343 @@ function harbour(site,counts,moving=false){
  <path d="M-3 91L49 78 69 2M49 78L108 65" fill="none" stroke="#fff8dd" stroke-width="5"/>
  <path d="M288 17L297 38 257 54 251 42Z" fill="#be905d" stroke="#fff4da" stroke-width="3"/>
  <path d="M316 121Q322 97 349 93T388 99Q409 113 399 134T334 145Q310 141 316 121" fill="#accf91" stroke="#fff0c8" stroke-width="5"/>
- <g>${[[18,47],[38,39],[27,32],[47,122],[20,110],[381,110],[391,118],[371,116],[320,20],[336,28],[357,32],[399,46],[216,148],[204,149]].map(([a,b])=>`<use href="#tree" x="${a}" y="${b}"/>`).join('')}</g>
+ <g>${[[18, 47], [38, 39], [27, 32], [47, 122], [20, 110], [381, 110], [391, 118], [371, 116], [320, 20], [336, 28], [357, 32], [399, 46], [216, 148], [204, 149]].map(([a, b]) => `<use href="#tree" x="${a}" y="${b}"/>`).join('')}</g>
  <path d="M170 55l16 6m-19-1 15 5M251 120l13 4m-13 1 10 3" stroke="white" stroke-width="2" opacity=".8"/>
  <g transform="translate(191 66) rotate(20)"><path d="M-10-4H4L11 0 4 4H-10Z" fill="#fffaf0" stroke="#497789"/><path d="M-6-2h8v4h-8z" fill="#cf6543"/></g>
- ${lanes.map((d,i)=>`<g data-lane="${i}" data-on="${counts[i]>0}" opacity="${counts[i]?1:.46}">
+ ${lanes.map((d, i) => `<g data-lane="${i}" data-on="${counts[i] > 0}" opacity="${counts[i] ? 1 : .46}">
  <path d="${d}" fill="none" stroke="#fff" stroke-width="7"/>
- <path id="track${i}" d="${d}" fill="none" stroke="${colour[i]}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${!counts[i]?'2 9':i?'10 6':'none'}"/>
- <circle cx="${i?345:254}" cy="${i?109:49}" r="7" fill="${colour[i]}" stroke="white" stroke-width="3"/></g>`).join('')}
+ <path id="track${i}" d="${d}" fill="none" stroke="${colour[i]}" stroke-width="4" stroke-linecap="round" stroke-dasharray="${!counts[i] ? '2 9' : i ? '10 6' : 'none'}"/>
+ <circle cx="${i ? 345 : 254}" cy="${i ? 109 : 49}" r="7" fill="${colour[i]}" stroke="white" stroke-width="3"/></g>`).join('')}
  <g transform="translate(${x} ${y})"><circle r="15" fill="#123c38" stroke="#fff" stroke-width="3"/><path d="M-8 6V-1L0-8 8-1V6Z" fill="#ffcd72"/><path d="M-4 6V0H4V6" fill="#123c38"/></g>
- ${moving?'<g id="courier" visibility="hidden"><circle r="15" fill="#fff" stroke="#143e3b" stroke-width="2"/><path d="M-10 -5L0 1 10-5M-13-6H-6M6-6H13" fill="none" stroke="#143e3b" stroke-width="3" stroke-linecap="round"/><rect x="-5" y="1" width="10" height="8" fill="#ffcb61" stroke="#143e3b" stroke-width="2"/></g>':''}
+ ${moving ? '<g id="courier" visibility="hidden"><circle r="15" fill="#fff" stroke="#143e3b" stroke-width="2"/><path d="M-10 -5L0 1 10-5M-13-6H-6M6-6H13" fill="none" stroke="#143e3b" stroke-width="3" stroke-linecap="round"/><rect x="-5" y="1" width="10" height="8" fill="#ffcb61" stroke="#143e3b" stroke-width="2"/></g>' : ''}
  </svg>`;
- return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)} · ${legend.join(', ')}">${map}<b class="origin">${t(site)}</b>${legend.map((s,i)=>`<strong class="dest dest${i}">${s}</strong>`).join('')}</div>`;
+  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)} · ${legend.join(', ')}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}">${s}</strong>`).join('')}</div>`;
 }
-let cosmetic=null;
-const motion=matchMedia('(prefers-reduced-motion: reduce)');
-function discard(){
- const c=cosmetic;if(!c)return;
- cosmetic=null;cancelAnimationFrame(c.frame);clearTimeout(c.until);
- c.preview.remove();c.receipt.hidden=false;
+let cosmetic = null;
+const motion = matchMedia('(prefers-reduced-motion: reduce)');
+function discard() {
+  const c = cosmetic; if (!c) return;
+  cosmetic = null; cancelAnimationFrame(c.frame); clearTimeout(c.until);
+  c.preview.remove(); c.receipt.hidden = false;
 }
-function finishVisual(){
- if(!cosmetic)return;
- discard();guard=performance.now()+400;
- if(!modal.open)document.querySelector('.ticket h1')?.focus({preventScroll:true});
+function finishVisual() {
+  if (!cosmetic) return;
+  discard(); guard = performance.now() + 400;
+  if (!modal.open) document.querySelector('.ticket h1')?.focus({preventScroll: true});
 }
-function showDelivery(r){
- const d=r.rows.at(-1);
- if(!d.served||motion.matches||document.hidden)return;
- const list=orderTypes.filter(i=>d.q[i]);
- const receipt=document.querySelector('.ticket'),preview=document.createElement('section');
- preview.className='card flow delivery';
- preview.innerHTML=`<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site,d.q,true)}<div class="pair">${orderTypes.map(i=>`<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div>${btn('skip',t('skip'),'primary')}`;
- receipt.before(preview);receipt.hidden=true;
- const c=cosmetic={receipt,preview};
- // The day is already saved. A stalled frame, background tab or interruption cannot change it.
- c.until=setTimeout(finishVisual,1900);
- preview.querySelector('h1').focus({preventScroll:true});
- const drone=$('courier'),duration=list.length===1?950:685;
- const tracks=list.map(i=>$('track'+i)),lengths=tracks.map(p=>p.getTotalLength());
- const start=performance.now();
- function frame(now){
-  if(cosmetic!==c)return;
-  const elapsed=Math.max(0,now-start),j=Math.floor(elapsed/duration);
-  let done=0;
-  list.forEach((i,n)=>{const completed=elapsed>=(n+.88)*duration?d.q[i]:0;done+=completed;$('count'+i).textContent=completed});
-  $('tally').textContent=done+' / '+d.served;
-  if(j<list.length){
-   const u=Math.min(1,(elapsed/duration-j)/.88),q=tracks[j].getPointAtLength(lengths[j]*u*u*(3-2*u));
-   drone.setAttribute('visibility','visible');drone.setAttribute('transform','translate('+q.x+' '+q.y+')');
+function showDelivery(r) {
+  const d = r.rows.at(-1);
+  if (!d.served || motion.matches || document.hidden) return;
+  const list = orderTypes.filter(i => d.q[i]);
+  const receipt = document.querySelector('.ticket'), preview = document.createElement('section');
+  preview.className = 'card flow delivery';
+  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true)}<div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div>${btn('skip', t('skip'), 'primary')}`;
+  receipt.before(preview); receipt.hidden = true;
+  const c = cosmetic = {receipt, preview};
+  // The day is already saved. A stalled frame, background tab or interruption cannot change it.
+  c.until = setTimeout(finishVisual, 1900);
+  preview.querySelector('h1').focus({preventScroll: true});
+  const drone = $('courier'), duration = list.length === 1 ? 950 : 685;
+  const tracks = list.map(i => $('track' + i)), lengths = tracks.map(p => p.getTotalLength());
+  const start = performance.now();
+  function frame(now) {
+    if (cosmetic !== c) return;
+    const elapsed = Math.max(0, now - start), j = Math.floor(elapsed / duration);
+    let done = 0;
+    list.forEach((i, n) => { const completed = elapsed >= (n + .88) * duration ? d.q[i] : 0; done += completed; $('count' + i).textContent = completed; });
+    $('tally').textContent = done + ' / ' + d.served;
+    if (j < list.length) {
+      const u = Math.min(1, (elapsed / duration - j) / .88), q = tracks[j].getPointAtLength(lengths[j] * u * u * (3 - 2 * u));
+      drone.setAttribute('visibility', 'visible'); drone.setAttribute('transform', 'translate(' + q.x + ' ' + q.y + ')');
+    }
+    if (elapsed >= list.length * duration + 240) finishVisual();
+    else c.frame = requestAnimationFrame(frame);
   }
-  if(elapsed>=list.length*duration+240)finishVisual();
-  else c.frame=requestAnimationFrame(frame);
- }
- c.frame=requestAnimationFrame(frame);
+  c.frame = requestAnimationFrame(frame);
 }
-motion.addEventListener?.('change',e=>{if(e.matches)finishVisual()});
-window.addEventListener('pagehide',finishVisual);
-window.addEventListener('popstate',finishVisual);
-document.addEventListener('visibilitychange',()=>{if(document.hidden)finishVisual()});
+motion.addEventListener?.('change', e => { if (e.matches) finishVisual(); });
+window.addEventListener('pagehide', finishVisual);
+window.addEventListener('popstate', finishVisual);
+document.addEventListener('visibilitychange', () => { if (document.hidden) finishVisual(); });
 
-const $=id=>document.getElementById(id),E=Engine,langs=['en','zh-HK','zh-CN'],key='harbour.operator.v1';
-const memory=new Map();
-let storage=true,lang=0,state=null,last='',pending=null,notice='',invalid=false;
-function get(k){try{if(storage)return localStorage.getItem(k)}catch{storage=false}return memory.get(k)||null}
-function put(k,value){memory.set(k,value);try{if(storage)localStorage.setItem(k,value)}catch{storage=false}}
-function hash(s){let x=2166136261;for(let i=0;i<s.length;i++)x=Math.imul(x^s.charCodeAt(i),16777619);return (x>>>0).toString(16).padStart(8,'0')}
-function pack(s){const raw=JSON.stringify(s);return 'SAVE1.'+btoa(raw)+'.'+hash(raw)}
-function unpack(token){
- if(!token||token.length>1800)throw Error();
- const [v,data,h,...other]=token.split('.'),raw=atob(data);
- if(v!=='SAVE1'||other.length||h!==hash(raw))throw Error();
- const parsed=JSON.parse(raw);E.read(parsed);
- const clean={code:parsed.code,runs:parsed.runs.map(({site,why,jobs,stage,q})=>({site,why,jobs,stage,q}))};
- if(pack(clean)!==token)throw Error();
- return clean;
+const $ = id => document.getElementById(id), E = Engine, langs = ['en', 'zh-HK', 'zh-CN'], key = 'harbour.operator.v1';
+const memory = new Map();
+let storage = true, lang = 0, state = null, last = '', pending = null, notice = '', invalid = false;
+function get(k) { try { if (storage) return localStorage.getItem(k); } catch { storage = false; } return memory.get(k) || null; }
+function put(k, value) { memory.set(k, value); try { if (storage) localStorage.setItem(k, value); } catch { storage = false; } }
+function hash(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return (x >>> 0).toString(16).padStart(8, '0'); }
+function pack(s) { const raw = JSON.stringify(s); return 'SAVE1.' + btoa(raw) + '.' + hash(raw); }
+function unpack(token) {
+  if (!token || token.length > 1800) throw Error();
+  const [v, data, h, ...other] = token.split('.'), raw = atob(data);
+  if (v !== 'SAVE1' || other.length || h !== hash(raw)) throw Error();
+  const parsed = JSON.parse(raw); E.read(parsed);
+  const clean = {code: parsed.code, runs: parsed.runs.map(({site, why, jobs, stage, q}) => ({site, why, jobs, stage, q}))};
+  if (pack(clean) !== token) throw Error();
+  return clean;
 }
-const integrated=/\/simulations\/operator\/(index\.html)?$/.test(location.pathname);
-const params=new URLSearchParams(location.search);
-lang=Math.max(0,langs.indexOf([params.get('lang'),integrated&&get('harbour.language'),get(key+'.lang'),navigator.language].find(v=>langs.includes(v))));
-const initCode=params.get('code');
-const backup=location.hash.match(/^#op=(en|zh-HK|zh-CN)~(.*)$/);
-last=get(key)||'';
-if(backup&&!last){last=backup[2];lang=langs.indexOf(backup[1])}
+const integrated = /\/simulations\/operator\/(index\.html)?$/.test(location.pathname);
+const params = new URLSearchParams(location.search);
+lang = Math.max(0, langs.indexOf([params.get('lang'), integrated && get('harbour.language'), get(key + '.lang'), navigator.language].find(v => langs.includes(v))));
+const initCode = params.get('code');
+const backup = location.hash.match(/^#op=(en|zh-HK|zh-CN)~(.*)$/);
+last = get(key) || '';
+if (backup && !last) { last = backup[2]; lang = langs.indexOf(backup[1]); }
 
-try{
- if(last)state=unpack(last);
- if(initCode!==null&&initCode!==state?.code){
-  const incoming=E.start(initCode);
-  if(state)pending=incoming;else state=incoming;
- }
- if(!state)state=E.start();
-}catch{invalid=true}
-function clearQuery(){
- const fallback=!storage&&state?'#op='+langs[lang]+'~'+pack(state):'';
- const link=integrated?'?lang='+langs[lang]:'';
- if(location.search!==link||fallback||location.hash.startsWith('#op=')){
-  try{history.replaceState(null,'',location.pathname+link+fallback)}
-  catch{if(fallback&&location.hash!==fallback)try{location.replace(fallback)}catch{}}
- }
-}
-function persist(){
- last=pack(state);put(key,last);invalid=false;clearQuery();
-}
-function sync(){
- if(!storage)return false;
- const fresh=get(key);
- if(!fresh||fresh===last)return false;
- try{state=unpack(fresh);last=fresh;pending=null;notice='conflict';invalid=false}
- catch{invalid=true}
- $('modal').close();render();return true;
-}
-window.addEventListener('storage',e=>{if(e.key===key)sync()});
-window.addEventListener('pageshow',e=>{if(e.persisted)sync()});
-const t=k=>words[k][lang],money=n=>(n<0?'−':'')+'HK$'+Math.abs(n);
-const day=n=>t('day')+' '+n+t('suffix');
-const label=i=>t(i?'long':'local'),reason=i=>t(['cheap','fast','cost'][i]);
-const time=n=>n+' '+t('min');
-const row=(a,b,cls='')=>`<div class="row ${cls}"><span>${a}</span><b>${b}</b></div>`;
-const profit=(k,n)=>row(t(k),money(n),'total'+(n<0?' loss':''));
-const btn=(a,b,cls='',disabled=false,more='')=>`<button type="button" data-act="${a}" class="${cls}" ${disabled?'disabled':''} ${more}>${b}</button>`;
-const choose=(a,i,v,html,cls)=>btn(a+i,html,cls,false,`aria-pressed="${v===i}"`);
-const metric=(k,v)=>`<div><small>${t(k)}</small><strong>${v}</strong></div>`;
-const orderTypes=[0,1],forecast=['Q','normal','B'];
-function setup(r){
- const rates=E.rates[state.code[4]];
- return `<div class="flow"><section class="hero"><div><b class="kicker">${t('base')}</b><h1 tabindex="-1">${t(r.k?'replayGoal':'goal')}</h1></div>${hero}<p class="intro">${t(r.k?'replayInfo':'intro')}</p></section>
- <div class="card"><div class="between"><h2>${t('forecast')} · ${t(state.code[4])}</h2><span class="tag">5 × 60 ${t('min')}</span></div><p>${t('rules')}</p>
- <p class="sub">${rates.map((n,i)=>t(forecast[i])+' '+n+'%').join(' · ')}</p>
- <details><summary>${t('ranges')}</summary>${rates.map((n,i)=>row(t(forecast[i])+' · '+n+'%', ['1–3 / 1–2','3–5 / 1–3','7–10 / 2–4'][i])).join('')}<p>${t('rangeHelp')}</p></details></div>
- <section class="flow"><h2>${t('pick')}</h2>
- <div class="sub">${t('fares')} · ${t('local')} HK$32 · ${t('long')} HK$52<br>${t('rate')}${r.k?' + '+t('points'):''}</div>
- <div class="pair">${E.sites.map((s,i)=>choose('site',i,r.site,icons[i]+'<strong>'+t(i)+'</strong><span class="price">'+money(s.rent)+' <small>'+t('rentDay')+'</small></span>'+orderTypes.map(j=>`<span class="rate"><span>${label(j)}</span><b>${time(s.time[j])} · ${money(s.cost[j])}${r.k?' + '+s.points[j]+' '+t('pts'):''}</b></span>`).join(''),'site')).join('')}</div>
- <h2>${t('reason')}</h2><div class="reasons">${[0,1,2].map(i=>choose('why',i,r.why,reason(i),'')).join('')}</div>
- ${r.site===null||r.why===null?'<div class="sub">'+t('chooseBoth')+'</div>':''}
- ${btn('open',t('open'),'primary',r.site===null||r.why===null)}</section></div>`;
-}
-function bill(d,k){
- return row(t('jobCost'),money(-d.cost))+(k?row(t('points'),d.points)+row(t('paid'),money(-d.transfer)):'')+
- row(t('remaining'),money(d.left),'rule')+row(t('fares'),'+'+money(d.revenue));
-}
-function job(r,i){
- const d=r.today,s=E.sites[r.site],q=r.q[i],offer=d.offers[i],charge=s.cost[i]+(r.k?s.points[i]:0);
- const n=Math.min(offer-q,Math.floor((60-d.time)/s.time[i]),Math.floor(d.left/charge));
- const why=[];
- if(d.time+s.time[i]>60)why.push(time(d.time+s.time[i]-60));
- if(charge>d.left)why.push(money(charge-d.left));
- const hint=q===offer?t('available'):n?n+' '+t('more'):t('limit')+' '+why.join(' + ');
- const step=sign=>btn((sign>0?'plus':'minus')+i,sign>0?'+':'−','',sign>0?!n:!q,`aria-label="${t(sign>0?'add':'remove')} · ${label(i)}" aria-describedby="hint${i}"`);
- return `<section class="job"><div class="between"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small></div><div class="controls">${step(-1)}<output aria-label="${label(i)}">${q}</output>${step(1)}</div></div>
- <p class="sub">${time(s.time[i])} · ${t('jobRate')} ${money(s.cost[i])}${r.k?' + '+s.points[i]+' '+t('pts')+' ('+money(s.points[i])+')':''} · ${t('fare')} ${money(E.fare[i])}</p><div class="hint ${!n&&q<offer?'blocked':''}" id="hint${i}">${hint}</div></section>`;
-}
-function board(r){
- const d=r.today;
- return `<div class="flow"><div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days+1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1><div class="days" aria-hidden="true">${[0,1,2,3,4].map(i=>'<i class="'+(i<r.days?'past':i===r.days?'today':'')+'"></i>').join('')}</div>
- <div class="metrics">${metric('time',time(60-d.time))}${metric('afterRent',money(d.balance))}</div>
- <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site,d.q)}</div>
- <div class="board flow"><div class="card">${job(r,0)+job(r,1)}</div>
- <div class="card flow"><h2>${t('estimate')}</h2>${r.k?'<small>'+t('pointsRule')+'</small>':''}<div>${bill(d,r.k)+profit('net',d.profit)}</div>
- <div class="sub">${t('expire')}</div>${btn('commit',t(d.served?'settle':'zero'),'primary')}</div></div></div>`;
-}
-function lines(d,k){
- return row(t('local')+' · '+t('served'),d.q[0]+' / '+d.offers[0])+row(t('long')+' · '+t('served'),d.q[1]+' / '+d.offers[1])+row(t('missed'),d.missed)+row(t('used'),d.time+' / 60')+
- row(t('opening'),money(d.opening),'rule')+row(t('rent'),money(-d.rent))+row(t('afterRent'),money(d.balance))+bill(d,k)+row(t('closing'),money(d.closing),'rule')+
- row(t('contribution'),money(d.revenue-d.spend))+profit('net',d.profit);
-}
-function slip(r){
- return `<div class="ticket flow"><div><span class="kicker">${day(r.days)} / 5 · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1></div><div>${lines(r.rows.at(-1),r.k)}</div>${btn('next',t(r.days===5||r.stop?'finish':'next'),'primary')}</div>`;
-}
-function historyPanel(r){
- return `<div class="card"><h2>${t('history')} · ${t(r.k?'second':'first')}</h2>${r.rows.map((d,i)=>`<details><summary>${day(i+1)} · ${money(d.profit)}</summary>${lines(d,r.k)}</details>`).join('')}</div>`;
-}
-function result(r,runs){
- const a=r.totals;
- return `<div class="results flow"><section class="night"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop?day(r.days+1)+' · '+t('stop'):t('done')}</h1>
- ${r.stop?'<p>'+t('stopText')+' '+money(r.cash)+' &lt; '+money(E.sites[r.site].rent)+'</p>':''}
- <div class="metrics">${metric('profit',money(r.profit))+metric('cash',money(r.cash))}</div><small>${t('funding')}</small></section>
- <div class="card"><div class="trio">${['days','served','missed'].map((k,i)=>metric(k,[r.days+' / 5',a.served,a.missed][i])).join('')}</div>
- ${row(t('fares'),money(a.revenue),'rule')+row(t('rent'),money(-a.rent))+row(t('jobCost'),money(-a.cost))+(r.k?row(t('points'),a.points)+row(t('paid'),money(-a.transfer)):'')}</div>
- <div class="card"><h2>${t('ask')}</h2><p>${t('prediction')} · <b>${reason(r.why)}</b></p><p>${t(r.k?'impact':'question')}</p>
- <details ${r.k?'open':''}><summary>${t('compare')}</summary>${runs.map(v=>row(t(v.k?'second':'first')+' · '+t(v.site),money(v.profit))).join('')}<p>${t('summary')}</p></details></div>
- ${!r.k?btn('replay',t('replay'),'primary'):''}
- ${runs.slice().reverse().map(historyPanel).join('')}${btn('again',t('again'),'wide')}</div>`;
-}
-function render(focus='',go=false){
- discard();
- if(integrated){
-  $('menu').hidden=false;$('menu').textContent='← '+t('menu');
-  $('menu').href='../index.html?lang='+langs[lang];
-  put('harbour.language',langs[lang]);
- }
- document.documentElement.lang=langs[lang];$('language').value=langs[lang];$('brand').textContent=t('brand');
- document.title=t('brand')+' · Harbour Dispatch';
- $('foot').textContent=t('fiction')+(storage&&state&&!invalid?' · '+t('saved'):'');
- $('warning').textContent=[!storage?t('blocked'):'',notice?t(notice):''].filter(Boolean).join(' ');
- $('settings').textContent=state?.code||t('settings');$('settings').setAttribute('aria-label',t('settings')+' '+(state?.code||''));
- if(invalid||!state){
-  $('game').innerHTML='<div class="card flow"><h1 tabindex="-1">'+t('bad')+'</h1>'+btn('manage',t('settings'),'primary')+(state?btn('resume',t('cancel'),'wide'):'')+'</div>';
-  $('round').textContent=t('code');return;
- }
- const runs=E.read(state),r=runs.at(-1);
- $('round').textContent=t(r.k?'second':'first');
- $('game').innerHTML=({base:setup,plan:board,slip:slip,end:result})[r.stage](r,runs);
- if(focus){
-  let el=document.querySelector('[data-act="'+focus+'"]');
-  if(el?.disabled&&/plus|minus/.test(focus))el=el.closest('.controls').querySelector('button:enabled');
-  el?.focus({preventScroll:true});
- }
- if(go){window.scrollTo(0,0);document.querySelector('h1')?.focus({preventScroll:true})}
- if(r.stage==='plan'){
-  const d=r.today;
-  $('live').textContent=label(0)+' '+r.q[0]+', '+label(1)+' '+r.q[1]+', '+t('time')+' '+time(60-d.time)+', '+t('remaining')+' '+money(d.left)+', '+t('net')+' '+money(d.profit)+', '+$('hint0').textContent+', '+$('hint1').textContent;
- }
-}
-const modal=$('modal');
-function manage(replace=null){
- finishVisual();
- pending=replace;
- const form=replace?`<p>${t('replace')}</p><b>${replace.code}</b>${btn('replace',t('confirm'),'primary')}${btn('cancel',t('cancel'),'wide')}`:
- `<label for="scenario">${t('join')}</label><input id="scenario" autocomplete="off" maxlength="24" spellcheck="false" placeholder="OP1-M-CLASS">${btn('join',t('apply'),'primary')}
- <details><summary>${t('save')}</summary><p>${t('transfer')}</p>
- ${state?'<label for="copy">'+t('current')+'</label><textarea id="copy" readonly>'+pack(state)+'</textarea>':''}
- <label for="paste">${t('import')}</label><textarea id="paste" maxlength="1800" spellcheck="false"></textarea>${btn('load',t('restore'),'wide')}</details>
- <details><summary>${t('teacher')}</summary><div class="flow"><p>${t('share')}</p><label for="preset">${t('forecast')}</label><select id="preset">${['M','Q','B'].map(k=>'<option value="'+k+'">'+t(k)+'</option>').join('')}</select>
- ${btn('new',t('new'),'wide')}${btn('fixture',t('fixed'),'wide')}</div></details>`;
- $('dialogbody').innerHTML=`<div class="flow"><div class="between"><h2 id="title">${t('settings')}</h2>${btn('close','×','',false,'aria-label="'+t('close')+'"')}</div><div id="error" role="alert" class="error"></div>${form}</div>`;
- if(!modal.open)modal.showModal();else $('dialogbody').querySelector('button').focus();
- if($('copy'))$('copy').onclick=()=>$('copy').select();
-}
-function close(){pending=null;modal.close();if(state&&invalid){invalid=false;persist();render()}}
-modal.oncancel=e=>{e.preventDefault();close()};
-$('settings').onclick=()=>manage();
-$('language').onchange=e=>{finishVisual();lang=langs.indexOf(e.target.value);put(key+'.lang',langs[lang]);if(!invalid)clearQuery();render()};
-modal.onclick=e=>{
- const a=e.target.closest('button')?.dataset.act;if(!a)return;
- if(a==='close'||a==='cancel'){close();return}
- if(sync())return;
- try{
-  if(a==='replace'&&pending){
-   state=pending;notice='';persist();close();render('',true);return;
+try {
+  if (last) state = unpack(last);
+  if (initCode !== null && initCode !== state?.code) {
+    const incoming = E.start(initCode);
+    if (state) pending = incoming; else state = incoming;
   }
-  let request;
-  if(a==='join')request=E.start($('scenario').value.trim().toUpperCase());
-  if(a==='load')request=unpack($('paste').value.trim());
-  if(a==='fixture')request=E.start();
-  if(a==='new'){
-   const seed=crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8,'0').toUpperCase();
-   request=E.start('OP1-'+$('preset').value+'-'+seed);
+  if (!state) state = E.start();
+} catch { invalid = true; }
+function clearQuery() {
+  const fallback = !storage && state ? '#op=' + langs[lang] + '~' + pack(state) : '';
+  const link = integrated ? '?lang=' + langs[lang] : '';
+  if (location.search !== link || fallback || location.hash.startsWith('#op=')) {
+    try { history.replaceState(null, '', location.pathname + link + fallback); }
+    catch { if (fallback && location.hash !== fallback) try { location.replace(fallback); } catch {} }
   }
-  if(a!=='load'&&request.code===state?.code){close();return}
-  manage(request);
- }catch{$('error').textContent=t('bad');$('error').scrollIntoView({block:'nearest'})}
+}
+function persist() {
+  last = pack(state); put(key, last); invalid = false; clearQuery();
+}
+function sync() {
+  if (!storage) return false;
+  const fresh = get(key);
+  if (!fresh || fresh === last) return false;
+  try { state = unpack(fresh); last = fresh; pending = null; notice = 'conflict'; invalid = false; }
+  catch { invalid = true; }
+  $('modal').close(); render(); return true;
+}
+window.addEventListener('storage', e => { if (e.key === key) sync(); });
+window.addEventListener('pageshow', e => { if (e.persisted) sync(); });
+const t = k => words[k][lang], money = n => (n < 0 ? '−' : '') + 'HK$' + Math.abs(n);
+const day = n => t('day') + ' ' + n + t('suffix');
+const label = i => t(i ? 'long' : 'local'), reason = i => t(['cheap', 'fast', 'cost'][i]);
+const time = n => n + ' ' + t('min');
+const row = (a, b, cls = '') => `<div class="row ${cls}"><span>${a}</span><b>${b}</b></div>`;
+const profit = (k, n) => row(t(k), money(n), 'total' + (n < 0 ? ' loss' : ''));
+const btn = (a, b, cls = '', disabled = false, more = '') => `<button type="button" data-act="${a}" class="${cls}" ${disabled ? 'disabled' : ''} ${more}>${b}</button>`;
+const choose = (a, i, v, html, cls) => btn(a + i, html, cls, false, `aria-pressed="${v === i}"`);
+const metric = (k, v) => `<div><small>${t(k)}</small><strong>${v}</strong></div>`;
+const orderTypes = [0, 1], forecast = ['Q', 'normal', 'B'];
+const orderRanges = ['1–3 / 1–2', '3–5 / 1–3', '7–10 / 2–4'];
+function chargeOf(site, replay, lane) {
+  const s = E.sites[site];
+  return s.cost[lane] + (replay ? s.points[lane] : 0);
+}
+function netOf(site, replay, lane) {
+  return E.fare[lane] - chargeOf(site, replay, lane);
+}
+function maxOrders(site, replay, lane) {
+  const s = E.sites[site], charge = chargeOf(site, replay, lane);
+  return Math.min(Math.floor(60 / s.time[lane]), Math.floor((260 - s.rent) / charge));
+}
+function breakEven(site, replay, lane) {
+  const net = netOf(site, replay, lane);
+  return net > 0 ? Math.ceil(E.sites[site].rent / net) : '—';
+}
+function bar(value, peak) {
+  const width = peak > 0 ? Math.max(8, Math.round(100 * value / peak)) : 0;
+  return `<div class="barTrack" aria-hidden="true"><i style="--w:${width}%"></i></div>`;
+}
+function cashflow() {
+  return `<section class="card flow"><div class="between"><h2>${t('howDay')}</h2><span class="tag">${t('illustrative')}</span></div>
+  <ol class="cashflow">
+    <li><b>1</b><strong>${t('stepCash')}</strong><span>${money(260)}</span></li>
+    <li><b>2</b><strong>${t('stepPay')}</strong><span>${t('rent')} · ${t('jobCost')}</span></li>
+    <li><b>3</b><strong>${t('stepFly')}</strong><span>${t('local')} ${money(E.fare[0])} · ${t('long')} ${money(E.fare[1])}</span></li>
+  </ol>
+  <p class="note sub">${t('cashflowNote')}</p></section>`;
+}
+function forecastCard() {
+  const rates = E.rates[state.code[4]];
+  const mix = rates.map((n, i) => t(forecast[i]) + ' ' + n + '%').join(', ');
+  return `<div class="card"><div class="between forecastHead"><h2>${t('forecast')} · ${t(state.code[4])}</h2><span class="tag">5 × 60 ${t('min')}</span></div>
+  <p>${t('rules')}</p>
+  <p class="sub">${t('demandMix')}</p>
+  <div class="prob" role="img" aria-label="${t('demandMix')}: ${mix}">
+    ${rates.map((n, i) => `<span class="${['q', 'n', 'b'][i]}" style="flex:${n}">${t(forecast[i])} ${n}%</span>`).join('')}
+  </div>
+  <div class="chips">${rates.map((n, i) => `<span>${t(forecast[i])} · ${n}% <small>${orderRanges[i]} ${t('localLong')}</small></span>`).join('')}</div>
+  <p class="sub">${t('rangeHelp')}</p></div>`;
+}
+function siteCard(site, selected, replay) {
+  const s = E.sites[site];
+  const peakRent = Math.max(...E.sites.map(v => v.rent));
+  const peakNet = Math.max(...E.sites.flatMap((_, i) => orderTypes.map(j => netOf(i, replay, j))));
+  const peakMax = Math.max(...E.sites.flatMap((_, i) => orderTypes.map(j => maxOrders(i, replay, j))));
+  const lanes = orderTypes.map(j => {
+    const net = netOf(site, replay, j), cap = maxOrders(site, replay, j), even = breakEven(site, replay, j);
+    const noise = replay ? ' + ' + s.points[j] + ' ' + t('pts') : '';
+    return `<div class="lane"><h3>${label(j)}</h3>
+      <p>${t('speed')}: <b>${time(s.time[j])}</b></p>
+      <p>${t('netOrder')}: <b>${money(net)}</b></p>
+      ${bar(net, peakNet)}
+      <p>${t('maxOrders')}: <b>${cap}</b></p>
+      ${bar(cap, peakMax)}
+      <p>${t('breakEven')}: <b>${even}</b></p>
+      <p>${t('jobRate')} ${money(s.cost[j])}${noise} · ${t('fare')} ${money(E.fare[j])}</p></div>`;
+  }).join('');
+  return choose('site', site, selected, icons[site] + '<strong>' + t(site) + '</strong>' +
+    (selected === site ? '<span class="picked">' + t('selected') + '</span>' : '') +
+    '<span class="price">' + money(s.rent) + ' <small>' + t('rentDay') + '</small></span>' +
+    '<div class="stat"><div class="meta"><span>' + t('rent') + '</span><b>' + money(s.rent) + '</b></div>' + bar(s.rent, peakRent) + '</div>' +
+    '<div class="split">' + lanes + '</div>', 'site');
+}
+function setup(r) {
+  return `<div class="flow"><section class="hero"><div><b class="kicker">${t('base')}</b><h1 tabindex="-1">${t(r.k ? 'replayGoal' : 'goal')}</h1></div>${hero}<p class="intro">${t(r.k ? 'replayInfo' : 'intro')}</p></section>
+  ${cashflow()}
+  ${forecastCard()}
+  <section class="flow"><h2>${t('pick')}</h2>
+  <div class="sub fareNote">${t('fares')} · ${t('local')} ${money(E.fare[0])} · ${t('long')} ${money(E.fare[1])}<br>${t('rate')}${r.k ? ' + ' + t('points') : ''} · ${t('illustrative')}</div>
+  <div class="pair">${E.sites.map((_, i) => siteCard(i, r.site, r.k)).join('')}</div>
+  <h2>${t('reason')}</h2><div class="reasons">${[0, 1, 2].map(i => choose('why', i, r.why, reason(i), '')).join('')}</div>
+  ${r.site === null || r.why === null ? '<div class="sub">' + t('chooseBoth') + '</div>' : ''}
+  ${btn('open', t('open'), 'primary', r.site === null || r.why === null)}</section></div>`;
+}
+function bill(d, k) {
+  return row(t('jobCost'), money(-d.cost)) + (k ? row(t('points'), d.points) + row(t('paid'), money(-d.transfer)) : '') +
+    row(t('remaining'), money(d.left), 'rule') + row(t('fares'), '+' + money(d.revenue));
+}
+function job(r, i) {
+  const d = r.today, s = E.sites[r.site], q = r.q[i], offer = d.offers[i], charge = s.cost[i] + (r.k ? s.points[i] : 0);
+  const n = Math.min(offer - q, Math.floor((60 - d.time) / s.time[i]), Math.floor(d.left / charge));
+  const why = [];
+  if (d.time + s.time[i] > 60) why.push(time(d.time + s.time[i] - 60));
+  if (charge > d.left) why.push(money(charge - d.left));
+  const hint = q === offer ? t('available') : n ? n + ' ' + t('more') : t('limit') + ' ' + why.join(' + ');
+  const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="hint${i}"`);
+  return `<section class="job"><div class="between"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small></div><div class="controls">${step(-1)}<output aria-label="${label(i)}">${q}</output>${step(1)}</div></div>
+  <p class="sub">${time(s.time[i])} · ${t('jobRate')} ${money(s.cost[i])}${r.k ? ' + ' + s.points[i] + ' ' + t('pts') + ' (' + money(s.points[i]) + ')' : ''} · ${t('fare')} ${money(E.fare[i])}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}">${hint}</div></section>`;
+}
+function board(r) {
+  const d = r.today;
+  return `<div class="flow"><div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1><div class="days" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => '<i class="' + (i < r.days ? 'past' : i === r.days ? 'today' : '') + '"></i>').join('')}</div>
+  <div class="metrics">${metric('time', time(60 - d.time))}${metric('afterRent', money(d.balance))}</div>
+  <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q)}</div>
+  <div class="board flow"><div class="card">${job(r, 0) + job(r, 1)}</div>
+  <div class="card flow"><h2>${t('estimate')}</h2>${r.k ? '<small>' + t('pointsRule') + '</small>' : ''}<div>${bill(d, r.k) + profit('net', d.profit)}</div>
+  <div class="sub">${t('expire')}</div>${btn('commit', t(d.served ? 'settle' : 'zero'), 'primary')}</div></div></div>`;
+}
+function lines(d, k) {
+  return row(t('local') + ' · ' + t('served'), d.q[0] + ' / ' + d.offers[0]) + row(t('long') + ' · ' + t('served'), d.q[1] + ' / ' + d.offers[1]) + row(t('missed'), d.missed) + row(t('used'), d.time + ' / 60') +
+    row(t('opening'), money(d.opening), 'rule') + row(t('rent'), money(-d.rent)) + row(t('afterRent'), money(d.balance)) + bill(d, k) + row(t('closing'), money(d.closing), 'rule') +
+    row(t('contribution'), money(d.revenue - d.spend)) + profit('net', d.profit);
+}
+function slip(r) {
+  return `<div class="ticket flow"><div><span class="kicker">${day(r.days)} / 5 · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1></div><div>${lines(r.rows.at(-1), r.k)}</div>${btn('next', t(r.days === 5 || r.stop ? 'finish' : 'next'), 'primary')}</div>`;
+}
+function historyPanel(r) {
+  return `<div class="card"><h2>${t('history')} · ${t(r.k ? 'second' : 'first')}</h2>${r.rows.map((d, i) => `<details><summary>${day(i + 1)} · ${money(d.profit)}</summary>${lines(d, r.k)}</details>`).join('')}</div>`;
+}
+function result(r, runs) {
+  const a = r.totals;
+  return `<div class="results flow"><section class="night"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
+  ${r.stop ? '<p>' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
+  <div class="metrics">${metric('profit', money(r.profit)) + metric('cash', money(r.cash))}</div><small>${t('funding')}</small></section>
+  <div class="card"><div class="trio">${['days', 'served', 'missed'].map((k, i) => metric(k, [r.days + ' / 5', a.served, a.missed][i])).join('')}</div>
+  ${row(t('fares'), money(a.revenue), 'rule') + row(t('rent'), money(-a.rent)) + row(t('jobCost'), money(-a.cost)) + (r.k ? row(t('points'), a.points) + row(t('paid'), money(-a.transfer)) : '')}</div>
+  <div class="card"><h2>${t('ask')}</h2><p>${t('prediction')} · <b>${reason(r.why)}</b></p><p>${t(r.k ? 'impact' : 'question')}</p>
+  <details ${r.k ? 'open' : ''}><summary>${t('compare')}</summary>${runs.map(v => row(t(v.k ? 'second' : 'first') + ' · ' + t(v.site), money(v.profit))).join('')}<p>${t('summary')}</p></details></div>
+  ${!r.k ? btn('replay', t('replay'), 'primary') : ''}
+  ${runs.slice().reverse().map(historyPanel).join('')}${btn('again', t('again'), 'wide')}</div>`;
+}
+function render(focus = '', go = false) {
+  discard();
+  if (integrated) {
+    $('menu').hidden = false; $('menu').textContent = '← ' + t('menu');
+    $('menu').href = '../index.html?lang=' + langs[lang];
+    put('harbour.language', langs[lang]);
+  }
+  document.documentElement.lang = langs[lang]; $('language').value = langs[lang]; $('brand').textContent = t('brand');
+  document.title = t('brand') + ' · Harbour Dispatch';
+  $('foot').textContent = t('fiction') + (storage && state && !invalid ? ' · ' + t('saved') : '');
+  $('warning').textContent = [!storage ? t('blocked') : '', notice ? t(notice) : ''].filter(Boolean).join(' ');
+  $('settings').textContent = state?.code || t('settings'); $('settings').setAttribute('aria-label', t('settings') + ' ' + (state?.code || ''));
+  if (invalid || !state) {
+    $('game').innerHTML = '<div class="card flow"><h1 tabindex="-1">' + t('bad') + '</h1>' + btn('manage', t('settings'), 'primary') + (state ? btn('resume', t('cancel'), 'wide') : '') + '</div>';
+    $('round').textContent = t('code'); return;
+  }
+  const runs = E.read(state), r = runs.at(-1);
+  $('round').textContent = t(r.k ? 'second' : 'first');
+  $('game').innerHTML = ({base: setup, plan: board, slip: slip, end: result})[r.stage](r, runs);
+  if (focus) {
+    let el = document.querySelector('[data-act="' + focus + '"]');
+    if (el?.disabled && /plus|minus/.test(focus)) el = el.closest('.controls').querySelector('button:enabled');
+    el?.focus({preventScroll: true});
+  }
+  if (go) { window.scrollTo(0, 0); document.querySelector('h1')?.focus({preventScroll: true}); }
+  if (r.stage === 'plan') {
+    const d = r.today;
+    $('live').textContent = label(0) + ' ' + r.q[0] + ', ' + label(1) + ' ' + r.q[1] + ', ' + t('time') + ' ' + time(60 - d.time) + ', ' + t('remaining') + ' ' + money(d.left) + ', ' + t('net') + ' ' + money(d.profit) + ', ' + $('hint0').textContent + ', ' + $('hint1').textContent;
+  }
+}
+const modal = $('modal');
+function manage(replace = null) {
+  finishVisual();
+  pending = replace;
+  const form = replace ? `<p>${t('replace')}</p><b>${replace.code}</b>${btn('replace', t('confirm'), 'primary')}${btn('cancel', t('cancel'), 'wide')}` :
+    `<label for="scenario">${t('join')}</label><input id="scenario" autocomplete="off" maxlength="24" spellcheck="false" placeholder="OP1-M-CLASS">${btn('join', t('apply'), 'primary')}
+    <details><summary>${t('save')}</summary><p>${t('transfer')}</p>
+    ${state ? '<label for="copy">' + t('current') + '</label><textarea id="copy" readonly>' + pack(state) + '</textarea>' : ''}
+    <label for="paste">${t('import')}</label><textarea id="paste" maxlength="1800" spellcheck="false"></textarea>${btn('load', t('restore'), 'wide')}</details>
+    <details><summary>${t('teacher')}</summary><div class="flow"><p>${t('share')}</p><label for="preset">${t('forecast')}</label><select id="preset">${['M', 'Q', 'B'].map(k => '<option value="' + k + '">' + t(k) + '</option>').join('')}</select>
+    ${btn('new', t('new'), 'wide')}${btn('fixture', t('fixed'), 'wide')}</div></details>`;
+  $('dialogbody').innerHTML = `<div class="flow"><div class="between"><h2 id="title">${t('settings')}</h2>${btn('close', '×', '', false, 'aria-label="' + t('close') + '"')}</div><div id="error" role="alert" class="error"></div>${form}</div>`;
+  if (!modal.open) modal.showModal(); else $('dialogbody').querySelector('button').focus();
+  if ($('copy')) $('copy').onclick = () => $('copy').select();
+}
+function close() { pending = null; modal.close(); if (state && invalid) { invalid = false; persist(); render(); } }
+modal.oncancel = e => { e.preventDefault(); close(); };
+$('settings').onclick = () => manage();
+$('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.value); put(key + '.lang', langs[lang]); if (!invalid) clearQuery(); render(); };
+modal.onclick = e => {
+  const a = e.target.closest('button')?.dataset.act; if (!a) return;
+  if (a === 'close' || a === 'cancel') { close(); return; }
+  if (sync()) return;
+  try {
+    if (a === 'replace' && pending) {
+      state = pending; notice = ''; persist(); close(); render('', true); return;
+    }
+    let request;
+    if (a === 'join') request = E.start($('scenario').value.trim().toUpperCase());
+    if (a === 'load') request = unpack($('paste').value.trim());
+    if (a === 'fixture') request = E.start();
+    if (a === 'new') {
+      const seed = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0').toUpperCase();
+      request = E.start('OP1-' + $('preset').value + '-' + seed);
+    }
+    if (a !== 'load' && request.code === state?.code) { close(); return; }
+    manage(request);
+  } catch { $('error').textContent = t('bad'); $('error').scrollIntoView({block: 'nearest'}); }
 };
-let guard=0;
-$('game').onclick=e=>{
- const node=e.target.closest('button[data-act]');if(!node||node.disabled||sync())return;
- const action=node.dataset.act;
- if(action==='skip'){finishVisual();return}
- if(cosmetic)return;
- if(action==='manage'){manage();return}
- if(action==='resume'){invalid=false;persist();render();return}
- if(action==='again'){manage(E.start(state.code));return}
- const m=action.match(/^(site|why|plus|minus)([0-2])$/);
- let event=action,value;
- if(m){
-  event=m[1];value=+m[2];
-  if(event==='plus'||event==='minus'){
-   const q=state.runs.at(-1).q.slice();q[value]+=event==='plus'?1:-1;value=q;event='set';
-  }
- }else if(performance.now()<guard)return;
- const next=E.act(state,event,value);
- if(!m)guard=performance.now()+380;
- state=next;notice='';persist();render(m?action:'',!m);
- if(action==='commit')showDelivery(E.read(state).at(-1));
+let guard = 0;
+$('game').onclick = e => {
+  const node = e.target.closest('button[data-act]'); if (!node || node.disabled || sync()) return;
+  const action = node.dataset.act;
+  if (action === 'skip') { finishVisual(); return; }
+  if (cosmetic) return;
+  if (action === 'manage') { manage(); return; }
+  if (action === 'resume') { invalid = false; persist(); render(); return; }
+  if (action === 'again') { manage(E.start(state.code)); return; }
+  const m = action.match(/^(site|why|plus|minus)([0-2])$/);
+  let event = action, value;
+  if (m) {
+    event = m[1]; value = +m[2];
+    if (event === 'plus' || event === 'minus') {
+      const q = state.runs.at(-1).q.slice(); q[value] += event === 'plus' ? 1 : -1; value = q; event = 'set';
+    }
+  } else if (performance.now() < guard) return;
+  const next = E.act(state, event, value);
+  if (!m) guard = performance.now() + 380;
+  state = next; notice = ''; persist(); render(m ? action : '', !m);
+  if (action === 'commit') showDelivery(E.read(state).at(-1));
 };
-if(!invalid&&!pending)persist();
+if (!invalid && !pending) persist();
 render();
-if(pending)manage(pending);
-
-})();</script></body></html>
+if (pending) manage(pending);
+})();
+</script></body></html>

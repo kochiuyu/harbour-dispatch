@@ -1,0 +1,392 @@
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const fs = require('node:fs');
+const http = require('node:http');
+const os = require('node:os');
+const path = require('node:path');
+const vm = require('node:vm');
+const {spawn, spawnSync} = require('node:child_process');
+
+const root = path.join(__dirname, '..');
+const pagePath = path.join(root, 'dist/simulations/operator/index.html');
+const html = fs.readFileSync(pagePath, 'utf8');
+const langs = ['en', 'zh-HK', 'zh-CN'];
+
+function scriptsOf(source) {
+  return [...source.matchAll(/<script>([\s\S]*?)<\/script>/g)].map(match => match[1]);
+}
+
+function loadEngine(source = html) {
+  const module = {exports: {}};
+  vm.runInNewContext(scriptsOf(source)[0], {module});
+  return module.exports;
+}
+
+function loadWords(source = html) {
+  const ui = scriptsOf(source)[1];
+  const start = ui.indexOf('const words');
+  const end = ui.indexOf('const drawing', start);
+  assert.ok(start >= 0 && end > start, 'i18n dictionary missing from Operator page');
+  return vm.runInNewContext(ui.slice(start, end) + '; words');
+}
+
+function hash(s) {
+  let x = 2166136261;
+  for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619);
+  return (x >>> 0).toString(16).padStart(8, '0');
+}
+function pack(state) {
+  const raw = JSON.stringify(state);
+  return 'SAVE1.' + Buffer.from(raw, 'utf8').toString('base64') + '.' + hash(raw);
+}
+function unpack(token, Engine) {
+  if (!token || token.length > 1800) throw Error('bad');
+  const [v, data, h, ...other] = token.split('.');
+  const raw = Buffer.from(data, 'base64').toString('utf8');
+  if (v !== 'SAVE1' || other.length || h !== hash(raw)) throw Error('bad');
+  const parsed = JSON.parse(raw);
+  Engine.read(parsed);
+  const clean = {code: parsed.code, runs: parsed.runs.map(({site, why, jobs, stage, q}) => ({site, why, jobs, stage, q}))};
+  if (pack(clean) !== token) throw Error('bad');
+  return clean;
+}
+
+test('Operator stays a standalone strict-CSP page in three languages', () => {
+  assert.doesNotMatch(html, /<script[^>]+src=|<iframe|<link |fetch\(/);
+  assert.match(html, /href="\.\.\/index.html"/);
+  assert.match(html, /Content-Security-Policy" content="default-src 'none'; style-src 'unsafe-inline'; script-src 'unsafe-inline'; img-src data:; base-uri 'none'; form-action 'none'"/);
+  for (const lang of langs) assert.ok(html.includes('value="' + lang + '"'));
+  assert.match(html, /if\(typeof module!=='undefined'\)module.exports=Engine;/);
+  assert.equal(scriptsOf(html).length, 2);
+});
+
+test('Engine keeps the classroom fixture, generated codes and cash-before-fares quotes', () => {
+  const Engine = loadEngine();
+  assert.equal(Engine.fixture, 'OP1-M-CLASS');
+  const clone = value => JSON.parse(JSON.stringify(value));
+  assert.deepEqual(clone(Engine.sites), [
+    {rent: 60, time: [10, 16], cost: [16, 26], points: [1, 2]},
+    {rent: 100, time: [6, 12], cost: [12, 24], points: [2, 4]}
+  ]);
+  assert.deepEqual(clone(Engine.fare), [32, 52]);
+  assert.deepEqual(clone(Engine.rates), {Q: [60, 30, 10], M: [40, 30, 30], B: [20, 30, 50]});
+  assert.deepEqual(clone(Engine.cards('OP1-M-CLASS')), [[2, 1], [8, 2], [3, 3], [3, 1], [7, 4]]);
+  const generated = clone(Engine.cards('OP1-Q-A1B2C3D4'));
+  assert.deepEqual(clone(Engine.cards('OP1-Q-A1B2C3D4')), generated);
+  assert.equal(generated.length, 5);
+  assert.throws(() => Engine.cards('OP1-M-class'));
+  assert.throws(() => Engine.cards('OP1-X-A1B2C3D4'));
+  const yard = Engine.quote(0, 0, 260, [2, 1], [1, 0]);
+  assert.equal(yard.rent, 60);
+  assert.equal(yard.cost, 16);
+  assert.equal(yard.left, 184);
+  assert.equal(yard.revenue, 32);
+  assert.equal(yard.profit, -44);
+  assert.equal(yard.closing, 216);
+  assert.equal(yard.valid, true);
+  const hubReplay = Engine.quote(1, 1, 260, [2, 1], [1, 1]);
+  assert.equal(hubReplay.points, 6);
+  assert.equal(hubReplay.transfer, 6);
+  assert.equal(hubReplay.spend, 12 + 24 + 6);
+  assert.equal(Engine.quote(0, 0, 50, [2, 1], [0, 0]).closed, true);
+});
+
+test('a five-day baseline run is deterministic and Round 2 reuses the same orders', () => {
+  const Engine = loadEngine();
+  let state = Engine.start();
+  state = Engine.act(state, 'site', 0);
+  state = Engine.act(state, 'why', 1);
+  state = Engine.act(state, 'open');
+  const play = [[2, 1], [3, 0], [2, 1], [2, 0], [3, 1]];
+  for (const q of play) {
+    state = Engine.act(state, 'set', q);
+    state = Engine.act(state, 'commit');
+    state = Engine.act(state, 'next');
+  }
+  const first = Engine.read(state)[0];
+  assert.equal(first.stage, 'end');
+  assert.equal(first.days, 5);
+  let replay = Engine.act(state, 'replay');
+  replay = Engine.act(replay, 'site', 1);
+  replay = Engine.act(replay, 'why', 2);
+  replay = Engine.act(replay, 'open');
+  const secondOffers = Engine.read(replay)[1].today.offers;
+  assert.deepEqual(JSON.parse(JSON.stringify(secondOffers)), [2, 1]);
+  assert.equal(Engine.read(replay)[1].today.points, 0);
+  replay = Engine.act(replay, 'set', [1, 0]);
+  assert.equal(Engine.read(replay)[1].today.points, 2);
+});
+
+test('SAVE1 round-trips a clean run and rejects tampering', () => {
+  const Engine = loadEngine();
+  let state = Engine.start('OP1-B-0F1E2D3C');
+  state = Engine.act(state, 'site', 1);
+  state = Engine.act(state, 'why', 0);
+  state = Engine.act(state, 'open');
+  const token = pack(state);
+  assert.match(token, /^SAVE1\./);
+  assert.deepEqual(JSON.parse(JSON.stringify(unpack(token, Engine))), JSON.parse(JSON.stringify(state)));
+  const tampered = token.slice(0, -1) + (token.endsWith('0') ? '1' : '0');
+  assert.throws(() => unpack(tampered, Engine));
+  assert.throws(() => unpack(token.replace('SAVE1', 'SAVE2'), Engine));
+  const dirty = JSON.parse(Buffer.from(token.split('.')[1], 'base64').toString('utf8'));
+  dirty.runs[0].cash = 999;
+  assert.throws(() => unpack(pack(dirty), Engine));
+});
+
+test('English, Hong Kong Traditional Chinese and Simplified Chinese share every Operator key', () => {
+  const words = loadWords();
+  const keys = Object.keys(words);
+  assert.ok(keys.length >= 110);
+  for (const key of keys) {
+    assert.equal(words[key].length, 3, key);
+    words[key].forEach((text, i) => {
+      if (key === 'suffix' && i === 0) assert.equal(text, '');
+      else assert.ok(String(text).length > 0, key + ' ' + langs[i]);
+    });
+  }
+  assert.equal(words.howDay[1], '一天怎樣運作');
+  assert.equal(words.howDay[2], '一天怎样运作');
+  assert.equal(words.stepPay[1], '先付租金及開支');
+  assert.equal(words['0'][1], '共用場地');
+  assert.equal(words['1'][2], '市集中心');
+});
+
+function chromePath() {
+  if (process.env.CHROME_BIN && fs.existsSync(process.env.CHROME_BIN)) return process.env.CHROME_BIN;
+  for (const name of ['google-chrome', 'google-chrome-stable', 'chromium', 'chromium-browser']) {
+    const probe = spawnSync(name, ['--version'], {stdio: 'ignore', timeout: 3000});
+    if (probe.status === 0) return name;
+  }
+  throw new Error('Chrome is required for Operator layout and playthrough checks');
+}
+
+function serve(rootDir) {
+  const mime = {'.html': 'text/html;charset=utf-8', '.js': 'text/javascript;charset=utf-8', '.css': 'text/css;charset=utf-8'};
+  return http.createServer((req, res) => {
+    const url = new URL(req.url, 'http://127.0.0.1');
+    const file = path.join(rootDir, decodeURIComponent(url.pathname));
+    if (!file.startsWith(rootDir) || !fs.existsSync(file) || fs.statSync(file).isDirectory()) {
+      res.writeHead(404).end();
+      return;
+    }
+    res.writeHead(200, {'content-type': mime[path.extname(file)] || 'application/octet-stream', 'cache-control': 'no-store'});
+    res.end(fs.readFileSync(file));
+  });
+}
+
+async function json(url) {
+  for (let attempt = 0; attempt < 80; attempt++) {
+    try { return await (await fetch(url)).json(); }
+    catch { await new Promise(resolve => setTimeout(resolve, 100)); }
+  }
+  throw new Error('Chrome did not open a debugging port');
+}
+
+function attach(browser) {
+  let next = 0;
+  const pending = new Map();
+  const listeners = [];
+  browser.addEventListener('message', event => {
+    const message = JSON.parse(event.data);
+    if (message.id && pending.has(message.id)) {
+      const job = pending.get(message.id);
+      pending.delete(message.id);
+      if (message.error) job.reject(new Error(job.method + ': ' + message.error.message));
+      else job.resolve(message.result || {});
+      return;
+    }
+    for (const listener of listeners) listener(message);
+  });
+  return {
+    on(listener) { listeners.push(listener); },
+    send(method, params = {}, sessionId) {
+      return new Promise((resolve, reject) => {
+        const id = ++next;
+        pending.set(id, {resolve, reject, method});
+        browser.send(JSON.stringify({id, method, params, ...(sessionId ? {sessionId} : {})}));
+      });
+    }
+  };
+}
+
+async function evaluate(session, expression) {
+  const result = await session.send('Runtime.evaluate', {expression, awaitPromise: true, returnByValue: true});
+  if (result.exceptionDetails) throw new Error(result.exceptionDetails.text || 'evaluate failed');
+  return result.result.value;
+}
+
+async function waitFor(session, expression, label, ms = 8000) {
+  const stop = Date.now() + ms;
+  while (Date.now() < stop) {
+    if (await evaluate(session, expression)) return;
+    await new Promise(resolve => setTimeout(resolve, 40));
+  }
+  const dump = await evaluate(session, `({text: document.body.innerText.slice(0,500), html: document.getElementById('game')?.innerHTML.slice(0,240), hidden: document.hidden})`);
+  throw new Error(label + ' ' + JSON.stringify(dump));
+}
+
+async function click(session, selector) {
+  const stop = Date.now() + 4000;
+  while (Date.now() < stop) {
+    const ready = await evaluate(session, `(() => {
+      const node = document.querySelector(${JSON.stringify(selector)});
+      return !!node && !node.disabled;
+    })()`);
+    if (ready) {
+      await evaluate(session, `document.querySelector(${JSON.stringify(selector)}).click()`);
+      return;
+    }
+    await new Promise(resolve => setTimeout(resolve, 50));
+  }
+  assert.fail('missing clickable ' + selector);
+}
+
+async function overflow(session) {
+  return evaluate(session, `({
+    inner: window.innerWidth,
+    scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+    setup: !!document.querySelector('.cashflow') && !!document.querySelector('.prob') && document.querySelectorAll('.site').length === 2,
+    board: !!document.querySelector('.board'),
+    slip: !!document.querySelector('.ticket'),
+    results: !!document.querySelector('.results'),
+    delivery: !!document.querySelector('.delivery'),
+    lang: document.documentElement.lang
+  })`);
+}
+
+async function pause(ms = 450) {
+  await new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function takeOrders(session) {
+  for (const lane of [0, 1]) {
+    for (let n = 0; n < 12; n++) {
+      const more = await evaluate(session, `(() => {
+        const node = document.querySelector('[data-act="plus${lane}"]');
+        return !!node && !node.disabled;
+      })()`);
+      if (!more) break;
+      await click(session, '[data-act="plus' + lane + '"]');
+    }
+  }
+}
+
+async function playRound(session, site) {
+  await click(session, '[data-act="site' + site + '"]');
+  await click(session, '[data-act="why0"]');
+  await pause();
+  await click(session, '[data-act="open"]');
+  for (let day = 1; day <= 5; day++) {
+    await waitFor(session, `!!document.querySelector('.board')`, 'dispatch day ' + day);
+    await takeOrders(session);
+    await pause();
+    await click(session, '[data-act="commit"]');
+    await waitFor(session, `!!document.querySelector('.delivery') || (!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden)`, 'delivery or receipt');
+    if (await evaluate(session, `!!document.querySelector('.delivery')`)) {
+      await click(session, '[data-act="skip"]');
+    }
+    await waitFor(session, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`, 'daily receipt');
+    await pause();
+    await click(session, '[data-act="next"]');
+  }
+  await waitFor(session, `!!document.querySelector('.results')`, 'results');
+}
+
+test('headless Chrome can play Operator on desktop and phones without overflow or page errors', {timeout: 180000}, async () => {
+  const binary = chromePath();
+  const server = serve(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-'));
+  const debug = 9500 + Math.floor(Math.random() * 400);
+  const chrome = spawn(binary, [
+    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
+    `--user-data-dir=${profile}`, 'about:blank'
+  ], {stdio: ['ignore', 'ignore', 'pipe']});
+  const chromeLog = [];
+  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
+  try {
+    const version = await json(`http://127.0.0.1:${debug}/json/version`);
+    const browser = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      browser.addEventListener('open', resolve);
+      browser.addEventListener('error', reject);
+    });
+    const session = attach(browser);
+    const errors = [];
+    session.on(message => {
+      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
+      }
+    });
+    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
+    const page = {
+      send: (method, params) => session.send(method, params, sessionId)
+    };
+    await page.send('Page.enable');
+    await page.send('Runtime.enable');
+    const viewports = [
+      {width: 1280, height: 800, mobile: false, lang: 'en'},
+      {width: 390, height: 844, mobile: true, lang: 'zh-HK'},
+      {width: 360, height: 780, mobile: true, lang: 'en'}
+    ];
+    for (const view of viewports) {
+      errors.length = 0;
+      await page.send('Emulation.setDeviceMetricsOverride', {
+        width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+      });
+      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${view.lang}`});
+      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, view.lang + ' boot');
+      await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.reload()`);
+      await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, view.lang + ' fresh setup');
+      let layout = await overflow(page);
+      assert.equal(layout.setup, true, view.width + ' setup widgets');
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' setup overflow ' + JSON.stringify(layout));
+      if (view.lang === 'zh-HK') {
+        const text = await evaluate(page, `document.body.innerText`);
+        assert.match(text, /一天怎樣運作/);
+        assert.match(text, /共用場地/);
+        assert.match(text, /市集中心/);
+      }
+      await playRound(page, 0);
+      layout = await overflow(page);
+      assert.equal(layout.results, true);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' results overflow ' + JSON.stringify(layout));
+      await pause();
+      await click(page, '[data-act="replay"]');
+      await waitFor(page, `!!document.querySelector('.cashflow')`, 'round 2 setup');
+      const round2 = await evaluate(page, `document.body.innerText`);
+      assert.match(round2, /HK\$1|居民補償|居民补偿|Resident compensation|每點|每点|pt|點|点/);
+      await playRound(page, 1);
+      layout = await overflow(page);
+      assert.equal(layout.results, true);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' round 2 overflow ' + JSON.stringify(layout));
+      const token = await evaluate(page, `localStorage.getItem('harbour.operator.v1')`);
+      assert.match(token, /^SAVE1\./);
+      unpack(token, loadEngine());
+      assert.deepEqual(errors, [], view.width + ' console/page errors: ' + errors.join(' | '));
+    }
+
+    const fileUrl = 'file://' + pagePath;
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await page.send('Page.navigate', {url: fileUrl + '?lang=zh-CN'});
+    await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, 'offline file setup');
+    const offline = await overflow(page);
+    assert.equal(offline.setup, true);
+    assert.ok(offline.scroll <= offline.inner + 1, 'offline overflow ' + JSON.stringify(offline));
+    const simplified = await evaluate(page, `document.body.innerText`);
+    assert.match(simplified, /一天怎样运作/);
+    browser.close();
+  } catch (error) {
+    error.message += '\n' + chromeLog.join('').slice(-2000);
+    throw error;
+  } finally {
+    chrome.kill('SIGKILL');
+    server.close();
+    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
+  }
+});
