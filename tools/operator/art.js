@@ -15,8 +15,56 @@ const icons = [
   drawing('<path fill="#c5dede" stroke="#173c39" stroke-width="2" d="M6 43V14h25V4h20v39z"/><path fill="#3eae90" stroke="#173c39" stroke-width="2" d="M22 44V24h32v20zM19 23h38v7H19z"/><path stroke="#173c39" stroke-width="3" d="M12 21h5m-5 7h5m-5 7h5m19-23h10m-10 6h10m-18 20h19M2 45h58"/>', 62, 48)
 ];
 // Cosmetic illustration only. Routes, rings and markers never change Engine rules.
-function harbour(site, counts, moving = false, replay = false) {
+function atmosphereOf(day, mood) {
+  const n = Math.max(1, Math.min(5, Number(day) || 1));
+  const code = mood === 'Q' || mood === 'B' ? mood : 'M';
+  const palettes = {
+    Q: {
+      sky0: ['#f3f8f6', '#eef5f3', '#e9f2f0', '#e4efed', '#dfecea'],
+      sky1: ['#d7ece8', '#d1e7e4', '#cbe2df', '#c5ddda', '#bfd8d5'],
+      sea0: ['#c5e6e3', '#bddfdd', '#b5d8d7', '#add1d1', '#a5cacb'],
+      sea1: ['#97cfcc', '#90c8c6', '#89c1c0', '#82baba', '#7bb3b4'],
+      mist: [0.7, 0.64, 0.58, 0.52, 0.46],
+      sun: '#f4efe0',
+      glow: 0.18
+    },
+    M: {
+      sky0: ['#d9f0f5', '#d3ecf3', '#cde8f1', '#c7e4ef', '#c1e0ed'],
+      sky1: ['#9fd2de', '#98cddb', '#91c8d8', '#8ac3d5', '#83bed2'],
+      sea0: ['#86d0cc', '#7fcbc8', '#78c6c4', '#71c1c0', '#6abcbc'],
+      sea1: ['#5aadae', '#54a8a9', '#4ea3a4', '#489e9f', '#42999a'],
+      mist: [0.34, 0.3, 0.26, 0.22, 0.18],
+      sun: '#f7e7b0',
+      glow: 0.28
+    },
+    B: {
+      sky0: ['#f7e4c8', '#f5dcba', '#f3d4ac', '#f1cc9e', '#efc490'],
+      sky1: ['#efc48c', '#ecbb80', '#e9b274', '#e6a968', '#e3a05c'],
+      sea0: ['#8fc6b8', '#8abfb0', '#85b8a8', '#80b1a0', '#7baa98'],
+      sea1: ['#6aa392', '#679c8c', '#649586', '#618e80', '#5e877a'],
+      mist: [0.22, 0.2, 0.18, 0.16, 0.14],
+      sun: '#f0b45a',
+      glow: 0.42
+    }
+  };
+  const p = palettes[code], i = n - 1;
+  return {
+    day: n,
+    mood: code,
+    sky0: p.sky0[i],
+    sky1: p.sky1[i],
+    sea0: p.sea0[i],
+    sea1: p.sea1[i],
+    mist: p.mist[i],
+    sun: p.sun,
+    glow: p.glow,
+    sunX: 318 + i * 8,
+    sunY: code === 'Q' ? 28 : code === 'B' ? 36 : 22
+  };
+}
+function harbour(site, counts, moving = false, replay = false, day = 1, mood = 'M') {
   const x = site ? 138 : 86, y = site ? 78 : 96;
+  const air = atmosphereOf(day, mood);
   const lanes = [`M${x} ${y} Q${x + 62} 10 258 46`, `M${x} ${y} C186 158 248 78 348 112`];
   const colour = ['#0b6b60', '#b4532a'];
   const dest = [[258, 46], [348, 112]];
@@ -26,10 +74,16 @@ function harbour(site, counts, moving = false, replay = false) {
   const marker = site
     ? `<rect x="-11" y="-8" width="22" height="16" rx="3" fill="#1d4f4a" stroke="#fff" stroke-width="2"/><path d="M-13-8h26l-3 6h-20z" fill="#e8b15a" stroke="#173c39"/><rect x="-4" y="-2" width="8" height="8" fill="#f7f1d8"/>`
     : `<path d="M-12 8V-2L0-12 12-2V8Z" fill="#f0c36a" stroke="#fff" stroke-width="2"/><path d="M-5 8V1H5V8" fill="#123c38"/>`;
-  const rings = replay ? [22, 34, 46].map((r, i) => `<circle cx="${x}" cy="${y}" r="${r}" fill="none" stroke="#f3d593" stroke-opacity="${.42 - i * .1}" stroke-width="1.6" stroke-dasharray="3 5"/>`).join('') : '';
-  const map = `<svg viewBox="0 0 420 176" aria-hidden="true" class="harbour-art">
+  const bufferR = site ? 56 : 36;
+  const bufferStroke = site ? '#c46a3a' : '#5f8f82';
+  const rings = replay ? `<g class="acousticRing" data-buffer="${site ? 'hub' : 'yard'}">
+    <circle cx="${x}" cy="${y}" r="${bufferR}" fill="${bufferStroke}" fill-opacity="${site ? 0.14 : 0.08}" stroke="${bufferStroke}" stroke-opacity="${site ? 0.78 : 0.52}" stroke-width="${site ? 3.2 : 2.1}" stroke-dasharray="4 5"/>
+    <circle cx="${x}" cy="${y}" r="${bufferR + 9}" fill="none" stroke="${bufferStroke}" stroke-opacity="${site ? 0.42 : 0.28}" stroke-width="1.4" stroke-dasharray="2 7"/>
+  </g>` : '';
+  const map = `<svg viewBox="0 0 420 176" aria-hidden="true" class="harbour-art" data-day="${air.day}" data-mood="${air.mood}" data-round="${replay ? 2 : 1}">
  <defs>
-  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#9ad8d4"/><stop offset="1" stop-color="#6fb8bc"/></linearGradient>
+  <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sky0}"/><stop offset="1" stop-color="${air.sky1}"/></linearGradient>
+  <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sea0}"/><stop offset="1" stop-color="${air.sea1}"/></linearGradient>
   <linearGradient id="shore" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ebc8"/><stop offset="1" stop-color="#e4d3a4"/></linearGradient>
   <filter id="laneGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
   <pattern id="ripples" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M5 5q4 2 9 0m13 12q4 2 10 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.5" fill="none"/></pattern>
@@ -37,6 +91,9 @@ function harbour(site, counts, moving = false, replay = false) {
   <path id="quay" d="M-5 -5H98L84 24 114 40 108 64 148 74 140 102 104 92 96 118 66 112 44 136 58 182H-5Z"/>
  </defs>
  <rect width="420" height="176" fill="url(#sea)"/><rect width="420" height="176" fill="url(#ripples)"/>
+ <rect width="420" height="54" fill="url(#sky)"/>
+ <circle cx="${air.sunX}" cy="${air.sunY}" r="${air.mood === 'B' ? 16 : 12}" fill="${air.sun}" opacity="${0.55 + air.glow}"/>
+ <ellipse cx="210" cy="50" rx="210" ry="18" fill="#fff" opacity="${air.mist}"/>
  <path d="M0 28C70 18 120 46 168 34S270 8 420 30" fill="none" stroke="#d7f3ef" stroke-opacity=".55" stroke-width="10"/>
  <path d="M0 62C90 48 150 78 210 66S330 42 420 70" fill="none" stroke="#bfe6e2" stroke-opacity=".4" stroke-width="8"/>
  <path d="M0 118C80 104 150 132 230 118S340 96 420 124" fill="none" stroke="#8ec9c6" stroke-opacity=".45" stroke-width="9"/>
@@ -69,5 +126,6 @@ function harbour(site, counts, moving = false, replay = false) {
  ${moving ? '<path id="trail" d="" fill="none" stroke="#fff8c8" stroke-width="3" stroke-linecap="round" opacity=".85"/><g id="courier" visibility="hidden"><circle r="15" fill="#fff" stroke="#143e3b" stroke-width="2"/><path d="M-10 -5L0 1 10-5M-13-6H-6M6-6H13" fill="none" stroke="#143e3b" stroke-width="3" stroke-linecap="round"/><rect x="-5" y="1" width="10" height="8" fill="#ffcb61" stroke="#143e3b" stroke-width="2"/></g><g id="farepop" visibility="hidden"><rect x="-28" y="-22" width="56" height="20" rx="10" fill="#123c38"/><text id="faretext" text-anchor="middle" y="-8" fill="#f3d593" font-size="11" font-weight="800">+HK$32</text></g>' : ''}
  </svg>`;
   const quiet = replay ? ' · ' + t('quietZone') : '';
-  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)}${quiet} · ${legend.join(', ')}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}">${s}</strong>`).join('')}</div>`;
+  const bufferTag = replay ? `<em class="bufferTag" data-buffer="${site ? 'hub' : 'yard'}">${t('quietZone')}</em>` : '';
+  return `<div class="mapBox" role="img" aria-label="${t('sketch')} · ${t(site)}${quiet} · ${legend.join(', ')}" data-day="${air.day}" data-mood="${air.mood}" data-round="${replay ? 2 : 1}" data-site="${site}">${map}<b class="origin">${t(site)}</b>${legend.map((s, i) => `<strong class="dest dest${i}">${s}</strong>`).join('')}${bufferTag}</div>`;
 }

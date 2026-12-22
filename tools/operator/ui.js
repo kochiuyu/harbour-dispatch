@@ -17,7 +17,7 @@ function showDelivery(r) {
   orderTypes.forEach(i => { for (let n = 0; n < d.q[i]; n++) sorties.push(i); });
   const receipt = document.querySelector('.ticket'), preview = document.createElement('section');
   preview.className = 'card flow delivery';
-  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true, r.k)}<div class="flightHud"><b>${t('deliveries')} <span id="servedNow">0</span> / ${d.served}</b><b>${t('cashNow')} <span id="cashlive">${money(d.left)}</span></b></div><div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div>${btn('skip', t('skip'), 'primary')}`;
+  preview.innerHTML = `<span class="kicker">${day(r.days)} · ${t('sketch')}</span><h1 tabindex="-1">${t('completed')} <span id="tally">0 / ${d.served}</span></h1>${harbour(r.site, d.q, true, r.k, r.days, moodOf(d.offers))}<div class="flightHud"><b>${t('deliveries')} <span id="servedNow">0</span> / ${d.served}</b><b>${t('cashNow')} <span id="cashlive">${money(d.left)}</span></b></div><div class="pair">${orderTypes.map(i => `<b>${label(i)} <span id="count${i}">0</span> / ${d.q[i]}</b>`).join('')}</div>${btn('skip', t('skip'), 'primary')}`;
   receipt.before(preview); receipt.hidden = true;
   const c = cosmetic = {receipt, preview};
   // The day is already saved. A stalled frame, background tab or interruption cannot change it.
@@ -400,13 +400,21 @@ function job(r, i) {
   <div class="quick">${btn('max' + i, t('max'), '', maxed, `aria-label="${t('maxAria')} · ${label(i)}"`)}${btn('zero' + i, t('clear'), '', !q, `aria-label="${t('clearAria')} · ${label(i)}"`)}</div></div></div>
   <p class="sub">${time(s.time[i])} · ${t('jobRate')} ${money(s.cost[i])}${r.k ? ' + ' + s.points[i] + ' ' + t('pts') + ' (' + money(s.points[i]) + ')' : ''} · ${t('fare')} ${money(E.fare[i])}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}">${hint}</div></section>`;
 }
+function planHud(r) {
+  const d = r.today;
+  return `<div class="planHud" role="status" aria-live="polite">
+    <div><small>${t('hudCash')}</small><b>${money(d.left)}</b></div>
+    <div><small>${t('hudMin')}</small><b>${60 - d.time}</b></div>
+    <div><small>${t('hudNet')}</small><b class="${d.profit < 0 ? 'loss' : ''}">${money(d.profit)}</b></div>
+  </div>`;
+}
 function board(r) {
   const d = r.today, mood = moodOf(d.offers), queued = d.served > 0;
-  return `<div class="flow"><div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1>
+  return `<div class="flow">${planHud(r)}<div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1>
   <div class="mood" data-mood="${mood}">${t('mood')} · ${moodLabel(mood)}</div>
   <div class="days" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => '<i class="' + (i < r.days ? 'past' : i === r.days ? 'today' : '') + '"></i>').join('')}</div>
   <div class="metrics">${metric('time', time(60 - d.time))}${metric('afterRent', money(d.balance))}</div>
-  <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q, false, r.k)}</div>
+  <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q, false, r.k, r.days + 1, mood)}</div>
   ${coachCard(r)}
   <div class="board flow"><div class="card"><div class="between"><h2>${t('orders')}</h2>${queued ? btn('clearDay', t('clearDay'), 'clearDay', false, `aria-label="${t('clearDayAria')}"`) : ''}</div>
   ${timeline(r)}${job(r, 0) + job(r, 1)}<p class="sub keysHint">${t('keysHint')}</p></div>
@@ -526,6 +534,82 @@ function dayLog(run, report) {
   return `<div class="card logCard"><h2>${t('dayLog')} · ${t(run.k ? 'second' : 'first')}</h2>
   <table class="logTable"><thead><tr><th>${dayHead}</th><th>${t('local')}</th><th>${t('long')}</th><th>${t('net')}</th><th>${t('closing')}</th><th>${t('logLimit')}</th></tr></thead><tbody>${rows}</tbody></table></div>`;
 }
+function mixLabel(q) {
+  return q[0] + ' / ' + q[1];
+}
+function bestDaysOf(run) {
+  const replay = run.k === 1 ? 1 : 0;
+  const optimal = Analytics.solveOptimal(E, state.code, run.site, replay);
+  const deck = Array.from(E.cards(state.code), pair => [Number(pair[0]), Number(pair[1])]);
+  let cash = 260;
+  const days = [];
+  for (let i = 0; i < 5; i++) {
+    const offers = deck[i];
+    if (cash < E.sites[run.site].rent) {
+      days.push({day: i + 1, offers, closed: true, q: null, profit: 0, closing: cash});
+      continue;
+    }
+    const q = (optimal.schedule[i] || [0, 0]).slice();
+    const quote = E.quote(run.site, replay, cash, offers, q);
+    days.push({
+      day: i + 1,
+      offers,
+      closed: !quote.valid,
+      q: quote.valid ? q : null,
+      profit: quote.valid ? quote.profit : 0,
+      closing: quote.valid ? quote.closing : cash
+    });
+    if (quote.valid) cash = quote.closing;
+  }
+  return {optimal, days};
+}
+function replayCompare(run) {
+  let best;
+  try { best = bestDaysOf(run); }
+  catch { return ''; }
+  let maxGap = -Infinity, maxDay = 1, matched = run.rows.length === 5 && !run.stop;
+  const cards = [];
+  const rows = [];
+  for (let i = 0; i < 5; i++) {
+    const yours = run.rows[i] || null;
+    const opt = best.days[i];
+    const yourNet = yours ? yours.profit : null;
+    const bestNet = opt.closed ? null : opt.profit;
+    const gap = yourNet == null || bestNet == null ? (bestNet == null ? 0 : bestNet) : bestNet - yourNet;
+    if (yourNet == null || bestNet == null || gap !== 0) matched = false;
+    if (gap > maxGap) { maxGap = gap; maxDay = i + 1; }
+    const yourMix = yours ? mixLabel(yours.q) : t('notPlayedDay');
+    const bestMix = opt.q ? mixLabel(opt.q) : t('notPlayedDay');
+    const yourCash = yours ? money(yours.closing) : '—';
+    const bestCash = opt.closed ? '—' : money(opt.closing);
+    const gapText = yourNet == null && bestNet == null ? '—' : money(gap);
+    const highlight = !matched && gap === maxGap && maxGap > 0 ? ' gapDay' : '';
+    rows.push(`<tr class="${highlight.trim()}"><th scope="row">${day(i + 1)}</th>
+      <td data-label="${t('availableOrders')}">${mixLabel(opt.offers)}</td>
+      <td data-label="${t('yourDispatch')}">${yourMix}<small>${yourNet == null ? t('notPlayedDay') : money(yourNet) + ' · ' + yourCash}</small></td>
+      <td data-label="${t('bestPlay')}">${bestMix}<small>${bestNet == null ? t('notPlayedDay') : money(bestNet) + ' · ' + bestCash}</small></td>
+      <td data-label="${t('gap')}">${gapText}</td></tr>`);
+    cards.push(`<article class="replayCard${highlight}" data-day="${i + 1}">
+      <div class="replayHead"><b>${day(i + 1)}</b><span>${t('availableOrders')} · ${mixLabel(opt.offers)}</span></div>
+      <div><small>${t('yourDispatch')}</small><strong>${yourMix}</strong><span>${yourNet == null ? t('notPlayedDay') : money(yourNet) + ' · ' + t('endingCash') + ' ' + yourCash}</span></div>
+      <div><small>${t('bestPlay')}</small><strong>${bestMix}</strong><span>${bestNet == null ? t('notPlayedDay') : money(bestNet) + ' · ' + t('endingCash') + ' ' + bestCash}</span></div>
+      <div class="gapLine"><small>${t('gap')}</small><b>${gapText}</b></div>
+    </article>`);
+  }
+  const insight = matched ? t('matchedBest')
+    : run.stop ? t('cashOutGap') + ' ' + fill('largestGap', {day: day(maxDay), gap: money(Math.max(0, maxGap === -Infinity ? 0 : maxGap))})
+    : fill('largestGap', {day: day(maxDay), gap: money(Math.max(0, maxGap === -Infinity ? 0 : maxGap))});
+  return `<details class="replayCompare card">
+    <summary>${t('comparePlay')}</summary>
+    <p class="sub">${t('comparePlayHelp')}</p>
+    <p class="replayInsight ${matched ? 'matched' : ''}">${insight}</p>
+    <div class="replayDesktop"><table class="replayTable">
+      <thead><tr><th>${t('suffix') ? t('daysDone') : t('day')}</th><th>${t('availableOrders')}</th><th>${t('yourDispatch')}</th><th>${t('bestPlay')}</th><th>${t('gap')}</th></tr></thead>
+      <tbody>${rows.join('')}</tbody>
+    </table></div>
+    <div class="replayMobile">${cards.join('')}</div>
+  </details>`;
+}
 function result(r, runs) {
   const a = r.totals, report = analyzeSafe(r), comparison = compareSafe(r.k);
   const labels = chartLabels();
@@ -537,7 +621,8 @@ function result(r, runs) {
   const gap = report ? report.efficiency.gap : 0;
   const noise = report ? report.hypotheticalNoisePoints : a.points;
   const fee = report ? report.hypotheticalNoiseFee : noise;
-  return `<div class="results flow"><section class="night heroCard"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
+  const celebrate = Boolean(report && (report.efficiency.stars === 3 || (r.profit > 0 && report.efficiency.percent >= 95)));
+  return `<div class="results flow"><section class="night heroCard${celebrate ? ' celebrate' : ''}"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
   ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
   <div class="metrics metrics4">${metric('profit', money(r.profit))}${metric('cash', money(r.cash))}${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
   <div class="efficiency" aria-label="${t('efficiencyAria')}">
@@ -559,6 +644,7 @@ function result(r, runs) {
   <h2>${t('classSummary')}</h2><p class="sub">${t('classSummaryHelp')}</p>
   <textarea id="classSummary" class="summaryBox" readonly>${classroomSummary(runs)}</textarea>
   <div class="copyRow">${btn('copySummary', t('copySummary'), 'wide copyBtn')}<span id="copyStatus" class="copyStatus" role="status"></span></div></div>
+  ${replayCompare(r)}
   ${!r.k ? btn('replay', t('replay'), 'primary') : ''}
   ${runs.slice().reverse().map(v => dayLog(v, analyzeSafe(v))).join('')}
   ${runs.slice().reverse().map(historyPanel).join('')}${btn('again', t('again'), 'wide')}</div>`;

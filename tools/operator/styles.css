@@ -22,7 +22,7 @@ button,select,input,textarea{
 button,select,summary{cursor:pointer}
 button,summary{font-weight:700}
 button:disabled{cursor:default;color:#63747d;background:#edf1f2;border-color:#d3dcdf;box-shadow:none}
-button:active:not(:disabled){transform:translateY(1px)}
+button:active:not(:disabled){transform:translateY(1px) scale(.98);filter:brightness(.94)}
 button:hover:not(:disabled){border-color:var(--teal);filter:brightness(.97)}
 :focus-visible{outline:3px solid #df791b;outline-offset:3px}
 h1:focus{outline:none}
@@ -130,11 +130,26 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .trio>div{border-left:3px solid #a7e5cc;padding-left:8px}
 .trio small{display:block;font-size:.82rem}
 .mapBox{position:relative;overflow:hidden;border-radius:13px;isolation:isolate;background:#86cecd;border:1px solid #aec4b6}
+.mapBox[data-mood="Q"]{background:#c5e6e3}
+.mapBox[data-mood="M"]{background:#86d0cc}
+.mapBox[data-mood="B"]{background:#8fc6b8}
 .harbour-art{display:block;width:100%}
-.mapBox b,.mapBox strong{position:absolute;font-size:clamp(12px,1.9vw,15px);line-height:1.3;padding:3px 7px;background:#123c38;color:white;border:1px solid #fff9;border-radius:6px;box-shadow:0 2px 3px #123c3833}
+.mapBox b,.mapBox strong,.mapBox .bufferTag{position:absolute;font-size:clamp(12px,1.9vw,15px);line-height:1.3;padding:3px 7px;background:#123c38;color:white;border:1px solid #fff9;border-radius:6px;box-shadow:0 2px 3px #123c3833}
 .mapBox .origin{left:2%;top:5%}
 .mapBox .dest0{right:2%;top:5%;background:#075c55}
 .mapBox .dest1{right:2%;bottom:3%;background:#943f21}
+.mapBox .bufferTag{
+  left:2%;bottom:3%;font-style:normal;font-weight:800;background:#5a3a22;max-width:46%;
+}
+.mapBox[data-site="1"] .bufferTag{background:#7a3418}
+.acousticRing{pointer-events:none}
+@media(prefers-reduced-motion:no-preference){
+  .acousticRing circle:first-child{animation:bufferPulse 3.4s ease-in-out infinite}
+}
+@keyframes bufferPulse{
+  0%,100%{stroke-opacity:.55}
+  50%{stroke-opacity:.9}
+}
 .delivery{max-width:610px;margin:auto}
 .delivery .pair b{color:#075c55}
 .delivery .pair b+b{color:#943f21}
@@ -479,10 +494,86 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   #coach{font-size:12px;padding:8px 10px}
   dialog{padding:14px}
 }
+.planHud{display:none}
+.heroCard.celebrate{
+  box-shadow:0 0 0 3px #d6ac64,0 14px 32px #d6ac6438;
+}
+.heroCard.celebrate .stars{color:#ffe7a8;text-shadow:0 0 12px #f3d59388}
+.replayCompare{padding:8px 16px 16px}
+.replayCompare summary{font-size:1.02rem}
+.replayInsight{
+  margin:8px 0 12px;padding:10px 12px;border-radius:12px;
+  background:#fff6e4;border:1px solid #e0c27a;font-weight:700;color:#6a4a12;
+}
+.replayInsight.matched{background:#e5f6ee;border-color:#9ecfbf;color:#0b5348}
+.replayTable{width:100%;border-collapse:collapse;font-size:.9rem}
+.replayTable th,.replayTable td{
+  padding:8px 6px;border-bottom:1px solid var(--line);text-align:right;
+  font-variant-numeric:tabular-nums;vertical-align:top;
+}
+.replayTable th:first-child,.replayTable td:first-child,.replayTable th[scope="row"]{text-align:left}
+.replayTable thead th{color:var(--muted);font-size:.78rem;font-weight:800}
+.replayTable td small{display:block;margin-top:3px;color:var(--muted);font-weight:600}
+.replayTable tr.gapDay{background:#fff6e4}
+.replayMobile{display:none}
+.replayCard{
+  padding:12px;border:1px solid var(--line);border-radius:14px;background:#f7faf7;margin-top:10px;
+}
+.replayCard.gapDay{background:#fff6e4;border-color:#e0c27a}
+.replayHead{display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap;margin-bottom:8px}
+.replayHead span{color:var(--muted);font-size:.82rem;font-weight:700}
+.replayCard div{display:grid;gap:2px;margin-top:8px}
+.replayCard small{color:var(--muted);font-weight:700}
+.replayCard .gapLine{display:flex;justify-content:space-between;align-items:baseline}
+@media(max-width:640px){
+  .planHud{
+    display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;
+    position:sticky;top:0;z-index:20;
+    padding:8px 10px;border-radius:14px;
+    background:#143a38;color:#fff;border:1px solid #2f6b64;
+    box-shadow:0 8px 18px #173c3926;
+  }
+  .planHud small{display:block;color:#96efd3;font-size:.72rem;font-weight:800;letter-spacing:.03em}
+  .planHud b{display:block;margin-top:2px;font-size:.98rem;letter-spacing:-.02em}
+  .planHud b.loss{color:#ffd7a8;background:transparent}
+  .replayDesktop{display:none}
+  .replayMobile{display:block}
+}
+@media(max-width:390px){
+  .planHud{gap:6px;padding:8px}
+  .planHud b{font-size:.9rem}
+  .mapBox .bufferTag{font-size:11px;max-width:52%}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{
     animation-duration:.01ms!important;animation-iteration-count:1!important;
     transition-duration:.01ms!important;scroll-behavior:auto!important;
   }
   button:active:not(:disabled){transform:none}
+  .acousticRing circle{animation:none!important}
+}
+@media print{
+  :root,html,body{background:#fff!important;color:#111!important}
+  header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,button,.keysHint,#warning{display:none!important}
+  main{max-width:none;padding:0}
+  .card,.ticket,.night,.hero,.heroCard,.replayCompare{
+    box-shadow:none!important;border:1px solid #ccc!important;background:#fff!important;color:#111!important;
+    break-inside:avoid;
+  }
+  .night,.heroCard,.night h1,.night .kicker,.night small,.efficiency p,.takeaway,.takeaway p,.takeaway small{
+    background:#fff!important;color:#111!important;border-color:#ccc!important;
+  }
+  .chartCard svg,.harbour-art{max-width:100%;height:auto}
+  .logTable,.replayTable{font-size:11pt}
+  .logTable thead,.replayTable thead{display:table-header-group!important}
+  .logTable,.logTable tbody,.logTable tr,.logTable th,.logTable td,
+  .replayTable,.replayTable tbody,.replayTable tr,.replayTable th,.replayTable td{
+    display:revert;width:auto;
+  }
+  .logTable td:before{content:none}
+  .replayMobile{display:none!important}
+  .replayDesktop{display:block!important}
+  details.replayCompare,details.replayCompare>*{display:block!important}
+  details.replayCompare>summary{display:block!important;font-weight:800}
+  a{color:#111;text-decoration:none}
 }

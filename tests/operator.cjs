@@ -163,7 +163,7 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.stepPay[1], '先付租金及開支');
   assert.equal(words['0'][1], '共用場地');
   assert.equal(words['1'][2], '市集中心');
-  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun']) {
+  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet']) {
     assert.ok(words[key], key);
   }
   assert.equal(words.timeline[1], '60 分鐘飛行時間軸');
@@ -177,6 +177,11 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.compareBases[2], '如何比较两个基地');
   assert.equal(words.copyLink[1], '複製課堂連結');
   assert.equal(words.copied[2], '已复制！');
+  assert.equal(words.comparePlay[0], 'Compare your 5 days vs. best play');
+  assert.equal(words.comparePlay[1], '比較你的五天與最佳打法');
+  assert.equal(words.comparePlay[2], '比较你的五天与最佳打法');
+  assert.equal(words.matchedBest[1], '每天都與最佳打法相同！');
+  assert.equal(words.hudMin[2], '剩余分钟');
 });
 
 test('compiled Operator page includes the sound toggle and dispatch widgets', () => {
@@ -190,6 +195,11 @@ test('compiled Operator page includes the sound toggle and dispatch widgets', ()
   assert.match(html, /compareBases/);
   assert.match(html, /copyCode/);
   assert.match(html, /copyLink/);
+  assert.match(html, /comparePlay/);
+  assert.match(html, /planHud/);
+  assert.match(html, /acousticRing/);
+  assert.match(html, /@media print/);
+  assert.match(html, /prefers-reduced-motion/);
 });
 
 function chromePath() {
@@ -957,6 +967,220 @@ test('headless Chrome wires Coach hints, class sharing and teacher controls', {t
     await waitFor(page, `!!document.querySelector('.board')`, 'exam board');
     assert.equal(await evaluate(page, `!!document.querySelector('.coachHint')`), false);
     assert.deepEqual(errors, [], 'exam link console/page errors: ' + errors.join(' | '));
+    browser.close();
+  } catch (error) {
+    error.message += '\n' + chromeLog.join('').slice(-2000);
+    throw error;
+  } finally {
+    chrome.kill('SIGKILL');
+    server.close();
+    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
+  }
+});
+
+test('headless Chrome covers day-mood maps, Round 2 buffer ring, replay inspector and mobile HUD', {timeout: 240000}, async () => {
+  const Engine = loadEngine();
+  const round1 = finishRun(Engine, {site: 0, jobs: [[2, 1], [3, 0], [2, 1], [2, 0], [3, 1]]});
+  const stopped = finishRun(Engine, {site: 1, jobs: [[0, 0], [0, 0], [0, 0], [0, 0], [0, 0]]});
+  let round2Plan = Engine.act(round1, 'replay');
+  round2Plan = Engine.act(round2Plan, 'site', 1);
+  round2Plan = Engine.act(round2Plan, 'why', 0);
+  round2Plan = Engine.act(round2Plan, 'open');
+  assert.equal(Engine.read(round2Plan).at(-1).stage, 'plan');
+  assert.equal(Engine.read(stopped)[0].stop, true);
+
+  const binary = chromePath();
+  const server = serve(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-wave5-'));
+  const debug = 9300 + Math.floor(Math.random() * 80);
+  const chrome = spawn(binary, [
+    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
+    `--user-data-dir=${profile}`, 'about:blank'
+  ], {stdio: ['ignore', 'ignore', 'pipe']});
+  const chromeLog = [];
+  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
+  try {
+    const version = await json(`http://127.0.0.1:${debug}/json/version`);
+    const browser = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      browser.addEventListener('open', resolve);
+      browser.addEventListener('error', reject);
+    });
+    const session = attach(browser);
+    const errors = [];
+    session.on(message => {
+      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
+      }
+    });
+    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
+    const page = {send: (method, params) => session.send(method, params, sessionId)};
+    await page.send('Page.enable');
+    await page.send('Runtime.enable');
+
+    async function openSave(token, lang) {
+      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
+      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)}); location.reload()`);
+      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game') && document.getElementById('game').innerHTML.length > 20`, lang + ' restore');
+    }
+
+    const views = [
+      {width: 1280, height: 800, mobile: false, hud: false},
+      {width: 390, height: 844, mobile: true, hud: true},
+      {width: 360, height: 780, mobile: true, hud: true}
+    ];
+    const compareCopy = {
+      en: 'Compare your 5 days vs. best play',
+      'zh-HK': '比較你的五天與最佳打法',
+      'zh-CN': '比较你的五天与最佳打法'
+    };
+    const zoneCopy = {en: 'Resident quiet zone', 'zh-HK': '居民寧靜區', 'zh-CN': '居民宁静区'};
+
+    for (const view of views) {
+      for (const lang of langs) {
+        errors.length = 0;
+        await page.send('Emulation.setDeviceMetricsOverride', {
+          width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+        });
+        await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
+        await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' map boot');
+        await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.reload()`);
+        await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, lang + ' map setup');
+        await click(page, '[data-act="site0"]');
+        await click(page, '[data-act="why0"]');
+        await pause();
+        await click(page, '[data-act="open"]');
+        await waitFor(page, `!!document.querySelector('.board')`, lang + ' day 1 board');
+        const day1 = await evaluate(page, `({
+          day: document.querySelector('.mapBox') && document.querySelector('.mapBox').dataset.day,
+          mood: document.querySelector('.mapBox') && document.querySelector('.mapBox').dataset.mood,
+          round: document.querySelector('.mapBox') && document.querySelector('.mapBox').dataset.round,
+          svgDay: document.querySelector('.harbour-art') && document.querySelector('.harbour-art').dataset.day,
+          svgMood: document.querySelector('.harbour-art') && document.querySelector('.harbour-art').dataset.mood,
+          ring: !!document.querySelector('.acousticRing'),
+          tag: !!document.querySelector('.bufferTag'),
+          hud: (() => {
+            const n = document.querySelector('.planHud');
+            if (!n) return null;
+            const s = getComputedStyle(n);
+            const r = n.getBoundingClientRect();
+            return {display: s.display, position: s.position, top: s.top, z: s.zIndex, text: n.innerText, h: r.height, w: r.width};
+          })(),
+          plus: (() => { const n = document.querySelector('[data-act="plus0"]'); if (!n) return null; const r = n.getBoundingClientRect(); return {w: r.width, h: r.height}; })(),
+          scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+          inner: window.innerWidth
+        })`);
+        assert.equal(day1.day, '1', lang + ' day 1 map');
+        assert.equal(day1.svgDay, '1');
+        assert.equal(day1.mood, 'Q', 'OP1-M-CLASS day 1 is Quiet');
+        assert.equal(day1.svgMood, 'Q');
+        assert.equal(day1.round, '1');
+        assert.equal(day1.ring, false);
+        assert.equal(day1.tag, false);
+        assert.ok(day1.plus && day1.plus.w >= 44 && day1.plus.h >= 44, 'touch target ' + JSON.stringify(day1.plus));
+        assert.ok(day1.scroll <= day1.inner + 1, view.width + ' ' + lang + ' board overflow ' + JSON.stringify(day1));
+        if (view.hud) {
+          assert.ok(day1.hud, 'mobile HUD missing');
+          assert.notEqual(day1.hud.display, 'none');
+          assert.equal(day1.hud.position, 'sticky');
+          assert.equal(day1.hud.top, '0px');
+          assert.equal(String(day1.hud.z), '20');
+          assert.match(day1.hud.text, /HK\$|現金|现金|Cash/);
+          assert.match(day1.hud.text, /Min left|剩餘分鐘|剩余分钟/);
+          assert.match(day1.hud.text, /Projected net|預計淨額|预计净额/);
+        } else {
+          assert.equal(day1.hud.display, 'none');
+        }
+
+        await pause();
+        await click(page, '[data-act="commit"]');
+        await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`, 'zero receipt');
+        await pause();
+        await click(page, '[data-act="next"]');
+        await waitFor(page, `!!document.querySelector('.board')`, 'day 2 board');
+        const day2 = await evaluate(page, `({
+          day: document.querySelector('.mapBox').dataset.day,
+          mood: document.querySelector('.mapBox').dataset.mood,
+          sky: document.querySelector('#sky stop') && document.querySelector('#sky stop').getAttribute('stop-color')
+        })`);
+        assert.equal(day2.day, '2');
+        assert.equal(day2.mood, 'B', 'OP1-M-CLASS day 2 is Busy');
+        assert.ok(day2.sky);
+
+        await openSave(pack(round2Plan), lang);
+        await waitFor(page, `!!document.querySelector('.board')`, lang + ' round 2 board');
+        const round2 = await evaluate(page, `({
+          round: document.querySelector('.mapBox').dataset.round,
+          site: document.querySelector('.mapBox').dataset.site,
+          ring: !!document.querySelector('.acousticRing'),
+          buffer: document.querySelector('.acousticRing') && document.querySelector('.acousticRing').dataset.buffer,
+          tag: document.querySelector('.bufferTag') && document.querySelector('.bufferTag').textContent,
+          radius: document.querySelector('.acousticRing circle') && document.querySelector('.acousticRing circle').getAttribute('r'),
+          scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+          inner: window.innerWidth
+        })`);
+        assert.equal(round2.round, '2');
+        assert.equal(round2.site, '1');
+        assert.equal(round2.ring, true);
+        assert.equal(round2.buffer, 'hub');
+        assert.equal(round2.tag, zoneCopy[lang]);
+        assert.ok(Number(round2.radius) >= 50, 'Market Hub buffer should be prominent');
+        assert.ok(round2.scroll <= round2.inner + 1, view.width + ' ' + lang + ' round 2 overflow');
+
+        await openSave(pack(round1), lang);
+        await waitFor(page, `!!document.querySelector('.results')`, lang + ' results');
+        const closed = await evaluate(page, `({
+          details: !!document.querySelector('details.replayCompare'),
+          open: document.querySelector('details.replayCompare') && document.querySelector('details.replayCompare').open,
+          summary: document.querySelector('details.replayCompare summary') && document.querySelector('details.replayCompare summary').textContent,
+          scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+          inner: window.innerWidth
+        })`);
+        assert.equal(closed.details, true);
+        assert.equal(closed.open, false);
+        assert.equal(closed.summary, compareCopy[lang]);
+        await evaluate(page, `document.querySelector('details.replayCompare').open = true`);
+        const opened = await evaluate(page, `({
+          insight: document.querySelector('.replayInsight') && document.querySelector('.replayInsight').textContent,
+          rows: document.querySelectorAll('.replayTable tbody tr').length,
+          cards: document.querySelectorAll('.replayCard').length,
+          text: document.querySelector('details.replayCompare').innerText,
+          nan: /NaN|Infinity|undefined/.test(document.querySelector('details.replayCompare').innerText),
+          scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+          inner: window.innerWidth
+        })`);
+        assert.equal(opened.rows, 5);
+        assert.equal(opened.cards, 5);
+        assert.equal(opened.nan, false);
+        assert.ok(opened.insight && opened.insight.length > 8);
+        assert.match(opened.text, /Your dispatch|你的調度|你的调度/);
+        assert.match(opened.text, /Best play|最佳打法/);
+        assert.ok(opened.scroll <= opened.inner + 1, view.width + ' ' + lang + ' compare overflow ' + JSON.stringify(opened));
+        assert.ok(closed.scroll <= closed.inner + 1);
+
+        await openSave(pack(stopped), lang);
+        await waitFor(page, `!!document.querySelector('.results')`, lang + ' cash-out results');
+        await evaluate(page, `document.querySelector('details.replayCompare').open = true`);
+        const early = await evaluate(page, `({
+          text: document.querySelector('details.replayCompare').innerText,
+          rows: document.querySelectorAll('.replayTable tbody tr').length,
+          nan: /NaN|Infinity|undefined/.test(document.querySelector('details.replayCompare').innerHTML),
+          scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+          inner: window.innerWidth
+        })`);
+        assert.equal(early.rows, 5);
+        assert.equal(early.nan, false);
+        assert.match(early.text, /Not played|未進行|未进行|closed early|提早收檔|提早收档/);
+        assert.ok(early.scroll <= early.inner + 1, view.width + ' ' + lang + ' cash-out compare overflow');
+        assert.deepEqual(errors, [], view.width + ' ' + lang + ' console/page errors: ' + errors.join(' | '));
+      }
+    }
     browser.close();
   } catch (error) {
     error.message += '\n' + chromeLog.join('').slice(-2000);
