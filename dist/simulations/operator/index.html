@@ -27,6 +27,10 @@ button,select,summary{cursor:pointer}
 button,summary{font-weight:700}
 button:disabled{cursor:default;color:#2f4248;background:#e8eef0;border-color:#c5d0d4;box-shadow:none}
 button:active:not(:disabled){transform:translateY(1px) scale(.98);filter:brightness(.94)}
+.controls button:active:not(:disabled),
+.quick button:active:not(:disabled),
+.clearDay:active:not(:disabled),
+.primary:active:not(:disabled){transform:translateY(1px) scale(.985)}
 button:hover:not(:disabled){border-color:var(--teal);filter:brightness(.97)}
 :focus-visible{outline:3px solid #173c39;outline-offset:2px;box-shadow:0 0 0 2px #fffef9}
 header :focus-visible,.night :focus-visible,.planHud :focus-visible{outline-color:#f3d593;box-shadow:0 0 0 2px #143a38}
@@ -643,7 +647,11 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
     animation-duration:.01ms!important;animation-iteration-count:1!important;
     transition-duration:.01ms!important;scroll-behavior:auto!important;
   }
-  button:active:not(:disabled){transform:none}
+  button:active:not(:disabled),
+  .controls button:active:not(:disabled),
+  .quick button:active:not(:disabled),
+  .clearDay:active:not(:disabled),
+  .primary:active:not(:disabled){transform:none}
   .acousticRing circle,.harbour-art .laneFlow{animation:none!important}
 }
 .rulesList{display:grid;gap:10px;padding:0;margin:8px 0 0;list-style:none}
@@ -663,6 +671,67 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   margin-top:4px;padding:10px 12px;border-radius:12px;background:#fff8ea;
   border:1px solid #e0c27a;color:#6a4a12;font-weight:700;line-height:1.4;
 }
+.keysLegend{
+  margin-top:4px;padding:10px 12px;border-radius:14px;
+  background:#f4f7ef;border:1px solid #b7d0c4;
+}
+.keysLegend h3{font-size:.92rem;margin:0 0 8px;color:var(--teal-deep)}
+.keysLegend ul{margin:0;padding:0;list-style:none;display:grid;gap:6px}
+.keysLegend li{
+  display:flex;flex-wrap:wrap;align-items:center;gap:6px 8px;
+  min-height:44px;padding:4px 0;color:var(--ink);font-weight:650;
+}
+.keysLegend kbd{
+  display:inline-flex;align-items:center;justify-content:center;
+  min-width:28px;min-height:28px;padding:2px 7px;border-radius:8px;
+  border:1px solid #8eaaa0;background:#fff;color:#0d4339;
+  font:800 .82rem/1 ui-monospace,SFMono-Regular,Menlo,monospace;
+  box-shadow:0 1px 0 #173c3914;
+}
+.policyCompare{overflow:hidden}
+.policyCompare h2{margin-bottom:4px}
+.policyCompareGrid{
+  display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px;margin-top:10px;
+}
+.policyRound{
+  min-width:0;padding:12px;border:1px solid var(--line);border-radius:14px;background:#f7faf7;
+}
+.policyRound h3{font-size:.98rem;margin-bottom:8px}
+.policyRound .row{padding:4px 0}
+.policyRound[data-round="2"]{background:#fff8ea;border-color:#e0c27a}
+.policyTakeaway{
+  margin-top:12px;padding:10px 12px;border-radius:12px;
+  background:#e7f4ee;border:1px solid #9ecfbf;color:#0b5348;font-weight:700;line-height:1.4;
+}
+.instructorKey{
+  margin-top:10px;padding:4px 12px 10px;border:1px dashed #c9b27a;
+  border-radius:14px;background:#fffaf0;
+}
+.instructorKey summary{color:#6a4a12}
+.instructorDeck{margin:6px 0 10px;padding:0;list-style:none;display:grid;gap:4px}
+.instructorDeck li{font-variant-numeric:tabular-nums;font-weight:700}
+.instructorCash{display:grid;gap:6px;margin-top:8px}
+.instructorCash p{margin:0;font-weight:700}
+.flipBadge,.stayBadge{
+  display:inline-flex;align-items:center;margin-top:10px;padding:6px 10px;border-radius:999px;
+  font-size:.82rem;font-weight:800;line-height:1.3;
+}
+.flipBadge{background:#fff1ce;border:1px solid #e0b15a;color:#71460a}
+.stayBadge{background:#e7f4ee;border:1px solid #9ecfbf;color:#0b5348}
+.results .starPop{display:inline-block}
+@media(prefers-reduced-motion:no-preference){
+  .results .starPop{
+    animation:starPop .42s ease-out both;
+    animation-delay:calc(var(--i,0) * 90ms);
+  }
+}
+@keyframes starPop{
+  from{transform:scale(.45);opacity:0}
+  to{transform:scale(1);opacity:1}
+}
+@media(max-width:520px){
+  .policyCompareGrid{grid-template-columns:1fr}
+}
 @media(max-width:520px){
   .rulesStep{grid-template-columns:40px 28px 1fr;padding:10px}
   .rulesIcon,.rulesIcon svg{width:40px;height:40px}
@@ -672,9 +741,13 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   :root,html,body{background:#fff!important;color:#111!important}
   header,nav,.bar,.tools,footer,dialog,.planHud,.copyRow,.challengeStrip,.resultActions,button,.keysHint,#warning{display:none!important}
   main{max-width:none;padding:0}
-  .card,.ticket,.night,.hero,.heroCard,.replayCompare{
+  .card,.ticket,.night,.hero,.heroCard,.replayCompare,.policyCompare{
     box-shadow:none!important;border:1px solid #ccc!important;background:#fff!important;color:#111!important;
     break-inside:avoid;
+  }
+  .policyCompareGrid{grid-template-columns:repeat(2,minmax(0,1fr))}
+  .policyRound,.policyTakeaway,.flipBadge,.stayBadge{
+    background:#fff!important;color:#111!important;border-color:#ccc!important;
   }
   .night,.heroCard,.night h1,.night .kicker,.night small,.efficiency p,.takeaway,.takeaway p,.takeaway small{
     background:#fff!important;color:#111!important;border-color:#ccc!important;
@@ -2351,7 +2424,33 @@ const words = {
   tomorrowTight: ["Cash after tomorrow’s rent is tight.", "明日交租後現金偏緊。", "明日交租后现金偏紧。"],
   tomorrowShort: ["Closing cash is below tomorrow’s rent, so the next day cannot open.", "期末現金低於明日租金，下一天無法開業。", "期末现金低于明日租金，下一天无法开业。"],
   cashChange: ["Cash change", "現金變動", "现金变动"],
-  dayOf: ["Day {n} / 5", "第 {n} 天／5", "第 {n} 天／5"]
+  dayOf: ["Day {n} / 5", "第 {n} 天／5", "第 {n} 天／5"],
+  policyCompareTitle: ["Policy impact comparison", "政策影響比較", "政策影响比较"],
+  policyCompareHelp: ["Same scenario code: your Round 1 baseline beside your Round 2 resident-compensation run.", "同一情境碼：首輪基準與第二輪居民補償的實際結果並列。", "同一情境码：首轮基准与第二轮居民补偿的实际结果并列。"],
+  round1Baseline: ["Round 1 (Baseline)", "首輪（基準）", "首轮（基准）"],
+  round2Compensation: ["Round 2 (Resident compensation)", "第二輪（居民補償）", "第二轮（居民补偿）"],
+  closingCash: ["Closing cash", "期末現金", "期末现金"],
+  totalFlights: ["Total flights", "總飛行次數", "总飞行次数"],
+  noiseFeesPaid: ["Noise fees paid", "已付噪音補償", "已付噪音补偿"],
+  noisePts: ["{n} pts", "{n} 點", "{n} 点"],
+  policyTakeawaySwitchCut: ["You switched from {from} to {to}, cutting noise points from {n1} to {n2}. Closing cash moved from {c1} to {c2}.", "你由 {from} 轉到 {to}，噪音點由 {n1} 降至 {n2}。期末現金由 {c1} 變為 {c2}。", "你由 {from} 转到 {to}，噪音点由 {n1} 降至 {n2}。期末现金由 {c1} 变为 {c2}。"],
+  policyTakeawaySwitchRise: ["You switched from {from} to {to}, raising noise points from {n1} to {n2}. Closing cash moved from {c1} to {c2}.", "你由 {from} 轉到 {to}，噪音點由 {n1} 升至 {n2}。期末現金由 {c1} 變為 {c2}。", "你由 {from} 转到 {to}，噪音点由 {n1} 升至 {n2}。期末现金由 {c1} 变为 {c2}。"],
+  policyTakeawaySwitch: ["You switched from {from} to {to}. Noise points stayed at {n1}. Closing cash moved from {c1} to {c2}.", "你由 {from} 轉到 {to}，噪音點維持 {n1}。期末現金由 {c1} 變為 {c2}。", "你由 {from} 转到 {to}，噪音点维持 {n1}。期末现金由 {c1} 变为 {c2}。"],
+  policyTakeawayStay: ["You stayed at {base} and paid {fee} in resident fees. Closing cash moved from {c1} to {c2} after {f1} then {f2} flights.", "你留在 {base}，並支付居民補償 {fee}。期末現金由 {c1} 變為 {c2}，飛行次數由 {f1} 變為 {f2}。", "你留在 {base}，并支付居民补偿 {fee}。期末现金由 {c1} 变为 {c2}，飞行次数由 {f1} 变为 {f2}。"],
+  instructorKey: ["Instructor key (spoilers)", "教師參考答案（劇透）", "教师参考答案（剧透）"],
+  instructorHelp: ["Exact five-day orders and optimal closing cash for this scenario. Keep this closed while students play.", "此情境的精確五日訂單與最優期末現金。學生進行時請保持收合。", "此情境的精确五日订单与最优期末现金。学生进行时请保持收合。"],
+  instructorDeck: ["Five-day demand", "五日需求", "五日需求"],
+  instructorDay: ["Day {n}: {local}L · {long}R", "第 {n} 天：{local} 短程 · {long} 長程", "第 {n} 天：{local} 短程 · {long} 长程"],
+  instructorR1: ["Optimal Round 1 closing cash", "首輪最優期末現金", "首轮最优期末现金"],
+  instructorR2: ["Optimal Round 2 closing cash", "第二輪最優期末現金", "第二轮最优期末现金"],
+  instructorFlip: ["Base flip under Round 2", "第二輪最優基地切換", "第二轮最优基地切换"],
+  instructorStay: ["{base} stays ahead in both rounds", "{base} 在兩輪都領先", "{base} 在两轮都领先"],
+  instructorStayTie: ["Both bases stay tied in both rounds", "兩輪兩個基地都打和", "两轮两个基地都打和"],
+  instructorUnavailable: ["Optimal figures are unavailable for this scenario.", "此情境暫時未能計算最優數字。", "此情境暂时未能计算最优数字。"],
+  keysLegend: ["Keyboard shortcuts", "鍵盤快捷鍵", "键盘快捷键"],
+  keysAdd: ["Add Local / Longer", "增加短程／長程", "增加短程／长程"],
+  keysRemove: ["Remove Local / Longer", "減少短程／長程", "减少短程／长程"],
+  keysClose: ["Close modal", "關閉視窗", "关闭窗口"]
 };
 const drawing = (s, w = 240, h = 170) => '<svg class="art" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
 const hero = drawing(`<circle cx="150" cy="80" r="77" fill="#b7e4d6"/><circle cx="185" cy="42" r="25" fill="#f3d593"/>
@@ -2576,7 +2675,7 @@ function showDelivery(r) {
   }
   c.frame = requestAnimationFrame(frame);
 }
-motion.addEventListener?.('change', e => { if (e.matches) finishVisual(); });
+motion.addEventListener?.('change', e => { if (e.matches) { finishVisual(); snapHeroCash($('heroCash')); cancelAnimationFrame(cashAnim); } });
 window.addEventListener('pagehide', finishVisual);
 window.addEventListener('popstate', finishVisual);
 document.addEventListener('visibilitychange', () => { if (document.hidden) finishVisual(); });
@@ -3264,6 +3363,120 @@ function replayCompare(run) {
     <div class="replayMobile">${cards.join('')}</div>
   </details>`;
 }
+function noisePointsOf(run) {
+  const report = analyzeSafe(run);
+  if (report) return report.hypotheticalNoisePoints;
+  const pts = E.sites[run.site].points;
+  return (run.rows || []).reduce((sum, row) => sum + row.q[0] * pts[0] + row.q[1] * pts[1], 0);
+}
+function finishedRounds(runs) {
+  return runs.length > 1 && runs[0].stage === 'end' && runs[1].stage === 'end' ? [runs[0], runs[1]] : null;
+}
+function policyTakeaway(r1, r2) {
+  const n1 = noisePointsOf(r1), n2 = noisePointsOf(r2);
+  if (r1.site !== r2.site) {
+    const key = n2 < n1 ? 'policyTakeawaySwitchCut' : n2 > n1 ? 'policyTakeawaySwitchRise' : 'policyTakeawaySwitch';
+    return fill(key, {from: t(r1.site), to: t(r2.site), n1, n2, c1: money(r1.cash), c2: money(r2.cash)});
+  }
+  return fill('policyTakeawayStay', {
+    base: t(r1.site), fee: money(r2.totals.transfer),
+    c1: money(r1.cash), c2: money(r2.cash),
+    f1: r1.totals.served, f2: r2.totals.served
+  });
+}
+function policyCompareCard(runs) {
+  const pair = finishedRounds(runs);
+  if (!pair) return '';
+  const [r1, r2] = pair;
+  const n1 = noisePointsOf(r1);
+  return `<section class="card policyCompare" id="policyCompare">
+    <div class="between"><h2>${t('policyCompareTitle')}</h2><span class="tag">${t('illustrative')}</span></div>
+    <p class="sub">${t('policyCompareHelp')}</p>
+    <div class="policyCompareGrid">
+      <article class="policyRound" data-round="1" data-site="${r1.site}">
+        <h3>${t('round1Baseline')}</h3>
+        ${row(t('yourBase'), t(r1.site))}
+        ${row(t('closingCash'), money(r1.cash))}
+        ${row(t('totalFlights'), String(r1.totals.served))}
+        ${row(t('noisePoints'), fill('noisePts', {n: n1}))}
+      </article>
+      <article class="policyRound" data-round="2" data-site="${r2.site}">
+        <h3>${t('round2Compensation')}</h3>
+        ${row(t('yourBase'), t(r2.site))}
+        ${row(t('closingCash'), money(r2.cash))}
+        ${row(t('totalFlights'), String(r2.totals.served))}
+        ${row(t('noiseFeesPaid'), money(r2.totals.transfer))}
+      </article>
+    </div>
+    <p class="policyTakeaway" id="policyTakeaway">${policyTakeaway(r1, r2)}</p>
+  </section>`;
+}
+function starIcons(label) {
+  return [...String(label || '')].map((ch, i) => ch === '★'
+    ? `<span class="starPop" style="--i:${i}">★</span>`
+    : `<span>${ch}</span>`).join('');
+}
+function instructorKeyCard() {
+  const code = state?.code;
+  if (!code) return '';
+  let body = `<p class="sub">${t('instructorUnavailable')}</p>`;
+  try {
+    const deck = Array.from(E.cards(code), pair => [Number(pair[0]), Number(pair[1])]);
+    const r1Yard = Analytics.solveOptimal(E, code, 0, 0);
+    const r1Hub = Analytics.solveOptimal(E, code, 1, 0);
+    const r2Yard = Analytics.solveOptimal(E, code, 0, 1);
+    const r2Hub = Analytics.solveOptimal(E, code, 1, 1);
+    const comparison = Analytics.compareBases(E, code, 1);
+    const days = deck.map((offers, i) => `<li>${fill('instructorDay', {n: i + 1, local: offers[0], long: offers[1]})}</li>`).join('');
+    const badge = comparison.flipped
+      ? `<p class="flipBadge" id="baseFlipBadge">${t('instructorFlip')}</p>`
+      : `<p class="stayBadge">${comparison.winner === 'tie' ? t('instructorStayTie') : fill('instructorStay', {base: t(comparison.winner)})}</p>`;
+    body = `<p class="sub">${t('instructorHelp')}</p>
+      <p><b>${t('instructorDeck')}</b> · ${esc(code)}</p>
+      <ol class="instructorDeck">${days}</ol>
+      <div class="instructorCash">
+        <p>${t('instructorR1')}: ${t(0)} ${money(r1Yard.closing)} · ${t(1)} ${money(r1Hub.closing)}</p>
+        <p>${t('instructorR2')}: ${t(0)} ${money(r2Yard.closing)} · ${t(1)} ${money(r2Hub.closing)}</p>
+      </div>
+      ${badge}`;
+  } catch {}
+  return `<details id="instructorKey" class="instructorKey"><summary>${t('instructorKey')}</summary>${body}</details>`;
+}
+function keysLegend() {
+  return `<footer class="keysLegend" id="keysLegend">
+    <h3>${t('keysLegend')}</h3>
+    <ul>
+      <li><kbd>1</kbd> / <kbd>2</kbd> <span>${t('keysAdd')}</span></li>
+      <li><kbd>Shift</kbd>+<kbd>1</kbd> / <kbd>Shift</kbd>+<kbd>2</kbd> <span>${t('keysRemove')}</span></li>
+      <li><kbd>Esc</kbd> <span>${t('keysClose')}</span></li>
+    </ul>
+  </footer>`;
+}
+let cashAnim = 0;
+function snapHeroCash(node) {
+  if (!node) return;
+  const final = Number(node.dataset.finalCash);
+  if (Number.isFinite(final)) node.textContent = money(final);
+}
+function paintResultsMotion() {
+  cancelAnimationFrame(cashAnim);
+  const node = $('heroCash');
+  if (!node) return;
+  const final = Number(node.dataset.finalCash);
+  snapHeroCash(node);
+  const allow = matchMedia('(prefers-reduced-motion: no-preference)').matches;
+  if (!allow || document.hidden || !Number.isFinite(final)) return;
+  const start = performance.now(), from = 0, dur = 380;
+  const ease = u => 1 - Math.pow(1 - u, 3);
+  node.textContent = money(from);
+  function frame(now) {
+    const u = Math.min(1, (now - start) / dur);
+    node.textContent = money(u >= 1 ? final : Math.round(from + (final - from) * ease(u)));
+    if (u < 1) cashAnim = requestAnimationFrame(frame);
+    else snapHeroCash(node);
+  }
+  cashAnim = requestAnimationFrame(frame);
+}
 function result(r, runs) {
   const a = r.totals, report = analyzeSafe(r), comparison = compareSafe(r.k);
   const labels = chartLabels();
@@ -3281,13 +3494,14 @@ function result(r, runs) {
   return `<div class="results flow"><section class="night heroCard${celebrate ? ' celebrate' : ''}"><span class="kicker">${t(r.site)} · ${state.code}</span><h1 tabindex="-1">${r.stop ? day(r.days + 1) + ' · ' + t('stop') : t('done')}</h1>
   ${personalBest ? '<p class="bestBadge" role="status">' + t('newBest') + '</p>' : ''}
   ${r.stop ? '<p class="cashOut">' + t('earlyCashOut') + ' · ' + t('stopText') + ' ' + money(r.cash) + ' &lt; ' + money(E.sites[r.site].rent) + '</p>' : ''}
-  <div class="metrics metrics4">${metric('profit', money(r.profit))}${metric('cash', money(r.cash))}${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
+  <div class="metrics metrics4">${metric('profit', money(r.profit))}<div><small>${t('cash')}</small><strong id="heroCash" data-final-cash="${r.cash}">${money(r.cash)}</strong></div>${metric('daysDone', r.days + ' / 5')}${metric('efficiency', stars)}</div>
   <div class="efficiency" aria-label="${t('efficiencyAria')}">
-    <div class="stars" aria-hidden="true">${stars}</div>
+    <div class="stars" aria-hidden="true">${starIcons(stars)}</div>
     <p><b>${pct}%</b> ${t('ofOptimal')} · ${t('optimalProfit')} ${money(yoursOptimal)} · ${t('gapOptimal')} ${money(gap)}</p>
   </div>
   <div class="takeaway"><small>${t('takeawayTitle')}</small><p>${takeawayOf(report)}</p></div>
   <small>${t('funding')}</small></section>
+  ${policyCompareCard(runs)}
   <div class="card"><div class="trio">${['days', 'served', 'missed'].map((k, i) => metric(k, [r.days + ' / 5', a.served, a.missed][i])).join('')}</div>
   ${row(t('fares'), money(a.revenue), 'rule') + row(t('rent'), money(-a.rent)) + row(t('jobCost'), money(-a.cost)) + (r.k ? row(t('points'), a.points) + row(t('paid'), money(-a.transfer)) : row(t('noisePoints'), noise))}</div>
   <div class="card chartCard chartTrajectory"><h2>${t('trajectoryTitle')}</h2>${chartSafe(() => Charts.trajectoryChart(overlay, labels, money))}</div>
@@ -3338,6 +3552,7 @@ async function copyClassroomSummary(node) {
 }
 function render(focus = '', go = false) {
   discard();
+  cancelAnimationFrame(cashAnim);
   if (integrated) {
     $('menu').hidden = false; $('menu').textContent = '← ' + t('menu');
     $('menu').href = '../index.html?lang=' + langs[lang];
@@ -3378,6 +3593,7 @@ function render(focus = '', go = false) {
   }
   if (r.stage === 'end' && r.stop && !stopHeard) { chime('loss'); stopHeard = true; }
   if (r.stage !== 'end') stopHeard = false;
+  if (r.stage === 'end') paintResultsMotion();
 }
 const modal = $('modal');
 const rulesDialog = $('rulesDialog');
@@ -3401,6 +3617,7 @@ function openRules() {
     <ol class="rulesList">${steps}</ol>
     <p class="rulesRounds">${t('rulesRounds')}</p>
     <p class="sub">${t('illustrative')}</p>
+    ${keysLegend()}
     ${btn('closeRules', t('close'), 'primary')}</div>`;
   if (!rulesDialog.open) rulesDialog.showModal();
   ($('rulesBody').querySelector('[data-act="closeRules"]') || $('rulesBody').querySelector('button'))?.focus();
@@ -3418,6 +3635,7 @@ function manage(replace = null) {
     <p class="codeShow"><span>${t('code')}</span><b id="activeCode">${esc(state?.code || '')}</b></p>
     <div class="shareActions">${btn('copyCode', t('copyCode'))}${btn('copyLink', t('copyLink'))}</div>
     ${challengeStrip('teacher')}
+    ${instructorKeyCard()}
     <label for="classLink">${t('classLink')}</label><input id="classLink" readonly value="${esc(shareUrl)}">
     <p id="copyStatus" role="status" aria-live="polite"></p></section>
     <section class="classBox"><h3>${t('classControls')}</h3>
@@ -3503,7 +3721,7 @@ $('sound').onclick = () => {
   soundOn = !soundOn; put(key + '.sound', soundOn ? '1' : '0'); paintSound();
   if (soundOn) tone('click');
 };
-$('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.value); put(key + '.lang', langs[lang]); if (!invalid) clearQuery(); render(); if (rulesDialog?.open) openRules(); };
+$('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.value); put(key + '.lang', langs[lang]); if (!invalid) clearQuery(); render(); if (rulesDialog?.open) openRules(); if (modal.open) manage(pending); };
 modal.onclick = e => {
   const a = e.target.closest('button')?.dataset.act; if (!a) return;
   if (a === 'close' || a === 'cancel') { close(); return; }
