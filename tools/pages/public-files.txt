@@ -1231,3 +1231,4 @@ tests/what-if.cjs
 tests/wind-tower-detail.cjs
 tests/yuen-long-theatre.cjs
 tests/yuk-hui-temple.cjs
+wang-tau-hom.html
