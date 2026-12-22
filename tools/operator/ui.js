@@ -481,10 +481,20 @@ function timeline(r) {
     <i class="local" style="width:${localW}%"></i><i class="long" style="width:${longW}%"></i><i class="free"></i>
   </div></div>`;
 }
+function signedCash(n) {
+  return (n > 0 ? '+' : n < 0 ? '−' : '') + 'HK$' + Math.abs(n);
+}
 function econBadge(r, i) {
-  const net = netOf(r.site, r.k, i), mins = E.sites[r.site].time[i];
-  const sign = net > 0 ? '+' : '';
-  return `<div class="econ ${net < 0 ? 'loss' : ''}" aria-label="${t('econAria')}">${sign}${money(net)}/${t('perOrder')} · ${perMin(net, mins)}/${t('perMin')}</div>`;
+  const s = E.sites[r.site], cost = s.cost[i], noise = r.k ? s.points[i] : 0;
+  const net = netOf(r.site, r.k, i), mins = s.time[i];
+  const chips = [
+    `<span class="econChip time" data-econ="time">${time(mins)}</span>`,
+    `<span class="econChip cost" data-econ="cost">${t('jobRate')} ${money(cost)}</span>`
+  ];
+  if (r.k) chips.push(`<span class="econChip noise" data-econ="noise">${fill('econNoise', {fee: money(noise)})}</span>`);
+  chips.push(`<span class="econChip net ${net < 0 ? 'loss' : ''}" data-econ="net">${fill('econNet', {net: signedCash(net)})}</span>`);
+  chips.push(`<span class="econChip yield" data-econ="yield">${perMin(net, mins)}/${t('perMin')}</span>`);
+  return `<div class="econ econStrip ${net < 0 ? 'loss' : ''}" data-round="${r.k ? 2 : 1}" data-lane="${i}" data-cost="${cost}" data-noise="${noise}" data-net="${net}" data-time="${mins}" aria-label="${t('econAria')}">${chips.join('')}</div>`;
 }
 function waterfall(r) {
   const d = r.today, tight = tightOf(d, r.site, r.k);
@@ -510,10 +520,11 @@ function job(r, i) {
   const hint = q === offer ? t('available') : n ? n + ' ' + t('more') : t('limit') + ' ' + why.join(' + ');
   const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="hint${i}"`);
   const maxed = maxLane(r, i)[i] === q;
-  return `<section class="job"><div class="between jobHead"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small>${econBadge(r, i)}</div>
+  return `<section class="job"><div class="jobHead"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small></div>
   <div class="jobTools"><div class="controls">${step(-1)}<output aria-label="${label(i)}">${q}</output>${step(1)}</div>
   <div class="quick">${btn('max' + i, t('max'), '', maxed, `aria-label="${t('maxAria')} · ${label(i)}"`)}${btn('zero' + i, t('clear'), '', !q, `aria-label="${t('clearAria')} · ${label(i)}"`)}</div></div></div>
-  <p class="sub">${time(s.time[i])} · ${t('jobRate')} ${money(s.cost[i])}${r.k ? ' + ' + s.points[i] + ' ' + t('pts') + ' (' + money(s.points[i]) + ')' : ''} · ${t('fare')} ${money(E.fare[i])}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}">${hint}</div></section>`;
+  ${econBadge(r, i)}
+  <p class="sub fareLine">${t('fare')} ${money(E.fare[i])}${r.k ? ' · ' + t('fee') : ''}</p><div class="hint ${!n && q < offer ? 'blocked' : ''}" id="hint${i}">${hint}</div></section>`;
 }
 function planHud(r) {
   const d = r.today;

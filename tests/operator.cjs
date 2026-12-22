@@ -216,6 +216,11 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.keysLegend[0], 'Keyboard shortcuts');
   assert.equal(words.keysLegend[1], '鍵盤快捷鍵');
   assert.equal(words.keysLegend[2], '键盘快捷键');
+  assert.equal(words.econNet[0], 'Net {net} / flight');
+  assert.equal(words.econNet[1], '淨額 {net}／班');
+  assert.equal(words.econNet[2], '净额 {net}／班');
+  assert.equal(words.econNoise[1], '+ {fee} 噪音');
+  assert.equal(words.econNoise[2], '+ {fee} 噪音');
   assert.doesNotMatch(words.keysHint[1], /Shift/);
   assert.doesNotMatch(words.keysHint[2], /Shift/);
 });
@@ -243,6 +248,11 @@ test('compiled Operator page includes the sound toggle and dispatch widgets', ()
   assert.match(html, /Tomorrow’s readiness|tomorrowReady/);
   assert.match(html, /laneFlow/);
   assert.match(html, /sortieDot/);
+  assert.match(html, /econStrip/);
+  assert.match(html, /econNoise/);
+  assert.match(html, /waterShimmer/);
+  assert.match(html, /harbourSilhouette/);
+  assert.match(html, /skyGlowBands/);
 });
 
 function chromePath() {
@@ -595,8 +605,13 @@ test('headless Chrome exercises timeline, Max/Clear, unit badges, bottleneck and
       waterfall: document.querySelector('.waterfall').innerText
     })`);
     assert.match(empty.timeline, /0 \/ 60 min · 60 min free/);
-    assert.match(empty.econ[0], /\+HK\$16\/order · HK\$1\.60\/min/);
-    assert.match(empty.econ[1], /\+HK\$26\/order/);
+    assert.match(empty.econ[0], /10 min/);
+    assert.match(empty.econ[0], /Cost HK\$16/);
+    assert.match(empty.econ[0], /Net \+HK\$16 \/ flight/);
+    assert.match(empty.econ[0], /HK\$1\.60\/min/);
+    assert.match(empty.econ[1], /16 min/);
+    assert.match(empty.econ[1], /Cost HK\$26/);
+    assert.match(empty.econ[1], /Net \+HK\$26 \/ flight/);
     assert.match(empty.mood, /Quiet|Normal|Busy/);
     assert.equal(empty.max, true);
     assert.equal(empty.zero, true);
@@ -1931,6 +1946,259 @@ test('headless Chrome shows policy comparison, instructor key and keyboard legen
       await page.send('Input.dispatchKeyEvent', {type: 'keyUp', key: 'Escape', code: 'Escape', windowsVirtualKeyCode: 27});
       await waitFor(page, `!document.getElementById('rulesDialog').open`, view.lang + ' rules escape');
       assert.deepEqual(errors, [], view.width + ' ' + view.lang + ' console/page errors: ' + errors.join(' | '));
+    }
+    browser.close();
+  } catch (error) {
+    error.message += '\n' + chromeLog.join('').slice(-2000);
+    throw error;
+  } finally {
+    chrome.kill('SIGKILL');
+    server.close();
+    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
+  }
+});
+
+function assertHarbourXml(svg) {
+  const wrapped = String(svg).includes('xmlns=')
+    ? String(svg)
+    : String(svg).replace('<svg ', '<svg xmlns="http://www.w3.org/2000/svg" ');
+  const parsed = spawnSync('python3', ['-c', 'import sys, xml.etree.ElementTree as ET; ET.fromstring(sys.stdin.read())'], {
+    input: wrapped,
+    encoding: 'utf8'
+  });
+  assert.equal(parsed.status, 0, 'harbour SVG is not valid XML: ' + (parsed.stderr || parsed.stdout));
+}
+
+function planSave(Engine, {site = 0, replayFrom = null} = {}) {
+  let state = replayFrom ? Engine.act(replayFrom, 'replay') : Engine.start('OP1-M-CLASS');
+  state = Engine.act(state, 'site', site);
+  state = Engine.act(state, 'why', 0);
+  return Engine.act(state, 'open');
+}
+
+test('headless Chrome shows round-aware unit economics, harbour atmosphere and no overflow', {timeout: 300000}, async () => {
+  const Engine = loadEngine();
+  const round1 = finishRun(Engine, {site: 0, jobs: [[2, 1], [3, 0], [2, 1], [2, 0], [3, 1]]});
+  const round2 = finishRun(Engine, {site: 1, jobs: [[2, 1], [4, 2], [3, 2], [3, 1], [4, 2]], replayFrom: round1});
+  const yardR1 = pack(planSave(Engine, {site: 0}));
+  const hubR1 = pack(planSave(Engine, {site: 1}));
+  const yardR2 = pack(planSave(Engine, {site: 0, replayFrom: round1}));
+  const hubR2 = pack(planSave(Engine, {site: 1, replayFrom: round1}));
+  const receiptState = (() => {
+    let state = Engine.start('OP1-M-CLASS');
+    state = Engine.act(state, 'site', 0);
+    state = Engine.act(state, 'why', 0);
+    state = Engine.act(state, 'open');
+    state = Engine.act(state, 'set', [2, 1]);
+    return Engine.act(state, 'commit');
+  })();
+
+  const binary = chromePath();
+  const server = serve(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-wave9-'));
+  const debug = 9100 + Math.floor(Math.random() * 80);
+  const chrome = spawn(binary, [
+    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
+    `--user-data-dir=${profile}`, 'about:blank'
+  ], {stdio: ['ignore', 'ignore', 'pipe']});
+  const chromeLog = [];
+  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
+  try {
+    const version = await json(`http://127.0.0.1:${debug}/json/version`);
+    const browser = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      browser.addEventListener('open', resolve);
+      browser.addEventListener('error', reject);
+    });
+    const session = attach(browser);
+    const errors = [];
+    session.on(message => {
+      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
+      }
+    });
+    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
+    const page = {send: (method, params) => session.send(method, params, sessionId)};
+    await page.send('Page.enable');
+    await page.send('Runtime.enable');
+
+    async function openFresh(lang) {
+      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
+      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); location.reload()`);
+      await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, lang + ' setup');
+    }
+    async function openSave(token, lang, ready) {
+      await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
+      await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' boot');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)}); location.reload()`);
+      await waitFor(page, `document.readyState === 'complete' && (${ready})`, lang + ' restore');
+    }
+    async function readEcon() {
+      return evaluate(page, `[...document.querySelectorAll('.econStrip')].map(n => ({
+        round: n.dataset.round,
+        lane: n.dataset.lane,
+        cost: n.dataset.cost,
+        noise: n.dataset.noise,
+        net: n.dataset.net,
+        time: n.dataset.time,
+        text: n.innerText,
+        noiseChip: !!n.querySelector('.econChip.noise'),
+        noiseBg: n.querySelector('.econChip.noise') ? getComputedStyle(n.querySelector('.econChip.noise')).backgroundColor : ''
+      }))`);
+    }
+    async function readHarbour() {
+      return evaluate(page, `(() => {
+        const svg = document.querySelector('.harbour-art');
+        return {
+          present: !!svg,
+          shimmer: !!svg?.querySelector('.waterShimmer .shimmer'),
+          silhouette: !!svg?.querySelector('.harbourSilhouette'),
+          glow: !!svg?.querySelector('.skyGlowBands'),
+          xml: svg ? svg.outerHTML : '',
+          day: svg?.dataset.day || '',
+          mood: svg?.dataset.mood || ''
+        };
+      })()`);
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await openSave(yardR1, 'en', `!!document.querySelector('.board')`);
+    const yard1 = await readEcon();
+    assert.equal(yard1.length, 2);
+    assert.equal(yard1[0].round, '1');
+    assert.equal(yard1[0].cost, '16');
+    assert.equal(yard1[0].noise, '0');
+    assert.equal(yard1[0].net, '16');
+    assert.equal(yard1[0].time, '10');
+    assert.match(yard1[0].text, /Cost HK\$16/);
+    assert.match(yard1[0].text, /Net \+HK\$16 \/ flight/);
+    assert.match(yard1[0].text, /10 min/);
+    assert.match(yard1[0].text, /HK\$1\.60\/min/);
+    assert.equal(yard1[0].noiseChip, false);
+    assert.equal(yard1[1].cost, '26');
+    assert.equal(yard1[1].net, '26');
+    assert.match(yard1[1].text, /Cost HK\$26/);
+    assert.match(yard1[1].text, /Net \+HK\$26 \/ flight/);
+    const harbour1 = await readHarbour();
+    assert.equal(harbour1.present, true);
+    assert.equal(harbour1.shimmer, true);
+    assert.equal(harbour1.silhouette, true);
+    assert.equal(harbour1.glow, true);
+    assertHarbourXml(harbour1.xml);
+
+    await openSave(hubR1, 'en', `!!document.querySelector('.board')`);
+    const hub1 = await readEcon();
+    assert.equal(hub1[0].cost, '12');
+    assert.equal(hub1[0].net, '20');
+    assert.equal(hub1[0].time, '6');
+    assert.match(hub1[0].text, /Cost HK\$12/);
+    assert.match(hub1[0].text, /Net \+HK\$20 \/ flight/);
+    assert.match(hub1[0].text, /HK\$3\.33\/min/);
+    assert.equal(hub1[1].cost, '24');
+    assert.equal(hub1[1].net, '28');
+    assert.match(hub1[1].text, /Net \+HK\$28 \/ flight/);
+
+    await openSave(yardR2, 'en', `!!document.querySelector('.board')`);
+    const yard2 = await readEcon();
+    assert.equal(yard2[0].round, '2');
+    assert.equal(yard2[0].cost, '16');
+    assert.equal(yard2[0].noise, '1');
+    assert.equal(yard2[0].net, '15');
+    assert.match(yard2[0].text, /Cost HK\$16/);
+    assert.match(yard2[0].text, /\+ HK\$1 noise/);
+    assert.match(yard2[0].text, /Net \+HK\$15 \/ flight/);
+    assert.match(yard2[0].text, /HK\$1\.50\/min/);
+    assert.equal(yard2[0].noiseChip, true);
+    assert.equal(yard2[1].noise, '2');
+    assert.equal(yard2[1].net, '24');
+    assert.match(yard2[1].text, /\+ HK\$2 noise/);
+    assert.match(yard2[1].text, /Net \+HK\$24 \/ flight/);
+    const harbour2 = await readHarbour();
+    assert.equal(harbour2.shimmer, true);
+    assert.equal(harbour2.silhouette, true);
+    assertHarbourXml(harbour2.xml);
+
+    await openSave(hubR2, 'en', `!!document.querySelector('.board')`);
+    const hub2 = await readEcon();
+    assert.equal(hub2[0].cost, '12');
+    assert.equal(hub2[0].noise, '2');
+    assert.equal(hub2[0].net, '18');
+    assert.match(hub2[0].text, /Cost HK\$12/);
+    assert.match(hub2[0].text, /\+ HK\$2 noise/);
+    assert.match(hub2[0].text, /Net \+HK\$18 \/ flight/);
+    assert.match(hub2[0].text, /HK\$3\.00\/min/);
+    assert.equal(hub2[1].noise, '4');
+    assert.equal(hub2[1].net, '24');
+    assert.match(hub2[1].text, /\+ HK\$4 noise/);
+    assert.match(hub2[1].text, /Net \+HK\$24 \/ flight/);
+    assert.match(hub2[1].text, /HK\$2\.00\/min/);
+
+    await openSave(yardR2, 'zh-HK', `!!document.querySelector('.board')`);
+    const zhHK = await readEcon();
+    assert.match(zhHK[0].text, /成本 HK\$16/);
+    assert.match(zhHK[0].text, /\+ HK\$1 噪音/);
+    assert.match(zhHK[0].text, /淨額 \+HK\$15／班/);
+    await openSave(hubR2, 'zh-CN', `!!document.querySelector('.board')`);
+    const zhCN = await readEcon();
+    assert.match(zhCN[0].text, /成本 HK\$12/);
+    assert.match(zhCN[0].text, /\+ HK\$2 噪音/);
+    assert.match(zhCN[0].text, /净额 \+HK\$18／班/);
+
+    const views = [
+      {width: 1280, height: 800, mobile: false},
+      {width: 768, height: 1024, mobile: false},
+      {width: 390, height: 844, mobile: true},
+      {width: 360, height: 780, mobile: true}
+    ];
+    for (const view of views) {
+      for (const lang of langs) {
+        errors.length = 0;
+        await page.send('Emulation.setDeviceMetricsOverride', {
+          width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+        });
+        await openFresh(lang);
+        let layout = await overflow(page);
+        assert.equal(layout.setup, true);
+        assert.equal(layout.nan, false);
+        assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + lang + ' setup overflow ' + JSON.stringify(layout));
+
+        await openSave(yardR1, lang, `!!document.querySelector('.board')`);
+        layout = await overflow(page);
+        assert.equal(layout.board, true);
+        assert.equal(layout.econ, 2);
+        assert.equal(layout.nan, false);
+        assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + lang + ' R1 dispatch overflow ' + JSON.stringify(layout));
+        const r1Harbour = await readHarbour();
+        assert.equal(r1Harbour.shimmer && r1Harbour.silhouette && r1Harbour.glow, true);
+        assertHarbourXml(r1Harbour.xml);
+
+        await openSave(yardR2, lang, `!!document.querySelector('.board')`);
+        layout = await overflow(page);
+        assert.equal(layout.board, true);
+        assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + lang + ' R2 dispatch overflow ' + JSON.stringify(layout));
+
+        await openSave(pack(receiptState), lang, `!!document.querySelector('.ticket') || !!document.querySelector('.delivery')`);
+        if (await evaluate(page, `!!document.querySelector('.delivery')`)) {
+          await click(page, '[data-act="skip"]');
+        }
+        await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`, lang + ' receipt');
+        layout = await overflow(page);
+        assert.equal(layout.slip, true);
+        assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + lang + ' receipt overflow ' + JSON.stringify(layout));
+
+        await openSave(pack(round2), lang, `!!document.querySelector('.results')`);
+        layout = await overflow(page);
+        assert.equal(layout.results, true);
+        assert.equal(await evaluate(page, `!!document.getElementById('policyCompare')`), true);
+        assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + lang + ' results overflow ' + JSON.stringify(layout));
+        assert.deepEqual(errors, [], view.width + ' ' + lang + ' console/page errors: ' + errors.join(' | '));
+      }
     }
     browser.close();
   } catch (error) {

@@ -26,7 +26,9 @@ function atmosphereOf(day, mood) {
       sea1: ['#97cfcc', '#90c8c6', '#89c1c0', '#82baba', '#7bb3b4'],
       mist: [0.7, 0.64, 0.58, 0.52, 0.46],
       sun: '#f4efe0',
-      glow: 0.18
+      glow: 0.18,
+      band: ['#e7f3f0', '#e2efec', '#dcebe8', '#d6e7e4', '#d0e3e0'],
+      haze: ['#f4fbf8', '#eef7f4', '#e8f3f0', '#e2efec', '#dcebe8']
     },
     M: {
       sky0: ['#d9f0f5', '#d3ecf3', '#cde8f1', '#c7e4ef', '#c1e0ed'],
@@ -35,7 +37,9 @@ function atmosphereOf(day, mood) {
       sea1: ['#5aadae', '#54a8a9', '#4ea3a4', '#489e9f', '#42999a'],
       mist: [0.34, 0.3, 0.26, 0.22, 0.18],
       sun: '#f7e7b0',
-      glow: 0.28
+      glow: 0.28,
+      band: ['#c5e4ea', '#bddfe6', '#b5dae2', '#add5de', '#a5d0da'],
+      haze: ['#e8f6f8', '#e2f2f5', '#dceef2', '#d6eaef', '#d0e6ec']
     },
     B: {
       sky0: ['#f7e4c8', '#f5dcba', '#f3d4ac', '#f1cc9e', '#efc490'],
@@ -44,7 +48,9 @@ function atmosphereOf(day, mood) {
       sea1: ['#6aa392', '#679c8c', '#649586', '#618e80', '#5e877a'],
       mist: [0.22, 0.2, 0.18, 0.16, 0.14],
       sun: '#f0b45a',
-      glow: 0.42
+      glow: 0.42,
+      band: ['#f0d2a4', '#ebc898', '#e6be8c', '#e1b480', '#dcaa74'],
+      haze: ['#f8e6c8', '#f5dfbc', '#f2d8b0', '#efd1a4', '#ecca98']
     }
   };
   const p = palettes[code], i = n - 1;
@@ -58,8 +64,11 @@ function atmosphereOf(day, mood) {
     mist: p.mist[i],
     sun: p.sun,
     glow: p.glow,
+    band: p.band[i],
+    haze: p.haze[i],
     sunX: 318 + i * 8,
-    sunY: code === 'Q' ? 28 : code === 'B' ? 36 : 22
+    sunY: code === 'Q' ? 28 : code === 'B' ? 36 : 22,
+    bandY: 16 + i * 2.4
   };
 }
 function quadPoint(p0, p1, p2, t) {
@@ -111,29 +120,49 @@ function harbour(site, counts, moving = false, replay = false, day = 1, mood = '
   <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sky0}"/><stop offset="1" stop-color="${air.sky1}"/></linearGradient>
   <linearGradient id="sea" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sea0}"/><stop offset="1" stop-color="${air.sea1}"/></linearGradient>
   <linearGradient id="shore" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="#f6ebc8"/><stop offset="1" stop-color="#e4d3a4"/></linearGradient>
+  <linearGradient id="skyGlow" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="${air.sun}" stop-opacity="${0.42 + air.glow}"/><stop offset="1" stop-color="${air.sky1}" stop-opacity="0"/></linearGradient>
   <filter id="laneGlow" x="-20%" y="-20%" width="140%" height="140%"><feGaussianBlur stdDeviation="2.2" result="b"/><feMerge><feMergeNode in="b"/><feMergeNode in="SourceGraphic"/></feMerge></filter>
-  <pattern id="ripples" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M5 5q4 2 9 0m13 12q4 2 10 0" stroke="#fff" stroke-opacity=".45" stroke-width="1.5" fill="none"/></pattern>
+  <pattern id="ripples" width="46" height="22" patternUnits="userSpaceOnUse"><path d="M5 5q4 2 9 0m13 12q4 2 10 0" stroke="#fff" stroke-opacity=".32" stroke-width="1.4" fill="none"/></pattern>
   <g id="tree"><ellipse cx="3" cy="4" rx="6" ry="4" fill="#688979"/><circle r="6" fill="#378365"/><circle cx="-2" cy="-2" r="4" fill="#6caa73"/></g>
-  <path id="quay" d="M-5 -5H98L84 24 114 40 108 64 148 74 140 102 104 92 96 118 66 112 44 136 58 182H-5Z"/>
+  <path id="quay" d="M-6 -6H96Q90 10 86 22 108 34 116 42 110 56 106 66 132 74 146 78 142 92 136 104 112 98 102 94 98 112 92 120 70 114 62 112 48 128 42 138 54 168 58 184H-6Z"/>
  </defs>
  <rect width="420" height="176" fill="url(#sea)"/><rect width="420" height="176" fill="url(#ripples)"/>
- <rect width="420" height="54" fill="url(#sky)"/>
+ <g class="waterShimmer" data-layer="shimmer">
+  <path class="shimmer" d="M28 74c16 4 32-4 48 0s32 4 48 0 32-4 48 0"/>
+  <path class="shimmer delay" d="M86 102c18 5 36-5 54 0s36 5 54 0 36-5 54 0"/>
+  <path class="shimmer slow" d="M148 138c20 4 40-4 60 0s40 4 60 0 36-4 52 0"/>
+  <path class="shimmer delay" d="M210 88c14 3 28-3 42 0s28 3 42 0"/>
+ </g>
+ <rect width="420" height="58" fill="url(#sky)"/>
+ <g class="skyGlowBands" data-layer="glow" data-day="${air.day}" data-mood="${air.mood}">
+  <ellipse cx="${air.sunX}" cy="${air.sunY + 10}" rx="78" ry="30" fill="url(#skyGlow)"/>
+  <path d="M0 ${air.bandY}C78 ${air.bandY - 8} 140 ${air.bandY + 10} 210 ${air.bandY}S330 ${air.bandY - 12} 420 ${air.bandY + 4}V0H0Z" fill="${air.band}" opacity="${0.28 + air.glow * 0.35}"/>
+  <path d="M0 46C90 36 160 58 230 46S350 28 420 50" fill="none" stroke="${air.haze}" stroke-opacity="${0.42 + air.mist * 0.3}" stroke-width="12"/>
+ </g>
  <circle cx="${air.sunX}" cy="${air.sunY}" r="${air.mood === 'B' ? 16 : 12}" fill="${air.sun}" opacity="${0.55 + air.glow}"/>
- <ellipse cx="210" cy="50" rx="210" ry="18" fill="#fff" opacity="${air.mist}"/>
- <path d="M0 28C70 18 120 46 168 34S270 8 420 30" fill="none" stroke="#d7f3ef" stroke-opacity=".55" stroke-width="10"/>
- <path d="M0 62C90 48 150 78 210 66S330 42 420 70" fill="none" stroke="#bfe6e2" stroke-opacity=".4" stroke-width="8"/>
- <path d="M0 118C80 104 150 132 230 118S340 96 420 124" fill="none" stroke="#8ec9c6" stroke-opacity=".45" stroke-width="9"/>
- <path d="M148 180Q198 132 262 164L286 180M292 -6Q304 46 348 48T426 86V-6" fill="#b7d4a2" stroke="#f8ebc8" stroke-width="6"/>
- <use href="#quay" fill="url(#shore)" stroke="#fff7e1" stroke-width="6"/>
+ <ellipse cx="210" cy="52" rx="210" ry="16" fill="#fff" opacity="${air.mist}"/>
+ <g class="harbourSilhouette" data-layer="silhouette" fill="#2a5850" fill-opacity=".26">
+  <path d="M168 56L186 40 206 50 228 36 252 50 274 42 292 54V60H168Z"/>
+  <rect x="300" y="28" width="9" height="26" rx="1"/>
+  <rect x="312" y="22" width="7" height="32"/>
+  <rect x="322" y="30" width="11" height="24"/>
+  <path d="M338 54V34h8l6 8v12z"/>
+  <rect x="356" y="26" width="8" height="28"/>
+ </g>
+ <path d="M148 182Q196 128 258 160L288 182M290 -8Q306 44 350 48T428 88V-8" fill="#b7d4a2" stroke="#f8ebc8" stroke-width="5.5"/>
+ <use href="#quay" fill="url(#shore)" stroke="#fff7e1" stroke-width="5.5"/>
  <g fill="#d7b48a" stroke="#8d6a45" stroke-width="1">
   <rect x="10" y="28" width="16" height="22" rx="1"/><rect x="28" y="22" width="12" height="28"/><rect x="42" y="30" width="18" height="20"/>
   <rect x="14" y="58" width="20" height="16"/><rect x="36" y="54" width="14" height="20"/><rect x="52" y="60" width="16" height="14"/>
   <rect x="18" y="86" width="14" height="18"/><rect x="34" y="82" width="18" height="22"/><rect x="54" y="90" width="12" height="14"/>
  </g>
  <g fill="#c9a36e"><rect x="12" y="32" width="4" height="4"/><rect x="20" y="32" width="4" height="4"/><rect x="31" y="28" width="3" height="3"/><rect x="46" y="34" width="4" height="4"/></g>
- <path d="M-3 98L52 84 72 4M52 84L112 70" fill="none" stroke="#fff8dd" stroke-width="5"/>
- <path d="M292 16L302 40 260 58 252 44Z" fill="#be905d" stroke="#fff4da" stroke-width="3"/>
- <path d="M318 128Q326 102 354 98T394 106Q414 120 402 144T336 154Q312 150 318 128" fill="#accf91" stroke="#fff0c8" stroke-width="5"/>
+ <path d="M-2 100Q28 92 54 84 64 44 74 6M54 84Q84 76 114 70" fill="none" stroke="#fff8dd" stroke-width="4.6" stroke-linecap="round"/>
+ <g class="pierPosts" fill="#c9a36e" stroke="#8d6a45" stroke-width=".8">
+  <rect x="50" y="82" width="3.2" height="10" rx=".6"/><rect x="68" y="78" width="3.2" height="11" rx=".6"/><rect x="86" y="74" width="3.2" height="10" rx=".6"/>
+ </g>
+ <path d="M290 18Q298 28 304 40 278 52 258 58 252 50 256 42 274 30 290 18Z" fill="#be905d" stroke="#fff4da" stroke-width="2.6"/>
+ <path d="M316 130Q328 100 356 96T396 106Q416 122 400 146T334 156Q310 150 316 130" fill="#accf91" stroke="#fff0c8" stroke-width="4.6"/>
  <g>${[[18, 50], [40, 42], [28, 34], [48, 132], [20, 120], [384, 118], [394, 126], [372, 124], [322, 22], [338, 30], [360, 34], [400, 50], [220, 160], [206, 162]].map(([a, b]) => `<use href="#tree" x="${a}" y="${b}"/>`).join('')}</g>
  <path d="M176 58l16 6m-19-1 15 5M256 128l13 4m-13 1 10 3" stroke="white" stroke-width="2" opacity=".8"/>
  <g transform="translate(196 70) rotate(20)"><path d="M-10-4H4L11 0 4 4H-10Z" fill="#fffaf0" stroke="#497789"/><path d="M-6-2h8v4h-8z" fill="#cf6543"/></g>
