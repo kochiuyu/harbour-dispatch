@@ -65,6 +65,12 @@ test('Operator stays a standalone strict-CSP page in three languages', () => {
   assert.match(html, /function trajectoryChart/);
   assert.match(html, /function dailyProfitBars/);
   assert.match(html, /function baseComparisonChart/);
+  assert.match(html, /if \(typeof module !== 'undefined'\) module.exports = Coach;/);
+  assert.match(html, /Coach\.dayHint/);
+  assert.match(html, /Coach\.receiptReflection/);
+  assert.match(html, /Coach\.baseChecklist/);
+  assert.match(html, /id="coach"/);
+  assert.match(html, /harbour\.operator\.coach\.v1/);
 });
 
 test('Engine keeps the classroom fixture, generated codes and cash-before-fares quotes', () => {
@@ -157,7 +163,7 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.stepPay[1], '先付租金及開支');
   assert.equal(words['0'][1], '共用場地');
   assert.equal(words['1'][2], '市集中心');
-  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop']) {
+  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun']) {
     assert.ok(words[key], key);
   }
   assert.equal(words.timeline[1], '60 分鐘飛行時間軸');
@@ -166,6 +172,11 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.efficiency[1], '效率評級');
   assert.equal(words.copySummary[2], '复制课堂摘要');
   assert.equal(words.policyPreview[1], '第二輪政策更新');
+  assert.equal(words.compareBases[0], 'How to compare bases');
+  assert.equal(words.compareBases[1], '如何比較兩個基地');
+  assert.equal(words.compareBases[2], '如何比较两个基地');
+  assert.equal(words.copyLink[1], '複製課堂連結');
+  assert.equal(words.copied[2], '已复制！');
 });
 
 test('compiled Operator page includes the sound toggle and dispatch widgets', () => {
@@ -175,6 +186,10 @@ test('compiled Operator page includes the sound toggle and dispatch widgets', ()
   assert.match(html, /Cash buffer before fares/);
   assert.match(html, /btn\('max' \+ i/);
   assert.match(html, /clearDay/);
+  assert.match(html, /id="coach"/);
+  assert.match(html, /compareBases/);
+  assert.match(html, /copyCode/);
+  assert.match(html, /copyLink/);
 });
 
 function chromePath() {
@@ -741,6 +756,207 @@ test('headless Chrome debrief covers efficiency, charts, copy, early cash-out an
         assert.deepEqual(errors, [], view.width + ' ' + lang + ' console/page errors: ' + errors.join(' | '));
       }
     }
+    browser.close();
+  } catch (error) {
+    error.message += '\n' + chromeLog.join('').slice(-2000);
+    throw error;
+  } finally {
+    chrome.kill('SIGKILL');
+    server.close();
+    try { fs.rmSync(profile, {recursive: true, force: true, maxRetries: 5, retryDelay: 100}); } catch {}
+  }
+});
+
+test('headless Chrome wires Coach hints, class sharing and teacher controls', {timeout: 180000}, async () => {
+  const binary = chromePath();
+  const server = serve(root);
+  await new Promise(resolve => server.listen(0, '127.0.0.1', resolve));
+  const {port} = server.address();
+  const profile = fs.mkdtempSync(path.join(os.tmpdir(), 'hd-operator-coach-'));
+  const debug = 9200 + Math.floor(Math.random() * 80);
+  const chrome = spawn(binary, [
+    '--headless=new', '--disable-gpu', ...(process.platform === 'win32' ? [] : ['--no-sandbox']),
+    '--disable-dev-shm-usage', '--no-first-run', `--remote-debugging-port=${debug}`,
+    `--user-data-dir=${profile}`, 'about:blank'
+  ], {stdio: ['ignore', 'ignore', 'pipe']});
+  const chromeLog = [];
+  chrome.stderr.on('data', chunk => chromeLog.push(chunk.toString()));
+  const Coach = require('../tools/operator/coach.js');
+  const questions = {
+    en: Coach.baseChecklist('en'),
+    'zh-HK': Coach.baseChecklist('zh-HK'),
+    'zh-CN': Coach.baseChecklist('zh-CN')
+  };
+  const compare = {en: 'How to compare bases', 'zh-HK': '如何比較兩個基地', 'zh-CN': '如何比较两个基地'};
+  try {
+    const version = await json(`http://127.0.0.1:${debug}/json/version`);
+    const browser = new WebSocket(version.webSocketDebuggerUrl);
+    await new Promise((resolve, reject) => {
+      browser.addEventListener('open', resolve);
+      browser.addEventListener('error', reject);
+    });
+    const session = attach(browser);
+    const errors = [];
+    session.on(message => {
+      if (message.method === 'Runtime.exceptionThrown') errors.push(message.params.exceptionDetails.text || 'exception');
+      if (message.method === 'Runtime.consoleAPICalled' && message.params.type === 'error') {
+        errors.push((message.params.args || []).map(arg => arg.value || arg.description || '').join(' '));
+      }
+    });
+    const {targetId} = await session.send('Target.createTarget', {url: 'about:blank'});
+    const {sessionId} = await session.send('Target.attachToTarget', {targetId, flatten: true});
+    const page = {send: (method, params) => session.send(method, params, sessionId)};
+    await page.send('Page.enable');
+    await page.send('Runtime.enable');
+
+    const viewports = [
+      {width: 1280, height: 800, mobile: false},
+      {width: 390, height: 844, mobile: true},
+      {width: 360, height: 780, mobile: true}
+    ];
+    for (const lang of langs) {
+      for (const view of viewports) {
+        errors.length = 0;
+        await page.send('Emulation.setDeviceMetricsOverride', {
+          width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+        });
+        await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}`});
+        await waitFor(page, `document.readyState === 'complete' && !!document.getElementById('game')`, lang + ' coach boot');
+        await evaluate(page, `localStorage.removeItem('harbour.operator.v1'); localStorage.removeItem('harbour.operator.coach.v1'); location.reload()`);
+        await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, lang + ' coach setup');
+        const setup = await evaluate(page, `({
+          coach: document.getElementById('coach') && document.getElementById('coach').getAttribute('aria-pressed'),
+          stored: localStorage.getItem('harbour.operator.coach.v1'),
+          details: !!document.querySelector('details.baseHelp'),
+          open: document.querySelector('details.baseHelp') && document.querySelector('details.baseHelp').open,
+          summary: document.querySelector('details.baseHelp summary') && document.querySelector('details.baseHelp summary').textContent,
+          coachBox: (() => { const n = document.getElementById('coach'); if (!n) return null; const r = n.getBoundingClientRect(); return {w: r.width, h: r.height}; })()
+        })`);
+        assert.equal(setup.coach, 'true', lang + ' coach default on');
+        assert.equal(setup.stored, '1');
+        assert.equal(setup.details, true);
+        assert.equal(setup.open, false);
+        assert.equal(setup.summary, compare[lang]);
+        assert.ok(setup.coachBox.h >= 44 && setup.coachBox.w >= 44, lang + ' coach touch target ' + JSON.stringify(setup.coachBox));
+        await evaluate(page, `document.querySelector('details.baseHelp').open = true`);
+        const opened = await evaluate(page, `[...document.querySelectorAll('details.baseHelp li')].map(n => n.textContent)`);
+        assert.deepEqual(opened, questions[lang]);
+        let layout = await overflow(page);
+        assert.equal(layout.setup, true);
+        assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + lang + ' setup overflow ' + JSON.stringify(layout));
+
+        await click(page, '#settings');
+        await waitFor(page, `document.getElementById('modal').open`, 'settings open');
+        const modal = await evaluate(page, `({
+          copyCode: !!document.querySelector('[data-act="copyCode"]'),
+          copyLink: !!document.querySelector('[data-act="copyLink"]'),
+          code: document.getElementById('activeCode') && document.getElementById('activeCode').textContent,
+          link: document.getElementById('classLink') && document.getElementById('classLink').value,
+          coachToggle: !!document.querySelector('[data-act="coachToggle"]'),
+          download: !!document.querySelector('[data-act="download"]'),
+          reset: !!document.querySelector('[data-act="reset"]'),
+          preset: [...document.getElementById('preset').options].map(o => o.value).join(','),
+          scroll: Math.max(document.documentElement.scrollWidth, document.body.scrollWidth),
+          inner: window.innerWidth
+        })`);
+        assert.equal(modal.copyCode, true);
+        assert.equal(modal.copyLink, true);
+        assert.equal(modal.code, 'OP1-M-CLASS');
+        assert.match(modal.link, /[?&]code=OP1-M-CLASS/);
+        assert.match(modal.link, /[?&]lang=/);
+        assert.equal(modal.coachToggle, true);
+        assert.equal(modal.download, true);
+        assert.equal(modal.reset, true);
+        assert.equal(modal.preset, 'Q,M,B,CLASS');
+        assert.ok(modal.scroll <= modal.inner + 1, view.width + ' ' + lang + ' modal overflow ' + JSON.stringify(modal));
+        await click(page, '[data-act="close"]');
+        await waitFor(page, `!document.getElementById('modal').open`, 'settings closed');
+
+        await click(page, '[data-act="site0"]');
+        await click(page, '[data-act="why0"]');
+        await pause();
+        await click(page, '[data-act="open"]');
+        await waitFor(page, `!!document.querySelector('.board')`, lang + ' coach board');
+        const hint = await evaluate(page, `({
+          card: !!document.querySelector('.coachHint'),
+          level: document.querySelector('.coachHint') && document.querySelector('.coachHint').dataset.level,
+          live: document.querySelector('.coachHint') && document.querySelector('.coachHint').getAttribute('aria-live'),
+          title: document.querySelector('.coachHint strong') && document.querySelector('.coachHint strong').textContent
+        })`);
+        assert.equal(hint.card, true, lang + ' live coach card');
+        assert.ok(['warn', 'tip', 'good'].includes(hint.level), hint.level);
+        assert.equal(hint.live, 'polite');
+        assert.ok(hint.title && hint.title.length > 0);
+        await click(page, '[data-act="plus0"]');
+        await pause(80);
+        const after = await evaluate(page, `({
+          card: !!document.querySelector('.coachHint'),
+          level: document.querySelector('.coachHint').dataset.level,
+          title: document.querySelector('.coachHint strong').textContent,
+          body: document.querySelector('.coachHint p').textContent
+        })`);
+        assert.equal(after.card, true);
+        assert.ok(after.body.length > 0);
+        layout = await overflow(page);
+        assert.equal(layout.board, true);
+        assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + lang + ' board overflow ' + JSON.stringify(layout));
+
+        await click(page, '#coach');
+        await pause(80);
+        const hidden = await evaluate(page, `({
+          card: !!document.querySelector('.coachHint'),
+          pressed: document.getElementById('coach').getAttribute('aria-pressed'),
+          stored: localStorage.getItem('harbour.operator.coach.v1')
+        })`);
+        assert.equal(hidden.card, false);
+        assert.equal(hidden.pressed, 'false');
+        assert.equal(hidden.stored, '0');
+        await evaluate(page, `location.reload()`);
+        await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.board')`, lang + ' coach persist');
+        assert.equal(await evaluate(page, `!!document.querySelector('.coachHint')`), false);
+        await click(page, '#coach');
+        await pause(80);
+        assert.equal(await evaluate(page, `!!document.querySelector('.coachHint')`), true);
+
+        await click(page, '[data-act="max0"]');
+        await click(page, '[data-act="max1"]');
+        await click(page, '[data-act="commit"]');
+        await waitFor(page, `!!document.querySelector('.delivery') || (!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden)`, 'coach delivery');
+        if (await evaluate(page, `!!document.querySelector('.delivery')`)) await click(page, '[data-act="skip"]');
+        await waitFor(page, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`, 'coach receipt');
+        const reflect = await evaluate(page, `document.querySelector('.coachReflect') && document.querySelector('.coachReflect').textContent`);
+        assert.ok(reflect && reflect.length > 12, lang + ' receipt reflection');
+        layout = await overflow(page);
+        assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + lang + ' receipt overflow ' + JSON.stringify(layout));
+        await click(page, '#coach');
+        await pause(80);
+        assert.equal(await evaluate(page, `!!document.querySelector('.coachReflect')`), false);
+        assert.deepEqual(errors, [], view.width + ' ' + lang + ' console/page errors: ' + errors.join(' | '));
+      }
+    }
+
+    errors.length = 0;
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await evaluate(page, `localStorage.clear()`);
+    await page.send('Page.navigate', {url: `http://127.0.0.1:${port}/dist/simulations/operator/index.html?code=OP1-B-00001234&coach=0&lang=en`});
+    await waitFor(page, `document.readyState === 'complete' && !!document.querySelector('.cashflow')`, 'shared exam link');
+    const exam = await evaluate(page, `({
+      code: document.getElementById('settings').textContent,
+      coach: document.getElementById('coach').getAttribute('aria-pressed'),
+      stored: localStorage.getItem('harbour.operator.coach.v1'),
+      lang: document.documentElement.lang
+    })`);
+    assert.match(exam.code, /OP1-B-00001234/);
+    assert.equal(exam.coach, 'false');
+    assert.equal(exam.stored, '0');
+    assert.equal(exam.lang, 'en');
+    await click(page, '[data-act="site0"]');
+    await click(page, '[data-act="why0"]');
+    await pause();
+    await click(page, '[data-act="open"]');
+    await waitFor(page, `!!document.querySelector('.board')`, 'exam board');
+    assert.equal(await evaluate(page, `!!document.querySelector('.coachHint')`), false);
+    assert.deepEqual(errors, [], 'exam link console/page errors: ' + errors.join(' | '));
     browser.close();
   } catch (error) {
     error.message += '\n' + chromeLog.join('').slice(-2000);

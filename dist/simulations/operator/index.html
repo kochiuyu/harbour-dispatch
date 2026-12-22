@@ -41,11 +41,16 @@ nav .brand:before{
 }
 nav a{color:#eee6d0;font-size:.91rem;text-underline-offset:.2em}
 nav select#language{margin-left:auto;background:#173b38;color:#fff;border-color:#527080;border-radius:8px;font-size:14px;padding:8px 10px;min-height:44px}
-.bar{padding:14px 0;color:var(--teal);font-size:14px}
-.bar .tools{display:flex;align-items:center;gap:8px}
+.bar{padding:14px 0;color:var(--teal);font-size:14px;flex-wrap:wrap}
+.bar .tools{display:flex;align-items:center;gap:8px;flex-wrap:wrap}
 .bar button{font:700 13px ui-monospace,monospace;padding:8px 12px;min-height:44px}
 #settings:after{content:' ⚙';font:17px system-ui}
 #sound{min-width:44px;padding:8px 10px;font-size:18px;line-height:1}
+#coach{
+  min-width:44px;min-height:44px;padding:8px 12px;border-radius:999px;
+  font:700 13px system-ui,"PingFang HK","Noto Sans HK",sans-serif;
+}
+#coach[aria-pressed="true"]{background:#e7f7f0;border-color:var(--teal);color:#054c42}
 h1,h2,h3{line-height:1.18;letter-spacing:-.03em;text-wrap:balance}
 h1{font-family:Georgia,"Songti TC",serif;font-size:clamp(1.48rem,4.4vw,2.05rem)}
 h2{font-size:1.16rem}h3{font-size:1rem}
@@ -115,7 +120,7 @@ summary{color:var(--teal);padding:8px 0;min-height:44px}
 details p{font-size:.94rem}
 footer{text-align:center;padding:20px 0 30px}
 .sr{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
-dialog{border:0;border-radius:20px;color:inherit;max-width:min(94vw,500px);padding:20px;max-height:92dvh}
+dialog{border:0;border-radius:20px;color:inherit;max-width:min(94vw,560px);padding:20px;max-height:92dvh;overflow:auto;overscroll-behavior:contain}
 dialog::backdrop{background:#0f2c40af}
 dialog input,dialog textarea{display:block;width:100%;font-family:monospace;margin:8px 0}
 dialog label{font-weight:600}
@@ -445,6 +450,39 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .logTable td:before{content:attr(data-label);display:inline-block;min-width:7.5rem;color:var(--muted);font-weight:700}
 }
 
+.baseHelp{
+  margin-top:12px;padding:4px 14px 10px;border:1px solid var(--line);
+  border-radius:14px;background:var(--paper);
+}
+.baseHelp ol{margin:4px 0 6px 1.2em;padding:0}
+.baseHelp li{margin:8px 0;line-height:1.4}
+.coachHint{
+  padding:14px 16px;border-radius:16px;border:1px solid #d5c39a;background:#f7f1de;
+}
+.coachHint strong{display:block;margin:2px 0 6px;font-size:1.02rem}
+.coachHint p{margin:0;color:var(--ink);line-height:1.45}
+.coachHint[data-level="warn"]{background:#fff1e4;border-color:#e0a07a;color:#7a3418}
+.coachHint[data-level="warn"] p,.coachHint[data-level="warn"] .kicker{color:#7a3418}
+.coachHint[data-level="tip"]{background:#f4f7ef;border-color:#b7d0c4}
+.coachHint[data-level="good"]{background:#e5f6ee;border-color:#9ecfbf}
+.coachReflect{
+  margin-top:12px;padding:10px 12px;border-radius:12px;background:#eef7f3;
+  border:1px solid #b7d8cc;font-weight:650;line-height:1.4;
+}
+.shareBox,.classBox{
+  padding:12px;border:1px solid var(--line);border-radius:14px;background:#f7faf7;
+}
+.shareBox h3,.classBox h3{margin-bottom:8px}
+.codeShow{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
+.codeShow b{font-family:ui-monospace,monospace;font-size:1.08rem;letter-spacing:.02em}
+.shareActions,.toggleRow{display:flex;flex-wrap:wrap;gap:8px;margin-top:8px}
+.shareActions button,.toggleRow button{flex:1 1 140px;min-height:44px}
+#copyStatus:not(:empty){margin-top:8px;color:var(--teal);font-weight:700}
+@media(max-width:520px){
+  .bar .tools{width:100%;justify-content:flex-end}
+  #coach{font-size:12px;padding:8px 10px}
+  dialog{padding:14px}
+}
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{
     animation-duration:.01ms!important;animation-iteration-count:1!important;
@@ -455,7 +493,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 </style></head><body>
 <header><nav><div class="brand">Harbour Dispatch</div><a id="menu" hidden href="../index.html"></a>
 <select id="language" aria-label="Language · 語言 · 语言"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></nav></header>
-<main><div class="bar"><div><strong id="brand"></strong> · <b id="round"></b></div><div class="tools"><button id="sound" type="button"></button><button id="settings" aria-haspopup="dialog"></button></div></div><div id="warning" role="status"></div>
+<main><div class="bar"><div><strong id="brand"></strong> · <b id="round"></b></div><div class="tools"><button id="coach" type="button"></button><button id="sound" type="button"></button><button id="settings" aria-haspopup="dialog"></button></div></div><div id="warning" role="status"></div>
 <div id="game"></div><div id="live" class="sr" aria-live="polite" aria-atomic="true"></div><footer id="foot"></footer></main>
 <dialog id="modal" aria-labelledby="title"><div id="dialogbody"></div></dialog>
 <script>'use strict';
@@ -1197,7 +1235,428 @@ const Charts=(()=>{
 })();
 if(typeof module!=='undefined')module.exports=Charts;
 if(typeof globalThis!=='undefined')globalThis.Charts=Charts;
-</script><script>(()=>{
+</script><script>'use strict';
+/**
+ * Classroom coach for the Operator dispatch lesson.
+ *
+ * Pure, deterministic helpers: no DOM, network, or storage. Copy teaches the
+ * cash-before-fares rule, the 60-minute cap, next-day rent, and Round 2's
+ * HK$1 per noise point. Hints never prescribe an exact Local / Longer mix.
+ *
+ * Live Engine facts this module relies on:
+ *   start cash HK$260 · Shared Yard rent 60 · Market Hub rent 100
+ *   quote pays rent, then job cost (and Round 2 noise) before fares
+ *   a day is valid only when cash-before-fares stays ≥ 0 and time ≤ 60
+ *   Round 2 is run.k === 1; Engine.quote(site, replay, cash, offers, q)
+ */
+const Coach = (() => {
+  const LANGS = ['en', 'zh-HK', 'zh-CN'];
+  const CAP = 60;
+  const DAYS = 5;
+
+  const COPY = {
+    rentTag: ['Rent risk', '租金風險', '租金风险'],
+    rentTitle: [
+      'Closing cash may miss tomorrow’s rent',
+      '期末現金可能不夠支付明天租金',
+      '期末现金可能不够支付明天租金'
+    ],
+    rentBody: [
+      'This plan would close at {closing}, below the {rent} needed to open tomorrow. Rent and delivery costs leave the till before fares arrive, so a day can still cash out even when later income looks healthy. Keep enough closing cash for the next day’s fixed rent.',
+      '這個計劃的期末現金為 {closing}，低於明天開業所需的 {rent}。租金和配送成本要在運費入帳前支付，因此即使之後收入看來不俗，仍可能提早斷現金。請保留足夠期末現金，支付下一天的固定租金。',
+      '这个计划的期末现金为 {closing}，低于明天开业所需的 {rent}。租金和配送成本要在运费入账前支付，因此即使之后收入看来不错，仍可能提早断现金。请保留足够期末现金，支付下一天的固定租金。'
+    ],
+    cashTag: ['Cash first', '先看現金', '先看现金'],
+    cashTitle: [
+      'Operating cash is today’s limit',
+      '今天的限制是營運現金',
+      '今天的限制是运营现金'
+    ],
+    cashBody: [
+      'Flight minutes are still open, but fares arrive only after every upfront cost is paid. Cash left before fares cannot fund another offered flight, so liquidity — not the 60-minute clock — is the active constraint today.',
+      '飛行時間仍有剩餘，但運費要在所有預付成本支付後才入帳。收運費前的現金不足以再接一單已提供的航班，因此今天真正卡住的是流動資金，而不是 60 分鐘時鐘。',
+      '飞行时间仍有剩余，但运费要在所有预付成本支付后才入账。收运费前的现金不足以再接一单已提供的航班，因此今天真正卡住的是流动资金，而不是 60 分钟时钟。'
+    ],
+    noiseTag: ['Net per minute', '每分鐘淨額', '每分钟净额'],
+    noiseTitle: [
+      'Compare margin after resident compensation',
+      '先比較補償後的每分鐘利潤',
+      '先比较补偿后的每分钟利润'
+    ],
+    noiseBody: [
+      'Round 2 charges HK$1 per noise point before fares. Market Hub and Longer flights carry more points, so a higher fare is not automatically the better use of a minute. After the resident payment, Local nets {localNet}/min and Longer nets {longNet}/min — compare those margins, not the sticker fare.',
+      '第二輪在收取運費前，每個噪音點須支付 HK$1。市集中心和長程航班的點數較高，因此運費較高並不代表每分鐘更划算。扣除居民補償後，短程每分鐘淨額 {localNet}，長程每分鐘淨額 {longNet}。請比較這些利潤，而不是只看運費。',
+      '第二轮在收取运费前，每个噪音点须支付 HK$1。市集中心和长程航班的点数较高，因此运费较高并不代表每分钟更划算。扣除居民补偿后，短程每分钟净额 {localNet}，长程每分钟净额 {longNet}。请比较这些利润，而不是只看运费。'
+    ],
+    capacityTag: ['Idle capacity', '尚有運力', '尚有运力'],
+    capacityTitle: [
+      'See whether another flight still fits',
+      '看看是否還能再飛一單',
+      '看看是否还能再飞一单'
+    ],
+    capacityBody: [
+      'Offers, minutes, and cash-before-fares still leave room for a flight that earns more than it costs, without dropping closing cash below tomorrow’s rent. Ask whether one more trip uses idle capacity or crowds out a better later choice.',
+      '訂單、剩餘分鐘和收運費前現金，仍足以再飛一單淨額為正的航班，而且不會令期末現金低於明天租金。請想想：再飛一單是用掉閒置運力，還是擠掉之後更好的選擇。',
+      '订单、剩余分钟和收运费前现金，仍足以再飞一单净额为正的航班，而且不会令期末现金低于明天租金。请想想：再飞一单是用掉闲置运力，还是挤掉之后更好的选择。'
+    ],
+    goodTag: ['Balanced plan', '計劃平衡', '计划平衡'],
+    goodTitle: [
+      'This plan uses today’s binding constraint',
+      '這個計劃用好了今天的限制',
+      '这个计划用好了今天的限制'
+    ],
+    goodBodyTime: [
+      'Closing cash still covers the next rent, and the 60-minute clock is nearly full. You balanced flight time against keeping a liquidity buffer for later days.',
+      '期末現金仍足以支付下一天租金，而 60 分鐘時間幾乎用盡。你在飛行時間和其後日子的現金緩衝之間取得了平衡。',
+      '期末现金仍足以支付下一天租金，而 60 分钟时间几乎用尽。你在飞行时间和其后日子的现金缓冲之间取得了平衡。'
+    ],
+    goodBodyCash: [
+      'Closing cash still covers the next rent, and cash-before-fares is what stops another flight. You used today’s operating cash without giving up the liquidity needed to reopen.',
+      '期末現金仍足以支付下一天租金，而收運費前的現金令你無法再接一單。你用好了今天的營運現金，同時保住再開業所需的流動資金。',
+      '期末现金仍足以支付下一天租金，而收运费前的现金令你无法再接一单。你用好了今天的运营现金，同时保住再开业所需的流动资金。'
+    ],
+    goodBodyDemand: [
+      'Closing cash still covers the next rent, and every offered order is already on the plan. Demand — not leftover time or cash — is the constraint you used well today.',
+      '期末現金仍足以支付下一天租金，而且所有可接訂單都已排入計劃。今天用好的限制是需求，而不是剩餘時間或現金。',
+      '期末现金仍足以支付下一天租金，而且所有可接订单都已排入计划。今天用好的限制是需求，而不是剩余时间或现金。'
+    ],
+    receiptProfit: [
+      'The day closed in profit after rent, and {limit} was the tightest limit on how far the plan could go.',
+      '扣除租金後當日錄得利潤，而限制計劃走多遠的主要因素是{limit}。',
+      '扣除租金后当日录得利润，而限制计划走多远的主要因素是{limit}。'
+    ],
+    receiptLoss: [
+      'Fares did not cover rent and upfront costs, and {limit} shaped what the day could still deliver.',
+      '運費未能抵銷租金和預付成本，而{limit}決定了這一天還能完成多少配送。',
+      '运费未能抵销租金和预付成本，而{limit}决定了这一天还能完成多少配送。'
+    ],
+    receiptStop: [
+      'Closing cash fell below the next day’s rent, so the run stopped: fares arrived only after today’s upfront payments and could not reopen the till.',
+      '期末現金低於下一天租金，營運因而停止：運費要在今天的預付款之後才入帳，未能讓現金恢復到可以再開業。',
+      '期末现金低于下一天租金，运营因而停止：运费要在今天的预付款之后才入账，未能让现金恢复到可以再开业。'
+    ],
+    receiptNoiseProfit: [
+      'The day still closed in profit, but Round 2’s HK$1 per noise point reduced each flight’s net margin before fares arrived, so {limit} and the noise fee both shaped the result.',
+      '當日仍錄得利潤，但第二輪每個噪音點 HK$1 的補償在運費入帳前已削減每單淨額，因此{limit}和噪音費用都影響了結果。',
+      '当日仍录得利润，但第二轮每个噪音点 HK$1 的补偿在运费入账前已削减每单净额，因此{limit}和噪音费用都影响了结果。'
+    ],
+    receiptNoiseLoss: [
+      'The day closed at a loss, and Round 2’s HK$1 per noise point thinned each flight’s margin before fares arrived, while {limit} remained the day’s operating limit.',
+      '當日錄得虧損；第二輪每個噪音點 HK$1 的補償在運費入帳前已收窄每單利潤，而{limit}仍是這一天的營運限制。',
+      '当日录得亏损；第二轮每个噪音点 HK$1 的补偿在运费入账前已收窄每单利润，而{limit}仍是这一天的运营限制。'
+    ],
+    limitTime: ['the 60-minute clock', '60 分鐘時鐘', '60 分钟时钟'],
+    limitCash: ['cash before fares', '收運費前的現金', '收运费前的现金'],
+    limitDemand: ['the day’s order book', '當日訂單量', '当日订单量'],
+    limitFull: ['using the full hour', '用盡整個小時', '用尽整个小时'],
+    checkRent: [
+      'If this base charges a higher daily rent, how many extra profitable flights are needed just to stand still?',
+      '如果這個基地每日租金較高，要多飛多少單有利潤的航班，才僅僅打和？',
+      '如果这个基地每日租金较高，要多飞多少单有利润的航班，才仅仅打和？'
+    ],
+    checkSpeed: [
+      'Which base turns one scarce hour into more completed flights, and is that speed worth the extra rent?',
+      '哪個基地能把稀缺的一小時變成更多完成航班？這樣的速度是否值得多付租金？',
+      '哪个基地能把稀缺的一小时变成更多完成航班？这样的速度是否值得多付租金？'
+    ],
+    checkCashNoise: [
+      'After rent and job costs leave the till, will cash-before-fares still fund the day — and in Round 2, how does HK$1 per noise point change that liquidity?',
+      '交租和支付每單成本之後，收運費前的現金是否仍夠應付當天？到了第二輪，每個噪音點 HK$1 又會怎樣改變這筆流動資金？',
+      '交租和支付每单成本之后，收运费前的现金是否仍够应付当天？到了第二轮，每个噪音点 HK$1 又会怎样改变这笔流动资金？'
+    ]
+  };
+
+  function langIndex(lang) {
+    const index = LANGS.indexOf(lang);
+    return index < 0 ? 0 : index;
+  }
+
+  function text(key, lang) {
+    return COPY[key][langIndex(lang)];
+  }
+
+  function fill(template, values) {
+    return String(template).replace(/\{(\w+)\}/g, (_, name) => (
+      Object.prototype.hasOwnProperty.call(values, name) ? String(values[name]) : ''
+    ));
+  }
+
+  function money(n) {
+    const value = Math.round(Number(n) || 0);
+    return (value < 0 ? '−' : '') + 'HK$' + Math.abs(value);
+  }
+
+  function perMin(net, minutes) {
+    const value = Number(net) / Number(minutes);
+    if (!Number.isFinite(value) || !Number.isFinite(minutes) || minutes === 0) return 'HK$0.00';
+    const sign = value < 0 ? '−' : '';
+    return sign + 'HK$' + Math.abs(value).toFixed(2);
+  }
+
+  function pair(value) {
+    return [Number(value && value[0]) || 0, Number(value && value[1]) || 0];
+  }
+
+  function replayOf(run) {
+    return run && run.k === 1 ? 1 : 0;
+  }
+
+  /** Current classroom day, 1–5. Engine.read exposes `days` (completed); UI may pass `day`. */
+  function dayNumber(run) {
+    if (run && Number.isInteger(run.day) && run.day >= 1) return run.day;
+    if (run && run.stage === 'plan') return (Number(run.days) || 0) + 1;
+    return Number(run && run.days) || 0;
+  }
+
+  function chargeOf(Engine, site, replay, lane) {
+    const siteInfo = Engine.sites[site];
+    return siteInfo.cost[lane] + (replay ? siteInfo.points[lane] : 0);
+  }
+
+  function netOf(Engine, site, replay, lane) {
+    return Engine.fare[lane] - chargeOf(Engine, site, replay, lane);
+  }
+
+  function quoteOf(Engine, run) {
+    const today = run.today || {};
+    const offers = pair(today.offers || (run.offers) || [0, 0]);
+    const q = pair(run.q || today.q || [0, 0]);
+    return Engine.quote(run.site, replayOf(run), run.cash, offers, q);
+  }
+
+  function leftoverLanes(quote) {
+    return [0, 1].filter(lane => quote.q[lane] < quote.offers[lane]);
+  }
+
+  function canFitTime(Engine, site, quote, lane) {
+    return quote.time + Engine.sites[site].time[lane] <= CAP;
+  }
+
+  function canFund(Engine, site, replay, quote, lane) {
+    return quote.left >= chargeOf(Engine, site, replay, lane);
+  }
+
+  /**
+   * Cash-before-fares bottleneck: a leftover offer still fits in the remaining
+   * minutes, but the till cannot pay that flight before fares arrive.
+   */
+  function cashCapsPlan(Engine, run, quote) {
+    const replay = replayOf(run);
+    const leftover = leftoverLanes(quote);
+    if (!leftover.length) return false;
+    const timeOpen = leftover.some(lane => canFitTime(Engine, run.site, quote, lane));
+    if (!timeOpen) return false;
+    return leftover.some(lane => canFitTime(Engine, run.site, quote, lane) && !canFund(Engine, run.site, replay, quote, lane));
+  }
+
+  function rentDanger(Engine, run, quote) {
+    const day = dayNumber(run);
+    if (day >= DAYS) return false;
+    return quote.closing < Engine.sites[run.site].rent;
+  }
+
+  function noiseLesson(run, quote) {
+    if (replayOf(run) !== 1) return false;
+    // Market Hub posts higher points than Shared Yard; Longer flights post more than Local.
+    return run.site === 1 || quote.offers[1] > 0 || quote.q[1] > 0;
+  }
+
+  function nextClosingAfter(Engine, run, quote, lane) {
+    const next = quote.q.slice();
+    next[lane] += 1;
+    return Engine.quote(run.site, replayOf(run), run.cash, quote.offers, next);
+  }
+
+  /**
+   * Another offered flight still fits in time and cash-before-fares, earns a
+   * positive margin, and does not leave closing cash below tomorrow's rent.
+   */
+  function unusedProfitableFlight(Engine, run, quote) {
+    const replay = replayOf(run);
+    const day = dayNumber(run);
+    const rent = Engine.sites[run.site].rent;
+    for (const lane of leftoverLanes(quote)) {
+      if (!canFitTime(Engine, run.site, quote, lane)) continue;
+      if (!canFund(Engine, run.site, replay, quote, lane)) continue;
+      if (netOf(Engine, run.site, replay, lane) <= 0) continue;
+      const trial = nextClosingAfter(Engine, run, quote, lane);
+      if (!trial.valid) continue;
+      if (day < DAYS && trial.closing < rent) continue;
+      return true;
+    }
+    return false;
+  }
+
+  function bindingConstraint(Engine, run, quote) {
+    const leftover = leftoverLanes(quote);
+    if (!leftover.length) return 'demand';
+    if (quote.time >= CAP) return 'time';
+    const replay = replayOf(run);
+    const timeOpen = leftover.some(lane => canFitTime(Engine, run.site, quote, lane));
+    const cashOpen = leftover.some(lane => canFund(Engine, run.site, replay, quote, lane));
+    if (!timeOpen && cashOpen) return 'time';
+    if (!cashOpen && timeOpen) return 'cash';
+    if (!timeOpen && !cashOpen) {
+      const timeShare = (CAP - quote.time) / CAP;
+      const cashShare = quote.left / Math.max(1, quote.balance);
+      return timeShare <= cashShare ? 'time' : 'cash';
+    }
+    if (CAP - quote.time < Math.min(Engine.sites[run.site].time[0], Engine.sites[run.site].time[1])) return 'time';
+    return quote.time >= 48 ? 'time' : 'demand';
+  }
+
+  function healthyLiquidity(Engine, run, quote) {
+    if (quote.left < 0) return false;
+    if (dayNumber(run) < DAYS && quote.closing < Engine.sites[run.site].rent) return false;
+    return true;
+  }
+
+  function wellBalanced(Engine, run, quote) {
+    if (!healthyLiquidity(Engine, run, quote)) return false;
+    if (unusedProfitableFlight(Engine, run, quote)) return false;
+    const leftover = leftoverLanes(quote);
+    if (!leftover.length) return true;
+    if (quote.time >= 48) return true;
+    const replay = replayOf(run);
+    const timeOpen = leftover.some(lane => canFitTime(Engine, run.site, quote, lane));
+    if (!timeOpen) return true;
+    const cashOpen = leftover.some(lane => canFitTime(Engine, run.site, quote, lane) && canFund(Engine, run.site, replay, quote, lane));
+    return !cashOpen;
+  }
+
+  function hint(level, tag, title, body) {
+    return {level, tag, title, body};
+  }
+
+  /**
+   * Live planning hint for the current day.
+   * @returns {{level: 'warn'|'tip'|'good', tag: string, title: string, body: string}|null}
+   */
+  function dayHint(Engine, run, lang) {
+    if (!Engine || typeof Engine.quote !== 'function' || !run || run.stage !== 'plan') return null;
+    if (run.site !== 0 && run.site !== 1) return null;
+    let quote;
+    try { quote = quoteOf(Engine, run); }
+    catch { return null; }
+    if (!quote || quote.closed || !quote.valid) return null;
+
+    const locale = LANGS.includes(lang) ? lang : 'en';
+    const rent = Engine.sites[run.site].rent;
+
+    if (rentDanger(Engine, run, quote)) {
+      return hint(
+        'warn',
+        'rent',
+        text('rentTitle', locale),
+        fill(text('rentBody', locale), {closing: money(quote.closing), rent: money(rent)})
+      );
+    }
+
+    if (cashCapsPlan(Engine, run, quote)) {
+      return hint('tip', 'cash', text('cashTitle', locale), text('cashBody', locale));
+    }
+
+    if (noiseLesson(run, quote)) {
+      const replay = 1;
+      return hint(
+        'tip',
+        'noise',
+        text('noiseTitle', locale),
+        fill(text('noiseBody', locale), {
+          localNet: perMin(netOf(Engine, run.site, replay, 0), Engine.sites[run.site].time[0]),
+          longNet: perMin(netOf(Engine, run.site, replay, 1), Engine.sites[run.site].time[1])
+        })
+      );
+    }
+
+    if (unusedProfitableFlight(Engine, run, quote)) {
+      return hint('tip', 'capacity', text('capacityTitle', locale), text('capacityBody', locale));
+    }
+
+    if (wellBalanced(Engine, run, quote)) {
+      const kind = bindingConstraint(Engine, run, quote);
+      const bodyKey = kind === 'cash' ? 'goodBodyCash' : kind === 'demand' ? 'goodBodyDemand' : 'goodBodyTime';
+      return hint('good', 'balanced', text('goodTitle', locale), text(bodyKey, locale));
+    }
+
+    return hint('tip', 'capacity', text('capacityTitle', locale), text('capacityBody', locale));
+  }
+
+  function rowBottleneck(Engine, row, run) {
+    const site = run.site;
+    const replay = replayOf(run);
+    const quote = row || {};
+    const offers = pair(quote.offers);
+    const q = pair(quote.q);
+    if (quote.time === CAP) return 'full';
+    const leftover = [0, 1].filter(lane => q[lane] < offers[lane]);
+    if (!leftover.length) return 'demand';
+    const timeLeft = CAP - quote.time;
+    const timeOk = leftover.some(lane => timeLeft >= Engine.sites[site].time[lane]);
+    const cashOk = leftover.some(lane => quote.left >= chargeOf(Engine, site, replay, lane));
+    if (!timeOk && cashOk) return 'time';
+    if (!cashOk && timeOk) return 'cash';
+    if (!timeOk && !cashOk) {
+      return timeLeft / CAP <= quote.left / Math.max(1, quote.balance) ? 'time' : 'cash';
+    }
+    return timeLeft / CAP <= quote.left / Math.max(1, quote.balance) ? 'time' : 'cash';
+  }
+
+  function limitWord(kind, lang) {
+    if (kind === 'cash') return text('limitCash', lang);
+    if (kind === 'demand') return text('limitDemand', lang);
+    if (kind === 'full') return text('limitFull', lang);
+    return text('limitTime', lang);
+  }
+
+  /**
+   * One-sentence economic reflection for a finished daily receipt.
+   * @returns {{tag: string, text: string}}
+   */
+  function receiptReflection(Engine, row, run, lang) {
+    const locale = LANGS.includes(lang) ? lang : 'en';
+    const safeRow = row || {};
+    const safeRun = run || {};
+    const profit = Number(safeRow.profit);
+    const day = Number(safeRun.days) || 0;
+    const rent = Engine && Engine.sites && (safeRun.site === 0 || safeRun.site === 1)
+      ? Engine.sites[safeRun.site].rent
+      : 0;
+    const stopped = Boolean(safeRun.stop) || (day > 0 && day < DAYS && Number(safeRow.closing) < rent);
+    if (stopped) {
+      return {tag: 'stop', text: text('receiptStop', locale)};
+    }
+
+    let kind = 'demand';
+    try { kind = rowBottleneck(Engine, safeRow, safeRun); }
+    catch { kind = 'demand'; }
+    const limit = limitWord(kind, locale);
+    const replay = replayOf(safeRun);
+
+    if (replay === 1) {
+      const key = profit >= 0 ? 'receiptNoiseProfit' : 'receiptNoiseLoss';
+      return {tag: 'noise', text: fill(text(key, locale), {limit})};
+    }
+    if (profit >= 0) {
+      return {tag: 'profit', text: fill(text('receiptProfit', locale), {limit})};
+    }
+    return {tag: 'loss', text: fill(text('receiptLoss', locale), {limit})};
+  }
+
+  /**
+   * Three classroom questions for choosing a base. Illustrative prompts only.
+   * @returns {string[]}
+   */
+  function baseChecklist(lang) {
+    const locale = LANGS.includes(lang) ? lang : 'en';
+    return [text('checkRent', locale), text('checkSpeed', locale), text('checkCashNoise', locale)];
+  }
+
+  return {dayHint, receiptReflection, baseChecklist};
+})();
+if (typeof module !== 'undefined') module.exports = Coach;
+if (typeof globalThis !== 'undefined') globalThis.Coach = Coach;
+(()=>{
 'use strict';
 const words = {
   brand: ["Operator", "配送營運", "配送运营"],
@@ -1280,7 +1739,7 @@ const words = {
   again: ["Restart baseline with the same orders", "相同訂單，重新開始首輪", "相同订单，重新开始首轮"],
   compare: ["Compare results", "比較結果", "比较结果"],
   summary: ["Share your code, base and profit with another team. How did your order choices differ?", "與另一組分享情境碼、基地及利潤。你們選的訂單有何不同？", "与另一组分享情境码、基地及利润。你们选的订单有何不同？"],
-  settings: ["Scenario & saves", "情境與存檔", "情境与存档"],
+  settings: ["Settings & teacher", "設定與教師", "设置与教师"],
   code: ["Scenario code", "情境碼", "情境码"],
   join: ["Enter a class code", "輸入課堂情境碼", "输入课堂情境码"],
   apply: ["Load scenario", "載入情境", "载入情境"],
@@ -1414,7 +1873,22 @@ const words = {
   summaryRound2: ["Round 2 profit", "第二輪利潤", "第二轮利润"],
   summaryEfficiency: ["Efficiency vs optimal", "相對最優的效率", "相对最优的效率"],
   summaryOther: ["Other-base optimal", "另一基地最優", "另一基地最优"],
-  logLimit: ["Limit", "限制", "限制"]
+  logLimit: ["Limit", "限制", "限制"],
+  coachOn: ["Coach on", "提示開", "提示开"],
+  coachOff: ["Coach off", "提示關", "提示关"],
+  coachAria: ["Toggle classroom coach hints", "開關課堂提示", "开关课堂提示"],
+  coachHint: ["Classroom coach", "課堂提示", "课堂提示"],
+  compareBases: ["How to compare bases", "如何比較兩個基地", "如何比较两个基地"],
+  shareTitle: ["Scenario sharing", "分享情境", "分享情境"],
+  copyCode: ["Copy code", "複製情境碼", "复制情境码"],
+  copyLink: ["Copy class link", "複製課堂連結", "复制课堂链接"],
+  classLink: ["Class link", "課堂連結", "课堂链接"],
+  classControls: ["Classroom controls", "課堂控制", "课堂控制"],
+  classroom: ["Classroom", "課堂", "课堂"],
+  loadPreset: ["Load preset", "載入預設情境", "载入预设情境"],
+  downloadHtml: ["Download offline HTML", "下載離線 HTML", "下载离线 HTML"],
+  resetRun: ["Reset run", "重設本次營運", "重置本次运营"],
+  sound: ["Sound", "音效", "音效"]
 };
 const drawing = (s, w = 240, h = 170) => '<svg class="art" viewBox="0 0 ' + w + ' ' + h + '" aria-hidden="true">' + s + '</svg>';
 const hero = drawing(`<circle cx="150" cy="80" r="77" fill="#b7e4d6"/><circle cx="185" cy="42" r="25" fill="#f3d593"/>
@@ -1578,6 +2052,12 @@ const integrated = /\/simulations\/operator\/(index\.html)?$/.test(location.path
 const params = new URLSearchParams(location.search);
 lang = Math.max(0, langs.indexOf([params.get('lang'), integrated && get('harbour.language'), get(key + '.lang'), navigator.language].find(v => langs.includes(v))));
 soundOn = get(key + '.sound') === '1';
+const coachKey = 'harbour.operator.coach.v1';
+let coachOn = get(coachKey) !== '0';
+const coachParam = params.get('coach');
+if (coachParam === '0') coachOn = false;
+else if (coachParam === '1') coachOn = true;
+put(coachKey, coachOn ? '1' : '0');
 const initCode = params.get('code');
 const backup = location.hash.match(/^#op=(en|zh-HK|zh-CN)~(.*)$/);
 last = get(key) || '';
@@ -1613,6 +2093,77 @@ function sync() {
 window.addEventListener('storage', e => { if (e.key === key) sync(); });
 window.addEventListener('pageshow', e => { if (e.persisted) sync(); });
 const t = k => words[k][lang], money = n => (n < 0 ? '−' : '') + 'HK$' + Math.abs(n);
+const esc = s => String(s).replace(/[&<>"']/g, c => ({'&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'}[c]));
+function locale() { return langs[lang]; }
+function pageBase() {
+  try {
+    if (location.protocol === 'file:' || !location.origin || location.origin === 'null') {
+      return String(location.href || '').split('#')[0].split('?')[0];
+    }
+    return location.origin + location.pathname;
+  } catch { return ''; }
+}
+function classShareUrl() {
+  const code = state?.code || E.fixture;
+  let url = pageBase() + '?code=' + encodeURIComponent(code) + '&lang=' + encodeURIComponent(locale());
+  if (!coachOn) url += '&coach=0';
+  return url;
+}
+function fallbackCopy(text) {
+  const area = document.createElement('textarea');
+  area.value = text; area.setAttribute('readonly', '');
+  area.style.position = 'fixed'; area.style.left = '-9999px';
+  document.body.appendChild(area); area.select();
+  let ok = false;
+  try { ok = document.execCommand('copy'); } catch {}
+  area.remove();
+  return ok;
+}
+function copyText(text) {
+  const value = String(text || '');
+  if (navigator.clipboard && navigator.clipboard.writeText) {
+    return navigator.clipboard.writeText(value).then(() => true).catch(() => fallbackCopy(value));
+  }
+  return Promise.resolve(fallbackCopy(value));
+}
+function downloadOffline() {
+  try {
+    const html = '<!doctype html>\n' + document.documentElement.outerHTML;
+    const blob = new Blob([html], {type: 'text/html;charset=utf-8'});
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement('a');
+    link.href = url; link.download = 'Operator.html';
+    document.body.appendChild(link); link.click(); link.remove();
+    setTimeout(() => { try { URL.revokeObjectURL(url); } catch {} }, 1500);
+  } catch {}
+}
+function paintCoach() {
+  const node = $('coach'); if (!node) return;
+  node.textContent = t(coachOn ? 'coachOn' : 'coachOff');
+  node.setAttribute('aria-pressed', coachOn ? 'true' : 'false');
+  node.setAttribute('aria-label', t('coachAria') + ' · ' + t(coachOn ? 'coachOn' : 'coachOff'));
+  node.title = t(coachOn ? 'coachOn' : 'coachOff');
+}
+function setCoach(on) {
+  coachOn = !!on; put(coachKey, coachOn ? '1' : '0'); paintCoach();
+}
+function coachCard(r) {
+  if (!coachOn || typeof Coach === 'undefined' || !Coach.dayHint) return '';
+  const hint = Coach.dayHint(E, r, locale());
+  if (!hint) return '';
+  return `<aside class="coachHint" data-level="${esc(hint.level)}" aria-live="polite"><span class="kicker">${t('coachHint')}</span><strong>${esc(hint.title)}</strong><p>${esc(hint.body)}</p></aside>`;
+}
+function coachReflect(r, d) {
+  if (!coachOn || typeof Coach === 'undefined' || !Coach.receiptReflection) return '';
+  const note = Coach.receiptReflection(E, d, r, locale());
+  if (!note || !note.text) return '';
+  return `<p class="coachReflect" data-tag="${esc(note.tag)}">${esc(note.text)}</p>`;
+}
+function baseHelp() {
+  if (typeof Coach === 'undefined' || !Coach.baseChecklist) return '';
+  const items = Coach.baseChecklist(locale());
+  return `<details class="baseHelp"><summary>${t('compareBases')}</summary><ol>${items.map(q => '<li>' + esc(q) + '</li>').join('')}</ol></details>`;
+}
 const day = n => t('day') + ' ' + n + t('suffix');
 const label = i => t(i ? 'long' : 'local'), reason = i => t(['cheap', 'fast', 'cost'][i]);
 const time = n => n + ' ' + t('min');
@@ -1762,6 +2313,7 @@ function setup(r) {
   <section class="flow"><h2>${t('pick')}</h2>
   <div class="sub fareNote">${t('fares')} · ${t('local')} ${money(E.fare[0])} · ${t('long')} ${money(E.fare[1])}<br>${t('rate')}${r.k ? ' + ' + t('points') : ''} · ${t('illustrative')}</div>
   <div class="pair">${E.sites.map((_, i) => siteCard(i, r.site, r.k)).join('')}</div>
+  ${baseHelp()}
   <h2>${t('reason')}</h2><div class="reasons">${[0, 1, 2].map(i => choose('why', i, r.why, reason(i), '')).join('')}</div>
   ${r.site === null || r.why === null ? '<div class="sub">' + t('chooseBoth') + '</div>' : ''}
   ${btn('open', t('open'), 'primary', r.site === null || r.why === null)}</section></div>`;
@@ -1820,6 +2372,7 @@ function board(r) {
   <div class="days" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => '<i class="' + (i < r.days ? 'past' : i === r.days ? 'today' : '') + '"></i>').join('')}</div>
   <div class="metrics">${metric('time', time(60 - d.time))}${metric('afterRent', money(d.balance))}</div>
   <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q, false, r.k)}</div>
+  ${coachCard(r)}
   <div class="board flow"><div class="card"><div class="between"><h2>${t('orders')}</h2>${queued ? btn('clearDay', t('clearDay'), 'clearDay', false, `aria-label="${t('clearDayAria')}"`) : ''}</div>
   ${timeline(r)}${job(r, 0) + job(r, 1)}<p class="sub keysHint">${t('keysHint')}</p></div>
   <div class="card flow"><h2>${t('cashflowLive')}</h2>${r.k ? '<small>' + t('pointsRule') + '</small>' : ''}${waterfall(r)}
@@ -1840,7 +2393,7 @@ function slip(r) {
   <div class="heroPill ${d.profit < 0 ? 'loss' : ''}">${t('net')} · ${money(d.profit)}</div>
   <div class="bottleneck" data-kind="${kind}">${t('bottleneck')} · ${bottleneckLabel(kind)}</div>
   <div class="meters">${meter(t('timeUsed'), d.time, 60)}${meter(t('ordersServed'), d.served, d.offers[0] + d.offers[1])}</div></div>
-  <div>${lines(d, r.k)}</div>${btn('next', t(r.days === 5 || r.stop ? 'finish' : 'next'), 'primary')}</div>`;
+  <div>${lines(d, r.k)}${coachReflect(r, d)}</div>${btn('next', t(r.days === 5 || r.stop ? 'finish' : 'next'), 'primary')}</div>`;
 }
 function historyPanel(r) {
   return `<div class="card"><h2>${t('history')} · ${t(r.k ? 'second' : 'first')}</h2>${r.rows.map((d, i) => `<details><summary>${day(i + 1)} · ${money(d.profit)}</summary>${lines(d, r.k)}</details>`).join('')}</div>`;
@@ -2015,7 +2568,7 @@ function render(focus = '', go = false) {
   $('foot').textContent = t('fiction') + (storage && state && !invalid ? ' · ' + t('saved') : '');
   $('warning').textContent = [!storage ? t('blocked') : '', notice ? t(notice) : ''].filter(Boolean).join(' ');
   $('settings').textContent = state?.code || t('settings'); $('settings').setAttribute('aria-label', t('settings') + ' ' + (state?.code || ''));
-  paintSound();
+  paintSound(); paintCoach();
   if (invalid || !state) {
     $('game').innerHTML = '<div class="card flow"><h1 tabindex="-1">' + t('bad') + '</h1>' + btn('manage', t('settings'), 'primary') + (state ? btn('resume', t('cancel'), 'wide') : '') + '</div>';
     $('round').textContent = t('code'); return;
@@ -2050,20 +2603,45 @@ const modal = $('modal');
 function manage(replace = null) {
   finishVisual();
   pending = replace;
+  const shareUrl = classShareUrl();
   const form = replace ? `<p>${t('replace')}</p><b>${replace.code}</b>${btn('replace', t('confirm'), 'primary')}${btn('cancel', t('cancel'), 'wide')}` :
-    `<label for="scenario">${t('join')}</label><input id="scenario" autocomplete="off" maxlength="24" spellcheck="false" placeholder="OP1-M-CLASS">${btn('join', t('apply'), 'primary')}
+    `<section class="shareBox"><h3>${t('shareTitle')}</h3>
+    <p class="codeShow"><span>${t('code')}</span><b id="activeCode">${esc(state?.code || '')}</b></p>
+    <div class="shareActions">${btn('copyCode', t('copyCode'))}${btn('copyLink', t('copyLink'))}</div>
+    <label for="classLink">${t('classLink')}</label><input id="classLink" readonly value="${esc(shareUrl)}">
+    <p id="copyStatus" role="status"></p></section>
+    <section class="classBox"><h3>${t('classControls')}</h3>
+    <div class="toggleRow">${btn('coachToggle', t(coachOn ? 'coachOn' : 'coachOff'), '', false, 'aria-pressed="' + (coachOn ? 'true' : 'false') + '"')}${btn('soundToggle', t(soundOn ? 'soundOn' : 'soundOff'), '', false, 'aria-pressed="' + (soundOn ? 'true' : 'false') + '"')}</div>
+    <label for="preset">${t('forecast')}</label><select id="preset">${[['Q', t('Q')], ['M', t('normal')], ['B', t('B')], ['CLASS', t('classroom') + ' · OP1-M-CLASS']].map(([k, label]) => '<option value="' + k + '">' + label + '</option>').join('')}</select>
+    ${btn('new', t('loadPreset'), 'wide')}
+    <label for="scenario">${t('join')}</label><input id="scenario" autocomplete="off" maxlength="24" spellcheck="false" placeholder="OP1-M-CLASS">${btn('join', t('apply'), 'primary')}
     <details><summary>${t('save')}</summary><p>${t('transfer')}</p>
     ${state ? '<label for="copy">' + t('current') + '</label><textarea id="copy" readonly>' + pack(state) + '</textarea>' : ''}
     <label for="paste">${t('import')}</label><textarea id="paste" maxlength="1800" spellcheck="false"></textarea>${btn('load', t('restore'), 'wide')}</details>
-    <details><summary>${t('teacher')}</summary><div class="flow"><p>${t('share')}</p><label for="preset">${t('forecast')}</label><select id="preset">${['M', 'Q', 'B'].map(k => '<option value="' + k + '">' + t(k) + '</option>').join('')}</select>
-    ${btn('new', t('new'), 'wide')}${btn('fixture', t('fixed'), 'wide')}</div></details>`;
+    ${btn('download', t('downloadHtml'), 'wide')}${btn('reset', t('resetRun'), 'wide')}
+    <p class="sub">${t('share')}</p></section>`;
   $('dialogbody').innerHTML = `<div class="flow"><div class="between"><h2 id="title">${t('settings')}</h2>${btn('close', '×', '', false, 'aria-label="' + t('close') + '"')}</div><div id="error" role="alert" class="error"></div>${form}</div>`;
-  if (!modal.open) modal.showModal(); else $('dialogbody').querySelector('button').focus();
+  if (!modal.open) modal.showModal();
+  ($('dialogbody').querySelector('[data-act="close"]') || $('dialogbody').querySelector('button'))?.focus();
   if ($('copy')) $('copy').onclick = () => $('copy').select();
+  if ($('classLink')) $('classLink').onclick = () => $('classLink').select();
 }
-function close() { pending = null; modal.close(); if (state && invalid) { invalid = false; persist(); render(); } }
+function close() {
+  pending = null; modal.close();
+  if (state && invalid) { invalid = false; persist(); render(); }
+  $('settings')?.focus({preventScroll: true});
+}
+function markCopied(ok) {
+  const status = $('copyStatus');
+  if (status) status.textContent = ok ? t('copied') : t('copyFailed');
+}
 modal.oncancel = e => { e.preventDefault(); close(); };
 $('settings').onclick = () => manage();
+$('coach').onclick = () => {
+  setCoach(!coachOn);
+  if (!invalid) render();
+  if (modal.open) manage(pending);
+};
 $('sound').onclick = () => {
   soundOn = !soundOn; put(key + '.sound', soundOn ? '1' : '0'); paintSound();
   if (soundOn) tone('click');
@@ -2072,6 +2650,15 @@ $('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.va
 modal.onclick = e => {
   const a = e.target.closest('button')?.dataset.act; if (!a) return;
   if (a === 'close' || a === 'cancel') { close(); return; }
+  if (a === 'coachToggle') { setCoach(!coachOn); if (!invalid) render(); manage(pending); return; }
+  if (a === 'soundToggle') {
+    soundOn = !soundOn; put(key + '.sound', soundOn ? '1' : '0'); paintSound();
+    if (soundOn) tone('click');
+    manage(pending); return;
+  }
+  if (a === 'copyCode') { copyText(state?.code || '').then(markCopied); return; }
+  if (a === 'copyLink') { copyText(classShareUrl()).then(markCopied); return; }
+  if (a === 'download') { downloadOffline(); return; }
   if (sync()) return;
   try {
     if (a === 'replace' && pending) {
@@ -2081,10 +2668,16 @@ modal.onclick = e => {
     if (a === 'join') request = E.start($('scenario').value.trim().toUpperCase());
     if (a === 'load') request = unpack($('paste').value.trim());
     if (a === 'fixture') request = E.start();
+    if (a === 'reset' && state) { manage(E.start(state.code)); return; }
     if (a === 'new') {
-      const seed = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0').toUpperCase();
-      request = E.start('OP1-' + $('preset').value + '-' + seed);
+      const preset = $('preset').value;
+      if (preset === 'CLASS') request = E.start();
+      else {
+        const seed = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0').toUpperCase();
+        request = E.start('OP1-' + preset + '-' + seed);
+      }
     }
+    if (!request) return;
     if (a !== 'load' && request.code === state?.code) { close(); return; }
     manage(request);
   } catch { $('error').textContent = t('bad'); $('error').scrollIntoView({block: 'nearest'}); }

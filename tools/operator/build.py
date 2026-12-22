@@ -28,7 +28,8 @@ def compile_page():
     engine = read("engine.js")
     analytics = read("analytics.js")
     charts = read("charts.js")
-    ui = "(()=>{\n'use strict';\n" + read("i18n.js") + read("art.js") + read("ui.js") + "})();\n"
+    coach = read("coach.js")
+    ui = coach + "(()=>{\n'use strict';\n" + read("i18n.js") + read("art.js") + read("ui.js") + "})();\n"
     html = (
         "<!doctype html><html lang=\"en\"><head><meta charset=\"utf-8\">\n"
         "<meta name=\"viewport\" content=\"width=device-width, initial-scale=1\">\n"
@@ -39,7 +40,8 @@ def compile_page():
         "<select id=\"language\" aria-label=\"Language · 語言 · 语言\"><option value=\"en\">English</option>"
         "<option value=\"zh-HK\">繁體中文</option><option value=\"zh-CN\">简体中文</option></select></nav></header>\n"
         "<main><div class=\"bar\"><div><strong id=\"brand\"></strong> · <b id=\"round\"></b></div>"
-        "<div class=\"tools\"><button id=\"sound\" type=\"button\"></button>"
+        "<div class=\"tools\"><button id=\"coach\" type=\"button\"></button>"
+        "<button id=\"sound\" type=\"button\"></button>"
         "<button id=\"settings\" aria-haspopup=\"dialog\"></button></div></div><div id=\"warning\" role=\"status\"></div>\n"
         "<div id=\"game\"></div><div id=\"live\" class=\"sr\" aria-live=\"polite\" aria-atomic=\"true\"></div>"
         "<footer id=\"foot\"></footer></main>\n"
@@ -63,6 +65,12 @@ def compile_page():
         raise SystemExit("Compiled Operator page lost Charts")
     if html.count("<script>") != 4:
         raise SystemExit("Compiled Operator page must inline Engine, Analytics, Charts and UI")
+    if "if (typeof module !== 'undefined') module.exports = Coach;" not in html:
+        raise SystemExit("Compiled Operator page lost the Coach export")
+    if "Coach.dayHint" not in html or "Coach.receiptReflection" not in html or "Coach.baseChecklist" not in html:
+        raise SystemExit("Compiled Operator page lost classroom Coach wiring")
+    if 'id="coach"' not in html:
+        raise SystemExit("Compiled Operator page lost the Coach toggle")
     return html
 
 
