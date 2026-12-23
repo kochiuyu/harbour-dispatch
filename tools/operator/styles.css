@@ -280,7 +280,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .hero p{grid-column:1/-1;margin-right:12px;font-size:.92rem}
   .hero svg{grid-column:2;grid-row:1}
   .hero h1{font-size:1.28rem;text-wrap:pretty}
-  .hero .kicker{font-size:10px}
+  .hero .kicker{font-size:12px}
   .pair{gap:10px}
   .site{padding:12px}
   .site strong{font-size:1.02rem}
@@ -295,7 +295,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .between{gap:6px}
   .metrics{gap:5px;margin-top:9px}
   .sub{font-size:.84rem}
-  .night .kicker{font-size:11px}
+  .night .kicker{font-size:12px}
   .hint{font-size:.82rem}
   .trio{gap:6px}
   .trio b{display:block}
@@ -361,6 +361,20 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .track .local{background:linear-gradient(90deg,#0f7a6a,#1aa38c)}
 .track .long{background:linear-gradient(90deg,#c9842a,#d4653a)}
 .track .free{flex:1;background:repeating-linear-gradient(90deg,#eef4f0 0 8px,#e4ece7 8px 16px)}
+.timelineTicks{
+  display:flex;justify-content:space-between;align-items:flex-start;gap:4px;
+  margin-top:5px;padding:0 1px;color:#2f4d47;font-size:.72rem;font-weight:800;
+  letter-spacing:.01em;line-height:1.2;font-variant-numeric:tabular-nums;
+}
+.timelineTicks span{min-width:0;text-align:center}
+.timelineTicks span:first-child{text-align:left}
+.timelineTicks span:last-child{text-align:right}
+.r2PolicyBanner{
+  margin:0 0 10px;padding:8px 12px;border-radius:12px;
+  background:#fff4d6;border:1px solid #c9842a;color:#6a3208;
+  font-size:.86rem;font-weight:800;line-height:1.35;overflow-wrap:anywhere;
+}
+.r2PolicyBanner[hidden]{display:none}
 
 .job .econ,.job .econStrip{
   display:flex;flex-wrap:wrap;gap:6px;margin-top:8px;padding:0;background:transparent;border:0;
@@ -443,6 +457,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .waterfall .result.loss{background:#fff0d9;color:#833800}
 .gauge{height:10px;border-radius:99px;background:#e6eee9;overflow:hidden;border:1px solid #d3ddd6}
 .gauge i{display:block;height:100%;width:var(--w,0%);background:linear-gradient(90deg,#1d7a68,#7dcea0);transition:width .28s ease}
+.barTrack i{transition:width .28s ease}
 .gauge.tight i{background:linear-gradient(90deg,#d6ac64,#c46a3a)}
 .tightNote{color:#933d0c;font-weight:750;font-size:.84rem}
 
@@ -503,7 +518,9 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .heroPill{font-size:.98rem}
 }
 .results{max-width:100%}
-.heroCard .metrics4{grid-template-columns:repeat(2,minmax(0,1fr))}
+.heroCard .metrics4{grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}
+.heroCard .metrics4>div{min-width:0}
+.heroCard .metrics4 strong{overflow-wrap:anywhere}
 .heroCard .stars,.efficiency .stars{
   font-size:1.55rem;letter-spacing:.14em;color:var(--gold);line-height:1.1;
 }
@@ -659,6 +676,15 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .shareBox,.classBox{
   padding:12px;border:1px solid var(--line);border-radius:14px;background:#f7faf7;
 }
+.rollCodeGroup{
+  margin:10px 0 4px;padding:10px;border-radius:12px;
+  background:#fff;border:1px dashed #c9b27a;
+}
+.rollTitle{margin:0 0 8px;font-weight:800;color:#5a4314;line-height:1.3}
+.rollRow{display:flex;flex-wrap:wrap;gap:8px;align-items:end}
+.rollRow label{flex:1 1 100%;margin:0}
+.rollRow select{flex:1 1 8.5rem;width:auto;min-width:min(100%,8.5rem);margin:0}
+.rollRow button{flex:1 1 10rem;min-height:44px}
 .shareBox h3,.classBox h3{margin-bottom:8px}
 .codeShow{display:flex;justify-content:space-between;gap:10px;align-items:baseline;flex-wrap:wrap}
 .codeShow b{font-family:ui-monospace,monospace;font-size:1.08rem;letter-spacing:.02em}
@@ -738,9 +764,13 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 }
 .classQuestion h2{margin-bottom:6px}
 .classQuestion p{margin:0;line-height:1.45}
-.resultActions{display:grid;gap:10px}
+.resultActions{display:grid;gap:10px;margin-top:4px}
+.resultActions .wide{
+  background:#f4efe3;border-color:#e0d4bb;color:var(--ink);box-shadow:none;
+}
 .resultActions .primary{width:100%}
 .resultActions .primary:after{content:none}
+.results>.primary{margin-top:4px}
 .chartCard svg text[fill="#9aa8a3"]{fill:#4d655f}
 .chartCard svg text[fill="#c46a3a"]{fill:#8a3d18}
 .chartCard svg text[fill="#c86a1f"]{fill:#8a4510}
@@ -794,6 +824,8 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .planHud{gap:6px;padding:8px}
   .planHud b{font-size:.9rem}
   .mapBox .bufferTag{font-size:11px;max-width:52%}
+  .timelineTicks{font-size:.72rem;gap:2px}
+  .r2PolicyBanner{font-size:.8rem;padding:7px 10px}
 }
 @media(prefers-reduced-motion:reduce){
   *,*::before,*::after{
@@ -807,6 +839,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .primary:active:not(:disabled){transform:none}
   .acousticRing circle,.harbour-art .laneFlow,.harbour-art .waterShimmer .shimmer{animation:none!important}
   .harbour-art .waterShimmer .shimmer{transform:none;stroke-opacity:.38}
+  .track i,.gauge i,.barTrack i{transition:none!important}
 }
 .rulesList{display:grid;gap:10px;padding:0;margin:8px 0 0;list-style:none}
 .rulesStep{
@@ -891,7 +924,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
   .policyCompareGrid{grid-template-columns:1fr}
   .jobHead>div{min-width:0;width:100%}
   .econChip{white-space:normal}
-  .challengeChip strong,.reasons button,.quick button,.clearDay,.presetChip,.limitNote,.flightStatusBanner{overflow-wrap:anywhere}
+  .challengeChip strong,.reasons button,.quick button,.clearDay,.presetChip,.limitNote,.flightStatusBanner,.r2PolicyBanner,.timelineTicks,.rollTitle,.rollRow button{overflow-wrap:anywhere}
   .bar .tools button{white-space:nowrap}
 }
 @media(max-width:520px){
@@ -918,7 +951,9 @@ html[data-present="1"] .presetChip,
 html[data-present="1"] .limitNote,
 html[data-present="1"] .flightStatusBanner,
 html[data-present="1"] .baseCompareStrip,
-html[data-present="1"] .chartReadout{
+html[data-present="1"] .chartReadout,
+html[data-present="1"] .r2PolicyBanner,
+html[data-present="1"] .timelineTicks{
   font-size:1.02em;
 }
 html[data-present="1"] .chartReadout{min-height:6.2rem}
@@ -971,7 +1006,7 @@ html[data-present="1"] .chartReadout{min-height:6.2rem}
 .weekStepper .weekWide{display:none}
 .weekStepper .weekCompact{display:inline}
 .weekStepper .weekCheck{font-size:.7rem;font-weight:800;color:#0b6a45}
-.weekStepper .weekDelta{display:block;max-width:100%;font-size:.62rem;font-weight:800;overflow-wrap:anywhere}
+.weekStepper .weekDelta{display:block;max-width:100%;font-size:.72rem;font-weight:800;overflow-wrap:anywhere}
 .weekStepper li[data-state="done"]{background:#e7f6ee;border-color:#8fbfae;color:#0d4339}
 .weekStepper li[data-state="done"][data-tone="down"]{background:#fff4d6;border-color:#e0b15a;color:#7a3e08}
 .weekStepper li[data-state="done"][data-tone="down"] .weekCheck{color:#8a5410}

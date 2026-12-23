@@ -74,6 +74,7 @@ const memory = new Map();
 let storage = true, lang = 0, state = null, last = '', pending = null, notice = '', invalid = false;
 let soundOn = false, audio = null, lastUsed = 0, lastLocalW = 0, lastLongW = 0, stopHeard = false;
 let peerDraft = '', peerView = null, peerOpen = false, peerCopyNote = '';
+let rolledCode = '', rollDemand = 'M';
 function get(k) { try { if (storage) return localStorage.getItem(k); } catch { storage = false; } return memory.get(k) || null; }
 function put(k, value) { memory.set(k, value); try { if (storage) localStorage.setItem(k, value); } catch { storage = false; } }
 function hash(s) { let x = 2166136261; for (let i = 0; i < s.length; i++) x = Math.imul(x ^ s.charCodeAt(i), 16777619); return (x >>> 0).toString(16).padStart(8, '0'); }
@@ -159,11 +160,21 @@ function pageBase() {
     return location.origin + location.pathname;
   } catch { return ''; }
 }
+function previewCode() {
+  return rolledCode || state?.code || '';
+}
 function classShareUrl() {
-  const code = state?.code || E.fixture;
+  const code = previewCode() || E.fixture;
   let url = pageBase() + '?code=' + encodeURIComponent(code) + '&lang=' + encodeURIComponent(locale());
   if (!coachOn) url += '&coach=0';
   return url;
+}
+function randomScenarioCode(demand) {
+  const kind = ['Q', 'M', 'B'].includes(demand) ? demand : 'M';
+  const seed = crypto.getRandomValues(new Uint32Array(1))[0].toString(16).padStart(8, '0').toUpperCase();
+  const code = 'OP1-' + kind + '-' + seed;
+  E.cards(code);
+  return code;
 }
 function fallbackCopy(text) {
   const area = document.createElement('textarea');
@@ -602,14 +613,23 @@ function bill(d, k) {
   return row(t('jobCost'), money(-d.cost)) + (k ? row(t('points'), d.points) + row(t('paid'), money(-d.transfer)) : '') +
     row(t('remaining'), money(d.left), 'rule') + row(t('fares'), '+' + money(d.revenue));
 }
+function timelineTickLabel(n) {
+  return fill('timelineTick', {n});
+}
 function timeline(r) {
   const d = r.today, s = E.sites[r.site];
   const localW = d.q[0] * s.time[0] / 60 * 100, longW = d.q[1] * s.time[1] / 60 * 100;
   const used = d.time, free = 60 - used;
+  const ticks = [0, 15, 30, 45, 60].map(n => `<span>${esc(timelineTickLabel(n))}</span>`).join('');
   return `<div class="timeline"><div class="meta"><span>${t('timeline')}</span><b>${used} / 60 ${t('usedOf')} · ${free} ${t('freeMin')}</b></div>
   <div class="track" role="img" aria-label="${t('timelineAria')}: ${used} / 60 ${t('min')}, ${free} ${t('freeMin')}">
     <i class="local" style="width:${localW}%"></i><i class="long" style="width:${longW}%"></i><i class="free"></i>
-  </div></div>`;
+  </div>
+  <div class="timelineTicks" id="timelineTicks" aria-hidden="true">${ticks}</div></div>`;
+}
+function r2PolicyBanner(r) {
+  const active = !!(r && r.k);
+  return `<p id="r2PolicyBanner" class="r2PolicyBanner" role="status"${active ? '' : ' hidden'}>${active ? esc(t('r2PolicyBanner')) : ''}</p>`;
 }
 function signedCash(n) {
   return (n > 0 ? '+' : n < 0 ? '−' : '') + 'HK$' + Math.abs(n);
@@ -842,7 +862,7 @@ function peerCompareCard(r) {
 }
 function board(r) {
   const d = r.today, mood = moodOf(d.offers), queued = d.served > 0;
-  return `<div class="flow">${weekStepper(r)}${planHud(r)}<div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1>
+  return `<div class="flow">${weekStepper(r)}${r2PolicyBanner(r)}${planHud(r)}<div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1>
   <div class="mood" data-mood="${mood}">${t('mood')} · ${moodLabel(mood)}</div>
   <div class="days" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => '<i class="' + (i < r.days ? 'past' : i === r.days ? 'today' : '') + '"></i>').join('')}</div>
   <div class="metrics">${metric('time', time(60 - d.time))}${metric('afterRent', money(d.balance))}</div>
@@ -883,7 +903,7 @@ function tomorrowReady(r, d) {
 function slip(r) {
   const d = r.rows.at(-1), kind = bottleneckOf(d, r.site, r.k);
   const delta = d.closing - d.opening;
-  return `<div class="ticket flow">${weekStepper(r)}<div><span class="kicker">${fill('dayOf', {n: r.days})} · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1>
+  return `<div class="ticket flow">${weekStepper(r)}${r2PolicyBanner(r)}<div><span class="kicker">${fill('dayOf', {n: r.days})} · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1>
   <div class="slipPulse">
     <div class="heroPill ${d.profit < 0 ? 'loss' : ''}">${t('net')} · ${money(d.profit)}</div>
     <div class="cashDelta ${delta < 0 ? 'loss' : ''}" data-delta="${delta}"><small>${t('cashChange')}</small><b>${cashDelta(delta)}</b></div>
@@ -1312,7 +1332,7 @@ function starIcons(label) {
     : `<span>${ch}</span>`).join('');
 }
 function instructorKeyCard() {
-  const code = state?.code;
+  const code = previewCode();
   if (!code) return '';
   let body = `<p class="sub">${t('instructorUnavailable')}</p>`;
   try {
@@ -1336,6 +1356,40 @@ function instructorKeyCard() {
       ${badge}`;
   } catch {}
   return `<details id="instructorKey" class="instructorKey"><summary>${t('instructorKey')}</summary>${body}</details>`;
+}
+function rollCodeGroup() {
+  const demand = ['Q', 'M', 'B'].includes(rollDemand) ? rollDemand : 'M';
+  return `<div id="rollCodeGroup" class="rollCodeGroup">
+    <p class="rollTitle">${t('rollScenario')}</p>
+    <div class="rollRow">
+      <label for="rollDemandSelect">${t('rollDemand')}</label>
+      <select id="rollDemandSelect" aria-label="${esc(t('rollDemandAria'))}">
+        <option value="Q"${demand === 'Q' ? ' selected' : ''}>${t('Q')} · Q</option>
+        <option value="M"${demand === 'M' ? ' selected' : ''}>${t('normal')} · M</option>
+        <option value="B"${demand === 'B' ? ' selected' : ''}>${t('B')} · B</option>
+      </select>
+      ${btn('rollCode', t('rollCode'), '', false, 'id="rollCodeBtn"')}
+    </div>
+  </div>`;
+}
+function refreshRolledPreview() {
+  if ($('scenario') && rolledCode) $('scenario').value = rolledCode;
+  if ($('classLink')) $('classLink').value = classShareUrl();
+  const key = $('instructorKey');
+  if (!key) return;
+  const open = key.open;
+  const holder = document.createElement('div');
+  holder.innerHTML = instructorKeyCard();
+  const next = holder.firstElementChild;
+  if (!next) return;
+  key.replaceWith(next);
+  if (open) next.open = true;
+}
+function rollFreshCode() {
+  rollDemand = $('rollDemandSelect')?.value || rollDemand || 'M';
+  rolledCode = randomScenarioCode(rollDemand);
+  refreshRolledPreview();
+  announce(t('rollCodeReady') + ' · ' + rolledCode);
 }
 function keysLegend() {
   return `<footer class="keysLegend" id="keysLegend">
@@ -1549,9 +1603,10 @@ function manage(replace = null) {
     <section class="classBox"><h3>${t('classControls')}</h3>
     <div class="toggleRow">${btn('coachToggle', t(coachOn ? 'coachOn' : 'coachOff'), '', false, 'aria-pressed="' + (coachOn ? 'true' : 'false') + '"')}${btn('soundToggle', t(soundOn ? 'soundOn' : 'soundOff'), '', false, 'aria-pressed="' + (soundOn ? 'true' : 'false') + '"')}${btn('projectorToggle', t(projectorOn ? 'projectorOn' : 'projectorOff'), '', false, 'id="projectorToggle" aria-pressed="' + (projectorOn ? 'true' : 'false') + '" aria-label="' + t('projector') + '"')}</div>
     <p class="sub projectorHelp">${t('projectorHelp')}</p>
+    ${rollCodeGroup()}
     <label for="preset">${t('forecast')}</label><select id="preset">${[['Q', t('Q')], ['M', t('normal')], ['B', t('B')], ['CLASS', t('classroom') + ' · OP1-M-CLASS']].map(([k, label]) => '<option value="' + k + '">' + label + '</option>').join('')}</select>
     ${btn('new', t('loadPreset'), 'wide')}
-    <label for="scenario">${t('join')}</label><input id="scenario" autocomplete="off" maxlength="24" spellcheck="false" placeholder="OP1-M-CLASS">${btn('join', t('apply'), 'primary')}
+    <label for="scenario">${t('join')}</label><input id="scenario" autocomplete="off" maxlength="24" spellcheck="false" placeholder="OP1-M-CLASS" value="${esc(rolledCode)}">${btn('join', t('apply'), 'primary')}
     <details><summary>${t('save')}</summary><p>${t('transfer')}</p>
     ${state ? '<label for="copy">' + t('current') + '</label><textarea id="copy" readonly>' + pack(state) + '</textarea>' : ''}
     <label for="paste">${t('import')}</label><textarea id="paste" maxlength="1800" spellcheck="false"></textarea>${btn('load', t('restore'), 'wide')}</details>
@@ -1564,7 +1619,7 @@ function manage(replace = null) {
   if ($('classLink')) $('classLink').onclick = () => $('classLink').select();
 }
 function close() {
-  pending = null; modal.close();
+  pending = null; rolledCode = ''; modal.close();
   if (state && invalid) { invalid = false; persist(); render(); }
   $('settings')?.focus({preventScroll: true});
 }
@@ -1657,6 +1712,9 @@ $('sound').onclick = () => {
   if (soundOn) tone('click');
 };
 $('language').onchange = e => { finishVisual(); lang = langs.indexOf(e.target.value); put(key + '.lang', langs[lang]); if (!invalid) clearQuery(); render(); if (rulesDialog?.open) openRules(); if (modal.open) manage(pending); };
+modal.onchange = e => {
+  if (e.target?.id === 'rollDemandSelect') rollDemand = e.target.value;
+};
 modal.onclick = e => {
   const a = e.target.closest('button')?.dataset.act; if (!a) return;
   if (a === 'close' || a === 'cancel') { close(); return; }
@@ -1667,8 +1725,9 @@ modal.onclick = e => {
     if (soundOn) tone('click');
     manage(pending); return;
   }
-  if (a === 'copyCode') { copyText(state?.code || '').then(markCopied); return; }
+  if (a === 'copyCode') { copyText(previewCode()).then(markCopied); return; }
   if (a === 'copyLink') { copyText(classShareUrl()).then(markCopied); return; }
+  if (a === 'rollCode') { rollFreshCode(); return; }
   if (a === 'download') { downloadOffline(); return; }
   if (a === 'clearBests') { clearBests(); announce(t('bestsCleared')); if (!invalid) render(); manage(pending); return; }
   if (a.startsWith('challenge-')) { pickChallenge(a.slice(10), true); return; }
