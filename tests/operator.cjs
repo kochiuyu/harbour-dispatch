@@ -110,6 +110,12 @@ test('Operator stays a standalone strict-CSP page in three languages', () => {
   assert.match(html, /id="peerCompareBtn"|peerCompareBtn/);
   assert.match(html, /id="peerClearBtn"|peerClearBtn/);
   assert.match(html, /OPRUN1\./);
+  assert.match(html, /id="timelineTicks"|timelineTicks/);
+  assert.match(html, /id="r2PolicyBanner"|r2PolicyBanner/);
+  assert.match(html, /id="rollCodeGroup"|rollCodeGroup/);
+  assert.match(html, /id="rollDemandSelect"|rollDemandSelect/);
+  assert.match(html, /id="rollCodeBtn"|rollCodeBtn/);
+  assert.match(html, /\.track i,\.gauge i,\.barTrack i\{transition:none!important\}/);
   assert.doesNotMatch(html, /blob:|fetch\(/);
 });
 
@@ -203,7 +209,7 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.stepPay[1], '先付租金及開支');
   assert.equal(words['0'][1], '共用場地');
   assert.equal(words['1'][2], '市集中心');
-  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext', 'newBest', 'clearBests', 'challengesTried', 'rulesTitle', 'rulesStep1', 'rulesStep2', 'rulesStep3', 'tomorrowReady', 'tomorrowSpare', 'cashChange', 'playstyleOptimal', 'playstyleClock', 'playstyleQuiet', 'playstyleCash', 'playstyleVolume', 'playstyleSteady', 'tryYard', 'tryHub', 'projector', 'projectorOn', 'projectorOff', 'presetStrip', 'presetLocal', 'presetLonger', 'presetBalanced', 'presetClear', 'limitFilled', 'limitBoth', 'limitTime', 'limitCash', 'skipAnim', 'flightFlying', 'flightRest', 'baseCompareTitle', 'baseCompareRent', 'baseCompareTime', 'baseCompareCost', 'baseCompareNoise', 'baseCompareNoiseNote', 'exportCsv', 'csvSummary', 'chartReadoutPrompt', 'chartInspectDay', 'chartDayCash', 'chartDayFlights', 'chartDayMoney', 'chartDayOptimal', 'weekStepperAria', 'weekDayWide', 'weekDayCompact', 'starterTip', 'dismissStarterTip', 'peerCompare', 'copyRunToken', 'peerTokenLabel', 'peerCompareBtn', 'peerClearBtn', 'peerAhead', 'peerBehind', 'peerTied', 'peerMismatch', 'peerBadToken']) {
+  for (const key of ['timeline', 'cashflowLive', 'buffer', 'tightCash', 'max', 'clearDay', 'soundOff', 'fullTime', 'timeLimited', 'cashLimited', 'demandLimited', 'quietZone', 'efficiency', 'counterfactual', 'policyPreview', 'copySummary', 'copied', 'dayLog', 'insightFlip', 'takeawayStop', 'coachOn', 'coachOff', 'compareBases', 'copyCode', 'copyLink', 'downloadHtml', 'resetRun', 'comparePlay', 'yourDispatch', 'bestPlay', 'matchedBest', 'largestGap', 'hudCash', 'hudMin', 'hudNet', 'challengeStrip', 'challengeHelp', 'customChallenge', 'classQuestion', 'tryAgain', 'tryNext', 'newBest', 'clearBests', 'challengesTried', 'rulesTitle', 'rulesStep1', 'rulesStep2', 'rulesStep3', 'tomorrowReady', 'tomorrowSpare', 'cashChange', 'playstyleOptimal', 'playstyleClock', 'playstyleQuiet', 'playstyleCash', 'playstyleVolume', 'playstyleSteady', 'tryYard', 'tryHub', 'projector', 'projectorOn', 'projectorOff', 'presetStrip', 'presetLocal', 'presetLonger', 'presetBalanced', 'presetClear', 'limitFilled', 'limitBoth', 'limitTime', 'limitCash', 'skipAnim', 'flightFlying', 'flightRest', 'baseCompareTitle', 'baseCompareRent', 'baseCompareTime', 'baseCompareCost', 'baseCompareNoise', 'baseCompareNoiseNote', 'exportCsv', 'csvSummary', 'chartReadoutPrompt', 'chartInspectDay', 'chartDayCash', 'chartDayFlights', 'chartDayMoney', 'chartDayOptimal', 'weekStepperAria', 'weekDayWide', 'weekDayCompact', 'starterTip', 'dismissStarterTip', 'peerCompare', 'copyRunToken', 'peerTokenLabel', 'peerCompareBtn', 'peerClearBtn', 'peerAhead', 'peerBehind', 'peerTied', 'peerMismatch', 'peerBadToken', 'timelineTick', 'r2PolicyBanner', 'rollScenario', 'rollDemand', 'rollDemandAria', 'rollCode', 'rollCodeReady']) {
     assert.ok(words[key], key);
   }
   assert.equal(words.timeline[1], '60 分鐘飛行時間軸');
@@ -299,6 +305,18 @@ test('English, Hong Kong Traditional Chinese and Simplified Chinese share every 
   assert.equal(words.peerCompare[2], '与同学比较');
   assert.equal(words.copyRunToken[1], '複製我的紀錄碼');
   assert.equal(words.peerMismatch[2], '注意：同学玩的是不同情境码或回合。');
+  assert.equal(words.timelineTick[0], '{n}m');
+  assert.equal(words.timelineTick[1], '{n}分');
+  assert.equal(words.timelineTick[2], '{n}分');
+  assert.equal(words.r2PolicyBanner[0], 'Round 2 policy active · HK$1 per noise point paid upfront');
+  assert.equal(words.r2PolicyBanner[1], '第二回合政策生效 · 起飛前按每點噪音支付 HK$1');
+  assert.equal(words.r2PolicyBanner[2], '第二回合政策生效 · 起飞前按每点噪音支付 HK$1');
+  assert.equal(words.rollScenario[0], 'Generate a fresh scenario');
+  assert.equal(words.rollScenario[1], '產生新情境');
+  assert.equal(words.rollScenario[2], '生成新情境');
+  assert.equal(words.rollCode[0], 'Roll new code');
+  assert.equal(words.rollCode[1], '抽出新情境碼');
+  assert.equal(words.rollCode[2], '抽出新情境码');
   assert.doesNotMatch(words.keysHint[1], /Shift/);
   assert.doesNotMatch(words.keysHint[2], /Shift/);
 });
@@ -350,6 +368,12 @@ test('compiled Operator page includes the sound toggle and dispatch widgets', ()
   assert.match(html, /peerCompare/);
   assert.match(html, /copyRunTokenBtn/);
   assert.match(html, /peerTokenInput/);
+  assert.match(html, /timelineTicks/);
+  assert.match(html, /r2PolicyBanner/);
+  assert.match(html, /rollCodeGroup/);
+  assert.match(html, /rollDemandSelect/);
+  assert.match(html, /rollCodeBtn/);
+  assert.match(html, /Round 2 policy active · HK\$1 per noise point paid upfront/);
   assert.doesNotMatch(html, /presetMix[\s\S]{0,400}Analytics/);
 });
 
@@ -3109,6 +3133,264 @@ test('headless Chrome shows Wave 13 week stepper, starter tip and classmate comp
     const phone = await overflow(page);
     assert.ok(phone.scroll <= phone.inner + 1, '360 peer overflow ' + JSON.stringify(phone));
     assert.deepEqual(errors, [], 'wave 13 console/page errors: ' + errors.join(' | '));
+  });
+});
+
+test('headless Chrome shows Wave 14 timeline ticks, Round 2 policy badge and teacher scenario roller', {timeout: 300000}, async () => {
+  const Engine = loadEngine();
+  const words = loadWords();
+  const round1 = finishRun(Engine, {site: 0, jobs: [[2, 1], [3, 0], [2, 1], [2, 0], [3, 1]]});
+  const yardR1 = pack(planSave(Engine, {site: 0}));
+  const yardR2 = pack(planSave(Engine, {site: 0, replayFrom: round1}));
+  const receiptR1 = (() => {
+    let state = Engine.start('OP1-M-CLASS');
+    state = Engine.act(state, 'site', 0);
+    state = Engine.act(state, 'why', 0);
+    state = Engine.act(state, 'open');
+    state = Engine.act(state, 'set', [2, 1]);
+    return Engine.act(state, 'commit');
+  })();
+  const receiptR2 = (() => {
+    let state = Engine.act(round1, 'replay');
+    state = Engine.act(state, 'site', 0);
+    state = Engine.act(state, 'why', 0);
+    state = Engine.act(state, 'open');
+    state = Engine.act(state, 'set', [2, 1]);
+    return Engine.act(state, 'commit');
+  })();
+  const ticks = {
+    en: ['0m', '15m', '30m', '45m', '60m'],
+    'zh-HK': ['0分', '15分', '30分', '45分', '60分'],
+    'zh-CN': ['0分', '15分', '30分', '45分', '60分']
+  };
+  const banners = {
+    en: words.r2PolicyBanner[0],
+    'zh-HK': words.r2PolicyBanner[1],
+    'zh-CN': words.r2PolicyBanner[2]
+  };
+
+  await withBrowser(async ({page, port, errors}) => {
+    async function openSave(token, lang, ready, extra = '') {
+      await navigate(page, `http://127.0.0.1:${port}/dist/simulations/operator/index.html?lang=${lang}${extra}`, `!!document.getElementById('game')`, lang + extra + ' boot');
+      await evaluate(page, `localStorage.setItem('harbour.operator.v1', ${JSON.stringify(token)})`);
+      await reload(page, ready, lang + extra + ' restore');
+    }
+    async function tickState() {
+      return evaluate(page, `(() => {
+        const ticks = [...document.querySelectorAll('#timelineTicks span')].map(n => n.textContent.trim());
+        const box = document.getElementById('timelineTicks');
+        const rect = box ? box.getBoundingClientRect() : {width: 0, height: 0};
+        const track = document.querySelector('.timeline .track');
+        const after = !!(box && track && (box.compareDocumentPosition(track) & Node.DOCUMENT_POSITION_PRECEDING));
+        return {
+          ticks,
+          width: rect.width,
+          height: rect.height,
+          after,
+          visible: ticks.every(label => label.length > 0) && rect.height >= 10 && rect.width >= 80
+        };
+      })()`);
+    }
+    async function bannerState() {
+      return evaluate(page, `(() => {
+        const node = document.getElementById('r2PolicyBanner');
+        return {
+          present: !!node,
+          hidden: !node || node.hidden || getComputedStyle(node).display === 'none',
+          text: node ? node.textContent.trim() : ''
+        };
+      })()`);
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await openSave(yardR1, 'en', `!!document.querySelector('.board') && !!document.getElementById('timelineTicks')`);
+    let tick = await tickState();
+    assert.deepEqual(tick.ticks, ticks.en);
+    assert.equal(tick.after, true);
+    assert.equal(tick.visible, true);
+    let banner = await bannerState();
+    assert.equal(banner.present, true);
+    assert.equal(banner.hidden, true);
+
+    await click(page, '[data-act="plus0"]');
+    await pause(80);
+    await click(page, '[data-act="plus0"]');
+    await pause(80);
+    tick = await tickState();
+    assert.deepEqual(tick.ticks, ticks.en);
+
+    await openSave(pack(receiptR1), 'en', `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`);
+    banner = await bannerState();
+    assert.equal(banner.hidden, true);
+
+    await openSave(yardR2, 'en', `!!document.querySelector('.board') && !!document.getElementById('r2PolicyBanner')`);
+    banner = await bannerState();
+    assert.equal(banner.hidden, false);
+    assert.equal(banner.text, banners.en);
+    tick = await tickState();
+    assert.deepEqual(tick.ticks, ticks.en);
+
+    await openSave(pack(receiptR2), 'en', `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden && !!document.getElementById('r2PolicyBanner')`);
+    banner = await bannerState();
+    assert.equal(banner.hidden, false);
+    assert.equal(banner.text, banners.en);
+
+    await openSave(yardR1, 'en', `!!document.querySelector('.board')`);
+    await click(page, '#settings');
+    await waitFor(page, `document.getElementById('modal').open && !!document.getElementById('rollCodeGroup') && !!document.getElementById('rollCodeBtn') && !!document.getElementById('rollDemandSelect')`, 'roller present');
+    const rollerCopy = await evaluate(page, `({
+      title: document.querySelector('#rollCodeGroup .rollTitle')?.textContent || '',
+      button: document.getElementById('rollCodeBtn')?.textContent || '',
+      demand: document.getElementById('rollDemandSelect')?.value || '',
+      height: document.getElementById('rollCodeBtn')?.getBoundingClientRect().height || 0
+    })`);
+    assert.equal(rollerCopy.title, words.rollScenario[0]);
+    assert.equal(rollerCopy.button, words.rollCode[0]);
+    assert.equal(rollerCopy.demand, 'M');
+    assert.ok(rollerCopy.height >= 44);
+
+    for (const demand of ['Q', 'M', 'B']) {
+      await evaluate(page, `document.getElementById('rollDemandSelect').value = ${JSON.stringify(demand)}; document.getElementById('rollDemandSelect').dispatchEvent(new Event('change'))`);
+      await click(page, '#rollCodeBtn');
+      await waitFor(page, `/^OP1-${demand}-[0-9A-F]{8}$/.test(document.getElementById('scenario')?.value || '')`, demand + ' rolled code');
+      const rolled = await evaluate(page, `({
+        code: document.getElementById('scenario').value,
+        link: document.getElementById('classLink').value,
+        keyOpen: document.getElementById('instructorKey').open,
+        keyText: document.getElementById('instructorKey').innerText
+      })`);
+      assert.match(rolled.code, new RegExp('^OP1-' + demand + '-[0-9A-F]{8}$'));
+      assert.match(rolled.link, new RegExp('[?&]code=' + rolled.code));
+      assert.equal(rolled.keyOpen, false);
+      await evaluate(page, `document.querySelector('#instructorKey summary').click()`);
+      await waitFor(page, `document.getElementById('instructorKey').open && document.getElementById('instructorKey').innerText.includes(${JSON.stringify(rolled.code)})`, demand + ' instructor key');
+      const keyText = await evaluate(page, `document.getElementById('instructorKey').innerText`);
+      assert.match(keyText, new RegExp(rolled.code));
+      const deck = Engine.cards(rolled.code);
+      assert.equal(deck.length, 5);
+      await evaluate(page, `document.querySelector('#instructorKey summary').click()`);
+      await waitFor(page, `!document.getElementById('instructorKey').open`, demand + ' instructor key collapsed');
+    }
+
+    const applied = await evaluate(page, `document.getElementById('scenario').value`);
+    await click(page, '[data-act="join"]');
+    await waitFor(page, `document.getElementById('modal').open && !!document.querySelector('[data-act="replace"]')`, 'replace rolled code');
+    await click(page, '[data-act="replace"]');
+    await waitFor(page, `document.getElementById('settings').textContent.includes(${JSON.stringify(applied)}) && !!document.querySelector('.cashflow')`, 'applied rolled code');
+    assert.equal(await evaluate(page, `document.getElementById('settings').textContent.includes(${JSON.stringify(applied)})`), true);
+
+    const views = [
+      {width: 1280, height: 800, mobile: false, lang: 'en'},
+      {width: 768, height: 1024, mobile: false, lang: 'en'},
+      {width: 390, height: 844, mobile: true, lang: 'zh-HK'},
+      {width: 360, height: 780, mobile: true, lang: 'zh-CN'}
+    ];
+    for (const view of views) {
+      errors.length = 0;
+      await page.send('Emulation.setDeviceMetricsOverride', {
+        width: view.width, height: view.height, deviceScaleFactor: 1, mobile: view.mobile
+      });
+      await openSave(yardR1, view.lang, `!!document.querySelector('.board') && !!document.getElementById('timelineTicks')`);
+      tick = await tickState();
+      assert.deepEqual(tick.ticks, ticks[view.lang], view.lang + ' ticks');
+      assert.equal(tick.visible, true, view.width + ' ticks visible');
+      if (view.width <= 390) {
+        const phoneType = await evaluate(page, `(() => {
+          const px = node => node ? parseFloat(getComputedStyle(node).fontSize) : 0;
+          return {
+            tick: px(document.querySelector('#timelineTicks span')),
+            delta: px(document.querySelector('#weekStepper .weekDelta')),
+            kicker: px(document.querySelector('.night .kicker, .hero .kicker, .kicker'))
+          };
+        })()`);
+        assert.ok(phoneType.tick >= 11.5, view.width + ' tick size ' + phoneType.tick);
+        if (phoneType.delta) assert.ok(phoneType.delta >= 11.5, view.width + ' week delta size ' + phoneType.delta);
+        assert.ok(phoneType.kicker >= 11.5, view.width + ' kicker size ' + phoneType.kicker);
+      }
+      banner = await bannerState();
+      assert.equal(banner.hidden, true, view.lang + ' round 1 banner hidden');
+      let layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' round 1 board overflow ' + JSON.stringify(layout));
+
+      await openSave(yardR2, view.lang, `!!document.querySelector('.board') && !!document.getElementById('r2PolicyBanner')`);
+      banner = await bannerState();
+      assert.equal(banner.hidden, false, view.lang + ' round 2 banner visible');
+      assert.equal(banner.text, banners[view.lang]);
+      layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' round 2 board overflow ' + JSON.stringify(layout));
+
+      await openSave(pack(receiptR2), view.lang, `!!document.querySelector('.ticket') && !document.querySelector('.ticket').hidden`);
+      banner = await bannerState();
+      assert.equal(banner.hidden, false);
+      assert.equal(banner.text, banners[view.lang]);
+      layout = await overflow(page);
+      assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' round 2 receipt overflow ' + JSON.stringify(layout));
+
+      await click(page, '#settings');
+      await waitFor(page, `document.getElementById('modal').open && !!document.getElementById('rollCodeGroup')`, view.lang + ' settings roller');
+      const localized = await evaluate(page, `({
+        title: document.querySelector('#rollCodeGroup .rollTitle')?.textContent || '',
+        button: document.getElementById('rollCodeBtn')?.textContent || '',
+        clipped: (() => {
+          const group = document.getElementById('rollCodeGroup');
+          const btn = document.getElementById('rollCodeBtn');
+          return !group || !btn || group.scrollWidth > group.clientWidth + 1 || btn.scrollWidth > btn.clientWidth + 1;
+        })()
+      })`);
+      assert.equal(localized.title, words.rollScenario[view.lang === 'en' ? 0 : view.lang === 'zh-HK' ? 1 : 2]);
+      assert.equal(localized.button, words.rollCode[view.lang === 'en' ? 0 : view.lang === 'zh-HK' ? 1 : 2]);
+      assert.equal(localized.clipped, false, view.width + ' ' + view.lang + ' roller clipped');
+      const modalLayout = await evaluate(page, `({
+        inner: document.getElementById('modal').clientWidth,
+        scroll: document.getElementById('modal').scrollWidth
+      })`);
+      assert.ok(modalLayout.scroll <= modalLayout.inner + 1, view.width + ' ' + view.lang + ' settings overflow ' + JSON.stringify(modalLayout));
+      await click(page, '[data-act="close"]');
+      await waitFor(page, `!document.getElementById('modal').open`, view.lang + ' settings closed');
+      assert.deepEqual(errors, [], view.width + ' ' + view.lang + ' console/page errors: ' + errors.join(' | '));
+    }
+
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 1280, height: 800, deviceScaleFactor: 1, mobile: false});
+    await openSave(yardR2, 'en', `!!document.querySelector('.board') && document.documentElement.dataset.present === '1'`, '&present=1');
+    banner = await bannerState();
+    assert.equal(banner.hidden, false);
+    assert.equal(banner.text, banners.en);
+    tick = await tickState();
+    assert.deepEqual(tick.ticks, ticks.en);
+    let present = await overflow(page);
+    assert.ok(present.scroll <= present.inner + 1, 'projector round 2 overflow ' + JSON.stringify(present));
+
+    await openSave(pack(finishRun(Engine, {site: 0, jobs: [[2, 1], [3, 0], [2, 1], [2, 0], [3, 1]]})), 'en', `!!document.querySelector('.results')`);
+    const results = await evaluate(page, `({
+      cash: !!document.getElementById('heroCash'),
+      profit: document.querySelector('.heroCard .metrics4')?.innerText || '',
+      stars: document.querySelector('.efficiency .stars')?.innerText || '',
+      badge: document.querySelector('.playstylePill')?.innerText || '',
+      replayPrimary: document.querySelector('[data-act="replay"]')?.classList.contains('primary') || false,
+      againSecondary: !document.querySelector('[data-act="again"]')?.classList.contains('primary')
+    })`);
+    await page.send('Emulation.setDeviceMetricsOverride', {width: 360, height: 780, deviceScaleFactor: 1, mobile: true});
+    const phoneResults = await evaluate(page, `(() => {
+      const delta = document.querySelector('#weekStepper .weekDelta');
+      const kicker = document.querySelector('.heroCard .kicker, .kicker');
+      return {
+        delta: delta ? parseFloat(getComputedStyle(delta).fontSize) : 0,
+        kicker: kicker ? parseFloat(getComputedStyle(kicker).fontSize) : 0,
+        overlap: [...document.querySelectorAll('#weekStepper li')].some(item => item.scrollWidth > item.clientWidth + 1)
+      };
+    })()`);
+    assert.ok(phoneResults.delta >= 11.5, '360 results week delta size ' + phoneResults.delta);
+    assert.ok(phoneResults.kicker >= 11.5, '360 results kicker size ' + phoneResults.kicker);
+    assert.equal(phoneResults.overlap, false, '360 week stepper overflow');
+    assert.equal(results.cash, true);
+    assert.match(results.profit, /HK\$/);
+    assert.ok(results.stars.length > 0);
+    assert.ok(results.badge.length > 0);
+    assert.equal(results.replayPrimary, true);
+    assert.equal(results.againSecondary, true);
+    present = await overflow(page);
+    assert.ok(present.scroll <= present.inner + 1, 'results overflow ' + JSON.stringify(present));
+    assert.deepEqual(errors, [], 'wave 14 console/page errors: ' + errors.join(' | '));
   });
 });
 

@@ -392,5 +392,12 @@ const words = {
   peerBadToken: ["That token is invalid or corrupted. Ask your classmate to copy a fresh run token.", "這個紀錄碼無效或已損壞。請同學重新複製完成局的紀錄碼。", "这个纪录码无效或已损坏。请同学重新复制完成局的纪录码。"],
   peerIncomplete: ["That save is not a finished week yet. Paste a completed run token or a finished save.", "這份存檔尚未完成一週。請貼上完成局的紀錄碼或已完成的存檔。", "这份存档尚未完成一周。请贴上完成局的纪录码或已完成的存档。"],
   peerEmpty: ["Paste a classmate token first.", "請先貼上同學的紀錄碼。", "请先贴上同学的纪录码。"],
-  peerCopied: ["Run token copied", "已複製紀錄碼", "已复制纪录码"]
+  peerCopied: ["Run token copied", "已複製紀錄碼", "已复制纪录码"],
+  timelineTick: ["{n}m", "{n}分", "{n}分"],
+  r2PolicyBanner: ["Round 2 policy active · HK$1 per noise point paid upfront", "第二回合政策生效 · 起飛前按每點噪音支付 HK$1", "第二回合政策生效 · 起飞前按每点噪音支付 HK$1"],
+  rollScenario: ["Generate a fresh scenario", "產生新情境", "生成新情境"],
+  rollDemand: ["Demand", "需求", "需求"],
+  rollDemandAria: ["Demand level for a fresh scenario", "新情境的需求程度", "新情境的需求程度"],
+  rollCode: ["Roll new code", "抽出新情境碼", "抽出新情境码"],
+  rollCodeReady: ["Fresh scenario code ready", "新情境碼已準備好", "新情境码已准备好"]
 };
