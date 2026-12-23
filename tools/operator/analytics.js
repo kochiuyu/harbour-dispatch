@@ -70,82 +70,50 @@ const Analytics = (() => {
     assert(replay === 0 || replay === 1, 'replay must be 0 or 1');
     const deck = Array.from(Engine.cards(code), pair);
     const rent = Engine.sites[site].rent;
-    const memo = new Map();
+    const memo = deck.map(() => new Map());
+    // Rent, costs and fares depend on the orders, not the opening balance.
+    // Quote each mix once with enough cash, then check affordability per state.
+    const options = deck.map(offers => {
+      const siteInfo = Engine.sites[site];
+      const budget = offers.reduce((cash, n, i) =>
+        cash + n * (siteInfo.cost[i] + (replay ? siteInfo.points[i] : 0)), rent);
+      return enumerateDay(Engine, site, replay, budget, offers).map(quote => ({
+        ...quote, required: budget - quote.left
+      }));
+    });
 
-    function key(day, cash) {
-      return day * 100000 + cash;
-    }
-
-    function search(day, cash, served, missed, points, schedule) {
-      const cached = memo.get(key(day, cash));
-      if (cached) {
-        return {
-          profit: cached.profit,
-          closing: cached.closing,
-          served: served + cached.served,
-          missed: missed + cached.missed,
-          points: points + cached.points,
-          schedule: schedule.concat(cloneSchedule(cached.schedule)),
-          days: day + cached.days,
-          stop: cached.stop,
-          survived: cached.survived
-        };
-      }
-
+    // Cache only the remaining days. Prefixes differ even at the same balance.
+    function search(day, cash) {
       if (day === DAYS || cash < rent) {
-        const terminal = {
-          profit: cash - START,
-          closing: cash,
-          served: 0,
-          missed: 0,
-          points: 0,
-          schedule: [],
-          days: 0,
-          stop: day < DAYS && cash < rent,
-          survived: day === DAYS
-        };
-        memo.set(key(day, cash), terminal);
         return {
-          profit: terminal.profit,
-          closing: terminal.closing,
-          served, missed, points,
-          schedule: schedule.slice(),
-          days: day,
-          stop: terminal.stop,
-          survived: terminal.survived
+          profit: cash - START, closing: cash, served: 0, missed: 0, points: 0,
+          schedule: [], days: 0, stop: day < DAYS, survived: day === DAYS
         };
       }
+      const cached = memo[day].get(cash);
+      if (cached) return cached;
 
       let winner = null;
-      const offers = deck[day];
-      for (const quote of enumerateDay(Engine, site, replay, cash, offers)) {
-        const next = search(
-          day + 1,
-          quote.closing,
-          served + quote.served,
-          missed + quote.missed,
-          points + quote.points,
-          schedule.concat([quote.q.slice()])
-        );
+      for (const quote of options[day]) {
+        if (quote.required > cash) continue;
+        const tail = search(day + 1, cash + quote.profit);
+        if (winner && tail.profit < winner.profit) continue;
+        const next = {
+          profit: tail.profit, closing: tail.closing,
+          served: quote.served + tail.served,
+          missed: quote.missed + tail.missed,
+          points: quote.points + tail.points,
+          schedule: [quote.q, ...tail.schedule],
+          days: 1 + tail.days, stop: tail.stop, survived: tail.survived
+        };
         if (betterPath(next, winner)) winner = next;
       }
       assert(winner, 'No feasible dispatch on an open day');
-
-      memo.set(key(day, cash), {
-        profit: winner.profit,
-        closing: winner.closing,
-        served: winner.served - served,
-        missed: winner.missed - missed,
-        points: winner.points - points,
-        schedule: winner.schedule.slice(schedule.length),
-        days: winner.days - day,
-        stop: winner.stop,
-        survived: winner.survived
-      });
+      memo[day].set(cash, winner);
       return winner;
     }
 
-    const best = search(0, START, 0, 0, 0, []);
+    const best = search(0, START);
     return {
       code,
       site,

@@ -597,6 +597,7 @@ function siteCard(site, selected, replay) {
 }
 function setup(r) {
   return `<div class="flow"><section class="hero"><div><b class="kicker">${t('base')}</b><h1 tabindex="-1">${t(r.k ? 'replayGoal' : 'goal')}</h1></div>${hero}<p class="intro">${t(r.k ? 'replayInfo' : 'intro')}</p></section>
+  <div class="setupLinks">${btn('jumpForecast', t('forecast'))}${btn('jumpCompare', t('jumpCompare'))}</div>
   ${cashflow()}
   ${r.k ? '' : challengeStrip('setup')}
   ${forecastCard()}
@@ -604,9 +605,14 @@ function setup(r) {
   <div class="sub fareNote">${t('fares')} · ${t('local')} ${money(E.fare[0])} · ${t('long')} ${money(E.fare[1])}<br>${t('rate')}${r.k ? ' + ' + t('points') : ''} · ${t('illustrative')}</div>
   <div class="pair">${E.sites.map((_, i) => siteCard(i, r.site, r.k)).join('')}</div>
   ${baseCompareStrip(r.site)}
+  ${r.site === null ? '' : btn('jumpReason', t(r.why === null ? 'jumpReason' : 'reason'), 'jumpReason')}
   ${baseHelp()}
-  <h2>${t('reason')}</h2><div class="reasons">${[0, 1, 2].map(i => choose('why', i, r.why, reason(i), '')).join('')}</div>
-  ${r.site === null || r.why === null ? '<div class="sub">' + t('chooseBoth') + '</div>' : ''}
+  <h2 id="prediction">${t('reason')}</h2><div class="reasons">${[0, 1, 2].map(i => choose('why', i, r.why, reason(i), '')).join('')}</div>
+  <div class="baseDecision">
+    ${r.site === null ? '' : `<strong>${t(r.site)} · ${t('baseCompareRent')} ${money(E.sites[r.site].rent)}</strong>`}
+    ${btn('jumpCompare', t(r.site === null ? 'jumpCompare' : 'changeBase'))}
+    ${r.site === null || r.why === null ? '<div class="sub">' + t(r.site === null ? (r.why === null ? 'chooseBoth' : 'needBase') : 'needReason') + '</div>' : ''}
+  </div>
   ${btn('open', t('open'), 'primary', r.site === null || r.why === null)}</section></div>`;
 }
 function bill(d, k) {
@@ -724,7 +730,7 @@ function weekStepper(r) {
       : fill('weekUpcomingAria', {day: wide});
     const current = stateName === 'current' ? ' aria-current="step"' : '';
     const toneAttr = tone ? ` data-tone="${tone}"` : '';
-    const extra = stateName === 'done' ? `<b class="weekDelta">${esc(delta)}</b>`
+    const extra = stateName === 'done' ? `<b class="weekDelta">${esc(delta).replace('HK$', '<span class="weekCurrency">HK</span>$')}</b>`
       : stateName === 'stopped' ? `<b class="weekDelta">${esc(t('weekStopped'))}</b>` : '';
     const check = stateName === 'done' ? '<span class="weekCheck" aria-hidden="true">✓</span>' : '';
     return `<li data-state="${stateName}" data-day="${i + 1}"${toneAttr}${current} aria-label="${esc(aria)}">${check}<span class="weekWide">${esc(wide)}</span><span class="weekCompact">${esc(compact)}</span>${extra}</li>`;
@@ -1419,7 +1425,7 @@ function paintResultsMotion() {
   const ease = u => 1 - Math.pow(1 - u, 3);
   node.textContent = money(from);
   function frame(now) {
-    const u = Math.min(1, (now - start) / dur);
+    const u = Math.max(0, Math.min(1, (now - start) / dur));
     node.textContent = money(u >= 1 ? final : Math.round(from + (final - from) * ease(u)));
     if (u < 1) cashAnim = requestAnimationFrame(frame);
     else snapHeroCash(node);
@@ -1504,7 +1510,7 @@ async function copyClassroomSummary(node) {
     }, 1800);
   } else if (status) status.textContent = t('copyFailed');
 }
-function render(focus = '', go = false) {
+function render(focus = '', go = false, fromComparison = false) {
   discard();
   cancelAnimationFrame(cashAnim);
   if (integrated) {
@@ -1537,7 +1543,7 @@ function render(focus = '', go = false) {
     lastUsed = used; lastLocalW = localW; lastLongW = longW;
   } else { lastUsed = 0; lastLocalW = 0; lastLongW = 0; }
   if (focus) {
-    let el = document.querySelector('[data-act="' + focus + '"]');
+    let el = document.querySelector((fromComparison ? '.compareHead' : '') + '[data-act="' + focus + '"]');
     if (el?.disabled && /plus|minus|max|zero/.test(focus)) el = el.closest('.job')?.querySelector('button:enabled') || el;
     el?.focus({preventScroll: true});
   }
@@ -1764,6 +1770,14 @@ $('game').onclick = e => {
   const action = node.dataset.act;
   if (action === 'skip') { finishVisual(); return; }
   if (cosmetic) return;
+  const jump = {jumpForecast: '#forecastCard h2', jumpCompare: '#baseCompareStrip h3', jumpReason: '#prediction'}[action];
+  if (jump) {
+    const heading = $('game').querySelector(jump);
+    heading.tabIndex = -1;
+    heading.focus({preventScroll: true});
+    heading.scrollIntoView({block: 'start'});
+    return;
+  }
   if (action === 'manage') { manage(); return; }
   if (action === 'resume') { invalid = false; persist(); render(); return; }
   if (action === 'again') { clearPeer(); manage(E.start(state.code)); return; }
@@ -1822,7 +1836,7 @@ $('game').onclick = e => {
   if (event === 'replay') clearPeer();
   const next = E.act(state, event, value);
   if (!m && action !== 'clearDay' && !preset) guard = performance.now() + 380;
-  state = next; notice = ''; persist(); render(m || action === 'clearDay' || preset ? action : '', !m && action !== 'clearDay' && !preset);
+  state = next; notice = ''; persist(); render(m || action === 'clearDay' || preset ? action : '', !m && action !== 'clearDay' && !preset, node.classList.contains('compareHead'));
   if ((m && /plus|minus|max|zero/.test(m[1])) || action === 'clearDay' || preset) tone('click');
   if (action === 'commit') {
     const done = E.read(state).at(-1), dayQuote = done.rows.at(-1);

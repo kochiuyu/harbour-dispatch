@@ -1062,6 +1062,20 @@ html[data-present="1"] .chartReadout{min-height:6.2rem}
 }
 html[data-present="1"] .weekStepper li{font-size:1.02em}
 html[data-present="1"] .starterTip{display:none!important}
+
+.setupLinks,.baseDecision{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
+.setupLinks button{flex:1 1 8rem}
+.setupLinks button,.baseDecision button,.jumpReason{min-height:44px;color:var(--teal);border-color:#94c3b7}
+.setupLinks button::after,.jumpReason::after{content:" ↓"}
+.baseDecision{background:#e0f4ef;border-radius:14px;padding:12px;justify-content:space-between}
+.baseDecision .sub{flex-basis:100%}
+#forecastCard h2,#baseCompareStrip h3,#prediction{scroll-margin-top:24px}
+
+/* The full currency remains in each day's accessible label. */
+@media(max-width:440px){
+  .weekStepper .weekCurrency{display:none}
+  .weekStepper{padding-inline:0}
+}
 </style></head><body>
 <header><nav class="wrap"><div class="brand">Harbour Dispatch</div><a id="menu" hidden href="../index.html"></a>
 <select id="language" aria-label="Language · 語言 · 语言"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></nav></header>
@@ -1223,82 +1237,50 @@ const Analytics = (() => {
     assert(replay === 0 || replay === 1, 'replay must be 0 or 1');
     const deck = Array.from(Engine.cards(code), pair);
     const rent = Engine.sites[site].rent;
-    const memo = new Map();
+    const memo = deck.map(() => new Map());
+    // Rent, costs and fares depend on the orders, not the opening balance.
+    // Quote each mix once with enough cash, then check affordability per state.
+    const options = deck.map(offers => {
+      const siteInfo = Engine.sites[site];
+      const budget = offers.reduce((cash, n, i) =>
+        cash + n * (siteInfo.cost[i] + (replay ? siteInfo.points[i] : 0)), rent);
+      return enumerateDay(Engine, site, replay, budget, offers).map(quote => ({
+        ...quote, required: budget - quote.left
+      }));
+    });
 
-    function key(day, cash) {
-      return day * 100000 + cash;
-    }
-
-    function search(day, cash, served, missed, points, schedule) {
-      const cached = memo.get(key(day, cash));
-      if (cached) {
-        return {
-          profit: cached.profit,
-          closing: cached.closing,
-          served: served + cached.served,
-          missed: missed + cached.missed,
-          points: points + cached.points,
-          schedule: schedule.concat(cloneSchedule(cached.schedule)),
-          days: day + cached.days,
-          stop: cached.stop,
-          survived: cached.survived
-        };
-      }
-
+    // Cache only the remaining days. Prefixes differ even at the same balance.
+    function search(day, cash) {
       if (day === DAYS || cash < rent) {
-        const terminal = {
-          profit: cash - START,
-          closing: cash,
-          served: 0,
-          missed: 0,
-          points: 0,
-          schedule: [],
-          days: 0,
-          stop: day < DAYS && cash < rent,
-          survived: day === DAYS
-        };
-        memo.set(key(day, cash), terminal);
         return {
-          profit: terminal.profit,
-          closing: terminal.closing,
-          served, missed, points,
-          schedule: schedule.slice(),
-          days: day,
-          stop: terminal.stop,
-          survived: terminal.survived
+          profit: cash - START, closing: cash, served: 0, missed: 0, points: 0,
+          schedule: [], days: 0, stop: day < DAYS, survived: day === DAYS
         };
       }
+      const cached = memo[day].get(cash);
+      if (cached) return cached;
 
       let winner = null;
-      const offers = deck[day];
-      for (const quote of enumerateDay(Engine, site, replay, cash, offers)) {
-        const next = search(
-          day + 1,
-          quote.closing,
-          served + quote.served,
-          missed + quote.missed,
-          points + quote.points,
-          schedule.concat([quote.q.slice()])
-        );
+      for (const quote of options[day]) {
+        if (quote.required > cash) continue;
+        const tail = search(day + 1, cash + quote.profit);
+        if (winner && tail.profit < winner.profit) continue;
+        const next = {
+          profit: tail.profit, closing: tail.closing,
+          served: quote.served + tail.served,
+          missed: quote.missed + tail.missed,
+          points: quote.points + tail.points,
+          schedule: [quote.q, ...tail.schedule],
+          days: 1 + tail.days, stop: tail.stop, survived: tail.survived
+        };
         if (betterPath(next, winner)) winner = next;
       }
       assert(winner, 'No feasible dispatch on an open day');
-
-      memo.set(key(day, cash), {
-        profit: winner.profit,
-        closing: winner.closing,
-        served: winner.served - served,
-        missed: winner.missed - missed,
-        points: winner.points - points,
-        schedule: winner.schedule.slice(schedule.length),
-        days: winner.days - day,
-        stop: winner.stop,
-        survived: winner.survived
-      });
+      memo[day].set(cash, winner);
       return winner;
     }
 
-    const best = search(0, START, 0, 0, 0, []);
+    const best = search(0, START);
     return {
       code,
       site,
@@ -1601,7 +1583,7 @@ const Charts=(()=>{
   return day+' '+n;
  }
  function svgOpen(w,h,title,aria){
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" width="100%" height="auto" role="img" aria-label="'+esc(aria)+'" font-family="'+FONT+'" style="font-variant-numeric:tabular-nums;display:block;max-width:100%;height:auto">'+
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" width="100%" role="img" aria-label="'+esc(aria)+'" font-family="'+FONT+'" style="font-variant-numeric:tabular-nums;display:block;max-width:100%;height:auto">'+
    '<title>'+esc(title)+'</title>';
  }
  function textEl(x,y,content,opt={}){
@@ -2571,6 +2553,11 @@ const words = {
   cheap: ["Lower rent", "租金較低", "租金较低"],
   fast: ["More capacity", "配送量較高", "配送量较高"],
   cost: ["Lower job cost", "每單成本較低", "每单成本较低"],
+  jumpCompare: ["Compare bases", "比較基地", "比较基地"],
+  jumpReason: ["Choose a reason", "選擇原因", "选择原因"],
+  changeBase: ["Change base", "更改基地", "更改基地"],
+  needBase: ["Choose a base to start.", "選擇基地後便可開始。", "选择基地后便可开始。"],
+  needReason: ["Choose a reason to start.", "選擇原因後便可開始。", "选择原因后便可开始。"],
   chooseBoth: ["Select a base and a reason to start.", "選擇基地和原因後便可開始。", "选择基地和原因后便可开始。"],
   open: ["Lock in base & reveal day 1", "確定基地，查看第 1 天訂單", "确定基地，查看第 1 天订单"],
   rate: ["Time and cost per order", "每單時間及成本", "每单时间及成本"],
@@ -3733,6 +3720,7 @@ function siteCard(site, selected, replay) {
 }
 function setup(r) {
   return `<div class="flow"><section class="hero"><div><b class="kicker">${t('base')}</b><h1 tabindex="-1">${t(r.k ? 'replayGoal' : 'goal')}</h1></div>${hero}<p class="intro">${t(r.k ? 'replayInfo' : 'intro')}</p></section>
+  <div class="setupLinks">${btn('jumpForecast', t('forecast'))}${btn('jumpCompare', t('jumpCompare'))}</div>
   ${cashflow()}
   ${r.k ? '' : challengeStrip('setup')}
   ${forecastCard()}
@@ -3740,9 +3728,14 @@ function setup(r) {
   <div class="sub fareNote">${t('fares')} · ${t('local')} ${money(E.fare[0])} · ${t('long')} ${money(E.fare[1])}<br>${t('rate')}${r.k ? ' + ' + t('points') : ''} · ${t('illustrative')}</div>
   <div class="pair">${E.sites.map((_, i) => siteCard(i, r.site, r.k)).join('')}</div>
   ${baseCompareStrip(r.site)}
+  ${r.site === null ? '' : btn('jumpReason', t(r.why === null ? 'jumpReason' : 'reason'), 'jumpReason')}
   ${baseHelp()}
-  <h2>${t('reason')}</h2><div class="reasons">${[0, 1, 2].map(i => choose('why', i, r.why, reason(i), '')).join('')}</div>
-  ${r.site === null || r.why === null ? '<div class="sub">' + t('chooseBoth') + '</div>' : ''}
+  <h2 id="prediction">${t('reason')}</h2><div class="reasons">${[0, 1, 2].map(i => choose('why', i, r.why, reason(i), '')).join('')}</div>
+  <div class="baseDecision">
+    ${r.site === null ? '' : `<strong>${t(r.site)} · ${t('baseCompareRent')} ${money(E.sites[r.site].rent)}</strong>`}
+    ${btn('jumpCompare', t(r.site === null ? 'jumpCompare' : 'changeBase'))}
+    ${r.site === null || r.why === null ? '<div class="sub">' + t(r.site === null ? (r.why === null ? 'chooseBoth' : 'needBase') : 'needReason') + '</div>' : ''}
+  </div>
   ${btn('open', t('open'), 'primary', r.site === null || r.why === null)}</section></div>`;
 }
 function bill(d, k) {
@@ -3860,7 +3853,7 @@ function weekStepper(r) {
       : fill('weekUpcomingAria', {day: wide});
     const current = stateName === 'current' ? ' aria-current="step"' : '';
     const toneAttr = tone ? ` data-tone="${tone}"` : '';
-    const extra = stateName === 'done' ? `<b class="weekDelta">${esc(delta)}</b>`
+    const extra = stateName === 'done' ? `<b class="weekDelta">${esc(delta).replace('HK$', '<span class="weekCurrency">HK</span>$')}</b>`
       : stateName === 'stopped' ? `<b class="weekDelta">${esc(t('weekStopped'))}</b>` : '';
     const check = stateName === 'done' ? '<span class="weekCheck" aria-hidden="true">✓</span>' : '';
     return `<li data-state="${stateName}" data-day="${i + 1}"${toneAttr}${current} aria-label="${esc(aria)}">${check}<span class="weekWide">${esc(wide)}</span><span class="weekCompact">${esc(compact)}</span>${extra}</li>`;
@@ -4555,7 +4548,7 @@ function paintResultsMotion() {
   const ease = u => 1 - Math.pow(1 - u, 3);
   node.textContent = money(from);
   function frame(now) {
-    const u = Math.min(1, (now - start) / dur);
+    const u = Math.max(0, Math.min(1, (now - start) / dur));
     node.textContent = money(u >= 1 ? final : Math.round(from + (final - from) * ease(u)));
     if (u < 1) cashAnim = requestAnimationFrame(frame);
     else snapHeroCash(node);
@@ -4640,7 +4633,7 @@ async function copyClassroomSummary(node) {
     }, 1800);
   } else if (status) status.textContent = t('copyFailed');
 }
-function render(focus = '', go = false) {
+function render(focus = '', go = false, fromComparison = false) {
   discard();
   cancelAnimationFrame(cashAnim);
   if (integrated) {
@@ -4673,7 +4666,7 @@ function render(focus = '', go = false) {
     lastUsed = used; lastLocalW = localW; lastLongW = longW;
   } else { lastUsed = 0; lastLocalW = 0; lastLongW = 0; }
   if (focus) {
-    let el = document.querySelector('[data-act="' + focus + '"]');
+    let el = document.querySelector((fromComparison ? '.compareHead' : '') + '[data-act="' + focus + '"]');
     if (el?.disabled && /plus|minus|max|zero/.test(focus)) el = el.closest('.job')?.querySelector('button:enabled') || el;
     el?.focus({preventScroll: true});
   }
@@ -4900,6 +4893,14 @@ $('game').onclick = e => {
   const action = node.dataset.act;
   if (action === 'skip') { finishVisual(); return; }
   if (cosmetic) return;
+  const jump = {jumpForecast: '#forecastCard h2', jumpCompare: '#baseCompareStrip h3', jumpReason: '#prediction'}[action];
+  if (jump) {
+    const heading = $('game').querySelector(jump);
+    heading.tabIndex = -1;
+    heading.focus({preventScroll: true});
+    heading.scrollIntoView({block: 'start'});
+    return;
+  }
   if (action === 'manage') { manage(); return; }
   if (action === 'resume') { invalid = false; persist(); render(); return; }
   if (action === 'again') { clearPeer(); manage(E.start(state.code)); return; }
@@ -4958,7 +4959,7 @@ $('game').onclick = e => {
   if (event === 'replay') clearPeer();
   const next = E.act(state, event, value);
   if (!m && action !== 'clearDay' && !preset) guard = performance.now() + 380;
-  state = next; notice = ''; persist(); render(m || action === 'clearDay' || preset ? action : '', !m && action !== 'clearDay' && !preset);
+  state = next; notice = ''; persist(); render(m || action === 'clearDay' || preset ? action : '', !m && action !== 'clearDay' && !preset, node.classList.contains('compareHead'));
   if ((m && /plus|minus|max|zero/.test(m[1])) || action === 'clearDay' || preset) tone('click');
   if (action === 'commit') {
     const done = E.read(state).at(-1), dayQuote = done.rows.at(-1);

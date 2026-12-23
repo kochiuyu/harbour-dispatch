@@ -2742,6 +2742,10 @@ test('headless Chrome shows Wave 12 base tradeoffs, CSV export and interactive c
       await boot(view.lang);
       let layout = await overflow(page);
       assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' setup overflow ' + JSON.stringify(layout));
+      await click(page, '.setupLinks [data-act="jumpForecast"]');
+      assert.equal(await evaluate(page, `document.activeElement.matches('#forecastCard h2')`), true);
+      await click(page, '.setupLinks [data-act="jumpCompare"]');
+      assert.equal(await evaluate(page, `document.activeElement.matches('#baseCompareStrip h3')`), true);
       const idle = await stripState();
       assert.equal(idle.present, true);
       assert.equal(idle.yardRent && idle.hubRent && idle.yardTime && idle.hubTime && idle.yardCost && idle.hubCost && idle.yardNoise && idle.hubNoise, true, view.lang + ' strip values ' + idle.text);
@@ -2749,6 +2753,11 @@ test('headless Chrome shows Wave 12 base tradeoffs, CSV export and interactive c
       assert.match(idle.text, new RegExp(copy[view.lang].rent));
       await click(page, '#baseCompareStrip [data-act="site0"]');
       await waitFor(page, `document.getElementById('baseCompareStrip')?.getAttribute('data-active-base') === '0'`, view.lang + ' yard strip');
+      assert.equal(await evaluate(page, `document.activeElement.matches('.compareHead[data-base="0"]')`), true);
+      await click(page, '.jumpReason');
+      assert.equal(await evaluate(page, `document.activeElement.id`), 'prediction');
+      assert.match(await evaluate(page, `document.querySelector('.baseDecision').innerText`), /HK\$60/);
+      await click(page, '.baseDecision [data-act="jumpCompare"]');
       const yard = await stripState();
       assert.equal(yard.active, '0');
       assert.equal(yard.site0, 'true');

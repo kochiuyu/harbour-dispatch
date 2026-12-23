@@ -52,7 +52,7 @@ const Charts=(()=>{
   return day+' '+n;
  }
  function svgOpen(w,h,title,aria){
-  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" width="100%" height="auto" role="img" aria-label="'+esc(aria)+'" font-family="'+FONT+'" style="font-variant-numeric:tabular-nums;display:block;max-width:100%;height:auto">'+
+  return '<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 '+w+' '+h+'" width="100%" role="img" aria-label="'+esc(aria)+'" font-family="'+FONT+'" style="font-variant-numeric:tabular-nums;display:block;max-width:100%;height:auto">'+
    '<title>'+esc(title)+'</title>';
  }
  function textEl(x,y,content,opt={}){
