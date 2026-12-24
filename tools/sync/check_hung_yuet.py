@@ -64,6 +64,12 @@ PSPS_RECORDS = (
     ("c48a8ddaa118b5b303a4c5ea81ba02b65c3ea470496e0a1318090f0cfb1e38a2", (949, 2, 1, 28, 78)),
     ("4fcb23820a165e5e7d753b911a9dd8cb25704704a9e5b210af23629cdb6d7715", (977, 2, 1, 27, 75)),
     ("7785647f7ab87e13be7830cc8eb9cd5bfd96f18f6ed61e5d602b2d0671802277", (972, 2, 1, 27, 75)),
+    ("79634b264f968364947c0a7a87ed537a5564892a6dba1fbedbc5669cfae5cee8", (975, 2, 1, 26, 72)),
+    ("0ba4b799dba6d9fc161cf475b2534e132c6e5fb7dfe05c26d40a9125fd8977f4", (970, 2, 1, 28, 78)),
+    ("519dca25378ae34d5044bd56380175f6f338c2a4c2745bd9e0434289a0fce95e", (970, 2, 1, 26, 72)),
+    ("92ea641389d0445e79c762a9a69e211e8b56fcc8755aca15bd31ac6beda4487f", (969, 2, 1, 26, 72)),
+    ("6b05e8fade14e529f34bda60df164934f8ce37e7eacb692fbfad0cf12499cf0a", (942, 2, 1, 28, 78)),
+    ("6887a14e611eefff2e5b4739ce60549d37e3ddf035e1548aa65082630a76eed0", (942, 2, 1, 28, 78)),
 )
 
 
@@ -89,11 +95,11 @@ class HungFuk(unittest.TestCase):
         self.assertEqual(data, cinema.convert(DIST))
         self.assertEqual(data["sourceHashes"][NAME], inputs(DIST, DIST)[NAME])
         self.assertEqual(data["sourceHashes"][RICHLAND], inputs(DIST, DIST)[RICHLAND])
-        for packet, (expected, header) in zip(data["blocks"][-5:], PSPS_RECORDS, strict=True):
+        for packet, (expected, header) in zip(data["blocks"][-len(PSPS_RECORDS):], PSPS_RECORDS, strict=True):
             raw = base64.b64decode(packet, validate=True)
             self.assertEqual(hashlib.sha256(raw).hexdigest(), expected)
             self.assertEqual(struct.unpack_from("<5h", raw), header)
-        data["blocks"] = data["blocks"][:-5]
+        data["blocks"] = data["blocks"][:-len(PSPS_RECORDS)]
         self.assertEqual(data["sourceHashes"][HOS], inputs(DIST, DIST)[HOS])
         for packet, (expected, header) in zip(data["blocks"][-7:], HOS_RECORDS, strict=True):
             raw = base64.b64decode(packet, validate=True)

@@ -87,6 +87,12 @@ STATION_INCLUSIONS = {
             ("Richland Gardens PSPS Block 11", 2700, 280, "c48a8ddaa118b5b303a4c5ea81ba02b65c3ea470496e0a1318090f0cfb1e38a2"),
             ("Richland Gardens PSPS Block 12", 2160, 270, "4fcb23820a165e5e7d753b911a9dd8cb25704704a9e5b210af23629cdb6d7715"),
             ("Richland Gardens PSPS Block 13", 3800, 270, "7785647f7ab87e13be7830cc8eb9cd5bfd96f18f6ed61e5d602b2d0671802277"),
+            ("Richland Gardens PSPS Block 3", 1182, 260, "79634b264f968364947c0a7a87ed537a5564892a6dba1fbedbc5669cfae5cee8"),
+            ("Richland Gardens PSPS Block 4", 3240, 280, "0ba4b799dba6d9fc161cf475b2534e132c6e5fb7dfe05c26d40a9125fd8977f4"),
+            ("Richland Gardens PSPS Block 5", 2980, 260, "519dca25378ae34d5044bd56380175f6f338c2a4c2745bd9e0434289a0fce95e"),
+            ("Richland Gardens PSPS Block 6", 708, 260, "92ea641389d0445e79c762a9a69e211e8b56fcc8755aca15bd31ac6beda4487f"),
+            ("Richland Gardens PSPS Block 9", 3520, 280, "6b05e8fade14e529f34bda60df164934f8ce37e7eacb692fbfad0cf12499cf0a"),
+            ("Richland Gardens PSPS Block 10", 0, 280, "6887a14e611eefff2e5b4739ce60549d37e3ddf035e1548aa65082630a76eed0"),
         ),
     ),
 }

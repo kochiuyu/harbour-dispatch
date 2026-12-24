@@ -328,10 +328,12 @@ window.HarbourThree = (() => {
  const siuHo=tiles.find(t=>t.id===0x851b344f611a4 && t.blocks.length===5 &&
    data.sourceHashes?.['station-areas/station-4-10.json']==='290e0002398b05a5c5570be5e84da775bac792f86411e3848727bf9751191f55');
  if(siuHo)siuHo.outlines=[data.siuHoRoof];
- const richlandPsps=tiles.find(t=>t.id===0x1ec7ce25d47e3 && t.blocks.length===25 &&
+ const richlandPsps=tiles.filter(t=>(
+   (t.id===0x1ec7ce25d47e3 && t.blocks.length===25) ||
+   (t.id===0x002c9a409324a && t.blocks.length===30)) &&
    data.sourceHashes?.['station-areas/station-10-12.json']==='df7301774ed5c9ef9dedeed39d6df6bed22cdc7c883be4cfdd4e7c9c351e58fb');
- if(richlandPsps)richlandPsps.outlines=data.richlandPspsRoofs[richlandPsps.id];
- const supported=[hungFuk,...hoiLai,...kwaiChung,...siuHong,siuHo,richlandPsps].filter(Boolean);
+ for(const tile of richlandPsps)tile.outlines=data.richlandPspsRoofs[tile.id];
+ const supported=[hungFuk,...hoiLai,...kwaiChung,...siuHong,siuHo,...richlandPsps].filter(Boolean);
  const frustum=new T.Frustum(),matrix=new T.Matrix4(),box=new T.BoxGeometry(),mat=illuminated(new T.MeshLambertMaterial({color:0xa8bec4}));
  const detail=window.CityDetail??={};
  const url=new URL('districts/',document.currentScript?.src||location.href);

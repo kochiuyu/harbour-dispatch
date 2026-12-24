@@ -17,6 +17,11 @@ def convert(source, dest, check=False):
     end=len(blocks)
     richland='station-areas/station-10-12.json'
     if richland in data.get('sourceHashes',{}):
+        second=b''.join(base64.b64decode(b,validate=True) for b in blocks[end-6:end])
+        if sha256(second).hexdigest()!='002c9a409324a202638ad8d16ed456e5b06d421ab9b78918daf7cab8939bc687':
+            raise ValueError('Unexpected Richland Gardens second group')
+        groups.update(dict.fromkeys(range(end-6,end),'richland2'))
+        end-=6
         psps=b''.join(base64.b64decode(b,validate=True) for b in blocks[end-5:end])
         if (data['sourceHashes'][richland]!='df7301774ed5c9ef9dedeed39d6df6bed22cdc7c883be4cfdd4e7c9c351e58fb'
                 or sha256(psps).hexdigest()!='1ec7ce25d47e3a55d646f8334088352fdbe84807e5182146e2934e194f670cf9'):
@@ -92,7 +97,7 @@ def convert(source, dest, check=False):
         x,z,_=cell
         key=int(sha256(c).hexdigest()[:13],16)
         if cell in outlines:
-            field={'phase5':'kwaiChungRoofs','south':'kwaiChungRoofs','richland':'richlandPspsRoofs'}.get(cell[2],'hoiLaiRoofs')
+            field={'phase5':'kwaiChungRoofs','south':'kwaiChungRoofs','richland':'richlandPspsRoofs','richland2':'richlandPspsRoofs'}.get(cell[2],'hoiLaiRoofs')
             data.setdefault(field,{})[str(key)]=outlines[cell]
         path=dest/'districts'/f'{key}.js'
         if path in outputs:
