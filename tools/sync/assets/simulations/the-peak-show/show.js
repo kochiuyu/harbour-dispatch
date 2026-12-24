@@ -1349,7 +1349,7 @@ const PeakShow = (() => {
       // Replacing the range during input loses pointer capture and keyboard focus.
       if (keepTimeline) {
         $('[data-action="toggle"]').textContent = w.resume;
-      } else $('.playback').innerHTML = revealed ? `<button type="button" data-action="toggle">${playing ? w.pause : w.resume}</button>
+      } else $('.playback').innerHTML = revealed ? `<button type="button" data-action="toggle">${playing ? w.pause : seconds >= end ? w.again : w.resume}</button>
         <input type="range" data-scrub min="0" max="${end}" step="0.1" value="${seconds || 0}" aria-label="${w.seek}">
         ${playing ? `<button type="button" data-action="skip">${w.skip}</button>` : ''}` : '';
       const detail = document.getElementById('detail-switch');
@@ -1471,12 +1471,12 @@ const PeakShow = (() => {
     });
     host.addEventListener('input', event => {
       if (!event.target.hasAttribute('data-scrub')) return;
-      const wasPlaying = playing;
+      const updateControls = playing || seconds >= end;
       stop();
       seconds = Number(event.target.value);
       revealed = true;
       if (seconds >= end) finish();
-      else if (wasPlaying) render(true);
+      else if (updateControls) render(true);
       else draw();
     });
     const detailKey = 'harbour.the-peak-show.detail';
