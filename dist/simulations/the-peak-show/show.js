@@ -1114,7 +1114,7 @@ const PeakShow = (() => {
       resetPlayback();
       render();
     }
-    function render() {
+    function render(keepTimeline = false) {
       const w = words();
       const row = quote(programmes[programme].length, fleet);
       const facts = lampFacts(fleet);
@@ -1213,7 +1213,10 @@ const PeakShow = (() => {
       if (embeddedMap) $('.expert-detail a')?.parentElement.remove();
       map.title = w.mapTitle;
       $('.stage-credit').textContent = w.credit;
-      $('.playback').innerHTML = revealed ? `<button type="button" data-action="toggle">${playing ? w.pause : w.resume}</button>
+      // Replacing the range during input loses pointer capture and keyboard focus.
+      if (keepTimeline) {
+        $('[data-action="toggle"]').textContent = w.resume;
+      } else $('.playback').innerHTML = revealed ? `<button type="button" data-action="toggle">${playing ? w.pause : w.resume}</button>
         <input type="range" data-scrub min="0" max="${end}" step="0.1" value="${seconds || 0}" aria-label="${w.seek}">
         ${playing ? `<button type="button" data-action="skip">${w.skip}</button>` : ''}` : '';
       const detail = document.getElementById('detail-switch');
@@ -1302,11 +1305,13 @@ const PeakShow = (() => {
     });
     host.addEventListener('input', event => {
       if (!event.target.hasAttribute('data-scrub')) return;
+      const wasPlaying = playing;
       stop();
       seconds = Number(event.target.value);
       revealed = true;
       if (seconds >= end) finish();
-      else { render(); draw(); }
+      else if (wasPlaying) render(true);
+      else draw();
     });
     const detailKey = 'harbour.the-peak-show.detail';
     const simpleBtn = document.getElementById('detail-simple');
