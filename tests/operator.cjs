@@ -52,6 +52,30 @@ function unpack(token, Engine) {
   return clean;
 }
 
+test('Receipt explains rent gaps, tight balances and the final day in every language', () => {
+  const ui = scriptsOf(html).find(s => s.includes('function tomorrowReady'));
+  const words = loadWords();
+  const E = loadEngine();
+  for (let i = 0; i < langs.length; i++) {
+    const ready = vm.runInNewContext(
+      ui.slice(ui.indexOf('function fill(', ui.indexOf('function tomorrowReady(')), ui.indexOf('function chartLabels(', ui.indexOf('function tomorrowReady('))) +
+      ui.slice(ui.indexOf('function tomorrowReady('), ui.indexOf('function slip(', ui.indexOf('function tomorrowReady('))) + 'tomorrowReady',
+      {E, t: key => words[key][i], money: n => 'HK$' + n}
+    );
+    for (const site of [0, 1]) {
+      const rent = E.sites[site].rent;
+      const show = (closing, days = 2) => ready({days, site, stop: closing < rent}, {closing});
+      const short = show(rent - 13);
+      assert.match(short, /data-kind="short"/);
+      assert.ok(short.includes('HK$13') && short.includes('HK$' + rent) && short.includes('HK$' + (rent - 13)));
+      assert.match(show(rent), /data-kind="tight"/);
+      assert.ok(show(rent).includes('HK$0') && show(rent).includes('--w:0%'));
+      assert.ok(show(rent + 17).includes('HK$17'));
+      assert.equal(show(0, 5), '');
+    }
+  }
+});
+
 test('Operator stays a standalone strict-CSP page in three languages', () => {
   assert.doesNotMatch(html, /<script[^>]+src=|<iframe|<link |fetch\(/);
   assert.match(html, /href="\.\.\/index.html"/);

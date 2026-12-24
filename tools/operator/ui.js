@@ -897,13 +897,13 @@ function cashDelta(n) {
   return (n > 0 ? '+' : n < 0 ? '−' : '') + 'HK$' + Math.abs(n);
 }
 function tomorrowReady(r, d) {
-  if (r.days >= 5 || r.stop) return '';
+  if (r.days >= 5) return '';
   const rent = E.sites[r.site].rent;
   const open = d.closing;
   const spare = open - rent;
   const kind = open < rent ? 'short' : spare < 60 ? 'tight' : 'ok';
-  const note = kind === 'short' ? t('tomorrowShort') : kind === 'tight' ? t('tomorrowTight') : fill('tomorrowSpare', {open: money(open), rent: money(rent), spare: money(spare)});
-  const width = Math.max(8, Math.min(100, Math.round(100 * Math.max(0, spare) / Math.max(rent, 60))));
+  const note = kind === 'short' ? fill('tomorrowShort', {open: money(open), rent: money(rent), gap: money(-spare)}) : fill('tomorrowSpare', {open: money(open), rent: money(rent), spare: money(spare)});
+  const width = Math.max(0, Math.min(100, Math.round(100 * Math.max(0, spare) / Math.max(rent, 60))));
   return `<div class="readyBar ${kind}" data-kind="${kind}" data-open="${open}" data-rent="${rent}" data-spare="${spare}">
     <div class="meta"><span>${t('tomorrowReady')}</span><b>${kind === 'ok' ? money(spare) : kind === 'tight' ? t('tightCash') : t('stop')}</b></div>
     <p>${note}</p>

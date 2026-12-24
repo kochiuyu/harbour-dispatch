@@ -284,7 +284,7 @@ const words = {
   tomorrowReady: ["Tomorrow’s readiness", "明日準備", "明日准备"],
   tomorrowSpare: ["Opening tomorrow {open} − Rent {rent} = {spare} spare for orders", "明日開業現金 {open} − 租金 {rent} = 尚餘 {spare} 可供接單", "明日开业现金 {open} − 租金 {rent} = 尚余 {spare} 可供接单"],
   tomorrowTight: ["Cash after tomorrow’s rent is tight.", "明日交租後現金偏緊。", "明日交租后现金偏紧。"],
-  tomorrowShort: ["Closing cash is below tomorrow’s rent, so the next day cannot open.", "期末現金低於明日租金，下一天無法開業。", "期末现金低于明日租金，下一天无法开业。"],
+  tomorrowShort: ["Closing cash {open} is {gap} short of tomorrow’s {rent} rent. You cannot open tomorrow.", "期末現金 {open}，距離明日租金 {rent} 尚欠 {gap}，明日無法開業。", "期末现金 {open}，距离明日租金 {rent} 尚欠 {gap}，明日无法开业。"],
   cashChange: ["Opening cash → Closing cash", "期初現金 → 期末現金", "期初现金 → 期末现金"],
   dayOf: ["Day {n} / 5", "第 {n} 天／5", "第 {n} 天／5"],
   policyCompareTitle: ["Policy impact comparison", "政策影響比較", "政策影响比较"],
