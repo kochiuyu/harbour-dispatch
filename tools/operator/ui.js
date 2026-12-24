@@ -1245,7 +1245,11 @@ function replayCompare(run) {
   let best;
   try { best = bestDaysOf(run); }
   catch { return ''; }
-  let maxGap = -Infinity, maxDay = 1, matched = run.rows.length === 5 && !run.stop;
+  // Closed days add no profit. Pick the first maximum before rendering either layout.
+  const gaps = best.days.map((opt, i) => opt.profit - (run.rows[i]?.profit ?? 0));
+  const maxGap = Math.max(...gaps);
+  const maxDay = gaps.indexOf(maxGap) + 1;
+  const matched = !run.stop && gaps.every(gap => gap === 0);
   const cards = [];
   const rows = [];
   for (let i = 0; i < 5; i++) {
@@ -1253,15 +1257,13 @@ function replayCompare(run) {
     const opt = best.days[i];
     const yourNet = yours ? yours.profit : null;
     const bestNet = opt.closed ? null : opt.profit;
-    const gap = yourNet == null || bestNet == null ? (bestNet == null ? 0 : bestNet) : bestNet - yourNet;
-    if (yourNet == null || bestNet == null || gap !== 0) matched = false;
-    if (gap > maxGap) { maxGap = gap; maxDay = i + 1; }
+    const gap = gaps[i];
     const yourMix = yours ? mixLabel(yours.q) : t('notPlayedDay');
     const bestMix = opt.q ? mixLabel(opt.q) : t('notPlayedDay');
     const yourCash = yours ? money(yours.closing) : '—';
     const bestCash = opt.closed ? '—' : money(opt.closing);
     const gapText = yourNet == null && bestNet == null ? '—' : money(gap);
-    const highlight = !matched && gap === maxGap && maxGap > 0 ? ' gapDay' : '';
+    const highlight = i + 1 === maxDay && maxGap > 0 ? ' gapDay' : '';
     rows.push(`<tr class="${highlight.trim()}"><th scope="row">${day(i + 1)}</th>
       <td data-label="${t('availableOrders')}">${mixLabel(opt.offers)}</td>
       <td data-label="${t('yourDispatch')}">${yourMix}<small>${yourNet == null ? t('notPlayedDay') : money(yourNet) + ' · ' + yourCash}</small></td>
@@ -1274,9 +1276,10 @@ function replayCompare(run) {
       <div class="gapLine"><small>${t('gap')}</small><b>${gapText}</b></div>
     </article>`);
   }
-  const insight = matched ? t('matchedBest')
-    : run.stop ? t('cashOutGap') + ' ' + fill('largestGap', {day: day(maxDay), gap: money(Math.max(0, maxGap === -Infinity ? 0 : maxGap))})
-    : fill('largestGap', {day: day(maxDay), gap: money(Math.max(0, maxGap === -Infinity ? 0 : maxGap))});
+  const insight = matched ? t('matchedBest') : [
+    run.stop ? t('cashOutGap') : '',
+    maxGap > 0 ? fill('largestGap', {day: day(maxDay), gap: money(maxGap)}) : ''
+  ].filter(Boolean).join(' ');
   return `<details class="replayCompare card">
     <summary>${t('comparePlay')}</summary>
     <p class="sub">${t('comparePlayHelp')}</p>

@@ -76,6 +76,26 @@ test('Receipt explains rent gaps, tight balances and the final day in every lang
   }
 });
 
+test('Replay highlights only the first largest profit gap on desktop and mobile', () => {
+  const ui = scriptsOf(html).find(s => s.includes('function replayCompare('));
+  const replay = vm.runInNewContext(ui.slice(ui.indexOf('function replayCompare('), ui.indexOf('function noisePointsOf(')) + 'replayCompare', {
+    bestDaysOf: run => ({days: run.best}), mixLabel: () => '', money: String, day: String,
+    t: key => key, fill: (_, values) => values.day + '/' + values.gap
+  });
+  const rows = [-60, -60, 14, 14, 36].map(profit => ({profit}));
+  const best = [-2, 36, 34, 14, 36].map(profit => ({profit}));
+  const result = replay({rows, best});
+  assert.equal((result.match(/gapDay/g) || []).length, 2);
+  assert.ok(result.includes('class="gapDay"><th scope="row">2</th>'));
+  assert.ok(result.includes('replayCard gapDay" data-day="2"'));
+  assert.ok(result.includes('2/96'));
+  assert.doesNotMatch(replay({rows: best, best}), /gapDay/);
+  best[2].profit = 110;
+  assert.ok(replay({rows, best}).includes('replayCard gapDay" data-day="2"'));
+  best[4] = {closed: true, profit: 0};
+  assert.ok(replay({rows, best}).includes('<b>-36</b>'));
+});
+
 test('Operator stays a standalone strict-CSP page in three languages', () => {
   assert.doesNotMatch(html, /<script[^>]+src=|<iframe|<link |fetch\(/);
   assert.match(html, /href="\.\.\/index.html"/);
