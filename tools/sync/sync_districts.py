@@ -15,6 +15,14 @@ def convert(source, dest, check=False):
     groups={}
     # Consume the pinned additions from the end, in reverse export order.
     end=len(blocks)
+    tsui_wan='station-areas/station-10-14.json'
+    if tsui_wan in data.get('sourceHashes',{}):
+        pair=b''.join(base64.b64decode(p,validate=True) for p in blocks[-2:])
+        if (data['sourceHashes'][tsui_wan]!='9e91016c32e8099598fcc6d3ffcc8e8ce39fe29a56fd7bb394296fe7357b30f3'
+                or sha256(pair).hexdigest()!='392d5c51e165afd3a61f4d0d147e5a2c4e9047b3655c3e50d52fe2b5ee0b1398'):
+            raise ValueError('Unexpected Tsui Wan records')
+        end-=2
+        groups.update(dict.fromkeys(range(end,end+2),'tsuiWan'))
     richland='station-areas/station-10-12.json'
     if richland in data.get('sourceHashes',{}):
         second=b''.join(base64.b64decode(b,validate=True) for b in blocks[end-6:end])
@@ -97,7 +105,7 @@ def convert(source, dest, check=False):
         x,z,_=cell
         key=int(sha256(c).hexdigest()[:13],16)
         if cell in outlines:
-            field={'phase5':'kwaiChungRoofs','south':'kwaiChungRoofs','richland':'richlandPspsRoofs','richland2':'richlandPspsRoofs'}.get(cell[2],'hoiLaiRoofs')
+            field={'tsuiWan':'tsuiWanRoofs','phase5':'kwaiChungRoofs','south':'kwaiChungRoofs','richland':'richlandPspsRoofs','richland2':'richlandPspsRoofs'}.get(cell[2],'hoiLaiRoofs')
             data.setdefault(field,{})[str(key)]=outlines[cell]
         path=dest/'districts'/f'{key}.js'
         if path in outputs:

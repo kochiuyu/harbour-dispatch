@@ -95,6 +95,13 @@ STATION_INCLUSIONS = {
             ("Richland Gardens PSPS Block 10", 0, 280, "6887a14e611eefff2e5b4739ce60549d37e3ddf035e1548aa65082630a76eed0"),
         ),
     ),
+    "station-areas/station-10-14.json": (
+        "9e91016c32e8099598fcc6d3ffcc8e8ce39fe29a56fd7bb394296fe7357b30f3",
+        (4125, 18375), "skyline", (
+            ("Tsui Wan TPS Tsui Fuk House (Block A)", 0, 100, "f8ce8cd91977e9e2cd9cc0a5f26f911e411996f996d8db94590e13395d9fc7a4"),
+            ("Tsui Wan TPS Tsui Shou House (Block B)", 220, 100, (3375, 18375), "3f5e516d831cb36748e8c32048d75debd75bf162b7d6cb2db0d3dcca7bfe2ebc"),
+        ),
+    ),
 }
 
 

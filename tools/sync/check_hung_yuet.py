@@ -57,6 +57,11 @@ HOS_RECORDS = (
 )
 
 
+TSUI_WAN = "station-areas/station-10-14.json"
+TSUI_RECORDS = (
+    ("f8ce8cd91977e9e2cd9cc0a5f26f911e411996f996d8db94590e13395d9fc7a4", (872, 2, 1, 10, 24)),
+    ("3f5e516d831cb36748e8c32048d75debd75bf162b7d6cb2db0d3dcca7bfe2ebc", (768, 2, 1, 10, 24)),
+)
 RICHLAND = "station-areas/station-10-12.json"
 PSPS_RECORDS = (
     ("bfd055989ad0503ee26976d20943f4e1ba2b4de0e3a9b7852e273bbb950efd69", (942, 2, 1, 28, 78)),
@@ -94,6 +99,12 @@ class HungFuk(unittest.TestCase):
         data = cinema.convert(DIST)
         self.assertEqual(data, cinema.convert(DIST))
         self.assertEqual(data["sourceHashes"][NAME], inputs(DIST, DIST)[NAME])
+        self.assertEqual(data["sourceHashes"][TSUI_WAN], inputs(DIST, DIST)[TSUI_WAN])
+        for packet, (expected, header) in zip(data["blocks"][-len(TSUI_RECORDS):], TSUI_RECORDS, strict=True):
+            raw = base64.b64decode(packet, validate=True)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), expected)
+            self.assertEqual(struct.unpack_from("<5h", raw), header)
+        data["blocks"] = data["blocks"][:-len(TSUI_RECORDS)]
         self.assertEqual(data["sourceHashes"][RICHLAND], inputs(DIST, DIST)[RICHLAND])
         for packet, (expected, header) in zip(data["blocks"][-len(PSPS_RECORDS):], PSPS_RECORDS, strict=True):
             raw = base64.b64decode(packet, validate=True)
@@ -153,7 +164,7 @@ class HungFuk(unittest.TestCase):
             list(cinema.station_packets(DIST / "missing", Path.read_bytes))
         with self.assertRaisesRegex(ValueError, "Changed station packet"):
             list(cinema.station_packets(DIST, lambda path: path.read_bytes() + b" "))
-        for name in (NAME, HOI, KWAI, HOS, RICHLAND):
+        for name in (NAME, HOI, KWAI, HOS, RICHLAND, TSUI_WAN):
             self.check_guards(name)
 
     def check_guards(self, name):

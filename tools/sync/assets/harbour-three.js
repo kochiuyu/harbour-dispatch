@@ -333,7 +333,10 @@ window.HarbourThree = (() => {
    (t.id===0x002c9a409324a && t.blocks.length===30)) &&
    data.sourceHashes?.['station-areas/station-10-12.json']==='df7301774ed5c9ef9dedeed39d6df6bed22cdc7c883be4cfdd4e7c9c351e58fb');
  for(const tile of richlandPsps)tile.outlines=data.richlandPspsRoofs[tile.id];
- const supported=[hungFuk,...hoiLai,...kwaiChung,...siuHong,siuHo,...richlandPsps].filter(Boolean);
+ const tsuiWan=tiles.find(t=>t.id===0x392d5c51e165a && t.blocks.length===10 &&
+   data.sourceHashes?.['station-areas/station-10-14.json']==='9e91016c32e8099598fcc6d3ffcc8e8ce39fe29a56fd7bb394296fe7357b30f3');
+ if(tsuiWan)tsuiWan.outlines=data.tsuiWanRoofs[tsuiWan.id];
+ const supported=[tsuiWan,hungFuk,...hoiLai,...kwaiChung,...siuHong,siuHo,...richlandPsps].filter(Boolean);
  const frustum=new T.Frustum(),matrix=new T.Matrix4(),box=new T.BoxGeometry(),mat=illuminated(new T.MeshLambertMaterial({color:0xa8bec4}));
  const detail=window.CityDetail??={};
  const url=new URL('districts/',document.currentScript?.src||location.href);
