@@ -215,3 +215,9 @@ body.peak-expanded { overflow:hidden }
 }
 /* Keep the keyboard focus indicator visible while other controls fade. */
 #park-show.running .idle > :is(.show-tools,.show-footer,.viewpoint-switch):has(:focus-visible) { opacity:1; pointer-events:auto; transition:none }
+
+/* Give the stopped show more room on phones until a classroom review is visible. */
+@media (max-width: 700px) {
+  html[data-detail="simple"] #park-show:not(.running):has([data-scrub]):has(.review[hidden]) .stage-card:not(.expanded) { flex-basis: 62% }
+  html[data-detail="simple"] #park-show:not(.running):has([data-scrub]):has(.review[hidden]) .choice-panel { flex-basis: 38% }
+}
