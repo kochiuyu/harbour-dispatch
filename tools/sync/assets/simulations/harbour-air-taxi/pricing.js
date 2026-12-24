@@ -329,6 +329,15 @@
         fare:money(fare), sold:otherResult.sold, seats:otherResult.offered,
         cost:money(otherResult.cost), profit:money(otherResult.profit)
       });
+      const betterFare = otherResult.profit > result.profit ? fare : round.last;
+      const gap = money(Math.abs(otherResult.profit - result.profit));
+      const reason = outcomes[low].sold > outcomes[high].sold
+        ? ['Only the lower fare filled both seats.', '只有低票價能售出兩席。', '只有低票价能售出两席。']
+        : ['Both fares sold the same number of seats.', '兩種票價售出的座位數相同。', '两种票价售出的座位数相同。'];
+      const insight = lang === 'zh-HK' ? `${reason[1]}票價定為 ${money(betterFare)} 時，利潤高出 ${gap}。`
+        : lang === 'zh-CN' ? `${reason[2]}票价定为 ${money(betterFare)} 时，利润高出 ${gap}。`
+        : `${reason[0]} Profit was ${gap} higher at ${money(betterFare)}.`;
+      alternative.querySelector('p').append(document.createElement('br'), insight);
     }
     get('pricing-next').hidden = active || round.both;
     get('pricing-next').textContent = text('otherFare', {fare:money(round.last === low ? high : low)});
