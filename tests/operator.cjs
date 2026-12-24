@@ -931,6 +931,7 @@ test('headless Chrome exercises timeline, Max/Clear, unit badges, bottleneck and
     assert.equal(empty.max, true);
     assert.equal(empty.zero, true);
     assert.match(empty.waterfall, /Cash buffer before fares/);
+    assert.match(empty.waterfall, /Projected closing cash\s*HK\$200\s*Projected profit\s*−HK\$60/);
     await click(page, '[data-act="max0"]');
     await pause(120);
     const maxed = await evaluate(page, `({
@@ -1333,7 +1334,7 @@ test('headless Chrome covers day-mood maps, Round 2 buffer ring, replay inspecto
           assert.equal(String(day1.hud.z), '20');
           assert.match(day1.hud.text, /HK\$|現金|现金|Cash/);
           assert.match(day1.hud.text, /Min left|剩餘分鐘|剩余分钟/);
-          assert.match(day1.hud.text, /Projected net|預計淨額|预计净额/);
+          assert.match(day1.hud.text, /Projected profit|預計利潤|预计利润/);
         } else {
           assert.equal(day1.hud.display, 'none');
         }
@@ -1700,6 +1701,7 @@ test('headless Chrome records personal bests, live harbour routes, rent readines
     assert.match(receipt.ready, /Tomorrow’s readiness|Opening tomorrow/);
     assert.ok(['ok', 'tight', 'short'].includes(receipt.kind));
     assert.match(receipt.delta, /[+\−-]?HK\$/);
+    assert.match(receipt.delta, /HK\$260 → HK\$[0-9]+/);
     assert.match(receipt.day, /Day 1 \/ 5/);
     assert.ok(receipt.spare !== '');
 

@@ -667,7 +667,8 @@ function waterfall(r) {
     <div class="step buffer ${tight ? 'tight' : ''}"><span>${t('buffer')}</span><b>${money(d.left)}</b>${tight ? '<span class="tightNote">' + t('tightCash') + '</span>' : ''}</div>
     <div class="gauge ${tight ? 'tight' : ''}" role="img" aria-label="${t('liquidity')}: ${money(d.left)}"><i style="--w:${width}%"></i></div>
     <div class="step in"><span>+ ${t('incoming')}</span><b>+${money(d.revenue)}</b></div>
-    <div class="step result ${d.profit < 0 ? 'loss' : 'gain'}"><span>${t('projected')}</span><b>${money(d.profit)} · ${money(d.closing)}</b></div>
+    <div class="step"><span>${t('projected')}</span><b>${money(d.closing)}</b></div>
+    <div class="step result ${d.profit < 0 ? 'loss' : 'gain'}"><span>${t('hudNet')}</span><b>${money(d.profit)}</b></div>
   </div>`;
 }
 function job(r, i) {
@@ -915,7 +916,7 @@ function slip(r) {
   return `<div class="ticket flow">${weekStepper(r)}${r2PolicyBanner(r)}<div><span class="kicker">${fill('dayOf', {n: r.days})} · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1>
   <div class="slipPulse">
     <div class="heroPill ${d.profit < 0 ? 'loss' : ''}">${t('net')} · ${money(d.profit)}</div>
-    <div class="cashDelta ${delta < 0 ? 'loss' : ''}" data-delta="${delta}"><small>${t('cashChange')}</small><b>${cashDelta(delta)}</b></div>
+    <div class="cashDelta ${delta < 0 ? 'loss' : ''}" data-delta="${delta}"><small>${t('cashChange')}</small><b>${money(d.opening)} → ${money(d.closing)}</b></div>
   </div>
   ${tomorrowReady(r, d)}
   <div class="bottleneck" data-kind="${kind}">${t('bottleneck')} · ${bottleneckLabel(kind)}</div>

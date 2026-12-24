@@ -2671,7 +2671,7 @@ const words = {
   cashflowLive: ["Today’s cashflow", "今日現金流", "今日现金流"],
   buffer: ["Cash buffer before fares", "收運費前現金緩衝", "收运费前现金缓冲"],
   incoming: ["Incoming fares", "即將入帳運費", "即将入账运费"],
-  projected: ["Projected net · closing cash", "預計淨額 · 期末現金", "预计净额 · 期末现金"],
+  projected: ["Projected closing cash", "預計期末現金", "预计期末现金"],
   tightCash: ["Cash is tight", "現金偏緊", "现金偏紧"],
   liquidity: ["Liquidity left after upfront costs", "支付開支後剩餘流動資金", "支付开支后剩余流动资金"],
   perOrder: ["order", "單", "单"],
@@ -2770,7 +2770,7 @@ const words = {
   sound: ["Sound", "音效", "音效"],
   hudCash: ["Cash", "現金", "现金"],
   hudMin: ["Min left", "剩餘分鐘", "剩余分钟"],
-  hudNet: ["Projected net", "預計淨額", "预计净额"],
+  hudNet: ["Projected profit", "預計利潤", "预计利润"],
   comparePlay: ["Compare your 5 days vs. best play", "比較你的五天與最佳打法", "比较你的五天与最佳打法"],
   comparePlayHelp: ["Same orders, same base and the same round. Best play is the exact five-day optimum on this deck.", "訂單、基地與回合相同。最佳打法是這副牌的精確五日最優。", "订单、基地与回合相同。最佳打法是这副牌的精确五日最优。"],
   yourDispatch: ["Your dispatch", "你的調度", "你的调度"],
@@ -2811,7 +2811,7 @@ const words = {
   tomorrowSpare: ["Opening tomorrow {open} − Rent {rent} = {spare} spare for orders", "明日開業現金 {open} − 租金 {rent} = 尚餘 {spare} 可供接單", "明日开业现金 {open} − 租金 {rent} = 尚余 {spare} 可供接单"],
   tomorrowTight: ["Cash after tomorrow’s rent is tight.", "明日交租後現金偏緊。", "明日交租后现金偏紧。"],
   tomorrowShort: ["Closing cash is below tomorrow’s rent, so the next day cannot open.", "期末現金低於明日租金，下一天無法開業。", "期末现金低于明日租金，下一天无法开业。"],
-  cashChange: ["Cash change", "現金變動", "现金变动"],
+  cashChange: ["Opening cash → Closing cash", "期初現金 → 期末現金", "期初现金 → 期末现金"],
   dayOf: ["Day {n} / 5", "第 {n} 天／5", "第 {n} 天／5"],
   policyCompareTitle: ["Policy impact comparison", "政策影響比較", "政策影响比较"],
   policyCompareHelp: ["Same scenario code: your Round 1 baseline beside your Round 2 resident-compensation run.", "同一情境碼：首輪基準與第二輪居民補償的實際結果並列。", "同一情境码：首轮基准与第二轮居民补偿的实际结果并列。"],
@@ -3795,7 +3795,8 @@ function waterfall(r) {
     <div class="step buffer ${tight ? 'tight' : ''}"><span>${t('buffer')}</span><b>${money(d.left)}</b>${tight ? '<span class="tightNote">' + t('tightCash') + '</span>' : ''}</div>
     <div class="gauge ${tight ? 'tight' : ''}" role="img" aria-label="${t('liquidity')}: ${money(d.left)}"><i style="--w:${width}%"></i></div>
     <div class="step in"><span>+ ${t('incoming')}</span><b>+${money(d.revenue)}</b></div>
-    <div class="step result ${d.profit < 0 ? 'loss' : 'gain'}"><span>${t('projected')}</span><b>${money(d.profit)} · ${money(d.closing)}</b></div>
+    <div class="step"><span>${t('projected')}</span><b>${money(d.closing)}</b></div>
+    <div class="step result ${d.profit < 0 ? 'loss' : 'gain'}"><span>${t('hudNet')}</span><b>${money(d.profit)}</b></div>
   </div>`;
 }
 function job(r, i) {
@@ -4043,7 +4044,7 @@ function slip(r) {
   return `<div class="ticket flow">${weekStepper(r)}${r2PolicyBanner(r)}<div><span class="kicker">${fill('dayOf', {n: r.days})} · ${t(r.site)}</span><h1 tabindex="-1">${t('slip')}</h1>
   <div class="slipPulse">
     <div class="heroPill ${d.profit < 0 ? 'loss' : ''}">${t('net')} · ${money(d.profit)}</div>
-    <div class="cashDelta ${delta < 0 ? 'loss' : ''}" data-delta="${delta}"><small>${t('cashChange')}</small><b>${cashDelta(delta)}</b></div>
+    <div class="cashDelta ${delta < 0 ? 'loss' : ''}" data-delta="${delta}"><small>${t('cashChange')}</small><b>${money(d.opening)} → ${money(d.closing)}</b></div>
   </div>
   ${tomorrowReady(r, d)}
   <div class="bottleneck" data-kind="${kind}">${t('bottleneck')} · ${bottleneckLabel(kind)}</div>
