@@ -2,12 +2,12 @@
 const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const read=f=>fs.readFileSync(__dirname+'/../dist/simulations/mountain-rescue/'+f+'.js','utf8');
-for(const lang of ['en','zh-HK','zh-CN'])test('Protect shared saves in '+lang,()=>{
+for(const lang of ['en','zh-HK','zh-CN'])test('Protect shared saves in '+lang,async()=>{
   let slot=null,dialog,restored;
   const status={focus(){}};
   const document={documentElement:{lang},body:{append(el){dialog=el}},
     getElementById:()=>status,createElement:()=>({setAttribute(){},close(){this.open=false},showModal(){this.open=true},
-      addEventListener(name,fn){if(name==='click')this.click=fn}})};
+      addEventListener(name,fn){if(name!=='close')this[name]=fn}})};
   const context={window:{},document,localStorage:{getItem:()=>slot,setItem:(k,v)=>{slot=v}},
     RescueClassModel:{check:assert.ok,format:1,replay(){}},LionCopy:{},RescueYearCopy:{},RescueDaysCopy:{},RescueMissionCopy:{}};
   vm.runInNewContext(read('class-copy')+'\n'+read('classroom'),context);
@@ -17,7 +17,17 @@ for(const lang of ['en','zh-HK','zh-CN'])test('Protect shared saves in '+lang,()
     dialog.click({target:{closest:()=>({dataset:{class:id}})}});
     assert.doesNotMatch(dialog.innerHTML,/undefined/);
   };
-  click('save');click('slot');
+  click('save');
+  const copy=vm.runInNewContext('RescueClassCopy',context);
+  for(const [type,kind,key] of [['save','days','openDaysSave'],['save','annual','openAnnualSave'],['report',null,'reportAsSave'],['save','constructor','bad']]){
+    const target={id:'class-restore',value:'input',files:[{size:100,text:async()=>JSON.stringify({type,kind,format:1})}]};
+    await dialog.change({target});
+    assert.equal(target.value,'');
+    assert.equal(status.textContent,copy[key][['en','zh-HK','zh-CN'].indexOf(lang)]);
+    assert.equal(restored,undefined);
+    assert.equal(slot,null);
+  }
+  click('slot');
   assert.ok(JSON.parse(slot).savedAt>0);
   const first=slot;
   click('slot');assert.equal(slot,first);

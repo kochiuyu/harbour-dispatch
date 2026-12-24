@@ -330,7 +330,14 @@ window.RescueClass=(()=>{
     box.addEventListener('change',async e=>{
       const {id,value,files}=e.target;
       if(id==='class-restore'){
-        try{load(await read(files[0]))}catch{status(t('bad'))}
+        try{
+          const file=await read(files[0]);
+          if(file.format===C.format&&file.type==='report')status(t('reportAsSave'));
+          else if(file.format===C.format&&file.type==='save'&&file.kind!==kind){
+            const hint=new Map([['lion','openLionSave'],['annual','openAnnualSave'],['days','openDaysSave']]);
+            status(t(hint.get(file.kind)||'bad'));
+          }else load(file);
+        }catch{status(t('bad'))}
         e.target.value='';
       }
       if(id==='class-import')await importFiles([...files]);
