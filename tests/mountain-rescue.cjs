@@ -173,3 +173,18 @@ test('the lesson page points at the versioned classroom assets and the same map 
     assert.equal(createHash('sha256').update(contents).digest('hex').slice(0,12),digest,file);
   }
 });
+
+for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Roster costs and shortfalls in '+lang,()=>{
+  const copy=require('../dist/simulations/mountain-rescue/copy.js');
+  const text=k=>copy[k][i];
+  for(const base of ['dist','tools/sync/assets']){
+    const src=require('node:fs').readFileSync(__dirname+'/../'+base+'/simulations/mountain-rescue/exercise.js','utf8');
+    const hint=require('node:vm').runInNewContext('('+src.slice(src.indexOf('function rosterHint'),src.indexOf('function planning()'))+')',{L,text});
+    assert.equal(hint({scout:5,air:0,ground:0},0,'clear'),text('freeBudget').replace('{n}',4)+' '+text('needRecovery'));
+    assert.equal(hint({scout:0,air:1,ground:1},2,'clear'),text('needScout'));
+    assert.equal(hint({scout:0,air:0,ground:0},10,'clear'),text('needScout')+' '+text('needRecovery'));
+    assert.equal(hint({scout:1,air:2,ground:0},0,'closed'),text('warning')+' '+text('groundedSpend').replace('{n}',8));
+    for(const sky of ['chance','lifting','clear'])assert.equal(hint(mixed,0,sky),text('terms'));
+    assert.equal(hint(ground,0,'closed'),text('terms'));
+  }
+});

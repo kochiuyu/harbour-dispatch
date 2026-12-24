@@ -368,17 +368,22 @@ const MoonlitBay = (() => {
       const delay = side < 0 ? 0 : .14;
       const cycle = p < .68 ? Math.max(0, (p - delay) / (.68 - delay)) * 2 : 2 + (p - .68) / .38;
       const burst = frac(cycle), round = floor(cycle);
-      const radius = 25 * (1 - (1 - burst) ** 3) * (1 - smooth((burst - .82) / .18));
+      // Let the rays separate before lighting them. Close in depth as well
+      // as on the drawing plane before the next bloom changes direction.
+      const close = 1 - smooth((burst - .82) / .18);
+      const radius = 25 * (1 - (1 - burst) ** 3) * close;
+      const spread = smooth(burst / .2) * (round === 2 ? 1 : close);
+      const glow = smooth((burst - .035) / .13) * (1 - smooth((burst - .7) / .28));
       const rays = 10 + 4 * tier;
       for (let j = 0; j < rays; j++) {
         const a = j * circle / rays + .34 * round;
         trace(19, u => {
           const r = radius * (.24 + .76 * u) * (j % 2 ? 1 : .82);
-          return [side * 65 + r * sin(a), -24 + 11 * burst * burst * (1 - smooth((burst - .82) / .18)) + r * cos(a), 5 * sin(a) * u];
+          return [side * 65 + r * sin(a), -24 + 11 * burst * burst * close + r * cos(a), 5 * sin(a) * u * spread];
         }, u => {
           const tone = round === 2 ? (j % 2 ? 'gold' : 'pearl')
             : ['rose', 'violet', 'foam', 'gold'][(j + round + side + 1) % 4];
-          return ink(tone, (.46 + .54 * u) * smooth(burst / .13) * (1 - smooth((burst - .7) / .28)));
+          return ink(tone, (.46 + .54 * u) * glow);
         });
       }
     }

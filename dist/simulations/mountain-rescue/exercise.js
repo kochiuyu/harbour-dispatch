@@ -133,6 +133,16 @@
     focus.focus({preventScroll:true});
     desk.scrollIntoView({block:'start'});
   }
+  function rosterHint(plan,left,forecast) {
+    const scout=!plan.scout, recovery=!plan.ground&&!plan.air;
+    const needed=(scout?L.prices.scout:0)+(recovery?Math.min(L.prices.ground,L.prices.air):0);
+    const advice=[needed>left&&text('freeBudget').replace('{n}',needed-left),
+      scout&&text('needScout'),recovery&&text('needRecovery')];
+    if(!needed)advice.push(text(plan.ground?'terms':'warning'));
+    if(forecast==='closed'&&plan.air)
+      advice.push(text('groundedSpend').replace('{n}',plan.air*L.prices.air));
+    return advice.filter(Boolean).join(' ');
+  }
   function planning() {
     const paid = L.cost(plan), left = cap-paid;
     const valid = L.valid(plan,cap);
@@ -164,7 +174,7 @@
         <div class="between"><small>${text('cost')} · ${paid}</small><small>${text('balance')} · ${left}</small></div>
         <div class="presets">${Object.entries(L.presets).filter(([,p])=>L.cost(p)<=cap).map(([k,p])=>
           button('plan-'+k,text(k+'Plan'),'',pressed(Object.keys(p).every(j=>p[j]===plan[j])))).join('')}</div>
-        ${roster}<p class="${valid&&plan.ground?'':'alert'}" role="status">${text(!valid?'required':!plan.ground?'warning':'terms')}</p>
+        ${roster}<p class="${valid&&plan.ground?'':'alert'}" role="status">${rosterHint(plan,left,forecast)}</p>
         ${button('start',text('lock')+' →','primary wide',valid?'':'disabled')}
       </div>
     </div>`;
