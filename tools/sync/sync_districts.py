@@ -17,8 +17,16 @@ def convert(source, dest, check=False):
     end=len(blocks)
     sha_tin_station='station-areas/station-9-11.json'
     if sha_tin_station in data.get('sourceHashes',{}):
+        for label,digest in (
+            ('hinPui','e815b7821c5de94fadd858b52c4bc0ff9bc6b37ed09b95c6db391b0e5b9424eb'),
+            ('hinTak','84e4923c3865a326f6c86959419c3f59373b85ecd193ea3d61bb4dd25f154bb4'),
+        ):
+            if end<1 or sha256(base64.b64decode(blocks[end-1],validate=True)).hexdigest()!=digest:
+                raise ValueError(f'Unexpected Hin Keng record for {label}')
+            end-=1
+            groups[end]=label
         if (data['sourceHashes'][sha_tin_station]!='2577690e436695c10bd06254570189ee52de7da23af83c570c4c875e4057ca24'
-                or len(blocks)<2 or sha256(base64.b64decode(blocks[-1],validate=True)).hexdigest()!='341b01790efca9901bfe5f8ccfdd936af2d3cc988ef09982502c6404b8fa883b'):
+                or end<2 or sha256(base64.b64decode(blocks[end-1],validate=True)).hexdigest()!='341b01790efca9901bfe5f8ccfdd936af2d3cc988ef09982502c6404b8fa883b'):
             raise ValueError('Unexpected Hin Yiu record')
         end-=1
         groups[end]='hinYiu'
@@ -124,7 +132,7 @@ def convert(source, dest, check=False):
         x,z,_=cell
         key=int(sha256(c).hexdigest()[:13],16)
         if cell in outlines:
-            field={'kwaiChi':'kwaiChiRoofs','tungNing':'tungNingRoofs','yuWai':'yuWaiRoofs','hinYiu':'hinYiuRoofs','tsuiWan':'tsuiWanRoofs','phase5':'kwaiChungRoofs','south':'kwaiChungRoofs','richland':'richlandPspsRoofs','richland2':'richlandPspsRoofs'}.get(cell[2],'hoiLaiRoofs')
+            field={'hinPui':'hinKengRoofs','hinTak':'hinKengRoofs','kwaiChi':'kwaiChiRoofs','tungNing':'tungNingRoofs','yuWai':'yuWaiRoofs','hinYiu':'hinYiuRoofs','tsuiWan':'tsuiWanRoofs','phase5':'kwaiChungRoofs','south':'kwaiChungRoofs','richland':'richlandPspsRoofs','richland2':'richlandPspsRoofs'}.get(cell[2],'hoiLaiRoofs')
             data.setdefault(field,{})[str(key)]=outlines[cell]
         path=dest/'districts'/f'{key}.js'
         if path in outputs:

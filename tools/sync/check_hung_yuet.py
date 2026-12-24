@@ -64,6 +64,8 @@ SINGLE_RECORDS = (
     ("0271fdcd2d005f589ddfbf111a6e55ab783a433584536397a2b3adf2a66b5d64", (1149, 2, 1, 40, 114)),
     ("0dc726f7e22beb00ebabd88913d2505b12cacea6ebb670934ab207b9c340e0cd", (526, 2, 1, 16, 42)),
     ("341b01790efca9901bfe5f8ccfdd936af2d3cc988ef09982502c6404b8fa883b", (1094, 2, 1, 21, 57)),
+    ("84e4923c3865a326f6c86959419c3f59373b85ecd193ea3d61bb4dd25f154bb4", (973, 2, 1, 9, 21)),
+    ("e815b7821c5de94fadd858b52c4bc0ff9bc6b37ed09b95c6db391b0e5b9424eb", (980, 2, 1, 13, 33)),
 )
 TSUI_WAN = "station-areas/station-10-14.json"
 TSUI_RECORDS = (

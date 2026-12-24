@@ -115,6 +115,8 @@ STATION_INCLUSIONS = {
         (-1875, 7125), "skyline", (
             ("Sun Tin Wai PRH Yu Wai House", 680, 160, "0dc726f7e22beb00ebabd88913d2505b12cacea6ebb670934ab207b9c340e0cd"),
             ("Hin Yiu PRH Hin Yiu House", 1080, 210, (-3375, 7875), "341b01790efca9901bfe5f8ccfdd936af2d3cc988ef09982502c6404b8fa883b"),
+            ("Hin Keng TPS Hin Tak House (Block 2)", 3274, 90, (-3375, 7875), "84e4923c3865a326f6c86959419c3f59373b85ecd193ea3d61bb4dd25f154bb4"),
+            ("Hin Keng TPS Hin Pui House (Block 1)", 1760, 130, (-3375, 7875), "e815b7821c5de94fadd858b52c4bc0ff9bc6b37ed09b95c6db391b0e5b9424eb"),
         ),
     ),
 }
