@@ -242,7 +242,7 @@ const words = {
   downloadHtml: ["Download offline HTML", "下載離線頁面", "下载离线页面"],
   resetRun: ["Reset run", "重設本次營運", "重置本次运营"],
   sound: ["Sound", "音效", "音效"],
-  hudCash: ["Cash", "現金", "现金"],
+  hudCash: ["Cash before fares", "收運費前現金", "收运费前现金"],
   hudMin: ["Min left", "剩餘分鐘", "剩余分钟"],
   hudNet: ["Projected profit", "預計利潤", "预计利润"],
   comparePlay: ["Compare your 5 days vs. best play", "比較你的五天與最佳打法", "比较你的五天与最佳打法"],

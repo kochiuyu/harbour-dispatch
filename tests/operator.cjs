@@ -969,6 +969,13 @@ test('headless Chrome exercises timeline, Max/Clear, unit badges, bottleneck and
     await click(page, '[data-act="zero0"]');
     await pause(120);
     assert.equal(await evaluate(page, `document.querySelector('.job output').textContent`), '0');
+    assert.deepEqual(await evaluate(page, `['plus0','minus0','plus1','minus1'].map(action =>
+      document.querySelector('[data-act="' + action + '"]').getAttribute('aria-keyshortcuts'))`), ['1','Shift+1','2','Shift+2']);
+    await click(page, '#rulesBtn');
+    await waitFor(page, `document.getElementById('rulesDialog').open`, 'rules opened on order board');
+    await evaluate(page, `document.activeElement.dispatchEvent(new KeyboardEvent('keydown', {key:'1', code:'Digit1', bubbles:true}))`);
+    assert.equal(await evaluate(page, `document.querySelector('.job output').textContent`), '0');
+    await click(page, '[data-act="closeRules"]');
     await evaluate(page, `document.body.dispatchEvent(new KeyboardEvent('keydown', {key:'1', code:'Digit1', bubbles:true}))`);
     await pause(80);
     assert.equal(await evaluate(page, `document.querySelector('.job output').textContent`), '1');
@@ -1356,7 +1363,7 @@ test('headless Chrome covers day-mood maps, Round 2 buffer ring, replay inspecto
           assert.equal(day1.hud.position, 'sticky');
           assert.equal(day1.hud.top, '0px');
           assert.equal(String(day1.hud.z), '20');
-          assert.match(day1.hud.text, /HK\$|現金|现金|Cash/);
+          assert.match(day1.hud.text, /Cash before fares|收運費前現金|收运费前现金/);
           assert.match(day1.hud.text, /Min left|剩餘分鐘|剩余分钟/);
           assert.match(day1.hud.text, /Projected profit|預計利潤|预计利润/);
           const gap = await evaluate(page, `(() => {

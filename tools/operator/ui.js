@@ -680,7 +680,7 @@ function job(r, i) {
   const hint = q === offer ? t('available') : n ? n + ' ' + t('more') : t('limit') + ' ' + why.join(' + ');
   const noteId = i ? 'longerLimitNote' : 'localLimitNote';
   const described = !n ? 'hint' + i + ' ' + noteId : 'hint' + i;
-  const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="${sign > 0 ? described : 'hint' + i}"`);
+  const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-keyshortcuts="${sign > 0 ? '' : 'Shift+'}${i + 1}" aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="${sign > 0 ? described : 'hint' + i}"`);
   const maxed = maxLane(r, i)[i] === q;
   return `<section class="job"><div class="jobHead"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small></div>
   <div class="jobTools"><div class="controls">${step(-1)}<output aria-label="${label(i)}">${q}</output>${step(1)}</div>
@@ -1850,7 +1850,7 @@ $('game').onclick = e => {
   }
 };
 function typing(el) {
-  return el && (el.closest('input,textarea,select,[contenteditable="true"]') || modal.open);
+  return el && (el.closest('input,textarea,select,[contenteditable="true"]') || modal.open || rulesDialog?.open);
 }
 // Reverse tabbing can leave a control behind the sticky phone summary.
 document.addEventListener('focusin', e => {

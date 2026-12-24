@@ -2768,7 +2768,7 @@ const words = {
   downloadHtml: ["Download offline HTML", "下載離線頁面", "下载离线页面"],
   resetRun: ["Reset run", "重設本次營運", "重置本次运营"],
   sound: ["Sound", "音效", "音效"],
-  hudCash: ["Cash", "現金", "现金"],
+  hudCash: ["Cash before fares", "收運費前現金", "收运费前现金"],
   hudMin: ["Min left", "剩餘分鐘", "剩余分钟"],
   hudNet: ["Projected profit", "預計利潤", "预计利润"],
   comparePlay: ["Compare your 5 days vs. best play", "比較你的五天與最佳打法", "比较你的五天与最佳打法"],
@@ -3808,7 +3808,7 @@ function job(r, i) {
   const hint = q === offer ? t('available') : n ? n + ' ' + t('more') : t('limit') + ' ' + why.join(' + ');
   const noteId = i ? 'longerLimitNote' : 'localLimitNote';
   const described = !n ? 'hint' + i + ' ' + noteId : 'hint' + i;
-  const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="${sign > 0 ? described : 'hint' + i}"`);
+  const step = sign => btn((sign > 0 ? 'plus' : 'minus') + i, sign > 0 ? '+' : '−', '', sign > 0 ? !n : !q, `aria-keyshortcuts="${sign > 0 ? '' : 'Shift+'}${i + 1}" aria-label="${t(sign > 0 ? 'add' : 'remove')} · ${label(i)}" aria-describedby="${sign > 0 ? described : 'hint' + i}"`);
   const maxed = maxLane(r, i)[i] === q;
   return `<section class="job"><div class="jobHead"><div><h2>${label(i)}</h2><small>${offer} ${t('offered')}</small></div>
   <div class="jobTools"><div class="controls">${step(-1)}<output aria-label="${label(i)}">${q}</output>${step(1)}</div>
@@ -4978,7 +4978,7 @@ $('game').onclick = e => {
   }
 };
 function typing(el) {
-  return el && (el.closest('input,textarea,select,[contenteditable="true"]') || modal.open);
+  return el && (el.closest('input,textarea,select,[contenteditable="true"]') || modal.open || rulesDialog?.open);
 }
 // Reverse tabbing can leave a control behind the sticky phone summary.
 document.addEventListener('focusin', e => {
