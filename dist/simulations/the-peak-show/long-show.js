@@ -41,9 +41,14 @@ const MoonlitBay = (() => {
   }
   const ink = (name, value = .7) => ramps[name][Math.round(clamp(value) * 24)];
   const hex = Array.from({length: 16}, (_, i) => i.toString(16).repeat(2));
+  // Reuse the 12-bit palette across frames, including blended transition lights.
+  const palette = new Array(4096);
   function colour(a, b = a, t = 0) {
-    const code = j => hex[Math.round(mix(a[j], b[j], t) / 17)];
-    return '#' + code(0) + code(1) + code(2);
+    const r = Math.round(mix(a[0], b[0], t) / 17);
+    const g = Math.round(mix(a[1], b[1], t) / 17);
+    const blue = Math.round(mix(a[2], b[2], t) / 17);
+    const key = (r << 8) | (g << 4) | blue;
+    return palette[key] || (palette[key] = '#' + hex[r] + hex[g] + hex[blue]);
   }
 
   // Sample a stroke by distance, so corners and long edges have comparable density.
