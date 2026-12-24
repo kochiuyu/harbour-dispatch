@@ -146,6 +146,55 @@ test('the long show has a moving 3D foreground and no jumps within its animated 
   }
 });
 
+test('Long keeps colour changes gradual during crossings and lantern sparks at 30 fps', () => {
+  const {cues} = show.timeline(show.programmes.long);
+  for (const count of show.fleets) {
+    for (let k = 2; k < cues.length - 1; k++) {
+      const [start, from] = cues[k], [end, to] = cues[k + 1];
+      if (to === 'pad' || (from === to && from !== 'lantern')) continue;
+      // A 12-bit lamp has 16 levels per channel. Allow faster changes for sparks.
+      const limit = from === to ? 3 : 1;
+      let previous = show.frame(count, cues, start).colours;
+      for (let frame = 1; frame <= (end - start) * 30; frame++) {
+        const time = start + frame / 30;
+        const next = show.frame(count, cues, time).colours;
+        assert.equal(next.length, count);
+        for (let i = 0; i < count; i++) {
+          if (next[i] === previous[i]) continue;
+          for (let c = 1; c < 7; c += 2) {
+            const step = Math.abs(parseInt(next[i][c], 16) - parseInt(previous[i][c], 16));
+            if (!(step <= limit)) assert.fail(`${count} drones at ${time}s, lamp ${i}: ${previous[i]} to ${next[i]}`);
+          }
+        }
+        previous = next;
+      }
+    }
+  }
+});
+
+test('Lantern spark resets preserve depth for every fleet', () => {
+  const {cues} = show.timeline(show.programmes.long);
+  const start = cues.find(([, name]) => name === 'lantern')[0];
+  const end = cues.at(-2)[0];
+  // Invert smoothstep to sample just before and after each spark reset.
+  for (const phase of [0.34, 0.41, 0.68]) {
+    let lo = 0, hi = 1;
+    for (let i = 0; i < 40; i++) {
+      const x = (lo + hi) / 2;
+      if (x * x * (3 - 2 * x) < phase) lo = x;
+      else hi = x;
+    }
+    const time = start + (end - start) * (lo + hi) / 2;
+    for (const count of show.fleets) {
+      const before = show.frame(count, cues, time - 1e-6).depths;
+      const after = show.frame(count, cues, time + 1e-6).depths;
+      assert.equal(before.length, count);
+      assert.ok(before.every((z, i) => Math.abs(z - after[i]) < 0.001),
+        `${count} drones jump in depth at ${time}s`);
+    }
+  }
+});
+
 test('all pictures move and carry travelling colour at every fleet size', () => {
   const {cues} = show.timeline(show.programmes.long);
   for (const count of show.fleets) {
