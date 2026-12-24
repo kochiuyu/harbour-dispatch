@@ -51,6 +51,10 @@
           <div><dt id="flight-seats-label"></dt><dd id="flight-seats"></dd></div></dl>
         <div id="result-actions"><button id="pricing-next" type="button" hidden></button><button id="pricing-reset" type="button"></button></div>
         <p id="pricing-math"></p><p id="pricing-passengers"></p>
+        <details id="shift-alternative" hidden style="order:6;margin-block:.5rem">
+          <summary style="cursor:pointer;padding-block:.45rem;font-weight:600"></summary>
+          <p></p>
+        </details>
         <div id="pricing-comparison" hidden>
           <h3 id="pricing-compare-title"></h3><p id="pricing-first"></p>
           <table><thead><tr><th scope="col" id="pricing-price-head"></th><th scope="col" id="pricing-seats-head"></th><th scope="col" id="pricing-profit-head"></th></tr></thead><tbody></tbody></table>
@@ -145,6 +149,7 @@
     get('pricing-outlook').open = false;
     get('shift-brief').open = false;
     get('fare-risk').open = false;
+    get('shift-alternative').open = false;
     const shift = shifts[route];
     const price = fare => mode === 'shift' ? AirportFareShift.flight(route,shift,shift.index,fare) : AirportMarket.priceFlight(route,fare,round.draw);
     outcomes = {[low]:price(low), [high]:price(high)};
@@ -310,6 +315,21 @@
     const other = result.people.find(p => p.route === route && p.reason === 'price');
     get('pricing-passengers').textContent = other
       ? text('tookRival', {mode:text(other.ground.mode), fare:money(other.ground.fare)}) : text('bothFlew');
+    const alternative = get('shift-alternative');
+    alternative.hidden = !active;
+    if (active) {
+      const fare = round.last === low ? high : low;
+      const otherResult = outcomes[fare];
+      const lang = document.documentElement.lang;
+      alternative.querySelector('summary').textContent = lang === 'zh-HK'
+        ? `今早改收 ${money(fare)} 會怎樣？`
+        : lang === 'zh-CN' ? `今早改收 ${money(fare)} 会怎样？`
+        : `What if you had charged ${money(fare)} this morning?`;
+      alternative.querySelector('p').textContent = text('fareMath', {
+        fare:money(fare), sold:otherResult.sold, seats:otherResult.offered,
+        cost:money(otherResult.cost), profit:money(otherResult.profit)
+      });
+    }
     get('pricing-next').hidden = active || round.both;
     get('pricing-next').textContent = text('otherFare', {fare:money(round.last === low ? high : low)});
     const complete = active && accounts.rows.length === AirportFareShift.days;
