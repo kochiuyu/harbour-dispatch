@@ -2,6 +2,7 @@
 import base64
 import hashlib
 import json
+import re
 import struct
 import unittest
 from pathlib import Path
@@ -19,6 +20,16 @@ RECORDS = (
     ("e7d7f11a9038f6d014ca655404c97d98d39c04743fb3dc20282afcabfc1ee9f1", (815, 2, 2, 71, 207)),  # Hung Yat
     ("d007efbac1063a82253b59ea15a35aef8c58492af8e0ed9e8ceab249ca7d2e0b", (818, 2, 1, 96, 282)),  # Hung Lok
     ("237c30aaf579cc5edb8a271a15ee8bfbc7d360c5a269439b0c98c5b4f46e6a60", (736, 2, 2, 78, 228)),  # Hung Hei
+)
+
+
+HOI = "station-areas/station-8-12.json"
+HOI_RECORDS = (
+    ("0e8c77974a849925230a756fc1d23fe57f4f22f617a0fa4540165ea01ac3874a", (1172, 2, 1, 36, 102)),
+    ("43729a0abf3c52f3aed7580b6a3c825f407e3b651ecff74dfdbf63e3a101f073", (1161, 2, 1, 43, 123)),
+    ("6cbf83b3f60c91db6a214ace6177ecd2711439c475c19a20d2ff8a037964216b", (1142, 2, 1, 35, 99)),
+    ("243cc33547373d6e02d092a9bf4505432c6c7405086967cb6e5e2ec647fe8219", (1142, 2, 1, 41, 117)),
+    ("7a11f646fe99b88e404dea290ef2da8ee1bb9231e5bc6e2fb6d05729f51a1040", (1143, 2, 1, 56, 162)),
 )
 
 
@@ -43,6 +54,12 @@ class HungFuk(unittest.TestCase):
         data = cinema.convert(DIST)
         self.assertEqual(data, cinema.convert(DIST))
         self.assertEqual(data["sourceHashes"][NAME], inputs(DIST, DIST)[NAME])
+        self.assertEqual(data["sourceHashes"][HOI], inputs(DIST, DIST)[HOI])
+        for packet, (expected, header) in zip(data["blocks"][-5:], HOI_RECORDS, strict=True):
+            raw = base64.b64decode(packet, validate=True)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), expected)
+            self.assertEqual(struct.unpack_from("<5h", raw), header)
+        data["blocks"] = data["blocks"][:-5]
         original, added = data["blocks"][:-len(RECORDS)], data["blocks"][-len(RECORDS):]
         self.assertEqual(digest(original), "7455167c5891ca4c8afafe8334fb5eba8a78843dcd84c9f07c2e439428aff1d2")
         self.assertEqual(len(data["rentals"]), 14)
@@ -78,12 +95,16 @@ class HungFuk(unittest.TestCase):
             list(cinema.station_packets(DIST / "missing", Path.read_bytes))
         with self.assertRaisesRegex(ValueError, "Changed station packet"):
             list(cinema.station_packets(DIST, lambda path: path.read_bytes() + b" "))
-        spec = cinema.STATION_INCLUSIONS[NAME]
+        for name in (NAME, HOI):
+            self.check_guards(name)
+
+    def check_guards(self, name):
+        spec = cinema.STATION_INCLUSIONS[name]
         for i, record in enumerate(spec[-1]):
             records = list(spec[-1])
             records[i] = (*record[:-1], "0" * 64)
-            with self.subTest(house=record[0]), patch.dict(cinema.STATION_INCLUSIONS, {NAME: (*spec[:-1], records)}):
-                with self.assertRaisesRegex(ValueError, "Changed station record: .*" + record[0]):
+            with self.subTest(house=record[0]), patch.dict(cinema.STATION_INCLUSIONS, {name: (*spec[:-1], records)}):
+                with self.assertRaisesRegex(ValueError, "Changed station record: .*" + re.escape(record[0])):
                     list(cinema.station_packets(DIST, Path.read_bytes))
 
 

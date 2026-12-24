@@ -146,16 +146,23 @@ window.HarbourThree = (() => {
     batch.triangle(line[line.length-1],right,left,ink);
   }
 
-  function hungFukProxy(T,blocks,grade,profile,material) {
+  function contactProxy(T,blocks,grade,profile,material,outline) {
     const [x,z,w,d,h]=blocks;
-    // Same Float32 translation, dimensions and upper face as the instanced box.
+    // Same Float32 translation and cap elevation as the instanced box.
     const centreY=Math.fround(Math.max(1,grade(x,z))+h/2);
-    const ring=[[x-w/2,z+d/2],[x+w/2,z+d/2],[x+w/2,z-d/2],[x-w/2,z-d/2]];
+    const ring=outline?.[0]??[[x-w/2,z+d/2],[x+w/2,z+d/2],[x+w/2,z-d/2],[x-w/2,z-d/2]];
     const roof=ring.map(([e,s])=>[e-x,h/2,s-z]),shell=batch(T);
-    shell.triangle(roof[3],roof[0],roof[2],0xffffff);
-    shell.triangle(roof[0],roof[1],roof[2],0xffffff);
+    if(outline){
+      // Source roof triangles face down in XZ. The far material is one-sided.
+      const indices=outline[1];
+      for(let i=0;i<indices.length;i+=3)
+        shell.triangle(roof[indices[i]],roof[indices[i+2]],roof[indices[i+1]],0xffffff);
+    }else{
+      shell.triangle(roof[3],roof[0],roof[2],0xffffff);
+      shell.triangle(roof[0],roof[1],roof[2],0xffffff);
+    }
     ring.forEach((p,i)=>{
-      const line=profile(p,ring[(i+1)%4]).map(([e,y,s])=>[e-x,y-centreY,s-z]);
+      const line=profile(p,ring[(i+1)%ring.length]).map(([e,y,s])=>[e-x,y-centreY,s-z]);
       supportFace(shell,line,h/2,0xffffff);
     });
     const mesh=shell.mesh(material);
@@ -300,11 +307,17 @@ window.HarbourThree = (() => {
   function districts(T,data,terrain,environment){
  const {grade}=terrain;
  const tiles=data.tiles.map(([x,z,blocks,id])=>({x,z,blocks,id,sphere:new T.Sphere(new T.Vector3(x,120,z),840)}));
- // Only the pinned four- or six-house district, keyed by the district's combined SHA-256 prefix.
+ // Only exact district contents with the corresponding pinned source packet.
  const hungFuk=tiles.find(t=>(
    (t.id===0xccc12beb31766 && t.blocks.length===20) ||
    (t.id===0x3fbedbb671623 && t.blocks.length===30)) &&
    data.sourceHashes?.['station-areas/station-5-9.json']==='327611c535015abf3bad390f7e2bf46a10ba552b3027aa27e85a306460759722');
+ const hoiLai=tiles.filter(t=>(
+   (t.id===0xa6efd294cd9e3 && t.blocks.length===10) ||
+   (t.id===0x3cd509ff79836 && t.blocks.length===15)) &&
+   data.sourceHashes?.['station-areas/station-8-12.json']==='b6882812e742b8f4e797d828788dc54f114fd303fcb46b1e4cd5efd8bd2874a2');
+ for(const tile of hoiLai)tile.outlines=data.hoiLaiRoofs[tile.id];
+ const supported=[hungFuk,...hoiLai].filter(Boolean);
  const frustum=new T.Frustum(),matrix=new T.Matrix4(),box=new T.BoxGeometry(),mat=illuminated(new T.MeshLambertMaterial({color:0xa8bec4}));
  const detail=window.CityDetail??={};
  const url=new URL('districts/',document.currentScript?.src||location.href);
@@ -314,15 +327,16 @@ window.HarbourThree = (() => {
   cam.updateMatrixWorld();frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   const q=FlightQuality.level;let pending=false,built=false;
   const stride=q?2:1;
-  if(hungFuk && hungFuk.stride!==stride){
-    release(hungFuk);
-    if(hungFuk.coarse){
-      environment.remove(hungFuk.coarse);
-      for(const mesh of hungFuk.coarse.children)mesh.geometry.dispose();
-      hungFuk.coarse=null;
+  for(const tile of supported){
+    if(tile.stride===stride)continue;
+    release(tile);
+    if(tile.coarse){
+      environment.remove(tile.coarse);
+      for(const mesh of tile.coarse.children)mesh.geometry.dispose();
+      tile.coarse=null;
     }
-    hungFuk.stride=stride;
-    hungFuk.profile=groundProfile(T,data,terrain,stride);
+    tile.stride=stride;
+    tile.profile=groundProfile(T,data,terrain,stride);
   }
   for(const t of tiles)t.d=Math.hypot(cam.position.x-t.x,cam.position.z-t.z);
   tiles.sort((a,b)=>a.d-b.d);
@@ -343,10 +357,10 @@ window.HarbourThree = (() => {
     }
    }
    if(near&&t.fine){t.fine.visible=true;continue}
-   if(t===hungFuk&&!t.coarse){
+   if(t.profile&&!t.coarse){
     t.coarse=new T.Group();
     for(let i=0;i<t.blocks.length;i+=5){
-      t.coarse.add(hungFukProxy(T,t.blocks.slice(i,i+5),grade,t.profile,mat));
+      t.coarse.add(contactProxy(T,t.blocks.slice(i,i+5),grade,t.profile,mat,t.outlines?.[i/5]));
     }
     environment.add(t.coarse);
    }

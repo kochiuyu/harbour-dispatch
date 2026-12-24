@@ -27,7 +27,7 @@ RENTAL_RECORDS = {
 }
 
 
-# Hung Fuk Estate. Byte offsets in the decoded skyline layer. Keep the
+# Hung Fuk and Hoi Lai estates. Byte offsets in the decoded skyline layer. Keep the
 # original ring and triangle data in source order within this inclusion list.
 STATION_INCLUSIONS = {
     "station-areas/station-5-9.json": (
@@ -41,6 +41,16 @@ STATION_INCLUSIONS = {
             ("Hung Hei", 4234, 782, "237c30aaf579cc5edb8a271a15ee8bfbc7d360c5a269439b0c98c5b4f46e6a60"),
         ),
     ),
+    "station-areas/station-8-12.json": (
+        "b6882812e742b8f4e797d828788dc54f114fd303fcb46b1e4cd5efd8bd2874a2",
+        (-6375, 11625), "skyline", (
+            ("Hoi Lai PRH Hoi Fai House (Block 3)", 40, 360, "0e8c77974a849925230a756fc1d23fe57f4f22f617a0fa4540165ea01ac3874a"),
+            ("Hoi Lai PRH Hoi Yin House (Block 4)", 1170, 430, "43729a0abf3c52f3aed7580b6a3c825f407e3b651ecff74dfdbf63e3a101f073"),
+            ("Hoi Lai PRH Hoi Wai House (Block 7)", 1500, 350, (-5625, 11625), "6cbf83b3f60c91db6a214ace6177ecd2711439c475c19a20d2ff8a037964216b"),
+            ("Hoi Lai PRH Hoi Chi House (Block 8)", 530, 410, (-5625, 11625), "243cc33547373d6e02d092a9bf4505432c6c7405086967cb6e5e2ec647fe8219"),
+            ("Hoi Lai PRH Hoi Shui House (Block 9)", 940, 560, (-5625, 11625), "7a11f646fe99b88e404dea290ef2da8ee1bb9231e5bc6e2fb6d05729f51a1040"),
+        ),
+    ),
 }
 
 
@@ -49,14 +59,21 @@ def station_packets(source, read):
         raw = read(source / name)
         if hashlib.sha256(raw).hexdigest() != packet_hash:
             raise ValueError(f"Changed station packet: {name}")
-        tiles = [t for t in json.loads(raw)["tiles"] if (t["x"], t["z"]) == coords]
-        if len(tiles) != 1:
-            raise ValueError(f"Expected one station tile: {name} {coords}")
-        data = base64.b64decode(tiles[0][layer], validate=True)
-        for house, start, size, record_hash in records:
+        tiles = json.loads(raw)["tiles"]
+        decoded = {}
+        for house, start, size, *override, record_hash in records:
+            location = coords
+            if override:
+                [location] = override
+            if location not in decoded:
+                matches = [t for t in tiles if (t["x"], t["z"]) == location]
+                if len(matches) != 1:
+                    raise ValueError(f"Expected one station tile: {name} {location}")
+                decoded[location] = base64.b64decode(matches[0][layer], validate=True)
+            data = decoded[location]
             record = data[start:start + size]
             if len(record) != size or hashlib.sha256(record).hexdigest() != record_hash:
-                raise ValueError(f"Changed station record: {name} {coords} {house}")
+                raise ValueError(f"Changed station record: {name} {location} {house}")
             yield base64.b64encode(record).decode()
 
 

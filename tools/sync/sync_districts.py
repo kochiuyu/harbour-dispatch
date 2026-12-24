@@ -9,7 +9,23 @@ def convert(source, dest, check=False):
     if data.get('tiles') or not data.get('blocks'):
         raise ValueError('Expected fresh master building packets')
     tiles={}
-    for block in data.pop('blocks'):
+    # Keep the two Hoi Lai groups separate from ordinary districts in the same cell.
+    outlines={}
+    blocks=data.pop('blocks')
+    groups={}
+    station='station-areas/station-8-12.json'
+    if station in data.get('sourceHashes',{}):
+        if data['sourceHashes'][station]!='b6882812e742b8f4e797d828788dc54f114fd303fcb46b1e4cd5efd8bd2874a2':
+            raise ValueError('Unexpected Hoi Lai packet')
+        for start,stop,label,digest in (
+            (-5,-3,'west','a6efd294cd9e3764c424e02d549aa3f05d37ab8005ccf6ee6e25e6a92868b20a'),
+            (-3,0,'east','3cd509ff798364b4646f7310da7a18221bd8227d6ed61c7ce5559d9d4105b757'),
+        ):
+            indices=range(len(blocks)+start,len(blocks)+stop)
+            if sha256(b''.join(base64.b64decode(blocks[i],validate=True) for i in indices)).hexdigest()!=digest:
+                raise ValueError('Unexpected Hoi Lai records')
+            groups.update(dict.fromkeys(indices,label))
+    for number,block in enumerate(blocks):
         b=base64.b64decode(block,validate=True)
         i=0
         while i<len(b):
@@ -20,14 +36,22 @@ def convert(source, dest, check=False):
                 raise ValueError('Invalid master footprint')
             xs,zs=zip(*struct.iter_unpack('<hh',b[j:j+4*n]))
             x,z=round(sum(xs)/n),round(sum(zs)/n)
-            a,c=tiles.setdefault((x//1000,z//1000),([],bytearray()))
+            cell=(x//1000,z//1000,groups.get(number,''))
+            if cell[2]:
+                if r!=1:
+                    raise ValueError('Expected a single Hoi Lai ring')
+                outlines.setdefault(cell,[]).append([list(zip(xs,zs)),struct.unpack_from(f'<{k}h',b,j+4*n)])
+            a,c=tiles.setdefault(cell,([],bytearray()))
             a.extend([x,z,max(3,round((max(xs)-min(xs))*.82)),max(3,round((max(zs)-min(zs))*.82)),max(2,round(h/10))])
             c.extend(b[i:end])
             i=end
     data.update(blocks=[],tiles=[],sourceHash=sha256(raw).hexdigest())
     outputs={}
-    for (x,z),(a,c) in sorted(tiles.items()):
+    for cell,(a,c) in sorted(tiles.items()):
+        x,z,_=cell
         key=int(sha256(c).hexdigest()[:13],16)
+        if cell in outlines:
+            data.setdefault('hoiLaiRoofs',{})[str(key)]=outlines[cell]
         path=dest/'districts'/f'{key}.js'
         if path in outputs:
             raise ValueError('Duplicate district hash')
