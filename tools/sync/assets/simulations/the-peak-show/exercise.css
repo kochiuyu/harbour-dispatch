@@ -175,6 +175,12 @@ html[data-detail="simple"] .expert-detail { display: none }
   .choice-set legend { margin-bottom: 2px }
 }
 
+@media (max-width: 700px), (pointer: coarse) {
+  #park-show .playback :is(button, input[type="range"]) { min-height: 44px }
+  #park-show .playback { padding-block: 2px }
+  #park-show .playback input[type="range"] { margin-block: 0 }
+}
+
 #park-show .cinema { padding: 6px 8px; background: #eef3ed; gap: 5px }
 #park-show .cinema button { flex: 1 1 auto; min-height: 36px; padding: 4px 8px }
 #park-show .cinema[hidden], #park-show .viewpoint-switch[hidden] { display: none }

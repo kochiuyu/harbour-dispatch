@@ -193,3 +193,32 @@ for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Roster costs and sh
     assert.equal(hint(ground,0,'closed'),text('terms'));
   }
 });
+
+for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Lion Rock queue availability in '+lang,()=>{
+  const copy=require('../dist/simulations/mountain-rescue/copy.js');
+  const text=k=>copy[k][i],time=n=>'T'+n,minutes=n=>n+' '+text('min');
+  for(const base of rescueRoots){
+    const src=require('node:fs').readFileSync(__dirname+'/../'+base+'/simulations/mountain-rescue/exercise.js','utf8');
+    const hint=require('node:vm').runInNewContext('('+src.slice(src.indexOf('function queueHint'),src.indexOf('function callCard'))+')',{L,text,time,minutes});
+    const run=(plan,sky)=>L.create(plan,10,L.draw('pair',sky));
+    const s=run(mixed,'closed');
+    L.advance(s);L.dispatch(s,'ground');
+    while(s.now<25)assert.ok(L.step(s));
+    const before=JSON.stringify(s);
+    assert.equal(hint(s,s.calls[1]),text('nextUnit')+' · '+text('ground')+' · T40 (+'+minutes(15)+')');
+    assert.equal(JSON.stringify(s),before);
+    const airOnly={ground:0,scout:1,air:1};
+    const blocked=run(airOnly,'closed');
+    for(let n=0;n<25;n++)L.step(blocked);
+    assert.equal(hint(blocked,blocked.calls[0]),text('noFlight'));
+    assert.equal(hint(blocked,blocked.calls[1]),text('noGround'));
+    L.advance(blocked);
+    assert.equal(hint(blocked,blocked.calls[1]),text('shiftClosed'));
+    const held=run(mixed,'lifting');
+    L.advance(held);L.dispatch(held,'hold');
+    assert.equal(hint(held,held.calls[0]),text('hold')+' · T20 (+'+minutes(10)+')');
+    const lifting=run(airOnly,'lifting');
+    for(let n=0;n<10;n++)L.step(lifting);
+    assert.equal(hint(lifting,lifting.calls[0]),text('nextUnit')+' · '+text('air')+' · T20 (+'+minutes(10)+')');
+  }
+});

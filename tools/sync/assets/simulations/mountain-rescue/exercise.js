@@ -227,6 +227,18 @@
       <small>${text(auto?'policy':mode==='guided'?prompt:'manual')}</small>`}
     </div>`;
   }
+  function queueHint(run,c) {
+    if(run.now>=L.duration)return text('shiftClosed');
+    if(c.holdUntil>run.now)return text('hold')+' · '+time(c.holdUntil)+' (+'+minutes(c.holdUntil-run.now)+')';
+    if(!c.air&&!run.plan.ground)return text('noGround');
+    const opening=run.open?run.now:L.nextOpening(run);
+    if(!run.plan.ground&&opening==null)return text('noFlight');
+    const next=run.units.filter(u=>c[u.kind]&&(u.kind!=='air'||opening!=null))
+      .map(u=>({kind:u.kind,at:Math.max(u.jobs.at(-1)?.end??0,u.kind==='air'?opening:0,c.holdUntil,run.now)}))
+      .filter(u=>u.at<L.duration).sort((a,b)=>a.at-b.at)[0];
+    if(!next||next.at===run.now)return text('queueWhy');
+    return text('nextUnit')+' · '+text(next.kind)+' · '+time(next.at)+' (+'+minutes(next.at-run.now)+')';
+  }
   function callCard(c, decision) {
     const phase = L.phase(c), chosen = c === decision;
     const duration = c.done == null ? run.now - c.at : c.done - c.at;
@@ -240,7 +252,7 @@
       ${chosen ? `<strong class="decision" role="status">${text('decision')}</strong><div class="actions">
         ${L.choices(run,c).map(k=>button('send-'+k,text(k)+' · '+minutes(c[k]),'send')).join('')}
         ${hold ? button('send-hold',text('hold')+' · '+time(hold)):''}</div>` :
-        phase==='queued'&&c.holdUntil<=run.now?'<small class="late">'+text('queueWhy')+'</small>':''}
+        phase==='queued'?'<small class="late">'+queueHint(run,c)+'</small>':''}
     </article>`;
   }
   function log() {

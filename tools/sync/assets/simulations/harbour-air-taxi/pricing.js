@@ -63,7 +63,11 @@
         </div>
         <div id="shift-settlement" hidden>
           <h3 id="shift-verdict"></h3><table><caption id="shift-record-title"></caption><thead><tr></tr></thead><tbody></tbody></table>
-          <h3 id="policy-caption"></h3><dl id="shift-policy"></dl><p id="replay-comparison" hidden></p><button type="button" id="shift-replay"></button>
+          <h3 id="policy-caption"></h3><dl id="shift-policy"></dl><p id="replay-comparison" hidden></p><details id="replay-days" hidden>
+            <summary style="cursor:pointer;padding-block:.5rem;font-weight:600"></summary>
+            <ol style="padding-inline-start:1.5rem"></ol>
+          </details>
+          <button type="button" id="shift-replay"></button>
         </div>
       </section>
     </div><p id="pricing-note"></p>`;
@@ -156,6 +160,7 @@
     get('shift-brief').open = false;
     get('fare-risk').open = false;
     get('shift-alternative').open = false;
+    get('replay-days').open = false;
     const shift = shifts[route];
     const price = fare => mode === 'shift' ? AirportFareShift.flight(route,shift,shift.index,fare) : AirportMarket.priceFlight(route,fare,round.draw);
     outcomes = {[low]:price(low), [high]:price(high)};
@@ -294,13 +299,31 @@
     }
     const comparison = get('replay-comparison');
     const shift = shifts[route];
-    comparison.hidden = !shift.previousFares;
+    const days = get('replay-days');
+    const list = days.querySelector('ol');
+    list.replaceChildren();
+    days.hidden = comparison.hidden = !shift.previousFares;
     comparison.textContent = '';
     if (shift.previousFares) {
       const prior = AirportFareShift.accounts(route, {...shift, fares:shift.previousFares});
       const change = accounts.total - prior.total;
       const amount = money(Math.abs(change));
       const lang = document.documentElement.lang;
+      days.querySelector('summary').textContent = lang === 'zh-HK' ? '逐日比較票價和利潤（上次 → 今次）'
+        : lang === 'zh-CN' ? '逐日比较票价和利润（上次 → 这次）'
+        : 'Daily fares and profits (previous → replay)';
+      accounts.rows.forEach((current, i) => {
+        const previous = prior.rows[i];
+        const difference = current.profit - previous.profit;
+        const item = document.createElement('li');
+        item.style.marginBlock = '.5rem';
+        const label = document.createElement('strong');
+        label.textContent = text('price') + ' ' + money(previous.fare) + ' → ' + money(current.fare);
+        item.append(label, document.createElement('br'),
+          text('profit') + ' ' + money(previous.profit) + ' → ' + money(current.profit) +
+          ' (' + (difference > 0 ? '+' : '') + money(difference) + ')');
+        list.append(item);
+      });
       const before = money(prior.total);
       const fares = shift.previousFares.map(money).join(' / ');
       comparison.textContent = lang === 'zh-HK'
