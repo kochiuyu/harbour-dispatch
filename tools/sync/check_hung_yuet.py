@@ -42,6 +42,7 @@ KWAI_RECORDS = (
     ("ebe04487b89d9715decf3b2d56edf4a88e33a761bda9a0c8da1536405438ac0c", (1135, 2, 1, 109, 321)),
     ("e6be4be8fdca86f8bc8500d029e21a19f19327096bb5f941d6d9c0ee58d5b003", (661, 2, 1, 12, 30)),
     ("0c903551a6ae16e8b7b6e15015c850b505a0e74dbb4c49d2b9738828b0cc549e", (1093, 2, 1, 33, 93)),
+    ("f8af1e12e561907c4ac8055a77b87cf2c0089996d1620bdfd0fb1148a0dbb965", (754, 2, 1, 12, 30)),
 )
 
 
@@ -132,11 +133,11 @@ class HungFuk(unittest.TestCase):
             self.assertEqual(struct.unpack_from("<5h", raw), header)
         data["blocks"] = data["blocks"][:-7]
         self.assertEqual(data["sourceHashes"][KWAI], inputs(DIST, DIST)[KWAI])
-        for packet, (expected, header) in zip(data["blocks"][-7:], KWAI_RECORDS, strict=True):
+        for packet, (expected, header) in zip(data["blocks"][-len(KWAI_RECORDS):], KWAI_RECORDS, strict=True):
             raw = base64.b64decode(packet, validate=True)
             self.assertEqual(hashlib.sha256(raw).hexdigest(), expected)
             self.assertEqual(struct.unpack_from("<5h", raw), header)
-        data["blocks"] = data["blocks"][:-7]
+        data["blocks"] = data["blocks"][:-len(KWAI_RECORDS)]
         self.assertEqual(data["sourceHashes"][HOI], inputs(DIST, DIST)[HOI])
         for packet, (expected, header) in zip(data["blocks"][-5:], HOI_RECORDS, strict=True):
             raw = base64.b64decode(packet, validate=True)

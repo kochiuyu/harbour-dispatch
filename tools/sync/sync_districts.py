@@ -73,12 +73,13 @@ def convert(source, dest, check=False):
         if data['sourceHashes'][kwai]!='d3dab96021b95c1c865ad71181ec3c2e3a8b1cdb6cb95da87e4a1a8cdf791a0b':
             raise ValueError('Unexpected Kwai Chung packet')
         for count,label,digest in (
+            (1,'kwaiChi','f8af1e12e561907c4ac8055a77b87cf2c0089996d1620bdfd0fb1148a0dbb965'),
             (2,'south','a33375e2f140289202d36a0c280df894545d6bfcd4d876d544955dfb1c3ad1f4'),
             (5,'phase5','8cfaca5595ae57aefd7360116c4966ad19325a355982ac02ffcf58a3b4c832de'),
         ):
             indices=range(end-count,end)
             if end<count or sha256(b''.join(base64.b64decode(blocks[i],validate=True) for i in indices)).hexdigest()!=digest:
-                raise ValueError('Unexpected Kwai Chung records')
+                raise ValueError(f'Unexpected station-8-11 records for {label}')
             groups.update(dict.fromkeys(indices,label))
             end-=count
     station='station-areas/station-8-12.json'
@@ -123,7 +124,7 @@ def convert(source, dest, check=False):
         x,z,_=cell
         key=int(sha256(c).hexdigest()[:13],16)
         if cell in outlines:
-            field={'tungNing':'tungNingRoofs','yuWai':'yuWaiRoofs','hinYiu':'hinYiuRoofs','tsuiWan':'tsuiWanRoofs','phase5':'kwaiChungRoofs','south':'kwaiChungRoofs','richland':'richlandPspsRoofs','richland2':'richlandPspsRoofs'}.get(cell[2],'hoiLaiRoofs')
+            field={'kwaiChi':'kwaiChiRoofs','tungNing':'tungNingRoofs','yuWai':'yuWaiRoofs','hinYiu':'hinYiuRoofs','tsuiWan':'tsuiWanRoofs','phase5':'kwaiChungRoofs','south':'kwaiChungRoofs','richland':'richlandPspsRoofs','richland2':'richlandPspsRoofs'}.get(cell[2],'hoiLaiRoofs')
             data.setdefault(field,{})[str(key)]=outlines[cell]
         path=dest/'districts'/f'{key}.js'
         if path in outputs:

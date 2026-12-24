@@ -63,6 +63,7 @@ STATION_INCLUSIONS = {
             # Southern tile. Yan Kwai's phase is unconfirmed.
             ("Yan Kwai House", 2880, 120, (-7875, 7875), "e6be4be8fdca86f8bc8500d029e21a19f19327096bb5f941d6d9c0ee58d5b003"),
             ("Chau Kwai House (Block 3)", 4030, 330, (-7875, 7875), "0c903551a6ae16e8b7b6e15015c850b505a0e74dbb4c49d2b9738828b0cc549e"),
+            ("Kwai Fong Estate PRH Kwai Chi House", 9534, 120, (-7875, 8625), "f8af1e12e561907c4ac8055a77b87cf2c0089996d1620bdfd0fb1148a0dbb965"),
         ),
     ),
     # Siu Hong Court, Home Ownership Scheme (R/S/T, then O/P/Q and M).
