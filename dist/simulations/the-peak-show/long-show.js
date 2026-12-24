@@ -455,8 +455,9 @@ const MoonlitBay = (() => {
         z += side * 11 * bow;
       }
     }
-    const flash = pulse(1.5 * u - .74) * bow;
-    const blend = a[3].map((c, j) => mix(mix(c, b[3][j], u), j === 2 ? 221 : 255, flash * .55));
+    // A broader highlight keeps the travelling sweep without a sharp white peak.
+    const glow = .39 * bow ** 7;
+    const blend = a[3].map((c, j) => mix(mix(c, b[3][j], u), j === 2 ? 221 : 255, glow));
     return [x, y, z, blend];
   }
 

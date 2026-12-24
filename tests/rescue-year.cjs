@@ -189,3 +189,20 @@ test('both exercises are linked and the annual scripts load in order with three 
     assert.ok(values.every(v=>typeof v==='string'&&v.trim()),key);
   }
 });
+
+for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Annual and mission budget guidance in '+lang,()=>{
+  const copy=require('../dist/simulations/mountain-rescue/year-copy.js');
+  const t=k=>copy[k][i],money=n=>n+' '+t('credits');
+  for(const base of ['dist','tools/sync/assets']){
+    const src=require('node:fs').readFileSync(__dirname+'/../'+base+'/simulations/mountain-rescue/year.js','utf8');
+    const hint=require('node:vm').runInNewContext('('+src.slice(src.indexOf('function budgetFeedback'),src.indexOf('function planning()'))+')',{Y,t,money});
+    const p=Y.preset('electric');
+    assert.equal(hint(p,100).split,t('stationedCost')+' · '+money(60)+' / '+t('sharedCost')+' · '+money(40));
+    assert.equal(hint(p,100).advice,'');
+    const empty={...p,ground:[],scout:[]};
+    assert.equal(hint(empty,60).advice,t('releaseFunds')+' · '+money(10)+' / '+t('addMinimum')+' · '+t('ground')+' × 1 + '+t('scout')+' × 1 ('+money(30)+')');
+    assert.equal(hint({...p,scout:[]},90).advice,t('addMinimum')+' · '+t('scout')+' × 1 ('+money(10)+')');
+    assert.equal(hint({...p,ground:[]},70).advice,t('releaseFunds')+' · '+money(10)+' / '+t('addMinimum')+' · '+t('ground')+' × 1 ('+money(20)+')');
+    assert.ok(Y.valid(p,regions));
+  }
+});

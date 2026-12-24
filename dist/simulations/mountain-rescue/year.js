@@ -132,7 +132,19 @@
       <span class="${a+b<=Y.target?'ok':'late'}">${isFinite(a)?a:'—'} + ${isFinite(b)?b:'—'} <b>${isFinite(a+b)?a+b:'—'}</b></span></button>`;
   }
   const selectedPreset=k=>JSON.stringify(plan)===JSON.stringify(preset(k));
+  function budgetFeedback(plan,cap) {
+    const local=['ground','scout'];
+    const stationed=local.reduce((sum,k)=>sum+Y.count(plan,k)*Y.prices[k],0);
+    const shared=Y.cost(plan)-stationed;
+    const missing=local.filter(k=>!Y.count(plan,k));
+    const need=missing.reduce((sum,k)=>sum+Y.prices[k],0);
+    const gap=Math.max(0,need+stationed+shared-cap);
+    const split=t('stationedCost')+' · '+money(stationed)+' / '+t('sharedCost')+' · '+money(shared);
+    const advice=missing.length?t('addMinimum')+' · '+missing.map(k=>t(k)+' × 1').join(' + ')+' ('+money(need)+')':'';
+    return {split,advice:[gap&&t('releaseFunds')+' · '+money(gap),advice].filter(Boolean).join(' / ')};
+  }
   function planning() {
+    const feedback=budgetFeedback(plan,limit());
     const committed=Y.cost(plan),valid=Y.valid(plan,regions,limit());
     const forecasts=days?days.forecast():year.shifts.map((s,i)=>`<div class="outlook">
       <strong>${t(s.season)}</strong><span>${short(s.focus)}</span><small>${t(['mild','variable','poor','fair'][i])}</small>
@@ -152,7 +164,7 @@
           <div class="between"><h2>${t('budget')}</h2><strong>${committed} / ${money(limit())}</strong></div>
           <div class="allocation">${kinds.filter(k=>Y.count(plan,k)).map(k=>`<i class="${k}" style="width:${100*Y.prices[k]*Y.count(plan,k)/limit()}%"></i>`).join('')}</div>
           <div class="between"><b role="status">${t('left')} · ${money(limit()-committed)}</b><span>${t('paid')} · ${committed}</span></div>
-          <small>${t('charge')}</small>
+          <small>${feedback.split}</small><small>${t('charge')}</small>
         </div>
         <div class="inner">
           <h2>${t('roster')}</h2>
@@ -160,7 +172,7 @@
           <small>${t('deskHint')}</small>
           ${kinds.map(controls).join('')}
           <div class="between balance"><b>${t('left')} · ${money(limit()-committed)}</b><span>${t('paid')} · ${committed}</span></div>
-          ${!valid?'<p class="late" role="status">'+t('required')+'</p>':''}
+          ${!valid?'<p class="late" role="status">'+(feedback.advice||t('required'))+'</p>':''}
           ${btn('commit',t('commit')+' →','primary wide',valid?'':'disabled')}
           ${!days&&valid?'<a class="carry-roster" href="days.html">'+t('loadPlan')+'</a>':''}
         </div>

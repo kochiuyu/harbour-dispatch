@@ -354,6 +354,27 @@
       ? complete ? text('newShift') : text('nextMorning', {n:shift.index + 2})
       : text('startOver');
   }
+  function renderFareOptions(round, confirmed) {
+    const lang = document.documentElement.lang;
+    get('odds-label').hidden = confirmed;
+    get('odds-label').textContent = text('seatChance');
+    for (const [name, fare] of [['low',low],['high',high]]) {
+      const button = get('pricing-' + name);
+      const chance = forecast()[fare];
+      button.querySelector('.fare-label').textContent = text(name + 'Label');
+      button.querySelector('strong').textContent = money(fare);
+      const seats = confirmed ? outcomes[fare].sold : null;
+      const booking = lang === 'zh-HK' ? `今早會售出 ${seats} 席`
+        : lang === 'zh-CN' ? `今早会售出 ${seats} 席`
+        : seats === 1 ? '1 seat today' : '2 seats today';
+      button.querySelector('small').textContent = confirmed ? booking : text('outOfTen', {n:chance});
+      button.querySelector('.fare-meter').hidden = confirmed;
+      button.querySelectorAll('.fare-meter i').forEach((segment,i) => {segment.classList.toggle('filled',i < chance);});
+      button.setAttribute('aria-label', text(name + 'Fare',{fare:money(fare)}) + '. ' + (confirmed ? booking : text('secondSeat',{n:chance})));
+      button.disabled = mode === 'shift' && round.last !== null;
+      button.setAttribute('aria-pressed', String(round.last === fare));
+    }
+  }
   function renderFareRisk() {
     const lang = document.documentElement.lang;
     const [title, one, two] = lang === 'zh-HK'
@@ -362,6 +383,7 @@
       ? ['卖出一个或两个座位，利润是多少？', '售出一席', '售出两席']
       : ['Profit with one or two seats sold', 'One seat', 'Two seats'];
     const confirmed = mode === 'shift' && shifts[route].called === shifts[route].index;
+    renderFareOptions(currentRound(), confirmed);
     const confirmedTitle = lang === 'zh-HK' ? '按今早的查詢結果比較兩種票價的利潤'
       : lang === 'zh-CN' ? '按今早的查询结果比较两种票价的利润'
       : 'Compare profits using this morning’s call';
@@ -399,18 +421,6 @@
     get('pricing-clues').textContent = mode === 'shift' ? text(AirportFareShift.brief(route,shifts[route].index).key) : text('forecast');
     get('pricing-demand').textContent = text('demandClue', {mode:text(second.ground.mode), fare:money(second.ground.fare)});
     get('pricing-question').textContent = text('predictFare');
-    get('odds-label').textContent = text('seatChance');
-    for (const [name, fare] of [['low',low],['high',high]]) {
-      const button = get('pricing-' + name);
-      const chance = forecast()[fare];
-      button.querySelector('.fare-label').textContent = text(name + 'Label');
-      button.querySelector('strong').textContent = money(fare);
-      button.querySelector('small').textContent = text('outOfTen', {n:chance});
-      button.querySelectorAll('.fare-meter i').forEach((segment,i) => {segment.classList.toggle('filled',i < chance);});
-      button.setAttribute('aria-label', text(name + 'Fare',{fare:money(fare)}) + '. ' + text('secondSeat',{n:chance}));
-      button.disabled = mode === 'shift' && round.last !== null;
-      button.setAttribute('aria-pressed', String(round.last === fare));
-    }
     get('pricing-map-title').textContent = text('mapTitle');
     get('map-route').textContent = 'HKG → ' + route;
     get('pricing-note').textContent = text('pricingAssumptions');
