@@ -1359,6 +1359,13 @@ test('headless Chrome covers day-mood maps, Round 2 buffer ring, replay inspecto
           assert.match(day1.hud.text, /HK\$|現金|现金|Cash/);
           assert.match(day1.hud.text, /Min left|剩餘分鐘|剩余分钟/);
           assert.match(day1.hud.text, /Projected profit|預計利潤|预计利润/);
+          const gap = await evaluate(page, `(() => {
+            const button = document.querySelector('[data-act="presetLonger"]');
+            button.scrollIntoView({block: 'start'});
+            button.focus({preventScroll: true});
+            return button.getBoundingClientRect().top - document.querySelector('.planHud').getBoundingClientRect().bottom;
+          })()`);
+          assert.ok(gap >= 5, 'sticky phone summary must leave room for the focus ring');
         } else {
           assert.equal(day1.hud.display, 'none');
         }

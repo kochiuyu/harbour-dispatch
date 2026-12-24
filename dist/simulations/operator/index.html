@@ -4980,6 +4980,16 @@ $('game').onclick = e => {
 function typing(el) {
   return el && (el.closest('input,textarea,select,[contenteditable="true"]') || modal.open);
 }
+// Reverse tabbing can leave a control behind the sticky phone summary.
+document.addEventListener('focusin', e => {
+  const target = e.target;
+  if (!target.matches('.planHud ~ * button, .planHud ~ button')) return;
+  const hud = document.querySelector('.planHud');
+  if (!hud || !hud.offsetHeight) return;
+  const top = target.getBoundingClientRect().top;
+  const clearance = hud.getBoundingClientRect().bottom + 6;
+  if (top < clearance) window.scrollBy(0, Math.floor(top - clearance));
+});
 document.addEventListener('keydown', e => {
   if (cosmetic) {
     if (e.key === 'Escape' || e.key === ' ' || e.code === 'Space') {
