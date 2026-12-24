@@ -278,7 +278,13 @@ window.RescueClass=(()=>{
           }catch{status(t('disabled'))}
           return;
         case 'resume':
-          try{load(JSON.parse(localStorage.getItem(storeKey)))}catch{status(t('bad'))}
+          try{
+            const current=localStorage.getItem(storeKey);
+            if(current!==displayedSlot){
+              saveMenu();status(t('changedResume'));return;
+            }
+            load(JSON.parse(current));
+          }catch{status(t('bad'))}
           return;
         case 'download':return download('Rescue-'+kind+'-save.json',checkpoint());
         case 'assess':return assessment();

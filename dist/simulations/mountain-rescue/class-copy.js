@@ -22,6 +22,7 @@ const RescueClassCopy={
   replacePrompt:['Replace the previous save?','取代上次的存檔？','替换上次的存档？'],
   replaceHint:['You will lose the previous run on this device. To keep both, go back and download your current run as a file.','本機原有的進度將會消失。若要保留兩次進度，請返回並下載目前的進度檔。','本机原有的进度将会丢失。如需保留两次进度，请返回并下载当前进度文件。'],
   keepSave:['Go back and keep previous save','返回並保留原有存檔','返回并保留原有存档'],
+  changedResume:['The device save changed. Your current work is untouched. Check the save before resuming.','本機存檔已更改。目前進度未受影響，請核對存檔後再繼續。','本机存档已更改。当前进度未受影响，请核对存档后再继续。'],
   changedSave:['The device save changed. Check it before saving again.','本機存檔已更改，請先核對再儲存。','本机存档已更改，请先核对再保存。'],
   overwrite:['Replace device save','取代本機存檔','替换本机存档'],
   saved:['Saved. Resume from this lesson on the same browser.','已儲存。可在同一瀏覽器回到本課繼續。','已保存。可在同一浏览器回到本课继续。'],

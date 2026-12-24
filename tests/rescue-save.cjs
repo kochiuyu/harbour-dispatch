@@ -3,15 +3,15 @@ const test=require('node:test'),assert=require('node:assert/strict');
 const fs=require('node:fs'),vm=require('node:vm');
 const read=f=>fs.readFileSync(__dirname+'/../dist/simulations/mountain-rescue/'+f+'.js','utf8');
 for(const lang of ['en','zh-HK','zh-CN'])test('Protect shared saves in '+lang,()=>{
-  let slot=null,dialog;
+  let slot=null,dialog,restored;
   const status={focus(){}};
   const document={documentElement:{lang},body:{append(el){dialog=el}},
-    getElementById:()=>status,createElement:()=>({setAttribute(){},showModal(){this.open=true},
-      addEventListener(name,fn){this[name]=fn}})};
+    getElementById:()=>status,createElement:()=>({setAttribute(){},close(){this.open=false},showModal(){this.open=true},
+      addEventListener(name,fn){if(name==='click')this.click=fn}})};
   const context={window:{},document,localStorage:{getItem:()=>slot,setItem:(k,v)=>{slot=v}},
-    RescueClassModel:{format:1,replay(){}},LionCopy:{},RescueYearCopy:{},RescueDaysCopy:{},RescueMissionCopy:{}};
+    RescueClassModel:{check:assert.ok,format:1,replay(){}},LionCopy:{},RescueYearCopy:{},RescueDaysCopy:{},RescueMissionCopy:{}};
   vm.runInNewContext(read('class-copy')+'\n'+read('classroom'),context);
-  context.window.RescueClass.mount({kind:'lion',root:{before(){}},pause(){},save:()=>({log:{}})});
+  context.window.RescueClass.mount({kind:'lion',root:{before(){}},pause(){},restore:(_,state)=>{restored=state},save:()=>({log:{}})});
   const click=id=>{
     if(id!=='save')assert.ok(dialog.innerHTML.includes('data-class="'+id+'"'));
     dialog.click({target:{closest:()=>({dataset:{class:id}})}});
@@ -26,4 +26,14 @@ for(const lang of ['en','zh-HK','zh-CN'])test('Protect shared saves in '+lang,()
   assert.equal(slot,'{"old":true}');
   click('slot');click('replace');
   assert.equal(JSON.parse(slot).kind,'lion');
+  slot=JSON.stringify({...JSON.parse(slot),state:{log:{shift:2}}});
+  click('resume');
+  assert.equal(restored,undefined);
+  assert.ok(dialog.open);
+  assert.ok(status.textContent.includes(['untouched','未受影響','未受影响'][['en','zh-HK','zh-CN'].indexOf(lang)]));
+  click('resume');
+  assert.equal(restored.log.shift,2);
+  assert.equal(dialog.open,false);
+  click('save');slot=null;click('resume');
+  assert.doesNotMatch(dialog.innerHTML,/data-class="resume"/);
 });
