@@ -213,3 +213,5 @@ body.peak-expanded { overflow:hidden }
 @media(prefers-reduced-motion:reduce) {
   #park-show.running .stage-card > :is(.show-tools,.show-footer,.viewpoint-switch) { transition:none }
 }
+/* Keep the keyboard focus indicator visible while other controls fade. */
+#park-show.running .idle > :is(.show-tools,.show-footer,.viewpoint-switch):has(:focus-visible) { opacity:1; pointer-events:auto; transition:none }

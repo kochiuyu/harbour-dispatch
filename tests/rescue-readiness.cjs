@@ -155,3 +155,23 @@ test('mixed booking and dispatch over four seasons cannot double-book units or c
   }
   assert.ok(promises>50);
 });
+
+const missionView=require('node:vm').runInNewContext(
+  require('node:fs').readFileSync(require.resolve('../dist/simulations/mountain-rescue/mission-view'),'utf8')+'\ncreateMissionView',
+  {RescueDays:D,RescueYear:Y,RescueMissions:M});
+const words={...load('days-copy'),...load('mission-copy')};
+for(const [lang,k] of [['en',0],['zh-HK',1],['zh-CN',2]])test('bookings keep deadline and compulsory rest visible '+lang,()=>{
+  const s=start(),t=id=>words[id]?.[k]??id;
+  const view=missionView({t,btn:(id,body)=>body,label:u=>u.kind,short:String,min:n=>n+'m'});
+  const hint=t('after')+' · '+t('rest')+' 12m → 66';
+  assert.ok(view.nextUnits(s,2).includes(hint));
+  D.reserve(s,2,0);
+  const booked=view.nextUnits(s,2);
+  assert.ok(booked.includes(hint));
+  assert.match(booked,/class="ok">[^<]+45m/);
+  D.cancel(s,2);
+  D.reserve(s,2,1);
+  const late=view.nextUnits(s,2);
+  assert.ok(!late.includes(hint));
+  assert.match(late,/class="late">[^<]+102m/);
+});

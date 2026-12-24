@@ -54,9 +54,15 @@ function createMissionView(ui) {
   }
   function nextUnits(s,i){
     const c=s.calls[i],q=c.reservation;
+    const after=o=>{
+      if(!o.breakAfter||o.finish>=D.end)return '';
+      const kind=s.units[o.unit].kind;
+      return '<small>'+t('after')+' · '+t(kind==='scout'?'chargeScout':'rest')+' '+min(D.downtime[kind])+' → '+(o.finish+D.downtime[kind])+'</small>';
+    };
     if(q)return `<div class="booked">
       <strong>${t('booking')} · ${label(s.units[q.unit])}</strong>
       <span>${t('startsAt')} ${q.ready} → ${q.finish} · ${t('untilReady')} ${min(q.ready-s.now)}</span>
+      ${timing(q,c)}${after(q)}
       ${btn('cancelNext-'+i,t('cancelNext'),'link')}</div>`;
     const later=D.upcoming(s,i);
     if(!later.length)return '';
@@ -66,7 +72,7 @@ function createMissionView(ui) {
         const u=s.units[o.unit],busy=D.current(u,s.now);
         const block=busy?t('onCall')+' '+busy.id:u.kind==='scout'?t('chargeScout'):t('rest');
         return btn('book-'+o.unit,`<span><b>${t('bookNext')} · ${label(u)}</b>
-          <small>${short(u.home)} · ${block} · ${t('untilReady')} ${min(o.ready-s.now)}</small></span>
+          <small>${short(u.home)} · ${block} · ${t('untilReady')} ${min(o.ready-s.now)}</small>${after(o)}</span>
           <span><strong>${o.ready} → ${o.finish}</strong>${timing(o,c)}</span>`,'offer'+(o.finish<first?.finish?' saves':''));
       }).join('')}
       <small>${t('reserveHint')}</small></div>`;

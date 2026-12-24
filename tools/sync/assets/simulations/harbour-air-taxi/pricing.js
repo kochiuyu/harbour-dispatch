@@ -63,7 +63,7 @@
         </div>
         <div id="shift-settlement" hidden>
           <h3 id="shift-verdict"></h3><table><caption id="shift-record-title"></caption><thead><tr></tr></thead><tbody></tbody></table>
-          <h3 id="policy-caption"></h3><dl id="shift-policy"></dl><p id="replay-comparison" hidden></p><details id="replay-days" hidden>
+          <h3 id="policy-caption"></h3><dl id="shift-policy"></dl><p id="policy-gap"></p><p id="replay-comparison" hidden></p><details id="replay-days" hidden>
             <summary style="cursor:pointer;padding-block:.5rem;font-weight:600"></summary>
             <ol style="padding-inline-start:1.5rem"></ol>
           </details>
@@ -297,6 +297,20 @@
       item.append(term,value);
       policies.append(item);
     }
+    const bestFixed = Math.max(accounts.alwaysLow, accounts.alwaysHigh);
+    const gap = accounts.total - bestFixed;
+    const amount = money(Math.abs(gap));
+    const lang = document.documentElement.lang;
+    const fixed = money(accounts.alwaysLow > accounts.alwaysHigh ? low : high);
+    const tied = accounts.alwaysLow === accounts.alwaysHigh;
+    const benchmark = lang === 'zh-HK' ? (tied ? '兩種固定票價' : '最佳固定票價（' + fixed + '）')
+      : lang === 'zh-CN' ? (tied ? '两种固定票价' : '最佳固定票价（' + fixed + '）')
+      : (tied ? 'either fixed fare' : 'the best fixed fare (' + fixed + ')');
+    get('policy-gap').textContent = lang === 'zh-HK'
+      ? `你的總利潤${gap === 0 ? '與' + benchmark + '相同' : '比' + benchmark + (gap > 0 ? '高 ' : '低 ') + amount}。`
+      : lang === 'zh-CN'
+      ? `你的总利润${gap === 0 ? '与' + benchmark + '相同' : '比' + benchmark + (gap > 0 ? '高 ' : '低 ') + amount}。`
+      : `Your total profit was ${gap === 0 ? 'the same as' : amount + (gap > 0 ? ' higher than' : ' lower than')} with ${benchmark}.`;
     const comparison = get('replay-comparison');
     const shift = shifts[route];
     const days = get('replay-days');
@@ -308,7 +322,6 @@
       const prior = AirportFareShift.accounts(route, {...shift, fares:shift.previousFares});
       const change = accounts.total - prior.total;
       const amount = money(Math.abs(change));
-      const lang = document.documentElement.lang;
       days.querySelector('summary').textContent = lang === 'zh-HK' ? '逐日比較票價和利潤（上次 → 今次）'
         : lang === 'zh-CN' ? '逐日比较票价和利润（上次 → 这次）'
         : 'Daily fares and profits (previous → replay)';
