@@ -2555,6 +2555,11 @@ const words = {
   cost: ["Lower job cost", "每單成本較低", "每单成本较低"],
   jumpCompare: ["Compare bases", "比較基地", "比较基地"],
   jumpReason: ["Choose a reason", "選擇原因", "选择原因"],
+  firstBudget: [
+    "Day 1 after rent · {cash} − {rent} = {left}. Pay all flight costs from this amount before collecting fares.",
+    "第 1 天扣租後可用現金 · {cash} − {rent} = {left}。先用這筆錢支付所有飛行開支，之後才收取運費。",
+    "第 1 天扣租后可用现金 · {cash} − {rent} = {left}。先用这笔钱支付所有飞行开支，之后才收取运费。"
+  ],
   changeBase: ["Change base", "更改基地", "更改基地"],
   needBase: ["Choose a base to start.", "選擇基地後便可開始。", "选择基地后便可开始。"],
   needReason: ["Choose a reason to start.", "選擇原因後便可開始。", "选择原因后便可开始。"],
@@ -3363,7 +3368,7 @@ const btn = (a, b, cls = '', disabled = false, more = '') => `<button type="butt
 const choose = (a, i, v, html, cls) => btn(a + i, html, cls, false, `aria-pressed="${v === i}"`);
 const metric = (k, v) => `<div><small>${t(k)}</small><strong>${v}</strong></div>`;
 const orderTypes = [0, 1], forecast = ['Q', 'normal', 'B'];
-const orderRanges = ['1–3 / 1–2', '3–5 / 1–3', '7–10 / 2–4'];
+const orderRanges = [['1–3', '1–2'], ['3–5', '1–3'], ['7–10', '2–4']];
 function chargeOf(site, replay, lane) {
   const s = E.sites[site];
   return s.cost[lane] + (replay ? s.points[lane] : 0);
@@ -3654,7 +3659,7 @@ function forecastCard() {
   <div class="prob" role="img" aria-label="${t('demandMix')}: ${mix}">
     ${rates.map((n, i) => `<span class="${['q', 'n', 'b'][i]}" style="flex:${n}">${t(forecast[i])} ${n}%</span>`).join('')}
   </div>
-  <div class="chips">${rates.map((n, i) => `<span>${t(forecast[i])} · ${n}% <small>${orderRanges[i]} ${t('localLong')}</small></span>`).join('')}</div>
+  <div class="chips">${rates.map((n, i) => `<span>${t(forecast[i])} · ${n}% <small>${t('local')} ${orderRanges[i][0]} · ${t('long')} ${orderRanges[i][1]}</small></span>`).join('')}</div>
   <p class="sub">${t('rangeHelp')}</p></div>`;
 }
 function pairText(values, unit) {
@@ -3733,6 +3738,9 @@ function setup(r) {
   <h2 id="prediction">${t('reason')}</h2><div class="reasons">${[0, 1, 2].map(i => choose('why', i, r.why, reason(i), '')).join('')}</div>
   <div class="baseDecision">
     ${r.site === null ? '' : `<strong>${t(r.site)} · ${t('baseCompareRent')} ${money(E.sites[r.site].rent)}</strong>`}
+    ${r.site === null ? '' : `<div class="sub firstBudget">${fill('firstBudget', {
+      cash: money(r.cash), rent: money(E.sites[r.site].rent), left: money(r.cash - E.sites[r.site].rent)
+    })}</div>`}
     ${btn('jumpCompare', t(r.site === null ? 'jumpCompare' : 'changeBase'))}
     ${r.site === null || r.why === null ? '<div class="sub">' + t(r.site === null ? (r.why === null ? 'chooseBoth' : 'needBase') : 'needReason') + '</div>' : ''}
   </div>

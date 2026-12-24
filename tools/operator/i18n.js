@@ -29,6 +29,11 @@ const words = {
   cost: ["Lower job cost", "每單成本較低", "每单成本较低"],
   jumpCompare: ["Compare bases", "比較基地", "比较基地"],
   jumpReason: ["Choose a reason", "選擇原因", "选择原因"],
+  firstBudget: [
+    "Day 1 after rent · {cash} − {rent} = {left}. Pay all flight costs from this amount before collecting fares.",
+    "第 1 天扣租後可用現金 · {cash} − {rent} = {left}。先用這筆錢支付所有飛行開支，之後才收取運費。",
+    "第 1 天扣租后可用现金 · {cash} − {rent} = {left}。先用这笔钱支付所有飞行开支，之后才收取运费。"
+  ],
   changeBase: ["Change base", "更改基地", "更改基地"],
   needBase: ["Choose a base to start.", "選擇基地後便可開始。", "选择基地后便可开始。"],
   needReason: ["Choose a reason to start.", "選擇原因後便可開始。", "选择原因后便可开始。"],

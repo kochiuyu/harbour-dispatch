@@ -2744,6 +2744,9 @@ test('headless Chrome shows Wave 12 base tradeoffs, CSV export and interactive c
       assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' setup overflow ' + JSON.stringify(layout));
       await click(page, '.setupLinks [data-act="jumpForecast"]');
       assert.equal(await evaluate(page, `document.activeElement.matches('#forecastCard h2')`), true);
+      const ranges = await evaluate(page, `Array.from(document.querySelectorAll('#forecastCard .chips small'), el => el.textContent)`);
+      const [near, far] = view.lang === 'en' ? ['Local', 'Longer'] : ['短程', view.lang === 'zh-HK' ? '長程' : '长程'];
+      assert.deepEqual(ranges, ['1–3|1–2', '3–5|1–3', '7–10|2–4'].map(pair => near + ' ' + pair.replace('|', ' · ' + far + ' ')));
       await click(page, '.setupLinks [data-act="jumpCompare"]');
       assert.equal(await evaluate(page, `document.activeElement.matches('#baseCompareStrip h3')`), true);
       const idle = await stripState();
@@ -2755,6 +2758,7 @@ test('headless Chrome shows Wave 12 base tradeoffs, CSV export and interactive c
       await waitFor(page, `document.getElementById('baseCompareStrip')?.getAttribute('data-active-base') === '0'`, view.lang + ' yard strip');
       assert.equal(await evaluate(page, `document.activeElement.matches('.compareHead[data-base="0"]')`), true);
       await click(page, '.jumpReason');
+      assert.ok((await evaluate(page, `document.querySelector('.firstBudget').textContent`)).includes('HK$260 − HK$60 = HK$200'));
       assert.equal(await evaluate(page, `document.activeElement.id`), 'prediction');
       assert.match(await evaluate(page, `document.querySelector('.baseDecision').innerText`), /HK\$60/);
       await click(page, '.baseDecision [data-act="jumpCompare"]');
@@ -2764,6 +2768,7 @@ test('headless Chrome shows Wave 12 base tradeoffs, CSV export and interactive c
       await click(page, '[data-act="site1"]');
       await waitFor(page, `document.getElementById('baseCompareStrip')?.getAttribute('data-active-base') === '1'`, view.lang + ' hub strip');
       const hub = await stripState();
+      assert.ok((await evaluate(page, `document.querySelector('.firstBudget').textContent`)).includes('HK$260 − HK$100 = HK$160'));
       assert.equal(hub.active, '1');
       assert.equal(hub.site1, 'true');
       layout = await overflow(page);

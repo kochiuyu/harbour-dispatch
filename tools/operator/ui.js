@@ -240,7 +240,7 @@ const btn = (a, b, cls = '', disabled = false, more = '') => `<button type="butt
 const choose = (a, i, v, html, cls) => btn(a + i, html, cls, false, `aria-pressed="${v === i}"`);
 const metric = (k, v) => `<div><small>${t(k)}</small><strong>${v}</strong></div>`;
 const orderTypes = [0, 1], forecast = ['Q', 'normal', 'B'];
-const orderRanges = ['1–3 / 1–2', '3–5 / 1–3', '7–10 / 2–4'];
+const orderRanges = [['1–3', '1–2'], ['3–5', '1–3'], ['7–10', '2–4']];
 function chargeOf(site, replay, lane) {
   const s = E.sites[site];
   return s.cost[lane] + (replay ? s.points[lane] : 0);
@@ -531,7 +531,7 @@ function forecastCard() {
   <div class="prob" role="img" aria-label="${t('demandMix')}: ${mix}">
     ${rates.map((n, i) => `<span class="${['q', 'n', 'b'][i]}" style="flex:${n}">${t(forecast[i])} ${n}%</span>`).join('')}
   </div>
-  <div class="chips">${rates.map((n, i) => `<span>${t(forecast[i])} · ${n}% <small>${orderRanges[i]} ${t('localLong')}</small></span>`).join('')}</div>
+  <div class="chips">${rates.map((n, i) => `<span>${t(forecast[i])} · ${n}% <small>${t('local')} ${orderRanges[i][0]} · ${t('long')} ${orderRanges[i][1]}</small></span>`).join('')}</div>
   <p class="sub">${t('rangeHelp')}</p></div>`;
 }
 function pairText(values, unit) {
@@ -610,6 +610,9 @@ function setup(r) {
   <h2 id="prediction">${t('reason')}</h2><div class="reasons">${[0, 1, 2].map(i => choose('why', i, r.why, reason(i), '')).join('')}</div>
   <div class="baseDecision">
     ${r.site === null ? '' : `<strong>${t(r.site)} · ${t('baseCompareRent')} ${money(E.sites[r.site].rent)}</strong>`}
+    ${r.site === null ? '' : `<div class="sub firstBudget">${fill('firstBudget', {
+      cash: money(r.cash), rent: money(E.sites[r.site].rent), left: money(r.cash - E.sites[r.site].rent)
+    })}</div>`}
     ${btn('jumpCompare', t(r.site === null ? 'jumpCompare' : 'changeBase'))}
     ${r.site === null || r.why === null ? '<div class="sub">' + t(r.site === null ? (r.why === null ? 'chooseBoth' : 'needBase') : 'needReason') + '</div>' : ''}
   </div>
