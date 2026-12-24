@@ -5,6 +5,7 @@ import museum_upgrade as museum
 import landmark_upgrade as landmarks
 from air_taxi_region import build_region
 from sync_districts import convert
+from bake_three_preview import STATION_INCLUSIONS
 
 HERE = Path(__file__).resolve().parent
 ROOT = HERE.parents[1]
@@ -20,6 +21,7 @@ def digest(path):
 def inputs(master,base):
     files = [master/'outdoors.js', *master.rglob('*-buildings.json'),*(master/n for n in LAND+[
         'terrain-data.json','northern-chart.webp','highway-data.js','estuary-terrain.json'])]
+    files.extend(master/name for name in STATION_INCLUSIONS)
     result = {f.relative_to(master).as_posix():digest(f) for f in files}
     result['classroom']=digest(base/ARCHIVE)
     for folder,key in [(HERE,'tools'),(base/'simulations/the-peak-show','peak')]:

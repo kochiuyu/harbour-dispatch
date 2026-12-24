@@ -97,8 +97,77 @@ window.HarbourThree = (() => {
     return map;
   }
 
-  function buildCity(T,data,grade,clock) {
+  // Project each perimeter edge onto the indexed terrain triangles under it.
+  // Barycentric weights vary linearly along the edge. Their zeroes mark
+  // triangle crossings, including diagonals and the reduced-quality grid.
+  function groundProfile(T,data,terrain,stride) {
+    const {cols,x0,z0,step}=data, pitch=step*stride;
+    const {index,attributes:{position}}=terrain.mesh.geometry;
+    const width=Math.ceil((cols-1)/stride);
+    return ([x,z],[u,w])=>{
+      const a=new T.Vector3(x,0,z), b=new T.Vector3(u,0,w);
+      const spans=[];
+      for(let j=Math.floor((Math.min(z,w)-z0)/pitch);j<=Math.floor((Math.max(z,w)-z0)/pitch);j++)
+      for(let i=Math.floor((Math.min(x,u)-x0)/pitch);i<=Math.floor((Math.max(x,u)-x0)/pitch);i++)
+      for(const offset of [0,3]){
+        const start=6*(j*width+i)+offset;
+        const tri=[0,1,2].map(k=>new T.Vector3().fromBufferAttribute(position,index.getX(start+k)));
+        const y=new T.Vector3(...tri.map(v=>v.y));
+        const plane=new T.Triangle(...tri.map(v=>v.setY(0)));
+        const p=plane.getBarycoord(a,new T.Vector3()), q=plane.getBarycoord(b,new T.Vector3());
+        let lo=0,hi=1;
+        for(const key of ['x','y','z']){
+          const d=q[key]-p[key];
+          if(d>0)lo=Math.max(lo,-p[key]/d);
+          else if(d<0)hi=Math.min(hi,-p[key]/d);
+          else if(p[key]<0)hi=-1;
+        }
+        if(hi<=lo)continue;
+        const point=t=>[x+t*(u-x),p.clone().lerp(q,t).dot(y),z+t*(w-z)];
+        spans.push({lo,hi,point});
+      }
+      const line=[];
+      let end=0;
+      for(const {lo,hi,point} of spans.sort((a,b)=>a.lo-b.lo)){
+        if(hi<=end)continue;
+        if(!line.length)line.push(point(lo));
+        const next=point(hi),last=line[line.length-1];
+        if(Math.fround(next[0])!==Math.fround(last[0])||Math.fround(next[2])!==Math.fround(last[2]))line.push(next);
+        end=hi;
+      }
+      return line;
+    };
+  }
+
+  // Keep the top edge intact even where the ground crosses several triangles.
+  function supportFace(batch,line,top,ink) {
+    const cap=([x,,z])=>[x,top,z],left=cap(line[0]),right=cap(line[line.length-1]);
+    for(let i=1;i<line.length;i++)batch.triangle(line[i-1],line[i],left,ink);
+    batch.triangle(line[line.length-1],right,left,ink);
+  }
+
+  function hungFukProxy(T,blocks,grade,profile,material) {
+    const [x,z,w,d,h]=blocks;
+    // Same Float32 translation, dimensions and upper face as the instanced box.
+    const centreY=Math.fround(Math.max(1,grade(x,z))+h/2);
+    const ring=[[x-w/2,z+d/2],[x+w/2,z+d/2],[x+w/2,z-d/2],[x-w/2,z-d/2]];
+    const roof=ring.map(([e,s])=>[e-x,h/2,s-z]),shell=batch(T);
+    shell.triangle(roof[3],roof[0],roof[2],0xffffff);
+    shell.triangle(roof[0],roof[1],roof[2],0xffffff);
+    ring.forEach((p,i)=>{
+      const line=profile(p,ring[(i+1)%4]).map(([e,y,s])=>[e-x,y-centreY,s-z]);
+      supportFace(shell,line,h/2,0xffffff);
+    });
+    const mesh=shell.mesh(material);
+    mesh.position.set(x,centreY,z);
+    return mesh;
+  }
+
+  function buildCity(T,data,grade,clock,profile=null) {
     const walls=batch(T), solids=batch(T), roads=batch(T);
+    // Keep sub-metre terrain crossings precise in the Float32 position buffer.
+    const support=profile ? batch(T) : null;
+    let origin;
     const tones=['#d3ccc0','#b9c8c9','#e1d8c8','#bccdd1','#b2cbd7','#a7c1cb'];
     for(const packet of data.blocks) {
       const view=new DataView(bytes(packet).buffer);
@@ -115,12 +184,27 @@ window.HarbourThree = (() => {
         const top=Math.max(Math.max(...floors)+1,floors.reduce((a,b)=>a+b,0)/count+height);
         const roof=points.map(([e,s])=>[e,top,s]);
         const ink=tones[Math.abs(style)%tones.length];
+        // Restrict the repeating texture to complete bays above the contact line.
+        // This is a material boundary only. Roof and cornice stay unchanged.
+        const contacts=[];
+        let base=null;
+        if(profile){
+          origin??=points[0];
+          let first=0;
+          for(const length of lengths){
+            for(let k=0;k<length;k++)contacts.push(profile(points[first+k],points[first+(k+1)%length]));
+            first+=length;
+          }
+          const high=Math.max(...contacts.flat().map(p=>p[1]));
+          base=top-3.7*Math.floor((top-high)/3.7);
+        }
         let start=0;
         for(const length of lengths) {
           for(let k=0;k<length;k++) {
             const i=start+k,j=start+(k+1)%length;
             const [ex,sz]=points[i],[fx,tz]=points[j];
-            const a=[ex,floors[i]-1,sz],b=[fx,floors[j]-1,tz];
+            if(profile) supportFace(support,contacts[i].map(([e,y,s])=>[e-origin[0],y,s-origin[1]]),base,ink);
+            const a=[ex,base??(floors[i]-1),sz],b=[fx,base??(floors[j]-1),tz];
             const span=Math.hypot(fx-ex,tz-sz)/4, h1=(top-a[1])/3.7,h2=(top-b[1])/3.7;
             walls.triangle(a,b,roof[j],ink,[0,-h1,span,-h2,span,0]);
             walls.triangle(a,roof[j],roof[i],ink,[0,-h1,span,0,0,0]);
@@ -184,6 +268,12 @@ window.HarbourThree = (() => {
     for(const mesh of [walls.mesh(facade),solids.mesh(mat()),roads.mesh(mat())]) {
       mesh.castShadow=true; mesh.receiveShadow=true; group.add(mesh);
     }
+    if(origin){
+      const mesh=support.mesh(mat());
+      mesh.position.set(origin[0],0,origin[1]);
+      mesh.castShadow=mesh.receiveShadow=true;
+      group.add(mesh);
+    }
     return group;
   }
 
@@ -207,8 +297,14 @@ window.HarbourThree = (() => {
     };
     return material
   }
-  function districts(T,data,grade,environment){
+  function districts(T,data,terrain,environment){
+ const {grade}=terrain;
  const tiles=data.tiles.map(([x,z,blocks,id])=>({x,z,blocks,id,sphere:new T.Sphere(new T.Vector3(x,120,z),840)}));
+ // Only the pinned four- or six-house district, keyed by the district's combined SHA-256 prefix.
+ const hungFuk=tiles.find(t=>(
+   (t.id===0xccc12beb31766 && t.blocks.length===20) ||
+   (t.id===0x3fbedbb671623 && t.blocks.length===30)) &&
+   data.sourceHashes?.['station-areas/station-5-9.json']==='327611c535015abf3bad390f7e2bf46a10ba552b3027aa27e85a306460759722');
  const frustum=new T.Frustum(),matrix=new T.Matrix4(),box=new T.BoxGeometry(),mat=illuminated(new T.MeshLambertMaterial({color:0xa8bec4}));
  const detail=window.CityDetail??={};
  const url=new URL('districts/',document.currentScript?.src||location.href);
@@ -217,6 +313,17 @@ window.HarbourThree = (() => {
  function update(cam){
   cam.updateMatrixWorld();frustum.setFromProjectionMatrix(matrix.multiplyMatrices(cam.projectionMatrix,cam.matrixWorldInverse));
   const q=FlightQuality.level;let pending=false,built=false;
+  const stride=q?2:1;
+  if(hungFuk && hungFuk.stride!==stride){
+    release(hungFuk);
+    if(hungFuk.coarse){
+      environment.remove(hungFuk.coarse);
+      for(const mesh of hungFuk.coarse.children)mesh.geometry.dispose();
+      hungFuk.coarse=null;
+    }
+    hungFuk.stride=stride;
+    hungFuk.profile=groundProfile(T,data,terrain,stride);
+  }
   for(const t of tiles)t.d=Math.hypot(cam.position.x-t.x,cam.position.z-t.z);
   tiles.sort((a,b)=>a.d-b.d);
   for(const t of tiles){
@@ -228,7 +335,7 @@ window.HarbourThree = (() => {
    const near=t.d<[3600,2250,1400][q];
    if(near&&!t.fine&&!t.failed){
     pending=true;
-    if(detail[t.id]&&!built){t.fine=buildCity(T,{blocks:[detail[t.id]],roads:[]},grade,null);environment.add(t.fine);built=true}
+    if(detail[t.id]&&!built){t.fine=buildCity(T,{blocks:[detail[t.id]],roads:[]},grade,null,t.profile);environment.add(t.fine);built=true}
     else if(!detail[t.id]&&!t.loading&&active<2){
      const tag=document.createElement('script');t.loading=true;active++;
      tag.src=new URL(t.id+'.js',url);
@@ -236,6 +343,13 @@ window.HarbourThree = (() => {
     }
    }
    if(near&&t.fine){t.fine.visible=true;continue}
+   if(t===hungFuk&&!t.coarse){
+    t.coarse=new T.Group();
+    for(let i=0;i<t.blocks.length;i+=5){
+      t.coarse.add(hungFukProxy(T,t.blocks.slice(i,i+5),grade,t.profile,mat));
+    }
+    environment.add(t.coarse);
+   }
    if(!t.coarse){
     const a=t.blocks,m=new T.InstancedMesh(box,mat,a.length/5);
     for(let i=0;i<a.length;i+=5){const [x,z,w,d,h]=a.slice(i,i+5);m.setMatrixAt(i/5,matrix.makeScale(w,h,d).setPosition(x,Math.max(1,grade(x,z))+h/2,z))}
@@ -277,7 +391,7 @@ window.HarbourThree = (() => {
     let updateTiles,revision=-1;const terrain=data && makeTerrain(T,data);
     if(terrain) {
       environment.add(terrain.mesh);
-      updateTiles=districts(T,data,terrain.grade,environment);
+      updateTiles=districts(T,data,terrain,environment);
       const geo=terrain.mesh.geometry,full=geo.index,low=[],n=data.cols;
       for(let j=0;j<data.rows-1;j+=2)for(let i=0;i<n-1;i+=2){
        const a=j*n+i,b=j*n+Math.min(i+2,n-1),c=Math.min(j+2,data.rows-1)*n+i;

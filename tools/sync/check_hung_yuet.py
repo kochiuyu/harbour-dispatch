@@ -1,0 +1,91 @@
+"""Source-only Cinema regression against d1bc005. Run with python3 -B."""
+import base64
+import hashlib
+import json
+import struct
+import unittest
+from pathlib import Path
+from unittest.mock import patch
+
+import bake_three_preview as cinema
+from preview import inputs
+
+DIST = Path(__file__).resolve().parents[2] / "dist"
+NAME = "station-areas/station-5-9.json"
+RECORDS = (
+    ("358fff8947319e729fe9ed0c8753351a3136c7eddfce341f247ff47179d49787", (810, 2, 1, 74, 216)),  # Hung Yuet
+    ("d9edbe10cc6df0c7d3a041a0e35ee66c30ca4292f7e1a8f33ff0c06da1989a98", (817, 2, 2, 97, 285)),  # Hung Cheong
+    ("c46af1811cf4295684f1e710342dd0b9a7eaafad3271e6a79a0d4620d6ea4c7d", (822, 2, 1, 67, 195)),  # Hung Long
+    ("e7d7f11a9038f6d014ca655404c97d98d39c04743fb3dc20282afcabfc1ee9f1", (815, 2, 2, 71, 207)),  # Hung Yat
+    ("d007efbac1063a82253b59ea15a35aef8c58492af8e0ed9e8ceab249ca7d2e0b", (818, 2, 1, 96, 282)),  # Hung Lok
+    ("237c30aaf579cc5edb8a271a15ee8bfbc7d360c5a269439b0c98c5b4f46e6a60", (736, 2, 2, 78, 228)),  # Hung Hei
+)
+
+
+def digest(value):
+    return hashlib.sha256(json.dumps(value, separators=(",", ":")).encode()).hexdigest()
+
+
+def footprints(packets):
+    for packet in packets:
+        data = base64.b64decode(packet, validate=True)
+        offset = 0
+        while offset < len(data):
+            _, _, rings, points, indices = struct.unpack_from("<5h", data, offset)
+            start = offset + 10 + 2 * rings
+            end = start + points * 4
+            yield list(struct.iter_unpack("<hh", data[start:end]))
+            offset = end + 2 * indices
+
+
+class HungFuk(unittest.TestCase):
+    def test_export(self):
+        data = cinema.convert(DIST)
+        self.assertEqual(data, cinema.convert(DIST))
+        self.assertEqual(data["sourceHashes"][NAME], inputs(DIST, DIST)[NAME])
+        original, added = data["blocks"][:-len(RECORDS)], data["blocks"][-len(RECORDS):]
+        self.assertEqual(digest(original), "7455167c5891ca4c8afafe8334fb5eba8a78843dcd84c9f07c2e439428aff1d2")
+        self.assertEqual(len(data["rentals"]), 14)
+        self.assertEqual(digest(data["rentals"]), "743c48d9ad6d2edcb6ec3bd425dd214ad9134d0a33d9d2cef2b2b54130a4acc2")
+        self.assertEqual(digest(data["grid"]), "543d5b58d464974fa3502d52e37d2ad6d07e0231be7a30e62c633426eec3c221")
+        checked = []
+        for packet, (expected, header) in zip(added, RECORDS, strict=True):
+            raw = base64.b64decode(packet, validate=True)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), expected)
+            self.assertEqual(struct.unpack_from("<5h", raw), header)
+            [points] = footprints([packet])
+            checked.extend(points)
+        # The renderer selects just this six-record district by content.
+        combined = b"".join(base64.b64decode(packet) for packet in added)
+        self.assertEqual(hashlib.sha256(combined).hexdigest()[:13], "3fbedbb671623")
+        x, z = zip(*checked)
+        left, right, top, bottom = min(x), max(x), min(z), max(z)
+
+        def check_clear(points):
+            xs, zs = zip(*points)
+            self.assertTrue(max(xs) < left or min(xs) > right or max(zs) < top or min(zs) > bottom)
+
+        count = 0
+        for points in footprints(original):
+            check_clear(points)
+            count += 1
+        self.assertEqual(count, 56400)
+        for shell in data["rentals"]:
+            check_clear(shell["ring"])
+
+    def test_source_guards(self):
+        with self.assertRaises(FileNotFoundError):
+            list(cinema.station_packets(DIST / "missing", Path.read_bytes))
+        with self.assertRaisesRegex(ValueError, "Changed station packet"):
+            list(cinema.station_packets(DIST, lambda path: path.read_bytes() + b" "))
+        spec = cinema.STATION_INCLUSIONS[NAME]
+        for i, record in enumerate(spec[-1]):
+            records = list(spec[-1])
+            records[i] = (*record[:-1], "0" * 64)
+            with self.subTest(house=record[0]), patch.dict(cinema.STATION_INCLUSIONS, {NAME: (*spec[:-1], records)}):
+                with self.assertRaisesRegex(ValueError, "Changed station record: .*" + record[0]):
+                    list(cinema.station_packets(DIST, Path.read_bytes))
+
+
+if __name__ == "__main__":
+    unittest.main()

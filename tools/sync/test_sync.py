@@ -1,6 +1,7 @@
 ﻿"""End-to-end temporary edit of one survey, one terrain sample area and one landmark."""
 import base64, json, shutil, struct, sys, tempfile, zipfile, subprocess
 from pathlib import Path
+from bake_three_preview import STATION_INCLUSIONS
 from preview import build, MAPS, TAXI, LAND, HERE, SCRIPTS
 base, target = (Path(x).resolve() for x in sys.argv[1:])
 def read(z,n):
@@ -9,6 +10,9 @@ with tempfile.TemporaryDirectory(dir=target.parent) as work:
     tmp=Path(work)
     master=tmp/'dist'
     master.mkdir()
+    for name in STATION_INCLUSIONS:
+        (master/name).parent.mkdir(parents=True, exist_ok=True)
+        shutil.copyfile(base/name, master/name)
     for n in [*LAND,'outdoors.js','terrain-data.json','highway-data.js','northern-chart.webp','estuary-terrain.json',*[p.name for p in base.glob('*-buildings.json')]]:
         shutil.copyfile(base/n,master/n)
     build(master,base,target,True)

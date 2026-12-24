@@ -27,6 +27,39 @@ RENTAL_RECORDS = {
 }
 
 
+# Hung Fuk Estate. Byte offsets in the decoded skyline layer. Keep the
+# original ring and triangle data in source order within this inclusion list.
+STATION_INCLUSIONS = {
+    "station-areas/station-5-9.json": (
+        "327611c535015abf3bad390f7e2bf46a10ba552b3027aa27e85a306460759722",
+        (-21375, -375), "skyline", (
+            ("Hung Yuet", 180, 740, "358fff8947319e729fe9ed0c8753351a3136c7eddfce341f247ff47179d49787"),
+            ("Hung Cheong", 920, 972, "d9edbe10cc6df0c7d3a041a0e35ee66c30ca4292f7e1a8f33ff0c06da1989a98"),
+            ("Hung Long", 2852, 670, "c46af1811cf4295684f1e710342dd0b9a7eaafad3271e6a79a0d4620d6ea4c7d"),
+            ("Hung Yat", 3522, 712, "e7d7f11a9038f6d014ca655404c97d98d39c04743fb3dc20282afcabfc1ee9f1"),
+            ("Hung Lok", 1892, 960, "d007efbac1063a82253b59ea15a35aef8c58492af8e0ed9e8ceab249ca7d2e0b"),
+            ("Hung Hei", 4234, 782, "237c30aaf579cc5edb8a271a15ee8bfbc7d360c5a269439b0c98c5b4f46e6a60"),
+        ),
+    ),
+}
+
+
+def station_packets(source, read):
+    for name, (packet_hash, coords, layer, records) in STATION_INCLUSIONS.items():
+        raw = read(source / name)
+        if hashlib.sha256(raw).hexdigest() != packet_hash:
+            raise ValueError(f"Changed station packet: {name}")
+        tiles = [t for t in json.loads(raw)["tiles"] if (t["x"], t["z"]) == coords]
+        if len(tiles) != 1:
+            raise ValueError(f"Expected one station tile: {name} {coords}")
+        data = base64.b64decode(tiles[0][layer], validate=True)
+        for house, start, size, record_hash in records:
+            record = data[start:start + size]
+            if len(record) != size or hashlib.sha256(record).hexdigest() != record_hash:
+                raise ValueError(f"Changed station record: {name} {coords} {house}")
+            yield base64.b64encode(record).decode()
+
+
 def unique_packets(packets, replaced):
     """Different master tiles may carry the same building in a different batch."""
     seen = set()
@@ -91,6 +124,7 @@ def convert(source):
                 yield from tiled(group)
         for path in sorted(source.rglob("*-buildings.json")):
             yield from tiled(json.loads(read(path))["tiles"])
+        yield from station_packets(source, read)
 
     replaced = set()
     blocks = list(unique_packets(packets(), replaced))
