@@ -644,6 +644,7 @@ const PeakShow = (() => {
       rounds: n => n + (n === 1 ? ' round' : ' rounds'),
       runLine: (modeName, n, total) => modeName + ' · Round ' + n + ' of ' + total,
       budgetLabel: 'Budget',
+      reviewAmounts: ['Payment', 'Cost', 'Profit', 'Loss'],
       budgetNote: 'These starting budgets and round counts are classroom assumptions, not real prices.',
       nextRound: 'Next round',
       newRun: 'New run',
@@ -695,6 +696,7 @@ const PeakShow = (() => {
       rounds: n => n + ' 輪',
       runLine: (modeName, n, total) => modeName + ' · 第 ' + n + ' 輪，共 ' + total + ' 輪',
       budgetLabel: '預算',
+      reviewAmounts: ['實收', '成本', '盈利', '虧損'],
       budgetNote: '這些起始預算和輪數是課堂假設，不是實際收費。',
       nextRound: '下一輪',
       newRun: '新的一局',
@@ -746,6 +748,7 @@ const PeakShow = (() => {
       rounds: n => n + ' 轮',
       runLine: (modeName, n, total) => modeName + ' · 第 ' + n + ' 轮，共 ' + total + ' 轮',
       budgetLabel: '预算',
+      reviewAmounts: ['实收', '成本', '盈利', '亏损'],
       budgetNote: '这些起始预算和轮数是课堂假设，不是实际收费。',
       nextRound: '下一轮',
       newRun: '新的一局',
@@ -847,7 +850,7 @@ const PeakShow = (() => {
       <p class="amount-note"></p>
       <div class="rate-rules"><p class="fee-rule"></p><p class="cost-rule"></p><p class="payment-rule"></p></div>
       <div class="run-actions" hidden><button type="button" data-action="next" hidden></button><button type="button" data-action="restart" hidden></button></div>
-      <div class="review" hidden><p class="review-title"></p><p class="review-line"><span class="review-stars" aria-hidden="true"></span><span class="review-score"></span></p><p class="review-note"></p></div>
+      <div class="review" hidden><p class="review-title"></p><p class="review-line"><span class="review-stars" aria-hidden="true"></span><span class="review-score"></span></p><p class="review-note round-result"></p><p class="review-note review-disclaimer"></p></div>
       <div class="expert-detail"></div>
       </section><section class="stage-card" aria-labelledby="park-show-title">
       <div class="viewpoint-switch" role="group" aria-labelledby="peak-viewpoint-label">
@@ -1188,12 +1191,20 @@ const PeakShow = (() => {
         $('.review-stars').innerHTML = Array.from({length: 5}, (_, index) =>
           `<span class="${index < stars ? 'on' : 'off'}">${index < stars ? '★' : '☆'}</span>`).join('');
         $('.review-score').textContent = w.reviewScore(stars);
-        $('.review-note').textContent = w.reviewNote;
+        const payment = scaledPayment(roundFee, stars);
+        const change = payment - roundCost;
+        const [income, cost, profit, loss] = w.reviewAmounts;
+        $('.round-result').textContent =
+          income + ' ' + budgetText(payment) + ' · ' + cost + ' ' + budgetText(roundCost) +
+          ' · ' + (change < 0 ? loss : profit) + ' ' + budgetText(Math.abs(change)) +
+          ' · ' + w.budgetLabel + ' ' + budgetText(budget - change) + ' → ' + budgetText(budget);
+        $('.review-disclaimer').textContent = w.reviewNote;
       } else {
         $('.review-title').textContent = '';
         $('.review-stars').innerHTML = '';
         $('.review-score').textContent = '';
-        $('.review-note').textContent = '';
+        $('.round-result').textContent = '';
+        $('.review-disclaimer').textContent = '';
       }
       const watch = $('[data-action="watch"]');
       loading.querySelector('span').textContent = w.loading;

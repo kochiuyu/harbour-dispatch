@@ -580,7 +580,7 @@
     renderReport();
     renderPlayback();
   }
-  function choose(fare) {
+  function choose(fare, keyboard = false) {
     if (mode === 'shift' && !AirportFareShift.book(shifts[route],fare)) return;
     pause();
     if (mode === 'practice') {
@@ -603,10 +603,14 @@
     const panel = motion.matches ? get('pricing-score') : root.querySelector('.market-map-card');
     if (window.matchMedia('(max-width:820px)').matches) {
       panel.scrollIntoView({block:'start', behavior:'instant'});
+      // The final comparison can push the focused button below a short screen.
+      if (keyboard && mode === 'shift') {
+        document.activeElement.scrollIntoView({block:'nearest', behavior:'instant'});
+      }
     }
   }
-  get('pricing-low').addEventListener('click', () => choose(low));
-  get('pricing-high').addEventListener('click', () => choose(high));
+  get('pricing-low').addEventListener('click', event => choose(low, event.detail === 0));
+  get('pricing-high').addEventListener('click', event => choose(high, event.detail === 0));
   get('shift-call').addEventListener('click', () => {
     if (mode !== 'shift' || !AirportFareShift.call(shifts[route])) return;
     save();

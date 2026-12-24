@@ -175,6 +175,12 @@ function createMissionView(ui) {
         <small>${[row.search,row.recovery].filter(Boolean).map(j=>label(j)+' · '+j.start+' → '+Math.min(j.end,D.end)+(j.end>D.end?' ('+t('closing')+')':'')).join(' / ')}</small></div>`;
     }).join('');
   }
+  function timeChange(a,c){
+    const delta=(n,less,more,same)=>n===0?t(same):t(n<0?less:more)+' '+min(Math.abs(n));
+    const finish=a.elapsed==null?t(c.elapsed==null?'bothUnfinished':'newlyFinished'):
+      c.elapsed==null?t('nowUnfinished'):delta(c.elapsed-a.elapsed,'quickerRescue','slowerRescue','sameFinish');
+    return finish+' · '+delta(c.wait-a.wait,'lessQueue','moreQueue','equalQueue');
+  }
   function impact(r,base,previous,selected){
     const changes=M.differences(base,r);
     const priority=c=>(c.elapsed==null?1000:0)+c.wait;
@@ -189,7 +195,10 @@ function createMissionView(ui) {
         return btn('impact-'+i,row.id+(dir>0?' ↑':dir<0?' ↓':diff?' •':''),dir>0?'better':dir<0?'worse':diff?'moved':'',ui.pressed(focus===i));
       }).join('')}</div>
       <div class="between"><strong>${c.id} · ${short(c.region)}</strong>${btn('record-'+focus,t('map')+' ↗','link')}</div>
-      <div aria-live="polite" class="pair">${bars(base.calls[focus],c,previous?'lastRef':'automaticRef')}</div>
+      <div aria-live="polite" aria-atomic="true">
+        <p><b>${c.id} · ${t('thisRun')}</b> · ${timeChange(base.calls[focus],c)}</p>
+        <div class="pair">${bars(base.calls[focus],c,previous?'lastRef':'automaticRef')}</div>
+      </div>
       <small>${t('timelineHelp')} ${t('symbolHelp')}</small>
     </section>`;
   }

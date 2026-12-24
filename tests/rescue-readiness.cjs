@@ -175,3 +175,18 @@ for(const [lang,k] of [['en',0],['zh-HK',1],['zh-CN',2]])test('bookings keep dea
   assert.ok(!late.includes(hint));
   assert.match(late,/class="late">[^<]+102m/);
 });
+
+for(const [lang,k] of [['en',0],['zh-HK',1],['zh-CN',2]])test('replay separates queue and rescue time changes '+lang,()=>{
+  const a=start(),b=start();
+  D.assign(a,2,2);D.reserve(b,2,0);
+  const x=finish(a),y=finish(b),t=id=>words[id]?.[k]??id;
+  const view=missionView({t,btn:(id,body)=>body,pressed:String,label:u=>u.kind,short:String,min:n=>n+'m'});
+  const compare=(r,base)=>view.impact(r,base,true,2).split('aria-atomic="true">')[1].split('</p>')[0];
+  assert.ok(compare(y,x).includes(t('quickerRescue')+' 19m · '+t('moreQueue')+' 3m'));
+  assert.ok(compare(x,y).includes(t('slowerRescue')+' 19m · '+t('lessQueue')+' 3m'));
+  assert.ok(compare(x,x).includes(t('sameFinish')+' · '+t('equalQueue')));
+  const z={...x,calls:x.calls.map(c=>({...c,elapsed:null,onTime:false,recovery:null}))};
+  assert.ok(compare(z,x).includes(t('nowUnfinished')));
+  assert.ok(compare(x,z).includes(t('newlyFinished')));
+  assert.ok(compare(z,z).includes(t('bothUnfinished')));
+});
