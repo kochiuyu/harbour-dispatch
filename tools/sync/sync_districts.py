@@ -15,6 +15,20 @@ def convert(source, dest, check=False):
     groups={}
     # Consume the pinned additions from the end, in reverse export order.
     end=len(blocks)
+    hos='station-areas/station-4-10.json'
+    if hos in data.get('sourceHashes',{}):
+        if data['sourceHashes'][hos]!='290e0002398b05a5c5570be5e84da775bac792f86411e3848727bf9751191f55':
+            raise ValueError('Unexpected Siu Hong Court packet')
+        for count,label,digest in (
+            (1,'M','851b344f611a4004e53bad5c012d19854e996f5b011a54ae44624dad5f701664'),
+            (3,'OPQ','92156829a237a424b0334feb98c534286ec36c715a28f118ffcfb5a46ea27eaa'),
+            (3,'RST','dcf935dc73243d6b2158c7cf3387e63eccd055e82b094a7595e6467d8ba88bd6'),
+        ):
+            indices=range(end-count,end)
+            if end<count or sha256(b''.join(base64.b64decode(blocks[i],validate=True) for i in indices)).hexdigest()!=digest:
+                raise ValueError('Unexpected Siu Hong Court records')
+            groups.update(dict.fromkeys(indices,label))
+            end-=count
     kwai='station-areas/station-8-11.json'
     if kwai in data.get('sourceHashes',{}):
         if data['sourceHashes'][kwai]!='d3dab96021b95c1c865ad71181ec3c2e3a8b1cdb6cb95da87e4a1a8cdf791a0b':
@@ -55,7 +69,11 @@ def convert(source, dest, check=False):
             if cell[2]:
                 if r!=1:
                     raise ValueError('Expected a single station ring')
-                outlines.setdefault(cell,[]).append([list(zip(xs,zs)),struct.unpack_from(f'<{k}h',b,j+4*n)])
+                if cell[2]=='M':
+                    # The rectangular proxy for Siu Ho crosses a neighboring outline.
+                    data['siuHoRoof']=[list(zip(xs,zs)),struct.unpack_from(f'<{k}h',b,j+4*n)]
+                elif cell[2] not in ('RST','OPQ'):
+                    outlines.setdefault(cell,[]).append([list(zip(xs,zs)),struct.unpack_from(f'<{k}h',b,j+4*n)])
             a,c=tiles.setdefault(cell,([],bytearray()))
             a.extend([x,z,max(3,round((max(xs)-min(xs))*.82)),max(3,round((max(zs)-min(zs))*.82)),max(2,round(h/10))])
             c.extend(b[i:end])

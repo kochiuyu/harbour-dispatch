@@ -45,6 +45,18 @@ KWAI_RECORDS = (
 )
 
 
+HOS = "station-areas/station-4-10.json"
+HOS_RECORDS = (
+    ("465ffcdee8067f9b886649ba290652ff7e6d3b081649fa67ae243f14f49dc4f9", (798, 2, 1, 26, 72)),
+    ("e3f91dbe3da1af0764aa8690f8e611a4d6e934f735f3dcd40773535676adef32", (719, 2, 1, 24, 66)),
+    ("6a2dc02763c52af8700d33ca52373a8eb5a649c6777f0b359c1015e1a323f5ab", (695, 2, 1, 26, 72)),
+    ("1e1bc715a888626f907a982f9683056c98f93fd150e59166a40213543631c0bf", (957, 2, 1, 26, 72)),
+    ("e48782e1b8e50bd95202e26b9b8cdc3f9a164231fbf367908d177d84ed887d73", (955, 2, 1, 26, 72)),
+    ("236323ef202418da13f2ca4c649c6576cc9766bc93f2302b55f0f029d0c3b595", (792, 2, 1, 24, 66)),
+    ("851b344f611a4004e53bad5c012d19854e996f5b011a54ae44624dad5f701664", (953, 2, 1, 30, 84)),
+)
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, separators=(",", ":")).encode()).hexdigest()
 
@@ -66,6 +78,12 @@ class HungFuk(unittest.TestCase):
         data = cinema.convert(DIST)
         self.assertEqual(data, cinema.convert(DIST))
         self.assertEqual(data["sourceHashes"][NAME], inputs(DIST, DIST)[NAME])
+        self.assertEqual(data["sourceHashes"][HOS], inputs(DIST, DIST)[HOS])
+        for packet, (expected, header) in zip(data["blocks"][-7:], HOS_RECORDS, strict=True):
+            raw = base64.b64decode(packet, validate=True)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), expected)
+            self.assertEqual(struct.unpack_from("<5h", raw), header)
+        data["blocks"] = data["blocks"][:-7]
         self.assertEqual(data["sourceHashes"][KWAI], inputs(DIST, DIST)[KWAI])
         for packet, (expected, header) in zip(data["blocks"][-7:], KWAI_RECORDS, strict=True):
             raw = base64.b64decode(packet, validate=True)
@@ -113,7 +131,7 @@ class HungFuk(unittest.TestCase):
             list(cinema.station_packets(DIST / "missing", Path.read_bytes))
         with self.assertRaisesRegex(ValueError, "Changed station packet"):
             list(cinema.station_packets(DIST, lambda path: path.read_bytes() + b" "))
-        for name in (NAME, HOI, KWAI):
+        for name in (NAME, HOI, KWAI, HOS):
             self.check_guards(name)
 
     def check_guards(self, name):

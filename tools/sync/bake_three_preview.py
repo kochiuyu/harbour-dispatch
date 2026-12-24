@@ -65,6 +65,19 @@ STATION_INCLUSIONS = {
             ("Chau Kwai House (Block 3)", 4030, 330, (-7875, 7875), "0c903551a6ae16e8b7b6e15015c850b505a0e74dbb4c49d2b9738828b0cc549e"),
         ),
     ),
+    # Siu Hong Court, Home Ownership Scheme (R/S/T, then O/P/Q and M).
+    "station-areas/station-4-10.json": (
+        "290e0002398b05a5c5570be5e84da775bac792f86411e3848727bf9751191f55",
+        (-23625, 2625), "skyline", (
+            ("Siu Kei", 1890, 260, "465ffcdee8067f9b886649ba290652ff7e6d3b081649fa67ae243f14f49dc4f9"),
+            ("Siu Ning", 0, 240, "e3f91dbe3da1af0764aa8690f8e611a4d6e934f735f3dcd40773535676adef32"),
+            ("Siu Tai", 1630, 260, "6a2dc02763c52af8700d33ca52373a8eb5a649c6777f0b359c1015e1a323f5ab"),
+            ("Siu Fai", 3230, 260, "1e1bc715a888626f907a982f9683056c98f93fd150e59166a40213543631c0bf"),
+            ("Siu Lok", 2390, 260, "e48782e1b8e50bd95202e26b9b8cdc3f9a164231fbf367908d177d84ed887d73"),
+            ("Siu Lai", 2150, 240, "236323ef202418da13f2ca4c649c6576cc9766bc93f2302b55f0f029d0c3b595"),
+            ("Siu Ho", 2930, 300, "851b344f611a4004e53bad5c012d19854e996f5b011a54ae44624dad5f701664"),
+        ),
+    ),
 }
 
 
