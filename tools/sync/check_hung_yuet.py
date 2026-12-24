@@ -57,6 +57,16 @@ HOS_RECORDS = (
 )
 
 
+RICHLAND = "station-areas/station-10-12.json"
+PSPS_RECORDS = (
+    ("bfd055989ad0503ee26976d20943f4e1ba2b4de0e3a9b7852e273bbb950efd69", (942, 2, 1, 28, 78)),
+    ("e8d6ac2af4b69143c982429fe9a7cfe9f3456d1b63bccb0353ef9605a8492f1e", (942, 2, 1, 27, 75)),
+    ("c48a8ddaa118b5b303a4c5ea81ba02b65c3ea470496e0a1318090f0cfb1e38a2", (949, 2, 1, 28, 78)),
+    ("4fcb23820a165e5e7d753b911a9dd8cb25704704a9e5b210af23629cdb6d7715", (977, 2, 1, 27, 75)),
+    ("7785647f7ab87e13be7830cc8eb9cd5bfd96f18f6ed61e5d602b2d0671802277", (972, 2, 1, 27, 75)),
+)
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, separators=(",", ":")).encode()).hexdigest()
 
@@ -78,6 +88,12 @@ class HungFuk(unittest.TestCase):
         data = cinema.convert(DIST)
         self.assertEqual(data, cinema.convert(DIST))
         self.assertEqual(data["sourceHashes"][NAME], inputs(DIST, DIST)[NAME])
+        self.assertEqual(data["sourceHashes"][RICHLAND], inputs(DIST, DIST)[RICHLAND])
+        for packet, (expected, header) in zip(data["blocks"][-5:], PSPS_RECORDS, strict=True):
+            raw = base64.b64decode(packet, validate=True)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), expected)
+            self.assertEqual(struct.unpack_from("<5h", raw), header)
+        data["blocks"] = data["blocks"][:-5]
         self.assertEqual(data["sourceHashes"][HOS], inputs(DIST, DIST)[HOS])
         for packet, (expected, header) in zip(data["blocks"][-7:], HOS_RECORDS, strict=True):
             raw = base64.b64decode(packet, validate=True)
@@ -131,7 +147,7 @@ class HungFuk(unittest.TestCase):
             list(cinema.station_packets(DIST / "missing", Path.read_bytes))
         with self.assertRaisesRegex(ValueError, "Changed station packet"):
             list(cinema.station_packets(DIST, lambda path: path.read_bytes() + b" "))
-        for name in (NAME, HOI, KWAI, HOS):
+        for name in (NAME, HOI, KWAI, HOS, RICHLAND):
             self.check_guards(name)
 
     def check_guards(self, name):

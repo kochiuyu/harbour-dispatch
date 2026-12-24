@@ -15,6 +15,14 @@ def convert(source, dest, check=False):
     groups={}
     # Consume the pinned additions from the end, in reverse export order.
     end=len(blocks)
+    richland='station-areas/station-10-12.json'
+    if richland in data.get('sourceHashes',{}):
+        psps=b''.join(base64.b64decode(b,validate=True) for b in blocks[end-5:end])
+        if (data['sourceHashes'][richland]!='df7301774ed5c9ef9dedeed39d6df6bed22cdc7c883be4cfdd4e7c9c351e58fb'
+                or sha256(psps).hexdigest()!='1ec7ce25d47e3a55d646f8334088352fdbe84807e5182146e2934e194f670cf9'):
+            raise ValueError('Unexpected Richland Gardens records')
+        groups.update(dict.fromkeys(range(end-5,end),'richland'))
+        end-=5
     hos='station-areas/station-4-10.json'
     if hos in data.get('sourceHashes',{}):
         if data['sourceHashes'][hos]!='290e0002398b05a5c5570be5e84da775bac792f86411e3848727bf9751191f55':
@@ -84,7 +92,7 @@ def convert(source, dest, check=False):
         x,z,_=cell
         key=int(sha256(c).hexdigest()[:13],16)
         if cell in outlines:
-            field='kwaiChungRoofs' if cell[2] in ('phase5','south') else 'hoiLaiRoofs'
+            field={'phase5':'kwaiChungRoofs','south':'kwaiChungRoofs','richland':'richlandPspsRoofs'}.get(cell[2],'hoiLaiRoofs')
             data.setdefault(field,{})[str(key)]=outlines[cell]
         path=dest/'districts'/f'{key}.js'
         if path in outputs:

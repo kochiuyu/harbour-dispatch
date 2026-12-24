@@ -78,6 +78,17 @@ STATION_INCLUSIONS = {
             ("Siu Ho", 2930, 300, "851b344f611a4004e53bad5c012d19854e996f5b011a54ae44624dad5f701664"),
         ),
     ),
+    # Richland Gardens, Private Sector Participation Scheme.
+    "station-areas/station-10-12.json": (
+        "df7301774ed5c9ef9dedeed39d6df6bed22cdc7c883be4cfdd4e7c9c351e58fb",
+        (375, 11625), "skyline", (
+            ("Richland Gardens PSPS Block 7", 1880, 280, "bfd055989ad0503ee26976d20943f4e1ba2b4de0e3a9b7852e273bbb950efd69"),
+            ("Richland Gardens PSPS Block 8", 2430, 270, "e8d6ac2af4b69143c982429fe9a7cfe9f3456d1b63bccb0353ef9605a8492f1e"),
+            ("Richland Gardens PSPS Block 11", 2700, 280, "c48a8ddaa118b5b303a4c5ea81ba02b65c3ea470496e0a1318090f0cfb1e38a2"),
+            ("Richland Gardens PSPS Block 12", 2160, 270, "4fcb23820a165e5e7d753b911a9dd8cb25704704a9e5b210af23629cdb6d7715"),
+            ("Richland Gardens PSPS Block 13", 3800, 270, "7785647f7ab87e13be7830cc8eb9cd5bfd96f18f6ed61e5d602b2d0671802277"),
+        ),
+    ),
 }
 
 
