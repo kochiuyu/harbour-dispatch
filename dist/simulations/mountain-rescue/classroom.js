@@ -117,7 +117,9 @@ window.RescueClass=(()=>{
         attempt=ref;intro=initial;bar.lang=lang();update();
       }
     }
+    let restoreRequest=0;
     function panel(k,body){
+      restoreRequest++;
       const previous=page;page=k;
       box.innerHTML=`<div class="class-header"><h2 id="class-heading" tabindex="-1">${t(k)}</h2>${btn('close')}</div>
         <div class="class-body">${body}<p role="status" id="class-status"></p><small>${t('simulation')}</small></div>`;
@@ -330,15 +332,19 @@ window.RescueClass=(()=>{
     box.addEventListener('change',async e=>{
       const {id,value,files}=e.target;
       if(id==='class-restore'){
+        // Ignore late reads after closing, refreshing or selecting a newer file.
+        const request=++restoreRequest;
+        const current=()=>box.open&&request===restoreRequest;
         try{
           const file=await read(files[0]);
+          if(!current())return;
           if(file.format===C.format&&file.type==='report')status(t('reportAsSave'));
           else if(file.format===C.format&&file.type==='save'&&file.kind!==kind){
             const hint=new Map([['lion','openLionSave'],['annual','openAnnualSave'],['days','openDaysSave']]);
             status(t(hint.get(file.kind)||'bad'));
           }else load(file);
-        }catch{status(t('bad'))}
-        e.target.value='';
+        }catch{if(current())status(t('bad'))}
+        finally{if(request===restoreRequest)e.target.value=''}
       }
       if(id==='class-import')await importFiles([...files]);
       if(['class-cohort','class-metric'].includes(id)){

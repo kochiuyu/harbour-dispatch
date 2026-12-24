@@ -244,7 +244,10 @@
     }
     const call = get('shift-call');
     call.disabled = shift.called !== null || shift.fares.length > shift.index;
-    call.textContent = shift.called !== null ? text('callUsed',{n:shift.called + 1}) : text('bookingCall');
+    call.textContent = shift.called !== null ? text('callUsed',{n:shift.called + 1}) :
+      (document.documentElement.lang === 'zh-HK' ? '查詢今早第二位乘客的預算（每條航線三天共一次）'
+      : document.documentElement.lang === 'zh-CN' ? '查询今早第二位乘客的预算（每条航线三天共一次）'
+      : 'Ask about today’s second traveller · 1 call per route over 3 mornings');
     const answer = get('shift-answer');
     answer.textContent = shift.called !== shift.index ? '' :
       text(outcomes[high].sold === 2 ? 'deskHigh' : outcomes[low].sold === 2 ? 'deskLow' : 'deskNeither');
@@ -329,7 +332,11 @@
       : lang === 'zh-CN'
       ? ['卖出一个或两个座位，利润是多少？', '售出一席', '售出两席']
       : ['Profit with one or two seats sold', 'One seat', 'Two seats'];
-    get('fare-risk').querySelector('summary').textContent = title;
+    const confirmed = mode === 'shift' && shifts[route].called === shifts[route].index;
+    const confirmedTitle = lang === 'zh-HK' ? '按今早的查詢結果比較兩種票價的利潤'
+      : lang === 'zh-CN' ? '按今早的查询结果比较两种票价的利润'
+      : 'Compare profits using this morning’s call';
+    get('fare-risk').querySelector('summary').textContent = confirmed ? confirmedTitle : title;
     get('fare-risk-cost').textContent = text('costLine', {cost:money(outcomes[low].cost)});
     const cases = get('fare-risk-cases');
     cases.replaceChildren();
@@ -339,8 +346,13 @@
       const label = document.createElement('strong');
       label.textContent = text(fare === low ? 'lowFare' : 'highFare', {fare:money(fare)});
       row.append(label, document.createElement('br'));
-      if (forecast()[fare] < 10) row.append(one + ' · ' + money(fare - cost), document.createElement('br'));
-      row.append(two + ' · ' + money(2 * fare - cost));
+      if (confirmed) {
+        const {sold, profit} = outcomes[fare];
+        row.append((sold === 1 ? one : two) + ' · ' + money(profit));
+      } else {
+        if (forecast()[fare] < 10) row.append(one + ' · ' + money(fare - cost), document.createElement('br'));
+        row.append(two + ' · ' + money(2 * fare - cost));
+      }
       cases.append(row);
     }
   }

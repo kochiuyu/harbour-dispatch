@@ -27,7 +27,26 @@ for(const lang of ['en','zh-HK','zh-CN'])test('Protect shared saves in '+lang,as
     assert.equal(restored,undefined);
     assert.equal(slot,null);
   }
+  const delayed=()=>{
+    let resolve;
+    const pending=new Promise(done=>{resolve=done});
+    const target={id:'class-restore',value:'input',files:[{size:100,text:()=>pending}]};
+    const finished=dialog.change({target});
+    return async raw=>{resolve(raw);await finished};
+  };
+  const valid=JSON.stringify({format:1,type:'save',kind:'lion',code:'',state:{log:{shift:3}}});
+  const closed=delayed();
+  dialog.close();await closed(valid);assert.equal(restored,undefined);
+  click('save');
+  const old=delayed(),newer=delayed();
+  await newer('invalid');await old(valid);
+  assert.equal(restored,undefined);
+  assert.equal(status.textContent,copy.bad[['en','zh-HK','zh-CN'].indexOf(lang)]);
+  const stale=delayed();
   click('slot');
+  const savedMessage=status.textContent;
+  await stale('invalid');
+  assert.equal(status.textContent,savedMessage);
   assert.ok(JSON.parse(slot).savedAt>0);
   const first=slot;
   click('slot');assert.equal(slot,first);
@@ -46,4 +65,6 @@ for(const lang of ['en','zh-HK','zh-CN'])test('Protect shared saves in '+lang,as
   assert.equal(dialog.open,false);
   click('save');slot=null;click('resume');
   assert.doesNotMatch(dialog.innerHTML,/data-class="resume"/);
+  await delayed()(valid);
+  assert.equal(restored.log.shift,3);
 });
