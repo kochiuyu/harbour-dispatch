@@ -190,10 +190,15 @@ test('both exercises are linked and the annual scripts load in order with three 
   }
 });
 
+// The release runner tests the built dist tree without the source overrides.
+const rescueRoots=['dist'];
+if(require('node:fs').existsSync(__dirname+'/../tools/sync/assets/simulations/mountain-rescue'))
+  rescueRoots.push('tools/sync/assets');
+
 for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Annual and mission budget guidance in '+lang,()=>{
   const copy=require('../dist/simulations/mountain-rescue/year-copy.js');
   const t=k=>copy[k][i],money=n=>n+' '+t('credits');
-  for(const base of ['dist','tools/sync/assets']){
+  for(const base of rescueRoots){
     const src=require('node:fs').readFileSync(__dirname+'/../'+base+'/simulations/mountain-rescue/year.js','utf8');
     const hint=require('node:vm').runInNewContext('('+src.slice(src.indexOf('function budgetFeedback'),src.indexOf('function planning()'))+')',{Y,t,money});
     const p=Y.preset('electric');
@@ -210,7 +215,7 @@ for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Annual and mission 
 for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Station coverage updates in '+lang,()=>{
   const copy=require('../dist/simulations/mountain-rescue/year-copy.js');
   const t=k=>copy[k][i],min=n=>n+' '+t('min');
-  for(const base of ['dist','tools/sync/assets']){
+  for(const base of rescueRoots){
     const src=require('node:fs').readFileSync(__dirname+'/../'+base+'/simulations/mountain-rescue/year.js','utf8');
     const plan=Y.preset('rotor');
     const context={plan,regions,Y,t,min,short:String,pressed:()=>'',mapIndex:0};
