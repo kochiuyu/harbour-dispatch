@@ -373,7 +373,7 @@ const MoonlitBay = (() => {
       const close = 1 - smooth((burst - .82) / .18);
       const radius = 25 * (1 - (1 - burst) ** 3) * close;
       const spread = smooth(burst / .2) * (round === 2 ? 1 : close);
-      const glow = smooth((burst - .035) / .13) * (1 - smooth((burst - .7) / .28));
+      const glow = smooth((burst - .035) / .28) * (1 - smooth((burst - .7) / .28));
       const rays = 10 + 4 * tier;
       for (let j = 0; j < rays; j++) {
         const a = j * circle / rays + .34 * round;
