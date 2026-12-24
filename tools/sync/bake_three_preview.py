@@ -102,6 +102,20 @@ STATION_INCLUSIONS = {
             ("Tsui Wan TPS Tsui Shou House (Block B)", 220, 100, (3375, 18375), "3f5e516d831cb36748e8c32048d75debd75bf162b7d6cb2db0d3dcca7bfe2ebc"),
         ),
     ),
+    # Tung Yuk Court HOS, Block E only.
+    "station-areas/station-10-13.json": (
+        "27ae18d2f281897b3a533a42da0e9cba91bb1f02cf70399c406ecbe4668735bc",
+        (2625, 16875), "skyline", (
+            ("Tung Yuk Court HOS Tung Ning House (Block E)", 2060, 400, "0271fdcd2d005f589ddfbf111a6e55ab783a433584536397a2b3adf2a66b5d64"),
+        ),
+    ),
+    "station-areas/station-9-11.json": (
+        "2577690e436695c10bd06254570189ee52de7da23af83c570c4c875e4057ca24",
+        (-1875, 7125), "skyline", (
+            ("Sun Tin Wai PRH Yu Wai House", 680, 160, "0dc726f7e22beb00ebabd88913d2505b12cacea6ebb670934ab207b9c340e0cd"),
+            ("Hin Yiu PRH Hin Yiu House", 1080, 210, (-3375, 7875), "341b01790efca9901bfe5f8ccfdd936af2d3cc988ef09982502c6404b8fa883b"),
+        ),
+    ),
 }
 
 

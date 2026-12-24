@@ -336,7 +336,16 @@ window.HarbourThree = (() => {
  const tsuiWan=tiles.find(t=>t.id===0x392d5c51e165a && t.blocks.length===10 &&
    data.sourceHashes?.['station-areas/station-10-14.json']==='9e91016c32e8099598fcc6d3ffcc8e8ce39fe29a56fd7bb394296fe7357b30f3');
  if(tsuiWan)tsuiWan.outlines=data.tsuiWanRoofs[tsuiWan.id];
- const supported=[tsuiWan,hungFuk,...hoiLai,...kwaiChung,...siuHong,siuHo,...richlandPsps].filter(Boolean);
+ const tungNing=tiles.find(t=>t.id===0x0271fdcd2d005 && t.blocks.length===5 &&
+   data.sourceHashes?.['station-areas/station-10-13.json']==='27ae18d2f281897b3a533a42da0e9cba91bb1f02cf70399c406ecbe4668735bc');
+ if(tungNing)tungNing.outlines=data.tungNingRoofs[tungNing.id];
+ const yuWai=tiles.find(t=>t.id===0x0dc726f7e22be && t.blocks.length===5 &&
+   data.sourceHashes?.['station-areas/station-9-11.json']==='2577690e436695c10bd06254570189ee52de7da23af83c570c4c875e4057ca24');
+ if(yuWai)yuWai.outlines=data.yuWaiRoofs[yuWai.id];
+ const hinYiu=tiles.find(t=>t.id===0x341b01790efca && t.blocks.length===5 &&
+   data.sourceHashes?.['station-areas/station-9-11.json']==='2577690e436695c10bd06254570189ee52de7da23af83c570c4c875e4057ca24');
+ if(hinYiu)hinYiu.outlines=data.hinYiuRoofs[hinYiu.id];
+ const supported=[tungNing,yuWai,hinYiu,tsuiWan,hungFuk,...hoiLai,...kwaiChung,...siuHong,siuHo,...richlandPsps].filter(Boolean);
  const frustum=new T.Frustum(),matrix=new T.Matrix4(),box=new T.BoxGeometry(),mat=illuminated(new T.MeshLambertMaterial({color:0xa8bec4}));
  const detail=window.CityDetail??={};
  const url=new URL('districts/',document.currentScript?.src||location.href);

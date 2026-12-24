@@ -15,9 +15,27 @@ def convert(source, dest, check=False):
     groups={}
     # Consume the pinned additions from the end, in reverse export order.
     end=len(blocks)
+    sha_tin_station='station-areas/station-9-11.json'
+    if sha_tin_station in data.get('sourceHashes',{}):
+        if (data['sourceHashes'][sha_tin_station]!='2577690e436695c10bd06254570189ee52de7da23af83c570c4c875e4057ca24'
+                or len(blocks)<2 or sha256(base64.b64decode(blocks[-1],validate=True)).hexdigest()!='341b01790efca9901bfe5f8ccfdd936af2d3cc988ef09982502c6404b8fa883b'):
+            raise ValueError('Unexpected Hin Yiu record')
+        end-=1
+        groups[end]='hinYiu'
+        if sha256(base64.b64decode(blocks[end-1],validate=True)).hexdigest()!='0dc726f7e22beb00ebabd88913d2505b12cacea6ebb670934ab207b9c340e0cd':
+            raise ValueError('Unexpected Yu Wai record')
+        end-=1
+        groups[end]='yuWai'
+    tung_yuk='station-areas/station-10-13.json'
+    if tung_yuk in data.get('sourceHashes',{}):
+        if (data['sourceHashes'][tung_yuk]!='27ae18d2f281897b3a533a42da0e9cba91bb1f02cf70399c406ecbe4668735bc'
+                or end<1 or sha256(base64.b64decode(blocks[end-1],validate=True)).hexdigest()!='0271fdcd2d005f589ddfbf111a6e55ab783a433584536397a2b3adf2a66b5d64'):
+            raise ValueError('Unexpected Tung Yuk Court record')
+        end-=1
+        groups[end]='tungNing'
     tsui_wan='station-areas/station-10-14.json'
     if tsui_wan in data.get('sourceHashes',{}):
-        pair=b''.join(base64.b64decode(p,validate=True) for p in blocks[-2:])
+        pair=b''.join(base64.b64decode(p,validate=True) for p in blocks[end-2:end])
         if (data['sourceHashes'][tsui_wan]!='9e91016c32e8099598fcc6d3ffcc8e8ce39fe29a56fd7bb394296fe7357b30f3'
                 or sha256(pair).hexdigest()!='392d5c51e165afd3a61f4d0d147e5a2c4e9047b3655c3e50d52fe2b5ee0b1398'):
             raise ValueError('Unexpected Tsui Wan records')
@@ -105,7 +123,7 @@ def convert(source, dest, check=False):
         x,z,_=cell
         key=int(sha256(c).hexdigest()[:13],16)
         if cell in outlines:
-            field={'tsuiWan':'tsuiWanRoofs','phase5':'kwaiChungRoofs','south':'kwaiChungRoofs','richland':'richlandPspsRoofs','richland2':'richlandPspsRoofs'}.get(cell[2],'hoiLaiRoofs')
+            field={'tungNing':'tungNingRoofs','yuWai':'yuWaiRoofs','hinYiu':'hinYiuRoofs','tsuiWan':'tsuiWanRoofs','phase5':'kwaiChungRoofs','south':'kwaiChungRoofs','richland':'richlandPspsRoofs','richland2':'richlandPspsRoofs'}.get(cell[2],'hoiLaiRoofs')
             data.setdefault(field,{})[str(key)]=outlines[cell]
         path=dest/'districts'/f'{key}.js'
         if path in outputs:
