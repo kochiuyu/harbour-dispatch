@@ -9,10 +9,25 @@ def convert(source, dest, check=False):
     if data.get('tiles') or not data.get('blocks'):
         raise ValueError('Expected fresh master building packets')
     tiles={}
-    # Keep the two Hoi Lai groups separate from ordinary districts in the same cell.
+    # Keep the selected station groups separate from ordinary districts in the same cell.
     outlines={}
     blocks=data.pop('blocks')
     groups={}
+    # Consume the pinned additions from the end, in reverse export order.
+    end=len(blocks)
+    kwai='station-areas/station-8-11.json'
+    if kwai in data.get('sourceHashes',{}):
+        if data['sourceHashes'][kwai]!='d3dab96021b95c1c865ad71181ec3c2e3a8b1cdb6cb95da87e4a1a8cdf791a0b':
+            raise ValueError('Unexpected Kwai Chung packet')
+        for count,label,digest in (
+            (2,'south','a33375e2f140289202d36a0c280df894545d6bfcd4d876d544955dfb1c3ad1f4'),
+            (5,'phase5','8cfaca5595ae57aefd7360116c4966ad19325a355982ac02ffcf58a3b4c832de'),
+        ):
+            indices=range(end-count,end)
+            if end<count or sha256(b''.join(base64.b64decode(blocks[i],validate=True) for i in indices)).hexdigest()!=digest:
+                raise ValueError('Unexpected Kwai Chung records')
+            groups.update(dict.fromkeys(indices,label))
+            end-=count
     station='station-areas/station-8-12.json'
     if station in data.get('sourceHashes',{}):
         if data['sourceHashes'][station]!='b6882812e742b8f4e797d828788dc54f114fd303fcb46b1e4cd5efd8bd2874a2':
@@ -21,7 +36,7 @@ def convert(source, dest, check=False):
             (-5,-3,'west','a6efd294cd9e3764c424e02d549aa3f05d37ab8005ccf6ee6e25e6a92868b20a'),
             (-3,0,'east','3cd509ff798364b4646f7310da7a18221bd8227d6ed61c7ce5559d9d4105b757'),
         ):
-            indices=range(len(blocks)+start,len(blocks)+stop)
+            indices=range(end+start,end+stop)
             if sha256(b''.join(base64.b64decode(blocks[i],validate=True) for i in indices)).hexdigest()!=digest:
                 raise ValueError('Unexpected Hoi Lai records')
             groups.update(dict.fromkeys(indices,label))
@@ -39,7 +54,7 @@ def convert(source, dest, check=False):
             cell=(x//1000,z//1000,groups.get(number,''))
             if cell[2]:
                 if r!=1:
-                    raise ValueError('Expected a single Hoi Lai ring')
+                    raise ValueError('Expected a single station ring')
                 outlines.setdefault(cell,[]).append([list(zip(xs,zs)),struct.unpack_from(f'<{k}h',b,j+4*n)])
             a,c=tiles.setdefault(cell,([],bytearray()))
             a.extend([x,z,max(3,round((max(xs)-min(xs))*.82)),max(3,round((max(zs)-min(zs))*.82)),max(2,round(h/10))])
@@ -51,7 +66,8 @@ def convert(source, dest, check=False):
         x,z,_=cell
         key=int(sha256(c).hexdigest()[:13],16)
         if cell in outlines:
-            data.setdefault('hoiLaiRoofs',{})[str(key)]=outlines[cell]
+            field='kwaiChungRoofs' if cell[2] in ('phase5','south') else 'hoiLaiRoofs'
+            data.setdefault(field,{})[str(key)]=outlines[cell]
         path=dest/'districts'/f'{key}.js'
         if path in outputs:
             raise ValueError('Duplicate district hash')

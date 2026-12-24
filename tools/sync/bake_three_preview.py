@@ -27,7 +27,7 @@ RENTAL_RECORDS = {
 }
 
 
-# Hung Fuk and Hoi Lai estates. Byte offsets in the decoded skyline layer. Keep the
+# Hung Fuk, Hoi Lai and Kwai Chung estates. Byte offsets in the decoded skyline layer. Keep the
 # original ring and triangle data in source order within this inclusion list.
 STATION_INCLUSIONS = {
     "station-areas/station-5-9.json": (
@@ -49,6 +49,20 @@ STATION_INCLUSIONS = {
             ("Hoi Lai PRH Hoi Wai House (Block 7)", 1500, 350, (-5625, 11625), "6cbf83b3f60c91db6a214ace6177ecd2711439c475c19a20d2ff8a037964216b"),
             ("Hoi Lai PRH Hoi Chi House (Block 8)", 530, 410, (-5625, 11625), "243cc33547373d6e02d092a9bf4505432c6c7405086967cb6e5e2ec647fe8219"),
             ("Hoi Lai PRH Hoi Shui House (Block 9)", 940, 560, (-5625, 11625), "7a11f646fe99b88e404dea290ef2da8ee1bb9231e5bc6e2fb6d05729f51a1040"),
+        ),
+    ),
+    # Kwai Chung Estate PRH. Each paired block label is one principal ring.
+    "station-areas/station-8-11.json": (
+        "d3dab96021b95c1c865ad71181ec3c2e3a8b1cdb6cb95da87e4a1a8cdf791a0b",
+        (-7875, 7125), "skyline", (
+            ("Hiu Kwai House (Blocks 13–14)", 610, 1080, "d29d6b4c77fd82ca028349d8ff624b0ad503ba5624980e3cbfb0a8c0f02941f4"),
+            ("Ying Kwai House (Block 15)", 4580, 750, "7232e62dc8289d8c55b80bdc175eafdbb973fd8344251fd5ade477b37f463421"),
+            ("Yuk Kwai House (Block 16)", 3710, 750, "c28580bdac9a7bf8a32d551acddc90753750363d2158616f8125bc595e48c22c"),
+            ("Nga Kwai House (Block 17)", 2950, 760, "b9db1a3ae9455e1fc6f5e07cd6f445e49d3dc54629f14b71de1d26d4b55ec0a0"),
+            ("Yat Kwai House (Blocks 18–19)", 1690, 1090, "ebe04487b89d9715decf3b2d56edf4a88e33a761bda9a0c8da1536405438ac0c"),
+            # Southern tile. Yan Kwai's phase is unconfirmed.
+            ("Yan Kwai House", 2880, 120, (-7875, 7875), "e6be4be8fdca86f8bc8500d029e21a19f19327096bb5f941d6d9c0ee58d5b003"),
+            ("Chau Kwai House (Block 3)", 4030, 330, (-7875, 7875), "0c903551a6ae16e8b7b6e15015c850b505a0e74dbb4c49d2b9738828b0cc549e"),
         ),
     ),
 }

@@ -33,6 +33,18 @@ HOI_RECORDS = (
 )
 
 
+KWAI = "station-areas/station-8-11.json"
+KWAI_RECORDS = (
+    ("d29d6b4c77fd82ca028349d8ff624b0ad503ba5624980e3cbfb0a8c0f02941f4", (1149, 2, 1, 108, 318)),
+    ("7232e62dc8289d8c55b80bdc175eafdbb973fd8344251fd5ade477b37f463421", (1194, 2, 1, 75, 219)),
+    ("c28580bdac9a7bf8a32d551acddc90753750363d2158616f8125bc595e48c22c", (1245, 2, 1, 75, 219)),
+    ("b9db1a3ae9455e1fc6f5e07cd6f445e49d3dc54629f14b71de1d26d4b55ec0a0", (1174, 2, 1, 76, 222)),
+    ("ebe04487b89d9715decf3b2d56edf4a88e33a761bda9a0c8da1536405438ac0c", (1135, 2, 1, 109, 321)),
+    ("e6be4be8fdca86f8bc8500d029e21a19f19327096bb5f941d6d9c0ee58d5b003", (661, 2, 1, 12, 30)),
+    ("0c903551a6ae16e8b7b6e15015c850b505a0e74dbb4c49d2b9738828b0cc549e", (1093, 2, 1, 33, 93)),
+)
+
+
 def digest(value):
     return hashlib.sha256(json.dumps(value, separators=(",", ":")).encode()).hexdigest()
 
@@ -54,6 +66,12 @@ class HungFuk(unittest.TestCase):
         data = cinema.convert(DIST)
         self.assertEqual(data, cinema.convert(DIST))
         self.assertEqual(data["sourceHashes"][NAME], inputs(DIST, DIST)[NAME])
+        self.assertEqual(data["sourceHashes"][KWAI], inputs(DIST, DIST)[KWAI])
+        for packet, (expected, header) in zip(data["blocks"][-7:], KWAI_RECORDS, strict=True):
+            raw = base64.b64decode(packet, validate=True)
+            self.assertEqual(hashlib.sha256(raw).hexdigest(), expected)
+            self.assertEqual(struct.unpack_from("<5h", raw), header)
+        data["blocks"] = data["blocks"][:-7]
         self.assertEqual(data["sourceHashes"][HOI], inputs(DIST, DIST)[HOI])
         for packet, (expected, header) in zip(data["blocks"][-5:], HOI_RECORDS, strict=True):
             raw = base64.b64decode(packet, validate=True)
@@ -95,7 +113,7 @@ class HungFuk(unittest.TestCase):
             list(cinema.station_packets(DIST / "missing", Path.read_bytes))
         with self.assertRaisesRegex(ValueError, "Changed station packet"):
             list(cinema.station_packets(DIST, lambda path: path.read_bytes() + b" "))
-        for name in (NAME, HOI):
+        for name in (NAME, HOI, KWAI):
             self.check_guards(name)
 
     def check_guards(self, name):

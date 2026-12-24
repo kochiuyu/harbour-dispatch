@@ -317,7 +317,13 @@ window.HarbourThree = (() => {
    (t.id===0x3cd509ff79836 && t.blocks.length===15)) &&
    data.sourceHashes?.['station-areas/station-8-12.json']==='b6882812e742b8f4e797d828788dc54f114fd303fcb46b1e4cd5efd8bd2874a2');
  for(const tile of hoiLai)tile.outlines=data.hoiLaiRoofs[tile.id];
- const supported=[hungFuk,...hoiLai].filter(Boolean);
+ const kwaiChung=tiles.filter(t=>(
+   (t.id===0xa33375e2f1402 && t.blocks.length===10) ||
+   (t.id===0x4331d04f0750d && t.blocks.length===15) ||
+   (t.id===0x64381bfff54d5 && t.blocks.length===10)) &&
+   data.sourceHashes?.['station-areas/station-8-11.json']==='d3dab96021b95c1c865ad71181ec3c2e3a8b1cdb6cb95da87e4a1a8cdf791a0b');
+ for(const tile of kwaiChung)tile.outlines=data.kwaiChungRoofs[tile.id];
+ const supported=[hungFuk,...hoiLai,...kwaiChung].filter(Boolean);
  const frustum=new T.Frustum(),matrix=new T.Matrix4(),box=new T.BoxGeometry(),mat=illuminated(new T.MeshLambertMaterial({color:0xa8bec4}));
  const detail=window.CityDetail??={};
  const url=new URL('districts/',document.currentScript?.src||location.href);
