@@ -124,12 +124,23 @@
         ${homes?'<div class="homes">'+homes+'</div>':''}
       </div>`;
   }
-  function prediction(i) {
+  function prediction(i,totals) {
     const fastest=k=>Math.min(...plan[k].map(home=>Y.minutes(k,Y.travel(regions,home,i),plan.command)));
     const a=fastest('scout'),b=fastest('ground');
+    totals.push(a+b);
     return `<button type="button" data-do="area-${i}" class="estimate" ${pressed(mapIndex===i)}>
       <span>${short(i)} <span aria-hidden="true">↗</span></span>
       <span class="${a+b<=Y.target?'ok':'late'}">${isFinite(a)?a:'—'} + ${isFinite(b)?b:'—'} <b>${isFinite(a+b)?a+b:'—'}</b></span></button>`;
+  }
+  function coveragePreview(){
+    const totals=[];
+    const rows=regions.map((_,i)=>prediction(i,totals)).join('');
+    const longest=Math.max(...totals);
+    const summary=Number.isFinite(longest)
+      ? t('withinGround').replace('{time}',min(Y.target))+' · '+totals.filter(n=>n<=Y.target).length+' / '+totals.length+
+        '<br>'+t('longestGround')+' · '+min(longest)
+      : t('required');
+    return '<p role="status"><strong>'+summary+'</strong></p>'+rows;
   }
   const selectedPreset=k=>JSON.stringify(plan)===JSON.stringify(preset(k));
   function budgetFeedback(plan,cap) {
@@ -157,7 +168,7 @@
           <details id="rules" ${rulesOpen?'open':''}><summary>${t('rules')}</summary><p>${t('model')}</p><p>${t('dispatch')}</p>${days?'<p>'+t('upkeep')+'</p>':''}</details>
           </div>
         </section>
-        <section class="panel inner"><h2>${t('preview')}</h2><p>${t('timing')}</p><div id="estimates">${regions.map((_,i)=>prediction(i)).join('')}</div></section>
+        <section class="panel inner"><h2>${t('preview')}</h2><p>${t('timing')}</p><div id="estimates">${coveragePreview()}</div></section>
       </div>
       <section class="panel budget-panel">
         <div class="account">
@@ -380,7 +391,7 @@
     if(key==='home'){
       plan[kind][Number(n)]=Number(e.target.value);
       linkRoster();
-      $('estimates').innerHTML=regions.map((_,i)=>prediction(i)).join('');
+      $('estimates').innerHTML=coveragePreview();
       for(const k of names)desk.querySelector('[data-do="preset-'+k+'"]').setAttribute('aria-pressed',String(selectedPreset(k)));
     }else if(days){days.change(e.target.id);
     }else if(key==='extra'){

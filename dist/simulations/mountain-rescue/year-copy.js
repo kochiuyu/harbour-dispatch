@@ -33,6 +33,8 @@ const RescueYearCopy = {
   add:['Add','增加','增加'],remove:['Remove','減少','减少'],station:['Station','派駐','派驻'],each:['each','每個單位','每个单位'],
   commit:['Commit the annual budget','確認年度預算','确认年度预算'],required:['Keep at least one ground team and one scout.','至少保留一支地面隊和一架搜索無人機。','至少保留一支地面队和一架搜索无人机。'],
   deskHint:['Remove a unit to free credits. Station teams and scouts separately. Aircraft and mobile support cover all regions.','減少單位可騰出預算。地面隊與搜索機分別派駐，飛機與流動指揮支援覆蓋所有地區。','减少单位可腾出预算。地面队与搜索机分别派驻，飞机与移动指挥支持覆盖所有地区。'],
+  withinGround:['Regions within {time} by ground','地面救援可於 {time} 內完成的地區','地面救援可于 {time} 内完成的地区'],
+  longestGround:['Longest search and recovery','搜索及救援最長需時','搜索及救援最长用时'],
   preview:['Coverage if units are free','單位可出勤時的覆蓋','单位空闲时的覆盖'],
   timing:['Search + ground recovery, in minutes. Select a region to see its mapped path.','搜索及地面救援的分鐘數。選擇地區查看已繪山徑。','搜索及地面救援的分钟数。选择地区查看已绘山径。'],
   rules:['How time and cost work','時間及費用計算方法','时间及费用计算方法'],

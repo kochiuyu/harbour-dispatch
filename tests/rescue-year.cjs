@@ -206,3 +206,27 @@ for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Annual and mission 
     assert.ok(Y.valid(p,regions));
   }
 });
+
+for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Station coverage updates in '+lang,()=>{
+  const copy=require('../dist/simulations/mountain-rescue/year-copy.js');
+  const t=k=>copy[k][i],min=n=>n+' '+t('min');
+  for(const base of ['dist','tools/sync/assets']){
+    const src=require('node:fs').readFileSync(__dirname+'/../'+base+'/simulations/mountain-rescue/year.js','utf8');
+    const plan=Y.preset('rotor');
+    const context={plan,regions,Y,t,min,short:String,pressed:()=>'',mapIndex:0};
+    const preview=require('node:vm').runInNewContext(src.slice(src.indexOf('function prediction('),src.indexOf('const selectedPreset='))+';coveragePreview',context);
+    const before=preview();
+    assert.ok(before.includes('2 / 8')&&before.includes(min(64)));
+    assert.equal((before.match(/data-do="area-/g)||[]).length,8);
+    plan.ground[1]=0;plan.scout[1]=0;
+    assert.ok(preview().includes('1 / 8'));
+    plan.heli=0;plan.command=1;
+    assert.ok(preview().includes(min(52)));
+    context.Y={...Y,target:52};
+    assert.ok(preview().includes('8 / 8'));
+    plan.scout=[];
+    assert.ok(preview().includes(t('required')));
+    assert.doesNotMatch(preview(),/Infinity|NaN|undefined|0 \/ 8/);
+    assert.ok(src.includes("$('estimates').innerHTML=coveragePreview()"));
+  }
+});

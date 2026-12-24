@@ -63,7 +63,7 @@
         </div>
         <div id="shift-settlement" hidden>
           <h3 id="shift-verdict"></h3><table><caption id="shift-record-title"></caption><thead><tr></tr></thead><tbody></tbody></table>
-          <h3 id="policy-caption"></h3><dl id="shift-policy"></dl><button type="button" id="shift-replay"></button>
+          <h3 id="policy-caption"></h3><dl id="shift-policy"></dl><p id="replay-comparison" hidden></p><button type="button" id="shift-replay"></button>
         </div>
       </section>
     </div><p id="pricing-note"></p>`;
@@ -122,6 +122,12 @@
   const savedShift = readSaved(shiftKey);
   const rounds = {SZX:restore(saved?.rounds?.SZX), MFM:restore(saved?.rounds?.MFM)};
   const shifts = {SZX:AirportFareShift.restore(savedShift?.shifts?.SZX), MFM:AirportFareShift.restore(savedShift?.shifts?.MFM)};
+  for (const key of ['SZX','MFM']) {
+    const previous = savedShift?.shifts?.[key]?.previousFares;
+    if (Array.isArray(previous) && previous.length === AirportFareShift.days && previous.every(validFare)) {
+      shifts[key].previousFares = previous;
+    }
+  }
   let mode = savedShift?.mode === 'practice' ? 'practice' : 'shift';
   let route = (savedShift?.route ?? saved?.route) === 'MFM' ? 'MFM' : 'SZX';
   let outcomes;
@@ -285,6 +291,23 @@
       value.textContent = money(total);
       item.append(term,value);
       policies.append(item);
+    }
+    const comparison = get('replay-comparison');
+    const shift = shifts[route];
+    comparison.hidden = !shift.previousFares;
+    comparison.textContent = '';
+    if (shift.previousFares) {
+      const prior = AirportFareShift.accounts(route, {...shift, fares:shift.previousFares});
+      const change = accounts.total - prior.total;
+      const amount = money(Math.abs(change));
+      const lang = document.documentElement.lang;
+      const before = money(prior.total);
+      const fares = shift.previousFares.map(money).join(' / ');
+      comparison.textContent = lang === 'zh-HK'
+        ? `上次票價（按日）${fares}。上次利潤 ${before}。同一批乘客，今次利潤${change === 0 ? '不變' : (change > 0 ? '增加 ' : '減少 ') + amount}。`
+        : lang === 'zh-CN'
+        ? `上次票价（按日）${fares}。上次利润 ${before}。同一批乘客，这次利润${change === 0 ? '不变' : (change > 0 ? '增加 ' : '减少 ') + amount}。`
+        : `Your previous fares were ${fares}, in order. Previous profit was ${before}. With the same passengers, profit ${change === 0 ? 'stayed the same' : (change > 0 ? 'rose by ' : 'fell by ') + amount}.`;
     }
     get('shift-replay').textContent = text('sameShift');
   }
@@ -577,7 +600,10 @@
     if (mode === 'practice') rounds[route] = newMorning(rounds[route].day + 1);
     else {
       const shift = shifts[route];
-      if (shift.fares.length === AirportFareShift.days) shifts[route] = AirportFareShift.start(replay ? shift.draws : undefined);
+      if (shift.fares.length === AirportFareShift.days) {
+        shifts[route] = AirportFareShift.start(replay ? shift.draws : undefined);
+        if (replay) shifts[route].previousFares = shift.fares.slice();
+      }
       else if (!AirportFareShift.advance(shift)) return;
     }
     loadMorning();
