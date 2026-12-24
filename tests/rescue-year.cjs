@@ -235,3 +235,21 @@ for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Station coverage up
     assert.ok(src.includes("$('estimates').innerHTML=coveragePreview()"));
   }
 });
+
+const copy=require('../dist/simulations/mountain-rescue/year-copy');
+const rosterSource=require('node:fs').readFileSync(require.resolve('../dist/simulations/mountain-rescue/year.js'),'utf8')
+  .split('  function liveRoster() {')[1].split(/\r?\n  \}/)[0]+'}';
+for(const [lang,k] of [['en',0],['zh-HK',1],['zh-CN',2]])test('annual roster distinguishes countdown, weather and shift end '+lang,()=>{
+  const t=id=>copy[id][k];
+  const render=(clock,end)=>require('node:vm').runInNewContext('(function(){'+rosterSource+')()',{
+    clock,Y,t,label:u=>u.kind,min:n=>n+' '+t('min'),
+    shift:()=>({windows:[{at:0,level:0}],units:[{kind:'heli',jobs:[{id:'A',start:0,end}]}]})
+  });
+  assert.ok(render(17,30).includes(t('left')+' 13 '+t('min')));
+  assert.ok(render(30,30).includes(t('blocked')));
+  assert.ok(render(74,75).includes(t('throughShift')));
+  assert.ok(render(74,79).includes('&gt;75'));
+  assert.ok(render(75,75).includes(t('shiftEnded')));
+  assert.ok(!render(75,75).includes(t('unmet')));
+  assert.ok(render(75,79).includes(t('unmet')));
+});

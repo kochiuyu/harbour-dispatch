@@ -47,6 +47,8 @@ const RescueYearCopy = {
   calls:['Calls','求助','求助'],live:['Follow a call','跟進求助','跟进求助'],arrived:['Received','接報','接报'],
   due:['Due','目標時刻','目标时刻'],any:['Air eligible','可用飛機','可用飞机'],foot:['Ground only','只限地面','只限地面'],
   searchWait:['Waiting for scout','等候搜索','等待搜索'],searching:['Searching','搜索中','搜索中'],queued:['Waiting for recovery','等候救援','等待救援'],recovering:['Recovery','救援中','救援中'],complete:['Complete','已完成','已完成'],
+  shiftEnded:['Shift ended','更次結束','班次结束'],
+  throughShift:['Busy until shift ends','本更餘下時間均出勤','本班剩余时间均出勤'],
   units:['Roster status','當值狀況','值班状况'],free:['Ready','候命','待命'],busy:['Busy','出勤','出勤'],blocked:['Weather hold','受天氣限制','受天气限制'],
   now:['Clock','時刻','时刻'],openCases:['Awaiting help','仍待救援','仍待救援'],queue:['Queued','輪候','排队'],
   onTime:['On time','準時','准时'],late:['Late','逾時','超时'],unmet:['Unfinished','未完成','未完成'],longest:['Longest wait','最長輪候','最长排队'],

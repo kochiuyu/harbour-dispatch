@@ -210,7 +210,10 @@
     return s.units.map(u=>{
       const job=u.jobs.find(j=>Y.active(j,clock));
       const name=label(u)+(u.home==null?'':' · '+short(u.home));
-      const desc=job?t('busy')+' · '+job.id+' → '+(job.end>Y.horizon?'&gt;'+Y.horizon:job.end):t(Y.ready(u.kind,level)?'free':'blocked');
+      const desc=clock>=Y.horizon?t('shiftEnded')+(job?' · '+job.id+' · '+t('unmet'):''):
+        !job?t(Y.ready(u.kind,level)?'free':'blocked'):
+        job.end>=Y.horizon?t('throughShift')+' · '+job.id+' → '+(job.end>Y.horizon?'&gt;':'')+Y.horizon:
+        t('busy')+' · '+job.id+' → '+job.end+' · '+t('left')+' '+min(job.end-clock);
       return `<div class="unit"><span><i class="dot ${u.kind}"></i>${name}</span><b>${desc}</b></div>`;
     }).join('');
   }

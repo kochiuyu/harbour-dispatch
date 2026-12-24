@@ -522,12 +522,13 @@
     if (!narrowDesk.matches && !fareScenario.open) fareScenario.open = true;
   });
   function finish() {
+    const leavingControls = get('pricing-controls').contains(document.activeElement);
     pause();
     const result = outcomes[currentRound().last];
     if (result) minute = result.legs.at(-1).arrival;
     renderReport();
     renderPlayback();
-    if (narrowDesk.matches && result) {
+    if (result && (leavingControls || narrowDesk.matches)) {
       const next = get('pricing-next');
       const action = next.hidden ? get('pricing-reset') : next;
       action.focus({preventScroll:true});
@@ -594,6 +595,11 @@
     render();
     if (motion.matches) finish();
     else play();
+    if (mode === 'shift') {
+      const target = get(motion.matches ? 'pricing-reset' : 'pricing-play');
+      target.focus({preventScroll:true});
+      target.scrollIntoView({block:'nearest', behavior:'instant'});
+    }
     const panel = motion.matches ? get('pricing-score') : root.querySelector('.market-map-card');
     if (window.matchMedia('(max-width:820px)').matches) {
       panel.scrollIntoView({block:'start', behavior:'instant'});
@@ -606,6 +612,9 @@
     save();
     renderFareRisk();
     renderShift();
+    const lowButton = get('pricing-low');
+    lowButton.focus({preventScroll:true});
+    lowButton.scrollIntoView({block:'nearest', behavior:'instant'});
   });
   get('pricing-mode').addEventListener('change', event => {
     pause();
