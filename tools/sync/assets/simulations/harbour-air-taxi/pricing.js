@@ -30,6 +30,11 @@
           </div>
         </fieldset>
         <div id="shift-call-panel"><button id="shift-call" type="button"></button><p id="shift-answer" role="status"></p></div>
+        <details id="fare-risk" style="margin-block: .5rem">
+          <summary style="cursor:pointer;padding-block:.45rem;font-weight:600"></summary>
+          <p id="fare-risk-cost"></p>
+          <div id="fare-risk-cases"></div>
+        </details>
         <details id="shift-brief"><summary id="shift-brief-label"></summary><ul></ul></details>
       </section>
       <section class="market-map-card" aria-labelledby="pricing-map-title">
@@ -139,6 +144,7 @@
     const round = currentRound();
     get('pricing-outlook').open = false;
     get('shift-brief').open = false;
+    get('fare-risk').open = false;
     const shift = shifts[route];
     const price = fare => mode === 'shift' ? AirportFareShift.flight(route,shift,shift.index,fare) : AirportMarket.priceFlight(route,fare,round.draw);
     outcomes = {[low]:price(low), [high]:price(high)};
@@ -316,6 +322,28 @@
       ? complete ? text('newShift') : text('nextMorning', {n:shift.index + 2})
       : text('startOver');
   }
+  function renderFareRisk() {
+    const lang = document.documentElement.lang;
+    const [title, one, two] = lang === 'zh-HK'
+      ? ['賣出一個或兩個座位，利潤是多少？', '售出一席', '售出兩席']
+      : lang === 'zh-CN'
+      ? ['卖出一个或两个座位，利润是多少？', '售出一席', '售出两席']
+      : ['Profit with one or two seats sold', 'One seat', 'Two seats'];
+    get('fare-risk').querySelector('summary').textContent = title;
+    get('fare-risk-cost').textContent = text('costLine', {cost:money(outcomes[low].cost)});
+    const cases = get('fare-risk-cases');
+    cases.replaceChildren();
+    for (const fare of [low, high]) {
+      const cost = outcomes[fare].cost;
+      const row = document.createElement('p');
+      const label = document.createElement('strong');
+      label.textContent = text(fare === low ? 'lowFare' : 'highFare', {fare:money(fare)});
+      row.append(label, document.createElement('br'));
+      if (forecast()[fare] < 10) row.append(one + ' · ' + money(fare - cost), document.createElement('br'));
+      row.append(two + ' · ' + money(2 * fare - cost));
+      cases.append(row);
+    }
+  }
   function render() {
     const round = currentRound();
     root.dataset.route = route;
@@ -346,6 +374,7 @@
     get('map-route').textContent = 'HKG → ' + route;
     get('pricing-note').textContent = text('pricingAssumptions');
     get('pricing-skip').textContent = text('skipFlight');
+    renderFareRisk();
     renderShift();
     renderReport();
     renderPlayback();
@@ -465,6 +494,7 @@
   get('shift-call').addEventListener('click', () => {
     if (mode !== 'shift' || !AirportFareShift.call(shifts[route])) return;
     save();
+    renderFareRisk();
     renderShift();
   });
   get('pricing-mode').addEventListener('change', event => {
