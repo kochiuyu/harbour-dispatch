@@ -125,15 +125,23 @@ window.RescueClass=(()=>{
       if(previous!==page){box.scrollTop=0;$('class-heading').focus({preventScroll:true})}
     }
     const status=msg=>{$('class-status').textContent=msg};
+    let displayedSlot;
     function saveMenu(){
       let slot=null,enabled=true;
       try{slot=localStorage.getItem(storeKey)}catch{enabled=false}
+      displayedSlot=slot;
+      let stamp='';
+      try{
+        const at=JSON.parse(slot)?.savedAt;
+        if(Number.isFinite(at)&&Number.isFinite(new Date(at).getTime()))
+          stamp='<p>'+t('saveDate')+' · '+esc(new Date(at).toLocaleString(lang()))+'</p>';
+      }catch{} // Older and unreadable saves can still be replaced.
       panel('save',`<p>${t('saveHint')}</p><div class="class-tools">${btn('download','download','primary')+source('restore')}</div>
-        <div class="class-block"><small>${t('limit')}</small>
+        <div class="class-block"><small>${t('limit')}</small>${stamp}
         ${enabled?'<div class="class-tools">'+(slot?btn('resume'):'')+btn('slot',slot?'overwrite':'slot')+'</div>':t('disabled')}</div>`);
     }
     function checkpoint(){
-      return {format:C.format,type:'save',kind,state:save(C),code,draft:attempt?draft:null};
+      return {format:C.format,type:'save',kind,savedAt:Date.now(),state:save(C),code,draft:attempt?draft:null};
     }
     function load(raw){
       C.check(raw.format===C.format&&raw.kind===kind&&raw.type==='save');
@@ -255,7 +263,16 @@ window.RescueClass=(()=>{
           ${intro&&guide?btn('guide','guide','primary'):''}`);
         case 'save':return saveMenu();
         case 'slot':
+          if(displayedSlot){
+            panel('replacePrompt',`<p>${t('replaceHint')}</p><div class="class-tools">${btn('save','keepSave','primary')+btn('replace','overwrite')}</div>`);
+            return;
+          }
+          // A new slot can be saved immediately.
+        case 'replace':
           try{
+            if(localStorage.getItem(storeKey)!==displayedSlot){
+              saveMenu();status(t('changedSave'));return;
+            }
             const v=checkpoint();C.replay(v.state.log,v.state.stage==='plan'||v.state.scene==='management');
             localStorage.setItem(storeKey,JSON.stringify(v));saveMenu();status(t('saved'));
           }catch{status(t('disabled'))}
