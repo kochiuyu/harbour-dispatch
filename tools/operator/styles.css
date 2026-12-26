@@ -1062,7 +1062,9 @@ html[data-present="1"] .starterTip{display:none!important}
 .setupLinks,.baseDecision{display:flex;gap:10px;flex-wrap:wrap;align-items:center}
 .setupLinks button{flex:1 1 8rem}
 .setupLinks button,.baseDecision button,.jumpReason{min-height:44px;color:var(--teal);border-color:#94c3b7}
-.setupLinks button::after,.jumpReason::after{content:" ↓"}
+.setupLinks .setupShortcut{flex-basis:100%}
+.setupShortcut{min-height:44px;background:#e0f4ef;color:var(--teal);border-color:#94c3b7}
+.setupLinks button::after,.setupShortcut::after,.jumpReason::after{content:" ↓"}
 .baseDecision{background:#e0f4ef;border-radius:14px;padding:12px;justify-content:space-between}
 .baseDecision .sub{flex-basis:100%}
 #forecastCard h2,#baseCompareStrip h3,#prediction{scroll-margin-top:24px}

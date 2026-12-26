@@ -29,6 +29,7 @@ const words = {
   cost: ["Lower job cost", "每單成本較低", "每单成本较低"],
   jumpCompare: ["Compare bases", "比較基地", "比较基地"],
   jumpReason: ["Choose a reason", "選擇原因", "选择原因"],
+  reviewSetup: ["Review choices", "核對選擇", "核对选择"],
   firstBudget: [
     "Day 1 after rent · {cash} − {rent} = {left}. Pay all flight costs from this amount before collecting fares.",
     "第 1 天扣租後可用現金 · {cash} − {rent} = {left}。先用這筆錢支付所有飛行開支，之後才收取運費。",

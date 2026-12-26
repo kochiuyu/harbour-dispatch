@@ -331,10 +331,12 @@ function dispatchPresets(r) {
     ['clear', 'presetClear', 'Clear']
   ];
   return `<div class="dispatchPresets" id="dispatchPresets" role="group" aria-label="${esc(t('presetAria'))}">
-    <span class="presetLabel">${t('presetStrip')}</span>
+    <span class="presetLabel">${t('presetStrip')} · ${t('localLonger')}</span>
     ${chips.map(([kind, key, act]) => {
-      const pressed = sameMix(r.q, presetMix(r, kind));
-      return `<button type="button" class="presetChip" data-preset="${kind}" data-act="preset${act}" aria-pressed="${pressed ? 'true' : 'false'}">${t(key)}</button>`;
+      const mix = presetMix(r, kind);
+      const pressed = sameMix(r.q, mix);
+      const description = `${t(key)} · ${t('local')} ${mix[0]} · ${t('long')} ${mix[1]}`;
+      return `<button type="button" class="presetChip" data-preset="${kind}" data-act="preset${act}" aria-label="${esc(description)}" aria-pressed="${pressed}">${t(key)}<br><strong>${mix.join(' / ')}</strong></button>`;
     }).join('')}
   </div>`;
 }
@@ -585,15 +587,21 @@ function siteCard(site, selected, replay) {
     '<div class="stat"><div class="meta"><span>' + t('rent') + '</span><b>' + money(s.rent) + '</b></div>' + bar(s.rent, peakRent) + '</div>' +
     '<div class="split">' + lanes + '</div>', 'site');
 }
+function setupShortcut(r) {
+  if (r.site === null) return '';
+  const next = t(r.why === null ? 'jumpReason' : 'reviewSetup');
+  return btn('jumpReason', t(r.site) + ' · ' + next, 'setupShortcut');
+}
 function setup(r) {
   return `<div class="flow"><section class="hero"><div><b class="kicker">${t('base')}</b><h1 tabindex="-1">${t(r.k ? 'replayGoal' : 'goal')}</h1></div>${hero}<p class="intro">${t(r.k ? 'replayInfo' : 'intro')}</p></section>
-  <div class="setupLinks">${btn('jumpForecast', t('forecast'))}${btn('jumpCompare', t('jumpCompare'))}</div>
+  <div class="setupLinks">${btn('jumpForecast', t('forecast'))}${btn('jumpCompare', t('jumpCompare'))}${setupShortcut(r)}</div>
   ${cashflow()}
   ${r.k ? '' : challengeStrip('setup')}
   ${forecastCard()}
   <section class="flow"><h2>${t('pick')}</h2>
   <div class="sub fareNote">${t('fares')} · ${t('local')} ${money(E.fare[0])} · ${t('long')} ${money(E.fare[1])}<br>${t('rate')}${r.k ? ' + ' + t('points') : ''} · ${t('illustrative')}</div>
   <div class="pair">${E.sites.map((_, i) => siteCard(i, r.site, r.k)).join('')}</div>
+  ${setupShortcut(r)}
   ${baseCompareStrip(r.site)}
   ${r.site === null ? '' : btn('jumpReason', t(r.why === null ? 'jumpReason' : 'reason'), 'jumpReason')}
   ${baseHelp()}

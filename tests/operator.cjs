@@ -52,6 +52,43 @@ function unpack(token, Engine) {
   return clean;
 }
 
+test('Quick dispatch previews the replacement mix without editing the plan', () => {
+  const ui = scriptsOf(html).find(s => s.includes('function dispatchPresets('));
+  const words = loadWords();
+  for (const i of [0, 1, 2]) {
+    const render = vm.runInNewContext(
+      ui.slice(ui.indexOf('function canAddFlight('), ui.indexOf('function addLimit(')) + 'dispatchPresets',
+      {E: loadEngine(), t: key => words[key][i], esc: s => s}
+    );
+    const run = {site: 0, k: 0, cash: 260, today: {offers: [8, 4]}, q: [1, 1]};
+    const markup = render(run);
+    for (const [kind, a, b] of [['local', 6, 0], ['longer', 1, 3], ['balanced', 2, 2], ['clear', 0, 0]]) {
+      const chip = markup.split('data-preset="' + kind + '"')[1].split('</button>')[0];
+      assert.ok(chip.includes(words.local[i] + ' ' + a + ' · ' + words.long[i] + ' ' + b));
+      assert.ok(chip.includes('<strong>' + a + ' / ' + b + '</strong>'));
+    }
+    assert.deepEqual(run.q, [1, 1]);
+  }
+});
+
+test('Setup shortcuts review saved choices without opening day one', () => {
+  const ui = scriptsOf(html).find(s => s.includes('function setupShortcut('));
+  const words = loadWords();
+  for (const i of [0, 1, 2]) {
+    const shortcut = vm.runInNewContext(
+      ui.slice(ui.indexOf('function setupShortcut('), ui.indexOf('function setup(r)')) + 'setupShortcut',
+      {t: key => words[key][i], btn: (action, label) => [action, label].join('|')}
+    );
+    assert.equal(shortcut({site: null, why: 0}), '');
+    for (const site of [0, 1]) {
+      for (const why of [null, 0, 1, 2]) {
+        const key = why === null ? 'jumpReason' : 'reviewSetup';
+        assert.equal(shortcut({site, why}), 'jumpReason|' + words[site][i] + ' · ' + words[key][i]);
+      }
+    }
+  }
+});
+
 test('Skipped orders have readable feedback in every language', () => {
   const E = loadEngine();
   const Coach = require('../tools/operator/coach.js');
@@ -2721,7 +2758,7 @@ test('headless Chrome covers quick dispatch presets, constraint notes, skip and 
       assert.ok(layout.scroll <= layout.inner + 1, view.width + ' ' + view.lang + ' preset board overflow ' + JSON.stringify(layout));
       const labels = await evaluate(page, `({
         strip: document.getElementById('dispatchPresets')?.innerText || '',
-        chips: [...document.querySelectorAll('#dispatchPresets .presetChip')].map(n => n.textContent),
+        chips: [...document.querySelectorAll('#dispatchPresets .presetChip')].map(n => n.firstChild.textContent),
         h: document.querySelector('[data-preset="local"]')?.getBoundingClientRect().height || 0
       })`);
       assert.equal(labels.chips[0], copy[view.lang].local);
