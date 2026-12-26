@@ -52,6 +52,41 @@ function unpack(token, Engine) {
   return clean;
 }
 
+test('Rent warning uses projected closing cash and never warns on the last day', () => {
+  const ui = scriptsOf(html).find(s => s.includes('function rentWarning('));
+  const words = loadWords();
+  const E = loadEngine();
+  for (const i of [0, 1, 2]) {
+    const warn = vm.runInNewContext(ui.slice(ui.indexOf('function rentWarning('), ui.indexOf('function board(')) + 'rentWarning', {
+      money: n => 'HK$' + n, fill: (key, values) => words[key][i].replace(/\{(\w+)\}/g, (_, k) => values[k])
+    });
+    const today = E.quote(1, 0, 160, [4, 2], [0, 0]);
+    const note = warn({days: 1, today});
+    for (const value of ['HK$60', 'HK$40', 'HK$100', 'role="status"']) assert.ok(note.includes(value));
+    assert.equal(warn({days: 4, today}), '');
+    assert.equal(warn({days: 1, today: E.quote(1, 0, 160, [4, 2], [2, 0])}), '');
+  }
+});
+
+test('Order edits keep one undo for this plan only, including repeated presets', () => {
+  const ui = scriptsOf(html).find(s => s.includes('function editOrders('));
+  const E = loadEngine();
+  let state = E.act(E.act(E.act(E.start(), 'site', 0), 'why', 0), 'open');
+  const ctx = vm.createContext({state, E, previousEdit: null});
+  vm.runInContext(ui.slice(ui.indexOf('function sameMix('), ui.indexOf('function dispatchPresets(')) +
+    ui.slice(ui.indexOf('function editOrders('), ui.indexOf('function applySet(')), ctx);
+  const edit = q => { ctx.state = ctx.editOrders(q); };
+  edit([1, 0]); edit([2, 1]); edit([2, 1]);
+  assert.deepEqual(Array.from(ctx.previousEdit.q), [1, 0]);
+  edit([0, 0]);
+  assert.equal(ctx.previousEdit.after, ctx.state);
+  assert.deepEqual(Array.from(ctx.previousEdit.q), [2, 1]);
+  const restored = E.act(ctx.state, 'set', ctx.previousEdit.q);
+  assert.deepEqual(Array.from(E.read(restored).at(-1).q), [2, 1]);
+  assert.notEqual(ctx.previousEdit.after, E.act(restored, 'commit'));
+  assert.notEqual(ctx.previousEdit.after, JSON.parse(JSON.stringify(ctx.state)));
+});
+
 test('Quick dispatch previews the replacement mix without editing the plan', () => {
   const ui = scriptsOf(html).find(s => s.includes('function dispatchPresets('));
   const words = loadWords();

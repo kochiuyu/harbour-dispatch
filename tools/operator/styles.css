@@ -429,6 +429,8 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 #skipAnimBtn.primary:not(:disabled):after{content:none}
 .job .hint[hidden]{display:none}
 .quick{display:flex;gap:6px;margin-top:8px;flex-wrap:wrap}
+.between.orderHeading{flex-wrap:wrap;gap:6px}
+.orderHeading h2{margin-right:auto}
 .quick button,.clearDay{
   min-height:44px;min-width:44px;padding:8px 12px;border-radius:999px;font-size:.82rem;
   background:#f4efe3;border-color:#e0d4bb;

@@ -868,8 +868,16 @@ function peerCompareCard(r) {
     ${body}
   </details>`;
 }
+function rentWarning(r) {
+  const d = r.today;
+  if (r.days >= 4 || d.closing >= d.rent) return '';
+  return `<div class="readyBar short" id="rentWarning" role="status">${fill('planRentGap', {
+    open: money(d.closing), gap: money(d.rent - d.closing), rent: money(d.rent)
+  })}</div>`;
+}
 function board(r) {
   const d = r.today, mood = moodOf(d.offers), queued = d.served > 0;
+  const warning = rentWarning(r);
   return `<div class="flow">${weekStepper(r)}${r2PolicyBanner(r)}${planHud(r)}<div class="planning"><section class="night"><span class="kicker">${t(r.site)} · ${day(r.days + 1)} / 5</span><h1 tabindex="-1">${t('orders')}</h1>
   <div class="mood" data-mood="${mood}">${t('mood')} · ${moodLabel(mood)}</div>
   <div class="days" aria-hidden="true">${[0, 1, 2, 3, 4].map(i => '<i class="' + (i < r.days ? 'past' : i === r.days ? 'today' : '') + '"></i>').join('')}</div>
@@ -877,10 +885,13 @@ function board(r) {
   <small>${t('opening')} ${money(d.opening)} − ${t('rent')} ${money(d.rent)}</small></section>${harbour(r.site, d.q, false, r.k, r.days + 1, mood)}</div>
   ${starterTip(r)}
   ${coachCard(r)}
-  <div class="board flow"><div class="card"><div class="between"><h2>${t('orders')}</h2>${queued ? btn('clearDay', t('clearDay'), 'clearDay', false, `aria-label="${t('clearDayAria')}"`) : ''}</div>
+  <div class="board flow"><div class="card"><div class="between orderHeading"><h2>${t('orders')}</h2>
+    ${previousEdit?.after === state ? btn('undoOrders', t('undoOrders'), 'clearDay') : ''}
+    ${queued ? btn('clearDay', t('clearDay'), 'clearDay', false, `aria-label="${t('clearDayAria')}"`) : ''}</div>
   ${timeline(r)}${dispatchPresets(r)}${job(r, 0) + job(r, 1)}<p class="sub keysHint">${t('keysHint')}</p></div>
   <div class="card flow"><h2>${t('cashflowLive')}</h2>${r.k ? '<small>' + t('pointsRule') + '</small>' : ''}${waterfall(r)}
-  <div class="sub">${t('expire')}</div>${btn('commit', t(d.served ? 'settle' : 'zero'), 'primary')}</div></div></div>`;
+  <div class="sub">${t('expire')}</div>${warning}
+  ${btn('commit', t(d.served ? 'settle' : 'zero'), 'primary', false, warning ? 'aria-describedby="rentWarning"' : '')}</div></div></div>`;
 }
 function meter(labelText, value, peak) {
   const width = peak > 0 ? Math.round(100 * value / peak) : 0;
@@ -1765,9 +1776,16 @@ modal.onclick = e => {
     manage(request);
   } catch { $('error').textContent = t('bad'); $('error').scrollIntoView({block: 'nearest'}); }
 };
-let guard = 0;
+let guard = 0, previousEdit = null;
+function editOrders(q) {
+  const before = state.runs.at(-1).q;
+  if (sameMix(before, q)) return state;
+  const after = E.act(state, 'set', q);
+  previousEdit = {after, q: before.slice()};
+  return after;
+}
 function applySet(q, focus) {
-  const next = E.act(state, 'set', q);
+  const next = editOrders(q);
   state = next; notice = ''; persist(); render(focus, false); tone('click');
 }
 $('game').onclick = e => {
@@ -1775,6 +1793,14 @@ $('game').onclick = e => {
   const action = node.dataset.act;
   if (action === 'skip') { finishVisual(); return; }
   if (cosmetic) return;
+  if (action === 'undoOrders') {
+    if (previousEdit?.after !== state) return;
+    const q = previousEdit.q;
+    state = E.act(state, 'set', q);
+    previousEdit = null;
+    notice = ''; persist(); render(q.some(Boolean) ? 'clearDay' : 'presetLocal'); tone('click');
+    return;
+  }
   const jump = {jumpForecast: '#forecastCard h2', jumpCompare: '#baseCompareStrip h3', jumpReason: '#prediction'}[action];
   if (jump) {
     const heading = $('game').querySelector(jump);
@@ -1839,10 +1865,13 @@ $('game').onclick = e => {
     event = 'set'; value = [0, 0];
   } else if (performance.now() < guard) return;
   if (event === 'replay') clearPeer();
+  if (event === 'set') {
+    applySet(value, action === 'clearDay' ? 'undoOrders' : action);
+    return;
+  }
   const next = E.act(state, event, value);
-  if (!m && action !== 'clearDay' && !preset) guard = performance.now() + 380;
-  state = next; notice = ''; persist(); render(m || action === 'clearDay' || preset ? action : '', !m && action !== 'clearDay' && !preset, node.classList.contains('compareHead'));
-  if ((m && /plus|minus|max|zero/.test(m[1])) || action === 'clearDay' || preset) tone('click');
+  if (!m) guard = performance.now() + 380;
+  state = next; notice = ''; persist(); render(m ? action : '', !m, node.classList.contains('compareHead'));
   if (action === 'commit') {
     const done = E.read(state).at(-1), dayQuote = done.rows.at(-1);
     if (done.k === 0 && done.days === 1) markTipSeen();
