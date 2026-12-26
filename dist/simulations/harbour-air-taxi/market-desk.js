@@ -115,6 +115,24 @@
     }
     draftStatus();
   }
+  function conflictHelp(schedule, clash) {
+    const index = model.slots.indexOf(clash.slot);
+    const trial = schedule.slice();
+    trial[index] = '';
+    // Offer a later slot only if the entire revised timetable works.
+    const next = model.slots.find((slot,i) => {
+      if (slot < clash.ready || trial[i]) return false;
+      const moved = trial.slice();
+      moved[i] = schedule[index];
+      return !model.conflict(moved);
+    });
+    const slot = time(clash.slot), ready = time(clash.ready);
+    const skip = text('skip'), to = next === undefined ? '' : time(next);
+    const lang = document.documentElement.lang;
+    if (lang === 'zh-HK') return '飛機最快於'+ready+'才可再起飛。請將'+slot+'設為「'+skip+'」'+(to ? '，再把該班次改到'+to : '')+'。';
+    if (lang === 'zh-CN') return '飞机最早于'+ready+'才能再次起飞。请将'+slot+'设为“'+skip+'”'+(to ? '，再把该班次改到'+to : '')+'。';
+    return 'Aircraft ready at '+ready+'. Set '+slot+' to “'+skip+'”'+(to ? ' and move that flight to '+to : '')+'.';
+  }
   function draftStatus() {
     const s=state(), draft=s.draft, clash=model.conflict(draft.schedule);
     let n=0,cost=0;
@@ -125,7 +143,16 @@
     }
     find('#airport-capacity').textContent=text('capacity',{n,cost:money(cost)});
     find('#airport-run').disabled=Boolean(clash);
-    find('#airport-feedback').textContent=clash?text('overlap',{slot:time(clash.slot),ready:time(clash.ready)}):
+    for (const field of root.querySelectorAll('[data-slot]')) {
+      if (clash && model.slots[Number(field.dataset.slot)] === clash.slot) {
+        field.setAttribute('aria-invalid','true');
+        field.setAttribute('aria-describedby','airport-feedback');
+      } else {
+        field.removeAttribute('aria-invalid');
+        field.removeAttribute('aria-describedby');
+      }
+    }
+    find('#airport-feedback').textContent=clash?conflictHelp(draft.schedule,clash):
       JSON.stringify(draft)!==JSON.stringify(s.last.plan)?text('pending'):'';
   }
   function marketInfo() {
