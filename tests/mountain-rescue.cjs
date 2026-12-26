@@ -276,3 +276,26 @@ test('Recovery availability outside Expert tracks standby, release countdown and
     assert.equal(status(m),'');
   }
 });
+
+test('Preview auto-dispatch before enabling it, matching actual assignment and timing',()=>{
+  const copy=require('../dist/simulations/mountain-rescue/copy.js');
+  for(const base of rescueRoots)for(const i of [0,1,2]){
+    const src=require('node:fs').readFileSync(__dirname+'/../'+base+'/simulations/mountain-rescue/exercise.js','utf8');
+    const text=k=>copy[k][i],minutes=n=>n+' '+text('min');
+    for(const sky of ['lifting','clear','closed']){
+      const run=L.create(mixed,10,L.draw('guided',sky));
+      const render=require('node:vm').runInNewContext(src.slice(src.indexOf('function controls()'),src.indexOf('function queueHint'))+';controls',
+        {L,run,text,minutes,time:n=>'T'+n,timer:null,mode:'guided',button:String});
+      assert.ok(!render().includes('auto-preview'));
+      L.advance(run);
+      const before=JSON.stringify(run),html=render();
+      assert.equal(JSON.stringify(run),before);
+      assert.ok(html.includes('aria-describedby="auto-preview"'));
+      run.manual=false;
+      L.dispatchReady(run);
+      const c=run.calls[0];
+      assert.ok(html.includes(text('autoNow')+' · '+text('call')+' A · '+text(c.via)+' · '+text('queueFinish')+' T'+(c.start+c[c.via])));
+      assert.ok(!render().includes('auto-preview'));
+    }
+  }
+});

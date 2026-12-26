@@ -223,6 +223,7 @@
     const decision = L.pending(run);
     const end = L.ended(run);
     const auto = !run.manual;
+    const first = !auto && decision && L.choices(run,decision)[0];
     const prompt = decision ? 'guidedChoose' : run.calls[0].found == null ? 'guidedSearch' : 'guidedEnd';
     return `<div class="clock">
       <div class="between"><strong>${time(run.now)} <small>/ ${L.duration}</small></strong>
@@ -233,7 +234,8 @@
         button('next',text('next'),'',decision?'disabled':'') +
         (auto ? button('finish',text('finish')) : '')}
         ${button('map',text('map')+' ↓','phone')}</div>
-      ${end ? '' : `<label class="toggle"><input type="checkbox" id="auto" ${auto?'checked':''}>${text('auto')}</label>
+      ${end ? '' : `<label class="toggle"><input type="checkbox" id="auto" ${first?'aria-describedby="auto-preview" ':''}${auto?'checked':''}>${text('auto')}</label>
+      ${first ? `<small id="auto-preview">${text('autoNow')} · ${text('call')} ${decision.id} · ${text(first)} · ${finishHint(decision,run.now,first)}</small>` : ''}
       <small>${text(auto?'policy':mode==='guided'?prompt:'manual')}</small>`}
     </div>`;
   }

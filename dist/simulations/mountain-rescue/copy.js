@@ -83,6 +83,7 @@ const LionCopy = {
   pause: ['Pause','暫停','暂停'],
   next: ['Next event','下一事件','下一事件'],
   finish: ['Run to debrief','模擬至檢討','模拟至复盘'],
+  autoNow: ['Turning this on sends a unit immediately','開啟後即時調派','开启后立即调派'],
   auto: ['Auto-dispatch','自動調派','自动调派'],
   policy: ['Send the fastest eligible unit available now. The scout always searches automatically.','立即派出可用且最快的合適單位。無人機會自動搜索。','立即派出可用且最快的合适单位。无人机会自动搜索。'],
   manual: ['The clock stops when a unit can be sent. Choose a recovery or turn on auto-dispatch.','可派出救援單位時時鐘會暫停。請選擇單位或開啟自動調派。','可派出救援单位时时钟会暂停。请选择单位或开启自动调派。'],
