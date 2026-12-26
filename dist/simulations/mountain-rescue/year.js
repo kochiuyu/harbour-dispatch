@@ -121,16 +121,28 @@
       <div class="purchase"><div><b><i class="dot ${kind}"></i>${t(kind)}</b><span>${price} ${t('each')}</span>
         <small>${t(kind+'Hint')}</small></div>
         <div class="stepper">${adjust('remove','−',!n)}<strong>${n}</strong>${adjust('add','+',Y.cost(plan)+price>limit() || kind==='command'&&n===1)}</div></div>
-        ${homes?'<div class="homes">'+homes+'</div>':''}
+        ${homes?'<div class="homes">'+homes+'</div><small role="status" data-change="'+kind+'"></small>':''}
       </div>`;
   }
   function prediction(i,totals) {
-    const fastest=k=>Math.min(...plan[k].map(home=>Y.minutes(k,Y.travel(regions,home,i),plan.command)));
-    const a=fastest('scout'),b=fastest('ground');
+    const [a,b]=stationTimes(i);
     totals.push(a+b);
     return `<button type="button" data-do="area-${i}" class="estimate" ${pressed(mapIndex===i)}>
       <span>${short(i)} <span aria-hidden="true">↗</span></span>
       <span class="${a+b<=Y.target?'ok':'late'}">${isFinite(a)?a:'—'} + ${isFinite(b)?b:'—'} <b>${isFinite(a+b)?a+b:'—'}</b></span></button>`;
+  }
+  function stationTimes(i){
+    return ['scout','ground'].map(k=>Math.min(...plan[k].map(home=>Y.minutes(k,Y.travel(regions,home,i),plan.command))));
+  }
+  function stationTotals(){
+    return regions.map((_,i)=>stationTimes(i).reduce((a,b)=>a+b));
+  }
+  function stationChange(before){
+    if(!before.every(Number.isFinite))return t('required');
+    const after=stationTotals();
+    const changes=after.map((n,i)=>n===before[i]?'':short(i)+' '+before[i]+' → '+min(n))
+      .filter(Boolean);
+    return t('groundChange')+' · '+(changes.join(' · ')||t('noTimeChange'));
   }
   function coveragePreview(){
     const totals=[];
@@ -413,7 +425,10 @@
     const [key,kind,n]=e.target.id.split('-');
     // Keep native menus mounted during keyboard selection and update only their dependent figures.
     if(key==='home'){
+      const before=stationTotals();
       plan[kind][Number(n)]=Number(e.target.value);
+      for(const note of desk.querySelectorAll('[data-change]'))
+        note.textContent=note.dataset.change===kind?stationChange(before):'';
       linkRoster();
       $('estimates').innerHTML=coveragePreview();
       for(const k of names)desk.querySelector('[data-do="preset-'+k+'"]').setAttribute('aria-pressed',String(selectedPreset(k)));

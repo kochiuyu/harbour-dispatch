@@ -221,6 +221,15 @@ for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Station coverage up
     const context={plan,regions,Y,t,min,short:String,pressed:()=>'',mapIndex:0,days:null,year:Y.draw(1)};
     const preview=require('node:vm').runInNewContext(src.slice(src.indexOf('function prediction('),src.indexOf('const selectedPreset='))+';coveragePreview',context);
     const before=preview();
+    const initial=context.stationTotals();
+    assert.ok(context.stationChange(initial).includes(t('noTimeChange')));
+    plan.ground[0]=2;
+    const moved=context.stationChange(initial);
+    assert.ok(moved.includes('0 31 → '+min(53)) && moved.includes('2 64 → '+min(42)));
+    assert.ok(preview().includes('2 / 8'));
+    assert.equal(initial[0],31);
+    plan.ground[0]=0;
+    assert.equal(context.stationChange([Infinity]),t('required'));
     assert.ok(before.includes('2 / 8')&&before.includes(min(64)));
     assert.ok(before.includes(t('hotspotCoverage')+' · 0 / 4'));
     assert.ok(before.includes(t('winter')+' +'+min(1)));
