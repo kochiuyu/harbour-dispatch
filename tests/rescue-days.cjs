@@ -213,3 +213,23 @@ test('annual roster transfer, local navigation and text in all three languages',
     assert.ok(pos>last,name);last=pos;
   }
 });
+
+test('early service preview matches downtime without promising flight clearance',()=>{
+  const src=fs.readFileSync(path.join(root,'days.js'),'utf8');
+  const copy=load('days-copy');
+  for(const i of [0,1,2]){
+    const t=k=>copy[k][i];
+    const preview=require('node:vm').runInNewContext(src.slice(src.indexOf('function servicePreview'),src.indexOf('function units()'))+';servicePreview',{D,t,rest:u=>u.kind,min:String});
+    for(const kind of Object.keys(D.downtime)){
+      const unit={kind,uses:1,jobs:[],breaks:[]};
+      const state={units:[unit],now:45,orders:[],early:0};
+      const label=preview(unit,state.now);
+      assert.equal(unit.uses,1);
+      D.service(state,0);
+      assert.ok(label.startsWith(t('oneJobLeft')));
+      assert.ok(label.endsWith(t('serviceEnds')+' '+unit.breaks[0].end));
+      assert.ok(preview(unit,D.end-D.downtime[kind]).endsWith(t('servicePastEnd')));
+      assert.ok(preview(unit,D.end-1).endsWith(t('servicePastEnd')));
+    }
+  }
+});

@@ -158,6 +158,11 @@ function createDaysDesk(ui) {
         st.wait!=null?'<p>'+t('later')+'</p>':st.job?'<p>'+label(st.job)+' → '+st.job.end+'</p>':''}
       </div>`;
   }
+  function servicePreview(u,now){
+    const duration=D.downtime[u.kind],finish=now+duration;
+    const timing=finish>=D.end?t('servicePastEnd'):t('serviceEnds')+' '+finish;
+    return t('oneJobLeft')+' · '+t('early')+' · '+rest(u)+' '+min(duration)+' · '+timing;
+  }
   function units(){
     return s.units.map((u,i)=>{
       const job=D.current(u,s.now),pause=D.resting(u,s.now);
@@ -169,7 +174,7 @@ function createDaysDesk(ui) {
         <div class="between"><span><i class="dot ${u.kind}"></i>${label(u)}${u.home==null?'':' · '+short(u.home)}</span><b>${info}</b></div>
         ${autoBreak?'<small>'+rest(u)+' · '+autoBreak.start+' → '+autoBreak.end+'</small>':''}
         ${reserved?'<small class="book-note">'+t('booking')+' · '+reserved.id+' · '+reserved.reservation.ready+' → '+reserved.reservation.finish+'</small>':''}
-        ${D.canService(s,i)?btn('service-'+i,t('early')+' · '+rest(u)+' '+min(D.downtime[u.kind]),'link'):''}
+        ${D.canService(s,i)?btn('service-'+i,servicePreview(u,s.now),'link'):''}
         </div>`;
     }).join('');
   }
