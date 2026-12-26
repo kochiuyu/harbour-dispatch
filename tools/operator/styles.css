@@ -798,6 +798,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .replayTable thead th{color:var(--muted);font-size:.78rem;font-weight:800}
 .replayTable td small{display:block;margin-top:3px;color:var(--muted);font-weight:600}
 .replayTable tr.gapDay{background:#fff6e4}
+.gapDay .gapFlag{display:block;color:#7a4102;font-weight:800;white-space:normal;overflow-wrap:anywhere}
 .replayMobile{display:none}
 .replayCard{
   padding:12px;border:1px solid var(--line);border-radius:14px;background:#f7faf7;margin-top:10px;

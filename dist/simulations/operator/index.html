@@ -802,6 +802,7 @@ button,.card,dialog,footer{overflow-wrap:anywhere}
 .replayTable thead th{color:var(--muted);font-size:.78rem;font-weight:800}
 .replayTable td small{display:block;margin-top:3px;color:var(--muted);font-weight:600}
 .replayTable tr.gapDay{background:#fff6e4}
+.gapDay .gapFlag{display:block;color:#7a4102;font-weight:800;white-space:normal;overflow-wrap:anywhere}
 .replayMobile{display:none}
 .replayCard{
   padding:12px;border:1px solid var(--line);border-radius:14px;background:#f7faf7;margin-top:10px;
@@ -2745,6 +2746,7 @@ const words = {
   availableOrders: ["Available orders", "可接訂單", "可接订单"],
   endingCash: ["Ending cash", "期末現金", "期末现金"],
   matchedBest: ["Matched best play on every day!", "每天都與最佳打法相同！", "每天都与最佳打法相同！"],
+  largestProfitGap: ["Largest profit gap", "最大利潤差距", "最大利润差距"],
   largestGap: ["{day} had the largest profit gap ({gap}). Compare the two order mixes for that day.", "{day}的利潤差距最大（{gap}）。比較當天兩種接單組合。", "{day}的利润差距最大（{gap}）。比较当天两种接单组合。"],
   cashOutGap: ["The run closed early, so later days show best play beside an unplayed gap.", "這次提早收檔，其後日子會並列最佳打法與未進行的差距。", "这次提早收档，其后日子会并列最佳打法与未进行的差距。"],
   notPlayedDay: ["Not played", "未進行", "未进行"],
@@ -4371,12 +4373,12 @@ function replayCompare(run) {
       <td data-label="${t('availableOrders')}">${mixLabel(opt.offers)}</td>
       <td data-label="${t('yourDispatch')}">${yourMix}<small>${yourNet == null ? t('notPlayedDay') : money(yourNet) + ' · ' + yourCash}</small></td>
       <td data-label="${t('bestPlay')}">${bestMix}<small>${bestNet == null ? t('notPlayedDay') : money(bestNet) + ' · ' + bestCash}</small></td>
-      <td data-label="${t('gap')}">${gapText}</td></tr>`);
+      <td data-label="${t('gap')}">${gapText}${highlight ? '<small class="gapFlag">' + t('largestProfitGap') + '</small>' : ''}</td></tr>`);
     cards.push(`<article class="replayCard${highlight}" data-day="${i + 1}">
       <div class="replayHead"><b>${day(i + 1)}</b><span>${t('availableOrders')} · ${mixLabel(opt.offers)}</span></div>
       <div><small>${t('yourDispatch')}</small><strong>${yourMix}</strong><span>${yourNet == null ? t('notPlayedDay') : money(yourNet) + ' · ' + t('endingCash') + ' ' + yourCash}</span></div>
       <div><small>${t('bestPlay')}</small><strong>${bestMix}</strong><span>${bestNet == null ? t('notPlayedDay') : money(bestNet) + ' · ' + t('endingCash') + ' ' + bestCash}</span></div>
-      <div class="gapLine"><small>${t('gap')}</small><b>${gapText}</b></div>
+      <div class="gapLine"><small class="${highlight ? 'gapFlag' : ''}">${t(highlight ? 'largestProfitGap' : 'gap')}</small><b>${gapText}</b></div>
     </article>`);
   }
   const insight = matched ? t('matchedBest') : [
@@ -4976,15 +4978,15 @@ $('game').onclick = e => {
 function typing(el) {
   return el && (el.closest('input,textarea,select,[contenteditable="true"]') || modal.open || rulesDialog?.open);
 }
-// Reverse tabbing can leave a control behind the sticky phone summary.
+// Re-rendered shortcut targets can land below the viewport or behind the phone summary.
 document.addEventListener('focusin', e => {
   const target = e.target;
   if (!target.matches('.planHud ~ * button, .planHud ~ button')) return;
   const hud = document.querySelector('.planHud');
-  if (!hud || !hud.offsetHeight) return;
-  const top = target.getBoundingClientRect().top;
-  const clearance = hud.getBoundingClientRect().bottom + 6;
+  const {top, bottom} = target.getBoundingClientRect();
+  const clearance = (hud?.offsetHeight ? hud.getBoundingClientRect().bottom : 0) + 6;
   if (top < clearance) window.scrollBy(0, Math.floor(top - clearance));
+  else if (bottom > window.innerHeight - 6) window.scrollBy(0, Math.ceil(bottom - window.innerHeight + 6));
 });
 document.addEventListener('keydown', e => {
   if (cosmetic) {

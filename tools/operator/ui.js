@@ -1277,12 +1277,12 @@ function replayCompare(run) {
       <td data-label="${t('availableOrders')}">${mixLabel(opt.offers)}</td>
       <td data-label="${t('yourDispatch')}">${yourMix}<small>${yourNet == null ? t('notPlayedDay') : money(yourNet) + ' · ' + yourCash}</small></td>
       <td data-label="${t('bestPlay')}">${bestMix}<small>${bestNet == null ? t('notPlayedDay') : money(bestNet) + ' · ' + bestCash}</small></td>
-      <td data-label="${t('gap')}">${gapText}</td></tr>`);
+      <td data-label="${t('gap')}">${gapText}${highlight ? '<small class="gapFlag">' + t('largestProfitGap') + '</small>' : ''}</td></tr>`);
     cards.push(`<article class="replayCard${highlight}" data-day="${i + 1}">
       <div class="replayHead"><b>${day(i + 1)}</b><span>${t('availableOrders')} · ${mixLabel(opt.offers)}</span></div>
       <div><small>${t('yourDispatch')}</small><strong>${yourMix}</strong><span>${yourNet == null ? t('notPlayedDay') : money(yourNet) + ' · ' + t('endingCash') + ' ' + yourCash}</span></div>
       <div><small>${t('bestPlay')}</small><strong>${bestMix}</strong><span>${bestNet == null ? t('notPlayedDay') : money(bestNet) + ' · ' + t('endingCash') + ' ' + bestCash}</span></div>
-      <div class="gapLine"><small>${t('gap')}</small><b>${gapText}</b></div>
+      <div class="gapLine"><small class="${highlight ? 'gapFlag' : ''}">${t(highlight ? 'largestProfitGap' : 'gap')}</small><b>${gapText}</b></div>
     </article>`);
   }
   const insight = matched ? t('matchedBest') : [
@@ -1882,15 +1882,15 @@ $('game').onclick = e => {
 function typing(el) {
   return el && (el.closest('input,textarea,select,[contenteditable="true"]') || modal.open || rulesDialog?.open);
 }
-// Reverse tabbing can leave a control behind the sticky phone summary.
+// Re-rendered shortcut targets can land below the viewport or behind the phone summary.
 document.addEventListener('focusin', e => {
   const target = e.target;
   if (!target.matches('.planHud ~ * button, .planHud ~ button')) return;
   const hud = document.querySelector('.planHud');
-  if (!hud || !hud.offsetHeight) return;
-  const top = target.getBoundingClientRect().top;
-  const clearance = hud.getBoundingClientRect().bottom + 6;
+  const {top, bottom} = target.getBoundingClientRect();
+  const clearance = (hud?.offsetHeight ? hud.getBoundingClientRect().bottom : 0) + 6;
   if (top < clearance) window.scrollBy(0, Math.floor(top - clearance));
+  else if (bottom > window.innerHeight - 6) window.scrollBy(0, Math.ceil(bottom - window.innerHeight + 6));
 });
 document.addEventListener('keydown', e => {
   if (cosmetic) {

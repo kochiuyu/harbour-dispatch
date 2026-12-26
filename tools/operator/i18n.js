@@ -257,6 +257,7 @@ const words = {
   availableOrders: ["Available orders", "可接訂單", "可接订单"],
   endingCash: ["Ending cash", "期末現金", "期末现金"],
   matchedBest: ["Matched best play on every day!", "每天都與最佳打法相同！", "每天都与最佳打法相同！"],
+  largestProfitGap: ["Largest profit gap", "最大利潤差距", "最大利润差距"],
   largestGap: ["{day} had the largest profit gap ({gap}). Compare the two order mixes for that day.", "{day}的利潤差距最大（{gap}）。比較當天兩種接單組合。", "{day}的利润差距最大（{gap}）。比较当天两种接单组合。"],
   cashOutGap: ["The run closed early, so later days show best play beside an unplayed gap.", "這次提早收檔，其後日子會並列最佳打法與未進行的差距。", "这次提早收档，其后日子会并列最佳打法与未进行的差距。"],
   notPlayedDay: ["Not played", "未進行", "未进行"],

@@ -52,6 +52,25 @@ function unpack(token, Engine) {
   return clean;
 }
 
+test('Order shortcuts keep focus visible below the summary and above the viewport edge', () => {
+  const ui = scriptsOf(html).find(s => s.includes("document.addEventListener('focusin'"));
+  const start = ui.indexOf("document.addEventListener('focusin'");
+  const moves = [];
+  let focus;
+  const hud = {offsetHeight: 74, getBoundingClientRect: () => ({bottom: 74})};
+  vm.runInNewContext(ui.slice(start, ui.indexOf("document.addEventListener('keydown'", start)), {
+    document: {addEventListener: (_, fn) => { focus = fn; }, querySelector: () => hud},
+    window: {innerHeight: 630, scrollBy: (_, y) => moves.push(y)}
+  });
+  const at = top => focus({target: {matches: () => true, getBoundingClientRect: () => ({top, bottom: top + 44})}});
+  at(1585.5);
+  at(35.5);
+  at(300);
+  hud.offsetHeight = 0;
+  at(630);
+  assert.deepEqual(moves, [1006, -45, 50]);
+});
+
 test('Rent warning uses projected closing cash and never warns on the last day', () => {
   const ui = scriptsOf(html).find(s => s.includes('function rentWarning('));
   const words = loadWords();
@@ -175,6 +194,8 @@ test('Replay highlights only the first largest profit gap on desktop and mobile'
   assert.ok(result.includes('class="gapDay"><th scope="row">2</th>'));
   assert.ok(result.includes('replayCard gapDay" data-day="2"'));
   assert.ok(result.includes('2/96'));
+  assert.equal((result.match(/class="gapFlag">largestProfitGap/g) || []).length, 2);
+  assert.doesNotMatch(replay({rows: best, best}), /gapFlag/);
   assert.doesNotMatch(replay({rows: best, best}), /gapDay/);
   best[2].profit = 110;
   assert.ok(replay({rows, best}).includes('replayCard gapDay" data-day="2"'));
