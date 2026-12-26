@@ -1030,13 +1030,25 @@ const PeakShow = (() => {
     }
     let posted = '', stageReady = false, pollTimer, retryTimer;
     const loading = $('.stage-loading'), retry = $('[data-action="reload"]');
+    // Scenery images can finish long after the 3D stage is usable.
+    let attachedDocument = null, earlyTimer, loadGeneration = 0;
     async function loadMap() {
+      const generation = ++loadGeneration;
+      const previous = map.contentDocument;
+      clearInterval(earlyTimer);
+      lastTick = null;
+      earlyTimer = setInterval(() => {
+        const doc = map.contentDocument;
+        if (!doc || doc === previous || doc.readyState === 'loading') return;
+        if (doc.getElementById('scene')?.dataset.orbit === 'true' &&
+            map.contentWindow.HarbourCinema) attachMap();
+      }, 200);
       clearInterval(pollTimer);
       clearTimeout(retryTimer);
       stageReady = false;
       loading.hidden = false;
       retry.hidden = true;
-      retryTimer = setTimeout(() => { retry.hidden = false; }, 20000);
+      retryTimer = setTimeout(() => { clearInterval(earlyTimer); retry.hidden = false; }, 20000);
       if (!embeddedMap) {
         map.src = mapAddress();
         return;
@@ -1047,13 +1059,19 @@ const PeakShow = (() => {
         const bytes = Uint8Array.fromBase64 ? Uint8Array.fromBase64(encoded)
           : Uint8Array.from(atob(encoded), ch => ch.charCodeAt(0));
         const stream = new Blob([bytes]).stream().pipeThrough(new DecompressionStream('gzip'));
-        map.srcdoc = await new Response(stream).text();
+        const html = await new Response(stream).text();
+        if (generation === loadGeneration) map.srcdoc = html;
       } catch {
+        if (generation !== loadGeneration) return;
+        clearInterval(earlyTimer);
         retry.hidden = false;
       }
     }
-    map.addEventListener('load', () => {
-      if (!map.contentDocument?.getElementById('scene')) return;
+    map.addEventListener('load', attachMap);
+    function attachMap() {
+      clearInterval(earlyTimer);
+      if (!map.contentDocument?.getElementById('scene') || attachedDocument === map.contentDocument) return;
+      attachedDocument = map.contentDocument;
       clearInterval(pollTimer);
       posted = '';
       stageReady = false;
@@ -1075,7 +1093,7 @@ const PeakShow = (() => {
         }
         draw();
       }, 250);
-    });
+    }
     function draw() {
       const poster = programme === 'long' && seconds == null;
       const view = frame(fleet, cues, poster ? holdOf(cues, 'junk') : seconds);
@@ -1105,7 +1123,7 @@ const PeakShow = (() => {
       }
       if ($('.stage-phase').textContent !== label) $('.stage-phase').textContent = label;
       const seek = $('[data-scrub]');
-      if (seek && document.activeElement !== seek) seek.value = seconds || 0;
+      if (seek && (playing || document.activeElement !== seek)) seek.value = seconds || 0;
     }
     function stop() {
       playing = false;
@@ -1302,9 +1320,10 @@ const PeakShow = (() => {
       $('.stage-credit').textContent = w.credit;
       // Replacing the range during input loses pointer capture and keyboard focus.
       if (keepTimeline) {
+        $('[data-action="skip"]')?.remove();
         $('[data-action="toggle"]').textContent = w.resume;
       } else $('.playback').innerHTML = revealed ? `<button type="button" data-action="toggle">${playing ? w.pause : seconds >= end ? w.again : w.resume}</button>
-        <input type="range" data-scrub min="0" max="${end}" step="0.1" value="${seconds || 0}" aria-label="${w.seek}">
+        <input type="range" aria-keyshortcuts="PageUp PageDown Space" data-scrub min="0" max="${end}" step="0.1" value="${seconds || 0}" aria-label="${w.seek}">
         ${playing ? `<button type="button" data-action="skip">${charged ? w.skip : w.endPreview}</button>` : ''}` : '';
       const detail = document.getElementById('detail-switch');
       if (detail) detail.setAttribute('aria-label', w.detail);
@@ -1389,6 +1408,31 @@ const PeakShow = (() => {
       freeView = event.data.free;
       if (!freeView && viewOrder.includes(event.data.viewpoint)) viewpoint = event.data.viewpoint;
       describeView();
+    });
+    host.addEventListener('keydown', event => {
+      if (event.altKey || event.ctrlKey || event.metaKey || event.shiftKey ||
+          !event.target.closest('.playback')) return;
+      if (event.key === ' ' && event.target.hasAttribute('data-scrub')) {
+        event.preventDefault();
+        if (!event.repeat) {
+          $('[data-action="toggle"]').click();
+          $('[data-scrub]')?.focus({preventScroll: true});
+        }
+        return;
+      }
+      const next = event.key === 'PageDown';
+      if (!next && event.key !== 'PageUp') return;
+      event.preventDefault();
+      const times = programmes[programme].map(shape => holdOf(cues, shape));
+      const target = next ? times.find(t => t > seconds + .05)
+        : times.reverse().find(t => t < seconds - .05);
+      if (target == null) return;
+      seconds = target;
+      lastTick = null;
+      const seek = $('[data-scrub]');
+      seek.value = target;
+      if (!playing) render(true);
+      else draw();
     });
     host.addEventListener('input', event => {
       if (!event.target.hasAttribute('data-scrub')) return;

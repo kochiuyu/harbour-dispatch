@@ -221,3 +221,18 @@ body.peak-expanded { overflow:hidden }
   html[data-detail="simple"] #park-show:not(.running):has([data-scrub]):has(.review[hidden]) .stage-card:not(.expanded) { flex-basis: 62% }
   html[data-detail="simple"] #park-show:not(.running):has([data-scrub]):has(.review[hidden]) .choice-panel { flex-basis: 38% }
 }
+
+/* A first touch at the bottom wakes the controls without pressing a hidden button. */
+#park-show.running .idle > .show-footer:not(:has(:focus-visible))::before {
+  content: ""; position: absolute; inset: 0; pointer-events: auto;
+}
+html[data-detail="simple"] #park-show:not(.running) .stage-card:has([data-scrub]) .feature-bar {
+  display: flex;
+}
+html[data-detail="simple"] #park-show:not(.running) .stage-card:has([data-scrub]) .chapter {
+  display: block; flex: 1; max-width: 100%; min-height: 44px;
+}
+
+@media (max-width: 700px), (pointer: coarse) {
+  #park-show .feature-bar .chapter { min-height: 44px; min-width: 0 }
+}
