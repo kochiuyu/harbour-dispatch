@@ -233,3 +233,25 @@ test('early service preview matches downtime without promising flight clearance'
     }
   }
 });
+
+test('dispatch keeps active breaks visible outside the expert roster until expiry',()=>{
+  const src=fs.readFileSync(path.join(root,'days.js'),'utf8');
+  assert.match(src,/\$\{downtimeSummary\(s\)\}\s*<div class="units">/);
+  const copy=load('days-copy');
+  for(const i of [0,1,2]){
+    const t=k=>copy[k][i];
+    const render=require('node:vm').runInNewContext(src.slice(src.indexOf('function downtimeSummary'),src.indexOf('function operations()'))+';downtimeSummary',{D,t,rest:u=>u.kind,label:u=>u.id,min:String});
+    const units=[{kind:'scout',id:'S2',breaks:[{start:45,end:53,early:true}]},{kind:'ground',id:'G1',breaks:[{start:50,end:62}]}];
+    const at=now=>render({units,now});
+    assert.equal(at(44),'');
+    assert.ok(at(45).includes(t('timeLeft')+' 8 · '+t('serviceEnds')+' 53'));
+    assert.ok(!at(45).includes('G1'));
+    assert.ok(at(52).includes(t('timeLeft')+' 1 ·'));
+    assert.ok(at(52).includes('G1'));
+    assert.ok(!at(53).includes('S2'));
+    assert.equal(at(62),'');
+    units[0].breaks.push({start:D.end-8,end:D.end});
+    assert.ok(at(D.end-1).includes(t('servicePastEnd')));
+    assert.equal(at(D.end),'');
+  }
+});

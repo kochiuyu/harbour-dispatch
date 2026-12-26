@@ -178,6 +178,17 @@ function createDaysDesk(ui) {
         </div>`;
     }).join('');
   }
+  function downtimeSummary(state){
+    if(state.now>=D.end)return '';
+    const rows=state.units.map(u=>{
+      const pause=D.resting(u,state.now);
+      if(!pause)return '';
+      const timing=pause.end>=D.end?t('servicePastEnd'):
+        t('timeLeft')+' '+min(pause.end-state.now)+' · '+t('serviceEnds')+' '+pause.end;
+      return '<div><b>'+label(u)+' · '+rest(u)+'</b> · '+timing+'</div>';
+    }).join('');
+    return rows?'<div class="inner">'+rows+'</div>':'';
+  }
   function operations() {
     const now=s.now,finished=now===D.end,step=Math.min(5,Math.floor(now/D.shift));
     const received=s.calls.filter(c=>c.at<=now);
@@ -210,6 +221,7 @@ function createDaysDesk(ui) {
         <div class="queue"><b>${t('openCases')} ${live.length}</b><span>${t('queue')} ${waiting.length} · ${t('complete')} ${closed.length}</span></div>
         ${!watching&&!finished&&live.length?choices():''}
         ${live.length?list(live):'<div class="inner">'+t('noQueue')+'</div>'}
+        ${downtimeSummary(s)}
         <div class="units"><b>${t('units')} · ${money(Y.cost(s.plan))}</b>${units()}</div>
         ${closed.length?`<details id="closed-list" ${expanded||finished?'open':''}><summary>${t('closedCalls')} · ${closed.length}</summary>${list(closed)}</details>`:''}
         </div><details id="rules" ${ui.rules()?'open':''}><summary>${t('rules')}</summary><p>${t('dispatch')}</p><p>${t('upkeep')}</p><p>${t('model')}</p><p>${t('timeRule')}</p></details>

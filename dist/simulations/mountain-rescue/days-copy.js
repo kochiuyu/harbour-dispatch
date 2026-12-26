@@ -34,6 +34,7 @@ const RescueDaysCopy={
   running:['Still working','仍在出勤','仍在出勤'],
   rest:['Crew rest','隊員休息','队员休息'],chargeScout:['Recharge','充電','充电'],check:['Aircraft check','飛機檢查','飞机检查'],
   oneJobLeft:['One job before mandatory downtime','再出勤一次便須暫停服務','再出勤一次便须暂停服务'],
+  timeLeft:['Remaining','尚餘','剩余'],
   serviceEnds:['Downtime ends at minute','暫停服務結束時刻（分鐘）','暂停服务结束时刻（分钟）'],
   servicePastEnd:['Unavailable for the rest of day 3','第三天餘下時間不能出勤','第三天剩余时间不能出勤'],
   early:['Start early','提早開始','提前开始'],
