@@ -218,10 +218,19 @@ for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Station coverage up
   for(const base of rescueRoots){
     const src=require('node:fs').readFileSync(__dirname+'/../'+base+'/simulations/mountain-rescue/year.js','utf8');
     const plan=Y.preset('rotor');
-    const context={plan,regions,Y,t,min,short:String,pressed:()=>'',mapIndex:0};
+    const context={plan,regions,Y,t,min,short:String,pressed:()=>'',mapIndex:0,days:null,year:Y.draw(1)};
     const preview=require('node:vm').runInNewContext(src.slice(src.indexOf('function prediction('),src.indexOf('const selectedPreset='))+';coveragePreview',context);
     const before=preview();
     assert.ok(before.includes('2 / 8')&&before.includes(min(64)));
+    assert.ok(before.includes(t('hotspotCoverage')+' · 0 / 4'));
+    assert.ok(before.includes(t('winter')+' +'+min(1)));
+    assert.ok(before.includes(t('spring')+' +'+min(19)));
+    context.plan=Y.preset('network');
+    assert.ok(preview().includes(t('hotspotCoverage')+' · 2 / 4'));
+    context.plan=plan;
+    context.days={};
+    assert.ok(!preview().includes(t('hotspotCoverage')));
+    context.days=null;
     assert.equal((before.match(/data-do="area-/g)||[]).length,8);
     plan.ground[1]=0;plan.scout[1]=0;
     assert.ok(preview().includes('1 / 8'));
@@ -229,6 +238,7 @@ for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Station coverage up
     assert.ok(preview().includes(min(52)));
     context.Y={...Y,target:52};
     assert.ok(preview().includes('8 / 8'));
+    assert.ok(preview().includes(t('hotspotCoverage')+' · 4 / 4'));
     plan.scout=[];
     assert.ok(preview().includes(t('required')));
     assert.doesNotMatch(preview(),/Infinity|NaN|undefined|0 \/ 8/);

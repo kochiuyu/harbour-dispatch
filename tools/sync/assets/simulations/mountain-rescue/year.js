@@ -140,7 +140,13 @@
       ? t('withinGround').replace('{time}',min(Y.target))+' · '+totals.filter(n=>n<=Y.target).length+' / '+totals.length+
         '<br>'+t('longestGround')+' · '+min(longest)
       : t('required');
-    return '<p role="status"><strong>'+summary+'</strong></p>'+rows;
+    let hotspots='';
+    if(!days && Number.isFinite(longest)){
+      const missed=year.shifts.filter(s=>totals[s.focus]>Y.target);
+      hotspots='<br>'+t('hotspotCoverage')+' · '+(year.shifts.length-missed.length)+' / '+year.shifts.length;
+      if(missed.length)hotspots+='<br>'+t('late')+' · '+missed.map(s=>t(s.season)+' +'+min(totals[s.focus]-Y.target)).join(' · ');
+    }
+    return '<p role="status"><strong>'+summary+'</strong>'+hotspots+'</p>'+rows;
   }
   const selectedPreset=k=>JSON.stringify(plan)===JSON.stringify(preset(k));
   function budgetFeedback(plan,cap) {
