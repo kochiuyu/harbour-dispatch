@@ -523,6 +523,16 @@
   placeExerciseControl();
   syncFareFold();
   narrowDesk.addEventListener('change', () => { placeExerciseControl(); syncFareFold(); });
+  fareScenario?.addEventListener('keydown', event => {
+    if (event.key !== 'Escape' || event.defaultPrevented || event.repeat ||
+        !narrowDesk.matches || !fareScenario.open) return;
+    event.preventDefault();
+    const fold = event.target.closest('details[open]');
+    if (!fold || fold === fareScenario) return collapseFareScenario();
+    // Dismiss map sources first when focus is inside them.
+    fold.open = false;
+    fold.querySelector('summary').focus();
+  });
   fareScenario?.addEventListener('toggle', () => {
     if (!narrowDesk.matches && !fareScenario.open) fareScenario.open = true;
   });
