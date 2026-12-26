@@ -77,6 +77,9 @@ function createMissionView(ui) {
       }).join('')}
       <small>${t('reserveHint')}</small></div>`;
   }
+  function deadlineLabel(elapsed){
+    return elapsed===Y.target?t('rightOnTime'):t(elapsed>Y.target?'overBy':'beforeDue')+' · '+min(Math.abs(elapsed-Y.target));
+  }
   function localChoice(m,s){
     const i=m.call,c=s.calls[i],now=s.now,age=now-c.at;
     const options=[D.choices(s,i)[0],D.upcoming(s,i)[0]];
@@ -92,7 +95,8 @@ function createMissionView(ui) {
       return btn((wait?'localBook-':'localSend-')+o.unit,`<span class="between"><b>${t(wait?'bookNext':'launchNow')} · ${short(u.home)}</b><b>${min(o.finish-c.at)}</b></span>
         ${bar}<span class="phase-key">${['timeUsed','untilReady','recovering'].map((k,j)=>`<span>
           <i class="${['elapsed','part-2','part-3'][j]}"></i>${t(k)} <b>${[age,wait,o.length][j]}</b></span>`).join('')}</span>
-        <small>${label(u)} · ${t('startsAt')} ${o.ready??now} → ${o.finish}</small>`,'local-pick');
+        <small>${label(u)} · ${t('startsAt')} ${o.ready??now} → ${o.finish}</small>
+        <small><b>${deadlineLabel(o.finish-c.at)}</b></small>`,'local-pick');
     }).join('');
     return `<section class="dilemma local-case">
       <div class="between"><b>${t('now')} ${now} · ${c.id} · ${t('due')} ${c.at+Y.target}</b>
@@ -103,7 +107,7 @@ function createMissionView(ui) {
   }
   function pausePanel(c){
     const elapsed=c.recovery.end-c.at;
-    const text=elapsed===Y.target?t('rightOnTime'):t(elapsed>Y.target?'overBy':'beforeDue')+' · '+min(Math.abs(elapsed-Y.target));
+    const text=deadlineLabel(elapsed);
     return `<section class="decision-stop"><div class="between"><b>${t('callOutcome')} · ${c.id} · ${short(c.region)}</b>
       <strong class="${elapsed>Y.target?'late':'ok'}">${text}</strong></div>
       <p>${t('totalTime')} <b>${min(elapsed)}</b> · ${t('wait')} ${min(D.queue(c,c.recovery.end))} · ${label(c.recovery)}</p>

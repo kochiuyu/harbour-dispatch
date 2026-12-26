@@ -156,3 +156,26 @@ test('three localised mission briefs, objectives and comparisons load before the
     assert.ok(pos>last,n);last=pos;
   }
 });
+
+test('Mission 04 shows the same deadline margin on dispatch cards and at the stop',()=>{
+  const src=fs.readFileSync(path.join(root,'mission-view.js'),'utf8');
+  const copy=load('mission-copy'),m=M.list.find(x=>x.id==='local'),s=M.begin(m,regions);
+  const c=s.calls[m.call],before=JSON.stringify(s);
+  for(const i of [0,1,2]){
+    const t=k=>copy[k]?.[i]??k;
+    const {localChoice,pausePanel,deadlineLabel}=require('node:vm').runInNewContext(
+      src.slice(src.indexOf('function deadlineLabel'),src.indexOf('function dilemma('))+';({localChoice,pausePanel,deadlineLabel})',
+      {D,Y,t,btn:(key,html)=>html,label:()=>'',short:String,money:String,min:String});
+    const cards=localChoice(m,s);
+    assert.ok(cards.includes(t('overBy')+' · 19'));
+    assert.ok(cards.includes(t('rightOnTime')));
+    assert.ok(cards.indexOf(t('overBy'))<cards.indexOf(t('rightOnTime')));
+    assert.equal(deadlineLabel(Y.target-1),t('beforeDue')+' · 1');
+    for(const o of [D.choices(s,m.call)[0],D.upcoming(s,m.call)[0]]){
+      const result=pausePanel({...c,recovery:{start:o.ready??s.now,end:o.finish}});
+      const margin=deadlineLabel(o.finish-c.at);
+      assert.ok(cards.includes(margin)&&result.includes(margin));
+    }
+  }
+  assert.equal(JSON.stringify(s),before);
+});
