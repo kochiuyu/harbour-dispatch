@@ -609,7 +609,23 @@ const HarbourPerformance = (() => {
     return previous === null ? 0 : Math.min(.5, Math.max(0, now - previous) / 1000);
   }
 
+  function bindDetail(doc) {
+    const simple = doc.getElementById('detail-simple');
+    const expert = doc.getElementById('detail-expert');
+    // The classroom header has no detail switch.
+    if (!simple || !expert) return;
+    function select(mode) {
+      doc.documentElement.dataset.detail = mode;
+      simple.setAttribute('aria-pressed', String(mode === 'simple'));
+      expert.setAttribute('aria-pressed', String(mode === 'expert'));
+    }
+    simple.addEventListener('click', () => select('simple'));
+    expert.addEventListener('click', () => select('expert'));
+    select('simple');
+  }
+
   function mount(host, language) {
+    bindDetail(document);
     let night = -1;
     let practiceNight = 0;
     const festivalSessions = new Map();
@@ -1424,7 +1440,7 @@ const HarbourPerformance = (() => {
     // The lightweight classroom entry must not even request the map until asked.
     if (display !== 'lite') loadMap();
   }
-  return { decide, nights, rules, duration, count, phase, pose, mapFrame, drawDiagram, frameIndex, elapsedShowTime, formationStops, nightReview, bookingReview, mount };
+  return { decide, nights, rules, duration, count, phase, pose, mapFrame, drawDiagram, frameIndex, elapsedShowTime, formationStops, nightReview, bookingReview, bindDetail, mount };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = HarbourPerformance;
 else HarbourPerformance.mount(document.getElementById('performance'), document.getElementById('language'));

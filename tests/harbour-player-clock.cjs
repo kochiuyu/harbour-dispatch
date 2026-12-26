@@ -437,3 +437,25 @@ test('all booking lengths count only chosen decisions after repeated comparisons
     }
   }
 });
+
+test('header toggles detail and both pressed states independently of map controls', () => {
+  const buttons = {};
+  const doc = {documentElement:{dataset:{}}, getElementById:id=>buttons[id]};
+  lesson.exports.bindDetail(doc);
+  assert.equal(doc.documentElement.dataset.detail,undefined);
+  for (const id of ['detail-simple','detail-expert','show-expert']) {
+    buttons[id] = {
+      addEventListener(event,fn){this[event]=fn;},
+      setAttribute(name,value){this[name]=value;}
+    };
+  }
+  lesson.exports.bindDetail(doc);
+  for (const mode of ['simple','expert','expert','simple']) {
+    if (mode !== 'simple' || doc.documentElement.dataset.detail === 'expert') buttons['detail-'+mode].click();
+    assert.equal(doc.documentElement.dataset.detail,mode);
+    for (const key of ['simple','expert']) {
+      assert.equal(buttons['detail-'+key]['aria-pressed'],String(key===mode));
+    }
+  }
+  assert.equal(buttons['show-expert'].click,undefined);
+});
