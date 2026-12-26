@@ -249,3 +249,30 @@ test('Dispatch buttons compare sending now with waiting for cloud to lift and re
     assert.ok(next.includes('T30 · '+minutes(5)+' '+text('early')));
   }
 });
+
+test('Recovery availability outside Expert tracks standby, release countdown and grounding',()=>{
+  const copy=require('../dist/simulations/mountain-rescue/copy.js');
+  for(const base of rescueRoots)for(const i of [0,1,2]){
+    const src=require('node:fs').readFileSync(__dirname+'/../'+base+'/simulations/mountain-rescue/exercise.js','utf8');
+    const text=k=>copy[k][i],minutes=n=>n+' '+text('min');
+    const status=require('node:vm').runInNewContext(src.slice(src.indexOf('function recoveryStatus'),src.indexOf('function operations()'))+';recoveryStatus',{L,text,minutes});
+    const s=L.create(ground,10,L.draw('pair','closed'));
+    L.advance(s); L.dispatch(s,'ground'); L.advance(s,true);
+    assert.equal(s.now,15);
+    const before=JSON.stringify(s);
+    assert.equal(status(s),text('ground')+' · '+text('standby')+' 1/2 · '+text('until')+' 40 (+'+minutes(25)+')');
+    assert.equal(JSON.stringify(s),before);
+    L.advance(s);
+    assert.ok(status(s).endsWith('(+'+minutes(15)+')'));
+    L.dispatch(s,'ground');
+    assert.ok(status(s).includes('0/2'));
+    while(s.now<40)assert.ok(L.step(s));
+    assert.ok(status(s).includes('1/2'));
+    const m=L.create(mixed,10,L.draw('guided','lifting'));
+    assert.ok(status(m).endsWith(text('air')+' · '+text('unavailable')));
+    L.advance(m); L.dispatch(m,'hold'); L.advance(m);
+    assert.ok(status(m).endsWith(text('air')+' · '+text('standby')+' 1/1'));
+    L.dispatch(m,'air'); L.advance(m);
+    assert.equal(status(m),'');
+  }
+});

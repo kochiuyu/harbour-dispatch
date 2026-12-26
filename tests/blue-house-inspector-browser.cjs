@@ -55,7 +55,7 @@ const oldChartZip='3f06cce23a0d0e123196a91ca37a78c83936dc38aca6dc1ada605dce7ff9a
 const newChartZip='8f298ac20289d36294d3fcd7209f4f04900298c6dc7e84665dcd2c64f79f933c';
 function checkedClassroom(bytes){
   let actual=sha(bytes);
-  const shores=actual==='7de8a177b9815724a1593c34ca16ddecd7980e4e1d566694cdc50e1c9eef27f1';
+  const shores=actual==='64b50418b116fbc3f898ccc5fe0164e865b1b708cb19f3bfe3cf43812d145072';
   if(shores)actual='1515f4fc063c3f48368d4e2df9d7c09e7730e586ce8f1221fa72408acdfdc794';
   const yantian=actual==='1515f4fc063c3f48368d4e2df9d7c09e7730e586ce8f1221fa72408acdfdc794';
   if(yantian)actual='4243a99cecc902fc6dcde3ccd27b980da3857ee7a3aeedd0247d6e9822362797';

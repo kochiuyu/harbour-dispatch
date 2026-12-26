@@ -276,6 +276,18 @@
     return `<details id="log" ${logOpen?'open':''}><summary>${text('log')} (${run.events.length})</summary>
       <ol>${run.events.slice().reverse().map(e=>`<li><b>${count(e.at)}</b> ${e.id || ''} ${text(e.action)} ${e.kind?' · '+name(e):''}</li>`).join('')}</ol></details>`;
   }
+  function recoveryStatus(s) {
+    if(L.ended(s))return '';
+    return ['ground','air'].filter(k=>s.plan[k]).map(k=>{
+      const label=text(k)+' · ';
+      if(k==='air'&&!s.open)return label+text('unavailable');
+      const jobs=s.units.filter(u=>u.kind===k&&L.active(s,u)).map(u=>u.jobs.at(-1));
+      const free=s.plan[k]-jobs.length;
+      const next=Math.min(...jobs.map(j=>j.end));
+      const release=next<L.duration?' · '+text('until')+' '+next+' (+'+minutes(next-s.now)+')':'';
+      return label+text('standby')+' '+free+'/'+s.plan[k]+release;
+    }).join('<br>');
+  }
   function operations() {
     const decision = L.pending(run);
     const stats = L.metrics(run);
@@ -289,6 +301,7 @@
       <div class="panel live">${tip(L.ended(run)?'endTip':decision?'sendTip':run.now<10?'searchTip':'queueTip')}${controls()}
       <div class="queue"><b>${text(run.open?'available':'unavailable')}${L.nextOpening(run)?' · '+text('lifting'):''}</b>
         <span>${text('queue')} ${stats.queue} · ${text('help')} ${stats.awaiting}</span></div>
+      ${L.ended(run)?'':'<div class="recovery-status">'+recoveryStatus(run)+'</div>'}
       ${run.calls.map(c=>callCard(c,decision)).join('')}
       <div class="units"><b>${text('team')} · ${L.cost(run.plan)} ${text('credit')}</b>${units}</div>
       ${log()}</div>`;
