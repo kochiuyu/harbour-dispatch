@@ -468,7 +468,7 @@
       cases.append(row);
     }
   }
-  function render() {
+  function renderDesk() {
     const round = currentRound();
     root.dataset.route = route;
     root.dataset.mode = mode;
@@ -488,9 +488,12 @@
     get('pricing-skip').textContent = text('skipFlight');
     renderFareRisk();
     renderShift();
+    syncFareScenario();
+  }
+  function render() {
+    renderDesk();
     renderReport();
     renderPlayback();
-    syncFareScenario();
   }
   const exercisePicker = document.querySelector('.exercise-picker');
   const shiftBar = document.querySelector('.pricing-shift-bar');
@@ -627,7 +630,8 @@
     settled = false;
     minute = outcomes[fare].flights[0].departure - AirportFlightWindow.boardingMinutes;
     save();
-    render();
+    // Both paths render the report and map. Reduced motion skips the boarding frame.
+    renderDesk();
     if (motion.matches) finish();
     else play();
     // On phones the fare buttons disappear while the map fills the screen.
