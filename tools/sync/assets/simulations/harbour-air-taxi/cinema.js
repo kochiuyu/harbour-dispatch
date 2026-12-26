@@ -42,7 +42,7 @@ window.TaxiCinema = function(base) {
   return draw;
   function build(){
     const renderer=new T.WebGLRenderer({canvas,antialias:innerWidth>800,powerPreference:'low-power'});
-    const scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.18,5500);
+    const scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.025,5500);
     const V=(x,y,z)=>new T.Vector3(x,y,z), tau=2*Math.PI;
     const sky=0xbddfea;
     scene.background=new T.Color(sky);scene.fog=new T.FogExp2(sky,.00086);
@@ -96,6 +96,11 @@ window.TaxiCinema = function(base) {
     for(const [code,a] of Object.entries(chart.airports)){
       const pad=new T.Group();scene.add(pad);places[code]=pad;
       pad.position.set(a.x/20,padHeight(code),a.z/20);
+      const roof=districts?.[code]?.userData.roof;
+      if(roof){
+        pad.position.set((a.x+roof[0])/20,(roof[1]+.65)/20,(a.z+roof[2])/20);
+        continue;
+      }
       mesh(pad,new T.CylinderGeometry(14,12,2,48),steel,0,-1,0);
       mesh(pad,new T.CylinderGeometry(8,9,15,24),dark,0,-9,0);
       flat(pad,new T.RingGeometry(12,12.35,64),ice,.025);
@@ -151,7 +156,11 @@ window.TaxiCinema = function(base) {
       const a=places.HKG.position,b=places[dest].position,delta=b.clone().sub(a);
       const u=f.position,back=f.heading>0, bend=back?-.09:.055;
       const p=a.clone().lerp(b,u).addScaledVector(V(-delta.z,0,delta.x),4*u*(1-u)*bend);
-      p.y+=1.78+f.lift*91;
+      const close=districts?.[dest]?.userData.roof?Math.max(0,Math.min(1,(u-.78)/.22)):0;
+      const localScale=1-.88*close*close*(3-2*close);
+      craft.scale.setScalar(unit*localScale);
+      shadow.scale.setScalar(localScale);
+      p.y+=1.78*localScale+f.lift*91;
       const baseYaw=Math.atan2(delta.z,delta.x);
       const yaw=baseYaw+(back?Math.atan(-.22)+(-Math.PI+Math.atan(-.36*(1-2*u))-Math.atan(-.22))*f.heading/Math.PI:Math.atan(.22*(1-2*u)));
       const forward=V(Math.cos(yaw),0,Math.sin(yaw)),side=V(-forward.z,0,forward.x);
@@ -163,21 +172,22 @@ window.TaxiCinema = function(base) {
       people.forEach((o,i)=>{
         const progress=f.walkers[i];o.visible=progress!=null&&progress<1&&mode!==2;if(!o.visible)return;
         const k=f.boarding?1-progress:progress;
-        o.position.copy(p).addScaledVector(side,1.2+k*(10+i)).addScaledVector(forward,i-1);
-        o.position.y-=1.78-.07*Math.abs(Math.sin(k*31));
+        o.scale.setScalar(localScale);
+        o.position.copy(p).addScaledVector(side,(1.2+k*(10+i))*localScale).addScaledVector(forward,(i-1)*localScale);
+        o.position.y-=(1.78-.07*Math.abs(Math.sin(k*31)))*localScale;
         o.children[2].rotation.z=.44*Math.sin(k*32);o.children[3].rotation.z=-o.children[2].rotation.z
       });
       const high=f.lift*f.lift*(3-2*f.lift);
       cam.position.copy(p);
       const target=p.clone();
       if(mode===2){
-        cam.position.addScaledVector(forward,2);cam.position.y+=1;
-        target.addScaledVector(forward,60);target.y-=6+high*12
+        cam.position.addScaledVector(forward,2*localScale);cam.position.y+=localScale;
+        target.addScaledVector(forward,60);target.y-=6+high*12+close*6
       }else{
-        const range=Math.max(1,1.7/cam.aspect);
+        const range=Math.max(1,1.7/cam.aspect)*(localScale+.045*close);
         cam.position.addScaledVector(side,(19-15*high)*range).addScaledVector(forward,(9-32*high)*range);
-        cam.position.y+=(6+high*5)*range;
-        target.addScaledVector(forward,high*3);target.y+=high*1.4
+        cam.position.y+=(6+high*5+close*4)*range;
+        target.addScaledVector(forward,high*3*localScale);target.y+=high*1.4*localScale
       }
       cam.lookAt(target);renderer.render(scene,cam);
       canvas.dataset.phase=f.phase;canvas.dataset.view=mode===1?'follow':'pilot';canvas.dataset.seats=f.onboard;

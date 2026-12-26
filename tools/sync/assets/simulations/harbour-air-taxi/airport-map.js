@@ -96,12 +96,13 @@
     // On a short phone chart the upper-right controls sit over the route unless the pair is shifted left.
     if(oblique && view.district){
       const code=view.district, a=airports[code], mac=code==='MFM';
-      const span=mac?4260:6060;
+      const span=view.gates?(mac?510:735):mac?4260:6060;
       const zoom=Math.min(w/span,Math.max(100,h-38)/(span*.64));
-      const cx=a.x-(mac?730:150),cz=a.z-(mac?30:180);
-      return {district:code,scale:zoom,project(x,z,alt=0){
+      const cx=a.x+(view.gates?(mac?-1822:235):(mac?-730:-150));
+      const cz=a.z+(view.gates?(mac?-857:700):(mac?-30:-180));
+      return {district:code,gates:view.gates,scale:zoom,project(x,z,alt=0){
         const dx=x-cx,dz=z-cz;
-        return [w/2+zoom*(c*dx+s*dz),h/2-5+zoom*((-s*dx+c*dz)*ct-alt*4*st),0];
+        return [w/2+zoom*(c*dx+s*dz),h/2-5+zoom*(view.gates?36:0)+zoom*((-s*dx+c*dz)*ct-alt*4*st),0];
       }};
     }
     const shiftX=focused&&h<220?-28:0;
@@ -272,9 +273,13 @@
     const detail=el('button','amm-district',stage);
     detail.type='button';detail.hidden=true;
     detail.style.cssText='position:absolute;bottom:7px;left:8px;z-index:3;min-height:36px;padding:5px 11px;border-radius:9px;border:1px solid #b3e3de;color:white;background:#113944ed;font:600 13px system-ui;cursor:pointer';
+    const gates=el('button','amm-gates',stage);
+    gates.type='button';gates.hidden=true;
+    gates.style.cssText=detail.style.cssText+';left:8px;bottom:49px';
+    gates.onclick=()=>{view.gates=!view.gates;render()};
     detail.onclick=()=>{
       if(view.district)view.district=null;
-      else {view.district=previewRoute||frameCodes?.find(code=>code!=='HKG');view.mode='3d'}
+      else {view.gates=true;view.district=previewRoute||frameCodes?.find(code=>code!=='HKG');view.mode='3d'}
       render();
       if(view.district)stage.scrollIntoView({block:'nearest',behavior:'instant'});
     };
@@ -376,7 +381,7 @@
       quality.translateLabels(String(lang));graphicsTitle.textContent=quality.getAttribute('aria-label');
       graphics.hidden=!is3d||engine===null;orbit.hidden=!is3d;root.dataset.view=view.mode;
       const ratio=Math.min(window.devicePixelRatio||1,1.5,1280/w,is3d?FlightQuality.ratio:1.5);
-      const key=[w,h,ratio,FlightQuality.rev,view.mode,view.district,is3d?view.angle:0,frameCodes?frameCodes.join('/'):'all'].join('/');
+      const key=[w,h,ratio,FlightQuality.rev,view.mode,view.district,view.gates,is3d?view.angle:0,frameCodes?frameCodes.join('/'):'all'].join('/');
       if (grid&&key!==mapKey) {
         canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
         const ctx=canvas.getContext('2d');
@@ -402,13 +407,16 @@
       badge.hidden=!!grid;badge.textContent=grid?'':t(failed?'failed':'waiting');
       const locale=index();
       layer.setAttribute('viewBox','0 0 '+w+' '+h);layer.replaceChildren();
+      gates.hidden=!view.district;
+      gates.textContent=(view.gates?['Full airport','機場全景','机场全景']:['Terminal & gates','客運大樓及登機閘','航站楼及登机口'])[locale];
+      gates.setAttribute('aria-pressed',String(!!view.gates));
       detail.hidden=!destination||!grid||engine===null||!window.TaxiDistricts||!window.THREE||
         matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData||navigator.deviceMemory<3||
         new URLSearchParams(location.search).get('graphics')==='light';
       detail.textContent=!destination?'':view.district?['↩ Route map','↩ 航線圖','↩ 航线图'][locale]:['Explore '+destination+' in 3D','探索 '+destination+' 立體機場','探索 '+destination+' 立体机场'][locale];
       detail.setAttribute('aria-pressed',String(!!view.district));
       if(view.district)svg('text',{x:w-8,y:h-12,'text-anchor':'end',fill:'#fff',style:'font:600 11px system-ui;paint-order:stroke;stroke:#183e3b;stroke-width:3px'},layer,
-        view.district+' · '+['Illustrative skyline','示意天際線','示意天际线'][locale]);
+        view.district+' · '+['Simulated airport','模擬機場','模拟机场'][locale]);
       const estuary=cam.project(-50700,10000);
       const water=svg('text',{x:estuary[0],y:estuary[1],'class':'amm-water','text-anchor':'middle'},layer,t('water'));
       // All selected legs are visible, even before departure; repeated tracks share one stroke.

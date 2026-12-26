@@ -123,6 +123,7 @@ window.FlightQuality=(()=>{
     function setup(grid,cam,w,h,ratio,angle){
       bay.visible=!!cam.district;
       if(cam.district)bay.position.copy(districts[cam.district].position);
+      for(const model of Object.values(districts))model.scale.y=cam.gates?1:2.35;
       land.visible=!cam.district;
       craft.visible=shadow.visible=!cam.district;
       for(const [code,group] of Object.entries(districts))group.visible=!cam.district||code===cam.district;
@@ -265,11 +266,167 @@ window.TaxiDistricts=(()=>{
      if(mac)tier(.43,h*.6+16,h*.6+21,0xffdd86);
     }
    }
+   // Detail in airport metres. All stands, vehicles and rooftop facilities are illustrative.
+   const snow=0xf8f6e9,blue=0x1e5068,ink=0x1a3342,amber=0xffb946,glass=0x4498ab;
+   const tau=2*Math.PI;
+   function local(x,z,angle=0){
+    const u=Math.cos(angle),v=Math.sin(angle);
+    return (a,y,b)=>[x+a*u-b*v,y,z+a*v+b*u];
+   }
+   function solid(P,x,y,z,w,h,d,col){
+    const corners=k=>[P(x-w/2,k,z-d/2),P(x+w/2,k,z-d/2),P(x+w/2,k,z+d/2),P(x-w/2,k,z+d/2)];
+    const lo=corners(y),hi=corners(y+h);
+    for(let j=0;j<4;j++){const k=(j+1)%4;quad(lo[j],lo[k],hi[k],hi[j],col,[.52,.69,.9,.73][j])}
+    quad(...hi,col);
+   }
+   function line(P,x,z,a,b,y,w,col){
+    const [i,,j]=P(x,0,z),[k,,l]=P(a,0,b);
+    stripe([i,j],[k,l],w,y,col);
+   }
+   function ring(P,r,w,y,col,n=40){
+    for(let j=0;j<n;j++){
+     const pt=(k,d)=>P(d*Math.cos(k*tau/n),y,d*Math.sin(k*tau/n));
+     quad(pt(j,r),pt(j+1,r),pt(j+1,r-w),pt(j,r-w),col);
+    }
+   }
+   for(const [kind,rings,idx,h,axis] of features){
+    if(kind==='terminal'){
+     const top=18+h*1.8;
+     for(const r of rings)r.forEach(([a,b],j)=>{
+      const [d,e]=r[(j+1)%r.length],l=Math.hypot(d-a,e-b);
+      const P=local(a,b,Math.atan2(e-b,d-a));
+      for(let n=0;n<l;n+=10){
+       solid(P,n,13,0,1.3,top-13,2,snow);
+       if(n+8<=l)solid(P,n+4,top-13,0,7,6,1.4,n%30?glass:0x83cbd0);
+      }
+      solid(P,l/2,top-6,0,l,2.5,5,mac?amber:0x9ceaec);
+      solid(P,l/2,top+3.2,0,l,1.4,2,snow);
+     });
+    }
+    if(kind!=='runway'||axis.length<2)continue;
+    const [a,b]=axis[0],[d,e]=axis.at(-1),len=Math.hypot(d-a,e-b);
+    const P=local(a,b,Math.atan2(e-b,d-a));
+    for(const side of [-1,1]){
+     for(let i=10;i<len;i+=75)solid(P,i,17,side*24,5,2,4,0xffed9a);
+     if(len>1200)for(const end of [0,len]){
+      for(let j=0;j<5;j++)solid(P,end?end-42:42,17,side*(3+j*3.6),48,.6,2,snow);
+      solid(P,end?end-230:230,17,side*12,48,.6,7,snow);
+     }
+    }
+   }
+   function stand(x,z,angle,accent){
+    const P=local(x,z,angle);
+    solid(P,0,12.2,0,68,1.4,75,0xb6c1c1);
+    line(P,0,-26,0,60,16.8,1.5,amber);
+    for(const i of [-1,1]){
+     line(P,32*i,-30,32*i,31,16.6,.7,snow);
+     line(P,32*i,31,24*i,31,16.6,.7,snow);
+    }
+    // Tapered fuselage, cockpit, swept wings, nacelles and tail.
+    const sections=[[-27,.2,22],[-24,3,23],[-19,4,23],[13,4,23],[21,2.5,24],[27,.45,25]];
+    const pt=([b,r,y],i)=>P(Math.cos(i*tau/10)*r,y+Math.sin(i*tau/10)*r,b);
+    for(let k=1;k<sections.length;k++)for(let i=0;i<10;i++){
+     const A=sections[k-1],B=sections[k];
+     quad(pt(A,i),pt(B,i),pt(B,i+1),pt(A,i+1),k===2&&i>0&&i<4?ink:k===5?accent:snow,i<5?1:.68);
+    }
+    for(const s of [-1,1]){
+     quad(P(2*s,23,-7),P(26*s,24,6),P(26*s,24,9),P(2*s,23,4),0xdfebee);
+     quad(P(1*s,25,17),P(11*s,26,23),P(11*s,26,26),P(1*s,25,22),accent);
+     solid(P,11*s,19,-2,4,4,9,accent);solid(P,11*s,19.4,-6.6,3.4,3.2,.4,ink);
+     solid(P,26*s,24,7,1,3,3,accent);
+     for(let b=-16;b<=13;b+=3)solid(P,3.95*s,23,b,.4,.95,1.6,blue);
+     solid(P,3*s,15,3,2,5,2,ink);
+    }
+    quad(P(0,25,14),P(0,36,23),P(0,36,27),P(0,25,26),accent);
+    solid(P,0,15,-16,1.3,5,2,ink);
+    // Glass boarding corridor and wheeled connection.
+    const mid=mac?-44:-36, length=mac?53:37;
+    solid(P,10,20,mid,7,6,length,glass);solid(P,10,26,mid,8,1,length+1,snow);
+    solid(P,7,20,-18,9,6,6,snow);solid(P,10,14,-18,3,6,3,ink);
+    for(let b=mac?-65:-50;b<-20;b+=5)solid(P,10,20,b,7.5,6,1,blue);
+    // Tug, baggage carts and an apron bus.
+    for(let j=0;j<3;j++){
+     solid(P,-19,15,-28+j*6,4,3,5,j?blue:amber);
+     solid(P,-19,18,-28+j*6,4,1,5,snow);
+     for(const i of [-1,1])solid(P,-19+2*i,14,-28+j*6,1,2,3,ink);
+    }
+    solid(P,28,15,-19,5,4,15,blue);solid(P,28,19,-19,5,1,15,snow);
+    solid(P,28,15,-19,5.3,1.5,15,amber);
+   }
+   if(mac){
+    for(let i=0;i<3;i++)stand(-1963+i*69,-663-i*39,-.51,[0x087f87,0xbd433e,amber][i]);
+    for(let i=0;i<2;i++)stand(-1689+i*38,-849-i*70,-1.06,i?blue:0xae4455);
+   }else{
+    for(const [i,u] of [-280,-210,-140,135,205,275].entries()){
+     const P=local(210,707,-.47);
+     const [x,,z]=P(u,0,94);
+     stand(x,z,-.47,i%2?0x087e94:0xc13c40);
+     const [a,,b]=P(u,0,-60);
+     stand(a,b,Math.PI-.47,i%2?0x235282:amber);
+    }
+   }
+   // Landside access loop with a sheltered drop-off and approach lanes.
+   const road=mac?local(-1850,-904,-.51):local(510,1280,-.47);
+   if(mac){
+    for(const k of [-122,-90]){
+     line(road,-260,k,230,k,13,21,0x546472);
+     for(let i=-250;i<222;i+=17)line(road,i,k,i+8,k,13.4,1.4,snow);
+    }
+    for(let i=-160;i<140;i+=24){
+     solid(road,i,13,-75,2,12,2,blue);
+     solid(road,i,25,-75,24,2,11,snow);
+     solid(road,i,13.5,-87,10,4,4,i%48?amber:glass);
+     solid(road,i,17.5,-87,6,1.5,4,snow);
+    }
+    for(let j=0;j<4;j++)for(let i=-6;i<6;i++){
+     const a=22*i,b=-163-j*18;
+     solid(road,a,11,b,21,2,15,0x76858c);
+     solid(road,a,13,b,8,3,4,[snow,blue,amber][(i+j+6)%3]);
+    }
+   }else{
+    for(const i of [-1,1]){
+     line(road,i*57,135,i*57,650,15,26,0x596d79);
+     for(let j=140;j<640;j+=25)line(road,i*57,j,i*57,j+12,15.5,2,snow);
+    }
+   }
+   const tower=mac?local(-1510,-1220):local(-207,230);
+   solid(tower,0,12,0,24,81,24,snow);
+   solid(tower,0,91,0,42,4,42,ink);
+   solid(tower,0,95,0,38,12,38,glass);
+   solid(tower,0,107,0,44,4,44,snow);
+   solid(tower,0,111,0,2,24,2,blue);
+   solid(tower,0,135,0,3,3,3,amber);
+   const [px,pz,py]=mac?[-1792,-936,78]:[210,707,58];
+   const R=local(px,pz,mac?-.51:-.47);
+   // Roof ribs and skylight strips aligned with the main concourse.
+   if(!mac)for(const i of [-1,1]){
+    for(let n=62;n<288;n+=13){
+     solid(R,n*i,43.2,-18,3,2,44,snow);
+     solid(R,n*i+5,43.2,-18,5,1,30,0x88bcc7);
+    }
+   }
+   // Glazed departure lounge and a lit rooftop deck.
+   solid(R,0,py-17,0,94,15,78,blue);
+   for(let i=-42;i<=42;i+=6)solid(R,i,py-14,39,4.9,10,1,glass);
+   solid(R,0,py-3,0,100,3,84,ink);
+   ring(R,35,1.5,py+.25,snow);ring(R,27,1,py+.35,amber);
+   for(const s of [-1,1]){
+    solid(R,s*7,py,0,3,.5,23,snow);
+    solid(R,s*41,py,-12,6,8,5,amber);
+    solid(R,s*41,py+3,-9,4,4,1,ink);
+    solid(R,s*41,py+8,-12,6,1,5,0x73ffda);
+   }
+   solid(R,0,py,0,15,.5,3,snow);
+   for(let j=0;j<20;j++)solid(R,37*Math.cos(j*tau/20),py,37*Math.sin(j*tau/20),2,1,2,0x84ffe3);
+   solid(R,0,py,-36,40,8,9,glass);solid(R,0,py+8,-36,43,1.5,12,snow);
+   for(let i=-18;i<=18;i+=6)solid(R,i,py,-31,1,8,1.5,ink);
+
    const geo=new T.BufferGeometry();
    geo.setAttribute('position',new T.Float32BufferAttribute(pos,3));
    geo.setAttribute('color',new T.Float32BufferAttribute(rgb,3));
    const mesh=new T.Mesh(geo,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}));
    mesh.position.set(x*scale,0,z*scale);mesh.scale.set(scale,scale*relief,scale);
+   mesh.userData.roof=[px,py,pz];
    mesh.name=code+' airport';parent.add(mesh);result[code]=mesh;
   }
   return result;
