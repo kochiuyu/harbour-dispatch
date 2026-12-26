@@ -41,7 +41,7 @@ window.TaxiCinema = function(base) {
   }
   return draw;
   function build(){
-    const renderer=new T.WebGLRenderer({canvas,antialias:innerWidth>800,powerPreference:'low-power'});
+    const renderer=new T.WebGLRenderer({canvas,antialias:true,powerPreference:'low-power'});
     const scene=new T.Scene(),cam=new T.PerspectiveCamera(46,1,.025,5500);
     const V=(x,y,z)=>new T.Vector3(x,y,z), tau=2*Math.PI;
     const sky=0xbddfea;
@@ -60,10 +60,11 @@ window.TaxiCinema = function(base) {
       mesh(craft,g,m)
     }
     craft.scale.setScalar(unit);
+    const blade=new T.MeshBasicMaterial({color:0x142831,transparent:true,depthWrite:false});
     const hubs=[],dark=material(0x142831),disc=new T.MeshBasicMaterial({color:0xe8ffff,transparent:true,opacity:.2,side:T.DoubleSide,depthWrite:false});
     for(const x of [-42,36])for(const z of [-34,34]){
       const h=new T.Group();craft.add(h);h.position.set(x,28,z);hubs.push(h);
-      mesh(h,box,dark).scale.set(42,1.1,2.3);
+      mesh(h,box,blade).scale.set(42,1.1,2.3);
       mesh(h,new T.CircleGeometry(21,36),disc).rotation.x=-Math.PI/2;
     }
     const n=grid.n, geo=new T.PlaneGeometry(grid.width/20,grid.width/20,n-1,n-1);
@@ -79,7 +80,11 @@ window.TaxiCinema = function(base) {
     void main(){vec3 eye=normalize(cameraPosition-p);float d=length(cameraPosition-p);
     vec2 q=p.xz+vec2(sin(p.z*.4+p.x*.11),cos(p.x*.31-p.z*.09))*1.8;
     float wave=(sin(q.y*1.8+time+sin(q.x*.5))+sin(q.x*.76-q.y*2.4+time*.7))* (1.-smoothstep(45.,240.,d));
+    // Fade subpixel ripples instead of sampling a new bright crest every frame.
+    float footprint=max(fwidth(p.x),fwidth(p.z));
+    wave*=1.-smoothstep(.35,1.8,footprint);
     wave+=.44*sin(q.y*.24+time*.3+sin(q.x*.17))+.33*cos(q.x*.13+q.y*.18);
+    wave*=1.-smoothstep(2.,9.,footprint);
     vec3 sea=mix(vec3(.06,.43,.49),vec3(.53,.77,.84),pow(1.-abs(eye.y),3.));
     float glint=pow(max(0.,dot(normalize(eye.xz),normalize(vec2(4.,-3.)))),16.);
     sea+=vec3(1.,.87,.62)*glint*smoothstep(.7,2.,wave)*.37+.026*wave;
@@ -147,7 +152,7 @@ window.TaxiCinema = function(base) {
     let lastW,lastH;
     function render(f,t,dest){
       const w=panel.clientWidth,h=panel.clientHeight;if(!w||!h)return;
-      const ratio=Math.min(devicePixelRatio,FlightQuality.ratio,1.4);
+      const ratio=Math.min(devicePixelRatio,Math.max(1,FlightQuality.ratio),1.4);
       if(lastW!==w*ratio||lastH!==h*ratio){
         renderer.setSize(lastW=w*ratio,lastH=h*ratio,false);
         cam.aspect=w/h;cam.updateProjectionMatrix()
@@ -166,7 +171,11 @@ window.TaxiCinema = function(base) {
       const forward=V(Math.cos(yaw),0,Math.sin(yaw)),side=V(-forward.z,0,forward.x);
       craft.position.copy(p);craft.rotation.y=-yaw;craft.visible=mode!==2;
       hubs.forEach((hub,i)=>hub.rotation.y=(f.rotorTime??t)*9*(i%2?1:-1));
-      disc.opacity=f.power*.22;water.uniforms.time.value=t*.6;
+      // Blend to a continuous swept disc before rotation exceeds the frame rate.
+      const blur=T.MathUtils.smoothstep(f.power,.08,.52);
+      blade.opacity=1-blur;
+      blade.visible=blur<1;
+      disc.opacity=blur*.24;water.uniforms.time.value=t*.6;
       shadow.visible=f.lift<.26;shadow.position.copy(u<.5?a:b);shadow.position.y+=.11;
       shadeMat.opacity=.48*Math.max(0,1-f.lift*4);
       people.forEach((o,i)=>{
@@ -189,6 +198,10 @@ window.TaxiCinema = function(base) {
         cam.position.y+=(6+high*5+close*4)*range;
         target.addScaledVector(forward,high*3*localScale);target.y+=high*1.4*localScale
       }
+      // Reserve depth precision for the distant coastline. The rooftop camera
+      // needs a shorter near plane than the airborne camera.
+      const near=mode===2 ? Math.min(2.4,.18+f.lift*15) : 2.4*localScale;
+      if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
       cam.lookAt(target);renderer.render(scene,cam);
       canvas.dataset.phase=f.phase;canvas.dataset.view=mode===1?'follow':'pilot';canvas.dataset.seats=f.onboard;
     }
