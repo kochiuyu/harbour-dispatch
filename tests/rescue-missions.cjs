@@ -179,3 +179,11 @@ test('Mission 04 shows the same deadline margin on dispatch cards and at the sto
   }
   assert.equal(JSON.stringify(s),before);
 });
+
+test('mobile mission controls reserve touch space and visible keyboard focus',()=>{
+  const css=fs.readFileSync(path.join(root,'days.css'),'utf8').split('@media screen and (max-width:820px)').at(-1);
+  assert.match(css,/main button\[data-do\].*main #checkpoint \{\s*min-height:44px; min-width:44px; max-width:100%/);
+  assert.ok(css.includes('main .forks button[data-do] { min-height:48px'));
+  assert.ok(css.includes('.alternative,.retry-box>* { min-width:0; overflow-wrap:anywhere'));
+  assert.match(css,/#checkpoint\):focus-visible \{\s*outline:3px solid/);
+});
