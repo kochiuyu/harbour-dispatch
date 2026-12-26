@@ -189,14 +189,19 @@
     const round = currentRound();
     const result = outcomes[round.last];
     const ended = result ? minute >= result.legs.at(-1).arrival : true;
-    root.dataset.airborne = String(!!result && !ended);
-    windowPanel.hidden = ended;
+    const airborne = String(!!result && !ended);
+    if (root.dataset.airborne !== airborne) root.dataset.airborne = airborne;
+    if (windowPanel.hidden !== ended) windowPanel.hidden = ended;
     map.update({minute, lang:document.documentElement.lang, legs:result?.legs ?? [], previewRoute:route});
-    get('pricing-controls').hidden = !result;
+    const controls = get('pricing-controls');
+    if (controls.hidden !== !result) controls.hidden = !result;
     let message = '';
     if (result) {
-      get('pricing-play').textContent = text(timer ? 'pause' : ended ? 'replayFlight' : 'resumeFlight');
-      get('pricing-skip').hidden = ended;
+      const playButton = get('pricing-play');
+      const label = text(timer ? 'pause' : ended ? 'replayFlight' : 'resumeFlight');
+      if (playButton.textContent !== label) playButton.textContent = label;
+      const skipButton = get('pricing-skip');
+      if (skipButton.hidden !== ended) skipButton.hidden = ended;
       if (ended) message = text('back');
       else if (minute >= result.legs[1].departure) message = text('returning', {route:text(route)});
       else if (minute >= result.flights[0].arrival) message = text('arrived', {route:text(route)});
