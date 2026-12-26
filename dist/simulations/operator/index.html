@@ -1081,6 +1081,19 @@ html[data-present="1"] .starterTip{display:none!important}
   .weekStepper .weekCurrency{display:none}
   .weekStepper{padding-inline:0}
 }
+
+.practiceLaunch{width:100%;background:var(--teal);color:white;border:0;min-height:48px}
+.practiceDay{display:grid;gap:12px;width:min(440px,calc(94vw - 44px));grid-template-columns:minmax(0,1fr)}
+.practiceDay small{color:var(--muted);text-align:center}
+.tryBase{text-align:left;background:var(--soft);line-height:1.65}
+.tryBase strong{color:var(--teal)}
+.tryLane{display:grid;gap:3px}
+.tryLane>span{font-size:.9rem}
+.tryLane>div{display:grid;grid-template-columns:1fr 1fr 1fr;text-align:center;align-items:center}
+.tryLane button{background:var(--soft);font-size:1.2rem;padding:4px}
+.tryStats{background:var(--soft);padding:10px 14px;border-radius:14px}
+.tryStats p{border-top:1px solid #adcabf;margin-top:6px;padding-top:6px;font-weight:600}
+@media(max-height:760px){.practiceDay{gap:7px;font-size:.93rem}.tryStats .row{padding-block:2px}}
 </style></head><body>
 <header><nav class="wrap"><div class="brand">Harbour Dispatch</div><a id="menu" hidden href="../index.html"></a>
 <select id="language" aria-label="Language · 語言 · 语言"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></nav></header>
@@ -2767,6 +2780,22 @@ const words = {
   bestAria: ["Personal best {stars}, closing cash {cash}", "個人最佳 {stars}，期末現金 {cash}", "个人最佳 {stars}，期末现金 {cash}"],
   rulesBtn: ["Rules", "規則", "规则"],
   rulesAria: ["How a day works", "每日運作流程", "每日运作流程"],
+  practice: ["New here? Try a practice day", "初次遊玩？先試玩一天", "初次游玩？先试玩一天"],
+  practiceSafe: ["Practice only. Your game and score stay as they are.", "這是練習，不會改動遊戲進度或分數。", "这是练习，不会改动游戏进度或分数。"],
+  practicePick: ["Pick a base", "選擇基地", "选择基地"],
+  practiceIntro: ["You have HK$260 and one drone. Aim to earn more in fares than you spend on rent and flights.", "你有 HK$260 和一架無人機。目標是讓運費收入高於租金和飛行成本。", "你有 HK$260 和一架无人机。目标是让运费收入高于租金和飞行成本。"],
+  practiceChoice: ["Which matters more to you? Try either option.", "你較重視哪一點？兩個選項都可以試。", "你更重视哪一点？两个选项都可以试。"],
+  practiceBudget: ["{base} · After rent you have {left} for flights. Fares arrive after you confirm.", "{base} · 交租後有 {left} 可用於飛行。確認訂單後才收取運費。", "{base} · 交租后有 {left} 可用于飞行。确认订单后才收取运费。"],
+  practiceStart: ["Tap + beside Local. Watch the time and profit change.", "按短程旁的 +，看看時間和利潤有何變化。", "点短程旁的 +，看看时间和利润有何变化。"],
+  practiceMore: ["Rent is not covered yet. Try a longer flight or add more local orders (+{count}).", "還未賺回租金。再加 {count} 單短程便能回本，也可以試試長程。", "还未赚回租金。再加 {count} 单短程就能回本，也可以试试长程。"],
+  practiceReady: ["Costs covered! Try another flight if it fits, or confirm to see your receipt.", "已回本！時間許可的話可多飛一程，或確認訂單查看收據。", "已回本！时间允许的话可多飞一程，或确认订单查看收据。"],
+  practiceFull: ["No more flights fit in the hour. Confirm your orders or use − to change the mix.", "餘下時間不夠多飛一程。確認訂單，或按 − 調整組合。", "剩余时间不够多飞一程。确认订单，或点 − 调整组合。"],
+  practiceEnd: ["Read your receipt", "查看收據", "查看收据"],
+  practiceLesson: ["Profit is fares minus rent and flight costs. Closing cash is what you can spend tomorrow.", "運費收入扣除租金和飛行成本就是利潤。期末現金是明天可用的金額。", "运费收入扣除租金和飞行成本就是利润。期末现金是明天可用的金额。"],
+  practiceReal: ["In the game, choose a base and a reason before seeing orders. Keep the same base for five days. Save enough cash for tomorrow’s rent.", "正式遊戲中，先選基地和原因，才會看到訂單。五天都用同一基地，記得留足現金交明天的租金。", "正式游戏中，先选基地和原因，才会看到订单。五天都用同一基地，记得留足现金交明天的租金。"],
+  practiceAgain: ["Try another plan", "試試另一個方案", "试试另一个方案"],
+  practiceExit: ["Return to game", "返回遊戲", "返回游戏"],
+  practiceUnit: ["{time} · Pay {cost} · Earn {fare}", "{time} · 付 {cost} · 收 {fare}", "{time} · 付 {cost} · 收 {fare}"],
   rulesTitle: ["How a day works", "每日運作流程", "每日运作流程"],
   rulesStep1: ["Pay rent first", "先付租金", "先付租金"],
   rulesStep1Body: ["Shared Yard HK$60 or Market Hub HK$100 comes out at the start of every day.", "共用場地每日 HK$60，或市集中心每日 HK$100，每天開業時先扣除。", "共用场地每日 HK$60，或市集中心每日 HK$100，每天开业时先扣除。"],
@@ -3690,6 +3719,7 @@ function setupShortcut(r) {
 }
 function setup(r) {
   return `<div class="flow"><section class="hero"><div><b class="kicker">${t('base')}</b><h1 tabindex="-1">${t(r.k ? 'replayGoal' : 'goal')}</h1></div>${hero}<p class="intro">${t(r.k ? 'replayInfo' : 'intro')}</p></section>
+  ${btn('practice', t('practice'), 'practiceLaunch', false, 'aria-haspopup="dialog"')}
   <div class="setupLinks">${btn('jumpForecast', t('forecast'))}${btn('jumpCompare', t('jumpCompare'))}${setupShortcut(r)}</div>
   ${cashflow()}
   ${r.k ? '' : challengeStrip('setup')}
@@ -4688,12 +4718,86 @@ function rulesIcon(kind) {
   if (kind === 2) return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="14" fill="#fff8ea" stroke="#125d4e" stroke-width="2"/><path d="M24 16v9l6 3" fill="none" stroke="#c46a3a" stroke-width="2.4" stroke-linecap="round"/></svg>';
   return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 30c8-10 24-10 32 0" fill="none" stroke="#125d4e" stroke-width="2.4"/><circle cx="34" cy="16" r="6" fill="#f3d593" stroke="#c9842a"/><rect x="12" y="30" width="24" height="8" rx="2" fill="#d7efe6" stroke="#125d4e"/></svg>';
 }
+// Practice quotes never enter a run, save, challenge or leaderboard.
+function practiceQuote(site, q) {
+  return E.quote(site, 0, 260, [8, 2], q);
+}
+function practiceHint(site, d) {
+  if (!d.served) return t('practiceStart');
+  if (d.profit < 0) return fill('practiceMore', {count: Math.ceil(-d.profit / (E.fare[0] - E.sites[site].cost[0]))});
+  return [0, 1].some(i => practiceQuote(site, d.q.map((n, j) => n + (i === j ? 1 : 0))).valid)
+    ? t('practiceReady') : t('practiceFull');
+}
+let practiceOrigin = null;
+function startPractice(origin) {
+  practiceOrigin = origin;
+  let site = null, q = [0, 0];
+  const body = $('rulesBody');
+  function show(step) {
+    const title = t(['practicePick', 'orders', 'practiceEnd'][step]);
+    const d = site === null ? null : practiceQuote(site, q);
+    let content;
+    if (step === 0) {
+      content = `<p>${t('practiceIntro')}</p><b>${t('practiceChoice')}</b>` +
+        E.sites.map((base, i) => btn('tryBase' + i,
+          `<strong>${reason(i)} · ${t(i)}</strong><br>${t('rent')} ${money(base.rent)} · ${label(0)} ${time(base.time[0])}`, 'tryBase')).join('');
+    } else if (step === 1) {
+      content = `<p>${fill('practiceBudget', {base: t(site), left: money(d.balance)})}</p>` +
+        [0, 1].map(i => `<div class="tryLane"><b>${label(i)}</b><span>${fill('practiceUnit', {
+          time: time(E.sites[site].time[i]), cost: money(E.sites[site].cost[i]), fare: money(E.fare[i])
+        })}</span><div>${btn('tryMinus' + i, '−', '', false, 'aria-label="' + t('remove') + ' · ' + label(i) + '"')}
+        <b id="tryCount${i}"></b>${btn('tryPlus' + i, '+', '', false, 'aria-label="' + t('add') + ' · ' + label(i) + '"')}</div></div>`).join('') +
+        `<div class="tryStats" role="status" aria-live="polite"></div>${btn('tryConfirm', t('settle'), 'primary')}`;
+    } else {
+      content = `<div class="tryStats">${row(t('opening'), money(d.opening))}${row(t('rent'), money(-d.rent))}
+        ${row(t('jobCost'), money(-d.cost))}${row(t('fares'), money(d.revenue))}
+        ${row(t('net'), money(d.profit), 'rule')}${row(t('closing'), money(d.closing))}</div>
+        <p>${t('practiceLesson')}</p><p>${t('practiceReal')}</p>${btn('closeRules', t('practiceExit'), 'primary')}`;
+    }
+    body.innerHTML = `<div class="practiceDay"><div class="between"><b class="kicker">${step + 1} / 3</b>
+      ${btn('closeRules', '×', '', false, 'aria-label="' + t('close') + '"')}</div>
+      <h2 tabindex="-1" id="rulesTitle">${title}</h2>${content}
+      ${step ? btn('tryAgain', t('practiceAgain')) : ''}<small>${t('practiceSafe')}</small></div>`;
+    if (step === 1) update();
+    if (!rulesDialog.open) rulesDialog.showModal();
+    rulesDialog.scrollTop = 0;
+    $('rulesTitle').focus({preventScroll: true});
+  }
+  function update() {
+    const d = practiceQuote(site, q);
+    for (const i of [0, 1]) {
+      $('tryCount' + i).textContent = q[i] + ' / ' + d.offers[i];
+      body.querySelector('[data-act="tryMinus' + i + '"]').disabled = !q[i];
+      const next = q.slice(); next[i]++;
+      body.querySelector('[data-act="tryPlus' + i + '"]').disabled = !practiceQuote(site, next).valid;
+    }
+    body.querySelector('[data-act="tryConfirm"]').disabled = !d.served;
+    body.querySelector('.tryStats').innerHTML = row(t('timeUsed'), d.time + ' / ' + time(60)) +
+      row(t('remaining'), money(d.left)) + row(t('net'), money(d.profit)) + '<p>' + practiceHint(site, d) + '</p>';
+  }
+  body.onclick = e => {
+    const node = e.target.closest('button');
+    if (!node || node.disabled) return;
+    const a = node.dataset.act;
+    if (a === 'tryAgain') { site = null; q = [0, 0]; show(0); }
+    else if (a.startsWith('tryBase')) { site = Number(a.at(-1)); show(1); }
+    else if (a === 'tryConfirm') show(2);
+    else if (/^try(Plus|Minus)/.test(a)) {
+      const i = Number(a.at(-1)), adding = a.startsWith('tryPlus');
+      q[i] += adding ? 1 : -1;
+      update();
+      if (node.disabled) body.querySelector('[data-act="try' + (adding ? 'Minus' : 'Plus') + i + '"]').focus();
+    }
+  };
+  show(0);
+}
 function openRules() {
   if (!rulesDialog) return;
   finishVisual();
   if (modal.open) close();
   const steps = [1, 2, 3].map(n => `<li class="rulesStep"><span class="rulesIcon">${rulesIcon(n)}</span><b>${n}</b><strong>${t('rulesStep' + n)}</strong><p>${t('rulesStep' + n + 'Body')}</p></li>`).join('');
   $('rulesBody').innerHTML = `<div class="flow"><div class="between"><h2 id="rulesTitle">${t('rulesTitle')}</h2>${btn('closeRules', '×', '', false, 'aria-label="' + t('close') + '"')}</div>
+    ${btn('practice', t('practice'), 'practiceLaunch')}
     <ol class="rulesList">${steps}</ol>
     <p class="rulesRounds">${t('rulesRounds')}</p>
     <p class="sub">${t('illustrative')}</p>
@@ -4704,7 +4808,9 @@ function openRules() {
 }
 function closeRules() {
   if (rulesDialog?.open) rulesDialog.close();
-  $('rulesBtn')?.focus({preventScroll: true});
+  $('rulesBody').onclick = null;
+  (practiceOrigin?.isConnected ? practiceOrigin : $('rulesBtn'))?.focus({preventScroll: true});
+  practiceOrigin = null;
 }
 function manage(replace = null) {
   finishVisual();
@@ -4817,6 +4923,7 @@ if (rulesDialog) {
   rulesDialog.onclick = e => {
     if (e.target === rulesDialog) { closeRules(); return; }
     const a = e.target.closest('button')?.dataset.act;
+    if (a === 'practice') startPractice($('rulesBtn'));
     if (a === 'closeRules') closeRules();
   };
 }
@@ -4897,6 +5004,7 @@ $('game').onclick = e => {
     notice = ''; persist(); render(q.some(Boolean) ? 'clearDay' : 'presetLocal'); tone('click');
     return;
   }
+  if (action === 'practice') { startPractice(node); return; }
   const jump = {jumpForecast: '#forecastCard h2', jumpCompare: '#baseCompareStrip h3', jumpReason: '#prediction'}[action];
   if (jump) {
     const heading = $('game').querySelector(jump);

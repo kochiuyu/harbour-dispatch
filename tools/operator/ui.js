@@ -594,6 +594,7 @@ function setupShortcut(r) {
 }
 function setup(r) {
   return `<div class="flow"><section class="hero"><div><b class="kicker">${t('base')}</b><h1 tabindex="-1">${t(r.k ? 'replayGoal' : 'goal')}</h1></div>${hero}<p class="intro">${t(r.k ? 'replayInfo' : 'intro')}</p></section>
+  ${btn('practice', t('practice'), 'practiceLaunch', false, 'aria-haspopup="dialog"')}
   <div class="setupLinks">${btn('jumpForecast', t('forecast'))}${btn('jumpCompare', t('jumpCompare'))}${setupShortcut(r)}</div>
   ${cashflow()}
   ${r.k ? '' : challengeStrip('setup')}
@@ -1592,12 +1593,86 @@ function rulesIcon(kind) {
   if (kind === 2) return '<svg viewBox="0 0 48 48" aria-hidden="true"><circle cx="24" cy="24" r="14" fill="#fff8ea" stroke="#125d4e" stroke-width="2"/><path d="M24 16v9l6 3" fill="none" stroke="#c46a3a" stroke-width="2.4" stroke-linecap="round"/></svg>';
   return '<svg viewBox="0 0 48 48" aria-hidden="true"><path d="M8 30c8-10 24-10 32 0" fill="none" stroke="#125d4e" stroke-width="2.4"/><circle cx="34" cy="16" r="6" fill="#f3d593" stroke="#c9842a"/><rect x="12" y="30" width="24" height="8" rx="2" fill="#d7efe6" stroke="#125d4e"/></svg>';
 }
+// Practice quotes never enter a run, save, challenge or leaderboard.
+function practiceQuote(site, q) {
+  return E.quote(site, 0, 260, [8, 2], q);
+}
+function practiceHint(site, d) {
+  if (!d.served) return t('practiceStart');
+  if (d.profit < 0) return fill('practiceMore', {count: Math.ceil(-d.profit / (E.fare[0] - E.sites[site].cost[0]))});
+  return [0, 1].some(i => practiceQuote(site, d.q.map((n, j) => n + (i === j ? 1 : 0))).valid)
+    ? t('practiceReady') : t('practiceFull');
+}
+let practiceOrigin = null;
+function startPractice(origin) {
+  practiceOrigin = origin;
+  let site = null, q = [0, 0];
+  const body = $('rulesBody');
+  function show(step) {
+    const title = t(['practicePick', 'orders', 'practiceEnd'][step]);
+    const d = site === null ? null : practiceQuote(site, q);
+    let content;
+    if (step === 0) {
+      content = `<p>${t('practiceIntro')}</p><b>${t('practiceChoice')}</b>` +
+        E.sites.map((base, i) => btn('tryBase' + i,
+          `<strong>${reason(i)} · ${t(i)}</strong><br>${t('rent')} ${money(base.rent)} · ${label(0)} ${time(base.time[0])}`, 'tryBase')).join('');
+    } else if (step === 1) {
+      content = `<p>${fill('practiceBudget', {base: t(site), left: money(d.balance)})}</p>` +
+        [0, 1].map(i => `<div class="tryLane"><b>${label(i)}</b><span>${fill('practiceUnit', {
+          time: time(E.sites[site].time[i]), cost: money(E.sites[site].cost[i]), fare: money(E.fare[i])
+        })}</span><div>${btn('tryMinus' + i, '−', '', false, 'aria-label="' + t('remove') + ' · ' + label(i) + '"')}
+        <b id="tryCount${i}"></b>${btn('tryPlus' + i, '+', '', false, 'aria-label="' + t('add') + ' · ' + label(i) + '"')}</div></div>`).join('') +
+        `<div class="tryStats" role="status" aria-live="polite"></div>${btn('tryConfirm', t('settle'), 'primary')}`;
+    } else {
+      content = `<div class="tryStats">${row(t('opening'), money(d.opening))}${row(t('rent'), money(-d.rent))}
+        ${row(t('jobCost'), money(-d.cost))}${row(t('fares'), money(d.revenue))}
+        ${row(t('net'), money(d.profit), 'rule')}${row(t('closing'), money(d.closing))}</div>
+        <p>${t('practiceLesson')}</p><p>${t('practiceReal')}</p>${btn('closeRules', t('practiceExit'), 'primary')}`;
+    }
+    body.innerHTML = `<div class="practiceDay"><div class="between"><b class="kicker">${step + 1} / 3</b>
+      ${btn('closeRules', '×', '', false, 'aria-label="' + t('close') + '"')}</div>
+      <h2 tabindex="-1" id="rulesTitle">${title}</h2>${content}
+      ${step ? btn('tryAgain', t('practiceAgain')) : ''}<small>${t('practiceSafe')}</small></div>`;
+    if (step === 1) update();
+    if (!rulesDialog.open) rulesDialog.showModal();
+    rulesDialog.scrollTop = 0;
+    $('rulesTitle').focus({preventScroll: true});
+  }
+  function update() {
+    const d = practiceQuote(site, q);
+    for (const i of [0, 1]) {
+      $('tryCount' + i).textContent = q[i] + ' / ' + d.offers[i];
+      body.querySelector('[data-act="tryMinus' + i + '"]').disabled = !q[i];
+      const next = q.slice(); next[i]++;
+      body.querySelector('[data-act="tryPlus' + i + '"]').disabled = !practiceQuote(site, next).valid;
+    }
+    body.querySelector('[data-act="tryConfirm"]').disabled = !d.served;
+    body.querySelector('.tryStats').innerHTML = row(t('timeUsed'), d.time + ' / ' + time(60)) +
+      row(t('remaining'), money(d.left)) + row(t('net'), money(d.profit)) + '<p>' + practiceHint(site, d) + '</p>';
+  }
+  body.onclick = e => {
+    const node = e.target.closest('button');
+    if (!node || node.disabled) return;
+    const a = node.dataset.act;
+    if (a === 'tryAgain') { site = null; q = [0, 0]; show(0); }
+    else if (a.startsWith('tryBase')) { site = Number(a.at(-1)); show(1); }
+    else if (a === 'tryConfirm') show(2);
+    else if (/^try(Plus|Minus)/.test(a)) {
+      const i = Number(a.at(-1)), adding = a.startsWith('tryPlus');
+      q[i] += adding ? 1 : -1;
+      update();
+      if (node.disabled) body.querySelector('[data-act="try' + (adding ? 'Minus' : 'Plus') + i + '"]').focus();
+    }
+  };
+  show(0);
+}
 function openRules() {
   if (!rulesDialog) return;
   finishVisual();
   if (modal.open) close();
   const steps = [1, 2, 3].map(n => `<li class="rulesStep"><span class="rulesIcon">${rulesIcon(n)}</span><b>${n}</b><strong>${t('rulesStep' + n)}</strong><p>${t('rulesStep' + n + 'Body')}</p></li>`).join('');
   $('rulesBody').innerHTML = `<div class="flow"><div class="between"><h2 id="rulesTitle">${t('rulesTitle')}</h2>${btn('closeRules', '×', '', false, 'aria-label="' + t('close') + '"')}</div>
+    ${btn('practice', t('practice'), 'practiceLaunch')}
     <ol class="rulesList">${steps}</ol>
     <p class="rulesRounds">${t('rulesRounds')}</p>
     <p class="sub">${t('illustrative')}</p>
@@ -1608,7 +1683,9 @@ function openRules() {
 }
 function closeRules() {
   if (rulesDialog?.open) rulesDialog.close();
-  $('rulesBtn')?.focus({preventScroll: true});
+  $('rulesBody').onclick = null;
+  (practiceOrigin?.isConnected ? practiceOrigin : $('rulesBtn'))?.focus({preventScroll: true});
+  practiceOrigin = null;
 }
 function manage(replace = null) {
   finishVisual();
@@ -1721,6 +1798,7 @@ if (rulesDialog) {
   rulesDialog.onclick = e => {
     if (e.target === rulesDialog) { closeRules(); return; }
     const a = e.target.closest('button')?.dataset.act;
+    if (a === 'practice') startPractice($('rulesBtn'));
     if (a === 'closeRules') closeRules();
   };
 }
@@ -1801,6 +1879,7 @@ $('game').onclick = e => {
     notice = ''; persist(); render(q.some(Boolean) ? 'clearDay' : 'presetLocal'); tone('click');
     return;
   }
+  if (action === 'practice') { startPractice(node); return; }
   const jump = {jumpForecast: '#forecastCard h2', jumpCompare: '#baseCompareStrip h3', jumpReason: '#prediction'}[action];
   if (jump) {
     const heading = $('game').querySelector(jump);

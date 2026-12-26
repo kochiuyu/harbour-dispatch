@@ -52,6 +52,27 @@ function unpack(token, Engine) {
   return clean;
 }
 
+test('Practice uses real baseline quotes and explains both bases without saving', () => {
+  const ui = scriptsOf(html).find(s => s.includes('function practiceQuote('));
+  const E = loadEngine(), words = loadWords();
+  const logic = ui.slice(ui.indexOf('function practiceQuote('), ui.indexOf('let practiceOrigin'));
+  assert.doesNotMatch(ui.slice(ui.indexOf('function practiceQuote('), ui.indexOf('function openRules(')), /persist\(|E\.act\(|localStorage/);
+  for (const lang of [0, 1, 2]) {
+    const t = k => words[k][lang];
+    const {quote, hint} = vm.runInNewContext(logic + '({quote:practiceQuote,hint:practiceHint})',
+      {E, t, fill: (k, values) => t(k).replace('{count}', values.count)});
+    for (const site of [0, 1]) {
+      assert.equal(hint(site, quote(site, [0, 0])), t('practiceStart'));
+      assert.ok(hint(site, quote(site, [1, 0])).includes(site ? '4' : '3'));
+      const d = quote(site, [site ? 5 : 4, 0]);
+      assert.equal(hint(site, d), t('practiceReady'));
+      assert.equal(d.closing, site ? 260 : 264);
+      assert.equal(hint(site, quote(site, site ? [8, 1] : [6, 0])), t('practiceFull'));
+      assert.equal(quote(site, [9, 0]).valid, false);
+    }
+  }
+});
+
 test('Challenge choices keep baseline and replay records distinct', () => {
   const ui = scriptsOf(html).find(s => s.includes('function challengeChips('));
   const words = loadWords();
