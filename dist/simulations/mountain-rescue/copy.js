@@ -59,6 +59,8 @@ const LionCopy = {
   needScout: ['Add a scout drone.','請增派一架搜索無人機。','请增派一架搜索无人机。'],
   needRecovery: ['Add a ground team or rescue aircraft.','請增派一隊地面隊或一架救援飛機。','请增派一支地面队或一架救援飞机。'],
   freeBudget: ['Free up {n} credits first.','請先騰出 {n} 點。','请先腾出 {n} 点。'],
+  addGroundNow: ['No rescues can be completed. Add a ground team with your remaining credits.','目前無法完成任何救援。請用餘下點數增派一隊地面隊。','目前无法完成任何救援。请用剩余点数增派一支地面队。'],
+  swapGroundNow: ['No rescues can be completed. Replace one aircraft with a ground team.','目前無法完成任何救援。請將一架救援飛機換成一隊地面隊。','目前无法完成任何救援。请将一架救援飞机换成一支地面队。'],
   groundedSpend: ['You pay {n} credits for aircraft that cannot fly this shift.','本班救援飛機全程停飛，仍須支付 {n} 點。','本班救援飞机全程停飞，仍须支付 {n} 点。'],
   required: ['Choose at least one scout and one recovery unit.','請至少選一架搜索機及一個救援單位。','请至少选一架搜索机及一个救援单位。'],
   warning: ['Without a ground team, some hikers may be left waiting.','沒有地面隊，部分求助者可能一直等候。','没有地面队，部分求助者可能一直等候。'],

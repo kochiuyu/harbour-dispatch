@@ -1,6 +1,6 @@
 {
   "schema": 5,
-  "runtime_tree_sha256": "b10eeb4d513297516701ffb4397a813e24a22168341f041234613fbac9299926",
+  "runtime_tree_sha256": "5dd3bfca8041847d4f2d97639d4a12f40087bd745c4d08529869492ffc6a4654",
   "seed_archive_sha256": "9556225779e8f00b5eae69e7c5a0236148d0f7854fe7549da0448c988937144f",
   "seed_member_sha256": "7185b443e6d37f1b7ce3555bf7312295d22cee748a4e038c68e8367dd25f1a87",
   "archive_member": "Harbour-Dispatch-Split-Shift.html",
@@ -1375,7 +1375,7 @@
   ],
   "expected": {
     "dist/Harbour-Dispatch-Split-Shift.html": "7a2ae7908042c0ea687b2ca1780b0cc3fc5723b14a262900ca262caad329f5d3",
-    "dist/Harbour-Dispatch-Classroom.zip": "2432fefd7a827732cb1899b36711735ff439eefbf0368d957f3e448ff9d9ae73",
+    "dist/Harbour-Dispatch-Classroom.zip": "d230a8f7c16c9b70dd3b2bc5fab71deaf46ceec484ceafa1438a2aa4e256c37f",
     "index.html": "869150173aae36c6e2260629f3cb036aac3e15ecc5dd53d351dbeca4c483f7aa",
     "dist/index.html": "38ffc89a2ef73cb414276b0fad1f6d1a680cd1a2e9f497e89909a96eda370f17",
     "dist/explore.html": "37d0808d586d498fcd3450bb183edf4ee7af60d69d1447ddc1553d46adbf0a4a"
@@ -1399,15 +1399,15 @@
       "simulations/mountain-rescue/class-model.js": "87af4423f00782285c82d47e63160dc01bee875200fd4c49f04c3ec6abecea8c",
       "simulations/mountain-rescue/class.css": "ddcbe4e216c8a22dfebd175e30ec878f9c346368757c00b6b3e2c7a7ab2e7206",
       "simulations/mountain-rescue/classroom.js": "e6a1bcc06cf2a51e35d7c536c855136973ae2cd3d401cac160fdb9a8f8c8ffe9",
-      "simulations/mountain-rescue/copy.js": "89db8877af86ab8b75f9aa24fe6d4c978713118726b3f74750830b9c7cbb9bad",
+      "simulations/mountain-rescue/copy.js": "1a619be7e8ec29f96d358ca008f532e94b013030974d1ce9e88430cdda7db138",
       "simulations/mountain-rescue/days-copy.js": "5a158561a038208a2e96ce0bde7fd6660351da2e195b5c5d31498d4f39b5e3f3",
       "simulations/mountain-rescue/days-model.js": "440571926d39036f9e579ff4d1e86cd11111bc475e6a168d456473e4790b26cf",
       "simulations/mountain-rescue/days.css": "d5c876a1d7cdb0dc1578135bae93a62f75d37d9929b931492a3b07cc7e412bc6",
-      "simulations/mountain-rescue/days.html": "5f612248526d097048818f7555c602fae9b0a21c44a3aee3e81e6064a0d782d8",
+      "simulations/mountain-rescue/days.html": "715e4a99f1564a3ef89cdcaa5778c214c55464402639890ea446079edda30f6a",
       "simulations/mountain-rescue/days.js": "a73e4e54fb68a2309b08cb93251e130872afc5d7a85cdf0cf1b8a85061c1f780",
       "simulations/mountain-rescue/exercise.css": "eb6dec5636fd25c68173b2f2f7c32c58a3eec93b0d06d042fce4b61f108031b2",
-      "simulations/mountain-rescue/exercise.js": "b9c11abf271f87fd723bd3a258f5a60979ef2e1a6d3d2c79823b0eebee499960",
-      "simulations/mountain-rescue/index.html": "3447675e08753db6057d87dbd7e73f26c73f826852efc4e4358afe5cc2969cdd",
+      "simulations/mountain-rescue/exercise.js": "c19f9ef6547a474fb754a3ddafbe2750cc137698d164c4dd5c93e8998e67610a",
+      "simulations/mountain-rescue/index.html": "9e1ceb7aae5075a70e22bd5cfdb4da47f24a9828b1a4d9900a99f9cee3c60f82",
       "simulations/mountain-rescue/mission-copy.js": "6c177f08fad39e486f5736480065658027c268f91c89b0f36db889bd00fdb5fa",
       "simulations/mountain-rescue/mission-view.js": "52b2e5002d0b1fb8d82c51258945758fe2b8eb9a6ff394d2c7f7cb17bd9b48fe",
       "simulations/mountain-rescue/missions.js": "c6e360570497bc64819964f8c5572846ad93e3cf4feae62f90de128926a76096",
@@ -1416,13 +1416,13 @@
       "simulations/mountain-rescue/year-copy.js": "ade5d75ab46b61e45e027f8384ba1def887cc737312a10b219f221d2ef574bbf",
       "simulations/mountain-rescue/year-model.js": "387b832b372ae34f2a77d44cbc127e30b3e2d8b692611e0c99cca9b81ae5ebf7",
       "simulations/mountain-rescue/year.css": "393f0eb0ccd220429d7c388ec84f3d95114cba8482f88ab27077565c4183f3e1",
-      "simulations/mountain-rescue/year.html": "8cd4ef63e4d67c695da576404291a76a1e8f876900fb9ed52d0a2ddc519aaf26",
+      "simulations/mountain-rescue/year.html": "116fd839560794d6007bd5aa84f16b9c0947bb340310c36f281d92872bc0e1de",
       "simulations/mountain-rescue/year.js": "9507e8cfd9fba816e1f8263fbd1b5077a0016ce68474a5af4c4550761228ab5a",
       "study-data.js": "4847ac6c6501d5f4d337149416e05b9e53010d50dfb37eedf2832f754c924588"
     }
   },
   "air_taxi": {
-    "base_sha256": "8c691cc1991af6e2f827249571503fad4653465580e83927ddbab5050613c9b8",
+    "base_sha256": "fcc3f8d3a1b01992234ab8b16a8157b5e756fc48e135556332eb48f698e000b4",
     "files": {
       "simulations/harbour-air-taxi/airport-map.css": "2b2f1bf7d68c545fe0b8ce5afb7cf9af513c684484b3436d34d17488ccb3c471",
       "simulations/harbour-air-taxi/airport-map.js": "2e0979442677808d4f5c2f91f0f5da2d24df2ff6779355dd0ca20cab5796daad",
