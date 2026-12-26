@@ -271,3 +271,20 @@ test('Mission 04 retry puts keyboard focus on the other choice without dispatchi
     assert.deepEqual(events,[true,'[data-do^="'+next+'-"]',true,'center']);
   }
 });
+
+test('Mission 04 centers the outcome before retry and leaves outside focus alone',()=>{
+  const src=fs.readFileSync(path.join(root,'days.js'),'utf8');
+  assert.ok(src.includes('selected=mission.call;\n      showLocalResult();'));
+  for(const place of ['body','year-desk','year-follow','language']){
+    const events=[],attrs={};
+    const panel={setAttribute:(k,v)=>attrs[k]=v,
+      querySelector:q=>({innerText:q==='.between'?'1C':'45 min'}),
+      focus:o=>events.push(o.preventScroll),scrollIntoView:o=>events.push(o.block)};
+    const $=id=>({contains:x=>x===id,querySelector:q=>q==='.decision-stop'?panel:null});
+    require('node:vm').runInNewContext(src.slice(src.indexOf('function showLocalResult'),src.indexOf('function watchTick'))+';showLocalResult()',
+      {$,document:{activeElement:place,body:'body'},render:top=>events.push(top)});
+    assert.equal(attrs['aria-label'],'1C 45 min');
+    assert.equal(attrs.tabindex,'-1');
+    assert.deepEqual(events,place==='language'?[false]:[false,true,'center']);
+  }
+});

@@ -290,6 +290,19 @@ function createDaysDesk(ui) {
     }
     ui.paintMap(true);
   }
+  function showLocalResult(){
+    const desk=$('year-desk'),active=document.activeElement;
+    const follow=!active||active===document.body||desk.contains(active)||$('year-follow').contains(active);
+    render(false);
+    const panel=desk.querySelector('.decision-stop');
+    if(!panel)return;
+    panel.setAttribute('role','group');
+    panel.setAttribute('tabindex','-1');
+    panel.setAttribute('aria-label',panel.querySelector('.between').innerText+' '+panel.querySelector('p').innerText);
+    if(!follow)return;
+    panel.focus({preventScroll:true});
+    panel.scrollIntoView({block:'center',inline:'nearest'});
+  }
   function watchTick(){
     const current=s.calls[selected];
     const moving=status(current)?.job;
@@ -297,7 +310,7 @@ function createDaysDesk(ui) {
     if(s.now===D.end){complete();return;}
     if(s.now===stopAt){
       manual();reached=true;selected=mission.call;
-      render(true);return;
+      showLocalResult();return;
     }
     D.fill(s);
     // Keep a completed recovery on screen for one frame before following the next unit.
