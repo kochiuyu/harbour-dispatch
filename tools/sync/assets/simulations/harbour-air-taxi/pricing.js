@@ -24,7 +24,7 @@
         <div class="pricing-forecast"><h3 id="pricing-clues"></h3><p id="pricing-demand"></p>
         </div>
         <fieldset><legend id="pricing-question"></legend>
-          <p id="odds-label"></p><div class="fare-options">
+          <p id="fare-odds" style="font-size:.9rem;color:#3e584c;margin:3px 0 6px"></p><div class="fare-options">
             <button id="pricing-low" type="button"><span class="fare-label"></span><strong></strong><span class="fare-meter" aria-hidden="true"></span><small></small></button>
             <button id="pricing-high" type="button"><span class="fare-label"></span><strong></strong><span class="fare-meter" aria-hidden="true"></span><small></small></button>
           </div>
@@ -415,8 +415,10 @@
   }
   function renderFareOptions(round, confirmed) {
     const lang = document.documentElement.lang;
-    get('odds-label').hidden = confirmed;
-    get('odds-label').textContent = text('seatChance');
+    get('fare-odds').hidden = confirmed;
+    get('fare-odds').textContent = lang === 'zh-HK' ? '一位乘客必定購票。以下是售出第二席的機會。'
+      : lang === 'zh-CN' ? '一位乘客一定会购票。以下是售出第二个座位的概率。'
+      : 'One seat is guaranteed. The odds below are for selling the second seat.';
     for (const [name, fare] of [['low',low],['high',high]]) {
       const button = get('pricing-' + name);
       const chance = forecast()[fare];
