@@ -124,12 +124,23 @@ const MoonlitBay = (() => {
       }, u => ink(j ? 'violet' : 'ice', .12 + .5 * pulse(u - p + j * .2)));
     }
     for (let j = 0; j < 3 + tier; j++) {
+      // A narrowing path of moonlight follows the rising crescent across the swells.
+      const centre = cx + 4 * sin(t * 1.7 - j * .85);
+      const width = 22 - 2 * j;
+      const glint = .58 + .38 * pulse(t * .42 - j * .15);
       trace(174, u => {
         const x = 192 * u - 96;
         const y = 12 + j * 30 / (2 + tier) + (4 + j * .25) * sin(12 * u - t * 1.95 + j * .58)
           + 1.9 * sin(19 * u + t * 1.3 - j * .65);
         return [x, y, -j * 2];
-      }, u => ink(j % 3 === 0 ? 'foam' : 'sea', .39 + .61 * pulse(u * 2 - t * .29 + j * .07)));
+      }, u => {
+        const water = ink(j % 3 === 0 ? 'foam' : 'sea', .39 + .61 * pulse(u * 2 - t * .29 + j * .07));
+        const distance = abs(192 * u - 96 - centre);
+        if (distance >= width) return water;
+        const light = glint * smooth(1 - distance / width);
+        const pearl = ink('pearl', .82);
+        return [mix(water[0], pearl[0], light), mix(water[1], pearl[1], light), mix(water[2], pearl[2], light)];
+      });
     }
     for (let j = 0; j < 3 + tier; j++) {
       trace(19 - j * 1.5, u => [cx + (u - .5) * (25 - 3 * j) + 2 * sin(t * 3 + j),
@@ -164,8 +175,12 @@ const MoonlitBay = (() => {
       const sail = (v, u) => {
         const billow = sin(PI * v), flutter = sin(4 * t + v * 3 + mast);
         const w = width * (.76 + .24 * billow) * spread;
-        return hull([mast + w * u + 1.8 * billow * u * flutter, mix(top, 11, v) + u * (6 - 9 * v)],
-          -4 * sin(PI * u) - 2 * billow);
+        // A gust crosses the three sails in sequence. Keep the mast and transition poses fixed.
+        const gust = sin(PI * p) ** 2 * sin(3.4 * t - mast * .065 - 3 * u - 2 * v);
+        const belly = spread * sin(PI * u);
+        return hull([mast + w * u + 1.8 * billow * u * flutter + 1.6 * u * billow * gust,
+          mix(top, 11, v) + u * (6 - 9 * v) + 1.4 * belly * gust],
+          -4 * sin(PI * u) - 2 * billow - 3 * belly * gust);
       };
       trace(13 - top, u => sail(u, 1), gleam('rose'));
       const ribs = 3 + tier + (mast === -9 ? 2 : 0);

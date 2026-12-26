@@ -511,7 +511,10 @@
     meta.textContent = get('pricing-mode').selectedOptions[0]?.textContent || meta.textContent;
   }
   function collapseFareScenario() {
-    if (fareScenario && narrowDesk.matches) fareScenario.open = false;
+    if (!fareScenario || !narrowDesk.matches) return;
+    fareScenario.open = false;
+    // Keep focus on the updated route and exercise when their controls collapse.
+    fareScenario.querySelector('summary').focus();
   }
   function syncFareFold() {
     if (!fareScenario) return;
