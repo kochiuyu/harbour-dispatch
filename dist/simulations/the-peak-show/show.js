@@ -644,6 +644,8 @@ const PeakShow = (() => {
       rounds: n => n + (n === 1 ? ' round' : ' rounds'),
       runLine: (modeName, n, total) => modeName + ' · Round ' + n + ' of ' + total,
       budgetLabel: 'Budget',
+      ratingQuestion: 'What rating covers the cost?',
+      ratingHint: (rating, chance) => `At least ${rating} stars. This fleet has a ${chance}% chance of reaching that rating or higher in the simulation.`,
       reviewAmounts: ['Payment', 'Cost', 'Profit', 'Loss'],
       budgetNote: 'These starting budgets and round counts are classroom assumptions, not real prices.',
       nextRound: 'Next round',
@@ -696,6 +698,8 @@ const PeakShow = (() => {
       rounds: n => n + ' 輪',
       runLine: (modeName, n, total) => modeName + ' · 第 ' + n + ' 輪，共 ' + total + ' 輪',
       budgetLabel: '預算',
+      ratingQuestion: '幾星才能收回成本？',
+      ratingHint: (rating, chance) => `至少需要 ${rating} 星。在模擬中，這支機隊獲得此評分或以上的機會是 ${chance}%。`,
       reviewAmounts: ['實收', '成本', '盈利', '虧損'],
       budgetNote: '這些起始預算和輪數是課堂假設，不是實際收費。',
       nextRound: '下一輪',
@@ -748,6 +752,8 @@ const PeakShow = (() => {
       rounds: n => n + ' 轮',
       runLine: (modeName, n, total) => modeName + ' · 第 ' + n + ' 轮，共 ' + total + ' 轮',
       budgetLabel: '预算',
+      ratingQuestion: '几星才能收回成本？',
+      ratingHint: (rating, chance) => `至少需要 ${rating} 星。在模拟中，这支机队获得此评分或以上的概率是 ${chance}%。`,
       reviewAmounts: ['实收', '成本', '盈利', '亏损'],
       budgetNote: '这些起始预算和轮数是课堂假设，不是实际收费。',
       nextRound: '下一轮',
@@ -846,6 +852,7 @@ const PeakShow = (() => {
       <fieldset class="choice-set"><legend></legend><div class="choice-row" id="programme-row"></div></fieldset>
       <fieldset class="choice-set"><legend></legend><div class="choice-row" id="fleet-row"></div></fieldset>
       <p class="shape-line"></p>
+      <details class="budget-note rating-help" hidden><summary></summary><p></p></details>
       <button type="button" class="watch" data-action="watch"></button>
       <p class="amount-note"></p>
       <div class="rate-rules"><p class="fee-rule"></p><p class="cost-rule"></p><p class="payment-rule"></p></div>
@@ -1183,6 +1190,16 @@ const PeakShow = (() => {
       $('.fee-rule').textContent = w.feeLine(row);
       $('.cost-rule').textContent = w.costLine(row);
       $('.payment-rule').textContent = w.payment;
+      const hint = $('.rating-help');
+      hint.hidden = !mode || charged;
+      if (hint.hidden) hint.open = false;
+      else {
+        const weights = reviewTenths[fleet];
+        const first = weights.findIndex((_, i) => scaledPayment(row.fee, i + 1) >= row.cost);
+        const chance = weights.slice(first).reduce((sum, weight) => sum + weight, 0) * 10;
+        hint.querySelector('summary').textContent = w.ratingQuestion;
+        hint.querySelector('p').textContent = w.ratingHint(first + 1, chance);
+      }
       const showReview = settled && !playing && stars != null;
       const review = $('.review');
       review.hidden = !showReview;
