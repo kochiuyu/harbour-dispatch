@@ -652,6 +652,12 @@
       // The final comparison can push the focused button below a short screen.
       if (keyboard) {
         document.activeElement.scrollIntoView({block:'nearest', behavior:'instant'});
+      } else if (motion.matches && panel.contains(document.activeElement) &&
+                 document.activeElement.getBoundingClientRect().bottom > window.innerHeight) {
+        // Keep the report in view after a tap. Tab can then reach replay before reset.
+        const heading = get('pricing-result-label');
+        heading.tabIndex = -1;
+        heading.focus({preventScroll:true});
       }
     }
   }
