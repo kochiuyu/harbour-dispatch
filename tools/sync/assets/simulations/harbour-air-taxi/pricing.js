@@ -563,7 +563,7 @@
     if (result) minute = result.legs.at(-1).arrival;
     renderReport();
     renderPlayback();
-    if (result && (leavingControls || narrowDesk.matches)) {
+    if (result && (leavingControls || (narrowDesk.matches && document.activeElement === document.body))) {
       const next = get('pricing-next');
       const action = next.hidden ? get('pricing-reset') : next;
       action.focus({preventScroll:true});
