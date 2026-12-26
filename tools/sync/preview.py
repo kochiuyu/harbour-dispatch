@@ -18,12 +18,26 @@ def digest(path):
     with path.open('rb') as stream:
         return hashlib.file_digest(stream,'sha256').hexdigest()
 
+def map_photos(base):
+    # Both maps resolve these versioned overlays relative to the ZIP root.
+    photos = {}
+    with zipfile.ZipFile(base/ARCHIVE) as source:
+        for page in MAPS:
+            for raw, version in re.findall(rb"['\x22]([\w-]+\.webp)\?v=([a-f0-9]+)", source.read(page)):
+                name = raw.decode('ascii')
+                if name not in photos:
+                    photos[name] = digest(base/name)
+                if photos[name][:12] != version.decode('ascii'):
+                    raise ValueError(f'Stale map image: {page} -> {name}')
+    return photos
+
 def inputs(master,base):
     files = [master/'outdoors.js', *master.rglob('*-buildings.json'),*(master/n for n in LAND+[
         'terrain-data.json','northern-chart.webp','highway-data.js','estuary-terrain.json'])]
     files.extend(master/name for name in STATION_INCLUSIONS)
     result = {f.relative_to(master).as_posix():digest(f) for f in files}
     result['classroom']=digest(base/ARCHIVE)
+    result.update({'photos/'+name:h for name,h in map_photos(base).items()})
     for folder,key in [(HERE,'tools'),(base/'simulations/the-peak-show','peak')]:
         for p in folder.rglob('*'):
             if p.is_file() and '__pycache__' not in p.parts:
@@ -218,6 +232,13 @@ def build(master,base,target,check=False):
         notes.write_bytes(notes.read_bytes().replace(b'{spacing}',f'{step:g}'.encode()))
         lesson(d)
         maps(master,base,d)
+        for key,h in stamp.items():
+            if key.startswith('photos/'):
+                name = key.removeprefix('photos/')
+                if not (d/name).exists():
+                    shutil.copyfile(base/name,d/name)
+                if digest(d/name) != h:
+                    raise ValueError('Conflicting map image: '+name)
         cinema(d,offline=True)
         if stamp!=inputs(master,base): raise ValueError('Inputs changed during build')
         files={p.relative_to(d).as_posix():digest(p) for p in d.rglob('*') if p.is_file()}

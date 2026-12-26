@@ -12,6 +12,10 @@ with zipfile.ZipFile(original) as src, zipfile.ZipFile(target) as z:
     assert b'Fixed mooring unverified' in z.read('museums/Coverage.csv')
     for name in ('Harbour-Dispatch-Split-Shift.html','Mountain-Rescue-Map.html'):
         content = z.read(name)
+        for image, version in re.findall(rb"['\x22]([\w-]+\.webp)\?v=([a-f0-9]+)", content):
+            filename = image.decode('ascii')
+            assert z.namelist().count(filename) == 1, (name, filename)
+            assert hashlib.sha256(z.read(filename)).hexdigest()[:12] == version.decode('ascii'), (name, filename)
         for marker in (b'museum-ngp', b'museum-boat', b'modelAngle', b"get('museumGuide')", b'function polyuExterior('):
             assert marker in content, (name,marker)
     modified=[n for n in src.namelist() if src.read(n)!=z.read(n)]
