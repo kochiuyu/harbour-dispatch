@@ -177,3 +177,25 @@ test('practice handoff previews overlapping calls and forecast with a roster-spe
     assert.equal(JSON.stringify(run),before);
   }
 });
+
+test('retry dispatch from practice keeps the mixed roster and returns to the located hiker',()=>{
+  const src=fs.readFileSync(dir+'exercise.js','utf8');
+  const ctx={L,practice:{},text:String,minutes:String,time:String,icon:String,planName:String,
+    button:k=>'['+k+']',render(){},desk:{querySelector:()=>({focus(){}}),scrollIntoView(){}}};
+  vm.runInNewContext(src.slice(src.indexOf('function firstShift()'),src.indexOf('function rosterHint')),ctx);
+  for(const kind of ['ground','mixed']){
+    ctx.practiceAction('pick',kind);
+    const before=JSON.stringify(ctx.practice.run);
+    ctx.practiceAction('recover','ground');
+    const html=ctx.firstShift();
+    assert.equal(html.includes('[pick-mixed]'),kind==='mixed');
+    assert.ok(html.includes('[practice]'));
+    if(kind==='mixed'){
+      ctx.practiceAction('pick','mixed');
+      assert.equal(JSON.stringify(ctx.practice.run),before);
+      assert.ok(ctx.firstShift().includes('recover-air'));
+      ctx.practiceAction('recover','air');
+      assert.ok(L.report(ctx.practice.run).calls[0].onTime);
+    }
+  }
+});

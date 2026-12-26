@@ -107,7 +107,9 @@
         <p>${text('restTip')}</p>
         <p><strong>${text('nextShift')} · ${text('pair')} · ${text('chance')}</strong><br>
           ${text(s.plan.air?'practiceAir':'practiceGround')}</p>
-        <div class="actions">${button('carry',text('carry')+' →','primary')}${button('practice',text('tryAgain'))}</div>`;
+        <div class="actions">${button('carry',text('carry')+' →','primary')}
+          ${s.plan.air && s.plan.ground ? button('pick-mixed',text('retryDispatch')) : ''}
+          ${button('practice',text('tryAgain'))}</div>`;
     }
     return `<section class="panel try-shift">
       <div class="ridge"><span>${text('first')}</span><h2>${text('lion')}</h2></div>
