@@ -203,7 +203,7 @@ for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Lion Rock queue ava
   const text=k=>copy[k][i],time=n=>'T'+n,minutes=n=>n+' '+text('min');
   for(const base of rescueRoots){
     const src=require('node:fs').readFileSync(__dirname+'/../'+base+'/simulations/mountain-rescue/exercise.js','utf8');
-    const hint=require('node:vm').runInNewContext('('+src.slice(src.indexOf('function queueHint'),src.indexOf('function callCard'))+')',{L,text,time,minutes});
+    const hint=require('node:vm').runInNewContext(src.slice(src.indexOf('function finishHint'),src.indexOf('function callCard'))+';queueHint',{L,text,time,minutes});
     const run=(plan,sky)=>L.create(plan,10,L.draw('pair',sky));
     const s=run(mixed,'closed');
     L.advance(s);L.dispatch(s,'ground');
@@ -226,5 +226,26 @@ for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Lion Rock queue ava
     const lifting=run(airOnly,'lifting');
     for(let n=0;n<10;n++)L.step(lifting);
     assert.equal(hint(lifting,lifting.calls[0]),text('nextUnit')+' · '+text('air')+' · T20 (+'+minutes(10)+') · '+text('queueFinish')+' T30 · '+minutes(5)+' '+text('early'));
+  }
+});
+
+test('Dispatch buttons compare sending now with waiting for cloud to lift and refresh at opening',()=>{
+  const copy=require('../dist/simulations/mountain-rescue/copy.js');
+  for(const base of rescueRoots)for(const i of [0,1,2]){
+    const src=require('node:fs').readFileSync(__dirname+'/../'+base+'/simulations/mountain-rescue/exercise.js','utf8');
+    const run=L.create(mixed,10,L.draw('guided','lifting'));
+    const text=k=>copy[k][i],minutes=n=>n+' '+text('min');
+    const card=require('node:vm').runInNewContext(src.slice(src.indexOf('function finishHint'),src.indexOf('function log()'))+';callCard',
+      {run,L,text,time:n=>'T'+n,minutes,button:(key,label)=>key+' '+label});
+    L.advance(run);
+    const c=run.calls[0],before=JSON.stringify(run),html=card(c,c);
+    assert.ok(html.includes('T40 · '+minutes(5)+' '+text('over')));
+    assert.ok(html.includes('send-hold '+text('hold')+' · T20<br>'+text('queueFinish')+' T30 · '+minutes(5)+' '+text('early')));
+    assert.equal(JSON.stringify(run),before);
+    L.dispatch(run,'hold');L.advance(run);
+    const next=card(c,c);
+    assert.ok(!next.includes('send-hold') && next.includes('send-air'));
+    assert.ok(next.includes('T50 · '+minutes(15)+' '+text('over')));
+    assert.ok(next.includes('T30 · '+minutes(5)+' '+text('early')));
   }
 });
