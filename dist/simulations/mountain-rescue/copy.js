@@ -108,6 +108,8 @@ const LionCopy = {
   available: ['Can fly','可飛行','可飞行'],
   groundOnly: ['Ground recovery only','只可由地面隊救援','只能由地面队救援'],
   any: ['Ground or air','地面或空中救援','地面或空中救援'],
+  queueFinish: ['If sent then, finish at','屆時出勤，預計完成時刻','届时出勤，预计完成时刻'],
+  beyondShift: ['Would finish after the shift','預計本更結束後才完成','预计本班结束后才完成'],
   nextUnit: ['Next available','最快可出勤','最快可出勤'],
   noGround: ['This hiker needs a ground team. None is on the roster.','這名求助者需要地面隊，但本班沒有地面隊。','这名求助者需要地面队，但本班没有地面队。'],
   noFlight: ['Aircraft are grounded all shift and there is no ground team.','飛機全程停飛，本班也沒有地面隊。','飞机全程停飞，本班也没有地面队。'],

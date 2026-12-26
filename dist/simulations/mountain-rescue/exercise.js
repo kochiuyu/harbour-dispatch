@@ -239,7 +239,13 @@
   }
   function queueHint(run,c) {
     if(run.now>=L.duration)return text('shiftClosed');
-    if(c.holdUntil>run.now)return text('hold')+' · '+time(c.holdUntil)+' (+'+minutes(c.holdUntil-run.now)+')';
+    const forecast=(at,kind)=>{
+      const end=at+c[kind], delta=end-c.at-L.target;
+      if(end>L.duration)return ' · '+text('beyondShift');
+      const margin=delta===0?text('onTime'):minutes(Math.abs(delta))+' '+text(delta>0?'over':'early');
+      return ' · '+text('queueFinish')+' '+time(end)+' · '+margin;
+    };
+    if(c.holdUntil>run.now)return text('hold')+' · '+time(c.holdUntil)+' (+'+minutes(c.holdUntil-run.now)+')'+forecast(c.holdUntil,'air');
     if(!c.air&&!run.plan.ground)return text('noGround');
     const opening=run.open?run.now:L.nextOpening(run);
     if(!run.plan.ground&&opening==null)return text('noFlight');
@@ -247,7 +253,7 @@
       .map(u=>({kind:u.kind,at:Math.max(u.jobs.at(-1)?.end??0,u.kind==='air'?opening:0,c.holdUntil,run.now)}))
       .filter(u=>u.at<L.duration).sort((a,b)=>a.at-b.at)[0];
     if(!next||next.at===run.now)return text('queueWhy');
-    return text('nextUnit')+' · '+text(next.kind)+' · '+time(next.at)+' (+'+minutes(next.at-run.now)+')';
+    return text('nextUnit')+' · '+text(next.kind)+' · '+time(next.at)+' (+'+minutes(next.at-run.now)+')'+forecast(next.at,next.kind);
   }
   function callCard(c, decision) {
     const phase = L.phase(c), chosen = c === decision;

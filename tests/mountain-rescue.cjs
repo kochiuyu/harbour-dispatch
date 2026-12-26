@@ -209,7 +209,9 @@ for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Lion Rock queue ava
     L.advance(s);L.dispatch(s,'ground');
     while(s.now<25)assert.ok(L.step(s));
     const before=JSON.stringify(s);
-    assert.equal(hint(s,s.calls[1]),text('nextUnit')+' · '+text('ground')+' · T40 (+'+minutes(15)+')');
+    assert.equal(hint(s,s.calls[1]),text('nextUnit')+' · '+text('ground')+' · T40 (+'+minutes(15)+') · '+text('queueFinish')+' T60 · '+minutes(10)+' '+text('over'));
+    assert.ok(hint(s,{...s.calls[1],ground:10}).endsWith(' T50 · '+text('onTime')));
+    assert.ok(hint(s,{...s.calls[1],ground:21}).endsWith(text('beyondShift')));
     assert.equal(JSON.stringify(s),before);
     const airOnly={ground:0,scout:1,air:1};
     const blocked=run(airOnly,'closed');
@@ -220,9 +222,9 @@ for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Lion Rock queue ava
     assert.equal(hint(blocked,blocked.calls[1]),text('shiftClosed'));
     const held=run(mixed,'lifting');
     L.advance(held);L.dispatch(held,'hold');
-    assert.equal(hint(held,held.calls[0]),text('hold')+' · T20 (+'+minutes(10)+')');
+    assert.equal(hint(held,held.calls[0]),text('hold')+' · T20 (+'+minutes(10)+') · '+text('queueFinish')+' T30 · '+minutes(5)+' '+text('early'));
     const lifting=run(airOnly,'lifting');
     for(let n=0;n<10;n++)L.step(lifting);
-    assert.equal(hint(lifting,lifting.calls[0]),text('nextUnit')+' · '+text('air')+' · T20 (+'+minutes(10)+')');
+    assert.equal(hint(lifting,lifting.calls[0]),text('nextUnit')+' · '+text('air')+' · T20 (+'+minutes(10)+') · '+text('queueFinish')+' T30 · '+minutes(5)+' '+text('early'));
   }
 });
