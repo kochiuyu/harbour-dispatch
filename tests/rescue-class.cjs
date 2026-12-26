@@ -138,3 +138,22 @@ test('feedback separates completed late rescues from calls still awaiting help',
     assert.ok(feedback(data,data.answer).includes('late '+late+' + unmet '+unmet));
   }
 });
+
+test('practice previews recovery, total and margin without dispatching in each language',()=>{
+  const src=fs.readFileSync(dir+'exercise.js','utf8');
+  const words=vm.runInNewContext(fs.readFileSync(dir+'copy.js','utf8')+'\nLionCopy;');
+  for(const lang of [0,1,2]){
+    const text=k=>words[k][lang], minutes=n=>n+' '+text('min');
+    const run=L.create(L.presets.mixed,10,L.draw('guided','clear'));
+    L.advance(run);
+    const before=JSON.stringify(run);
+    const render=vm.runInNewContext('('+src.slice(src.indexOf('function firstShift()'),src.indexOf('function practiceAction'))+')',
+      {L,practice:{run},text,minutes,time:String,icon:String,button:String,planName:String});
+    const html=render();
+    assert.ok(html.includes(text('elapsed')+' · '+minutes(40)+'<br>'+minutes(5)+' '+text('over')));
+    assert.ok(html.includes(text('elapsed')+' · '+minutes(20)+'<br>'+minutes(15)+' '+text('early')));
+    assert.equal(JSON.stringify(run),before);
+    run.calls[0].ground=25;
+    assert.ok(render().includes(minutes(35)+'<br>'+text('onTime')));
+  }
+});

@@ -90,8 +90,12 @@
       heading = text('located')+' · '+time(s.now);
       body = `<p>${text('foundTip')}</p>
         <strong>${text('left')} · ${minutes(c.at+L.target-s.now)}</strong>
-        <div class="try-choices">${L.choices(s,c).map(k=>
-          tile('recover-'+k,k,text(k),text('recoveryTime')+' · '+minutes(c[k]))).join('')}</div>`;
+        <div class="try-choices">${L.choices(s,c).map(k=>{
+          const total=s.now-c.at+c[k], delta=total-L.target;
+          const margin=delta===0?text('onTime'):minutes(Math.abs(delta))+' '+text(delta>0?'over':'early');
+          return tile('recover-'+k,k,text(k),text('recoveryTime')+' · '+minutes(c[k])+
+            '<br>'+text('elapsed')+' · '+minutes(total)+'<br>'+margin);
+        }).join('')}</div>`;
     } else {
       const r = L.report(s), a = r.calls[0], delta = a.elapsed-L.target;
       heading = text(a.onTime?'onTime':'late')+' · '+minutes(Math.abs(delta))+' '+text(delta>0?'over':'early');
