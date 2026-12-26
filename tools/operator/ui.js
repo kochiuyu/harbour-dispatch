@@ -463,9 +463,6 @@ function triedChallenges() {
   const map = readBests();
   return cards.filter(card => map[bestId(card.code, 1)] || map[bestId(card.code, 2)]).length;
 }
-function challengeBest(card, round) {
-  return bestOf(card.code, round) || bestOf(card.code, round === 2 ? 1 : 2);
-}
 function notePersonalBest(r, report) {
   const token = pack(state);
   if (recordedBest === token) return celebratedBest === token;
@@ -483,14 +480,17 @@ function challengeChips(kind) {
   const cards = challengeCards();
   if (!cards.length) return '';
   const active = challengeOf();
-  const round = E.read(state).at(-1)?.k ? 2 : 1;
   return cards.map(card => {
     const pressed = !!(active && active.id === card.id);
-    const best = kind === 'setup' ? challengeBest(card, round) : null;
-    const stars = best ? `<span class="chipBest" data-stars="${best.stars}"><b aria-hidden="true">${starGlyph(best.stars)}</b><small>${t('bestCash')} ${money(best.cash)}</small></span>` : '';
-    const aria = best
-      ? `${card.title} · ${card.badge} · ${fill('bestAria', {stars: starGlyph(best.stars), cash: money(best.cash)})}`
-      : `${card.title} · ${card.badge}`;
+    let stars = '', aria = `${card.title} · ${card.badge}`;
+    if (kind === 'setup') for (const round of [1, 2]) {
+      const best = bestOf(card.code, round);
+      if (!best) continue;
+      const label = t(round === 1 ? 'first' : 'second');
+      const glyph = starGlyph(best.stars), cash = money(best.cash);
+      stars += `<span class="chipBest" data-stars="${best.stars}"><b aria-hidden="true">${glyph}</b><small>${label} · ${t('bestCash')} ${cash}</small></span>`;
+      aria += ` · ${label} · ${fill('bestAria', {stars: glyph, cash})}`;
+    }
     return `<button type="button" class="challengeChip" data-act="challenge-${esc(card.id)}" data-challenge="${esc(card.id)}" aria-pressed="${pressed ? 'true' : 'false'}" aria-label="${esc(aria)}"><strong>${esc(card.title)}</strong><span class="challengeBadge">${esc(card.badge)}</span>${stars}</button>`;
   }).join('');
 }

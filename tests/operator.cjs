@@ -52,6 +52,25 @@ function unpack(token, Engine) {
   return clean;
 }
 
+test('Challenge choices keep baseline and replay records distinct', () => {
+  const ui = scriptsOf(html).find(s => s.includes('function challengeChips('));
+  const words = loadWords();
+  for (const lang of [0, 1, 2]) {
+    const records = [null, {cash: 204, stars: 1}, {cash: 332, stars: 2}];
+    const chips = vm.runInNewContext(ui.slice(ui.indexOf('function challengeChips('), ui.indexOf('function challengeStrip(')) + 'challengeChips', {
+      challengeCards: () => [{id: 'classroom', title: 'Test', badge: 'A'}], challengeOf: () => null,
+      bestOf: (_, round) => records[round], t: k => words[k][lang], esc: String, money: String,
+      starGlyph: String, fill: (_, v) => v.cash
+    });
+    assert.ok(chips('setup').includes(words.first[lang] + ' · ' + words.bestCash[lang] + ' 204'));
+    assert.ok(chips('setup').includes(words.second[lang] + ' · ' + words.bestCash[lang] + ' 332'));
+    records[1] = null;
+    assert.doesNotMatch(chips('setup'), /204/);
+    assert.match(chips('setup'), /332/);
+    assert.doesNotMatch(chips('settings'), /chipBest/);
+  }
+});
+
 test('Order shortcuts keep focus visible below the summary and above the viewport edge', () => {
   const ui = scriptsOf(html).find(s => s.includes("document.addEventListener('focusin'"));
   const start = ui.indexOf("document.addEventListener('focusin'");
