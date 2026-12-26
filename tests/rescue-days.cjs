@@ -255,3 +255,19 @@ test('dispatch keeps active breaks visible outside the expert roster until expir
     assert.equal(at(D.end),'');
   }
 });
+
+test('Mission 04 retry puts keyboard focus on the other choice without dispatching it',()=>{
+  const src=fs.readFileSync(path.join(root,'days.js'),'utf8');
+  const helper=src.slice(src.indexOf('function focusLocalChoice'),src.indexOf('function handles('));
+  const branch=src.slice(src.indexOf("case 'restartLocal':"),src.indexOf("case 'mission':"));
+  for(const [reservedAt,next] of [[28,'localSend'],[undefined,'localBook'],[0,'localSend']]){
+    const events=[],initial={plan:{}},prior={};
+    const button={focus:o=>events.push(o.preventScroll),scrollIntoView:o=>events.push(o.block)};
+    const ctx={s:{calls:[{recovery:{reservedAt}}]},mission:{call:0},regions:[],
+      M:{begin:()=>initial},reset:state=>{ctx.s=state;},
+      ui:{previous:()=>prior,load:(plan,prev,live)=>{assert.equal(plan,initial.plan);assert.equal(prev,prior);events.push(live);}},
+      $:id=>{assert.equal(id,'year-desk');return {querySelector:q=>{events.push(q);return button;}};}};
+    require('node:vm').runInNewContext(helper+";(function(){switch('restartLocal'){"+branch+"}})()",ctx);
+    assert.deepEqual(events,[true,'[data-do^="'+next+'-"]',true,'center']);
+  }
+});

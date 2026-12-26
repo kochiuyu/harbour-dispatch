@@ -304,6 +304,12 @@ function createDaysDesk(ui) {
     if(stopAt==null&&!(moving&&current.recovery?.end===s.now))updateSelection();
     refresh();
   }
+  function focusLocalChoice(action){
+    const button=$('year-desk').querySelector('[data-do^="'+action+'-"]');
+    if(!button)return;
+    button.focus({preventScroll:true});
+    button.scrollIntoView({block:'center',inline:'nearest'});
+  }
   function handles(name){
     return ['choose','send','service','fill','event','jump','finish','returnReport','review','record','another','print',
       'book','cancelNext','branch','localBook','localSend','restartLocal',
@@ -324,9 +330,13 @@ function createDaysDesk(ui) {
         stopAt=c.reservation?.finish??c.recovery.end;
         return watch();
       }
-      case 'restartLocal':
+      case 'restartLocal':{
+        const alternative=s.calls[mission.call].recovery.reservedAt!=null?'localSend':'localBook';
         reset(M.begin(mission,regions));
-        return ui.load(s.plan,ui.previous(),true);
+        ui.load(s.plan,ui.previous(),true);
+        focusLocalChoice(alternative);
+        return;
+      }
       case 'mission':return launch(n);
       case 'exit':return launch(-1);
       case 'advance':return launch(M.list.indexOf(mission)+1);
