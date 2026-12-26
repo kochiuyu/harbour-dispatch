@@ -27,7 +27,7 @@ function desk(mode,params='',lang='en',web=true,hot=true){
     posts.push(m);
   }},href:new URL('../../index.html',location).href,childNodes:[],innerHTML:'',textContent:'',
   addEventListener:(e,fn)=>{(events[id+':'+e]??=[]).push(fn)},scrollIntoView:noop,focus:noop,insertAdjacentHTML:noop,
-  setAttribute:noop,contains:()=>false,querySelector:()=>node('element'),querySelectorAll:()=>[],replaceChildren:noop,
+  setAttribute:noop,contains:()=>false,querySelector:q=>q==='.clock > .actions + small'?$('watch-prompt'):node('element'),querySelectorAll:()=>[],replaceChildren:noop,
   getBoundingClientRect:()=>({top:0}),valueAsNumber:1,checkValidity:()=>true,value:({team:'A',season:'winter'})[id]};
   x.content=x;return x;
  }
@@ -42,7 +42,7 @@ function desk(mode,params='',lang='en',web=true,hot=true){
  if(hot)ready();
  const root=lion?'rescue':'year';
  const last=()=>posts.at(-1);
- return {posts,ready,last,playing:()=>!!ticker,html:()=>$(lion?'desk':'year-desk').innerHTML,
+ return {prompt:()=>$('watch-prompt'),posts,ready,last,playing:()=>!!ticker,html:()=>$(lion?'desk':'year-desk').innerHTML,
   click(key){emit(root+':click',{target:{closest:()=>({dataset:{[lion?'act':'do']:key}})}});return last()},
   change(id,value,checked){emit(root+':change',{target:{id,value,checked}})},
   tick(n=1){for(let i=0;i<n;i++){assert.ok(ticker);now+=ticker.ms;ticker.fn()}return last()},
@@ -112,4 +112,26 @@ test('Mission 2 ground choice stays on its longer recovery without dispatching a
  assert.equal(d.last().stepProgress,1/45);
  for(let i=1;i<=45;i++){const m=d.tick();assert.equal(m.label,'1A');assert.equal(m.progress,i/45)}
  assert.equal(d.last().phase,'complete');d.click('manual');assert.equal(d.last().playing,false);
+});
+
+test('Auto-watch offers map bypass at the clock and restores guidance when playback starts',()=>{
+ for(const lang of ['en','zh-HK','zh-CN']){
+  for(const path of ['ready','skip','timeout']){
+   const d=desk('days','mission=local',lang,false,false);
+   const prompt=d.prompt();
+   prompt.textContent='Original guidance';
+   d.click('localBook-0');
+   assert.match(prompt.innerHTML,/role="status".*data-do="skipLoading"/);
+   assert.ok(prompt.innerHTML.includes(require(dir+'year-copy.js').skipLoading[['en','zh-HK','zh-CN'].indexOf(lang)]));
+   if(path==='ready')d.ready();
+   if(path==='skip')d.click('skipLoading');
+   if(path==='timeout')d.tick(188);
+   assert.equal(prompt.dataset.waiting,undefined);
+   assert.equal(prompt.textContent,'Original guidance');
+   assert.ok(d.playing());
+  }
+ }
+ const hot=desk('days','mission=local');
+ hot.click('localBook-0');
+ assert.equal(hot.prompt().innerHTML,'');
 });

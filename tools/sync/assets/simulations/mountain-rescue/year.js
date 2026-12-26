@@ -36,7 +36,7 @@
     frame.loading='eager';
     const deadline=performance.now()+60000;
     timer=setInterval(()=>{
-      if(performance.now()>=deadline)skipLoading=true;
+      if(!mapReady&&!skipLoading&&performance.now()>=deadline){skipLoading=true;paintMap();}
       if(mapReady||skipLoading)days.watchTick();
     },watchMs);
   }
@@ -404,7 +404,26 @@
     const rules=desk.querySelector('.shift-panel > #rules');
     if(rules) slot.after(rules);
   }
+  function syncWatchPrompt(){
+    if(!days||!timer||!days.watching())return;
+    const note=desk.querySelector('.clock > .actions + small');
+    if(!note)return;
+    if(!mapReady&&!skipLoading){
+      if(!note.dataset.waiting){
+        note.dataset.waiting='1';
+        note.dataset.guidance=note.textContent;
+        note.innerHTML='<span role="status">'+t('loading')+'</span> '+btn('skipLoading',t('skipLoading'),'primary');
+      }
+    }else if(note.dataset.waiting){
+      const focused=note.contains(document.activeElement);
+      delete note.dataset.waiting;
+      note.textContent=note.dataset.guidance;
+      delete note.dataset.guidance;
+      if(focused)desk.querySelector('.clock [data-do="manual"]')?.focus({preventScroll:true});
+    }
+  }
   function paintMap(tick=false) {
+    syncWatchPrompt();
     if(days && stage==='shifts') groupDutyRows();
     const state=mapState();
     if (stage !== 'shifts') syncCamera(false);
