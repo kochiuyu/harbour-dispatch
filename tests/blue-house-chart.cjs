@@ -63,7 +63,7 @@ test('Blue House offline downloads match either the retained or generated releas
   const yantianStandalone='7f921b9a38c1b75b7a07d2637f194551c91e4f081b68dc87520adbb45e51a7d1';
   const remainingShoresStandalone='7a2ae7908042c0ea687b2ca1780b0cc3fc5723b14a262900ca262caad329f5d3';
   const pairs={
-   [remainingShoresStandalone]:'1778c66c6f2ca1ebb128896bc59db1e3844b6346c18b567fd79f5b94115cfae0',
+   [remainingShoresStandalone]:'bdbf2858e7784b71d3ca76018b0cd567d6efe4bf540ef4ea3ad26c615fb78c6c',
    [yantianStandalone]:'1515f4fc063c3f48368d4e2df9d7c09e7730e586ce8f1221fa72408acdfdc794',
    [surveyHillsStandalone]:'4243a99cecc902fc6dcde3ccd27b980da3857ee7a3aeedd0247d6e9822362797',
    [lantauHillsStandalone]:'2d41b2e8efa26bc73d3d78ec5280200f2f387a048b5805a7310dc880d20cfc74',

@@ -52,7 +52,11 @@ def flight_members(original, dist):
         # Only move the credits. Keep the classroom timetable and its tutorial navigation.
         planner = "  const map = AirportMarketMap.mount(find('#airport-map'));"
         mount = section(hosted('market-desk.js'), '  const map = AirportMarketMap.mount(', '  const storageKey')
-        files['market-desk.js'] = once(read('market-desk.js'), planner, mount.rstrip())
+        desk = once(read('market-desk.js'), planner, mount.rstrip())
+        # Keep the offline tutorial link and replace only the schedule feedback.
+        old_status = section(desk, '  function draftStatus()', '  function marketInfo()')
+        feedback = section(hosted('market-desk.js'), '  function conflictHelp(', '  function marketInfo()')
+        files['market-desk.js'] = once(desk, old_status, feedback)
 
         # Copy just the animation from the web desk. The classroom has its own layout.
         source = hosted('pricing.js')
