@@ -94,6 +94,16 @@
     const halfY=Math.max(...points.map(p=>Math.abs(p[1])*ct))+(focused?11000:6500);
     const scale=Math.min(w/(2*halfX),h/(2*halfY));
     // On a short phone chart the upper-right controls sit over the route unless the pair is shifted left.
+    if(oblique && view.district){
+      const code=view.district, a=airports[code], mac=code==='MFM';
+      const span=mac?4260:6060;
+      const zoom=Math.min(w/span,Math.max(100,h-38)/(span*.64));
+      const cx=a.x-(mac?730:150),cz=a.z-(mac?30:180);
+      return {district:code,scale:zoom,project(x,z,alt=0){
+        const dx=x-cx,dz=z-cz;
+        return [w/2+zoom*(c*dx+s*dz),h/2-5+zoom*((-s*dx+c*dz)*ct-alt*4*st),0];
+      }};
+    }
     const shiftX=focused&&h<220?-28:0;
     return {scale, project(x,z,alt=0) {
       const [u,v]=local(x,z);
@@ -251,6 +261,23 @@
     canvas.setAttribute('aria-hidden','true');
     const layer=svg('svg',{'class':'amm-layer','aria-hidden':'true'},stage);
     const badge=el('span','amm-loading',stage);
+    const districtStyle=el('style','',root);
+    districtStyle.textContent=`
+      @media(max-width:820px){
+        .pricing-desk .market-map-card:has(.amm-inspecting){flex-basis:clamp(270px,54svh,470px)}
+        .pricing-desk .amm-inspecting .amm-stage{min-height:clamp(270px,54svh,470px)}
+        .pricing-desk .amm-inspecting .amm-tools .amm-orbit{display:flex!important}
+        .pricing-desk .amm-inspecting .amm-tools .amm-orbit button{min-width:34px}
+      }`;
+    const detail=el('button','amm-district',stage);
+    detail.type='button';detail.hidden=true;
+    detail.style.cssText='position:absolute;bottom:7px;left:8px;z-index:3;min-height:36px;padding:5px 11px;border-radius:9px;border:1px solid #b3e3de;color:white;background:#113944ed;font:600 13px system-ui;cursor:pointer';
+    detail.onclick=()=>{
+      if(view.district)view.district=null;
+      else {view.district=previewRoute||frameCodes?.find(code=>code!=='HKG');view.mode='3d'}
+      render();
+      if(view.district)stage.scrollIntoView({block:'nearest',behavior:'instant'});
+    };
     const status=el('p','amm-status',root);status.setAttribute('role','status');
     const label=el('span','amm-summary',status);
     const percentage=el('span','amm-percent',status);
@@ -282,7 +309,7 @@
     let lang='en',minute=0,legs=[],previewRoute=null,frameCodes=null,grid=null,failed=false,disposed=false,lastState='',mapKey='';
     const t=(key,vars={})=>words[key][index()].replace(/\{(\w+)\}/g,(_,k)=>vars[k]);
     const index=()=>lang==='zh-HK'?1:lang==='zh-CN'?2:0;
-    function changeView(mode) { if (view.mode!==mode) {view.mode=mode;render()} }
+    function changeView(mode) { if (view.mode!==mode||view.district) {view.district=null;view.mode=mode;render()} }
     function rotate(delta) { view.angle=(view.angle+delta+360)%360;render() }
     function link(parent,text,url) {
       const a=el('a','',parent);a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
@@ -339,6 +366,9 @@
     }
     function render() {
       if (disposed) return;
+      const destination=previewRoute||frameCodes?.find(code=>code!=='HKG');
+      if(view.district!==destination||engine===null)view.district=null;
+      root.classList.toggle('amm-inspecting',!!view.district);
       const w=stage.clientWidth,h=stage.clientHeight;
       if (!w||!h) return;
       const cam=camera(w,h,view,frameCodes),is3d=view.mode==='3d';
@@ -346,7 +376,7 @@
       quality.translateLabels(String(lang));graphicsTitle.textContent=quality.getAttribute('aria-label');
       graphics.hidden=!is3d||engine===null;orbit.hidden=!is3d;root.dataset.view=view.mode;
       const ratio=Math.min(window.devicePixelRatio||1,1.5,1280/w,is3d?FlightQuality.ratio:1.5);
-      const key=[w,h,ratio,FlightQuality.rev,view.mode,is3d?view.angle:0,frameCodes?frameCodes.join('/'):'all'].join('/');
+      const key=[w,h,ratio,FlightQuality.rev,view.mode,view.district,is3d?view.angle:0,frameCodes?frameCodes.join('/'):'all'].join('/');
       if (grid&&key!==mapKey) {
         canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
         const ctx=canvas.getContext('2d');
@@ -358,6 +388,7 @@
             engine?.destroy();engine=null;
             console.warn('Using lightweight terrain',error);
           }
+          if(!engine && view.district){view.district=null;mapKey='';return render()}
           if(!engine) drawTerrain(ctx,grid,cam,canvas.width,canvas.height,ratio);
         }
         else {
@@ -371,6 +402,13 @@
       badge.hidden=!!grid;badge.textContent=grid?'':t(failed?'failed':'waiting');
       const locale=index();
       layer.setAttribute('viewBox','0 0 '+w+' '+h);layer.replaceChildren();
+      detail.hidden=!destination||!grid||engine===null||!window.TaxiDistricts||!window.THREE||
+        matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData||navigator.deviceMemory<3||
+        new URLSearchParams(location.search).get('graphics')==='light';
+      detail.textContent=!destination?'':view.district?['↩ Route map','↩ 航線圖','↩ 航线图'][locale]:['Explore '+destination+' in 3D','探索 '+destination+' 立體機場','探索 '+destination+' 立体机场'][locale];
+      detail.setAttribute('aria-pressed',String(!!view.district));
+      if(view.district)svg('text',{x:w-8,y:h-12,'text-anchor':'end',fill:'#fff',style:'font:600 11px system-ui;paint-order:stroke;stroke:#183e3b;stroke-width:3px'},layer,
+        view.district+' · '+['Illustrative skyline','示意天際線','示意天际线'][locale]);
       const estuary=cam.project(-50700,10000);
       const water=svg('text',{x:estuary[0],y:estuary[1],'class':'amm-water','text-anchor':'middle'},layer,t('water'));
       // All selected legs are visible, even before departure; repeated tracks share one stroke.
@@ -402,6 +440,7 @@
         svg('text',{x:left?-11:11,y:16,'text-anchor':left?'end':'start','class':'amm-airport-name'},g,label);
       }
       const waterBox=water.getBBox();
+      if(view.district)for(const child of layer.children)if(child!==layer.firstElementChild)child.setAttribute('visibility','hidden');
       const tools=root.querySelector('.amm-tools').getBoundingClientRect();
       const stageBox=stage.getBoundingClientRect();
       const panel=tools.bottom>stageBox.top&&tools.top<stageBox.bottom&&tools.left<stageBox.right&&tools.right>stageBox.left
@@ -509,6 +548,7 @@
       const signature=JSON.stringify([language,next,proposed,framed]);
       if (lastState===signature) {seek(time);return;}
       const translate=!lastState||lang!==language;
+      if(next.length && !legs.length)view.district=null;
       lang=language;minute=time;legs=next;previewRoute=proposed;frameCodes=framed;lastState=signature;
       if (translate) text();
       const names=Object.entries(airports).map(([code,a])=>code+' · '+t('vertiport',{city:a.city[index()]}));

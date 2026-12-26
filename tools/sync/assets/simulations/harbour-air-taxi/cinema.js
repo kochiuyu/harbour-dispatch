@@ -85,6 +85,7 @@ window.TaxiCinema = function(base) {
     sea+=vec3(1.,.87,.62)*glint*smoothstep(.7,2.,wave)*.37+.026*wave;
     gl_FragColor=vec4(mix(sea,vec3(.74,.87,.92),smoothstep(80.,1450.,d)),1.);}`});
     mesh(scene,new T.PlaneGeometry(10500,10500),water,-1800,.35,0).rotation.x=-Math.PI/2;
+    const districts=window.TaxiDistricts?.(T,scene,.05,1);
     const places={},ice=material(0xf5fff5),gold=material(0xffbb43),steel=material(0x426070);
     const flat=(p,g,m,y)=>{const o=mesh(p,g,m,0,y,0);o.rotation.x=-Math.PI/2;return o};
     const dummy=new T.Object3D();
@@ -102,6 +103,7 @@ window.TaxiCinema = function(base) {
       for(let i of [-1,1])mesh(pad,box,ice,i*1.44,.045,0).scale.set(.72,.06,6);
       mesh(pad,box,ice,0,.05,0).scale.set(3,.06,.7);
       for(let i=0;i<16;i++)mesh(pad,new T.CylinderGeometry(.14,.2,.22,6),gold,13*Math.cos(i*tau/16),.11,13*Math.sin(i*tau/16));
+      if(districts?.[code])continue;
       const angle=code==='HKG'?1.45:code==='SZX'?2.73:.95;
       const group=new T.Group();scene.add(group);group.position.set(pad.position.x,0,pad.position.z);group.rotation.y=-angle;
       const city=new T.Group();group.add(city);city.position.x=220;
@@ -145,6 +147,7 @@ window.TaxiCinema = function(base) {
         renderer.setSize(lastW=w*ratio,lastH=h*ratio,false);
         cam.aspect=w/h;cam.updateProjectionMatrix()
       }
+      if(districts)for(const [code,group] of Object.entries(districts))group.visible=code===dest;
       const a=places.HKG.position,b=places[dest].position,delta=b.clone().sub(a);
       const u=f.position,back=f.heading>0, bend=back?-.09:.055;
       const p=a.clone().lerp(b,u).addScaledVector(V(-delta.z,0,delta.x),4*u*(1-u)*bend);
