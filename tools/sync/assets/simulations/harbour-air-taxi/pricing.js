@@ -600,8 +600,10 @@
     render();
     if (motion.matches) finish();
     else play();
-    if (mode === 'shift') {
-      const target = get(motion.matches ? 'pricing-reset' : 'pricing-play');
+    // On phones the fare buttons disappear while the map fills the screen.
+    if (mode === 'shift' || keyboard || narrowDesk.matches) {
+      const next = get('pricing-next');
+      const target = !motion.matches ? get('pricing-play') : next.hidden ? get('pricing-reset') : next;
       target.focus({preventScroll:true});
       target.scrollIntoView({block:'nearest', behavior:'instant'});
     }
@@ -609,7 +611,7 @@
     if (window.matchMedia('(max-width:820px)').matches) {
       panel.scrollIntoView({block:'start', behavior:'instant'});
       // The final comparison can push the focused button below a short screen.
-      if (keyboard && mode === 'shift') {
+      if (keyboard) {
         document.activeElement.scrollIntoView({block:'nearest', behavior:'instant'});
       }
     }
@@ -633,10 +635,10 @@
     render();
     collapseFareScenario();
   });
-  get('pricing-next').addEventListener('click', () => {
+  get('pricing-next').addEventListener('click', event => {
     const other = rounds[route].last === low ? high : low;
     get(other === low ? 'pricing-low' : 'pricing-high').focus({preventScroll:true});
-    choose(other);
+    choose(other, event.detail === 0);
   });
   for (const button of caseButtons) {
     button.addEventListener('click', () => {
