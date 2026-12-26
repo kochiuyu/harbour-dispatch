@@ -642,7 +642,7 @@
   });
   for (const button of caseButtons) {
     button.addEventListener('click', () => {
-      if (button.dataset.caseRoute === route) return;
+      if (button.dataset.caseRoute === route) return collapseFareScenario();
       pause();
       route = button.dataset.caseRoute;
       loadMorning();
