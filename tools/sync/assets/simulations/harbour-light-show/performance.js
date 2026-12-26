@@ -616,6 +616,10 @@ const HarbourPerformance = (() => {
     if (!simple || !expert) return;
     function select(mode) {
       doc.documentElement.dataset.detail = mode;
+      if (mode === 'expert') {
+        const comparison = doc.querySelector('.outcome-details');
+        if (comparison) comparison.open = true;
+      }
       simple.setAttribute('aria-pressed', String(mode === 'simple'));
       expert.setAttribute('aria-pressed', String(mode === 'expert'));
     }
@@ -1278,7 +1282,8 @@ const HarbourPerformance = (() => {
         <details class="weather-rules"><summary>${w.terms}</summary><p>${w.prices}</p></details>`;
         $('.result-slot').innerHTML = resultPanel(w);
       }
-      $('.weather-desk').querySelectorAll('details').forEach(d=>{ d.open = opened.includes(d.className); });
+      $('.weather-desk').querySelectorAll('details').forEach(d=>{ d.open = opened.includes(d.className) ||
+        (d.classList.contains('outcome-details') && document.documentElement.dataset.detail === 'expert'); });
       paint(true);
       if (focus) $(focus)?.focus();
     }

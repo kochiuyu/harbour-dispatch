@@ -440,7 +440,9 @@ test('all booking lengths count only chosen decisions after repeated comparisons
 
 test('header toggles detail and both pressed states independently of map controls', () => {
   const buttons = {};
-  const doc = {documentElement:{dataset:{}}, getElementById:id=>buttons[id]};
+  const comparison = {open:false};
+  const doc = {documentElement:{dataset:{}}, getElementById:id=>buttons[id],
+    querySelector:key=>key==='.outcome-details' ? comparison : null};
   lesson.exports.bindDetail(doc);
   assert.equal(doc.documentElement.dataset.detail,undefined);
   for (const id of ['detail-simple','detail-expert','show-expert']) {
@@ -453,6 +455,7 @@ test('header toggles detail and both pressed states independently of map control
   for (const mode of ['simple','expert','expert','simple']) {
     if (mode !== 'simple' || doc.documentElement.dataset.detail === 'expert') buttons['detail-'+mode].click();
     assert.equal(doc.documentElement.dataset.detail,mode);
+    if (mode === 'expert') assert.equal(comparison.open,true);
     for (const key of ['simple','expert']) {
       assert.equal(buttons['detail-'+key]['aria-pressed'],String(key===mode));
     }
