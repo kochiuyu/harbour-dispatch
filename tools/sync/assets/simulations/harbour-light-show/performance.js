@@ -281,18 +281,35 @@ const HarbourPerformance = (() => {
     scores.set(key,score);
     return score;
   }
+  function departure(result, cue) {
+    return result?.status === 'recalled' && cue.form === 'wave' ? 5 : cue.end;
+  }
+  function formationStops(result) {
+    if (!result?.end) return [];
+    // Let moving shapes open up before freezing, clear of the next transition.
+    return scoreFor(result).filter(cue => cue.form !== 'pad').map(cue => ({
+      form: cue.form,
+      seconds: Math.round(10 * (cue.start + (departure(result,cue) - cue.start) * .65)) / 10
+    }));
+  }
   function cueAt(result, seconds) {
     const score = scoreFor(result);
-    const recall = result?.status === 'recalled';
     const time = clamp(seconds,0,result?.end ?? 0);
     let next = 1;
     while (next < score.length-1 && time >= score[next].start) next++;
     const from = score[next-1], to = score[next];
-    const depart = recall && from.form === 'wave' ? 5 : from.end;
+    const depart = departure(result,from);
     const progress = from.end > from.start ? smooth((time-from.start)/(from.end-from.start)) : 1;
     const travel = clamp((time-depart)/(to.start-depart),0,1);
     const form = from.form === 'pad' || (travel >= .5 && to.form !== 'pad') ? to.form : from.form;
-    return {from,to,progress,travel,form};
+    // A shared interpolation keeps neighbouring lights in step. Open out
+    // around the stage centre, then settle exactly on the next shape.
+    // The wave already spans the stage, so leave its width unchanged.
+    const mix = smooth(travel);
+    const sweep = from.form === 'wave' ? 0 : 4*mix*(1-mix);
+    const scale = 1 + .12*sweep;
+    const cos = scale*Math.cos(.08*sweep), sin = scale*Math.sin(.08*sweep);
+    return {from,to,progress,travel,form,mix,cos,sin};
   }
   function phase(result, seconds) {
     if (!result) return 'ready';
@@ -310,16 +327,19 @@ const HarbourPerformance = (() => {
     if (travel>0) {
       const finish = to.entry[index];
       const [u,v] = finish.point;
-      // Launch in a ripple, then sweep through each change in shallow arcs.
-      const launch = from.form==='pad', landing = to.form==='pad';
-      const stagger = launch || landing ? .22 : .12;
-      const delay = launch ? (index%20)/19 : clamp(.5+x,0,1);
-      const mix = smooth((travel-delay*stagger)/(1-stagger));
-      const arch = 4*mix*(1-mix);
-      const bend = launch || landing ? 0 : .17*arch;
-      const dx = u-x, dy = v-y;
-      x += dx*mix - dy*bend;
-      y += dy*mix + dx*bend;
+      const launch = from.form==='pad';
+      let mix = cue.mix;
+      if (launch || to.form==='pad') {
+        // Keep the launch ripple and staggered return to the pad.
+        const delay = launch ? (index%20)/19 : clamp(.5+x,0,1);
+        mix = smooth((travel-delay*.22)/.78);
+        x += (u-x)*mix;
+        y += (v-y)*mix;
+      } else {
+        const a = x+(u-x)*mix, b = y+(v-y)*mix+.44;
+        x = a*cue.cos-b*cue.sin;
+        y = a*cue.sin+b*cue.cos-.44;
+      }
       colour = fade(colour,finish.colour,mix);
     }
     const wind = result?.slot?.wind || 0;
@@ -334,7 +354,8 @@ const HarbourPerformance = (() => {
   const copy = {
     en: {
       yacht:'Yacht deck', drone:'Observer drone', rooftop:'Rooftop', roofLocation:'Victoria Dockside rooftop',
-      slow:'3D is still loading…', retry:'Retry 3D',
+      slow:'3D is still loading…', retry:'Retry 3D', lite:'Lightweight 2D', restore:'Load 3D harbour',
+      useLite:'Use 2D now',
       miniMap:'Mini-map', showArea:'Show area', kowloon:'Kowloon', island:'Hong Kong Island',
       spectator:'Waterfront spectator', follow:'Follow the show', free:'Free view', orbit:'Orbit', pan:'Pan', reset:'Recenter show', zoomIn:'Zoom in', zoomOut:'Zoom out',
       moveHint:'Drag the map to orbit or pan. Scroll or pinch to zoom. Arrow keys pan, Shift + arrows orbit, and Home returns to the show.',
@@ -359,7 +380,8 @@ const HarbourPerformance = (() => {
     },
     'zh-HK': {
       yacht:'遊艇甲板', drone:'空中無人機', rooftop:'大廈天台', roofLocation:'Victoria Dockside 天台',
-      slow:'仍在載入立體地圖…', retry:'重試立體地圖',
+      slow:'仍在載入立體地圖…', retry:'重試立體地圖', lite:'輕量二維模式', restore:'載入立體維港',
+      useLite:'立即使用二維模式',
       miniMap:'小地圖', showArea:'演出區', kowloon:'九龍', island:'香港島',
       spectator:'海濱觀眾視角', follow:'追蹤演出', free:'自由視角', orbit:'環繞', pan:'平移', reset:'返回演出視角', zoomIn:'放大', zoomOut:'縮小',
       moveHint:'拖曳地圖以環繞或平移，滾動或雙指開合可縮放。方向鍵可平移，Shift 加方向鍵可環繞，Home 鍵可返回演出視角。',
@@ -377,7 +399,8 @@ const HarbourPerformance = (() => {
     },
     'zh-CN': {
       yacht:'游艇甲板', drone:'空中无人机', rooftop:'楼顶', roofLocation:'Victoria Dockside 楼顶',
-      slow:'仍在加载立体地图…', retry:'重试立体地图',
+      slow:'仍在加载立体地图…', retry:'重试立体地图', lite:'轻量二维模式', restore:'加载立体维港',
+      useLite:'立即使用二维模式',
       miniMap:'小地图', showArea:'演出区', kowloon:'九龙', island:'香港岛',
       spectator:'海滨观众视角', follow:'跟随演出', free:'自由视角', orbit:'环绕', pan:'平移', reset:'返回演出视角', zoomIn:'放大', zoomOut:'缩小',
       moveHint:'拖动地图以环绕或平移，滚动或双指开合可缩放。方向键可平移，Shift 加方向键可环绕，Home 键可返回演出视角。',
@@ -395,6 +418,64 @@ const HarbourPerformance = (() => {
     }
   };
   const money = n => (n < 0 ? '−' : '') + 'HK$' + Math.abs(n).toLocaleString('en-HK');
+  const reviewCopy = {
+    en: {
+      compare:'Compare all three decisions', same:'Net on the same weather draw',
+      total:'Total', difference:d=>d===0?'Your net matched the sum of the nightly forecasts.':`Your net was ${money(Math.abs(d))} ${d>0?'above':'below'} the sum of the nightly forecasts.`,
+      formula:'Expected net uses the full probability before rounding.',
+      fixed:'Cancellation locks in the same cost whatever the weather.',
+      gap:(p,d)=>`The forecast gave a ${p}% chance of a full show. Tonight’s net was ${d===0?'as expected':money(Math.abs(d))+(d>0?' above':' below')+' the forecast average'}.`,
+      wait:(cost,points)=>`Waiting costs ${cost}. To beat running now on expected net, the chance of a full show must rise by more than ${points} percentage points.`
+    },
+    'zh-HK': {
+      compare:'比較三個決定', same:'相同天氣下的淨收益',
+      total:'合計', difference:d=>d===0?'實際淨收益與各晚的預期淨收益總和相同。':`實際淨收益比各晚的預期淨收益總和${d>0?'高':'低'} ${money(Math.abs(d))}。`,
+      formula:'預期淨收益按未經四捨五入的機率計算。',
+      fixed:'無論天氣如何，取消費都一樣。',
+      gap:(p,d)=>`預報顯示，完整演出的機率為 ${p}%。今晚的淨收益${d===0?'與預期相同':'比預期'+(d>0?'高':'低')+' '+money(Math.abs(d))}。`,
+      wait:(cost,points)=>`等候費為 ${cost}。完整演出的機率要增加超過 ${points} 個百分點，延遲演出的預期淨收益才會高於立即演出。`
+    },
+    'zh-CN': {
+      compare:'比较三个决定', same:'相同天气下的净收益',
+      total:'合计', difference:d=>d===0?'实际净收益与各晚的预期净收益总和相同。':`实际净收益比各晚的预期净收益总和${d>0?'高':'低'} ${money(Math.abs(d))}。`,
+      formula:'预期净收益按未经四舍五入的概率计算。',
+      fixed:'无论天气如何，取消费都一样。',
+      gap:(p,d)=>`预报显示，完整演出的概率为 ${p}%。今晚的净收益${d===0?'与预期相同':'比预期'+(d>0?'高':'低')+' '+money(Math.abs(d))}。`,
+      wait:(cost,points)=>`等候费为 ${cost}。完整演出的概率要增加超过 ${points} 个百分点，延迟演出的预期净收益才会高于立即演出。`
+    }
+  };
+  // Add the figures recorded before each reveal, including their original rounding.
+  function bookingReview(records,lang) {
+    const labels = reviewCopy[lang] || reviewCopy.en;
+    const expected = records.reduce((sum,row)=>sum+row.expected[row.action],0);
+    const actual = records.reduce((sum,row)=>sum+row.result.net,0);
+    return {expected,actual,total:labels.total,difference:labels.difference(actual-expected)};
+  }
+  function nightReview(record,lang) {
+    const {action,forecast,expected,result,weather} = record;
+    const labels = reviewCopy[lang] || reviewCopy.en;
+    const t = festival.labels[lang] || festival.labels.en;
+    const chance = key => festival.percentages(forecast.slots[key])[0];
+    const gap = result.net - expected[action];
+    const cost = result.operating + result.waiting;
+    const calculation = action==='cancel' ? '' :
+      `<p>${labels.formula}<br>${money(terms.fee)} × ${Number(forecast.slots[action].clear.toFixed(4))}% − ${money(cost)} ≈ <strong>${money(expected[action])}</strong></p>`;
+    // Replay only the ledger against the two readings already drawn.
+    const rows = actions.map(key => ({
+      key, odds:key==='cancel' ? null : chance(key),
+      expected:expected[key], net:decide(key,weather).net
+    }));
+    return {
+      rows, summary:action==='cancel' ? labels.fixed : labels.gap(chance(action),gap),
+      compare:labels.compare,
+      table:`<table class="choice-review" aria-label="${labels.compare}">
+        <thead><tr><th scope="col">${copy[lang]?.choice || copy.en.choice}</th><th scope="col">${t.expected}</th><th scope="col">${labels.same}</th></tr></thead>
+        <tbody>${rows.map(row=>`<tr${row.key===action?' class="chosen"':''}><th scope="row">${t.actions[row.key]}
+          ${row.odds===null?'':`<small>${t.clear} ${row.odds}%</small>`}</th>
+          <td>${money(row.expected)}</td><td>${money(row.net)}</td></tr>`).join('')}</tbody></table>
+        ${calculation}<p>${labels.wait(money(terms.waiting),100*terms.waiting/terms.fee)}</p>`
+    };
+  }
 
   function mapFrame(result, seconds, forecast, shore, festivalCode = null) {
     const weather = result?.slot || forecast.run;
@@ -414,20 +495,32 @@ const HarbourPerformance = (() => {
     } else if (result?.status !== 'cancelled') frame.lights = targets.map(target=>target.pad);
     return frame;
   }
-  function drawDiagram(canvas, frame) {
+  function drawDiagram(canvas, frame, visibleFraction = 1) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
     const w = canvas.width, h = canvas.height;
-    ctx.clearRect(0, 0, w, h);
+    // Keep the launch grid and the highest lamp inside the unobstructed sky.
+    const visible = h * visibleFraction;
+    const scale = Math.min(h,visible*1.04,w*1.2);
+    const baseline = Math.min((h-scale)/2 + scale*.842,visible-scale*.10);
+    const sky = ctx.createLinearGradient(0,0,0,h);
+    sky.addColorStop(0,'#050c20');
+    sky.addColorStop(baseline/h-.002,'#183751');
+    sky.addColorStop(baseline/h+.003,'#0c2238');
+    sky.addColorStop(1,'#071427');
+    ctx.fillStyle = sky;
+    ctx.fillRect(0,0,w,h);
     ctx.fillStyle = `rgba(114,137,159,${frame.fog * .65})`;
     ctx.fillRect(0, 0, w, h);
     const airborne = frame.tone !== 'pad';
     const alpha = airborne ? 1 - frame.fog * .7 : .52;
     const colours = {wave:'#58e4fa',flower:'#f8a6d0',star:'#ffe697',pad:'#fbd8a0'};
-    const r = airborne ? h * .0045 : h * .0029;
+    const r = airborne ? Math.max(1.5,scale*.005) : scale*.0029;
     for (const [i,point] of frame.lights.entries()) {
-      const x = w * .53 + point[0] * h, y = h * (.842 + point[1]);
+      const x = w*.5 + point[0]*scale, y = baseline + point[1]*scale;
       ctx.fillStyle = frame.colours?.[i] || colours[frame.tone];
+      ctx.globalAlpha = alpha * .055;
+      ctx.beginPath(); ctx.arc(x, y, r * 4.5, 0, tau); ctx.fill();
       ctx.globalAlpha = alpha * .18;
       ctx.beginPath(); ctx.arc(x, y, r * 2.7, 0, tau); ctx.fill();
       ctx.globalAlpha = alpha;
@@ -437,10 +530,21 @@ const HarbourPerformance = (() => {
   }
 
   const playerLabels = {
-    en: {expert:'Expert', fullscreen:'Full screen', exit:'Exit full screen', player:'Harbour show player'},
-    'zh-HK': {expert:'專家模式', fullscreen:'全螢幕', exit:'離開全螢幕', player:'維港演出播放器'},
-    'zh-CN': {expert:'专家模式', fullscreen:'全屏', exit:'退出全屏', player:'维港演出播放器'}
+    en: {jump:'Pause at formation', time:(s,end)=>`${s} of ${end} seconds`, expert:'Expert', fullscreen:'Full screen', exit:'Exit full screen', player:'Harbour show player'},
+    'zh-HK': {jump:'在指定圖案暫停', time:(s,end)=>`第 ${s} 秒，共 ${end} 秒`, expert:'專家模式', fullscreen:'全螢幕', exit:'離開全螢幕', player:'維港演出播放器'},
+    'zh-CN': {jump:'在指定图案暂停', time:(s,end)=>`第 ${s} 秒，共 ${end} 秒`, expert:'专家模式', fullscreen:'全屏', exit:'退出全屏', player:'维港演出播放器'}
   };
+
+  // Sample the show clock so a late display refresh never shifts all later frames.
+  function frameIndex(seconds) {
+    return Math.floor((seconds + 0.0001) * 30);
+  }
+
+  // Keep normal refresh jitter on the real clock. A blocked renderer should
+  // never jump over an entire pose or straight to settlement on its next frame.
+  function elapsedShowTime(previous, now) {
+    return previous === null ? 0 : Math.min(.5, Math.max(0, now - previous) / 1000);
+  }
 
   function mount(host, language) {
     let night = -1;
@@ -459,7 +563,8 @@ const HarbourPerformance = (() => {
     const words = () => copy[language.value] || copy.en;
     const forecast = () => night===-1 ? round.record?.weather || nights[0] : nights[night] || custom;
     const festivalWords=()=>festival.labels[language.value]||festival.labels.en;
-    let viewpoint = 'avenue', display = 'loading', lastSent = -Infinity, dragMode = 'orbit', freeView = false;
+    let viewpoint = 'avenue', display = host.hasAttribute('data-start-lite') ? 'lite' : 'loading';
+    let lastFrameIndex = -1, dragMode = 'orbit', freeView = false;
     const extraViews = ['yacht','drone','rooftop'];
     let supportedViews = [];
     let cinemaMode = 'map', pendingSpectator = false;
@@ -489,7 +594,7 @@ const HarbourPerformance = (() => {
       <div class="show-screen"><dialog open class="map-card" role="region">
       <div class="performance-stage"><iframe class="performance-map" aria-describedby="show-navigation-hint"></iframe>
       <canvas width="960" height="516" aria-hidden="true"></canvas>
-      <div class="stage-hud"><span class="stage-view"></span><time class="stage-clock"></time></div>
+      <div class="stage-hud"><span class="stage-view" role="status"></span><time class="stage-clock"></time></div>
       <span class="stage-phase" role="status"></span>
       <details class="show-locator"><summary></summary><figure><figcaption></figcaption></figure></details></div>
       <div class="player-controls">
@@ -497,6 +602,9 @@ const HarbourPerformance = (() => {
           <label class="viewpoint-switch" hidden><span id="show-viewpoint-label"></span><select class="viewpoint-select"></select></label>
           <button type="button" class="show-expert" aria-pressed="false"></button>
           <button type="button" class="show-fullscreen" aria-pressed="false"></button>
+          <select class="formation-jump" hidden></select>
+          <button type="button" class="show-lite"></button>
+          <button type="button" class="retry-stage" hidden></button>
         </div>
         <div class="playback"></div>
         <details class="view-settings" hidden><summary></summary><div class="view-controls"></div></details>
@@ -506,17 +614,30 @@ const HarbourPerformance = (() => {
     const screen = $('.show-screen');
     const expertButton = $('.show-expert');
     const screenButton = $('.show-fullscreen');
+    const jump = $('.formation-jump');
     let expert = false, idle = false, idleTimer, enlarged = false;
     const style = document.createElement('style');
     style.textContent = `
       #performance dialog.map-card {position:relative;inset:auto;width:100%;max-width:none;max-height:none;
         margin:0;padding:0;color:inherit;box-sizing:border-box}
       #performance .show-screen {min-width:0}
+      #performance .night-account {flex-wrap:wrap;gap:8px 16px;justify-content:space-between}
+      #performance .festival-ledger tfoot {background:#dceee7;font-weight:700}
+      #performance .festival-evidence td,#performance .decision-note {white-space:normal;overflow-wrap:anywhere}
+      #performance .choice-review {width:100%;border-collapse:collapse;font-size:.85rem;font-variant-numeric:tabular-nums}
+      #performance .choice-review :is(th,td) {padding:7px 3px;border-bottom:1px solid var(--rule);text-align:right}
+      #performance .choice-review th:first-child {text-align:left}
+      #performance .choice-review td {white-space:nowrap}
+      #performance .choice-review small {display:block;font-weight:400}
+      #performance .choice-review .chosen {background:#dceee7;font-weight:700}
       #performance .show-tools {display:flex;flex-wrap:wrap;align-items:center;gap:5px;padding:6px 8px}
       #performance .show-tools button,#performance .viewpoint-select {min-height:44px;border-radius:5px}
       #performance .show-tools .viewpoint-switch {margin:0 auto 0 0;padding:0;background:none;border:0;min-width:0}
       #performance .show-tools .viewpoint-select {display:block;max-width:min(100%,18em);min-width:0}
       #performance .show-tools .viewpoint-switch[hidden],#performance [hidden] {display:none!important}
+      #performance .map-card:not(.expert) .formation-jump,
+      #performance .map-card:not(.expert):not(.stage-status) .show-lite {display:none}
+      #performance .formation-jump {min-height:44px;max-width:100%;border-radius:5px}
       #performance .show-expert[aria-pressed=true] {background:#174a43;color:white}
       #performance .player-controls {background:#fffef8}
       #performance .view-settings {padding:0 0 6px}
@@ -541,22 +662,58 @@ const HarbourPerformance = (() => {
       #performance :is(.watching .map-card,.expanded) .show-locator figure {top:100%;bottom:auto}
       #performance :is(.watching .map-card,.expanded) .stage-phase {top:3.2rem;bottom:auto}
       #performance dialog::backdrop {background:#0c1527}
+      @media(max-width:820px),(max-height:600px){
+        /* Reserve a stable strip below the waterline even while controls fade. */
+        #performance .watching .map-card:not(.expanded) .player-controls {
+          position:relative;max-height:none}
+      }
       @media(max-width:640px){
-        #performance .show-tools .viewpoint-switch {flex:1 1 7rem}
+        #performance .show-tools .viewpoint-switch {flex:1 1 12rem}
+        #performance .show-tools .viewpoint-select {max-width:100%;width:100%}
         #performance .show-tools .viewpoint-switch>span {position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
-        #performance .show-tools button {padding-inline:7px}
+        #performance .show-tools button {flex:auto;padding-inline:7px}
         #performance .watching .performance-stage {aspect-ratio:4/3;min-height:235px}
         #performance .watching .expanded .performance-stage {aspect-ratio:auto}
+      }
+      #performance .player-controls :focus-visible {outline:3px solid #f0ab42;outline-offset:2px}
+      @media(max-width:820px),(max-height:600px){
+        #performance .map-card.expanded.expert {
+          display:grid;grid-template-rows:minmax(0,1fr) auto;grid-template-columns:minmax(0,1fr)}
+        #performance .map-card.expanded.expert .performance-stage {min-height:0;min-width:0}
+        #performance .map-card.expanded.expert .player-controls {
+          position:relative;max-height:54vh;max-height:54dvh;overscroll-behavior:contain}
+        #performance .map-card.expert:not(.stage-status) .stage-hud {
+          top:auto;bottom:9px;flex-wrap:wrap}
+        #performance .map-card.expert:not(.stage-status) .show-locator {top:auto;bottom:2.1rem}
+        #performance .map-card.expert:not(.stage-status) .show-locator figure {top:auto;bottom:100%}
+        #performance .map-card.expert:not(.stage-status) .stage-phase {top:3.2rem;bottom:auto}
+        #performance .playback input {min-height:40px;margin-block:0}
+      }
+      @media(orientation:landscape) and (max-height:600px) and (min-width:540px){
+        /* Leave room for both rows of playback controls after exiting fullscreen. */
+        #performance .watching .map-card:not(.expanded) .performance-stage {
+          min-height:0;max-height:calc(100svh - 120px)}
+        /* Keep the paused formation clear of controls on short screens. */
+        #performance .map-card.expanded.expert {
+          grid-template-columns:minmax(0,1fr) 15rem;grid-template-rows:minmax(0,1fr)}
+        #performance .map-card.expanded.expert .player-controls {
+          max-height:none;padding:4px 0;align-self:center;max-block-size:100%;box-sizing:border-box}
+        #performance .expanded.expert .show-tools .viewpoint-switch,
+        #performance .expanded.expert .show-tools :is(.formation-jump,.show-lite,.retry-stage) {
+          flex:1 1 100%;width:100%}
+        #performance .expanded.expert .show-tools .viewpoint-switch>span {
+          position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+        #performance .expanded.expert .viewpoint-select {width:100%}
+        #performance .expanded.expert .show-tools button {flex:auto;padding-inline:6px}
+        #performance .expanded.expert .playback {flex-wrap:wrap;margin:2px 8px;gap:2px}
+        #performance .expanded.expert .playback input {order:3;flex-basis:100%}
+        #performance .expanded.expert .playback button {flex:auto;padding-inline:4px}
       }
       @media(prefers-reduced-motion:reduce){#performance .map-card .player-controls {transition:none}}
     `;
     document.head.append(style);
-    let map = $('.performance-map');
-    const retry = document.createElement('button');
-    retry.type = 'button';
-    retry.className = 'retry-stage';
-    retry.hidden = true;
-    $('.stage-view').after(retry);
+    let map = $('.performance-map'), visibleFraction = 1;
+    const retry = $('.retry-stage'), lite = $('.show-lite');
     const locator = $('.show-locator');
     const chart = document.getElementById('show-locator').content.firstElementChild.cloneNode(true);
     locator.querySelector('figure').prepend(chart);
@@ -574,13 +731,20 @@ const HarbourPerformance = (() => {
       player.classList.toggle('quiet', idle);
       sendClean();
     }
+    let keyboardNavigation = false;
     function wake() {
       clearTimeout(idleTimer);
       setIdle(false);
-      if (playing) idleTimer = setTimeout(() => setIdle(true), 3000);
+      if (playing) idleTimer = setTimeout(() => {
+        if (keyboardNavigation && player.contains(document.activeElement)) return;
+        setIdle(true);
+      }, 3000);
     }
+    document.addEventListener('pointerdown', () => { keyboardNavigation = false; }, true);
+    player.addEventListener('focusout', wake);
     for (const event of ['pointermove','pointerdown','focusin']) player.addEventListener(event, wake);
     document.addEventListener('keydown', event => {
+      if (event.key === 'Tab') keyboardNavigation = true;
       if (playing || enlarged) wake();
       if (event.key === 'Escape' && enlarged && !document.fullscreenElement) leaveScreen();
     }, true);
@@ -610,13 +774,26 @@ const HarbourPerformance = (() => {
       player.removeAttribute('aria-modal');
       player.setAttribute('role','region');
     }
+    function restorePlayerFocus() {
+      screenButton.focus({preventScroll:true});
+      const controls = $('.player-controls');
+      const bounds = controls.getBoundingClientRect();
+      if (bounds.top < 0 || bounds.bottom > window.innerHeight) {
+        controls.scrollIntoView({block:bounds.height > window.innerHeight ? 'start' : 'nearest'});
+        screenButton.scrollIntoView({block:'nearest'});
+      }
+    }
+    let afterFullscreenExit;
     function leaveScreen(onExit) {
       if (document.fullscreenElement === screen) {
-        document.exitFullscreen().then(onExit).catch(() => {});
+        // Wait for the restored layout before focusing the results or timeline.
+        afterFullscreenExit = onExit;
+        document.exitFullscreen().catch(() => { afterFullscreenExit = undefined; });
       } else if (enlarged) {
         closeModal();
         screenState(false);
-        screenButton.focus({preventScroll:true});
+        // Settlement renders and focuses its own heading or slider immediately.
+        if (!onExit) restorePlayerFocus();
       }
     }
     screenButton.onclick = () => {
@@ -638,7 +815,13 @@ const HarbourPerformance = (() => {
       if (document.fullscreenElement === screen && !enlarged) {
         document.exitFullscreen().catch(() => {});
       } else {
+        const exiting = enlarged && !document.fullscreenElement;
         screenState(document.fullscreenElement === screen);
+        if (exiting) {
+          const focus = afterFullscreenExit || restorePlayerFocus;
+          afterFullscreenExit = undefined;
+          focus();
+        }
       }
     });
     player.addEventListener('cancel', event => { event.preventDefault(); leaveScreen(); });
@@ -676,9 +859,11 @@ const HarbourPerformance = (() => {
       const cinematic = cinemaMode === 'spectator' || cinemaMode === 'follow';
       const name = cinematic ? w[cinemaMode] : freeView ? w.free : fixedName;
       $('.stage-view').textContent = display === '3d' ? name : display === 'loading' ? w.loading :
-        display === 'slow' ? w.slow : w.fallback;
-      retry.textContent = w.retry;
-      retry.hidden = display !== 'slow' && display !== 'diagram';
+        display === 'slow' ? w.slow : display === 'lite' ? w.lite : w.fallback;
+      lite.textContent = display === 'loading' || display === 'slow' ? w.useLite : w.lite;
+      lite.hidden = display === 'lite' || display === 'diagram';
+      retry.textContent = display === 'lite' ? w.restore : w.retry;
+      retry.hidden = !['slow','diagram','lite'].includes(display);
       map.title = w.camera + ' · ' + name;
       const showSeat = display === '3d' && !freeView && !cinematic;
       const bearing = chart.querySelector('.locator-bearing');
@@ -710,6 +895,7 @@ const HarbourPerformance = (() => {
       paint(true);
     }
     function setDisplay(mode) {
+      const focused = document.activeElement;
       if (display === '3d' && mode !== '3d') setCinema('map');
       display = mode;
       player.classList.toggle('stage-status', mode !== '3d');
@@ -718,6 +904,9 @@ const HarbourPerformance = (() => {
       $('canvas').hidden = mode === '3d';
       renderView(words(),festivalWords());
       paint(true);
+      if ((focused === lite || focused === retry) && !focused.getClientRects().length) {
+        (mode === '3d' ? viewSelect : retry.hidden ? expertButton : retry).focus({preventScroll:true});
+      }
     }
     // Keep showing the formation diagram while the map warms up. A late
     // ready message can still take over at the current second of this round.
@@ -736,8 +925,8 @@ const HarbourPerformance = (() => {
         if (display === 'loading') setDisplay('slow');
       }, 25000);
     }
-    retry.addEventListener('click', () => {
-      if (retry.hidden) return;
+    function replaceMap() {
+      clearTimeout(timeout);
       // A fresh frame also releases a lost WebGL context. Old messages
       // cannot overwrite the new display or change the booking.
       const previous = map;
@@ -746,11 +935,27 @@ const HarbourPerformance = (() => {
       map.setAttribute('aria-describedby','show-navigation-hint');
       previous.replaceWith(map);
       freeView = false;
+    }
+    lite.addEventListener('click', () => {
+      if (lite.hidden) return;
+      setDisplay('lite');
+      replaceMap();
+      map.style.visibility = 'hidden';
+      retry.focus({preventScroll:true});
+    });
+    retry.addEventListener('click', () => {
+      if (retry.hidden) return;
+      // Reloading the waterfront can block the browser for several seconds.
+      // Hold this frame until the viewer resumes, including on load failure.
+      if (playing) { stop(); render(); }
+      replaceMap();
+      pendingSpectator = $('.performance-grid').classList.contains('watching');
       setDisplay('loading');
+      expertButton.focus({preventScroll:true});
       loadMap();
     });
     window.addEventListener('message', event => {
-      if (!fromMap(event)) return;
+      if (display === 'lite' || !fromMap(event)) return;
       if (event.data?.type === 'harbour-wake') { wake(); return; }
       if (event.data?.type === 'harbour-cinema-mode' && ['map','spectator','follow'].includes(event.data.mode)) {
         cinemaMode = event.data.mode;
@@ -791,9 +996,20 @@ const HarbourPerformance = (() => {
       lastTick = null;
       wake();
     }
-    function reveal() {
-      const focusResult = enlarged || player.contains(document.activeElement) || host.contains(document.activeElement);
-      if (enlarged) leaveScreen(() => $('.performance-result h3')?.focus());
+    function reveal(keepSeek = false) {
+      const focusResult = !keepSeek && (enlarged || player.contains(document.activeElement) || host.contains(document.activeElement));
+      const focusTarget = keepSeek ? '[data-scrub]' : '.performance-result h3';
+      function focusSettlement() {
+        const target = $(focusTarget);
+        target?.focus({preventScroll:true});
+        // A focused range stays focused when its layout changes. Calling
+        // focus alone leaves it below the phone viewport after End.
+        const bounds = target?.getBoundingClientRect();
+        if (bounds && (bounds.top < 8 || bounds.bottom > window.innerHeight - (keepSeek ? 8 : 120))) {
+          target.scrollIntoView({block:keepSeek ? 'center' : 'start'});
+        }
+      }
+      if (enlarged) leaveScreen(focusSettlement);
       stop();
       session.seconds = session.result.end;
       setCinema('map');
@@ -801,11 +1017,12 @@ const HarbourPerformance = (() => {
         session.attempts.push(session.result);
         session.revealed = true;
       }
-      render(focusResult ? '.performance-result h3' : null);
+      render();
+      if (!enlarged && (focusResult || keepSeek)) focusSettlement();
     }
     function tick(now) {
       if (!playing) return;
-      if (lastTick !== null) session.seconds += (now - lastTick) / 1000;
+      session.seconds += elapsedShowTime(lastTick, now);
       lastTick = now;
       if (session.seconds >= session.result.end) { reveal(); return; }
       paint();
@@ -821,19 +1038,35 @@ const HarbourPerformance = (() => {
     }
     function paint(force = false) {
       const w = words(), { result, seconds } = session;
+      const index = frameIndex(seconds);
+      if (!force && playing && index === lastFrameIndex) return;
+      lastFrameIndex = index;
       const phaseName=phase(result, seconds);
       const label=w[phaseName] || festivalWords()[phaseName];
       if ($('.stage-phase').textContent !== label) $('.stage-phase').textContent = label;
-      $('.stage-clock').textContent = (result?.action === 'delay' ? '20:15:' : '20:00:') +
+      // The lamps move at 30 Hz. The clock and scrubber only need seconds
+      // and tenths respectively, even when Expert view is open.
+      const clock = $('.stage-clock');
+      const timeText = (result?.action === 'delay' ? '20:15:' : '20:00:') +
         String(Math.floor(seconds)).padStart(2,'0') + ' ' + w.hkt;
+      if (clock.textContent !== timeText) clock.textContent = timeText;
       const seek = $('[data-scrub]');
-      if (seek) seek.value = seconds;
-      const now = performance.now();
-      if (!force && playing && now - lastSent < 1000/30) return;
-      lastSent = now;
+      if (seek) {
+        const tenth = Math.round(seconds * 10) / 10;
+        if (seek.valueAsNumber !== tenth) seek.value = tenth;
+        if (playing) {
+          if (jump.selectedIndex !== 0) jump.selectedIndex = 0;
+        } else {
+          jump.value = seek.value;
+          if (jump.selectedIndex < 0) jump.selectedIndex = 0;
+        }
+        const labels = playerLabels[language.value] || playerLabels.en;
+        const value = labels.time(seek.value,result.end) + ' · ' + label;
+        if (seek.getAttribute('aria-valuetext') !== value) seek.setAttribute('aria-valuetext',value);
+      }
       const state = mapFrame(result, seconds, forecast(), shoreIndex(), night === -1 ? booking.code : null);
       if (display === '3d') map.contentWindow.postMessage(state,origin);
-      else drawDiagram($('canvas'),state);
+      else drawDiagram($('canvas'),state,visibleFraction);
     }
     function weatherCell(slot, reading) {
       const value = forecast()[slot][reading];
@@ -901,11 +1134,52 @@ const HarbourPerformance = (() => {
       $('.festival-controls').innerHTML = festive ? festival.controls(booking,t) :
         `<label>${w.scenario} <select data-night>${w.titles.map((title,i)=>`<option value="${i}"${i===night?' selected':''}>${title}</option>`).join('')}</select></label>`;
       renderView(w,t);
-      $('.playback').innerHTML = r?.end ? `<button type="button" data-control="toggle">${playing ? w.pause : session.seconds >= r.end ? w.watch : w.resume}</button>
-        <input type="range" aria-label="${w.seek}" min="0" max="${r.end}" step=".1" data-scrub>
-        ${watching ? `<button type="button" data-control="skip">${w.skip}</button>` : ''}` : '';
+      const prompt = (playerLabels[language.value] || playerLabels.en).jump;
+      jump.hidden = !r?.end;
+      jump.setAttribute('aria-label',prompt);
+      jump.replaceChildren(new Option(prompt,''));
+      jump.options[0].disabled = true;
+      for (const {form,seconds} of formationStops(r)) {
+        jump.add(new Option(`${w[form] || t[form]} · ${seconds.toFixed(1)} s`,String(seconds)));
+      }
+      // Keep the range and its focus intact across the result boundary.
+      const controls = $('.playback');
+      if (!r?.end) controls.replaceChildren();
+      else {
+        if (!$('[data-scrub]')) controls.innerHTML = `<button type="button" data-control="toggle"></button>
+          <input type="range" min="0" step=".1" data-scrub>
+          <button type="button" data-control="skip"></button>`;
+        const seek = $('[data-scrub]'), skip = $('[data-control="skip"]');
+        seek.max = r.end;
+        seek.setAttribute('aria-label', w.seek);
+        skip.hidden = !watching;
+        skip.textContent = w.skip;
+        $('[data-control="toggle"]').textContent = playing ? w.pause : watching ? w.resume : w.watch;
+      }
       if (festive) {
-        if (session.revealed) $('.weather-desk').innerHTML = resultPanel(w);
+        if (session.revealed) {
+          $('.weather-desk').innerHTML = resultPanel(w);
+          const review = nightReview(round.record,language.value);
+          const account = $('.night-account');
+          account.querySelector('dt').textContent = t.actualNet;
+          account.insertAdjacentHTML('afterbegin',`<div><dt>${t.expected}</dt><dd>${money(round.record.expected[r.action])}</dd></div>`);
+          account.insertAdjacentHTML('afterend',`<p class="account-note">${review.summary}</p>`);
+          const summary = $('.outcome-details summary');
+          summary.textContent = review.compare;
+          summary.insertAdjacentHTML('afterend',review.table);
+          const ledger = $('.festival-ledger table');
+          if (!ledger && round.record.reason) {
+            const note = document.createElement('p');
+            note.className = 'decision-note';
+            note.textContent = t.yourReason + ' · ' + round.record.reason;
+            summary.after(note);
+          }
+          if (ledger && booking.records.length > 1) {
+            const totals = bookingReview(booking.records,language.value);
+            ledger.createTFoot().innerHTML = `<tr><th scope="row">${totals.total}</th><td>${money(totals.expected)}</td><td>${money(totals.actual)}</td></tr>`;
+            ledger.parentElement.insertAdjacentHTML('afterend',`<p>${totals.difference}</p>`);
+          }
+        }
         else if (active) $('.weather-desk').innerHTML = `<h3>${w[r.action]}</h3><p>${t.brief[round.outlook.brief]}</p>`;
         else $('.weather-desk').innerHTML = festival.desk(booking,round,t,w,money,rule);
         $('.result-slot').replaceChildren();
@@ -988,22 +1262,54 @@ const HarbourPerformance = (() => {
         }
       }
     });
+    // Keep both the button width and the timeline fixed during a drag. A
+    // cancelled gesture or a return to the starting point may omit "change".
+    let dragSeek = null;
+    host.addEventListener('pointerdown', event => {
+      if (event.target.hasAttribute('data-scrub') && event.isPrimary && event.button === 0) {
+        dragSeek = {id:event.pointerId, field:event.target, owner:session, changed:false};
+      }
+    });
+    function releaseSeek(event) {
+      const drag = dragSeek;
+      if (!drag || (event.type !== 'blur' && event.pointerId !== drag.id)) return;
+      dragSeek = null;
+      if (drag.changed && drag.owner === session && drag.field.isConnected && !playing) finishSeek();
+    }
+    for (const type of ['pointerup','pointercancel','blur']) window.addEventListener(type,releaseSeek);
+    function finishSeek() {
+      if (!session.result?.end || playing) return;
+      $('[data-control="toggle"]').textContent = session.seconds >= session.result.end ? words().watch : words().resume;
+      const watching = $('.performance-grid').classList.contains('watching');
+      if (session.seconds >= session.result.end) {
+        if (watching) reveal(true);
+      } else if (!watching) {
+        setCinema('spectator');
+        render();
+        $('[data-scrub]').scrollIntoView({block:'nearest'});
+      }
+    }
     host.addEventListener('input', event => {
       if(event.target.hasAttribute('data-reason')){round.reason=event.target.value;return;}
       if (!event.target.hasAttribute('data-scrub')) return;
       stop();
       session.seconds = Number(event.target.value);
-      if (session.seconds >= session.result.end) {
-        reveal();
-        $('[data-scrub]').focus({preventScroll:true});
-      } else {
-        paint();
-        $('[data-control="toggle"]').textContent = session.seconds >= session.result.end ? words().watch : words().resume;
-      }
+      paint();
+      if (dragSeek?.field === event.target) dragSeek.changed = true;
+      else finishSeek();
     });
     host.addEventListener('change', event => {
       const field = event.target;
-      if (field === viewSelect) {
+      if (field === jump && jump.value) {
+        stop();
+        session.seconds = Number(jump.value);
+        if (!$('.performance-grid').classList.contains('watching')) setCinema('spectator');
+        render();
+        jump.focus();
+      } else if (field.hasAttribute('data-scrub')) {
+        dragSeek = null;
+        finishSeek();
+      } else if (field === viewSelect) {
         selectView(field.value);
       } else if (field.hasAttribute('data-length') && night===-1 && !booking.records.length) {
         booking.length=Number(field.value);
@@ -1023,9 +1329,29 @@ const HarbourPerformance = (() => {
     language.addEventListener('change', () => render());
     selectNight();
     render();
-    loadMap();
+    // Keep circular formations round in portrait and in wide classroom windows.
+    const diagram = $('canvas');
+    if (typeof ResizeObserver !== 'undefined') {
+      const stage = $('.performance-stage'), controls = $('.player-controls');
+      const observer = new ResizeObserver(() => {
+        const {width,height,top,right} = stage.getBoundingClientRect();
+        if (!width || !height) return;
+        const bar = controls.getBoundingClientRect();
+        // Opacity changes leave the same room reserved, so fading the controls
+        // can never move a formation. A side rail does not cover the stage.
+        visibleFraction = bar.left >= right - 1 ? 1 : clamp((bar.top-top)/height,.25,1);
+        const ratio = Math.min(2,1440/Math.max(width,height));
+        diagram.width = Math.round(width*ratio);
+        diagram.height = Math.round(height*ratio);
+        if (display !== '3d') paint(true);
+      });
+      observer.observe(stage);
+      observer.observe(controls);
+    }
+    // The lightweight classroom entry must not even request the map until asked.
+    if (display !== 'lite') loadMap();
   }
-  return { decide, nights, rules, duration, count, phase, pose, mapFrame, mount };
+  return { decide, nights, rules, duration, count, phase, pose, mapFrame, drawDiagram, frameIndex, elapsedShowTime, formationStops, nightReview, bookingReview, mount };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = HarbourPerformance;
 else HarbourPerformance.mount(document.getElementById('performance'), document.getElementById('language'));

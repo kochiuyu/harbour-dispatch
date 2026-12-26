@@ -1,0 +1,198 @@
+const test = require('node:test');
+const assert = require('node:assert/strict');
+// Load the packaged overlay with the same adjacent modules as the classroom build.
+const fs = require('node:fs');
+const path = require('node:path');
+const base = require.resolve('../dist/simulations/harbour-light-show/performance.js');
+const overlay = path.join(__dirname,'../tools/sync/assets/simulations/harbour-light-show/performance.js');
+const lesson = {exports:{}};
+require('node:vm').runInNewContext(fs.readFileSync(overlay,'utf8'), {
+  module:lesson, require:require('node:module').createRequire(base)
+});
+const {frameIndex} = lesson.exports;
+test('booking review sums chosen forecasts and distinguishes gains, misses and ties', () => {
+  for (const [lang,above,below,tied] of [['en','above','below','matched'],['zh-HK','高','低','相同'],['zh-CN','高','低','相同']]) {
+    for (const gap of [-12000,0,12000]) {
+      const records = ['run','delay','cancel'].map((action,i)=>({
+        action, expected:{run:1700,delay:1100,cancel:-2000},
+        result:{net:[5000,-2200+gap,-2000][i]}, reason:'<private>'
+      }));
+      const result = lesson.exports.bookingReview(records,lang);
+      assert.equal(result.actual,800+gap);
+      assert.equal(result.expected,800);
+      assert.ok(result.difference.includes(gap===0?tied:gap>0?above:below));
+      assert.ok(!result.difference.includes('<private>'));
+    }
+  }
+});
+test('refresh jitter and low frame rates keep the original programme length', () => {
+  const {elapsedShowTime} = lesson.exports;
+  for (const rate of [2, 4, 15, 30, 60, 120]) {
+    let previous = null, time = 0;
+    for (let i=0; i<=31*rate; i++) {
+      const now = 2000 + Math.round(i*1000/rate);
+      time += elapsedShowTime(previous, now);
+      previous = now;
+    }
+    assert.ok(Math.abs(time-31)<1e-9);
+  }
+});
+test('a long graphics stall cannot skip a formation or build up a catch-up jump', () => {
+  const {elapsedShowTime} = lesson.exports;
+  assert.equal(elapsedShowTime(null,30000),0);
+  assert.equal(elapsedShowTime(30000,47000),.5);
+  assert.equal(elapsedShowTime(47000,47016),.016);
+  assert.equal(elapsedShowTime(47016,47015),0);
+});
+const {formationStops, decide, nights, phase} = lesson.exports;
+const cases = require('../dist/simulations/harbour-light-show/festival.js');
+for (const code of cases.codes) {
+  test('nightly review keeps the original forecast and weather for '+code, () => {
+    const series = cases.create(code,3,()=>.35);
+    for (const action of ['run','delay','cancel']) {
+      const forecast = cases.outlook(series);
+      const record = cases.book(series,forecast,action,'<private>',decide,()=>.55);
+      const snapshot = JSON.stringify(series);
+      for (const lang of ['en','zh-HK','zh-CN']) {
+        const {rows,summary,table} = lesson.exports.nightReview(record,lang);
+        assert.equal(rows.length,3);
+        assert.equal(rows.find(r=>r.key===action).net,record.result.net);
+        assert.doesNotMatch(table+summary,/undefined|NaN|<private>/);
+        assert.match(table,/HK\$1,200/);
+        if (action==='cancel') assert.doesNotMatch(table,/×/);
+        else assert.match(table,action==='run' ? /× [\d.]+% − HK\$7,000/ : /× [\d.]+% − HK\$8,200/);
+        assert.equal((table.match(/class="chosen"/g)||[]).length,1);
+        for (const row of rows) {
+          assert.equal(row.expected,record.expected[row.key]);
+          if (row.key==='cancel') {
+            assert.equal(row.net,-2000);
+            assert.equal(row.odds,null);
+          } else {
+            const fee = record.possible[row.key]==='completed' ? 12000 : 0;
+            assert.equal(row.net,fee-(row.key==='delay'?8200:7000));
+            assert.equal(row.odds,cases.percentages(forecast.slots[row.key])[0]);
+          }
+        }
+      }
+      assert.equal(JSON.stringify(series),snapshot);
+    }
+  });
+}
+for (const festival of ['practice','christmasday','newyear','lunar_new_year_1st']) {
+  test('formation navigation follows each ' + festival + ' programme', () => {
+    for (const program of [0,1,2]) {
+      const result = {...decide('delay',nights[0]),festival,program};
+      const stops = formationStops(result);
+      assert.equal(stops.length,5);
+      const holds = [[3.5,5.5],[8,10.5],[13,16],[18.5,21],[24,28]];
+      stops.forEach(({form,seconds},i)=>{
+        assert.ok(seconds > holds[i][0] && seconds < holds[i][1]);
+        assert.equal(phase(result,seconds),form);
+        assert.ok(Number.isInteger(seconds*10));
+      });
+    }
+  });
+}
+test('only flown formations can be revisited', () => {
+  const recall = formationStops(decide('run',nights[1]));
+  assert.equal(recall.length,1);
+  assert.equal(recall[0].form,'wave');
+  assert.ok(recall[0].seconds < 5);
+  for (const result of [null,decide('run',nights[2]),decide('cancel',nights[0])])
+    assert.equal(formationStops(result).length,0);
+});
+for (const hz of [24,30,60,75,90,120,144]) {
+  test('show clock at '+hz+' Hz', () => {
+    const frames = new Set();
+    let previous = -1, legacy = -Infinity, sent = 0;
+    for(let i=0;i<hz*31;i++) {
+      const ms = Math.round(i*10000/hz)/10;
+      if(ms-legacy >= 1000/30){sent++; legacy=ms;}
+      const index = frameIndex(ms/1000);
+      assert.ok(index >= previous && index - previous <= Math.ceil(30/hz)+1);
+      frames.add(index);
+      previous=index;
+    }
+    console.log(hz, sent, frames.size);
+    assert.equal(frames.size, Math.min(30,hz)*31);
+  });
+}
+
+test('moving silhouettes remain distinct and settle without jumps', () => {
+  // Two-dimensional visual overlap only, measured in stage-height units.
+  let closePairs = 0;
+  for (const festival of ['practice','christmasday','newyear','lunar_new_year_1st']) {
+    for (let program=0; program<3; program++) {
+      const result = {...decide('run',nights[0]),festival,program,slot:{wind:0,visibility:8}};
+      const at = t => lesson.exports.mapFrame(result,t,nights[0],1).lights;
+      for (const [start,end] of [[5.5,8],[10.5,13],[16,18.5],[21,24]]) {
+        for (const t of [start,end]) {
+          const before = at(t-.001), after = at(t+.001);
+          before.forEach(([x,y],i) => assert.ok(Math.hypot(x-after[i][0],y-after[i][1]) < .0001));
+        }
+        for (let k=1;k<10;k++) {
+          const points = at(start+k*(end-start)/10);
+          assert.equal(points.length,80);
+          points.forEach(([x,y],i)=>{
+            assert.ok(Math.abs(x)<.36 && y<-.13 && y>-.71);
+            for (let j=0;j<i;j++) {
+              if ((x-points[j][0])**2+(y-points[j][1])**2 < .01**2) closePairs++;
+            }
+          });
+        }
+      }
+    }
+  }
+  // Independent curved paths produced 1,250 close pairs across these frames.
+  assert.ok(closePairs < 950, String(closePairs));
+});
+
+test('launch, landing and airborne lamps stay clear of overlaid controls', () => {
+  const {drawDiagram,mapFrame} = lesson.exports;
+  for (const [width,height,visible] of [[1425,598,.813],[960,440,.63],[740,360,.48],[360,740,.70]]) {
+    let lamps = 0;
+    const ctx = {
+      createLinearGradient:()=>({addColorStop(){}}), fillRect(){},beginPath(){},fill(){},
+      arc(x,y,r) {
+        if (this.globalAlpha < .5) return;
+        lamps++;
+        assert.ok(x>r && x<width-r && y>r && y+r<height*visible);
+      }
+    };
+    const canvas = {width,height,getContext:()=>ctx};
+    const result = decide('run',nights[0]);
+    for (let tick=0;tick<=310;tick++) drawDiagram(canvas,mapFrame(result,tick/10,nights[0],1),visible);
+    assert.equal(lamps,311*80);
+  }
+});
+
+test('lightweight playback preserves proportions and all lamps across aspect ratios', () => {
+  const {drawDiagram,mapFrame} = lesson.exports;
+  const show = decide('run',nights[0]);
+  for (const [width,height] of [[1440,649],[640,480],[640,1440]]) {
+    const lamps = [];
+    const ctx = {
+      createLinearGradient:()=>({addColorStop(){}}),
+      fillRect(){},beginPath(){},fill(){},
+      arc(x,y,r){if (this.globalAlpha === 1) lamps.push([x,y,r]);}
+    };
+    const canvas = {width,height,getContext:()=>ctx};
+    for (const {seconds} of formationStops(show)) {
+      lamps.length = 0;
+      const frame = mapFrame(show,seconds,nights[0],1);
+      drawDiagram(canvas,frame);
+      assert.equal(lamps.length,80);
+      lamps.forEach(([x,y,r],i)=>{
+        assert.ok(x>r && x<width-r && y>r && y<height-r);
+        const [u,v] = frame.lights[i], [a,b] = frame.lights[0];
+        const dx = x-lamps[0][0], dy = y-lamps[0][1];
+        assert.ok(Math.abs(dx*(v-b)-dy*(u-a)) < 1e-8);
+      });
+      const mid = lamps.reduce((sum,p)=>sum+p[1],0)/lamps.length;
+      assert.ok(mid>height*.25 && mid<height*.65);
+    }
+    lamps.length = 0;
+    drawDiagram(canvas,mapFrame(decide('cancel',nights[0]),0,nights[0],1));
+    assert.equal(lamps.length,0);
+  }
+});
