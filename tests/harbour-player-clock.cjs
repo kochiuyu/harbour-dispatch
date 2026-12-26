@@ -462,3 +462,19 @@ test('header toggles detail and both pressed states independently of map control
   }
   assert.equal(buttons['show-expert'].click,undefined);
 });
+test('payment, revenue and booking balance stay unchanged by replay',()=>{
+  const {cashFlow,decide}=lesson.exports;
+  const records=[];
+  let total=0;
+  for(const [action,wind,visibility,paid,earned] of [
+    ['run',12,6,-7000,12000],['delay',12,6,-8200,12000],['cancel',12,6,-2000,0],
+    ['delay',31,6,-8200,0],['run',12,1,-7000,0]
+  ]){
+    const result=decide(action,{[action]:{wind,visibility}});
+    records.push({result});
+    for(let i=0;i<2;i++) assert.deepEqual({...cashFlow(result,records)},
+      {paid,earned,before:total,after:total+paid+earned});
+    total+=paid+earned;
+    assert.equal(cashFlow(result).after,result.net);
+  }
+});

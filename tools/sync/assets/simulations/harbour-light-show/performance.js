@@ -628,6 +628,16 @@ const HarbourPerformance = (() => {
     select('simple');
   }
 
+  const cashLabels = {
+    en: ['Paid', 'Earned'], 'zh-HK': ['已支付', '收入'], 'zh-CN': ['已支付', '收入']
+  };
+  // Only show the booked transaction. Replays and alternative forecasts never post cash.
+  function cashFlow(result, records = []) {
+    const paid = -(result.operating + result.waiting + result.cancellation);
+    const before = records.slice(0,-1).reduce((sum,row)=>sum + row.result.net,0);
+    return {paid, earned:result.fee, before, after:before + result.net};
+  }
+  const signed = n => (n > 0 ? '+' : '') + money(n);
   function mount(host, language) {
     bindDetail(document);
     let night = -1;
@@ -694,6 +704,54 @@ const HarbourPerformance = (() => {
       </div>
       <small class="stage-credit"></small></dialog></div></div>`;
     const player = $('.map-card');
+    const reduced = window.matchMedia('(prefers-reduced-motion: reduce)');
+    const receipt = document.createElement('div');
+    receipt.className = 'cash-paid';
+    receipt.hidden = true;
+    $('.performance-stage').append(receipt);
+    let paymentTimer;
+    function showPayment() {
+      if (reduced.matches) return;
+      receipt.textContent = (cashLabels[language.value] || cashLabels.en)[0] + '  ' + signed(cashFlow(session.result).paid);
+      receipt.hidden = false;
+      receipt.animate?.([{opacity:0,transform:'translateY(8px)'},{opacity:1,offset:.15},{opacity:1,offset:.78},{opacity:0,transform:'translateY(-8px)'}],1350);
+      paymentTimer = setTimeout(()=>receipt.hidden=true,1350);
+    }
+    function renderCash(r, festive, animate) {
+      const {paid,earned,before,after} = cashFlow(r, festive ? booking.records : []);
+      const [costLabel,feeLabel] = cashLabels[language.value] || cashLabels.en;
+      const account = $('.night-account');
+      const anchor = account || $('.performance-result .net-line');
+      if (!anchor) return;
+      if (festive) anchor.insertAdjacentHTML('beforebegin',
+        `<div class="cash-flow"><span>${costLabel} <b>${signed(paid)}</b></span><span>${feeLabel} <b>${signed(earned)}</b></span></div>`);
+      const net = festive ? account.children[1].querySelector('dd') : anchor.querySelector('strong');
+      const balance = festive && account.lastElementChild.querySelector('dd');
+      const revenue = festive ? $('.cash-flow span:last-child b') : $('.settlement dd');
+      const prefix = festive ? '' : words().net + ' · ';
+      const counters = [[revenue,0,earned,0,''],[net,0,r.net,earned ? 480 : 0,prefix]];
+      if (balance) counters.push([balance,before,after,earned ? 800 : 280,'']);
+      const start = performance.now();
+      for (const [el,from,to,delay,label] of counters) {
+        el.classList.add('cash-value');
+        el.dataset.sign = Math.sign(to);
+        el.textContent = label + signed(to);
+        if (!animate || reduced.matches || from === to) continue;
+        // Keep the final amount accessible throughout the visual count.
+        el.innerHTML = '<span class="cash-final"></span><span aria-hidden="true"></span>';
+        el.firstChild.textContent = label + signed(to);
+        const tickCash = now => {
+          if (!el.isConnected) return;
+          const t = reduced.matches ? 1 : clamp((now-start-delay)/800,0,1);
+          const value = Math.round(from+(to-from)*(1-(1-t)**3));
+          el.dataset.sign = Math.sign(value);
+          el.lastChild.textContent = label + signed(value || 0);
+          if (t < 1) requestAnimationFrame(tickCash);
+          else el.textContent = label + signed(to);
+        };
+        tickCash(start);
+      }
+    }
     const screen = $('.show-screen');
     const expertButton = $('.show-expert');
     const screenButton = $('.show-fullscreen');
@@ -704,6 +762,19 @@ const HarbourPerformance = (() => {
       #performance dialog.map-card {position:relative;inset:auto;width:100%;max-width:none;max-height:none;
         margin:0;padding:0;color:inherit;box-sizing:border-box}
       #performance .show-screen {min-width:0}
+      #performance .cash-paid {position:absolute;z-index:5;top:16%;left:50%;translate:-50% 0;
+        padding:7px 14px;border-radius:20px;pointer-events:none;white-space:nowrap;
+        color:#ffb8ac;background:#191f2af5;font:700 15px/1.4 system-ui;box-shadow:0 2px 12px #0004}
+      #performance .cash-flow {display:flex;flex-wrap:wrap;justify-content:space-between;gap:4px 12px;
+        margin-top:10px;padding:9px 12px;border-radius:8px;background:#edf3ef;color:#354a42;font-size:.86rem}
+      #performance .cash-flow span {white-space:nowrap}
+      #performance .cash-flow b:first-child {font-variant-numeric:tabular-nums}
+      #performance .cash-flow span:first-child b,#performance .cash-value[data-sign="-1"] {color:#a03225}
+      #performance .cash-value[data-sign="1"] {color:#08654b}
+      #performance .cash-value {font-variant-numeric:tabular-nums;white-space:nowrap}
+      #performance .cash-value:has(.cash-final) {display:inline-grid}
+      #performance .cash-value > span {grid-area:1/1}
+      #performance .cash-final {opacity:0}
       #performance .night-account {flex-wrap:wrap;gap:8px 16px;justify-content:space-between}
       #performance .festival-ledger tfoot {background:#dceee7;font-weight:700}
       #performance .festival-evidence td,#performance .decision-note {white-space:normal;overflow-wrap:anywhere}
@@ -1103,11 +1174,12 @@ const HarbourPerformance = (() => {
       stop();
       session.seconds = session.result.end;
       setCinema('map');
-      if (!session.revealed) {
+      const firstSettlement = !session.revealed;
+      if (firstSettlement) {
         session.attempts.push(session.result);
         session.revealed = true;
       }
-      render();
+      render(undefined,firstSettlement);
       if (!enlarged && (focusResult || keepSeek)) focusSettlement();
     }
     function tick(now) {
@@ -1204,7 +1276,9 @@ const HarbourPerformance = (() => {
         <button type="button" data-camera="reset">${w.reset}</button></div>
         <p id="show-navigation-hint">${w.moveHint}</p>` : '';
     }
-    function render(focus) {
+    function render(focus, animateCash = false) {
+      clearTimeout(paymentTimer);
+      receipt.hidden = true;
       const w = words(), t = festivalWords(), r = session.result;
       const active = r && !session.revealed, festive = night === -1;
       const watching = Boolean(r?.end && (active || playing || session.seconds < r.end));
@@ -1284,6 +1358,7 @@ const HarbourPerformance = (() => {
       }
       $('.weather-desk').querySelectorAll('details').forEach(d=>{ d.open = opened.includes(d.className) ||
         (d.classList.contains('outcome-details') && document.documentElement.dataset.detail === 'expert'); });
+      if (session.revealed && r) renderCash(r,festive,animateCash);
       paint(true);
       if (focus) $(focus)?.focus();
     }
@@ -1340,6 +1415,7 @@ const HarbourPerformance = (() => {
         if (!session.result.end || window.matchMedia('(prefers-reduced-motion: reduce)').matches) reveal();
         else {
           start(true);
+          showPayment();
           if (window.matchMedia('(max-width:820px)').matches) $('.map-card').scrollIntoView({block:'nearest'});
         }
       } else if (button.dataset.control === 'skip') {
@@ -1445,7 +1521,7 @@ const HarbourPerformance = (() => {
     // The lightweight classroom entry must not even request the map until asked.
     if (display !== 'lite') loadMap();
   }
-  return { decide, nights, rules, duration, count, phase, pose, mapFrame, drawDiagram, frameIndex, elapsedShowTime, formationStops, nightReview, bookingReview, bindDetail, mount };
+  return { cashFlow, decide, nights, rules, duration, count, phase, pose, mapFrame, drawDiagram, frameIndex, elapsedShowTime, formationStops, nightReview, bookingReview, bindDetail, mount };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = HarbourPerformance;
 else HarbourPerformance.mount(document.getElementById('performance'), document.getElementById('language'));
