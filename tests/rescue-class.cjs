@@ -105,3 +105,36 @@ test('every classroom tool is translated and present on all three lessons',()=>{
     }
   }
 });
+test('Lion Rock replay separates waiting from completion and marks unfinished calls',()=>{
+  const src=fs.readFileSync(dir+'exercise.js','utf8');
+  const previous=C.replay(lion(L.presets.mixed)).r,result=C.replay(lion(L.presets.backup)).r;
+  const render=vm.runInNewContext('('+src.slice(src.indexOf('function lastRun()'),src.indexOf('function debrief()'))+')',
+    {previous,result,text:k=>k,minutes:n=>n+' min',planName:()=>''});
+  assert.match(render(),/B · late · 45 min · wait 15 min/);
+  assert.match(render(),/B · onTime · 30 min · wait 0 min/);
+  result.calls[1].elapsed=null;
+  assert.match(render(),/B · help · wait/);
+  assert.doesNotMatch(render(),/null min/);
+});
+test('teacher review lists only teams needing each question and escapes their labels',()=>{
+  const src=fs.readFileSync(dir+'classroom.js','utf8');
+  const review=vm.runInNewContext(src.slice(src.indexOf('const esc='),src.indexOf('const btn='))+
+    src.slice(src.indexOf('function questionReview'),src.indexOf('function feedback'))+';questionReview',{t:k=>k});
+  const group=[{team:'<A>',correct:[false,true]},{team:'Bravo',correct:[true,true]}];
+  assert.match(review(group,0),/&#60;A&#62;.*why1/);
+  assert.doesNotMatch(review(group,0),/Bravo|<A>/);
+  assert.doesNotMatch(review(group,1),/details/);
+});
+test('mobile classroom controls reserve touch space and keyboard focus clearance',()=>{
+  const css=fs.readFileSync(dir+'class.css','utf8').split('@media(max-width:680px)')[1];
+  assert.match(css,/summary,.import\).*min-height:44px/);
+  assert.match(css,/focus-visible.*scroll-margin-block/);
+});
+test('feedback separates completed late rescues from calls still awaiting help',()=>{
+  const src=fs.readFileSync(dir+'classroom.js','utf8');
+  const feedback=vm.runInNewContext(src.slice(src.indexOf('function choices'),src.indexOf('function readable'))+';feedback',{C,t:k=>k});
+  for(const [plan,late,unmet] of [[L.presets.mixed,2,0],[{ground:0,scout:1,air:2},0,2]]){
+    const data=C.analyse(lion(plan));
+    assert.ok(feedback(data,data.answer).includes('late '+late+' + unmet '+unmet));
+  }
+});

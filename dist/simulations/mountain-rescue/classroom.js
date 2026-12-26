@@ -55,9 +55,18 @@ window.RescueClass=(()=>{
   function choices(data){
     return [Array.from({length:data.m.total+1},(_,i)=>String(i)),['original','tie','alternative'].map(k=>t(k)),['half','full','none'].map(k=>t(k))];
   }
+  function questionReview(group,i){
+    const missed=group.filter(row=>!row.correct[i]);
+    const count=group.length,n=count-missed.length;
+    const hint=missed.length
+      ? `<details><summary>${t('review')} · ${missed.length}</summary>
+          <p>${missed.map(row=>esc(row.team)).join(' · ')}</p><small>${t('why'+(i+1))}</small></details>`
+      : '';
+    return `<div class="class-progress"><label>${t('q'+(i+1))}<progress max="${count}" value="${n}"></progress></label><b>${n} / ${count}</b></div>${hint}`;
+  }
   function feedback(data,answers){
     const result=C.score(data,answers),opts=choices(data);
-    const reasons=[`${data.m.total} − ${data.m.onTime} = ${data.answer[0]}`,
+    const reasons=[`${data.m.total} − ${data.m.onTime} = ${data.answer[0]} · ${t('late')} ${data.answer[0]-data.m.unmet} + ${t('unmet')} ${data.m.unmet}`,
       `${data.a.onTime} / ${data.a.total} → ${data.b.onTime} / ${data.b.total}`,''];
     return `<div class="class-mark">${t('firstMark')} <b>${result.mark} / 3</b></div>`+
       result.correct.map((ok,i)=>`<div class="feedback ${ok?'yes':'no'}">
@@ -217,10 +226,7 @@ window.RescueClass=(()=>{
         <label>${t('rankBy')}<select id="class-metric">${['onTime','longest','unmet','paid'].map(k=>option(k,t(k),metric)).join('')}</select></label>
         <small>${t('rankNote')}</small>${table(group)}
         <h3>${t('focusQ')}</h3>
-        ${[0,1,2].map(i=>{
-          const n=group.filter(r=>r.correct[i]).length;
-          return `<div class="class-progress"><label>${t('q'+(i+1))}<progress max="${count}" value="${n}"></progress></label><b>${n} / ${count}</b></div>`;
-        }).join('')}
+        ${[0,1,2].map(i=>questionReview(group,i)).join('')}
         <h3>${t('rubric')}</h3><p>${t('criteria')}</p>
         ${group.map(r=>`<details><summary>${esc(r.team)} · ${t('note')}</summary>
           <blockquote>${esc(r.report.note)}</blockquote>${outcome(r.data)}${comparison(r.data)}

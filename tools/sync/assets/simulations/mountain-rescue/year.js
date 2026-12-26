@@ -256,9 +256,24 @@
     return kinds.filter(k=>Y.count(p,k)>0).map(k=>Array.isArray(p[k])?
       t(k)+' ('+p[k].map(short).join(', ')+')':Y.count(p,k)+' × '+t(k)).join(' · ');
   }
+  function targetChanges(before,after) {
+    if(!after.shifts||!before.shifts||before.year.number!==after.year.number)return '';
+    const gained=[],lost=[];
+    for(const [i,shift] of after.shifts.entries()){
+      for(const call of shift.calls){
+        const prior=before.shifts[i].calls.find(c=>c.id===call.id);
+        if(!prior||prior.onTime===call.onTime)continue;
+        (call.onTime?gained:lost).push(t(shift.season)+' '+call.id+' · '+short(call.region));
+      }
+    }
+    if(!gained.length&&!lost.length)return '<p>'+t('sameTargetCalls')+'</p>';
+    return [gained,lost].map((rows,i)=>'<p><b>'+t(i?'lostTarget':'newlyOnTime')+' ('+rows.length+')</b>'+
+      (rows.length?'<br>'+rows.join(' / '):'')+'</p>').join('');
+  }
   function compare() {
     if(!previous)return '';
     return `<section class="panel inner contrast"><h2>${t('compare')}</h2><p>${t('same')} · ${t('difference')} <b>${signed(result.onTime-previous.onTime)}</b></p>
+      ${targetChanges(previous,result)}
       ${[previous,result].map((r,i)=>`<div><b>${t(i?'current':'previous')}</b><small>${description(r.plan)}</small>${totals(r)}</div>`).join('')}</section>`;
   }
   function regionalTable() {

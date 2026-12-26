@@ -253,3 +253,23 @@ for(const [lang,k] of [['en',0],['zh-HK',1],['zh-CN',2]])test('annual roster dis
   assert.ok(!render(75,75).includes(t('unmet')));
   assert.ok(render(75,79).includes(t('unmet')));
 });
+
+const changeSource=require('node:fs').readFileSync(require.resolve('../dist/simulations/mountain-rescue/year.js'),'utf8')
+  .match(/function targetChanges[\s\S]*?\r?\n  \}/)[0];
+for(const [lang,k] of [['en',0],['zh-HK',1],['zh-CN',2]])test('annual comparison identifies target swaps even at net zero '+lang,()=>{
+  const t=id=>copy[id][k];
+  const changes=require('node:vm').runInNewContext('('+changeSource+')',{t,short:String});
+  const before=Y.run(Y.preset('rotor'),regions,year);
+  const after=structuredClone(before);
+  const [first,second]=after.shifts;
+  first.calls[0].onTime=true;
+  second.calls[0].onTime=false;
+  before.shifts[0].calls[0].onTime=false;
+  before.shifts[1].calls[0].onTime=true;
+  const out=changes(before,after);
+  assert.ok(out.includes(t('newlyOnTime')+' (1)</b><br>'+t(first.season)+' A · '+first.calls[0].region));
+  assert.ok(out.includes(t('lostTarget')+' (1)</b><br>'+t(second.season)+' A · '+second.calls[0].region));
+  assert.ok(changes(before,before).includes(t('sameTargetCalls')));
+  assert.equal(changes(before,Y.run(Y.preset('rotor'),regions,Y.draw(2))),'');
+  assert.equal(changes({calls:[]},{calls:[] }),'');
+});

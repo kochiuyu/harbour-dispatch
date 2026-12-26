@@ -303,7 +303,8 @@
     return `<div class="panel pad versus"><h2>${text('changed')}</h2>
       ${[previous,result].map((r,i)=>`<section><b>${text(i?'thisRun':'last')} · ${r.paid} ${text('credit')}</b>
         <small>${planName(r.plan)}</small><strong>${text('onTime')} ${r.onTime}/${r.calls.length}</strong>
-        <span>${r.calls.map(c=>c.id+' '+minutes(c.elapsed)).join(' · ')}</span>
+        <span>${r.calls.map(c=>c.id+' · '+text(c.elapsed==null?'help':c.onTime?'onTime':'late')+
+          (c.elapsed==null?'':' · '+minutes(c.elapsed))+' · '+text('wait')+' '+minutes(c.wait)).join('<br>')}</span>
         <small>${text('longest')} ${minutes(r.longest)} · ${text('help')} ${r.awaiting}</small></section>`).join('')}</div>`;
   }
   function debrief() {
