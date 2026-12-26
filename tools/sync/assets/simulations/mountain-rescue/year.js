@@ -113,14 +113,18 @@
   }
   function controls(kind) {
     const price=Y.prices[kind],n=Y.count(plan,kind);
+    const shortfall=Y.cost(plan)+price-limit();
+    const reason=kind==='command'&&n>=1?t('commandLimit'):
+      shortfall>0?t('releaseFunds')+' · '+money(shortfall):'';
     const adjust=(action,symbol,disabled)=>btn(action+'-'+kind,symbol,'step',
-      `aria-label="${t(action)} ${t(kind)}" ${disabled?'disabled':''}`);
+      `aria-label="${t(action)} ${t(kind)}" ${action==='add'&&reason?'aria-describedby="limit-'+kind+'"':''} ${disabled?'disabled':''}`);
     const homes=Array.isArray(plan[kind]) ? plan[kind].map((home,i)=>
       `<label class="station"><span>${i+1}</span><select id="home-${kind}-${i}" aria-label="${t('station')} · ${t(kind)} ${i+1}">${options(home)}</select></label>`).join(''):'';
     return `<div class="contract">
       <div class="purchase"><div><b><i class="dot ${kind}"></i>${t(kind)}</b><span>${price} ${t('each')}</span>
-        <small>${t(kind+'Hint')}</small></div>
-        <div class="stepper">${adjust('remove','−',!n)}<strong>${n}</strong>${adjust('add','+',Y.cost(plan)+price>limit() || kind==='command'&&n===1)}</div></div>
+        <small>${t(kind+'Hint')}</small>
+        ${reason?'<small id="limit-'+kind+'"><strong>'+reason+'</strong></small>':''}</div>
+        <div class="stepper">${adjust('remove','−',!n)}<strong>${n}</strong>${adjust('add','+',!!reason)}</div></div>
         ${homes?'<div class="homes">'+homes+'</div><small role="status" data-change="'+kind+'"></small>':''}
       </div>`;
   }

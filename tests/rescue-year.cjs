@@ -292,3 +292,24 @@ for(const [lang,k] of [['en',0],['zh-HK',1],['zh-CN',2]])test('annual comparison
   assert.equal(changes(before,Y.run(Y.preset('rotor'),regions,Y.draw(2))),'');
   assert.equal(changes({calls:[]},{calls:[] }),'');
 });
+
+for(const [i,lang] of ['en','zh-HK','zh-CN'].entries())test('Roster purchase limits in '+lang,()=>{
+  const copy=require('../dist/simulations/mountain-rescue/year-copy.js');
+  const t=k=>copy[k][i],money=n=>n+' '+t('credits');
+  for(const base of rescueRoots){
+    const src=require('node:fs').readFileSync(__dirname+'/../'+base+'/simulations/mountain-rescue/year.js','utf8');
+    const plan=Y.preset('electric');
+    const view=require('node:vm').runInNewContext('('+src.slice(src.indexOf('function controls(kind)'),src.indexOf('function prediction('))+')',
+      {plan,Y,t,money,limit:()=>100,btn:(key,label,style,attrs)=>key+' '+attrs,options:()=>''});
+    assert.ok(view('command').includes(t('commandLimit')));
+    assert.ok(!view('command').includes(t('releaseFunds')));
+    plan.scout.pop();
+    assert.ok(view('heli').includes(t('releaseFunds')+' · '+money(30)));
+    assert.ok(view('heli').includes('aria-describedby="limit-heli" disabled'));
+    assert.ok(view('ground').includes(t('releaseFunds')+' · '+money(10)));
+    assert.ok(!view('scout').includes('limit-scout'));
+    plan.command=0;
+    assert.ok(!view('ground').includes('limit-ground'));
+    assert.ok(!view('command').includes(t('commandLimit')));
+  }
+});

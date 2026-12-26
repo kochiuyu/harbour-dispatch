@@ -19,6 +19,7 @@ const RescueYearCopy = {
   stationedCost:['Teams and scouts','地面隊及搜索無人機','地面队及搜索无人机'],
   sharedCost:['Aircraft and command','救援飛機及指揮支援','救援飞机及指挥支持'],
   addMinimum:['Add to meet the minimum','達到最低要求尚需增派','达到最低要求尚需增派'],
+  commandLimit:['One mobile command unit per roster','每份編更表最多一個流動指揮單位','每份排班表最多一个移动指挥单位'],
   releaseFunds:['Free up first','須先騰出','须先腾出'],
   budget:['Annual budget','年度預算','年度预算'],credits:['credits','點','点'],left:['Remaining','剩餘','剩余'],paid:['Committed','已承擔','已承诺'],
   charge:['Pay once for the year. The same roster covers four independent 75-minute shifts. These samples do not estimate annual incident totals.','全年費用一次扣除。同一編更適用於四個獨立的 75 分鐘更次。樣本不能推算全年求助總數。','全年费用一次扣除。同一排班适用于四个独立的 75 分钟班次。样本不能推算全年求助总数。'],
