@@ -105,6 +105,8 @@
           <i style="width:${100*(a.elapsed-a.locate)/L.duration}%"></i>
           <span style="left:${100*L.target/L.duration}%">${L.target}</span></div>
         <p>${text('restTip')}</p>
+        <p><strong>${text('nextShift')} · ${text('pair')} · ${text('chance')}</strong><br>
+          ${text(s.plan.air?'practiceAir':'practiceGround')}</p>
         <div class="actions">${button('carry',text('carry')+' →','primary')}${button('practice',text('tryAgain'))}</div>`;
     }
     return `<section class="panel try-shift">

@@ -157,3 +157,23 @@ test('practice previews recovery, total and margin without dispatching in each l
     assert.ok(render().includes(minutes(35)+'<br>'+text('onTime')));
   }
 });
+
+test('practice handoff previews overlapping calls and forecast with a roster-specific question',()=>{
+  const src=fs.readFileSync(dir+'exercise.js','utf8');
+  const words=vm.runInNewContext(fs.readFileSync(dir+'copy.js','utf8')+'\nLionCopy;');
+  for(const lang of [0,1,2]) for(const preset of ['mixed','ground']){
+    const run=L.create(L.presets[preset],10,L.draw('guided','clear'));
+    L.advance(run);
+    L.dispatch(run,'ground');
+    L.advance(run);
+    const text=k=>words[k][lang], before=JSON.stringify(run);
+    const render=vm.runInNewContext('('+src.slice(src.indexOf('function firstShift()'),src.indexOf('function practiceAction'))+')',
+      {L,practice:{run},text,minutes:String,time:String,icon:String,button:String,planName:String});
+    const html=render();
+    for(const key of ['nextShift','pair','chance',preset==='mixed'?'practiceAir':'practiceGround']){
+      assert.ok(text(key) && html.includes(text(key)) && html.indexOf(text(key))<html.indexOf('carry'));
+    }
+    assert.ok(!html.includes(text(preset==='mixed'?'practiceGround':'practiceAir')));
+    assert.equal(JSON.stringify(run),before);
+  }
+});
