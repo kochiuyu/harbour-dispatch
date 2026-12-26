@@ -480,6 +480,14 @@ const PeakShow = (() => {
         }
         case 'comet':
           u += .04 * Math.sin(seconds * 1.1);
+          // The head climbs first. The streamers follow in a delayed arc.
+          if (beat > 0 && beat < 1) {
+            const trail = role === 'tail' ? clamp((.26 - x) / 1.12, 0, 1) : 0;
+            const arcBeat = beat - .55 * trail * beat * (1 - beat);
+            const rise = Math.sin(Math.PI * arcBeat) ** 2;
+            u += .032 * rise;
+            v -= .058 * rise;
+          }
           if (role === 'tail') {
             v += .052 * Math.max(0, .3 - x) * Math.sin(seconds * 3 + x * 7);
             band = -x * 1.3;
@@ -642,7 +650,7 @@ const PeakShow = (() => {
       loading: 'Loading the 3D view of Repulse Bay…', retry: 'Reload 3D view',
       amount: 'These rates are classroom assumptions, not real prices.',
       watch: 'Watch the show', again: 'Watch again', pause: 'Pause', resume: 'Resume',
-      skip: 'Skip to result', seek: 'Show time',
+      skip: 'Skip to result', endPreview: 'End preview', seek: 'Show time',
       mapTitle: 'Repulse Bay beach on the classroom map',
       openMap: 'Open Repulse Bay on the full map',
       camera: 'Viewpoint',
@@ -669,8 +677,9 @@ const PeakShow = (() => {
       rounds: n => n + (n === 1 ? ' round' : ' rounds'),
       runLine: (modeName, n, total) => modeName + ' · Round ' + n + ' of ' + total,
       budgetLabel: 'Budget',
-      ratingQuestion: 'What rating covers the cost?',
-      ratingHint: (rating, chance) => `At least ${rating} stars. This fleet has a ${chance}% chance of reaching that rating or higher in the simulation.`,
+      goal: 'Finish every round with at least HK$0.', ratingQuestion: 'Compare fleets for this round',
+      fleetHeadings: ['Drones', 'Cover cost', 'Keep HK$0+'],
+      ratingHint: (rating, chance) => `This fleet needs ${rating} stars to cover costs (${chance}% chance). The last column shows the chance of ending this round with at least HK$0, including your current budget.`,
       reviewAmounts: ['Payment', 'Cost', 'Profit', 'Loss'],
       budgetNote: 'These starting budgets and round counts are classroom assumptions, not real prices.',
       nextRound: 'Next round',
@@ -697,7 +706,7 @@ const PeakShow = (() => {
       loading: '正在載入淺水灣 3D 景觀…', retry: '重新載入 3D 景觀',
       amount: '以下收費規則是課堂假設，不是實際收費。',
       watch: '觀看演出', again: '再看一次', pause: '暫停', resume: '繼續',
-      skip: '跳到結果', seek: '演出時間',
+      skip: '跳到結果', endPreview: '結束預覽', seek: '演出時間',
       mapTitle: '課堂地圖上的淺水灣沙灘',
       openMap: '在完整地圖開啟淺水灣',
       camera: '觀賞位置',
@@ -724,8 +733,9 @@ const PeakShow = (() => {
       rounds: n => n + ' 輪',
       runLine: (modeName, n, total) => modeName + ' · 第 ' + n + ' 輪，共 ' + total + ' 輪',
       budgetLabel: '預算',
-      ratingQuestion: '幾星才能收回成本？',
-      ratingHint: (rating, chance) => `至少需要 ${rating} 星。在模擬中，這支機隊獲得此評分或以上的機會是 ${chance}%。`,
+      goal: '每輪結束時，預算都要保持在零或以上。', ratingQuestion: '比較本輪各機隊的回本機會',
+      fleetHeadings: ['架數', '回本機會', '預算不低於零'],
+      ratingHint: (rating, chance) => `這支機隊至少要獲得 ${rating} 星才可回本，機會為 ${chance}%。最右欄顯示計入現有預算後，本輪結束時餘額不低於零的機會。`,
       reviewAmounts: ['實收', '成本', '盈利', '虧損'],
       budgetNote: '這些起始預算和輪數是課堂假設，不是實際收費。',
       nextRound: '下一輪',
@@ -752,7 +762,7 @@ const PeakShow = (() => {
       loading: '正在加载浅水湾 3D 景观…', retry: '重新加载 3D 景观',
       amount: '以下收费规则是课堂假设，不是实际收费。',
       watch: '观看演出', again: '再看一次', pause: '暂停', resume: '继续',
-      skip: '跳到结果', seek: '演出时间',
+      skip: '跳到结果', endPreview: '结束预览', seek: '演出时间',
       mapTitle: '课堂地图上的浅水湾沙滩',
       openMap: '在完整地图打开浅水湾',
       camera: '观看位置',
@@ -779,8 +789,9 @@ const PeakShow = (() => {
       rounds: n => n + ' 轮',
       runLine: (modeName, n, total) => modeName + ' · 第 ' + n + ' 轮，共 ' + total + ' 轮',
       budgetLabel: '预算',
-      ratingQuestion: '几星才能收回成本？',
-      ratingHint: (rating, chance) => `至少需要 ${rating} 星。在模拟中，这支机队获得此评分或以上的概率是 ${chance}%。`,
+      goal: '每轮结束时，预算都要保持在零或以上。', ratingQuestion: '比较本轮各机队的回本概率',
+      fleetHeadings: ['架数', '回本概率', '预算不低于零'],
+      ratingHint: (rating, chance) => `这支机队至少要获得 ${rating} 星才能回本，概率为 ${chance}%。最右栏显示计入现有预算后，本轮结束时余额不低于零的概率。`,
       reviewAmounts: ['实收', '成本', '盈利', '亏损'],
       budgetNote: '这些起始预算和轮数是课堂假设，不是实际收费。',
       nextRound: '下一轮',
@@ -826,6 +837,19 @@ const PeakShow = (() => {
     const row = quote(formations, drones);
     const payment = scaledPayment(row.fee, stars);
     return {budget: budget - row.cost + payment, fee: row.fee, cost: row.cost, payment};
+  }
+  function fleetOutlook(budget, formations, drones) {
+    const {cost, fee} = quote(formations, drones);
+    let rating = 0, cover = 0, survive = 0;
+    reviewTenths[drones].forEach((tickets, i) => {
+      const net = scaledPayment(fee, i + 1) - cost;
+      if (net >= 0) {
+        if (!rating) rating = i + 1;
+        cover += tickets * 10;
+      }
+      if (budget + net >= 0) survive += tickets * 10;
+    });
+    return {rating, cover, survive};
   }
   function budgetText(amount) {
     const sign = amount < 0 ? '−' : '';
@@ -879,7 +903,7 @@ const PeakShow = (() => {
       <fieldset class="choice-set"><legend></legend><div class="choice-row" id="programme-row"></div></fieldset>
       <fieldset class="choice-set"><legend></legend><div class="choice-row" id="fleet-row"></div></fieldset>
       <p class="shape-line"></p>
-      <details class="budget-note rating-help" hidden><summary></summary><p></p></details>
+      <details class="budget-note rating-help" hidden><summary></summary><p></p><table style="width:100%;text-align:center;font-variant-numeric:tabular-nums"></table></details>
       <button type="button" class="watch" data-action="watch"></button>
       <p class="amount-note"></p>
       <div class="rate-rules"><p class="fee-rule"></p><p class="cost-rule"></p><p class="payment-rule"></p></div>
@@ -1197,9 +1221,9 @@ const PeakShow = (() => {
       }
       const w = words();
       let label = w[view.phase] || w.shapes[view.phase] || w.ready;
-      if (programme === 'long') {
-        const index = feature.shapes.indexOf(view.phase);
-        if (index >= 0) label = w.scenes[index];
+      {
+        const index = programmes[programme].indexOf(view.phase);
+        if (programme === 'long' && index >= 0) label = w.scenes[index];
         if (poster) label = w.feature;
         const stampText = stamp(seconds || 0) + ' / ' + stamp(end);
         if (elapsed.textContent !== stampText) elapsed.textContent = stampText;
@@ -1323,24 +1347,28 @@ const PeakShow = (() => {
         runLine.textContent = '';
         budgetLine.textContent = '';
       }
-      $('.budget-note').textContent = w.budgetNote;
+      $('.budget-note').textContent = mode && !finishedRun ? w.goal : w.budgetNote;
       const outcome = $('.outcome');
       outcome.hidden = !finishedRun;
       outcome.textContent = finishedRun ? (budget < 0 ? w.failed : w.survived) : '';
       const isLong = programme === 'long';
       $('.shape-line').textContent = isLong ? w.scenes.join(' · ')
         : programmes[programme].map(shape => w.shapes[shape]).join(' · ');
-      featureBar.hidden = !isLong;
-      if (isLong) {
-        featureBar.querySelector('strong').textContent = w.feature;
+      featureBar.hidden = false;
+      {
+        featureBar.querySelector('strong').textContent = isLong ? w.feature : w[programme];
         chapter.setAttribute('aria-label', w.jump);
-        if (chapter.dataset.lang !== language.value) {
-          chapter.dataset.lang = language.value;
+        const menuKey = language.value + '/' + programme;
+        if (chapter.dataset.menu !== menuKey) {
+          chapter.dataset.menu = menuKey;
           chapter.replaceChildren(new Option(w.jump, ''));
           chapter.options[0].disabled = true;
-          feature.shapes.forEach((shape, i) => chapter.add(new Option((i + 1) + ' · ' + w.scenes[i], shape)));
+          programmes[programme].forEach((shape, i) => {
+            const title = isLong ? w.scenes[i] : w.shapes[shape];
+            chapter.add(new Option((i + 1) + ' · ' + title, shape));
+          });
         }
-        preview.hidden = charged || playing;
+        preview.hidden = charged || playing || seconds === end;
         preview.textContent = '▶ ' + w.preview;
       }
       $('.amount-note').textContent = w.amount;
@@ -1351,11 +1379,18 @@ const PeakShow = (() => {
       hint.hidden = !mode || charged;
       if (hint.hidden) hint.open = false;
       else {
-        const weights = reviewTenths[fleet];
-        const first = weights.findIndex((_, i) => scaledPayment(row.fee, i + 1) >= row.cost);
-        const chance = weights.slice(first).reduce((sum, weight) => sum + weight, 0) * 10;
+        const comparisons = fleets.map(n => fleetOutlook(budget, programmes[programme].length, n));
+        const selected = comparisons[fleets.indexOf(fleet)];
         hint.querySelector('summary').textContent = w.ratingQuestion;
-        hint.querySelector('p').textContent = w.ratingHint(first + 1, chance);
+        hint.querySelector('p').textContent = w.ratingHint(selected.rating, selected.cover);
+        hint.querySelector('table').innerHTML =
+          '<thead><tr>' + w.fleetHeadings.map(title => `<th scope="col">${title}</th>`).join('') + '</tr></thead><tbody>' +
+          comparisons.map(({rating, cover, survive}, i) => {
+            const active = fleets[i] === fleet;
+            return `<tr${active ? ' aria-current="true" style="background:#d7ede6;font-weight:700"' : ''}>
+              <th scope="row">${fleets[i].toLocaleString('en-HK')}</th>
+              <td>${rating}★ · ${cover}%</td><td>${survive}%</td></tr>`;
+          }).join('') + '</tbody>';
       }
       const showReview = settled && !playing && stars != null;
       const review = $('.review');
@@ -1403,7 +1438,7 @@ const PeakShow = (() => {
         $('[data-action="toggle"]').textContent = w.resume;
       } else $('.playback').innerHTML = revealed ? `<button type="button" data-action="toggle">${playing ? w.pause : seconds >= end ? w.again : w.resume}</button>
         <input type="range" data-scrub min="0" max="${end}" step="0.1" value="${seconds || 0}" aria-label="${w.seek}">
-        ${playing ? `<button type="button" data-action="skip">${w.skip}</button>` : ''}` : '';
+        ${playing ? `<button type="button" data-action="skip">${charged ? w.skip : w.endPreview}</button>` : ''}` : '';
       const detail = document.getElementById('detail-switch');
       if (detail) detail.setAttribute('aria-label', w.detail);
       describeView();
@@ -1452,7 +1487,7 @@ const PeakShow = (() => {
         render();
       } else if (button.dataset.action === 'reload') {
         loadMap();
-      } else if (button.dataset.action === 'preview' && programme === 'long' && !charged) {
+      } else if (button.dataset.action === 'preview' && !charged && !playing) {
         seconds = 0;
         revealed = true;
         start(true);
@@ -1479,7 +1514,7 @@ const PeakShow = (() => {
     });
     host.addEventListener('change', event => {
       if (event.target === viewSelect) selectView(event.target.value);
-      if (event.target === chapter && programme === 'long' && feature.shapes.includes(chapter.value)) {
+      if (event.target === chapter && programmes[programme].includes(chapter.value)) {
         seconds = holdOf(cues, chapter.value);
         revealed = true;
         lastTick = null;
@@ -1574,7 +1609,7 @@ const PeakShow = (() => {
     remember();
   }
   return {
-    fleets, programmes, programmeOrder, quote, allocation, points, timeline, frame, lampFacts, designRows, reviewTenths, reviewStars, runModes, paymentShares, scaledPayment, settleShow, budgetText, copy, mount
+    fleets, programmes, programmeOrder, quote, allocation, points, timeline, frame, lampFacts, designRows, reviewTenths, reviewStars, runModes, paymentShares, scaledPayment, settleShow, fleetOutlook, budgetText, copy, mount
   };
 })();
 if (typeof module !== 'undefined' && module.exports) module.exports = PeakShow;
