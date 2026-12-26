@@ -83,6 +83,11 @@ const Coach = (() => {
       '期末現金仍足以支付下一天租金，而且所有可接訂單都已排入計劃。今天用好的限制是需求，而不是剩餘時間或現金。',
       '期末现金仍足以支付下一天租金，而且所有可接订单都已排入计划。今天用好的限制是需求，而不是剩余时间或现金。'
     ],
+    receiptAvailable: [
+      'You had enough time and cash before fares for another order, so compare its fare with its upfront cost.',
+      '你仍有足夠的時間和現金多接一單，試比較該單的運費和預付成本。',
+      '你仍有足够的时间和现金多接一单，试比较该单的运费和预付成本。'
+    ],
     receiptProfit: [
       'The day closed in profit after rent, and {limit} was the tightest limit on how far the plan could go.',
       '扣除租金後當日錄得利潤，而限制計劃走多遠的主要因素是{limit}。',
@@ -345,26 +350,6 @@ const Coach = (() => {
     return hint('tip', 'capacity', text('capacityTitle', locale), text('capacityBody', locale));
   }
 
-  function rowBottleneck(Engine, row, run) {
-    const site = run.site;
-    const replay = replayOf(run);
-    const quote = row || {};
-    const offers = pair(quote.offers);
-    const q = pair(quote.q);
-    if (quote.time === CAP) return 'full';
-    const leftover = [0, 1].filter(lane => q[lane] < offers[lane]);
-    if (!leftover.length) return 'demand';
-    const timeLeft = CAP - quote.time;
-    const timeOk = leftover.some(lane => timeLeft >= Engine.sites[site].time[lane]);
-    const cashOk = leftover.some(lane => quote.left >= chargeOf(Engine, site, replay, lane));
-    if (!timeOk && cashOk) return 'time';
-    if (!cashOk && timeOk) return 'cash';
-    if (!timeOk && !cashOk) {
-      return timeLeft / CAP <= quote.left / Math.max(1, quote.balance) ? 'time' : 'cash';
-    }
-    return timeLeft / CAP <= quote.left / Math.max(1, quote.balance) ? 'time' : 'cash';
-  }
-
   function limitWord(kind, lang) {
     if (kind === 'cash') return text('limitCash', lang);
     if (kind === 'demand') return text('limitDemand', lang);
@@ -391,8 +376,12 @@ const Coach = (() => {
     }
 
     let kind = 'demand';
-    try { kind = rowBottleneck(Engine, safeRow, safeRun); }
+    try { kind = Engine.bottleneck(safeRun.site, replayOf(safeRun), safeRow); }
     catch { kind = 'demand'; }
+    if (kind === 'available') {
+      const tag = replayOf(safeRun) ? 'noise' : profit >= 0 ? 'profit' : 'loss';
+      return {tag, text: text('receiptAvailable', locale)};
+    }
     const limit = limitWord(kind, locale);
     const replay = replayOf(safeRun);
 

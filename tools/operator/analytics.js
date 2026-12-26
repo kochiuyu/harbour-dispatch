@@ -23,10 +23,6 @@ const Analytics = (() => {
     return q[0] * points[0] + q[1] * points[1];
   }
 
-  function chargeOf(Engine, site, replay, index) {
-    const base = Engine.sites[site];
-    return base.cost[index] + (replay ? base.points[index] : 0);
-  }
 
   function enumerateDay(Engine, site, replay, cash, offers) {
     const rent = Engine.sites[site].rent;
@@ -143,42 +139,6 @@ const Analytics = (() => {
     return winner;
   }
 
-  function bottleneckOf(Engine, site, replay, row, stoppedAfter) {
-    if (stoppedAfter) return 'stopped';
-    const offers = row.offers, q = row.q;
-    const leftover = [0, 1].filter(i => q[i] < offers[i]);
-    if (!leftover.length) {
-      const timeLeft = CAP - row.time;
-      const minTime = Math.min(Engine.sites[site].time[0], Engine.sites[site].time[1]);
-      const minCharge = Math.min(chargeOf(Engine, site, replay, 0), chargeOf(Engine, site, replay, 1));
-      return (timeLeft < minTime && row.left < minCharge) ? 'full' : 'demand';
-    }
-    let timeBlock = false, cashBlock = false, otherBlock = false;
-    for (const i of leftover) {
-      const next = q.slice();
-      next[i] += 1;
-      const trial = Engine.quote(site, replay, row.opening, offers, next);
-      if (trial.valid) {
-        otherBlock = true;
-        continue;
-      }
-      if (row.time + Engine.sites[site].time[i] > CAP) timeBlock = true;
-      if (chargeOf(Engine, site, replay, i) > row.left) cashBlock = true;
-    }
-    if (otherBlock && !timeBlock && !cashBlock) {
-      const timeLeft = CAP - row.time;
-      const cashShare = row.left / Math.max(1, row.balance);
-      const timeShare = timeLeft / CAP;
-      if (cashShare + 1e-9 < timeShare) return 'cash';
-      if (timeShare + 1e-9 < cashShare) return 'time';
-      return 'full';
-    }
-    if (timeBlock && cashBlock) return 'full';
-    if (timeBlock) return 'time';
-    if (cashBlock) return 'cash';
-    return 'demand';
-  }
-
   function rateRun(playerProfit, optimalProfit) {
     const gap = optimalProfit - playerProfit;
     let percent;
@@ -222,7 +182,7 @@ const Analytics = (() => {
         day: day + 1,
         offers: pair(row.offers),
         demand: demandTier(row.offers),
-        bottleneck: bottleneckOf(Engine, run.site, replay, row, stoppedAfter),
+        bottleneck: stoppedAfter ? 'stopped' : Engine.bottleneck(run.site, replay, row),
         q: pair(row.q),
         profit: row.profit,
         greedyQ: greedy ? pair(greedy.q) : [0, 0],

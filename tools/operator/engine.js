@@ -77,6 +77,15 @@ const Engine=(()=>{
   else assert(false);
   read(next);return next;
  }
- return {fixture,sites,fare,rates,cards,quote,start,read,act};
+ // Describe a committed plan without changing the quote or score.
+ function bottleneck(site,replay,row){
+  if(row.time===60)return 'full';
+  const remaining=[0,1].filter(i=>row.q[i]<row.offers[i]);
+  if(!remaining.length)return 'demand';
+  const fits=remaining.filter(i=>row.time+sites[site].time[i]<=60);
+  if(!fits.length)return 'time';
+  return fits.some(i=>sites[site].cost[i]+(replay?sites[site].points[i]:0)<=row.left)?'available':'cash';
+ }
+ return {fixture,sites,fare,rates,cards,quote,bottleneck,start,read,act};
 })();
 if(typeof module!=='undefined')module.exports=Engine;

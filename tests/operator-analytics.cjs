@@ -230,6 +230,22 @@ test('solveOptimal stays under 10 ms per scenario', () => {
   }
 });
 
+test('Only a full hour counts as full, including skipped and partially served days', () => {
+  const run = play('OP1-M-CLASS', 0, 0, [[0, 0], [1, 0]]);
+  const report = Analytics.analyzeRun(Engine, 'OP1-M-CLASS', run);
+  assert.deepEqual(report.dayInsights.map(day => day.bottleneck), ['available', 'available']);
+  for (const replay of [0, 1]) {
+    for (const [cash, q, expected] of [
+      [60, [0, 0], 'cash'], [76, [0, 0], replay ? 'cash' : 'available'],
+      [260, [6, 0], 'full'], [260, [4, 1], 'time'], [260, [2, 1], 'demand']
+    ]) {
+      const offers = expected === 'demand' ? [2, 1] : [8, 2];
+      const row = Engine.quote(0, replay, cash, offers, q);
+      assert.equal(Engine.bottleneck(0, replay, row), expected);
+    }
+  }
+});
+
 test('analyzeRun scores a finished class run against the exact optimum', () => {
   const optimal = Analytics.solveOptimal(Engine, 'OP1-M-CLASS', 0, 0);
   const run = play('OP1-M-CLASS', 0, 0, optimal.schedule);

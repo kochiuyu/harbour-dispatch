@@ -1162,7 +1162,16 @@ const Engine=(()=>{
   else assert(false);
   read(next);return next;
  }
- return {fixture,sites,fare,rates,cards,quote,start,read,act};
+ // Describe a committed plan without changing the quote or score.
+ function bottleneck(site,replay,row){
+  if(row.time===60)return 'full';
+  const remaining=[0,1].filter(i=>row.q[i]<row.offers[i]);
+  if(!remaining.length)return 'demand';
+  const fits=remaining.filter(i=>row.time+sites[site].time[i]<=60);
+  if(!fits.length)return 'time';
+  return fits.some(i=>sites[site].cost[i]+(replay?sites[site].points[i]:0)<=row.left)?'available':'cash';
+ }
+ return {fixture,sites,fare,rates,cards,quote,bottleneck,start,read,act};
 })();
 if(typeof module!=='undefined')module.exports=Engine;
 </script><script>'use strict';
@@ -1190,10 +1199,6 @@ const Analytics = (() => {
     return q[0] * points[0] + q[1] * points[1];
   }
 
-  function chargeOf(Engine, site, replay, index) {
-    const base = Engine.sites[site];
-    return base.cost[index] + (replay ? base.points[index] : 0);
-  }
 
   function enumerateDay(Engine, site, replay, cash, offers) {
     const rent = Engine.sites[site].rent;
@@ -1310,42 +1315,6 @@ const Analytics = (() => {
     return winner;
   }
 
-  function bottleneckOf(Engine, site, replay, row, stoppedAfter) {
-    if (stoppedAfter) return 'stopped';
-    const offers = row.offers, q = row.q;
-    const leftover = [0, 1].filter(i => q[i] < offers[i]);
-    if (!leftover.length) {
-      const timeLeft = CAP - row.time;
-      const minTime = Math.min(Engine.sites[site].time[0], Engine.sites[site].time[1]);
-      const minCharge = Math.min(chargeOf(Engine, site, replay, 0), chargeOf(Engine, site, replay, 1));
-      return (timeLeft < minTime && row.left < minCharge) ? 'full' : 'demand';
-    }
-    let timeBlock = false, cashBlock = false, otherBlock = false;
-    for (const i of leftover) {
-      const next = q.slice();
-      next[i] += 1;
-      const trial = Engine.quote(site, replay, row.opening, offers, next);
-      if (trial.valid) {
-        otherBlock = true;
-        continue;
-      }
-      if (row.time + Engine.sites[site].time[i] > CAP) timeBlock = true;
-      if (chargeOf(Engine, site, replay, i) > row.left) cashBlock = true;
-    }
-    if (otherBlock && !timeBlock && !cashBlock) {
-      const timeLeft = CAP - row.time;
-      const cashShare = row.left / Math.max(1, row.balance);
-      const timeShare = timeLeft / CAP;
-      if (cashShare + 1e-9 < timeShare) return 'cash';
-      if (timeShare + 1e-9 < cashShare) return 'time';
-      return 'full';
-    }
-    if (timeBlock && cashBlock) return 'full';
-    if (timeBlock) return 'time';
-    if (cashBlock) return 'cash';
-    return 'demand';
-  }
-
   function rateRun(playerProfit, optimalProfit) {
     const gap = optimalProfit - playerProfit;
     let percent;
@@ -1389,7 +1358,7 @@ const Analytics = (() => {
         day: day + 1,
         offers: pair(row.offers),
         demand: demandTier(row.offers),
-        bottleneck: bottleneckOf(Engine, run.site, replay, row, stoppedAfter),
+        bottleneck: stoppedAfter ? 'stopped' : Engine.bottleneck(run.site, replay, row),
         q: pair(row.q),
         profit: row.profit,
         greedyQ: greedy ? pair(greedy.q) : [0, 0],
@@ -2186,6 +2155,11 @@ const Coach = (() => {
       '期末現金仍足以支付下一天租金，而且所有可接訂單都已排入計劃。今天用好的限制是需求，而不是剩餘時間或現金。',
       '期末现金仍足以支付下一天租金，而且所有可接订单都已排入计划。今天用好的限制是需求，而不是剩余时间或现金。'
     ],
+    receiptAvailable: [
+      'You had enough time and cash before fares for another order, so compare its fare with its upfront cost.',
+      '你仍有足夠的時間和現金多接一單，試比較該單的運費和預付成本。',
+      '你仍有足够的时间和现金多接一单，试比较该单的运费和预付成本。'
+    ],
     receiptProfit: [
       'The day closed in profit after rent, and {limit} was the tightest limit on how far the plan could go.',
       '扣除租金後當日錄得利潤，而限制計劃走多遠的主要因素是{limit}。',
@@ -2448,26 +2422,6 @@ const Coach = (() => {
     return hint('tip', 'capacity', text('capacityTitle', locale), text('capacityBody', locale));
   }
 
-  function rowBottleneck(Engine, row, run) {
-    const site = run.site;
-    const replay = replayOf(run);
-    const quote = row || {};
-    const offers = pair(quote.offers);
-    const q = pair(quote.q);
-    if (quote.time === CAP) return 'full';
-    const leftover = [0, 1].filter(lane => q[lane] < offers[lane]);
-    if (!leftover.length) return 'demand';
-    const timeLeft = CAP - quote.time;
-    const timeOk = leftover.some(lane => timeLeft >= Engine.sites[site].time[lane]);
-    const cashOk = leftover.some(lane => quote.left >= chargeOf(Engine, site, replay, lane));
-    if (!timeOk && cashOk) return 'time';
-    if (!cashOk && timeOk) return 'cash';
-    if (!timeOk && !cashOk) {
-      return timeLeft / CAP <= quote.left / Math.max(1, quote.balance) ? 'time' : 'cash';
-    }
-    return timeLeft / CAP <= quote.left / Math.max(1, quote.balance) ? 'time' : 'cash';
-  }
-
   function limitWord(kind, lang) {
     if (kind === 'cash') return text('limitCash', lang);
     if (kind === 'demand') return text('limitDemand', lang);
@@ -2494,8 +2448,12 @@ const Coach = (() => {
     }
 
     let kind = 'demand';
-    try { kind = rowBottleneck(Engine, safeRow, safeRun); }
+    try { kind = Engine.bottleneck(safeRun.site, replayOf(safeRun), safeRow); }
     catch { kind = 'demand'; }
+    if (kind === 'available') {
+      const tag = replayOf(safeRun) ? 'noise' : profit >= 0 ? 'profit' : 'loss';
+      return {tag, text: text('receiptAvailable', locale)};
+    }
     const limit = limitWord(kind, locale);
     const replay = replayOf(safeRun);
 
@@ -2695,6 +2653,7 @@ const words = {
   timeLimited: ["Time-limited", "時間所限", "时间所限"],
   cashLimited: ["Cash-limited", "現金所限", "现金所限"],
   demandLimited: ["Demand-limited", "訂單所限", "订单所限"],
+  orderAvailable: ["Another order fit the time and budget", "時間和預算仍足夠多接一單", "时间和预算仍足够多接一单"],
   fullTime: ["Full 60-min utilization", "用盡 60 分鐘", "用尽 60 分钟"],
   timeUsed: ["Time used", "已用時間", "已用时间"],
   ordersServed: ["Orders served", "已接訂單", "已接订单"],
@@ -3403,20 +3362,10 @@ function tightOf(d, site, replay) {
   return d.left < Math.min(chargeOf(site, replay, 0), chargeOf(site, replay, 1));
 }
 function bottleneckOf(d, site, replay) {
-  if (d.time === 60) return 'full';
-  const leftOffers = [d.offers[0] - d.q[0], d.offers[1] - d.q[1]];
-  if (!leftOffers[0] && !leftOffers[1]) return 'demand';
-  const s = E.sites[site], timeLeft = 60 - d.time;
-  const remain = orderTypes.filter(i => leftOffers[i] > 0);
-  const timeOk = remain.some(i => timeLeft >= s.time[i]);
-  const cashOk = remain.some(i => d.left >= chargeOf(site, replay, i));
-  if (!timeOk && cashOk) return 'time';
-  if (!cashOk && timeOk) return 'cash';
-  if (!timeOk && !cashOk) return timeLeft / 60 <= d.left / Math.max(1, d.balance) ? 'time' : 'cash';
-  return timeLeft / 60 <= d.left / Math.max(1, d.balance) ? 'time' : 'cash';
+  return E.bottleneck(site, replay, d);
 }
 function bottleneckLabel(kind) {
-  return t({full: 'fullTime', time: 'timeLimited', cash: 'cashLimited', demand: 'demandLimited'}[kind]);
+  return t({available: 'orderAvailable', full: 'fullTime', time: 'timeLimited', cash: 'cashLimited', demand: 'demandLimited'}[kind]);
 }
 function maxLane(r, lane) {
   const q = r.q.slice();

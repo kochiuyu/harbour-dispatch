@@ -275,20 +275,10 @@ function tightOf(d, site, replay) {
   return d.left < Math.min(chargeOf(site, replay, 0), chargeOf(site, replay, 1));
 }
 function bottleneckOf(d, site, replay) {
-  if (d.time === 60) return 'full';
-  const leftOffers = [d.offers[0] - d.q[0], d.offers[1] - d.q[1]];
-  if (!leftOffers[0] && !leftOffers[1]) return 'demand';
-  const s = E.sites[site], timeLeft = 60 - d.time;
-  const remain = orderTypes.filter(i => leftOffers[i] > 0);
-  const timeOk = remain.some(i => timeLeft >= s.time[i]);
-  const cashOk = remain.some(i => d.left >= chargeOf(site, replay, i));
-  if (!timeOk && cashOk) return 'time';
-  if (!cashOk && timeOk) return 'cash';
-  if (!timeOk && !cashOk) return timeLeft / 60 <= d.left / Math.max(1, d.balance) ? 'time' : 'cash';
-  return timeLeft / 60 <= d.left / Math.max(1, d.balance) ? 'time' : 'cash';
+  return E.bottleneck(site, replay, d);
 }
 function bottleneckLabel(kind) {
-  return t({full: 'fullTime', time: 'timeLimited', cash: 'cashLimited', demand: 'demandLimited'}[kind]);
+  return t({available: 'orderAvailable', full: 'fullTime', time: 'timeLimited', cash: 'cashLimited', demand: 'demandLimited'}[kind]);
 }
 function maxLane(r, lane) {
   const q = r.q.slice();

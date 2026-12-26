@@ -169,6 +169,7 @@ const words = {
   timeLimited: ["Time-limited", "時間所限", "时间所限"],
   cashLimited: ["Cash-limited", "現金所限", "现金所限"],
   demandLimited: ["Demand-limited", "訂單所限", "订单所限"],
+  orderAvailable: ["Another order fit the time and budget", "時間和預算仍足夠多接一單", "时间和预算仍足够多接一单"],
   fullTime: ["Full 60-min utilization", "用盡 60 分鐘", "用尽 60 分钟"],
   timeUsed: ["Time used", "已用時間", "已用时间"],
   ordersServed: ["Orders served", "已接訂單", "已接订单"],

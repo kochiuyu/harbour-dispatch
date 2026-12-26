@@ -52,6 +52,20 @@ function unpack(token, Engine) {
   return clean;
 }
 
+test('Skipped orders have readable feedback in every language', () => {
+  const E = loadEngine();
+  const Coach = require('../tools/operator/coach.js');
+  const words = loadWords();
+  const row = E.quote(0, 0, 260, [2, 1], [0, 0]);
+  langs.forEach((lang, i) => {
+    const hint = Coach.receiptReflection(E, row, {site: 0, days: 1, k: 0}, lang);
+    for (const message of [words.orderAvailable[i], hint.text]) {
+      assert.match(message, i ? /多接一单|多接一單/ : /another order/i);
+      assert.doesNotMatch(message, /[?]{2}|�/);
+    }
+  });
+});
+
 test('Receipt explains rent gaps, tight balances and the final day in every language', () => {
   const ui = scriptsOf(html).find(s => s.includes('function tomorrowReady'));
   const words = loadWords();
@@ -1024,8 +1038,8 @@ test('headless Chrome exercises timeline, Max/Clear, unit badges, bottleneck and
       meters: document.querySelector('.meters').innerText
     })`);
     assert.match(receipt.pill, /Daily profit/);
-    assert.match(receipt.bottleneck, /Time-limited|Cash-limited|Demand-limited|Full 60-min utilization/);
-    assert.ok(['time', 'cash', 'demand', 'full'].includes(receipt.kind));
+    assert.match(receipt.bottleneck, /Time-limited|Cash-limited|Demand-limited|Full 60-min utilization|Another order fit/);
+    assert.ok(['time', 'cash', 'demand', 'full', 'available'].includes(receipt.kind));
     assert.match(receipt.meters, /Time used/);
     assert.match(receipt.meters, /Orders served/);
     const layout = await overflow(page);
