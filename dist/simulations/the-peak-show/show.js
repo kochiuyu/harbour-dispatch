@@ -450,13 +450,31 @@ const PeakShow = (() => {
       const role = roles[i], h = y + .45;
       let u = x, v = y, band = x * .85;
       switch (shape) {
-        case 'wave':
-          v += .041 * Math.sin(tau * x - seconds * 2.8);
+        case 'wave': {
+          const phase = tau * x - seconds * 2.8;
+          v += .041 * Math.sin(phase);
+          // A travelling crest brightens as it rises, fading before the morph.
+          if (beat > 0 && beat < 1) {
+            const swell = Math.sin(Math.PI * beat) ** 2;
+            u += .018 * swell * Math.cos(phase);
+            band += swell * (.15 * x + .25 + seconds * (.45 - 2.8 / tau));
+          }
           break;
+        }
         case 'junk': {
           const rocking = .045 * wind;
           [u, v] = rotate([x, h], rocking);
           v -= .45;
+          // Let the wind cross both sails during the hold. Ease back to the
+          // original outline before the next formation starts.
+          if ((role === 'sail' || role === 'batten') && beat > 0 && beat < 1) {
+            const gust = Math.sin(Math.PI * beat) ** 2;
+            const height = clamp(-h / (x > .28 ? .34 : .5), 0, 1);
+            const belly = Math.sin(Math.PI * height) * smooth(Math.abs(x + .55 * .205) / .14);
+            const ripple = Math.sin(seconds * 5 - x * 8 + height * 3);
+            u += gust * belly * (.021 + .012 * ripple);
+            band += gust * (.42 * height + .12 * ripple);
+          }
           if (role === 'pennant') v += .022 * Math.sin(seconds * 4 - x * 10);
           break;
         }
@@ -490,6 +508,12 @@ const PeakShow = (() => {
           break;
         case 'lantern':
           if (role === 'tassel' && h > 0) u += .07 * wind * Math.max(0, h - .45) / .14;
+          // Swing around the hanging loop, keeping the ribs and cap together.
+          if (beat > 0 && beat < 1) {
+            const sway = .055 * Math.sin(tau * beat) * Math.sin(Math.PI * beat);
+            [u, v] = rotate([u, v + 1.07525], sway);
+            v -= 1.07525;
+          }
           band = x * .8 + h * .25;
           break;
       }
