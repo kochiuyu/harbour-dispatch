@@ -343,3 +343,97 @@ test('halo sheet reuses colours without moving cores or caching a dense transiti
   drawDiagram(canvas,{...frame,fog:.5});
   assert.equal(copies,160);
 });
+
+test('camera failure restores lost player focus without stealing outside focus', () => {
+  const source = fs.readFileSync(overlay,'utf8');
+  let moved;
+  const control = name => ({
+    focus(){ moved = name; },
+    getClientRects(){ return this.hidden ? [] : [{}]; }
+  });
+  const viewSelect = control('view'), retry = control('retry'), outside = control('outside');
+  const camera = control('camera'), map = {...control('map'),style:{}};
+  const document = {activeElement:null};
+  const context = {
+    player:{contains:el=>el && el!==outside && !el.removed,classList:{toggle(){}}},
+    map,viewSelect,retry,document,display:'3d',cinemaMode:'map',
+    $:()=>({}),setCinema(){},words(){},festivalWords(){},paint(){},
+    renderView(){
+      retry.hidden = context.display === '3d';
+      viewSelect.hidden = !retry.hidden;
+      camera.hidden = camera.removed = true;
+    }
+  };
+  require('node:vm').runInNewContext(source.slice(source.indexOf('function setDisplay(mode)'),
+    source.indexOf('function loadMap()')),context);
+  for (const [focused,expected] of [[viewSelect,'retry'],[map,'retry'],[camera,'retry'],
+    [control('slider'),undefined],[outside,undefined]]) {
+    context.setDisplay('3d');
+    camera.removed = false;
+    document.activeElement = focused;
+    moved = undefined;
+    context.setDisplay('diagram');
+    assert.equal(moved,expected);
+  }
+  document.activeElement = retry;
+  context.setDisplay('3d');
+  assert.equal(moved,'view');
+});
+
+test('forecast ties and hindsight differences stay separate across all decisions', () => {
+  const series = cases.create(cases.codes[0],1,()=>.35);
+  const forecast = cases.outlook(series);
+  const expected = {run:200,delay:200,cancel:-2000};
+  // A 60% run and 70% delay produce the same expected net.
+  for (const [action,clear] of [['run',60],['delay',70]]) {
+    forecast.slots[action] = {clear,mist:100-clear,wind:0};
+  }
+  for (const [weather,winner] of [[nights[0],'run'],[nights[1],'delay'],[nights[2],'cancel']]) {
+    for (const action of ['run','delay','cancel']) {
+      const result = decide(action,weather);
+      const extra = decide(winner,weather).net-result.net;
+      for (const [lang,chosen,highest] of [['en','Your choice','Highest'],['zh-HK','你的選擇','最高'],['zh-CN','你的选择','最高']]) {
+        const {table} = lesson.exports.nightReview({forecast,expected,action,weather,result},lang);
+        assert.doesNotMatch(table,/[?]|NaN|undefined/);
+        assert.equal(table.split('<small>'+chosen+'</small>').length-1,1);
+        assert.equal(table.split('<small>'+highest+'</small>').length-1,3);
+        const explanation = table.split('</table>')[1].split('</p>')[0];
+        if (extra) {
+          assert.ok(explanation.includes(cases.labels[lang].actions[winner]));
+          assert.ok(explanation.includes('HK$'+extra.toLocaleString('en-HK')));
+        } else assert.doesNotMatch(explanation,/HK/);
+      }
+    }
+  }
+});
+
+test('all booking lengths count only chosen decisions after repeated comparisons', () => {
+  const options = ['run','delay','cancel'];
+  const costs = {run:7000,delay:8200,cancel:2000};
+  for (const code of cases.codes) {
+    for (const length of [1,2,3]) {
+      for (let path=0;path<3**length;path++) {
+        const series = cases.create(code,length,()=>.42);
+        let expected = 0, actual = 0;
+        for (let day=0;day<length;day++) {
+          const forecast = cases.outlook(series);
+          const action = options[Math.floor(path/3**day)%3];
+          const odds = forecast.slots[action]?.clear ?? 0;
+          expected += Math.round(12000*odds/100-costs[action]);
+          const record = cases.book(series,forecast,action,'',decide,()=>[.02,.51,.98][day]);
+          const slot = record.weather[action];
+          actual += (slot && slot.wind<30 && slot.visibility>=2 ? 12000 : 0)-costs[action];
+          const snapshot = JSON.stringify(series);
+          for (const lang of ['en','zh-HK','zh-CN']) {
+            const {rows} = lesson.exports.nightReview(record,lang);
+            assert.equal(rows.find(row=>row.key===action).net,record.result.net);
+            const review = lesson.exports.bookingReview(series.records,lang);
+            assert.equal(review.expected,expected);
+            assert.equal(review.actual,actual);
+          }
+          assert.equal(JSON.stringify(series),snapshot);
+        }
+      }
+    }
+  }
+});

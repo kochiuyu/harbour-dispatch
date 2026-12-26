@@ -420,7 +420,9 @@ const HarbourPerformance = (() => {
   const money = n => (n < 0 ? '−' : '') + 'HK$' + Math.abs(n).toLocaleString('en-HK');
   const reviewCopy = {
     en: {
-      compare:'Compare all three decisions', same:'Net on the same weather draw',
+      compare:'Compare all three decisions', chosen:'Your choice', best:'Highest', outcome:'Net in tonight’s weather',
+      hindsight:(name,extra)=>extra ? `With tonight’s weather, “${name}” would have left you with ${money(extra)} more.` : 'Your choice earned the highest net in tonight’s weather.',
+      explain:'Expected net is the average over many nights with this forecast. Only your chosen result counts towards the booking.',
       total:'Total', difference:d=>d===0?'Your net matched the sum of the nightly forecasts.':`Your net was ${money(Math.abs(d))} ${d>0?'above':'below'} the sum of the nightly forecasts.`,
       formula:'Expected net uses the full probability before rounding.',
       fixed:'Cancellation locks in the same cost whatever the weather.',
@@ -428,7 +430,9 @@ const HarbourPerformance = (() => {
       wait:(cost,points)=>`Waiting costs ${cost}. To beat running now on expected net, the chance of a full show must rise by more than ${points} percentage points.`
     },
     'zh-HK': {
-      compare:'比較三個決定', same:'相同天氣下的淨收益',
+      compare:'比較三個決定', chosen:'你的選擇', best:'最高', outcome:'今晚天氣下的淨收益',
+      hindsight:(name,extra)=>extra ? `按今晚的天氣，「${name}」的淨收益會比你的選擇高 ${money(extra)}。` : '按今晚的天氣，你的選擇帶來最高的淨收益。',
+      explain:'預期淨收益是相同預報下多晚的平均淨收益。只有你選擇的結果才計入總額。',
       total:'合計', difference:d=>d===0?'實際淨收益與各晚的預期淨收益總和相同。':`實際淨收益比各晚的預期淨收益總和${d>0?'高':'低'} ${money(Math.abs(d))}。`,
       formula:'預期淨收益按未經四捨五入的機率計算。',
       fixed:'無論天氣如何，取消費都一樣。',
@@ -436,7 +440,9 @@ const HarbourPerformance = (() => {
       wait:(cost,points)=>`等候費為 ${cost}。完整演出的機率要增加超過 ${points} 個百分點，延遲演出的預期淨收益才會高於立即演出。`
     },
     'zh-CN': {
-      compare:'比较三个决定', same:'相同天气下的净收益',
+      compare:'比较三个决定', chosen:'你的选择', best:'最高', outcome:'今晚天气下的净收益',
+      hindsight:(name,extra)=>extra ? `按今晚的天气，「${name}」的净收益会比你的选择高 ${money(extra)}。` : '按今晚的天气，你的选择带来最高的净收益。',
+      explain:'预期净收益是相同预报下多晚的平均净收益。只有你选择的结果才计入总额。',
       total:'合计', difference:d=>d===0?'实际净收益与各晚的预期净收益总和相同。':`实际净收益比各晚的预期净收益总和${d>0?'高':'低'} ${money(Math.abs(d))}。`,
       formula:'预期净收益按未经四舍五入的概率计算。',
       fixed:'无论天气如何，取消费都一样。',
@@ -465,14 +471,20 @@ const HarbourPerformance = (() => {
       key, odds:key==='cancel' ? null : chance(key),
       expected:expected[key], net:decide(key,weather).net
     }));
+    const bestForecast = Math.max(...rows.map(row=>row.expected));
+    const bestOutcome = rows.reduce((a,b)=>a.net >= b.net ? a : b);
+    const high = `<small>${labels.best}</small>`;
     return {
       rows, summary:action==='cancel' ? labels.fixed : labels.gap(chance(action),gap),
       compare:labels.compare,
-      table:`<table class="choice-review" aria-label="${labels.compare}">
-        <thead><tr><th scope="col">${copy[lang]?.choice || copy.en.choice}</th><th scope="col">${t.expected}</th><th scope="col">${labels.same}</th></tr></thead>
+      table:`<p>${labels.explain}</p><table class="choice-review" aria-label="${labels.compare}">
+        <thead><tr><th scope="col">${copy[lang]?.choice || copy.en.choice}</th><th scope="col">${t.expected}</th><th scope="col">${labels.outcome}</th></tr></thead>
         <tbody>${rows.map(row=>`<tr${row.key===action?' class="chosen"':''}><th scope="row">${t.actions[row.key]}
+          ${row.key===action?`<small>${labels.chosen}</small>`:''}
           ${row.odds===null?'':`<small>${t.clear} ${row.odds}%</small>`}</th>
-          <td>${money(row.expected)}</td><td>${money(row.net)}</td></tr>`).join('')}</tbody></table>
+          <td>${money(row.expected)}${row.expected===bestForecast?high:''}</td>
+          <td>${money(row.net)}${row.net===bestOutcome.net?high:''}</td></tr>`).join('')}</tbody></table>
+        <p>${labels.hindsight(t.actions[bestOutcome.key],bestOutcome.net-result.net)}</p>
         ${calculation}<p>${labels.wait(money(terms.waiting),100*terms.waiting/terms.fee)}</p>`
     };
   }
@@ -717,6 +729,10 @@ const HarbourPerformance = (() => {
         /* Reserve a stable strip below the waterline even while controls fade. */
         #performance .watching .map-card:not(.expanded) .player-controls {
           position:relative;max-height:none}
+        /* This strip sits outside the picture. Keep it usable on the first tap. */
+        #performance .watching .map-card.quiet:not(.expanded) :is(.player-controls,.retry-stage) {
+          opacity:1;pointer-events:auto}
+        #performance .playback input[data-scrub] {touch-action:pan-y pinch-zoom}
       }
       @media(max-width:640px){
         #performance .show-tools .viewpoint-switch {flex:1 1 12rem}
@@ -947,6 +963,9 @@ const HarbourPerformance = (() => {
     }
     function setDisplay(mode) {
       const focused = document.activeElement;
+      // A failed map can hide the view selector or remove camera buttons.
+      // Record ownership before renderView replaces their DOM.
+      const hadFocus = player.contains(focused);
       if (display === '3d' && mode !== '3d') setCinema('map');
       display = mode;
       player.classList.toggle('stage-status', mode !== '3d');
@@ -955,7 +974,7 @@ const HarbourPerformance = (() => {
       $('canvas').hidden = mode === '3d';
       renderView(words(),festivalWords());
       paint(true);
-      if ((focused === lite || focused === retry) && !focused.getClientRects().length) {
+      if (hadFocus && ((focused === map && mode !== '3d') || !focused.getClientRects().length)) {
         (mode === '3d' ? viewSelect : retry.hidden ? expertButton : retry).focus({preventScroll:true});
       }
     }
