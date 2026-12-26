@@ -196,3 +196,150 @@ test('lightweight playback preserves proportions and all lamps across aspect rat
     assert.equal(lamps.length,0);
   }
 });
+
+test('keyboard resume keeps focused controls visible until pointer use or focus leaves', () => {
+  const source = fs.readFileSync(overlay,'utf8');
+  const handlers = {};
+  const control = {};
+  const document = {
+    activeElement: control,
+    addEventListener(name,fn) { handlers[name] = fn; }
+  };
+  const player = {
+    contains: target => target === control,
+    addEventListener(name,fn) { handlers['player:'+name] = fn; }
+  };
+  let idle, timeout;
+  const context = {
+    document,player,playing:true,enlarged:false,idleTimer:null,
+    setIdle(value) { idle = value; },
+    clearTimeout() { timeout = null; },
+    setTimeout(fn,ms) { assert.equal(ms,3000); timeout = fn; }
+  };
+  require('node:vm').runInNewContext(source.slice(source.indexOf('let keyboardNavigation'),
+    source.indexOf('expertButton.onclick')),context);
+  for (const key of ['Enter',' ','Tab']) {
+    handlers.pointerdown();
+    handlers['player:pointerdown']();
+    timeout();
+    assert.equal(idle,true);
+    handlers.keydown({key,target:key==='Tab' ? document : control});
+    assert.equal(idle,false);
+    timeout();
+    assert.equal(idle,false);
+  }
+  handlers['player:focusout']();
+  document.activeElement = null;
+  timeout();
+  assert.equal(idle,true);
+});
+
+test('hidden player pauses, clears interrupted seeks and never resumes itself', () => {
+  const source = fs.readFileSync(overlay,'utf8');
+  const slice = (start,end) => source.slice(source.indexOf(start),source.indexOf(end,source.indexOf(start)));
+  const events = {};
+  const listen = (type,fn) => { events[type] = fn; };
+  const document = {hidden:false,addEventListener:listen};
+  const field = {hasAttribute:name=>name==='data-scrub',isConnected:true,value:'31'};
+  const session = {seconds:8.4,result:{end:31}};
+  const cancelled = [];
+  let renders = 0, finishes = 0;
+  const ctx = {
+    document,window:{addEventListener:listen},host:{addEventListener:listen},
+    session,playing:true,frame:13,lastTick:300,
+    cancelAnimationFrame:id=>cancelled.push(id),wake(){},paint(){},
+    render(){ renders++; },finishSeek(){ finishes++; }
+  };
+  require('node:vm').runInNewContext([
+    slice('function stop()','function reveal('),
+    slice('let dragSeek = null','function finishSeek()'),
+    slice("host.addEventListener('input'","host.addEventListener('change'"),
+    slice("document.addEventListener('visibilitychange'","language.addEventListener('change'")
+  ].join('\n'),ctx);
+  document.hidden = true;
+  events.visibilitychange();
+  assert.deepEqual(cancelled,[13]);
+  assert.equal(ctx.lastTick,null);
+  assert.equal(session.seconds,8.4);
+  document.hidden = false;
+  events.visibilitychange();
+  assert.equal(ctx.playing,false);
+  assert.equal(renders,1);
+  events.pointerdown({target:field,isPrimary:true,button:0,pointerId:5});
+  events.input({target:field});
+  events.pointerup({type:'pointerup',pointerId:6});
+  assert.equal(finishes,0);
+  document.hidden = true;
+  events.visibilitychange();
+  assert.equal(finishes,1);
+  events.blur({type:'blur'});
+  assert.equal(finishes,1);
+  document.hidden = false;
+  events.visibilitychange();
+  field.value = '0';
+  events.input({target:field});
+  assert.equal(finishes,2);
+  assert.equal(session.seconds,0);
+});
+
+test('2D sky draws once per frame and follows changing fog, controls and height', () => {
+  const {drawDiagram,mapFrame} = lesson.exports;
+  const gradients = [];
+  let fills = 0;
+  const ctx = {
+    createLinearGradient() {
+      const stops = [];
+      gradients.push(stops);
+      return {addColorStop(offset,colour){ stops.push([offset,colour]); }};
+    },
+    fillRect(){ fills++; },beginPath(){},arc(){},fill(){}
+  };
+  const canvas = {width:960,height:516,getContext:()=>ctx};
+  const result = decide('run',nights[0]);
+  for (let i=0;i<90;i++) drawDiagram(canvas,mapFrame(result,i/30,nights[0],1));
+  assert.equal(fills,90);
+  assert.equal(gradients.length,1);
+  const fog = mapFrame(decide('run',nights[1]),4,nights[1],1);
+  drawDiagram(canvas,fog);
+  assert.notEqual(gradients[0][1][1],gradients[1][1][1]);
+  drawDiagram(canvas,fog,.6);
+  assert.notEqual(gradients[1][1][0],gradients[2][1][0]);
+  canvas.height = 480;
+  drawDiagram(canvas,fog,.6);
+  assert.equal(gradients.length,4);
+  assert.equal(fills,93);
+});
+
+test('halo sheet reuses colours without moving cores or caching a dense transition', () => {
+  const {drawDiagram,mapFrame} = lesson.exports;
+  const frame = mapFrame(decide('run',nights[0]),3,nights[0],1);
+  const cores = [], tiles = [];
+  let copies = 0;
+  const path = {beginPath(){},fill(){}};
+  const atlas = {...path,arc(x,y){ tiles.push([x,y]); },clearRect(){tiles.length=0;}};
+  const sheet = {getContext:()=>atlas};
+  const ctx = {
+    ...path,createLinearGradient:()=>({addColorStop(){}}),fillRect(){},
+    arc(x,y,r){if (this.globalAlpha === 1) cores.push([x,y,r,this.fillStyle]);},
+    drawImage(image,x,y,w,h){
+      assert.equal(image,sheet);
+      assert.ok(x>=0 && y>=0 && x+w<=sheet.width && y+h<=sheet.height);
+      copies++;
+    }
+  };
+  const canvas = {width:960,height:516,getContext:()=>ctx,ownerDocument:{createElement:()=>sheet}};
+  drawDiagram(canvas,frame);
+  const reference = cores.splice(0);
+  assert.equal(reference.length,80);
+  for (let repeat=1;repeat<=2;repeat++) {
+    drawDiagram(canvas,frame);
+    assert.deepEqual(cores.splice(0),reference);
+    assert.equal(copies,80*repeat);
+    assert.equal(tiles.length,2*new Set(frame.colours).size);
+  }
+  drawDiagram(canvas,{...frame,colours:frame.lights.map((_,i)=>'#abcd'+i.toString(16).padStart(2,'0'))});
+  assert.equal(copies,160);
+  assert.equal(cores.length,80);
+  drawDiagram(canvas,{...frame,fog:.5});
+  assert.equal(copies,160);
+});

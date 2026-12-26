@@ -495,6 +495,7 @@ const HarbourPerformance = (() => {
     } else if (result?.status !== 'cancelled') frame.lights = targets.map(target=>target.pad);
     return frame;
   }
+  const diagramSkies = new WeakMap();
   function drawDiagram(canvas, frame, visibleFraction = 1) {
     const ctx = canvas.getContext('2d');
     if (!ctx) return;
@@ -503,27 +504,77 @@ const HarbourPerformance = (() => {
     const visible = h * visibleFraction;
     const scale = Math.min(h,visible*1.04,w*1.2);
     const baseline = Math.min((h-scale)/2 + scale*.842,visible-scale*.10);
-    const sky = ctx.createLinearGradient(0,0,0,h);
-    sky.addColorStop(0,'#050c20');
-    sky.addColorStop(baseline/h-.002,'#183751');
-    sky.addColorStop(baseline/h+.003,'#0c2238');
-    sky.addColorStop(1,'#071427');
-    ctx.fillStyle = sky;
+    // Blend fog into the four stops once instead of repainting the entire sky twice.
+    let sky = diagramSkies.get(ctx);
+    if (!sky || sky.height !== h || sky.baseline !== baseline || sky.fog !== frame.fog) {
+      const gradient = ctx.createLinearGradient(0,0,0,h);
+      const mist = frame.fog * .65;
+      function stopAt(offset,r,g,b) {
+        const mix = (channel,fog) => Math.round(channel + (fog-channel)*mist);
+        gradient.addColorStop(offset,`rgb(${mix(r,114)},${mix(g,137)},${mix(b,159)})`);
+      }
+      stopAt(0,5,12,32);
+      stopAt(baseline/h-.002,14,35,60);
+      stopAt(baseline/h+.003,9,25,44);
+      stopAt(1,7,20,39);
+      sky = {height:h,baseline,fog:frame.fog,gradient};
+      diagramSkies.set(ctx,sky);
+    }
+    ctx.fillStyle = sky.gradient;
     ctx.fillRect(0,0,w,h);
-    ctx.fillStyle = `rgba(114,137,159,${frame.fog * .65})`;
-    ctx.fillRect(0, 0, w, h);
     const airborne = frame.tone !== 'pad';
     const alpha = airborne ? 1 - frame.fog * .7 : .52;
     const colours = {wave:'#58e4fa',flower:'#f8a6d0',star:'#ffe697',pad:'#fbd8a0'};
     const r = airborne ? Math.max(1.5,scale*.005) : scale*.0029;
+    // Reuse soft halos, but keep the bright centre at its exact subpixel position.
+    function halo(target,x,y) {
+      target.globalAlpha = alpha * .055;
+      target.beginPath(); target.arc(x,y,r*4.5,0,tau); target.fill();
+      target.globalAlpha = alpha * .18;
+      target.beginPath(); target.arc(x,y,r*2.7,0,tau); target.fill();
+    }
+    const size = 2 * Math.ceil(r * 4.5 + 1);
+    // Prepare all colours before the first image copy so the sheet stays
+    // immutable while drawing. Skip caching during changing fog or resizing.
+    let tiles;
+    const palette = new Set(frame.colours);
+    if (airborne && sky.radius === r && canvas.ownerDocument && size <= 64 && palette.size <= 40) {
+      if (!sky.sheet) {
+        sky.sheet = canvas.ownerDocument.createElement('canvas');
+        sky.sheet.width = 10 * size;
+        sky.sheet.height = 8 * size;
+        sky.tiles = new Map();
+      }
+      const atlas = sky.sheet.getContext('2d');
+      if (atlas) {
+        tiles = sky.tiles;
+        if (tiles.size + palette.size > count) {
+          atlas.clearRect(0,0,sky.sheet.width,sky.sheet.height);
+          tiles.clear();
+        }
+        for (const colour of palette) {
+          if (tiles.has(colour)) continue;
+          const n = tiles.size;
+          const x = (n%10)*size, y = Math.floor(n/10)*size;
+          tiles.set(colour,[x,y]);
+          atlas.fillStyle = colour;
+          halo(atlas,x+size/2,y+size/2);
+        }
+      }
+    } else if (sky.radius !== r) {
+      sky.radius = r;
+      sky.sheet = null;
+    }
     for (const [i,point] of frame.lights.entries()) {
       const x = w*.5 + point[0]*scale, y = baseline + point[1]*scale;
-      ctx.fillStyle = frame.colours?.[i] || colours[frame.tone];
-      ctx.globalAlpha = alpha * .055;
-      ctx.beginPath(); ctx.arc(x, y, r * 4.5, 0, tau); ctx.fill();
-      ctx.globalAlpha = alpha * .18;
-      ctx.beginPath(); ctx.arc(x, y, r * 2.7, 0, tau); ctx.fill();
-      ctx.globalAlpha = alpha;
+      const colour = frame.colours?.[i] || colours[frame.tone];
+      ctx.fillStyle = colour;
+      const tile = tiles?.get(colour);
+      if (tile) {
+        ctx.globalAlpha = 1;
+        ctx.drawImage(sky.sheet,tile[0],tile[1],size,size,x-size/2,y-size/2,size,size);
+      } else halo(ctx,x,y);
+      ctx.globalAlpha = airborne ? 1 - frame.fog * .55 : alpha;
       ctx.beginPath(); ctx.arc(x, y, r, 0, tau); ctx.fill();
     }
     ctx.globalAlpha = 1;
@@ -744,7 +795,7 @@ const HarbourPerformance = (() => {
     player.addEventListener('focusout', wake);
     for (const event of ['pointermove','pointerdown','focusin']) player.addEventListener(event, wake);
     document.addEventListener('keydown', event => {
-      if (event.key === 'Tab') keyboardNavigation = true;
+      if (event.key === 'Tab' || player.contains(event.target)) keyboardNavigation = true;
       if (playing || enlarged) wake();
       if (event.key === 'Escape' && enlarged && !document.fullscreenElement) leaveScreen();
     }, true);
@@ -1272,7 +1323,7 @@ const HarbourPerformance = (() => {
     });
     function releaseSeek(event) {
       const drag = dragSeek;
-      if (!drag || (event.type !== 'blur' && event.pointerId !== drag.id)) return;
+      if (!drag || (event && event.type !== 'blur' && event.pointerId !== drag.id)) return;
       dragSeek = null;
       if (drag.changed && drag.owner === session && drag.field.isConnected && !playing) finishSeek();
     }
@@ -1324,7 +1375,10 @@ const HarbourPerformance = (() => {
       }
     });
     document.addEventListener('visibilitychange', () => {
-      if (document.hidden && playing) { stop(); render(); }
+      if (!document.hidden) return;
+      // Mobile app switches can interrupt a drag without pointerup or blur.
+      releaseSeek();
+      if (playing) { stop(); render(); }
     });
     language.addEventListener('change', () => render());
     selectNight();
