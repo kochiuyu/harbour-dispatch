@@ -96,10 +96,11 @@
     // On a short phone chart the upper-right controls sit over the route unless the pair is shifted left.
     if(oblique && view.district){
       const code=view.district, a=airports[code], mac=code==='MFM';
-      const span=view.gates?(mac?510:735):mac?4260:6060;
+      const hk=code==='HKG';
+      const span=hk?(view.gates?1510:9700):view.gates?(mac?510:735):mac?4260:6060;
       const zoom=Math.min(w/span,Math.max(100,h-38)/(span*.64));
-      const cx=a.x+(view.gates?(mac?-1822:235):(mac?-730:-150));
-      const cz=a.z+(view.gates?(mac?-857:700):(mac?-30:-180));
+      const cx=a.x+(hk?(view.gates?1690:470):view.gates?(mac?-1822:235):(mac?-730:-150));
+      const cz=a.z+(hk?(view.gates?-282:-77):view.gates?(mac?-857:700):(mac?-30:-180));
       return {district:code,gates:view.gates,scale:zoom,project(x,z,alt=0){
         const dx=x-cx,dz=z-cz;
         return [w/2+zoom*(c*dx+s*dz),h/2-5+zoom*(view.gates?36:0)+zoom*((-s*dx+c*dz)*ct-alt*4*st),0];
@@ -276,6 +277,14 @@
     const gates=el('button','amm-gates',stage);
     gates.type='button';gates.hidden=true;
     gates.style.cssText=detail.style.cssText+';left:8px;bottom:49px';
+    const origin=el('button','amm-origin',stage);
+    origin.type='button';origin.hidden=true;
+    origin.style.cssText=detail.style.cssText+';left:auto;right:8px;bottom:49px';
+    origin.onclick=()=>{
+      view.district=view.district==='HKG'?(previewRoute||frameCodes?.find(c=>c!=='HKG')):'HKG';
+      view.gates=true;view.mode='3d';render();
+      stage.scrollIntoView({block:'nearest',behavior:'instant'});
+    };
     gates.onclick=()=>{view.gates=!view.gates;render()};
     detail.onclick=()=>{
       if(view.district)view.district=null;
@@ -334,6 +343,8 @@
         link(positions,code+' · '+airports[code].name[index()],'https://ourairports.com/airports/'+icao+'/');
       }
       const relief=el('p','',references);relief.append(t('terrain')+' · ');
+      link(relief,'Lands Department / CSDI','https://portal.csdi.gov.hk/csdi-webpage/dataset/landsd_rcd_1637211194312_35158');
+      relief.append(' · ');
       link(relief,'Mapzen / NASA SRTM','https://github.com/tilezen/joerd/blob/master/docs/attribution.md');
       relief.append(' · ');link(relief,'© OpenStreetMap contributors','https://www.openstreetmap.org/copyright');
       const cover=el('p','',references);
@@ -372,7 +383,7 @@
     function render() {
       if (disposed) return;
       const destination=previewRoute||frameCodes?.find(code=>code!=='HKG');
-      if(view.district!==destination||engine===null)view.district=null;
+      if(!destination||(view.district!=='HKG'&&view.district!==destination)||engine===null)view.district=null;
       root.classList.toggle('amm-inspecting',!!view.district);
       const w=stage.clientWidth,h=stage.clientHeight;
       if (!w||!h) return;
@@ -413,6 +424,10 @@
       detail.hidden=!destination||!grid||engine===null||!window.TaxiDistricts||!window.THREE||
         matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData||navigator.deviceMemory<3||
         new URLSearchParams(location.search).get('graphics')==='light';
+      origin.hidden=detail.hidden;
+      const targetAirport=view.district==='HKG'?destination:'HKG';
+      origin.textContent=targetAirport+' 3D';
+      origin.setAttribute('aria-label',['Explore '+targetAirport+' in 3D','探索 '+targetAirport+' 立體機場','探索 '+targetAirport+' 立体机场'][locale]);
       detail.textContent=!destination?'':view.district?['↩ Route map','↩ 航線圖','↩ 航线图'][locale]:['Explore '+destination+' in 3D','探索 '+destination+' 立體機場','探索 '+destination+' 立体机场'][locale];
       detail.setAttribute('aria-pressed',String(!!view.district));
       if(view.district)svg('text',{x:w-8,y:h-12,'text-anchor':'end',fill:'#fff',style:'font:600 11px system-ui;paint-order:stroke;stroke:#183e3b;stroke-width:3px'},layer,

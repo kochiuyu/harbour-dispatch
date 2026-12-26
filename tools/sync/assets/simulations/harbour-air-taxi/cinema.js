@@ -157,11 +157,11 @@ window.TaxiCinema = function(base) {
         renderer.setSize(lastW=w*ratio,lastH=h*ratio,false);
         cam.aspect=w/h;cam.updateProjectionMatrix()
       }
-      if(districts)for(const [code,group] of Object.entries(districts))group.visible=code===dest;
+      if(districts)for(const [code,group] of Object.entries(districts))group.visible=code===dest||code==='HKG';
       const a=places.HKG.position,b=places[dest].position,delta=b.clone().sub(a);
       const u=f.position,back=f.heading>0, bend=back?-.09:.055;
       const p=a.clone().lerp(b,u).addScaledVector(V(-delta.z,0,delta.x),4*u*(1-u)*bend);
-      const close=districts?.[dest]?.userData.roof?Math.max(0,Math.min(1,(u-.78)/.22)):0;
+      const close=districts?.[dest]?.userData.roof?Math.max(0,Math.min(1,((districts?.HKG?.userData.roof?Math.max(u,1-u):u)-.78)/.22)):0;
       const localScale=1-.88*close*close*(3-2*close);
       craft.scale.setScalar(unit*localScale);
       shadow.scale.setScalar(localScale);
