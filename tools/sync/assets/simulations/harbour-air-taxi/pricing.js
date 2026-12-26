@@ -522,7 +522,27 @@
   }
   placeExerciseControl();
   syncFareFold();
-  narrowDesk.addEventListener('change', () => { placeExerciseControl(); syncFareFold(); });
+  // CSS may hide the summary before the media query change event fires.
+  fareScenario?.querySelector('summary')?.addEventListener('blur', event => {
+    if (!event.relatedTarget && !narrowDesk.matches) {
+      fareScenario.open = true;
+      [...caseButtons].find(button => button.dataset.caseRoute === route)?.focus();
+    }
+  });
+  narrowDesk.addEventListener('change', () => {
+    const focused = document.activeElement;
+    const movingPicker = exercisePicker?.contains(focused);
+    const inScenario = fareScenario?.contains(focused);
+    placeExerciseControl();
+    syncFareFold();
+    if (narrowDesk.matches && (movingPicker || inScenario)) {
+      fareScenario.querySelector('summary').focus();
+    } else if (focused === fareScenario?.querySelector('summary')) {
+      [...caseButtons].find(button => button.dataset.caseRoute === route)?.focus();
+    } else if (movingPicker) {
+      focused.focus();
+    }
+  });
   fareScenario?.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || event.repeat ||
         !narrowDesk.matches || !fareScenario.open) return;
