@@ -178,19 +178,29 @@
       .pricing-desk .amm-tracking .amm-tools{left:5px;right:auto;top:5px;padding:3px}
       .pricing-desk .amm-tracking .amm-modes{flex-direction:column}
     }
-    @media(min-width:530px) and (max-width:700px) and (max-height:500px){
+    @media(min-width:701px){
+      #airport-market[data-airborne=true] .pricing-desk :is(.pricing-decision,.pricing-report){overflow-anchor:none}
+      #airport-market[data-airborne=true] .amm-tracking .amm-stage{
+        max-height:clamp(138px,calc(64svh - 222px),300px);
+      }
+    }
+    @media(min-width:530px) and (max-height:540px){
       /* On a short landscape phone, share the height instead of reducing
          the flight and chart to two very narrow strips. */
       #airport-market[data-airborne=true] .amm-tracking{
-        display:grid;grid-template-columns:39% 61%;
-        grid-template-rows:40px minmax(96px,1fr) 5px auto;
+        display:grid;grid-template-columns:39% 61%;height:max(196px,calc(100svh - 110px));
+        grid-template-rows:auto minmax(96px,1fr) 5px auto;
       }
       #airport-market[data-airborne=true] .amm-tracking .amm-tools{
         grid-area:1/1;position:static;justify-content:center;padding:2px;
         border-radius:0;
       }
       .pricing-desk .amm-tracking .amm-tools .amm-modes{flex-direction:row}
-      .pricing-desk .amm-tracking .amm-stage{grid-area:2/1}
+      #airport-market[data-airborne=true] .pricing-desk{display:flex;flex-direction:column;align-items:stretch}
+      #airport-market[data-airborne=true] .market-map-card{order:-1}
+      #airport-market[data-airborne=true] .amm-tracking .amm-stage{grid-area:2/1;height:auto;min-height:0;max-height:none}
+      #airport-market[data-airborne=true] :is(.market-map-title,.amm-tracking .amm-status){display:none}
+      #airport-market[data-airborne=true] .amm-tools .amm-modes button{padding:3px 5px;min-height:34px;font-size:0.76rem}
       #airport-market[data-airborne=true] .amm-tracking .flight-window{
         grid-area:1/2/3/3;height:auto;min-width:0;
       }
@@ -277,10 +287,28 @@
       if(b.textContent!==value)b.textContent=value;
     }
   }
-  function closeTheatre() {
+  // Fit the flight and playback controls after the fare UI changes height.
+  // Only move the viewport on a user action. Never chase the aircraft while
+  // a student scrolls to the report or opens the advanced settings.
+  function revealFlight(){
+    if(theatre.open||windowPanel.hidden)return;
+    const box=root.querySelector('.market-map-card').getBoundingClientRect();
+    const flight=windowPanel.getBoundingClientRect();
+    const end=get('pricing-play').getBoundingClientRect().bottom;
+    const h=window.innerHeight;
+    const y=end-box.top<=h?box.top:flight.top;
+    const bottom=box.bottom-y<=h?box.bottom:end-y<=h?end:flight.bottom;
+    if(y<0||bottom>h){
+      const space=Math.max(0,h-(bottom-y));
+      const top=y<0?y-Math.min(8,space):bottom-h+Math.min(8,space);
+      window.scrollBy({top,behavior:'instant'});
+    }
+  }
+  function closeTheatre(returnToFlight=true) {
     theatre.close();
     get('airport-map').querySelector('.amm-stage').after(windowPanel);
     syncTheatre();map.seek(minute);expand.focus({preventScroll:true});
+    if(returnToFlight)revealFlight();
   }
   expand.onclick=()=>{
     if(theatre.open){closeTheatre();return}
@@ -348,7 +376,7 @@
     const ended = result ? minute >= result.legs.at(-1).arrival : true;
     const airborne = String(!!result && !ended);
     if (root.dataset.airborne !== airborne) root.dataset.airborne = airborne;
-    if(ended && theatre.open)closeTheatre();
+    if(ended && theatre.open)closeTheatre(false);
     if (windowPanel.hidden !== ended) windowPanel.hidden = ended;
     const paused=String(!timer);
     if(windowPanel.dataset.paused!==paused)windowPanel.dataset.paused=paused;
@@ -728,7 +756,7 @@
   function finish() {
     const leavingControls = theatre.open || windowPanel.contains(document.activeElement) ||
       get('pricing-controls').contains(document.activeElement);
-    if(theatre.open)closeTheatre();
+    if(theatre.open)closeTheatre(false);
     pause();
     const result = outcomes[currentRound().last];
     if (result) minute = result.legs.at(-1).arrival;
@@ -779,6 +807,10 @@
     timer = window.requestAnimationFrame(advance);
     renderReport();
     renderPlayback();
+    if(!theatre.open){
+      get('pricing-play').focus({preventScroll:true});
+      revealFlight();
+    }
     // Initial shader compilation is not flight time.
     previousTime=performance.now();
   }
@@ -796,22 +828,22 @@
     save();
     // Both paths render the report and map. Reduced motion skips the boarding frame.
     renderDesk();
-    if (motion.matches) finish();
-    else play();
-    // On phones the fare buttons disappear while the map fills the screen.
+    if (!motion.matches) { play(); return; }
+    finish();
+    // Reduced motion takes students directly to the results.
     if (mode === 'shift' || keyboard || narrowDesk.matches) {
       const next = get('pricing-next');
-      const target = !motion.matches ? get('pricing-play') : next.hidden ? get('pricing-reset') : next;
+      const target = next.hidden ? get('pricing-reset') : next;
       target.focus({preventScroll:true});
       target.scrollIntoView({block:'nearest', behavior:'instant'});
     }
-    const panel = motion.matches ? get('pricing-score') : root.querySelector('.market-map-card');
+    const panel = get('pricing-score');
     if (window.matchMedia('(max-width:820px)').matches) {
       panel.scrollIntoView({block:'start', behavior:'instant'});
       // The final comparison can push the focused button below a short screen.
       if (keyboard) {
         document.activeElement.scrollIntoView({block:'nearest', behavior:'instant'});
-      } else if (motion.matches && panel.contains(document.activeElement) &&
+      } else if (panel.contains(document.activeElement) &&
                  document.activeElement.getBoundingClientRect().bottom > window.innerHeight) {
         // Keep the report in view after a tap. Tab can then reach replay before reset.
         const heading = get('pricing-result-label');
