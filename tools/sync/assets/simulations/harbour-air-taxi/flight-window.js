@@ -15,24 +15,29 @@
     if (minute < out.departure || (minute >= out.arrival && minute < back.departure)) {
       const boarding = minute < out.departure;
       const t = boarding ? 1-(out.departure-minute)/boardingMinutes : (minute-out.arrival)/(back.departure-out.arrival);
-      const walkers = Array.from({length:out.load}, (_,i) => clamp((t-.04-i*.27)/.50));
+      const walkers = Array.from({length:out.load}, (_,i) => clamp((t-(boarding?.065:.243)-i*(boarding?.235:.18))/(boarding?.39:.34)));
       const onboard = walkers.filter(p => boarding ? p >= 1 : p <= 0).length;
       const stop = back.departure-out.arrival;
       const rotorTime = boarding
         ? out.departure + boardingMinutes*.24*(spinUp((t-.76)/.24)-.5)
         : out.arrival + stop*(.18*(.5-spinUp(1-t/.18)) + .16*spinUp((t-.84)/.16));
-      return {rotorTime,phase:boarding?'boardingNow':'disembarking', at:boarding?out.from:out.to,
-        lift:0, position:boarding?0:1, heading:0, onboard, walkers, boarding, door:smooth(t/.11)*smooth((1-t)/.14),
+      return {rotorTime,standTime:t,phase:boarding?'boardingNow':'disembarking', at:boarding?out.from:out.to,
+        lift:0, position:boarding?0:1, heading:0, onboard, walkers, boarding, door:smooth((t-(boarding?0:.18))/.06)*smooth(((boarding?.752:.83)-t)/.06),
         power:boarding?smooth((t-.76)/.24):1-smooth(t/.18)+smooth((t-.84)/.16)};
     }
-    if (minute >= back.arrival) return {phase:'parked',at:back.to,lift:0,position:0,heading:Math.PI,onboard:0,walkers:[],door:0,power:0};
+    // Keep the last touchdown visible while the empty aircraft powers down.
+    const stop=back.departure-out.arrival;
+    const spool=(back.arrival-back.departure)*.022;
+    const coast=clamp(1-(back.arrival-minute)/spool);
+    const endSpin=back.arrival-.83*stop-.5*spool;
+    if (minute >= back.arrival) return {rotorTime:endSpin,phase:'parked',at:back.to,lift:0,position:0,heading:Math.PI,onboard:0,walkers:[],door:0,power:0};
     const leg = minute < out.arrival ? out : back;
     const t = clamp((minute-leg.departure)/(leg.arrival-leg.departure));
     const {phase, lift, along, turn} = profile(t);
-    const rotorTime = leg===out ? minute : minute-.83*(back.departure-out.arrival);
-    return {rotorTime,phase, at:phase==='liftOff'?leg.from:leg.to, lift,
+    const rotorTime = leg===out ? minute : minute-.83*stop-spool*spinUp(coast);
+    return {rotorTime,phase:coast>0?'parked':phase,legTime:t,returning:leg===back, at:phase==='liftOff'?leg.from:leg.to, lift:leg===back ? lift*smooth((.978-t)/.022) : lift,
       position:leg===out?along:1-along, heading:leg===out?0:Math.PI*turn,
-      onboard:leg.load, walkers:[], door:0, power:1};
+      onboard:leg.load, walkers:[], door:0, power:1-smooth(coast)};
   }
 
   const paths = new Map();
@@ -58,11 +63,11 @@
   }
   // Model space: x points towards the nose, y down, z towards the boarding side.
   // Project the same airframe throughout the turn, with the camera above the pad.
-  function drawTaxi(ctx, frame, minute, size, overhead=false) {
+  function drawTaxi(ctx, frame, minute, size, overhead=0) {
     const {power, door, heading} = frame;
     // Fixed tracking camera. Only the aircraft changes heading at the pad.
-    const angle = overhead ? 0 : .34 + heading*(1-.68/Math.PI);
-    const elevation = overhead ? Math.PI/2 : .18;
+    const angle = (1-overhead)*(.34 + heading*(1-.68/Math.PI));
+    const elevation = .18+overhead*(Math.PI/2-.18);
     const c = Math.cos(angle), s = Math.sin(angle);
     const up = Math.sin(elevation), flat = Math.cos(elevation);
     const project = ([x,y,z]) => {
@@ -147,7 +152,8 @@
     faces.sort((a,b)=>a.depth-b.depth);
     for(const face of faces) polygon(face.points,face.color,face.color,.64);
     // Window reflections, occupants and the sliding boarding door.
-    if(!overhead && Math.abs(c)>.27) {
+    if(overhead<.7 && Math.abs(c)>.27) {
+      ctx.save();ctx.globalAlpha=1-smooth((overhead-.19)/.51);
       for(const i of [3,5,7,8,9]) {
         const j=near>0?3:21;
         strut(rings[i][j],rings[i+1][j],.65,'#96d5db');
@@ -166,6 +172,7 @@
         strut([x,-16,12],[x,5,13],1.1,silver);
         strut([x,5,13],[3,5,13],1.2,amber);
       }
+      ctx.restore();
     }
     // Centre windscreen post and a glint along the curved leading edge.
     if(s>.2) {
@@ -173,12 +180,14 @@
       for(const j of [3,21]) strut(rings[9][j],rings[10][j],.85,'#a0d7dd');
     }
     for(const side of [-1,1]) dot([39,2,side*5],1.2,'#fff9d4');
-    if(overhead) {
+    if(overhead>.7) {
+      ctx.save();ctx.globalAlpha=smooth((overhead-.70)/.3);
       shape(ctx,'M5 -10Q26 -11 36 0Q26 11 5 10Z','#20445a','#a5d7d8',1);
       shape(ctx,'M9 -8Q23 -8 31 -1H9Z','#568da0');
       shape(ctx,'M-26 -6H-2V6H-26Z','#467389','#cbe5e4',1);
       for(let i=0;i<frame.onboard;i++) oval(ctx,-20+12*i,0,3,3,paint[i]);
       strut([-14,-21,-8],[-14,-21,8],1,silver);
+      ctx.restore();
     }
     arm(near);
     // Blades sweep a horizontal disc. Integrate a smooth start and stop so
@@ -194,7 +203,7 @@
         polygon(disc,'rgba(36,77,91,'+power*.15+')','rgba(241,255,255,'+power*.64+')',.65);
       }
       const rotation=(x*z>0?1:-1)*(frame.rotorTime ?? minute)*4.5+x+z;
-      ctx.globalAlpha=1-.81*power;
+      ctx.globalAlpha=1-smooth((power-.12)/.55);
       for(let j=0;j<3;j++){
         const a=rotation+j*Math.PI*2/3;
         strut(blade(a,1),blade(a,21),1.55,ink);
@@ -207,39 +216,66 @@
     }
     ctx.restore();
   }
-  function vertiport(ctx, x, size, label) {
-    ctx.save();
-    ctx.translate(x, 121);
-    ctx.scale(size, 1);
-    // A compact raised pad and a short boarding platform, seen from the side.
-    shape(ctx,'M-123 -3H-94V4H-123Z','#809895');
-    shape(ctx,'M-120 -3V-19H-101V-3Z','#496d70');
-    shape(ctx,'M-122 -19L-104 -23H-98V-19Z','#d6e3d8');
-    shape(ctx,'M-118 -16H-105V-8H-118Z','#a9d3d2');
-    shape(ctx,'M-77 16H-70V28H-77Z M70 16H77V28H70Z','#456869');
-    shape(ctx,'M-95 -1L-72 -12H72L95 -1V9L72 18H-72L-95 9Z','#48686a');
-    shape(ctx,'M-95 -1L-72 -12H72L95 -1L72 11H-72Z','#769693','#dce6d6',1.2);
-    ctx.beginPath();ctx.ellipse(0,0,69,8,0,0,2*Math.PI);
-    ctx.strokeStyle='#fff4c7';ctx.lineWidth=1.7;ctx.stroke();
-    shape(ctx,'M-14 -4H-7L0 3L7 -4H14L3 6H-3Z','#fff4c7');
-    shape(ctx,'M-95 -1L-72 11V18L-95 9Z','#385564');
-    shape(ctx,'M95 -1L72 11V18L95 9Z','#779697');
-    shape(ctx,'M-72 12H72',null,'#abccbf',.6);
-    for(const x of [-67,-53,-39,39,53,67]) {
-      ctx.fillStyle='#233e4d';ctx.fillRect(x-4,13,8,3);
-      ctx.fillStyle='#9ae5de';ctx.fillRect(x-3,13.5,6,.8);
+  // One pad changes perspective beneath the aircraft from the side view
+  // through vertical ascent. It stays in map coordinates once airborne.
+  function platform(ctx,w,frame,pose,tilt,size,label){
+    const span=Math.max(w*1.65,640);
+    const {x=0,y=0,dx=0,dy=0}=pose||{};
+    const course=Math.atan2(dy,dx);
+    const mapRadius=67*(1-.42*frame.lift);
+    const r=95*size*(1-tilt)+mapRadius*tilt;
+    const depth=8*(1-tilt),height=12*(1-tilt)+r*tilt;
+    for(const end of [0,1]){
+      if(tilt<1&&end!==Math.round(frame.position))continue;
+      const cx=w*(.51-.01*tilt)+(dx*end-x)*span*tilt;
+      const cy=121-38*tilt+(dy*end-y)*span*tilt;
+      if(cx<-r-420||cx>w+r+420||cy<-r-420||cy>146+r+420)continue;
+      ctx.save();ctx.translate(cx,cy);
+      if(tilt>.38){
+        ctx.save();ctx.globalAlpha=smooth((tilt-.38)/.62);
+        ctx.scale(1,height/r);ctx.rotate(course+Math.PI*end);
+        ctx.scale(r/67,r/67);
+        ctx.fillStyle='#355866';ctx.fillRect(-420,-23,420,46);
+        ctx.fillStyle='#b0c1b9';ctx.fillRect(-420,-20,420,40);
+        ctx.fillStyle='#627d7c';ctx.fillRect(-420,-15,420,30);
+        ctx.fillStyle='#f8dfa2';for(let i=-400;i<-62;i+=18)ctx.fillRect(i,-1,10,2);
+        ctx.restore();
+      }
+      if(cx<-1.4*r||cx>w+r||cy<-r||cy>146+height){ctx.restore();continue}
+      if(depth>.01){
+        ctx.save();ctx.scale(r/95,1);ctx.globalAlpha=1-smooth(tilt*1.7);
+        shape(ctx,'M-123 -3H-94V4H-123Z','#809895');
+        shape(ctx,'M-120 -3V-19H-101V-3Z','#496d70');
+        shape(ctx,'M-122 -19L-104 -23H-98V-19Z','#d6e3d8');
+        shape(ctx,'M-118 -16H-105V-8H-118Z','#a9d3d2');
+        shape(ctx,'M-77 16H-70V28H-77Z M70 16H77V28H70Z','#456869');
+        ctx.restore();
+      }
+      const k=.74-.32*tilt;
+      const pts=[[-1,-k*tilt],[-k,-1],[k,-1],[1,-k*tilt],[1,k*tilt],[k,1],[-k,1],[-1,k*tilt]].map(([a,b])=>[r*a,height*b]);
+      if(depth>0){
+        face(ctx,[...pts.slice(3),...pts.slice(3).reverse().map(([x,y])=>[x,y+depth])],'#3e626f');
+        if(tilt<.41){
+          ctx.save();ctx.globalAlpha=1-smooth(tilt/.41);
+          ctx.translate(0,height);ctx.scale(r/95,depth/8);
+          for(const x of [-67,-54,-41,41,54,67]){
+            ctx.fillStyle='#193949';ctx.fillRect(x-4,1.7,8,3);
+            ctx.fillStyle='#9ae5de';ctx.fillRect(x-3,2.1,6,.8);
+          }
+          ctx.textAlign='center';ctx.font='bold 6px system-ui,sans-serif';
+          ctx.fillStyle='#fff6cf';ctx.fillText(label.toUpperCase(),0,6,70);
+          ctx.restore();
+        }
+      }
+      face(ctx,pts,'#66878b');ctx.strokeStyle='#c4d9cc';ctx.lineWidth=1.2;ctx.stroke();
+      ctx.beginPath();ctx.ellipse(0,0,r*.74,height*.75,0,0,Math.PI*2);
+      ctx.strokeStyle='#ffe8a9';ctx.lineWidth=1.8;ctx.stroke();
+      ctx.save();ctx.scale(r/95,height/16);
+      shape(ctx,'M-14 -6H-7L0 3L7 -6H14L3 7H-3Z','#fff4c7');
+      ctx.restore();
+      for(const [x,y] of [pts[1],pts[2],pts[5],pts[6]])oval(ctx,x,y,1.75,1.25,'#d8ffed');
+      ctx.restore();
     }
-    if (label) {
-      ctx.textAlign='center';
-      ctx.font='bold 6px system-ui,sans-serif';
-      ctx.fillStyle='#fff6cf';
-      ctx.fillText(label.toUpperCase(),0,17,100);
-    }
-    for (const light of [-70, 70]) {
-      oval(ctx,light,-11,2,1.3,'#d7ffea');
-      oval(ctx,light,11,2,1.3,'#d7ffea');
-    }
-    ctx.restore();
   }
   // Illustrative city portraits, compressed to keep landmarks on either side
   // of the taxi. Distances and bearings belong to the regional map.
@@ -433,7 +469,7 @@
     }
     ctx.restore();
   }
-  function background(ctx,w,position,scaleCraft,destination,label,mirror) {
+  function background(ctx,w,position,destination,mirror) {
     const scroll=position*820;
     const sky=ctx.createLinearGradient(0,0,0,111);
     sky.addColorStop(0,'#5c9bc1');sky.addColorStop(.55,'#c3deda');sky.addColorStop(.85,'#ffe0b0');sky.addColorStop(1,'#f7c693');
@@ -466,16 +502,16 @@
       harbourBoat(ctx,w*.935+offset*1.32,city,Math.min(1,w/240));
       ctx.restore();
     }
-    const distance = 4*(w+180);
-    for (const end of [0,1]) {
-      const x = w*.51+(end-position)*distance;
-      if (x+95*scaleCraft>=0 && x-123*scaleCraft<=w) vertiport(ctx,x,scaleCraft,label);
-    }
+    // Fade the far edge of the water as the horizon lifts out of frame.
+    const fade=ctx.createLinearGradient(0,114,0,146);
+    fade.addColorStop(0,'#0000');fade.addColorStop(1,'#000');
+    ctx.save();ctx.globalCompositeOperation='destination-out';ctx.fillStyle=fade;
+    ctx.fillRect(0,114,w,32);ctx.restore();
   }
   // The aerial camera translates without rolling. Keep the sea, docks and
   // vessels anchored in chart coordinates, even during the return pivot.
   function aerial(ctx,w,frame,minute,pose) {
-    const {x,y,dx,dy,bearing}=pose;
+    const {x,y,dx,dy}=pose;
     const span=Math.max(w*1.65,640), cx=w*.5, cy=83;
     const water=ctx.createLinearGradient(0,0,w,146);
     water.addColorStop(0,'#16627a');water.addColorStop(.62,'#38919a');water.addColorStop(1,'#86bfb2');
@@ -490,48 +526,19 @@
       ctx.fillRect(u+3,v+2,3,.5);
     }
     const course=Math.atan2(dy,dx);
-    for(const end of [0,1]) {
-      ctx.save();
-      ctx.translate(dx*span*end,dy*span*end);
-      ctx.rotate(course+Math.PI*end);
-      const s=1-.42*frame.lift;
-      ctx.scale(s,s);
-      ctx.fillStyle='#355866';ctx.fillRect(-420,-23,420,46);
-      ctx.fillStyle='#b0c1b9';ctx.fillRect(-420,-20,420,40);
-      ctx.fillStyle='#627d7c';ctx.fillRect(-420,-15,420,30);
-      for(let i=-400;i<-62;i+=18) {
-        ctx.fillStyle='#f8dfa2';ctx.fillRect(i,-1,10,2);
-      }
-      shape(ctx,'M-67 -29L-29 -67H29L67 -29V29L29 67H-29L-67 29Z','#42616a','#b2d1c5',3);
-      oval(ctx,0,0,56,56,'#789392');
-      ctx.beginPath();ctx.arc(0,0,50,0,Math.PI*2);ctx.strokeStyle='#ffe7a5';ctx.lineWidth=2;ctx.stroke();
-      shape(ctx,'M-16 -14H-8L0 5L8 -14H16L4 15H-4Z','#fff2bf');
-      for(let i=0;i<8;i++) oval(ctx,60*Math.cos(i*Math.PI/4),60*Math.sin(i*Math.PI/4),1.6,1.6,'#edffcc');
-      ctx.restore();
-    }
+
     // Passing ferries and their wakes give a visible reference for speed.
     for(const [part,side] of [[.23,-60],[.46,68],[.69,-76],[.82,54]]) {
       ctx.save();
       ctx.translate(dx*span*part-dy*side,dy*span*part+dx*side);
       ctx.rotate(course+(side>0?2.8:-.4));
+      ctx.translate((minute-36)*.76,1.7*Math.sin(minute*.62+part*9));
       shape(ctx,'M-12 -5L-68 -16L-27 -4L-62 0L-27 4L-68 16L-12 5Z','#effffb59');
       shape(ctx,'M-15 -5H8L17 0L8 5H-15Z','#fcf6df','#25586b',1);
       ctx.fillStyle=side>0?'#e97541':'#376785';ctx.fillRect(-10,-3,16,6);
       ctx.fillStyle='#214456';ctx.fillRect(7,-3,2,6);
       ctx.restore();
     }
-    ctx.restore();
-    const size=Math.min(.68,w/212);
-    // Rotate the entire model about its vertical axis, never its individual parts.
-    ctx.save();
-    ctx.translate(cx+9*frame.lift,cy+11*frame.lift);
-    ctx.rotate(bearing);
-    oval(ctx,-3,0,32,11,'#1039514d');
-    ctx.restore();
-    ctx.save();
-    ctx.translate(cx,cy);
-    ctx.rotate(bearing);
-    drawTaxi(ctx,frame,minute,size,true);
     ctx.restore();
   }
   function mount(canvas) {
@@ -541,8 +548,9 @@
     let scenery=canvas.ownerDocument.createElement('canvas');
     let scene=scenery.getContext('2d'),prepared,queued='';
     let previous='';
-    return (frame,minute,destination,label,pose) => {
-      if(cinema?.(frame,minute,destination,label,pose))return;
+    const paintFrame = (frame,minute,destination,label,pose) => {
+      const rendered=cinema?.(frame,minute,destination,label,pose);
+      if(rendered)return;
       const width=canvas.clientWidth,height=canvas.clientHeight;
       if (!ctx||!width||!height) return;
       const ratio=Math.min(window.devicePixelRatio||1,FlightQuality.ratio);
@@ -550,54 +558,116 @@
       if(canvas.width!==pw||canvas.height!==ph){canvas.width=pw;canvas.height=ph;}
       const scale=ph/146,w=pw/scale;
       ctx.setTransform(scale,0,0,scale,0,0);
-      // Cut to a chart-aligned view before yaw starts, and back at touchdown.
-      if (pose && frame.lift>(frame.at===destination && frame.phase==='liftOff' ? .06 : .5)) {
-        const end=frame.position>.5?1:0;
-        const next=[pw,ph,end,destination,label].join('/');
-        if(next!==previous&&next!==queued&&next!==prepared?.key){
-          queued=next;
+      // Tilt one aircraft continuously into the overhead chart. Only the
+      // scenery blends, so a crossing never shows two copies of the taxi.
+      const overhead=pose?smooth((frame.lift-.09)/.53):0;
+      const end=frame.position>.5?1:0;
+      const key=[pw,ph,end,destination,label].join('/');
+      const scaleCraft=Math.min(1.16,w/203);
+      if(overhead>0)aerial(ctx,w,frame,minute,pose);
+      else{ctx.fillStyle='#86bfb2';ctx.fillRect(0,0,w,146)}
+      if(overhead===1){
+        if(key!==previous&&key!==queued&&key!==prepared?.key){
+          queued=key;
           const prepare=()=>{
-            if(queued!==next||previous===next)return;
+            if(queued!==key||previous===key)return;
             const bg=canvas.ownerDocument.createElement('canvas');bg.width=pw;bg.height=ph;
             const c=bg.getContext('2d');c.setTransform(scale,0,0,scale,0,0);
-            background(c,w,end,Math.min(1.16,w/203),destination,label,mirror);
-            prepared={key:next,bg};queued='';
+            background(c,w,end,destination,mirror);
+            prepared={key,bg};queued='';
           };
           if(window.requestIdleCallback)window.requestIdleCallback(prepare,{timeout:400});else setTimeout(prepare,20)
         }
-        aerial(ctx,w,frame,minute,pose);
-        return;
+      }else{
+        queued='';
+        if(prepared?.key===key){scenery=prepared.bg;scene=scenery.getContext('2d');prepared=null;previous=key}
+        if(key!==previous){
+          if(scenery.width!==pw||scenery.height!==ph){scenery.width=pw;scenery.height=ph;}
+          scene.setTransform(scale,0,0,scale,0,0);
+          background(scene,w,end,destination,mirror);
+          previous=key;
+        }
+        ctx.globalAlpha=1-smooth((overhead-.21)/.59);
+        ctx.drawImage(scenery,0,-138*overhead,w,146);
+        ctx.globalAlpha=1;
       }
-      const scaleCraft=Math.min(1.16,w/203);
-      // Reuse the waterfront during boarding, vertical movement and yaw.
-      const key=[pw,ph,frame.position,destination,label].join('/');
-      queued='';
-      if(prepared?.key===key){scenery=prepared.bg;scene=scenery.getContext('2d');prepared=null;previous=key}
-      if(key!==previous) {
-        if(scenery.width!==pw||scenery.height!==ph){scenery.width=pw;scenery.height=ph;}
-        scene.setTransform(scale,0,0,scale,0,0);
-        background(scene,w,frame.position,scaleCraft,destination,label,mirror);
-        previous=key;
-      }
-      ctx.drawImage(scenery,0,0,w,146);
-      const x=w*.51, ground=121;
-      const y=ground-16*scaleCraft-frame.lift*30;
-      oval(ctx,x+5+frame.lift*10,ground+1,Math.max(9,45-23*frame.lift),2.8,'rgba(34,60,63,'+(.28*(1-frame.lift))+')');
+      const mix=(a,b)=>a+overhead*(b-a);
+      const x=w*mix(.51,.5),ground=121;
+      platform(ctx,w,frame,pose,overhead,scaleCraft,label);
+      const y=mix(ground-16*scaleCraft-frame.lift*30,83)-10*Math.sin(Math.PI*overhead);
+      const size=scaleCraft+(Math.min(.68,w/212)-scaleCraft)*smooth(overhead*1.45);
+      const angle=.34+frame.heading*(1-.68/Math.PI);
+      const delta=(pose?.bearing??0)-Math.PI+angle;
+      // Use the same side of the 180° wrap throughout a tilt, also on a
+      // rotated terrain map. Wrapping an angle after the blend causes a flip.
+      const reference=Math.atan2(pose?.dy??0,pose?.dx??1)-Math.PI
+        +(frame.returning&&frame.legTime>.5?-.34:.34);
+      const wrap=n=>Math.atan2(Math.sin(n),Math.cos(n));
+      const turn=(wrap(reference)+wrap(delta-reference)-angle)*overhead;
+      ctx.save();
+      ctx.translate(x+mix(5+frame.lift*10,9*frame.lift),mix(ground+1,83+11*frame.lift));
+      ctx.rotate(turn*overhead);
+      oval(ctx,0,0,mix(45-23*frame.lift,32)*Math.min(1,scaleCraft),mix(2.8,11),'#10395144');
+      ctx.restore();
       ctx.save();
       ctx.translate(x,y);
-      ctx.scale(-1,1);
-      drawTaxi(ctx,frame,minute,scaleCraft);
+      ctx.rotate(turn);ctx.scale(-1,1);
+      drawTaxi(ctx,frame,minute,size,overhead);
       ctx.restore();
-      frame.walkers.forEach((p,i)=>{
-        const approach=frame.boarding?p:1-p;
-        if (approach>=1 || (!frame.boarding&&p>=1)) return;
+      frame.walkers.forEach((walk,i)=>{
+        const progress=frame.boarding?walk:Math.max(0,(frame.standTime-.243-i*.18)/.34);
+        const approach=frame.boarding?progress:1-progress;
+        if(approach>=1||approach<-.69)return;
         ctx.save();ctx.translate(x,ground);ctx.scale(-scaleCraft,scaleCraft);
-        walker(ctx,-62+(58*approach)-i*9*(1-approach),-8*smooth((approach-.85)/.15),i,p);
+        if(approach<0)ctx.globalAlpha=smooth(1+approach/.69);
+        walker(ctx,-62+(58*approach)-i*9*(1-approach),-8*smooth((approach-.85)/.15),i,progress);
         ctx.restore();
       });
     };
+    if(cinema)cinema.refresh=paintFrame;
+    return paintFrame;
   }
-  const api={boardingMinutes,sceneAt,mount};
+  // The animation can linger over each pad without changing scheduled times.
+  // Cubic interpolation keeps the clock rate continuous through each cut point.
+  function playback(legs) {
+    const [out,back]=legs, start=out.departure-boardingMinutes;
+    const minutes=[start,out.departure], seconds=[0,2.85];
+    function leg(l,rise,cross,land) {
+      const span=l.arrival-l.departure;
+      minutes.push(l.departure+.19*span,l.arrival-.19*span,l.arrival);
+      const s=seconds.at(-1);
+      seconds.push(s+rise,s+rise+cross,s+rise+cross+land);
+    }
+    leg(out,2.55,5.6,2.75);
+    minutes.push(back.departure);seconds.push(seconds.at(-1)+3.05);
+    leg(back,3.9,5.5,2.75);
+    minutes.splice(-1,0,back.arrival-.022*(back.arrival-back.departure));
+    seconds.splice(-1,0,seconds.at(-1)-.25);
+    seconds[seconds.length-1]+=1.05;
+    const rates=seconds.slice(1).map((v,i)=>(minutes[i+1]-minutes[i])/(v-seconds[i]));
+    const slope=seconds.map((_,i)=>i===0?rates[0]:i===rates.length?rates.at(-1):
+      2*rates[i]*rates[i-1]/(rates[i]+rates[i-1]));
+    const duration=+seconds.at(-1).toFixed(2);
+    function timeAt(s) {
+      if(s<=0)return start;
+      if(s>=duration)return back.arrival;
+      const i=seconds.findIndex(x=>x>s)-1, span=seconds[i+1]-seconds[i];
+      const t=(s-seconds[i])/span, a=minutes[i], b=minutes[i+1];
+      return a+(b-a)*t*t*(3-2*t)+span*t*(1-t)*((1-t)*slope[i]-t*slope[i+1]);
+    }
+    function offsetAt(m) {
+      if(m<=start)return 0;
+      if(m>=back.arrival)return duration;
+      let a=0,b=duration;
+      for(let i=0;i<40;i++){
+        const mid=(a+b)*.5;
+        if(timeAt(mid)<m)a=mid;else b=mid;
+      }
+      return b;
+    }
+    return {timeAt,offsetAt,duration,touchdown:minutes.at(-2)};
+  }
+  const api={boardingMinutes,sceneAt,mount,playback};
   if (typeof window!=='undefined') window.AirportFlightWindow=api;
   if (typeof module!=='undefined'&&module.exports) module.exports=api;
 })();

@@ -138,6 +138,163 @@
   let minute;
   let settled;
   let timer = 0;
+  // The expanded view uses the same canvas, flight clock and decision.
+  let playbackSpeed=1,previewTime=0,reel;
+  const theatre=document.createElement('dialog');
+  theatre.className='taxi-theatre';
+  theatre.innerHTML='<footer><strong dir="ltr"></strong><div class="flight-track"><input type="range" min="0" step="0.05" value="0"><span dir="ltr"></span></div><button type="button"></button><button type="button"></button></footer>';
+  const [widePlay,wideSkip]=theatre.querySelectorAll('button');
+  const wideRoute=theatre.querySelector('strong');
+  const scrub=theatre.querySelector('input'),timecode=theatre.querySelector('span');
+  const tools=document.createElement('div');
+  tools.className='flight-tools';
+  tools.innerHTML='<select><option value="0.5">½×</option><option value="1" selected>1×</option><option value="2">2×</option></select><button type="button"><svg aria-hidden="true" width="18" height="18" viewBox="0 0 20 20" fill="none" stroke="currentColor" stroke-width="2"><path d="M2 8V2H8 M12 2H18V8 M18 12V18H12 M8 18H2V12"/></svg></button>';
+  const speed=tools.querySelector('select'),expand=tools.querySelector('button');
+  const icon=expand.querySelector('path');
+  const grow=icon.getAttribute('d'),shrink='M8 2V8H2 M18 8H12V2 M12 18V12H18 M2 12H8V18';
+  const screenStyle=document.createElement('style');
+  screenStyle.textContent=`
+    .taxi-theatre {box-sizing:border-box;width:100vw;height:100vh;height:100dvh;max-width:none;max-height:none;margin:0;padding:0;border:0;color:#eef7ef;background:#102e37;overflow:hidden}
+    .taxi-theatre::backdrop{background:#102e37}
+    .taxi-theatre[open]{display:flex;flex-direction:column}
+    .taxi-theatre[open]>.flight-window{flex:1 1 auto;min-height:0;height:auto;border:0}
+    .taxi-theatre footer{display:flex;align-items:center;justify-content:center;gap:8px;flex-wrap:wrap;flex:none;padding:9px 8px max(9px,env(safe-area-inset-bottom))}
+    .taxi-theatre footer strong{font:600 15px system-ui;letter-spacing:.08em;margin:0 18px 0 0}
+    .taxi-theatre footer button{font:600 14px system-ui;min-height:40px;padding:6px 14px;color:#e9fff9;border:1px solid #86aaa9;border-radius:8px;background:#163e46;cursor:pointer}
+    .taxi-theatre .flight-track{display:flex;gap:12px;align-items:center;min-width:106px;max-width:760px;flex:1 1 110px;margin:0 12px 0 0;direction:ltr}
+    .taxi-theatre .flight-track input{flex:1;min-width:48px;margin:0;height:32px;accent-color:#aaf2cf;cursor:pointer}
+    .taxi-theatre .flight-track span{white-space:nowrap;font:600 13px monospace;color:#d4eceb;font-variant-numeric:tabular-nums}
+    .taxi-theatre .flight-track input:focus-visible{outline:2px solid #ffcd63;outline-offset:2px}
+    .taxi-theatre footer button:first-of-type{color:#0d3b36;background:#c1f2db}
+    html:has(.taxi-theatre[open]){scrollbar-gutter:auto;overflow:hidden}
+    body:has(.taxi-theatre[open]){overflow:hidden}
+    .flight-window .flight-tools{position:absolute;right:7px;top:7px;display:flex;gap:5px;z-index:2}
+    .flight-window .flight-tools :is(button,select){box-sizing:border-box;display:grid;place-items:center;min-height:36px;min-width:36px;border:1px solid #bad3cd70;background:#0c303aee;color:white;border-radius:8px;font:600 13px system-ui;padding:3px 5px;cursor:pointer}
+    .flight-window .flight-tools select{appearance:auto;max-width:63px}
+    .flight-window .flight-caption{pointer-events:none;max-width:calc(100% - 132px);z-index:1}
+    .flight-window :is(button,select):focus-visible,.taxi-theatre button:focus-visible{outline:3px solid #ffcd63;outline-offset:1px}
+    .flight-window .flight-tools button[hidden]{display:none}
+    @media(max-width:700px){
+      .pricing-desk .amm-tracking .amm-tools{left:5px;right:auto;top:5px;padding:3px}
+      .pricing-desk .amm-tracking .amm-modes{flex-direction:column}
+    }
+    @media(min-width:530px) and (max-width:700px) and (max-height:500px){
+      /* On a short landscape phone, share the height instead of reducing
+         the flight and chart to two very narrow strips. */
+      #airport-market[data-airborne=true] .amm-tracking{
+        display:grid;grid-template-columns:39% 61%;
+        grid-template-rows:40px minmax(96px,1fr) 5px auto;
+      }
+      #airport-market[data-airborne=true] .amm-tracking .amm-tools{
+        grid-area:1/1;position:static;justify-content:center;padding:2px;
+        border-radius:0;
+      }
+      .pricing-desk .amm-tracking .amm-tools .amm-modes{flex-direction:row}
+      .pricing-desk .amm-tracking .amm-stage{grid-area:2/1}
+      #airport-market[data-airborne=true] .amm-tracking .flight-window{
+        grid-area:1/2/3/3;height:auto;min-width:0;
+      }
+      .pricing-desk .amm-tracking .amm-progress{grid-area:3/1/4/3}
+      .pricing-desk .amm-tracking .amm-expert{grid-area:4/1/5/3;max-height:64px;overflow:auto}
+    }
+
+    @media(max-width:760px){
+      .taxi-theatre footer strong{display:none}
+      .taxi-theatre .flight-track{margin:0;gap:7px}
+    }
+    @media(max-width:545px){
+      .taxi-theatre footer{padding-top:2px;gap:4px 10px}
+      .taxi-theatre .flight-track{flex-basis:100%;margin:0 6px}
+    }
+    @media(max-width:460px){
+      .flight-window .flight-tools{right:4px;top:4px;gap:3px}
+      .flight-window .flight-caption{max-width:calc(100% - 112px)}
+      .flight-window .flight-tools :is(button,select){padding:2px 4px;font-size:12px}
+    }
+  `;
+  document.head.append(screenStyle);
+  document.body.append(theatre);
+  windowPanel.append(tools);
+  expand.hidden=typeof theatre.showModal!=='function';
+  speed.onchange=()=>{playbackSpeed=Number(speed.value)||1};
+  const translated=values=>values[document.documentElement.lang==='zh-HK'?1:document.documentElement.lang==='zh-CN'?2:0];
+  function nameControl(control,name) {
+    if(control.title===name)return;
+    control.title=name;control.setAttribute('aria-label',name);
+  }
+  function clockLabel(s){
+    const t=Math.floor(s+.001);
+    return Math.floor(t/60)+':'+String(t%60).padStart(2,'0');
+  }
+  function updateTrack(){
+    if(!theatre.open||!reel)return;
+    const tick=Math.min(reel.duration,Math.round(previewTime*20)/20);
+    if(scrub.valueAsNumber!==tick)scrub.valueAsNumber=tick;
+    const times=clockLabel(tick)+' / '+clockLabel(reel.duration);
+    if(timecode.textContent!==times){
+      timecode.textContent=times;scrub.setAttribute('aria-valuetext',times);
+    }
+  }
+  function stopForSeek(){
+    if(timer){pause();renderPlayback()}
+  }
+  scrub.addEventListener('pointerdown',stopForSeek);
+  scrub.oninput=()=>{
+    if(!reel)return;
+    pause();
+    previewTime=scrub.valueAsNumber;
+    // Keep the final still visible until Finish or Resume. Looking back at
+    // an earlier scene never changes a sale or reopens a fare decision.
+    minute=reel.timeAt(Math.min(reel.duration-.0001,previewTime));
+    const result=outcomes[currentRound().last];
+    if(!settled&&minute>=result.flights[0].arrival)renderReport();
+    renderPlayback();
+  };
+  scrub.onkeydown=event=>{
+    if(event.ctrlKey||event.altKey||event.metaKey)return;
+    if(!['ArrowLeft','ArrowRight','ArrowUp','ArrowDown'].includes(event.key))return;
+    event.preventDefault();
+    const direction=event.key==='ArrowLeft'||event.key==='ArrowDown'?-1:1;
+    scrub.valueAsNumber+=direction*(event.shiftKey?.05:.5);
+    scrub.oninput();
+  };
+  function syncTheatre(){
+    nameControl(speed,translated(['Playback speed','播放速度','播放速度']));
+    nameControl(expand,translated(theatre.open?['Exit large view','退出大畫面','退出大画面']:['Enlarge flight','放大飛行畫面','放大飞行画面']));
+    const next=theatre.open?shrink:grow;
+    if(icon.getAttribute('d')!==next)icon.setAttribute('d',next);
+    if(!theatre.open)return;
+    nameControl(scrub,translated(['Seek and pause flight','調整飛行進度並暫停','调整飞行进度并暂停']));
+    scrub.max=String(reel.duration);
+    updateTrack();
+    const result=outcomes[currentRound().last];
+    const routeName=minute>=result.legs[1].departure?route+' → HKG':'HKG → '+route;
+    if(wideRoute.textContent!==routeName)wideRoute.textContent=routeName;
+    const label=translated(['Flight view','飛行畫面','飞行画面']);
+    if(theatre.getAttribute('aria-label')!==label)theatre.setAttribute('aria-label',label);
+    for(const [b,id] of [[widePlay,'pricing-play'],[wideSkip,'pricing-skip']]){
+      const value=get(id).textContent;
+      if(b.textContent!==value)b.textContent=value;
+    }
+  }
+  function closeTheatre() {
+    theatre.close();
+    get('airport-map').querySelector('.amm-stage').after(windowPanel);
+    syncTheatre();map.seek(minute);expand.focus({preventScroll:true});
+  }
+  expand.onclick=()=>{
+    if(theatre.open){closeTheatre();return}
+    if(!reel)return;
+    theatre.prepend(windowPanel);
+    theatre.showModal();syncTheatre();map.seek(minute);widePlay.focus({preventScroll:true});
+  };
+  theatre.oncancel=event=>{event.preventDefault();closeTheatre()};
+  widePlay.onclick=()=>get('pricing-play').click();
+  wideSkip.onclick=()=>get('pricing-skip').click();
+  // Never let a backgrounded tab consume the entire trip in one frame.
+  document.addEventListener('visibilitychange',()=>{
+    if(document.hidden&&timer){pause();renderPlayback()}
+  });
 
   function save() {
     try {
@@ -191,8 +348,11 @@
     const ended = result ? minute >= result.legs.at(-1).arrival : true;
     const airborne = String(!!result && !ended);
     if (root.dataset.airborne !== airborne) root.dataset.airborne = airborne;
+    if(ended && theatre.open)closeTheatre();
     if (windowPanel.hidden !== ended) windowPanel.hidden = ended;
-    map.update({minute, lang:document.documentElement.lang, legs:result?.legs ?? [], previewRoute:route});
+    const paused=String(!timer);
+    if(windowPanel.dataset.paused!==paused)windowPanel.dataset.paused=paused;
+    map.update({minute, lang:document.documentElement.lang, legs:result?.legs ?? [], previewRoute:route, inFlight:!ended});
     const controls = get('pricing-controls');
     if (controls.hidden !== !result) controls.hidden = !result;
     let message = '';
@@ -202,7 +362,7 @@
       if (playButton.textContent !== label) playButton.textContent = label;
       const skipButton = get('pricing-skip');
       if (skipButton.hidden !== ended) skipButton.hidden = ended;
-      if (ended) message = text('back');
+      if (ended || minute >= reel?.touchdown) message = text('back');
       else if (minute >= result.legs[1].departure) message = text('returning', {route:text(route)});
       else if (minute >= result.flights[0].arrival) message = text('arrived', {route:text(route)});
       else message = text('boarding', {sold:result.sold, fare:money(round.last), route:text(route)});
@@ -210,6 +370,7 @@
         message += ' ' + text('profit') + ' ' + money(result.profit) + '.';
       }
     }
+    syncTheatre();
     if (get('pricing-radio').textContent !== message) get('pricing-radio').textContent = message;
   }
   function comparison() {
@@ -565,7 +726,9 @@
     if (!narrowDesk.matches && !fareScenario.open) fareScenario.open = true;
   });
   function finish() {
-    const leavingControls = get('pricing-controls').contains(document.activeElement);
+    const leavingControls = theatre.open || windowPanel.contains(document.activeElement) ||
+      get('pricing-controls').contains(document.activeElement);
+    if(theatre.open)closeTheatre();
     pause();
     const result = outcomes[currentRound().last];
     if (result) minute = result.legs.at(-1).arrival;
@@ -585,43 +748,39 @@
     if (minute >= end) minute = result.flights[0].departure - AirportFlightWindow.boardingMinutes;
     const started = performance.now();
     const startMinute = minute;
-    // Give the empty departure an extra second of screen time. The same
-    // piecewise clock drives both views and resumes from the current minute.
-    const back = result.legs.at(-1);
-    const pivot = back.departure;
-    const duration = (back.arrival-pivot)*.19;
-    const extra = 1000;
-    const startMs = 230*(startMinute-pivot) + extra*Math.max(0,Math.min(1,(startMinute-pivot)/duration));
-    let previousTime = started;
-    let allowance = 900;
-    let ms = startMs;
-    let due=0;
+    const timeline=reel=AirportFlightWindow.playback(result.legs);
+    let seconds=timeline.offsetAt(startMinute), previousTime=started, due=0;
+    previewTime=seconds;
+    let lag=0;
     function advance(now) {
       if(now<due-1){timer=window.requestAnimationFrame(advance);return}
-      due=Math.max(now,due)+FlightQuality.interval;
-      const last = minute;
-      // Slow displays may skip frames, but the flight and the map share one clock.
-      // A dropped frame must not skip across the pivot. Outside it the
-      // simulation follows elapsed time, even on a slow display.
-      const delta = Math.max(0,now-previousTime);
-      previousTime = Math.max(now,previousTime);
-      const crossing = ms+delta>0 && ms<duration*230+extra;
-      // Bound the delay too, so a very slow device still reaches landing.
-      const delay = crossing ? Math.min(allowance,Math.max(0,delta+Math.min(ms,0)-60)) : 0;
-      allowance -= delay;
-      ms += delta-delay;
-      const elapsed = ms <= 0 ? ms/230 : ms < duration*230+extra
-        ? ms/(230+extra/duration) : (ms-extra)/230;
-      minute = Math.min(end,pivot+elapsed);
+      const interval=FlightQuality.interval;
+      due=(now-due<interval?due:now)+interval;
+      const last=minute;
+      // Bound travel per frame. Catch up gradually after an occasional
+      // dropped frame without leaping ahead after a long stall.
+      const dt=Math.max(0,now-previousTime)*.001;
+      previousTime=Math.max(previousTime,now);
+      const available=dt+lag;
+      const step=Math.min(available,dt+.005,.085,.125/playbackSpeed);
+      lag=Math.min(.105,available-step);
+      seconds+=step*playbackSpeed;
+      previewTime=seconds;
+      updateTrack();
+      minute=timeline.timeAt(seconds);
       if (minute >= end) { finish(); return; }
       timer = window.requestAnimationFrame(advance);
       if (last < result.flights[0].arrival && minute >= result.flights[0].arrival) renderReport();
-      if (Math.floor(last) !== Math.floor(minute)) renderPlayback();
+      if (Math.floor(last) !== Math.floor(minute) ||
+          (last < timeline.touchdown && minute >= timeline.touchdown)) renderPlayback();
+      else if(theatre.open&&windowPanel.classList.contains('cinematic'))paintWindow(result);
       else map.seek(minute);
     }
     timer = window.requestAnimationFrame(advance);
     renderReport();
     renderPlayback();
+    // Initial shader compilation is not flight time.
+    previousTime=performance.now();
   }
   function choose(fare, keyboard = false) {
     if (mode === 'shift' && !AirportFareShift.book(shifts[route],fare)) return;

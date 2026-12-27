@@ -113,6 +113,105 @@
     }};
   }
 
+  // Frame the two arcs once, including the oblique altitude and space for
+  // the aircraft at both ends. The planner keeps its own static camera.
+  function journeyCamera(w,h,view,legs,grid,gutter=0) {
+    const base=camera(w,h,view,[legs[0].from,legs[0].to]);
+    const samples=legs.map(leg=>Array.from({length:33},(_,i)=>{
+      const p=pointOnLeg(leg,i/32,grid);
+      return base.project(p.x,p.z,p.h);
+    }));
+    const points=samples.flat();
+    const xs=points.map(p=>p[0]),ys=points.map(p=>p[1]);
+    const x0=Math.min(...xs),x1=Math.max(...xs),y0=Math.min(...ys),y1=Math.max(...ys);
+    const oblique=view.mode==='3d';
+    const top=oblique?40:28, bottom=oblique?33:28, side=oblique?39:28;
+    const margin=Math.min(gutter,w*.36);
+    const zoom=Math.max(.01,Math.min((w-margin-2*side-46)/Math.max(.01,x1-x0),
+      (h-top-bottom)/Math.max(.01,y1-y0)));
+    // The compass occupies the upper-right corner on the price page.
+    const cx=Math.min((w+margin)*.5,w-46-side-(x1-x0)*zoom*.5);
+    const fit=([x,y,z])=>[cx+zoom*(x-(x0+x1)*.5),(h+top-bottom+zoom*(2*y-y0-y1))*.5,z];
+    const modelScale=oblique?Math.min(1,w/460):0;
+    return {scale:base.scale*zoom,project:(x,z,alt)=>fit(base.project(x,z,alt)),
+      radius:31*modelScale,offset:20*.42*modelScale*Math.sin(49*rad),
+      paths:samples.map(row=>row.map(fit))};
+  }
+
+  // Reserve text positions for the entire journey. Labels do not jump to
+  // the opposite side of the plane, including while seeking backwards.
+  function routeLabels(w,h,cam,controls) {
+    const occupied=[{x:w-43,y:5,w:43,h:57}];
+    if(controls)occupied.push(controls);
+    const points=cam.paths.flat().map(([x,y])=>[x,y-cam.offset]);
+    const clearance=Math.max(25,cam.radius+3);
+    return (node,x,y,compact=false,water=false)=>{
+      const box=node.getBBox(),a=box.width,b=box.height;
+      const gap=clearance+5;
+      const choices=water?[[x-a/2,y-b/2]]:[];
+      for (const d of [gap,gap+13]){
+        choices.push([x+d,y-b/2],[x-d-a,y-b/2],[x-a/2,y+d],[x-a/2,y-d-b],
+          [x+d*.7,y-d*.7-b],[x+d*.7,y+d*.7],[x-d*.7-a,y-d*.7-b],[x-d*.7-a,y+d*.7]);
+      }
+      // In a short landscape viewport place the three-letter airport code
+      // in the nearest free space instead of under the aircraft or compass.
+      if(compact){
+        const options=[];
+        for(let v=Math.max(5,y-90);v<=Math.min(h-b-4,y+90);v+=8)for(let u=Math.max(5,x-90);u<=Math.min(w-a-4,x+90);u+=10){
+          const distance=Math.hypot(u+a/2-x,v+b/2-y);
+          if(distance<=90)options.push([u,v,distance]);
+        }
+        choices.push(...options.sort((a,b)=>a[2]-b[2]));
+      }
+      for (const [u,v] of choices){
+        const ox=Math.max(5,Math.min(w-a-5,u)),oy=Math.max(5,Math.min(h-b-5,v));
+        if(occupied.some(r=>ox+a+5>r.x && ox<r.x+r.w+5 && oy+b+5>r.y && oy<r.y+r.h+5))continue;
+        if(points.some(([px,py])=>Math.hypot(Math.max(0,ox-px,px-ox-a),Math.max(0,oy-py,py-oy-b))<clearance))continue;
+        occupied.push({x:ox,y:oy,w:a,h:b});
+        node.setAttribute('transform','translate('+(ox-(water?0:x)-box.x)+' '+(oy-(water?0:y)-box.y)+')');
+        return true;
+      }
+      return false;
+    };
+  }
+  function traceRoute(group,d,pts,leg) {
+    // A warm or cool edge marks distance flown. The original dashed
+    // empty-flight line and its arrow remain visible above this stroke.
+    const trace=svg('path',{d,fill:'none',stroke:leg.load?'#57e6cd':'#ffb54d',
+      'stroke-width':8,'stroke-opacity':.9,'stroke-linecap':'round',pathLength:1,
+      'stroke-dasharray':'1 2','stroke-dashoffset':1,'pointer-events':'none'},group);
+    const lengths=[0];
+    for(let i=1;i<pts.length;i++)lengths.push(lengths.at(-1)+Math.hypot(
+      pts[i][0]-pts[i-1][0],pts[i][1]-pts[i-1][1]));
+    let last;
+    return minute=>{
+      const u=Math.min(1,Math.max(0,(minute-leg.departure)/(leg.arrival-leg.departure)));
+      const k=u*(pts.length-1),i=Math.min(pts.length-2,Math.floor(k));
+      const distance=lengths[i]+(k-i)*(lengths[i+1]-lengths[i]);
+      const offset=(1-distance/(lengths.at(-1)||1)).toFixed(4);
+      if(offset!==last){trace.setAttribute('stroke-dashoffset',offset);last=offset}
+    };
+  }
+  // The regional WebGL model sits on the canvas under the SVG. Cut a
+  // moving window through the route ink so it never runs over the cabin.
+  let markerID=0;
+  function aircraftWindow(layer,cam,w,h) {
+    const id='taxi-flight-'+(++markerID);
+    const clip=svg('clipPath',{id},svg('defs',{},layer));
+    const r=cam.radius;
+    const hole=svg('path',{'clip-rule':'evenodd',
+      d:'M-'+w+' -'+h+'h'+2*w+'v'+2*h+'h-'+2*w+'Z M'+r+' 0A'+r+' '+r+' 0 1 1 -'+r+' 0A'+r+' '+r+' 0 1 1 '+r+' 0Z'},clip);
+    const routes=svg('g',{'clip-path':'url(#'+id+')'},layer);
+    const outline=svg('g',{fill:'none','pointer-events':'none','class':'amm-flight-ring'},layer);
+    svg('circle',{r,stroke:'#173b43','stroke-width':3,'stroke-opacity':.82},outline);
+    svg('circle',{r,stroke:'#ffefb9','stroke-width':1.4},outline);
+    return {routes,move(x,y){
+      const t='translate('+x.toFixed(2)+' '+(y-cam.offset).toFixed(2)+')';
+      hole.setAttribute('transform',t);
+      outline.setAttribute('transform',t);
+    }};
+  }
+
   // The estuary name is drawn at a surveyed point. On a phone that point can sit
   // under the aircraft, under the mode buttons, or past the stage edge, so the
   // glyphs are slid until the whole label is inside the stage and clear of both.
@@ -320,7 +419,7 @@
       placeCredits();
       phone.addEventListener('change',placeCredits);
     }
-    let lang='en',minute=0,legs=[],previewRoute=null,frameCodes=null,grid=null,failed=false,disposed=false,lastState='',mapKey='';
+    let lang='en',minute=0,legs=[],previewRoute=null,frameCodes=null,tracking=false,grid=null,failed=false,disposed=false,lastState='',mapKey='';
     const t=(key,vars={})=>words[key][index()].replace(/\{(\w+)\}/g,(_,k)=>vars[k]);
     const index=()=>lang==='zh-HK'?1:lang==='zh-CN'?2:0;
     function changeView(mode) { if (view.mode!==mode||view.district) {view.district=null;view.mode=mode;render()} }
@@ -385,14 +484,18 @@
       const destination=previewRoute||frameCodes?.find(code=>code!=='HKG');
       if(!destination||(view.district!=='HKG'&&view.district!==destination)||engine===null)view.district=null;
       root.classList.toggle('amm-inspecting',!!view.district);
+      root.classList.toggle('amm-tracking',tracking);
       const w=stage.clientWidth,h=stage.clientHeight;
       if (!w||!h) return;
-      const cam=camera(w,h,view,frameCodes),is3d=view.mode==='3d';
+      const is3d=view.mode==='3d';
       buttons.chart.setAttribute('aria-pressed',String(!is3d));buttons.relief.setAttribute('aria-pressed',String(is3d));
       quality.translateLabels(String(lang));graphicsTitle.textContent=quality.getAttribute('aria-label');
       graphics.hidden=!is3d||engine===null;orbit.hidden=!is3d;root.dataset.view=view.mode;
+      const barPanel=root.querySelector('.amm-tools');
+      const gutter=tracking&&getComputedStyle(barPanel).position==='absolute'?barPanel.offsetWidth+11:0;
+      const cam=tracking?journeyCamera(w,h,view,legs,grid,gutter):camera(w,h,view,frameCodes);
       const ratio=Math.min(window.devicePixelRatio||1,1.5,1280/w,is3d?FlightQuality.ratio:1.5);
-      const key=[w,h,ratio,FlightQuality.rev,view.mode,view.district,view.gates,is3d?view.angle:0,frameCodes?frameCodes.join('/'):'all'].join('/');
+      const key=[w,h,ratio,FlightQuality.rev,view.mode,view.district,view.gates,is3d?view.angle:0,gutter,tracking?legs[0].to:frameCodes?frameCodes.join('/'):'all'].join('/');
       if (grid&&key!==mapKey) {
         canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
         const ctx=canvas.getContext('2d');
@@ -435,39 +538,55 @@
       const estuary=cam.project(-50700,10000);
       const water=svg('text',{x:estuary[0],y:estuary[1],'class':'amm-water','text-anchor':'middle'},layer,t('water'));
       // All selected legs are visible, even before departure; repeated tracks share one stroke.
-      const routes=new Map();
+      const routes=new Map(),traces=[],names=[];
+      const locator=tracking&&is3d&&engine?aircraftWindow(layer,cam,w,h):null;
+      const chartInk=locator?.routes||layer;
       if (previewRoute) routes.set('preview',{from:'HKG',to:previewRoute});
       for (const leg of legs) {
         const key=[leg.from,leg.to,leg.load===0].join('/');
         if (!routes.has(key)) routes.set(key,leg);
       }
       for (const leg of routes.values()) {
-        const pts=Array.from({length:33},(_,i)=>{const p=pointOnLeg(leg,i/32,grid);return cam.project(p.x,p.z,p.h)});
+        const pts=tracking?cam.paths[traces.length]:Array.from({length:33},(_,i)=>{const p=pointOnLeg(leg,i/32,grid);return cam.project(p.x,p.z,p.h)});
         const d=pts.map(([x,y],i)=>(i?'L':'M')+x.toFixed(2)+' '+y.toFixed(2)).join(' ');
         const style=previewRoute?' amm-planned':leg.load===0?' amm-empty':'';
-        const g=svg('g',{'data-from':leg.from,'data-to':leg.to},layer);
+        const g=svg('g',{'data-from':leg.from,'data-to':leg.to},chartInk);
         if (!previewRoute) g.setAttribute('data-empty',String(leg.load===0));
+        if(tracking)traces.push(traceRoute(g,d,pts,leg));
         svg('path',{d,'class':'amm-casing'},g);svg('path',{d,'class':'amm-track'+style},g);
         const [x,y]=pts[19],next=pts[20],angle=Math.atan2(next[1]-y,next[0]-x)/rad;
         svg('path',{d:'M-4 -3 2 0 -4 3',transform:'translate('+x+' '+y+') rotate('+angle+')','class':'amm-arrow'+style},g);
       }
       for (const [code,a] of Object.entries(airports)) {
+        if(tracking&&code!==legs[0].from&&code!==legs[0].to)continue;
         const [x,y]=cam.project(a.x,a.z,elevation(grid,a.x,a.z));
-        const g=svg('g',{transform:'translate('+x+' '+y+')','data-airport':code},layer);
+        const g=svg('g',{transform:'translate('+x+' '+y+')','data-airport':code},chartInk);
         svg('title',{},g,t('vertiport',{city:a.city[locale]}));
         svg('circle',{r:7,'class':'amm-port'},g);
         svg('path',{d:'M-3 -2.5 0 3 3 -2.5',fill:'none',stroke:'#fff4c7','stroke-width':1.6},g);
         const underTools=frameCodes&&y<56;
         const reserve=underTools?172:4;
         const label=code+' · '+a.city[locale],left=x+16+label.length*7.4>w-reserve;
-        svg('text',{x:left?-11:11,y:16,'text-anchor':left?'end':'start','class':'amm-airport-name'},g,label);
+        const tag=svg('text',{x:left?-11:11,y:16,'text-anchor':left?'end':'start','class':'amm-airport-name'},g,label);
+        if(tracking)names.push({tag,x,y,code});
       }
       const waterBox=water.getBBox();
       if(view.district)for(const child of layer.children)if(child!==layer.firstElementChild)child.setAttribute('visibility','hidden');
-      const tools=root.querySelector('.amm-tools').getBoundingClientRect();
+      const tools=barPanel.getBoundingClientRect();
       const stageBox=stage.getBoundingClientRect();
       const panel=tools.bottom>stageBox.top&&tools.top<stageBox.bottom&&tools.left<stageBox.right&&tools.right>stageBox.left
         ?{x:tools.left-stageBox.left,y:tools.top-stageBox.top,w:tools.width,h:tools.height}:null;
+      if(tracking){
+        const place=routeLabels(w,h,cam,panel);
+        for(const {tag,x,y,code} of names)if(!place(tag,x,y)){
+          tag.textContent=airports[code].city[locale];
+          if(!place(tag,x,y)){
+            tag.textContent=code;
+            if(!place(tag,x,y,true))tag.setAttribute('visibility','hidden');
+          }
+        }
+        if(!place(water,estuary[0],estuary[1],false,true))water.setAttribute('visibility','hidden');
+      }
       const shadow = svg('ellipse',{rx:11,ry:4,fill:'#233e42','pointer-events':'none'},layer);
       const craft = svg('g',{'data-plane':'1'},layer);
       const body = svg('g',{},craft);
@@ -485,6 +604,7 @@
         return Math.atan2(end[1]-start[1],end[0]-start[0])/rad;
       }
       paintAircraft = () => {
+        for(const draw of traces)draw(minute);
         const state = flightAt(minute,legs);
         const arrived = legs.findLast(l => l.arrival <= minute);
         const leg = state.leg || arrived || legs[0];
@@ -507,6 +627,7 @@
         if (is3d && engine) {
           try {
             engine.draw(p,heading,lift,minute,elevation(grid,p.x,p.z));
+            locator?.move(pos[0],pos[1]);
             craft.setAttribute('visibility','hidden');
             shadow.setAttribute('visibility','hidden');
           } catch(error) {
@@ -516,9 +637,11 @@
           }
         }
         if (onPose && legs.length) onPose(flightPose(cam,p,legs[0],heading));
-        const fitted = fitWaterLabel(waterBox,{w,h},{x:pos[0],y:pos[1],r:24},panel);
-        water.setAttribute('x',estuary[0]+fitted.x-waterBox.x);
-        water.setAttribute('y',estuary[1]+fitted.y-waterBox.y);
+        if(!tracking){
+          const fitted = fitWaterLabel(waterBox,{w,h},{x:pos[0],y:pos[1],r:24},panel);
+          water.setAttribute('x',estuary[0]+fitted.x-waterBox.x);
+          water.setAttribute('y',estuary[1]+fitted.y-waterBox.y);
+        }
         const n=state.leg?.load||0,occupancy=n===1?t('one'):n?t('seats',{n}):t('empty');
         const message=clock(minute)+' HKT · '+(state.leg?t('flying',state.leg)+' · '+occupancy:t('parked',{at:t('vertiport',{city:airports[state.at].city[locale]})}));
         if (technical.textContent!==message) technical.textContent=message;
@@ -568,11 +691,12 @@
         for (const leg of next) { ends.add(leg.from); ends.add(leg.to); }
       }
       const framed=input.framePair===true && ends.size===2 ? [...ends] : null;
-      const signature=JSON.stringify([language,next,proposed,framed]);
+      const flight=input.inFlight===true&&!!onPose&&next.length===2&&!framed;
+      const signature=JSON.stringify([language,next,proposed,framed,flight]);
       if (lastState===signature) {seek(time);return;}
       const translate=!lastState||lang!==language;
       if(next.length && !legs.length)view.district=null;
-      lang=language;minute=time;legs=next;previewRoute=proposed;frameCodes=framed;lastState=signature;
+      lang=language;minute=time;legs=next;previewRoute=proposed;frameCodes=framed;tracking=flight;lastState=signature;
       if (translate) text();
       const names=Object.entries(airports).map(([code,a])=>code+' · '+t('vertiport',{city:a.city[index()]}));
       const selected=legs.map(l=>l.from+' → '+l.to+' · '+clock(l.departure)+'–'+clock(l.arrival)+' · '+
@@ -595,5 +719,5 @@
     return api;
   }
   if (typeof window!=='undefined') window.AirportMarketMap={mount,flightProfile,loadRegion,airports,elevation};
-  if (typeof module!=='undefined'&&module.exports) module.exports={mount,flightPose,airports,schedule,flightAt,flightProfile,pointOnLeg,camera,elevation,drawTerrain,fitWaterLabel};
+  if (typeof module!=='undefined'&&module.exports) module.exports={mount,flightPose,airports,schedule,flightAt,flightProfile,pointOnLeg,camera,journeyCamera,elevation,drawTerrain,fitWaterLabel};
 })();
