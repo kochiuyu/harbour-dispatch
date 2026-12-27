@@ -179,6 +179,8 @@
       .pricing-desk .amm-tracking .amm-modes{flex-direction:column}
       #result-actions #pricing-play{background:#f0f4ea;color:#204c40;border:1px solid #92a697}
       #pricing-controls:not(:has(#pricing-play)){display:none}
+      /* Keep a focused replay button reachable until the layout change moves it to the result. */
+      #airport-market[data-landed=true]:not([data-airborne=true]) #pricing-controls:focus-within{display:block}
     }
     @media(min-width:701px){
       #airport-market[data-airborne=true] .pricing-desk :is(.pricing-decision,.pricing-report){overflow-anchor:none}
@@ -382,7 +384,7 @@
     if (button.parentElement === host) return;
     const focused = document.activeElement === button;
     host.insertBefore(button, byResult ? null : skip);
-    if (focused) button.focus({preventScroll:true});
+    if (focused) button.focus({preventScroll:!windowPanel.hidden});
   }
   function renderPlayback() {
     const round = currentRound();
