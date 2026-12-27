@@ -177,6 +177,8 @@
     @media(max-width:700px){
       .pricing-desk .amm-tracking .amm-tools{left:5px;right:auto;top:5px;padding:3px}
       .pricing-desk .amm-tracking .amm-modes{flex-direction:column}
+      #result-actions #pricing-play{background:#f0f4ea;color:#204c40;border:1px solid #92a697}
+      #pricing-controls:not(:has(#pricing-play)){display:none}
     }
     @media(min-width:701px){
       #airport-market[data-airborne=true] .pricing-desk :is(.pricing-decision,.pricing-report){overflow-anchor:none}
@@ -370,6 +372,18 @@
       if (!windowPanel.hidden) paintWindow(outcomes[currentRound().last]);
     }).observe(windowPanel);
   }
+  // The narrow results screen hides the map controls after landing. Move
+  // the same translated button beside the result, then return it for play.
+  function placeReplay() {
+    const button = get('pricing-play');
+    const skip = get('pricing-skip');
+    const byResult = narrowDesk.matches && root.dataset.landed === 'true' && windowPanel.hidden;
+    const host = byResult ? get('result-actions') : skip.parentElement;
+    if (button.parentElement === host) return;
+    const focused = document.activeElement === button;
+    host.insertBefore(button, byResult ? null : skip);
+    if (focused) button.focus({preventScroll:true});
+  }
   function renderPlayback() {
     const round = currentRound();
     const result = outcomes[round.last];
@@ -378,6 +392,7 @@
     if (root.dataset.airborne !== airborne) root.dataset.airborne = airborne;
     if(ended && theatre.open)closeTheatre(false);
     if (windowPanel.hidden !== ended) windowPanel.hidden = ended;
+    placeReplay();
     const paused=String(!timer);
     if(windowPanel.dataset.paused!==paused)windowPanel.dataset.paused=paused;
     map.update({minute, lang:document.documentElement.lang, legs:result?.legs ?? [], previewRoute:route, inFlight:!ended});
@@ -732,6 +747,7 @@
     const inScenario = fareScenario?.contains(focused);
     placeExerciseControl();
     syncFareFold();
+    placeReplay();
     if (narrowDesk.matches && (movingPicker || inScenario)) {
       fareScenario.querySelector('summary').focus();
     } else if (focused === fareScenario?.querySelector('summary')) {
