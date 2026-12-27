@@ -740,6 +740,11 @@
       focused.focus();
     }
   });
+  // Rotation can move the player below the fold in either orientation.
+  // Leave students reading the results or using another control in place.
+  window.matchMedia('(orientation: landscape)').addEventListener('change', () => {
+    if (root.querySelector('.market-map-card').contains(document.activeElement)) revealFlight();
+  });
   fareScenario?.addEventListener('keydown', event => {
     if (event.key !== 'Escape' || event.defaultPrevented || event.repeat ||
         !narrowDesk.matches || !fareScenario.open) return;
