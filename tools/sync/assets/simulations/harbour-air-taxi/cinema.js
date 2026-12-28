@@ -325,7 +325,44 @@ window.TaxiCinema = function(base) {
     const n=grid.n, geo=new T.PlaneGeometry(grid.width/20,grid.width/20,n-1,n-1);
     geo.rotateX(-Math.PI/2);
     const pos=geo.attributes.position;
-    for(let i=0;i<pos.count;i++)pos.setY(i,Math.max(.35,grid.samples[i]*grid.heightStep/20));
+    // The fine local terrain owns the ground inside each airport. Keep
+    // the coarser estuary mesh below the streets and taxiways, with a
+    // shoulder around the edges, so it cannot poke through the new hills.
+    const localFrames=window.TaxiDistricts?[
+      [-63176,31510,-5200,-3500,2000,3500],
+      [-41249,-22669,-4700,-5500,5300,4400],
+      [-29840,13637,-4200,-2800,5000,4000]
+    ]:[];
+    // Reuse the overview beyond each airport, including the bridge to
+    // Lantau. Blend into the estuary at the edge of its coverage. Textures
+    // get uploaded only for the two endpoints selected for this flight.
+    const fringeMaps=new Map(),fringes=localFrames.map(([x,z],i)=>{
+      const code=['MFM','SZX','HKG'][i],tile=window.TaxiDistricts.fringe?.(T,code);
+      return tile?{tile,x,z,code}:null;
+    }).filter(Boolean);
+    function useTile(code,tex,frame){
+      const area=fringes.find(a=>a.code===code);
+      if(!area)return;
+      let map=fringeMaps.get(code);
+      if(!map){
+        map=new T.CanvasTexture(area.tile.view().art);map.flipY=false;
+        fringeMaps.set(code,map);
+      }
+      tex.value=map;frame.value.set(area.x/20,area.z/20,10/area.tile.limit);
+    }
+    function edgeDistance(x,z){
+      let d=Infinity;
+      for(const [cx,cz,l,n,r,b] of localFrames)d=Math.min(d,Math.max(l-x+cx,x-cx-r,n-z+cz,z-cz-b));
+      return d;
+    }
+    for(let i=0;i<pos.count;i++){
+      const x=grid.left+grid.width/2+pos.getX(i)*20;
+      const z=grid.top+grid.width/2+pos.getZ(i)*20;
+      const f=T.MathUtils.smoothstep(edgeDistance(x,z),500,1320);
+      let height=grid.samples[i]*grid.heightStep;
+      for(const a of fringes)height=a.tile.height(x-a.x,z-a.z,height);
+      pos.setY(i,Math.max(.35,f*height/20));
+    }
     geo.computeVertexNormals();
     const land=new T.CanvasTexture(grid.texture);land.colorSpace=T.SRGBColorSpace;
     // Long, low-contrast swells remain legible at the compressed cruise speed.
@@ -350,11 +387,23 @@ window.TaxiCinema = function(base) {
     blocks.wrapS=blocks.wrapT=T.RepeatWrapping;
     const water=new T.ShaderMaterial({
       uniforms:{time:{value:0},grain:{value:noise},shore:{value:land},blocks:{value:blocks},
+        homeMap:{value:land},awayMap:{value:land},homeArea:{value:new T.Vector3()},awayArea:{value:new T.Vector3()},
         region:{value:new T.Vector3(grid.left/20,grid.top/20,20/grid.width)}},
       vertexShader:`varying vec3 p;varying vec3 rise;
         void main(){rise=normal;p=(modelMatrix*vec4(position,1.)).xyz;gl_Position=projectionMatrix*viewMatrix*vec4(p,1.);}`,
       fragmentShader:`varying vec3 p;varying vec3 rise;uniform sampler2D blocks;uniform float time;uniform sampler2D grain;
-        uniform sampler2D shore;uniform vec3 region;
+        uniform sampler2D shore,homeMap,awayMap;uniform vec3 region,homeArea,awayArea;
+        vec3 district(vec3 farColor,vec3 sea,vec3 zone,sampler2D chart,float cloud){
+          if(zone.z<=0.)return farColor;
+          vec2 uv=(p.xz-zone.xy)*zone.z;
+          float edge=2.*max(abs(uv.x),abs(uv.y));
+          if(edge>=.97)return farColor;
+          vec4 surface=texture2D(chart,.5+uv);
+          float normalLight=.81+.25*max(0.,dot(normalize(rise),normalize(vec3(-.44,.72,.49))));
+          vec3 area=surface.rgb*normalLight*(.945+.107*cloud);
+          vec3 nearColor=mix(sea,area,smoothstep(.12,.88,surface.a));
+          return mix(nearColor,farColor,smoothstep(.72,.97,edge));
+        }
         void main(){
           vec3 eye=normalize(cameraPosition-p);
           float d=length(cameraPosition-p);
@@ -384,6 +433,8 @@ window.TaxiCinema = function(base) {
           coast*=.93+.108*tide+.05*ripples;
           coast=mix(coast,vec3(.29,.5,.36),smoothstep(2.,20.,p.y)*.51);
           vec3 color=mix(coast,sea,bay);
+          color=district(color,sea,homeArea,homeMap,cloud);
+          color=district(color,sea,awayArea,awayMap,cloud);
           gl_FragColor=vec4(mix(color,vec3(.85,.916,.905),smoothstep(65.,1420.,d)),1.);
         }`
     });
@@ -699,7 +750,7 @@ window.TaxiCinema = function(base) {
         for(let i=Math.floor((-51000-left)/step);i<Math.ceil((-18500-left)/step);i+=interval){
           if(!built(i,j)||!built(i+1,j)||!built(i,j+1))continue;
           const x=left+(i+1)*step,z=top+(j+1)*step;
-          if(locations.some(a=>Math.hypot(x-a.x,z-a.z)<6200))continue;
+          if(edgeDistance(x,z)<225||locations.some(a=>Math.hypot(x-a.x,z-a.z)<6200))continue;
           const y=chart.elevation(grid,x,z);
           if(y>100)continue;
           const key=Math.floor(x/5100)+':'+Math.floor(z/5100);
@@ -992,6 +1043,11 @@ window.TaxiCinema = function(base) {
         cam.aspect=nearCam.aspect=w/h;cam.updateProjectionMatrix();nearCam.updateProjectionMatrix();
       }
       
+      if(water.userData.route!==dest){
+        const t=water.uniforms;
+        useTile('HKG',t.homeMap,t.homeArea);useTile(dest,t.awayMap,t.awayArea);
+        water.userData.route=dest;
+      }
       const a=places.HKG.position,b=places[dest].position,delta=b.clone().sub(a);
       const u=f.position,back=f.returning||f.heading>0, bend=back?-.09:.055;
       const p=a.clone().lerp(b,u).addScaledVector(V(-delta.z,0,delta.x),4*u*(1-u)*bend);
@@ -1008,6 +1064,7 @@ window.TaxiCinema = function(base) {
         const range=p.distanceTo(places[code].position);
         group.visible=(code===dest||code==='HKG')&&range<2460;
         group.geometry.setDrawRange(0,range>680?group.userData.farCount:Infinity);
+        group.userData.scenery(range>680,FlightQuality.level);
         places[code].visible=group.visible && range<680;
       }
       skyline.visible=dest==='SZX';
@@ -1091,11 +1148,12 @@ window.TaxiCinema = function(base) {
       if(canvas.dataset.seats!==String(f.onboard))canvas.dataset.seats=f.onboard;
     }
     render.dispose=()=>{
-      const resources=new Set([land,noise,finishes,sweep,display,shadowImage,lampImage,foam,blocks,landing,...padMaps]);
+      const resources=new Set([land,noise,finishes,sweep,display,shadowImage,lampImage,foam,blocks,landing,...padMaps,...fringeMaps.values()]);
       for(const layer of [scene,nearScene])layer.traverse(o=>{
         if(o.isInstancedMesh&&o.dispose)resources.add(o);
         if(o.geometry&&!o.isSprite)resources.add(o.geometry);
-        if(o.material)resources.add(o.material)
+        if(o.material)resources.add(o.material);
+        if(o.material?.map)resources.add(o.material.map);
       });
       resources.forEach(r=>r.dispose());renderer.dispose()
     };

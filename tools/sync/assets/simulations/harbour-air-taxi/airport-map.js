@@ -82,6 +82,163 @@
     const x=a.x+dx*t-dz*bend, z=a.z+dz*t+dx*bend;
     return {x,z,h:elevation(grid,x,z)+760*lift};
   }
+  // Offsets, width and depth in local airport metres. Presets compose the
+  // mapped districts without changing the position of either simulated pad.
+  const scenes={
+    MFM:[
+      [-1270,-150,4980,3760,28,['Airport','全景','全景']],
+      [-1815,-879,570,504,0,['Terminal','客運樓','航站楼']],
+      [-2890,-1160,2370,1720,336,['Taipa','氹仔','氹仔']],
+      [-2820,425,2160,1510,16,['Cotai','路氹','路氹']]
+    ],
+    SZX:[
+      [-86,-190,6990,5560,32,['Airport','全景','全景']],
+      [210,703,890,720,0,['Terminal','客運樓','航站楼']],
+      [1825,-3680,2120,1580,332,['Bao’an','寶安','宝安']],
+      [2230,3355,1660,1250,21,['Flyovers','高架橋','高架桥']]
+    ],
+    HKG:[
+      [400,-70,9550,5750,354,['Airport','全景','全景']],
+      [1720,-330,1820,1380,349,['Terminal','客運樓','航站楼']],
+      [2550,-460,1560,1160,13,['Access','接駁道路','接驳道路']],
+      [1027,1417,1590,1060,4,['Cargo','貨運區','货运区']],
+      [2700,2750,2240,1810,19,['Tung Chung','東涌','东涌']]
+    ]
+  };
+  const bounds={MFM:[-4950,-3270,1030,3320],HKG:[-3980,-2530,4850,3830],SZX:[-4460,-5200,5090,4200]};
+  // Each pin uses a point on the mapped feature, in local airport metres.
+  // Height is a visual anchor. Only the three pad pins represent proposed sites.
+  const interests={
+    MFM:[
+      [-1792,-936,79,'Vertiport','垂直起降場','垂直起降场'],
+      [-2696,-984,147,'Taipa Grande','大潭山','大潭山'],
+      [-1786,-1096,29,'Airport LRT','輕軌機場站','轻轨机场站'],
+      [-1432,-671,47,'Control tower','控制塔','控制塔'],
+      [-1866,-1495,28,'Ferry terminal LRT','輕軌氹仔碼頭站','轻轨氹仔码头站'],
+      [-2582,-259,40,'MUST Library','澳科大圖書館','澳科大图书馆'],
+      [-2359,138,25,'Cotai East LRT','輕軌路氹東站','轻轨路氹东站'],
+      [-2222,1012,23,'East Asian Games Dome','澳門東亞運動會體育館','澳门东亚运动会体育馆'],
+      [-3524,485,25,'Cotai West LRT','輕軌路氹西站','轻轨路氹西站'],
+      [-2165,-529,31,'Cargo terminal','貨運站','货运站'],
+      [-2201,-394,26,'MUST LRT','輕軌科大站','轻轨科大站'],
+      [-92,-63,17,'Runway','跑道','跑道'],
+      [-1876,-821,39,'Terminal','客運大樓','航站楼']
+    ],
+    SZX:[
+      [210,707,59,'Vertiport','垂直起降場','垂直起降场'],
+      [-355,-403,31,'Satellite hall','衛星廳','卫星厅'],
+      [57,291,109,'Control tower','控制塔','控制塔'],
+      [381,1052,33,'Terminal 3','三號航站樓','三号航站楼'],
+      [-1099,-1727,17,'Airport North','機場北站','机场北站'],
+      [1459,-3722,14,'Fuyong Blvd','福永大道','福永大道'],
+      [2115,-3749,14,'Guangshen Hwy','廣深公路','广深公路'],
+      [1452,-3134,16,'Cuigang Park','翠崗公園','翠岗公园'],
+      [1117,-3314,17,'Huaide Station','懷德站','怀德站'],
+      [2173,3600,27,'Shenzhen–Cenxi Expwy','深岑高速','深岑高速'],
+      [2360,3284,15,'Baoyuan Rd','寶源路','宝源路'],
+      [1645,3106,22,'Linghang Viaduct','領航高架橋','领航高架桥'],
+      [1786,2942,21,'Airport South Rd','機場南路','机场南路'],
+      [496,1341,17,'Airport Station','機場站','机场站'],
+      [629,3988,33,'Ferry terminal','機場碼頭','机场码头']
+    ],
+    HKG:[
+      [2052,-385,102,'Vertiport','垂直起降場','垂直起降场'],
+      [1716,-439,94,'Sky Bridge','天際走廊','天际走廊'],
+      [2438,-518,60,'Terminal 2','二號客運大樓','二号客运大楼'],
+      [1975,-295,53,'Terminal 1','一號客運大樓','一号客运大楼'],
+      [296,196,43,'Midfield Concourse','中場客運廊','中场客运廊'],
+      [2979,-641,37,'SkyPier','海天中轉大樓','海天中转大楼'],
+      [2929,-1047,42,'AsiaWorld-Expo','亞洲國際博覽館','亚洲国际博览馆'],
+      [2614,-366,24,'Airport Road','機場路','机场路'],
+      [1448,1431,42,'SuperTerminal 1','超級一號貨站','超级一号货站'],
+      [867,1419,12,'Cargo apron','貨機坪','货机坪'],
+      [710,1584,34,'AAT Terminal 1','亞洲空運中心一號貨站','亚洲空运中心一号货站'],
+      [667,139,84,'Control tower','控制塔','控制塔'],
+      [1584,-593,40,'Satellite concourse','衛星客運廊','卫星客运廊'],
+      [-1593,-1693,17,'North runway','北跑道','北跑道'],
+      [2718,2512,20,'Tung Chung Station','東涌站','东涌站'],
+      [2431,2398,29,'Cable car terminal','纜車站','缆车站'],
+      [2352,3323,125,'Yat Tung Estate','逸東邨','逸东邨'],
+      [2627,1954,11,'Development Pier','東涌發展碼頭','东涌发展码头'],
+      [2787,2748,74,'Fu Tung Estate','富東邨','富东邨']
+    ]
+  };
+  const priorities={
+    MFM:[[0,1,11,7],[0,2,12,3],[1,4,5,10],[6,7,8,5]],
+    SZX:[[0,1,4,14],[0,3,2,13],[5,6,7,8],[9,11,10,12]],
+    HKG:[[0,4,13,9],[0,1,3,12],[2,7,5,6],[9,8,10],[14,16,15,17,18]]
+  };
+  function placeNames(layer,cam,id,locale,w,h,metrics){
+    const code=cam.district,features=interests[code],order=priorities[code][id];
+    const o=airports[code],small=w<470||h<290;
+    const size=small?11:12,limit=small?2:w>930&&h>510?5:3;
+    const band=small?20:22,space=small?5:10;
+    let boxes=[],taken=[];
+    metrics.font='650 '+size+'px system-ui,sans-serif';
+    for(const j of [...new Set([...order,...features.keys()])]){
+      if(taken.length>=limit)break;
+      const row=features[j],name=row[3+locale];
+      let [x,y]=cam.project(o.x+row[0],o.z+row[1],row[2]);
+      x=Math.round(x);y=Math.round(y);
+      if(x<9||x>w-11||y<58||y>=h-57||x>w-57&&Math.abs(y-h/2)<94)continue;
+      if(boxes.some(([a,b,c,d])=>x>a-space&&x<c+space&&y>b-space&&y<d+space))continue;
+      const width=Math.ceil(metrics.measureText(name).width)+17;
+      const tall=small?21:29;
+      let picked;
+      for(const [dx,dy] of [[0,-1],[0,1],[1,-1],[-1,-1],[1,1],[-1,1]]){
+        let left=Math.round(x-width/2+dx*(width/2+10)),top=y+(dy<0?-tall-band:tall);
+        const right=left+width,bottom=top+band;
+        if(left<5||right>w-5||top<60||bottom>h-58)continue;
+        if(right>w-57&&bottom>h/2-84&&top<h/2+93)continue;
+        const rect=[Math.min(left,x-5),Math.min(top,y-6),Math.max(right,x+5),Math.max(bottom,y+6)];
+        if(boxes.some(([a,b,c,d])=>rect[2]+space>a&&rect[0]-space<c&&rect[3]+space>b&&rect[1]-space<d))continue;
+        boxes.push(rect);
+        picked=[left,top,dy<0?bottom:top];break;
+      }
+      if(!picked)continue;
+      const [l,t,b]=picked;
+      taken.push(name);
+      const g=svg('g',{'class':'amm-place'},layer);
+      const d='M'+x+' '+y+'L'+Math.min(l+width-7,Math.max(x,l+7))+' '+b;
+      svg('path',{d,stroke:'#163f48','stroke-width':3},g);
+      svg('path',{d,stroke:'#fff9e8','stroke-width':1.4},g);
+      svg('circle',{cx:x,cy:y,r:4.5,fill:'#163f48',stroke:'#fff9e8','stroke-width':1.3},g);
+      svg('circle',{cx:x,cy:y,r:2.4,fill:j===0?'#ffc560':'#a5efe2'},g);
+      svg('rect',{x:l,y:t,rx:6,width,height:band,fill:j===0?'#fff3d7':'#123941','fill-opacity':.94,
+        stroke:j===0?'#294c45':'#e3faf3','stroke-width':.8},g);
+      svg('text',{x:l+width/2,y:t+band/2+size*.34,'text-anchor':'middle',fill:j===0?'#163f48':'#fff',
+        'font-size':size,'font-family':'system-ui,sans-serif','font-weight':650},g,name);
+    }
+    return taken;
+  }
+  function inspection(w,h,view,c,s,ct,st){
+    const code=view.district,anchor=airports[code];
+    const id=view.sight??(view.gates?1:0);
+    let [a,b,sx,sz]=scenes[code][id];
+    let angle=view.angle;
+    if(!id&&w<h*.94){
+      // Turn the long runway axis up the phone, keeping manual orbit.
+      const [width,depth,yaw]=({HKG:[4260,8530,71],MFM:[3380,5030,341],SZX:[3930,7010,333]})[code];
+      angle+=yaw-scenes[code][0][4];c=Math.cos(angle*rad);s=Math.sin(angle*rad);
+      [a,b]=({HKG:[100,-565],MFM:[-1490,-158],SZX:[-480,-440]})[code];
+      sx=width;sz=depth;
+    }else if(id&&w<h*.91){
+      sx*=Math.max(.66,.5+.34*w/h);
+    }
+    const [left,north,right,south]=bounds[code];
+    const wide=w>h*1.55;
+    const fit=Math.min((w-22)/sx,Math.max(105,h-(wide?60:43))/(sz*ct));
+    const scale=Math.max(fit*(view.zoom||1),Math.hypot(w,h/ct)/22400);
+    const margin=Math.max(0,13070-Math.hypot(w,h/ct)/(2*scale));
+    const cx=anchor.x+Math.max(left,-margin,Math.min(right,margin,a+(view.dx||0)));
+    const cz=anchor.z+Math.max(north,-margin,Math.min(south,margin,b+(view.dz||0)));
+    const gates=id===1,relief=gates?1:1.26;
+    const lift=Math.min(h*.16,scale*(gates?37:id>1?45:15));
+    return {district:code,gates,scale,cx,cz,angle,project(x,z,alt=0){
+      const dx=x-cx,dz=z-cz;
+      return [w/2-6+scale*(c*dx+s*dz),h/2+lift+scale*((-s*dx+c*dz)*ct-alt*relief*st),0];
+    }};
+  }
   function camera(w,h,view,pair) {
     const oblique=view.mode==='3d', yaw=(oblique?view.angle:0)*rad, tilt=(oblique?49:0)*rad;
     const c=Math.cos(yaw),s=Math.sin(yaw),ct=Math.cos(tilt),st=Math.sin(tilt);
@@ -94,18 +251,7 @@
     const halfY=Math.max(...points.map(p=>Math.abs(p[1])*ct))+(focused?11000:6500);
     const scale=Math.min(w/(2*halfX),h/(2*halfY));
     // On a short phone chart the upper-right controls sit over the route unless the pair is shifted left.
-    if(oblique && view.district){
-      const code=view.district, a=airports[code], mac=code==='MFM';
-      const hk=code==='HKG';
-      const span=hk?(view.gates?1510:9700):view.gates?(mac?510:735):mac?4260:6060;
-      const zoom=Math.min(w/span,Math.max(100,h-38)/(span*.64));
-      const cx=a.x+(hk?(view.gates?1690:470):view.gates?(mac?-1822:235):(mac?-730:-150));
-      const cz=a.z+(hk?(view.gates?-282:-77):view.gates?(mac?-857:700):(mac?-30:-180));
-      return {district:code,gates:view.gates,scale:zoom,project(x,z,alt=0){
-        const dx=x-cx,dz=z-cz;
-        return [w/2+zoom*(c*dx+s*dz),h/2-5+zoom*(view.gates?36:0)+zoom*((-s*dx+c*dz)*ct-alt*4*st),0];
-      }};
-    }
+    if(oblique&&view.district)return inspection(w,h,view,c,s,ct,st);
     const shiftX=focused&&h<220?-28:0;
     return {scale, project(x,z,alt=0) {
       const [u,v]=local(x,z);
@@ -370,27 +516,287 @@
         .pricing-desk .amm-inspecting .amm-tools .amm-orbit{display:flex!important}
         .pricing-desk .amm-inspecting .amm-tools .amm-orbit button{min-width:34px}
       }`;
-    const detail=el('button','amm-district',stage);
-    detail.type='button';detail.hidden=true;
-    detail.style.cssText='position:absolute;bottom:7px;left:8px;z-index:3;min-height:36px;padding:5px 11px;border-radius:9px;border:1px solid #b3e3de;color:white;background:#113944ed;font:600 13px system-ui;cursor:pointer';
-    const gates=el('button','amm-gates',stage);
-    gates.type='button';gates.hidden=true;
-    gates.style.cssText=detail.style.cssText+';left:8px;bottom:49px';
-    const origin=el('button','amm-origin',stage);
-    origin.type='button';origin.hidden=true;
-    origin.style.cssText=detail.style.cssText+';left:auto;right:8px;bottom:49px';
-    origin.onclick=()=>{
-      view.district=view.district==='HKG'?(previewRoute||frameCodes?.find(c=>c!=='HKG')):'HKG';
-      view.gates=true;view.mode='3d';render();
-      stage.scrollIntoView({block:'nearest',behavior:'instant'});
-    };
-    gates.onclick=()=>{view.gates=!view.gates;render()};
-    detail.onclick=()=>{
-      if(view.district)view.district=null;
-      else {view.gates=true;view.district=previewRoute||frameCodes?.find(code=>code!=='HKG');view.mode='3d'}
+    const extra=el('style','',root);
+    extra.textContent=`
+      .amm-inspecting .amm-stage{touch-action:pan-y;cursor:grab;user-select:none}
+      .amm-inspecting .amm-stage:active{cursor:grabbing}
+      .amm-inspecting .amm-stage:focus-visible{outline:3px solid #e9af54;outline-offset:-3px}
+      .amm-inspecting .amm-stage button,.airport-market-map .amm-switch{
+        appearance:none;cursor:pointer;touch-action:manipulation;border-radius:8px;
+        font:650 13px/1.15 system-ui,sans-serif;border:1px solid #b3e3debb;background:#103b43f5;
+        color:#fff;padding:6px 11px;white-space:nowrap;min-height:36px;box-sizing:border-box}
+      .airport-market-map .amm-stage button:focus-visible{outline:3px solid #ffc257;outline-offset:1px}
+      .airport-market-map .amm-stage button:hover{background:#1e6269}
+      .amm-route-row,.amm-presets,.amm-zoom,.amm-rights,.amm-site-label{
+        position:absolute;display:flex;gap:5px;z-index:3;align-items:center}
+      .amm-route-row{left:9px;bottom:9px}
+      .amm-route-row .amm-origin{border-color:#abd6cf;color:#dff9f2}
+      .amm-presets,.amm-zoom{background:#102f39f5;box-shadow:0 2px 8px #0c282b4f;
+        border:1px solid #edfbf7a6;border-radius:11px;padding:3px;gap:1px}
+      .amm-presets{top:9px;left:9px;max-width:calc(100% - 60px)}
+      .amm-zoom{flex-direction:column;right:6px;top:50%;transform:translateY(-45%)}
+      .amm-inspecting .amm-presets button,.amm-inspecting .amm-zoom button{
+        border:0;background:transparent;min-height:32px;padding:7px 11px;border-radius:7px}
+      .amm-inspecting .amm-presets button[aria-pressed=true]{background:#fdf4df;color:#143b39}
+      .amm-inspecting .amm-zoom button{min-width:33px;font-size:20px;line-height:1;padding:5px}
+      .amm-zoom button:disabled{opacity:.45;cursor:default}
+      .amm-zoom svg{display:block;margin:auto;pointer-events:none}
+      .amm-inspecting .amm-zoom .amm-labels[aria-pressed=true]{background:#235d62;color:#c4ffe8}
+      .amm-inspecting .amm-zoom .amm-labels[aria-pressed=false]::after{
+        content:'';position:absolute;transform:translate(-12px,-10px) rotate(-45deg);width:24px;border-top:2px solid white}
+      .airport-market-map>.amm-route-row{
+        position:static;justify-content:center;gap:7px;padding:6px 10px;background:#edf2e8}
+      .airport-market-map>.amm-route-row .amm-switch{font-size:13px;min-height:36px;flex:1 1 auto;border-color:#145059}
+      .airport-market-map>.amm-route-row .amm-origin{color:#12464c;background:#f5fbf5}
+      .airport-market-map>.amm-route-row .amm-switch:hover{background:#1c626a;color:white}
+      .airport-market-map>.amm-route-row .amm-switch:focus-visible{outline:3px solid #df9a49;outline-offset:1px}
+      .amm-inspecting .amm-stage{container-type:size}
+      .amm-stage .amm-preparing:not([hidden]){
+        position:absolute;z-index:6;pointer-events:none;left:50%;top:50%;transform:translate(-50%,-50%);
+        display:flex;align-items:center;gap:9px;box-shadow:0 3px 20px #0f31343f;border:1px solid #a6d3cc;
+        background:#113941f7;color:#fff;font:650 13px/1.3 system-ui,sans-serif;text-align:center;
+        white-space:nowrap;border-radius:12px;padding:12px 16px}
+      .amm-stage .amm-preparing:not([hidden])::before{content:'';width:13px;height:13px;border:2px solid #80b1ae;
+        border-right-color:#fff;border-top-color:#ffcf79;border-radius:50%}
+      @media(prefers-reduced-motion:no-preference){
+        .amm-stage .amm-preparing:not([hidden])::before{animation:amm-load .9s linear infinite}
+      }
+      @keyframes amm-load{to{transform:rotate(360deg)}}
+      @container (max-height:300px){
+        .amm-inspecting .amm-zoom button{min-height:29px;min-width:31px;padding:4px}
+        .amm-inspecting .amm-zoom{top:50%;transform:translateY(-50%)}
+      }
+      @container (max-height:245px){
+        .amm-inspecting .amm-zoom{flex-direction:row;top:7px;right:52px;transform:none}
+      }
+      .amm-rights,.amm-site-label{color:#fff;background:#15383ce6;padding:3px 6px;
+        border-radius:5px;font:550 11px/1.25 system-ui,sans-serif}
+      .amm-rights{right:7px;bottom:8px;text-decoration:underline;text-underline-offset:2px}
+      .amm-site-label{right:7px;bottom:31px;pointer-events:none}
+      .amm-room{border:0;padding:0;margin:auto;width:100vw;height:100dvh;max-width:100vw;
+        max-height:100dvh;background:#123f45;overflow:hidden;box-sizing:border-box}
+      .amm-room[open]{display:flex;flex-direction:column}
+      @media(min-width:540px){.amm-room[open] .amm-tools .market-map-title{display:flex!important}}
+      .amm-room::backdrop{background:#0a2629}
+      .airport-market-map .amm-room[open] .amm-stage{height:auto!important;min-height:0!important;
+        flex:1;touch-action:none}
+      .airport-market-map .amm-room .amm-tools{padding:6px 10px;flex:0 0 auto}
+      @container (max-width:435px){
+        .amm-presets{top:6px;left:6px;max-width:calc(100% - 52px)}
+        .amm-inspecting .amm-presets button{font-size:11.5px;min-height:34px;padding:5px 7px}
+        .amm-inspecting .amm-route-row button{padding:5px 8px;font-size:12px}
+        .amm-route-row{left:6px;bottom:6px;gap:4px}
+        .amm-rights,.amm-site-label{font-size:10px;right:5px;padding:3px 5px}
+      }
+      @container (max-width:335px){
+        .amm-inspecting .amm-presets button{font-size:11px;padding:5px 4px}
+        .amm-inspecting .amm-route-row button{font-size:11px;padding:5px 6px}
+        .amm-site-label{bottom:28px}
+      }
+      @container (max-width:390px){
+        .amm-inspecting .amm-presets[data-airport=HKG] button{font-size:11.5px;padding:5px 4px}
+      }
+      @container (max-width:314px){
+        .amm-inspecting .amm-presets[data-airport=HKG] button{font-size:11px;padding:5px 3px}
+      }
+      @media (max-height:370px){
+        .amm-room[open] .amm-tools{padding:2px 6px}
+        .amm-room[open] .amm-zoom{top:51%}
+      }
+    `;
+    const room=el('dialog','amm-room',root);
+    const bottom=el('div','amm-route-row',stage);
+    function control(parent,cls,fn){
+      const b=el('button',cls,parent);b.type='button';b.hidden=true;b.onclick=fn;return b;
+    }
+    let beforeAngle=0,beforeMode,grab=null,drawRequest=0,lastCamera,showPins=true;
+    const titles=[
+      ['Map views','地圖視角','地图视角'],
+      ['Zoom in','放大','放大'],['Zoom out','縮小','缩小'],
+      ['Enlarge map','放大全圖','全屏显示地图'],['Close enlarged map','關閉全圖','退出全屏'],
+      ['Simulated','模擬','模拟']
+    ];
+    function stopPan(){
+      cancelAnimationFrame(drawRequest);drawRequest=0;
+      if(grab&&stage.hasPointerCapture?.(grab.id))stage.releasePointerCapture(grab.id);
+      grab=null;
+    }
+    function resizeMap(open,restore=true){
+      if(open===room.open)return;
+      stopPan();
+      if(open){
+        room.append(bar,stage);room.showModal();
+      }else{
+        room.close();root.prepend(bar,stage);
+      }
+      mapKey='';
+      if(restore){
+        expand.focus({preventScroll:true});
+        if(!open)requestAnimationFrame(()=>{if(!disposed&&!room.open&&view.district)stage.scrollIntoView({block:'nearest',behavior:'instant'})});
+      }
+    }
+    const preparing=el('span','amm-preparing',stage),ready=new Set();
+    preparing.hidden=true;preparing.setAttribute('role','status');
+    let buildFrame=0;
+    function cancelView(){
+      if(!buildFrame)return;
+      cancelAnimationFrame(buildFrame);buildFrame=0;
+      preparing.hidden=true;stage.removeAttribute('aria-busy');
+    }
+    function leave(){
+      cancelView();
+      if(!view.district)return;
+      cancelAnimationFrame(orbitFrame);stopPan();resizeMap(false,false);
+      view.angle=beforeAngle;view.mode=beforeMode;view.district=null;view.gates=false;
+      view.dx=view.dz=0;view.zoom=1;view.sight=0;
+    }
+    function inspect(code,sight=0){
+      if(!scenes[code]?.[sight]||detail.hidden||disposed)return;
+      cancelView();
+      cancelAnimationFrame(orbitFrame);stopPan();
+      if(ready.has(code)){showView(code,sight);return}
+      // Let the status paint first, including on software WebGL. A route
+      // change, a booking or Escape can cancel either pending frame.
+      preparing.textContent=['Preparing '+code+' in 3D…','載入 '+code+' 立體地圖…','加载 '+code+' 立体地图…'][index()];
+      preparing.hidden=false;stage.setAttribute('aria-busy','true');
+      buildFrame=requestAnimationFrame(()=>{
+        buildFrame=requestAnimationFrame(()=>{
+          cancelView();
+          if(disposed||detail.hidden||engine===null)return;
+          showView(code,sight);
+          if(view.district===code)ready.add(code);
+        });
+      });
+    }
+    function showView(code,sight){
+      cancelAnimationFrame(orbitFrame);stopPan();
+      if(!view.district){beforeAngle=view.angle;beforeMode=view.mode}
+      view.district=code;view.mode='3d';view.sight=sight;view.gates=sight===1;
+      view.angle=scenes[code][sight][4];view.zoom=1;view.dx=view.dz=0;
       render();
-      if(view.district)stage.scrollIntoView({block:'nearest',behavior:'instant'});
+      if(!room.open)stage.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
+    function routeMap(){
+      leave();render();
+      if(!detail.hidden){
+        detail.focus({preventScroll:true});
+        if(root.offsetHeight<innerHeight)root.scrollIntoView({block:'nearest',behavior:'instant'});
+        else detail.scrollIntoView({block:'nearest',behavior:'instant'});
+      }
+    }
+    const detail=control(bottom,'amm-switch amm-district',()=>{
+      if(view.district){routeMap();return}
+      inspect(previewRoute||frameCodes?.find(code=>code!=='HKG'));
+    });
+    const origin=control(bottom,'amm-switch amm-origin',()=>{
+      inspect(view.district==='HKG'?(previewRoute||frameCodes?.find(c=>c!=='HKG')):'HKG');
+    });
+    const selector=el('div','amm-presets',stage);selector.hidden=true;selector.setAttribute('role','group');
+    const presets=['amm-airfield','amm-gates','amm-city','amm-approach','amm-town'].map((cn,i)=>
+      control(selector,cn,()=>inspect(view.district,i)));
+    const strip=el('div','amm-zoom',stage);strip.hidden=true;
+    const plus=control(strip,'amm-in',()=>magnify(1.42));
+    const minus=control(strip,'amm-out',()=>magnify(1/1.42));
+    const pin=control(strip,'amm-labels',()=>{showPins=!showPins;render()});
+    const pinSvg=svg('svg',{width:19,height:19,viewBox:'0 0 20 20','aria-hidden':'true'},pin);
+    svg('path',{d:'M16 8Q16 12 10 18Q4 12 4 8a6 6 0 0 1 12 0Z',
+      fill:'none',stroke:'currentColor','stroke-width':1.7,'stroke-linejoin':'round'},pinSvg);
+    svg('circle',{cx:10,cy:8,r:2,fill:'currentColor'},pinSvg);
+    const expand=control(strip,'amm-expand',()=>{resizeMap(!room.open);render()});
+    plus.textContent='+';minus.textContent='−';
+    const ico=svg('svg',{width:18,height:18,viewBox:'0 0 18 18','aria-hidden':'true'},expand);
+    const icon=svg('path',{fill:'none',stroke:'currentColor','stroke-width':1.85,'stroke-linecap':'round'},ico);
+    const rights=el('a','amm-rights',stage);rights.hidden=true;
+    rights.href='https://www.openstreetmap.org/copyright';rights.target='_blank';rights.rel='noopener noreferrer';
+    rights.textContent='© OpenStreetMap';
+    const badgeCity=el('span','amm-site-label',stage);badgeCity.hidden=true;
+    const visibleName=(b,text)=>{
+      if(b.textContent!==text)b.textContent=text;
     };
+    const nameControl=(b,t)=>{b.title=t;b.setAttribute('aria-label',t)};
+    function syncInspection(cam,locale){
+      const code=view.district;
+      lastCamera=cam;
+      if((bottom.parentNode===stage)!==!!code){
+        const current=bottom.contains(document.activeElement)?document.activeElement:null;
+        if(code)stage.append(bottom);else status.before(bottom);
+        current?.focus({preventScroll:true});
+      }
+      strip.hidden=selector.hidden=badgeCity.hidden=rights.hidden=!code;
+      if(!code){stage.removeAttribute('tabindex');stage.removeAttribute('aria-label');return}
+      stage.tabIndex=0;
+      selector.setAttribute('aria-label',titles[0][locale]);
+      selector.dataset.airport=code;
+      const compact=code==='HKG'&&locale===0&&stage.clientWidth<350;
+      presets.forEach((b,i)=>{
+        b.hidden=!scenes[code][i];
+        b.setAttribute('aria-pressed',String(i===view.sight));
+        if(b.hidden)return;
+        const title=scenes[code][i][5][locale];
+        visibleName(b,compact?(['HKIA','T1 / T2','Roads'][i]||title):title);
+        nameControl(b,title);
+      });
+      const name=code+' · '+titles[5][locale];
+      visibleName(badgeCity,name);
+      const label=airports[code].name[locale]+' · '+presets[view.sight].textContent;
+      stage.setAttribute('aria-label',label);room.setAttribute('aria-label',label);
+      plus.hidden=minus.hidden=expand.hidden=pin.hidden=false;
+      nameControl(pin,['Place names','地點名稱','地点名称'][locale]);
+      pin.setAttribute('aria-pressed',String(showPins));
+      nameControl(plus,titles[1][locale]);nameControl(minus,titles[2][locale]);
+      nameControl(expand,titles[room.open?4:3][locale]);
+      plus.disabled=view.zoom>=maximum();minus.disabled=view.zoom<=minimum();
+      expand.setAttribute('aria-expanded',String(room.open));
+      icon.setAttribute('d',room.open?'M6 2V6H2M12 2V6H16M6 16V12H2M12 16V12H16':'M2 7V2H7M11 2H16V7M2 11V16H7M11 16H16V11');
+    }
+    const maximum=()=>view.sight===0?8:view.sight===1?2.3:4;
+    const minimum=()=>view.sight===0?1:view.sight===1?.52:.76;
+    function magnify(k){
+      if(!view.district)return;
+      view.zoom=Math.min(maximum(),Math.max(minimum(),view.zoom*k));
+      render();
+    }
+    function pan(dx,dy,base){
+      const {district:k,sight:id}=view;
+      if(!k||!lastCamera)return;
+      const [a,b]=scenes[k][id],[l,n,r,s]=bounds[k];
+      const yaw=lastCamera.angle*rad,cs=Math.cos(yaw),sn=Math.sin(yaw);
+      const u=dx/lastCamera.scale,v=dy/(lastCamera.scale*Math.cos(49*rad));
+      view.dx=Math.min(r-a,Math.max(l-a,base.x-u*cs+v*sn));
+      view.dz=Math.min(s-b,Math.max(n-b,base.z-u*sn-v*cs));
+      if(!drawRequest)drawRequest=requestAnimationFrame(()=>{drawRequest=0;render()});
+    }
+    stage.addEventListener('pointerdown',e=>{
+      if(!view.district||e.button!==0||e.target!==stage||!e.isPrimary)return;
+      cancelAnimationFrame(orbitFrame);stage.setPointerCapture(e.pointerId);
+      grab={id:e.pointerId,u:e.clientX,v:e.clientY,x:view.dx,z:view.dz};
+    });
+    stage.addEventListener('pointermove',e=>{
+      if(grab?.id===e.pointerId)pan(e.clientX-grab.u,e.clientY-grab.v,grab);
+    });
+    stage.addEventListener('lostpointercapture',e=>{if(grab?.id===e.pointerId)grab=null});
+    stage.addEventListener('wheel',e=>{
+      if(!room.open||e.ctrlKey||!e.deltaY)return;
+      e.preventDefault();magnify(e.deltaY>0?.87:1.15);
+    },{passive:false});
+    stage.addEventListener('keydown',e=>{
+      if(!view.district||e.target!==stage||e.altKey||e.metaKey||e.ctrlKey)return;
+      const delta={ArrowLeft:[48,0],ArrowRight:[-48,0],ArrowUp:[0,48],ArrowDown:[0,-48]}[e.key];
+      if(delta)pan(...delta,{x:view.dx,z:view.dz});
+      else if(e.key==='+'||e.key==='=')magnify(1.42);
+      else if(e.key==='-')magnify(1/1.42);
+      else if(e.key==='Home'||e.key==='0')inspect(view.district,view.sight);
+      else return;
+      e.preventDefault();
+    });
+    room.addEventListener('cancel',e=>{e.preventDefault();resizeMap(false);render()});
+    root.addEventListener('keydown',e=>{
+      if(e.key!=='Escape'||(!view.district&&!buildFrame)||e.repeat)return;
+      if(buildFrame){e.preventDefault();e.stopPropagation();cancelView();return}
+      e.preventDefault();e.stopPropagation();
+      if(room.open){resizeMap(false);render()}
+      else routeMap();
+    });
     const status=el('p','amm-status',root);status.setAttribute('role','status');
     const label=el('span','amm-summary',status);
     const percentage=el('span','amm-percent',status);
@@ -422,7 +828,7 @@
     let lang='en',minute=0,legs=[],previewRoute=null,frameCodes=null,tracking=false,grid=null,failed=false,disposed=false,lastState='',mapKey='';
     const t=(key,vars={})=>words[key][index()].replace(/\{(\w+)\}/g,(_,k)=>vars[k]);
     const index=()=>lang==='zh-HK'?1:lang==='zh-CN'?2:0;
-    function changeView(mode) { if (view.mode!==mode||view.district) {view.district=null;view.mode=mode;render()} }
+    function changeView(mode) { cancelView();if (view.mode!==mode||view.district) {leave();view.mode=mode;render()} }
     function rotate(delta) { view.angle=(view.angle+delta+360)%360;render() }
     function link(parent,text,url) {
       const a=el('a','',parent);a.textContent=text;a.href=url;a.target='_blank';a.rel='noopener noreferrer';return a;
@@ -435,7 +841,7 @@
         b.textContent=key==='left'?'↶':key==='right'?'↷':t(key);
         b.setAttribute('aria-label',t(key));b.title=t(key);
       }
-      summary.textContent=t('credit')+' · ESA WorldCover / Mapzen / OurAirports';references.replaceChildren();
+      summary.textContent=t('credit')+' · © OpenStreetMap contributors · ESA WorldCover / Mapzen / OurAirports';references.replaceChildren();
       const positions=el('p','',references);positions.append(t('airports')+' · ');
       for (const [i,[code,icao]] of [['HKG','VHHH'],['SZX','ZGSZ'],['MFM','VMMC']].entries()) {
         if (i) positions.append(' · ');
@@ -446,6 +852,17 @@
       relief.append(' · ');
       link(relief,'Mapzen / NASA SRTM','https://github.com/tilezen/joerd/blob/master/docs/attribution.md');
       relief.append(' · ');link(relief,'© OpenStreetMap contributors','https://www.openstreetmap.org/copyright');
+      const cities=el('p','',references);
+      cities.append([
+        'Streets, buildings and land use around the airports from OpenStreetMap, 27 Dec 2026. Building heights, façades, vegetation and airport operations are partly estimated or illustrative.',
+        '機場附近的街道、建築和土地用途來自 2026 年 12 月 27 日的開放街圖。部分建築高度為估算值，外牆、植被及機場運作為模擬。',
+        '机场附近的街道、建筑和土地用途来自 2026 年 12 月 27 日的开放街图。部分建筑高度为估算值，外墙、植被及机场运作为模拟。'
+      ][index()]+' ');
+      link(cities,'Geofabrik','https://download.geofabrik.de/asia/china/guangdong.html');
+      cities.append(' · ');
+      link(cities,'ODbL 1.0','https://opendatacommons.org/licenses/odbl/1-0/');
+      cities.append(' · ');
+      link(cities,['Local district data','本地區域資料','本地区域数据'][index()],new URL('taxi-terrain.js',location.href).href);
       const cover=el('p','',references);
       link(cover,'© ESA WorldCover project 2021','https://doi.org/10.5281/zenodo.7254221');
       cover.append(' · Contains modified Copernicus Sentinel data (2021) processed by ESA WorldCover consortium · ');
@@ -482,7 +899,7 @@
     function render() {
       if (disposed) return;
       const destination=previewRoute||frameCodes?.find(code=>code!=='HKG');
-      if(!destination||(view.district!=='HKG'&&view.district!==destination)||engine===null)view.district=null;
+      if(view.district&&(!destination||(view.district!=='HKG'&&view.district!==destination)||engine===null||tracking))leave();
       root.classList.toggle('amm-inspecting',!!view.district);
       root.classList.toggle('amm-tracking',tracking);
       const w=stage.clientWidth,h=stage.clientHeight;
@@ -495,19 +912,21 @@
       const gutter=tracking&&getComputedStyle(barPanel).position==='absolute'?barPanel.offsetWidth+11:0;
       const cam=tracking?journeyCamera(w,h,view,legs,grid,gutter):camera(w,h,view,frameCodes);
       const ratio=Math.min(window.devicePixelRatio||1,1.5,1280/w,is3d?FlightQuality.ratio:1.5);
-      const key=[w,h,ratio,FlightQuality.rev,view.mode,view.district,view.gates,is3d?view.angle:0,gutter,tracking?legs[0].to:frameCodes?frameCodes.join('/'):'all'].join('/');
+      const key=[w,h,ratio,FlightQuality.rev,view.mode,view.district,view.sight,view.zoom,view.dx,view.dz,is3d?view.angle:0,gutter,tracking?legs[0].to:frameCodes?frameCodes.join('/'):'all'].join('/');
       if (grid&&key!==mapKey) {
-        canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+        if(canvas.width!==Math.round(w*ratio)||canvas.height!==Math.round(h*ratio)){
+          canvas.width=Math.round(w*ratio);canvas.height=Math.round(h*ratio);
+        }
         const ctx=canvas.getContext('2d');
         if (is3d) {
           try {
             if(engine===undefined) engine=window.AirTaxiTerrain?.create(stage,layer,useLightMap) ?? null;
-            graphics.hidden=!engine;engine?.setup(grid,cam,w,h,ratio,view.angle);
+            graphics.hidden=!engine;engine?.setup(grid,cam,w,h,ratio,cam.angle??view.angle);
           } catch(error) {
             engine?.destroy();engine=null;
             console.warn('Using lightweight terrain',error);
           }
-          if(!engine && view.district){view.district=null;mapKey='';return render()}
+          if(!engine && view.district){leave();mapKey='';return render()}
           if(!engine) drawTerrain(ctx,grid,cam,canvas.width,canvas.height,ratio);
         }
         else {
@@ -521,20 +940,44 @@
       badge.hidden=!!grid;badge.textContent=grid?'':t(failed?'failed':'waiting');
       const locale=index();
       layer.setAttribute('viewBox','0 0 '+w+' '+h);layer.replaceChildren();
-      gates.hidden=!view.district;
-      gates.textContent=(view.gates?['Full airport','機場全景','机场全景']:['Terminal & gates','客運大樓及登機閘','航站楼及登机口'])[locale];
-      gates.setAttribute('aria-pressed',String(!!view.gates));
-      detail.hidden=!destination||!grid||engine===null||!window.TaxiDistricts||!window.THREE||
+      syncInspection(cam,locale);
+      detail.hidden=tracking||!destination||!grid||engine===null||!window.TaxiDistricts||!window.THREE||
         matchMedia('(prefers-reduced-motion: reduce)').matches||navigator.connection?.saveData||navigator.deviceMemory<3||
         new URLSearchParams(location.search).get('graphics')==='light';
-      origin.hidden=detail.hidden;
+      if(detail.hidden)cancelView();
+      bottom.hidden=origin.hidden=detail.hidden;
       const targetAirport=view.district==='HKG'?destination:'HKG';
-      origin.textContent=targetAirport+' 3D';
+      visibleName(origin,targetAirport+' 3D');
       origin.setAttribute('aria-label',['Explore '+targetAirport+' in 3D','探索 '+targetAirport+' 立體機場','探索 '+targetAirport+' 立体机场'][locale]);
-      detail.textContent=!destination?'':view.district?['↩ Route map','↩ 航線圖','↩ 航线图'][locale]:['Explore '+destination+' in 3D','探索 '+destination+' 立體機場','探索 '+destination+' 立体机场'][locale];
+      visibleName(detail,!destination?'':view.district?['↩ Route map','↩ 航線圖','↩ 航线图'][locale]:['Explore '+destination+' in 3D','探索 '+destination+' 立體機場','探索 '+destination+' 立体机场'][locale]);
       detail.setAttribute('aria-pressed',String(!!view.district));
-      if(view.district)svg('text',{x:w-8,y:h-12,'text-anchor':'end',fill:'#fff',style:'font:600 11px system-ui;paint-order:stroke;stroke:#183e3b;stroke-width:3px'},layer,
-        view.district+' · '+['Simulated airport','模擬機場','模拟机场'][locale]);
+      if(view.district){
+        // Static inspection needs no trajectory, fare animation or hidden SVG
+        // labels. Keep one render per drag frame, even on a long timetable.
+        if(showPins){
+          const names=placeNames(layer,cam,view.sight,locale,w,h,canvas.getContext('2d'));
+          if(names.length)stage.setAttribute('aria-label',stage.getAttribute('aria-label')+' · '+names.join(' · '));
+        }
+        const compass=svg('g',{transform:'translate('+(w-22)+' 26)'},layer);
+        svg('circle',{r:16,'class':'amm-compass'},compass);
+        const [x0,y0]=cam.project(cam.cx,cam.cz),[x1,y1]=cam.project(cam.cx,cam.cz-100);
+        const bearing=Math.atan2(y1-y0,x1-x0)/rad+90;
+        svg('path',{d:'M0 -11 4 6 0 3 -4 6Z',transform:'rotate('+bearing+')','class':'amm-pointer'},compass);
+        if(h>260)svg('text',{x:0,y:28,'text-anchor':'middle','class':'amm-metric'},compass,locale?'北':'N');
+        if(w>=515){
+          const metres=[1000,500,200,100,50,20,10,5,2,1].find(m=>m*cam.scale<=Math.min(w*.18,124));
+          const width=metres*cam.scale;
+          const ruler=svg('g',{transform:'translate('+Math.round(w/2-width/2)+' '+(h-12)+')'},layer);
+          svg('rect',{x:-10,y:-20,width:width+20,height:25,rx:6,fill:'#fff9e6','fill-opacity':.84},ruler);
+          svg('path',{d:'M0 -4V0H'+width+'V-4','class':'amm-ruler'},ruler);
+          svg('text',{x:width/2,y:-6,'text-anchor':'middle','class':'amm-metric'},ruler,
+            metres===1000?(locale?'1 公里':'1 km'):metres+(locale?' 米':' m'));
+        }
+        paintAircraft=()=>{};
+        try{engine?.draw(airports[view.district],0,0,minute,0)}
+        catch(error){useLightMap();return}
+        return;
+      }
       const estuary=cam.project(-50700,10000);
       const water=svg('text',{x:estuary[0],y:estuary[1],'class':'amm-water','text-anchor':'middle'},layer,t('water'));
       // All selected legs are visible, even before departure; repeated tracks share one stroke.
@@ -565,13 +1008,12 @@
         svg('circle',{r:7,'class':'amm-port'},g);
         svg('path',{d:'M-3 -2.5 0 3 3 -2.5',fill:'none',stroke:'#fff4c7','stroke-width':1.6},g);
         const underTools=frameCodes&&y<56;
-        const reserve=underTools?172:4;
+        const reserve=underTools?172:y<61?46:4;
         const label=code+' · '+a.city[locale],left=x+16+label.length*7.4>w-reserve;
         const tag=svg('text',{x:left?-11:11,y:16,'text-anchor':left?'end':'start','class':'amm-airport-name'},g,label);
         if(tracking)names.push({tag,x,y,code});
       }
       const waterBox=water.getBBox();
-      if(view.district)for(const child of layer.children)if(child!==layer.firstElementChild)child.setAttribute('visibility','hidden');
       const tools=barPanel.getBoundingClientRect();
       const stageBox=stage.getBoundingClientRect();
       const panel=tools.bottom>stageBox.top&&tools.top<stageBox.bottom&&tools.left<stageBox.right&&tools.right>stageBox.left
@@ -695,7 +1137,8 @@
       const signature=JSON.stringify([language,next,proposed,framed,flight]);
       if (lastState===signature) {seek(time);return;}
       const translate=!lastState||lang!==language;
-      if(next.length && !legs.length)view.district=null;
+      cancelView();
+      if(next.length && !legs.length)leave();
       lang=language;minute=time;legs=next;previewRoute=proposed;frameCodes=framed;tracking=flight;lastState=signature;
       if (translate) text();
       const names=Object.entries(airports).map(([code,a])=>code+' · '+t('vertiport',{city:a.city[index()]}));
@@ -709,7 +1152,7 @@
     if (observer) observer.observe(stage);else window.addEventListener('resize',render);
     function destroy() {
       phone?.removeEventListener('change',placeCredits);
-      details.remove();
+      cancelView();stopPan();resizeMap(false,false);details.remove();
       cancelAnimationFrame(orbitFrame);engine?.destroy();
       disposed=true;observer?.disconnect();window.removeEventListener('resize',render);
       root.remove();mounted.delete(host);
