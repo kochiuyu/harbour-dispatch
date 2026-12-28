@@ -511,13 +511,23 @@
     const districtStyle=el('style','',root);
     districtStyle.textContent=`
       @media(max-width:820px){
-        .pricing-desk .market-map-card:has(.amm-inspecting){flex-basis:clamp(270px,54svh,470px)}
-        .pricing-desk .amm-inspecting .amm-stage{min-height:clamp(270px,54svh,470px)}
+        .pricing-desk .amm-inspecting>.amm-stage{height:clamp(270px,54svh,470px);flex-shrink:0}
         .pricing-desk .amm-inspecting .amm-tools .amm-orbit{display:flex!important}
         .pricing-desk .amm-inspecting .amm-tools .amm-orbit button{min-width:34px}
       }`;
     const extra=el('style','',root);
     extra.textContent=`
+      /* In the phone fare desk the floating mode switch hid the district tabs.
+         Let the card grow with its toolbar, chart and expanded settings.
+         The flight keeps its separate tracking layout. */
+      @media(max-width:700px){
+        .pricing-desk .market-map-card:has(.airport-market-map:not(.amm-tracking)){
+          flex-basis:auto}
+        .pricing-desk .airport-market-map:not(.amm-tracking) .amm-tools{
+          position:static;flex:none;border-radius:0;justify-content:center;padding:5px 6px}
+        .pricing-desk .airport-market-map:not(.amm-tracking,.amm-inspecting) .amm-stage{
+          min-height:clamp(180px,23svh,230px)}
+      }
       .amm-inspecting .amm-stage{touch-action:pan-y;cursor:grab;user-select:none}
       .amm-inspecting .amm-stage:active{cursor:grabbing}
       .amm-inspecting .amm-stage:focus-visible{outline:3px solid #e9af54;outline-offset:-3px}
@@ -573,7 +583,7 @@
         border-radius:5px;font:550 11px/1.25 system-ui,sans-serif}
       .amm-rights{right:7px;bottom:8px;text-decoration:underline;text-underline-offset:2px}
       .amm-site-label{right:7px;bottom:31px;pointer-events:none}
-      .amm-room{border:0;padding:0;margin:auto;width:100vw;height:100dvh;max-width:100vw;
+      .amm-room{border:0;padding:0;margin:auto;width:100%;height:100dvh;max-width:100%;
         max-height:100dvh;background:#123f45;overflow:hidden;box-sizing:border-box}
       .amm-room[open]{display:flex;flex-direction:column}
       @media(min-width:540px){.amm-room[open] .amm-tools .market-map-title{display:flex!important}}
@@ -1010,7 +1020,7 @@
         const underTools=frameCodes&&y<56;
         const reserve=underTools?172:y<61?46:4;
         const label=code+' · '+a.city[locale],left=x+16+label.length*7.4>w-reserve;
-        const tag=svg('text',{x:left?-11:11,y:16,'text-anchor':left?'end':'start','class':'amm-airport-name'},g,label);
+        const tag=svg('text',{x:left?-11:11,y:!tracking&&y>h-24?-8:16,'text-anchor':left?'end':'start','class':'amm-airport-name'},g,label);
         if(tracking)names.push({tag,x,y,code});
       }
       const waterBox=water.getBBox();
