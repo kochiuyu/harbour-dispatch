@@ -933,3 +933,11 @@ html.at-sky body.at-app .bar .at-teaching:hover{color:var(--mint)}
 }
 
 #trial-title{margin-inline-start:5px}
+
+/* Leave room for the full touch target below the airport caption. On
+   short landscape maps, keep both labels clear of the zoom buttons. */
+.at-app #airport-map .amm-stage .amm-site-label{bottom:37px}
+@container (max-width:590px) and (max-height:245px){
+ .at-app #airport-map .amm-stage .amm-rights{right:53px;bottom:5px}
+ .at-app #airport-map .amm-stage .amm-site-label{right:53px;bottom:34px}
+}
