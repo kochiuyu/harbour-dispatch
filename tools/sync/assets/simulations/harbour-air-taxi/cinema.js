@@ -41,6 +41,7 @@ window.TaxiCinema = function(base) {
     if(failed)return;
     failed=true;menu.remove();canvas.remove();guide.remove();reset.remove();panel.classList.remove('cinematic');
     if(paint)paint.dispose();
+    panel.dispatchEvent(new Event('taxi-light-view'));
     if(last&&!panel.hidden&&draw.refresh)draw.refresh(...last);
   }
   canvas.addEventListener('webglcontextlost',disable,{once:true});
@@ -51,16 +52,17 @@ window.TaxiCinema = function(base) {
     try{
       paint??=build();
       const l=document.documentElement.lang;
-      if(labels!==l||active!==mode){
-        labels=l;active=mode;
+      const shown=args[0].showcase?1:mode;
+      if(labels!==l||active!==shown){
+        labels=l;active=shown;
         menu.hidden=false;menu.style.display='';
-        const words=l==='zh-HK'?['地圖','追蹤','駕駛艙']:l.startsWith('zh')?['地图','跟随','驾驶舱']:['Map','Follow','Pilot'];
-        buttons.forEach((b,i)=>{if(b.textContent!==words[i])b.textContent=words[i];b.setAttribute('aria-pressed',String(mode===i))});
-        panel.classList.toggle('cinematic',!!mode);
-        canvas.style.display=mode?'block':'none';
+        const words=l==='zh-HK'?['2D','追蹤','駕駛艙']:l.startsWith('zh')?['2D','跟随','驾驶舱']:['2D','Follow','Pilot'];
+        buttons.forEach((b,i)=>{if(b.textContent!==words[i])b.textContent=words[i];b.setAttribute('aria-pressed',String(shown===i))});
+        panel.classList.toggle('cinematic',!!shown);
+        canvas.style.display=shown?'block':'none';
       }
       orbitControls(l);
-      if(!mode)return false;
+      if(!shown)return false;
       paint(...args);return true
     }catch(error){console.warn('Flight view unavailable',error);disable();return false}
   }
@@ -1034,6 +1036,7 @@ window.TaxiCinema = function(base) {
     const mix=T.MathUtils.lerp;
     function render(f,t,dest){
       const w=panel.clientWidth,h=panel.clientHeight;if(!w||!h)return;
+      const pilot=mode===2&&!f.showcase;
       const still=panel.dataset.paused==='true';
       const ratio=Math.min(window.devicePixelRatio||1,
         still?1.65:Math.max(FlightQuality.ratio,w*h<250000?.94:.75),1.65,1920/w,1300/h);
@@ -1077,7 +1080,7 @@ window.TaxiCinema = function(base) {
       const pitch=moving*mix(-.105,.073,smooth(leg,.52,.815))+.036*cruise;
       const roll=-(back?.14:.105)*moving*(1-.32*Math.cos(leg*tau));
       craft.position.copy(p);craft.rotation.set(roll,-yaw,pitch,'YZX');
-      craft.visible=mode!==2;
+      craft.visible=!pilot;
       const open=f.door||0;
       door.position.set(-14.65*smooth(open,.12,1),0,2.72*smooth(open,0,.23));
       halo.opacity=.59*f.power*(1-.78*f.lift);
@@ -1103,8 +1106,8 @@ window.TaxiCinema = function(base) {
       const settled=back?smooth(leg,.932,1):0;
       cam.position.copy(p);
       const target=p.clone();
-      cabin.visible=mode===2;
-      if(mode===2){
+      cabin.visible=pilot;
+      if(pilot){
         cam.position.addScaledVector(forward,2.24*localScale);cam.position.y+=.92*localScale;
         // Look down on approach and keep the horizon level through the turn.
         const dip=.115+.145*high+.21*smooth(leg,.62,.79)*(1-smooth(leg,.8,.98));
@@ -1112,6 +1115,17 @@ window.TaxiCinema = function(base) {
         target.y-=10*Math.tan(dip-pitch*.45);
         instrument(cam.aspect,yaw,roll,pitch,back?'HKG':dest,back?1-u:u,w,h);
         landingGuide(p,u<.5?'HKG':dest,yaw,localScale,w,h);
+      }else if(f.showcase){
+        // A gentle orbit above the selected pad. Keep the full wingspan
+        // inside the portrait crop, independent of the in-flight camera.
+        const now=t-15;
+        const azimuth=yaw+1.015+.34*Math.sin(now*.128);
+        const elevation=.252+.065*Math.sin(now*.124+1.2);
+        const radius=(18.9+.65*Math.cos(now*.14))*Math.max(1,1.33/cam.aspect)*localScale;
+        cam.position.x+=Math.cos(azimuth)*radius*Math.cos(elevation);
+        cam.position.z+=Math.sin(azimuth)*radius*Math.cos(elevation);
+        cam.position.y+=Math.sin(elevation)*radius;
+        target.y+=.04*localScale;
       }else{
         // Rotate the chase camera along its own arc. Stay near the same world
         // bearing for the turnaround so the aircraft turns in front of us.
@@ -1134,16 +1148,16 @@ window.TaxiCinema = function(base) {
       const near=.047+2.5*smooth(altitude,.35,14);
       if(cam.near!==near){cam.near=near;cam.updateProjectionMatrix()}
       cam.lookAt(target);
-      if(mode===2)cam.rotateZ(-roll*.52);
+      if(pilot)cam.rotateZ(-roll*.52);
       nearCam.position.copy(cam.position);nearCam.quaternion.copy(cam.quaternion);
       skyDome.position.copy(cam.position);
-      if(!still && (panel.closest('dialog') || panel.parentElement.dataset.view!=='3d'||!panel.parentElement.querySelector('[data-renderer=three]')))FlightQuality.sample(performance.now());
+      if(!f.showcase && !still && (panel.closest('dialog') || panel.parentElement.dataset.view!=='3d'||!panel.parentElement.querySelector('[data-renderer=three]')))FlightQuality.sample(performance.now());
       renderer.clear();
       renderer.render(scene,cam);
       renderer.clearDepth();
       renderer.render(nearScene,nearCam);
       if(canvas.dataset.phase!==f.phase)canvas.dataset.phase=f.phase;
-      const label=mode===1?'follow':'pilot';
+      const label=f.showcase?'hangar':pilot?'pilot':'follow';
       if(canvas.dataset.view!==label)canvas.dataset.view=label;
       if(canvas.dataset.seats!==String(f.onboard))canvas.dataset.seats=f.onboard;
     }

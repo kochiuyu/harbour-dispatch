@@ -93,3 +93,843 @@
   .airport-market-map .amm-tools{justify-content:space-between}
   .amm-expert>summary{padding:9px 10px}
 }
+
+/* Air Taxi mission screens. The planner uses the map styles above, unchanged. */
+html.at-sky{background:#061a28;scroll-padding-top:12px;color-scheme:dark}
+body.at-app{--deep:#061a28;--panel:#0e2c3f;--lift:#11384b;--rule:#315365;--ink:#f4fafb;--quiet:#bad2dc;--mint:#77e6cd;--gold:#ffbe62;--loss:#ffad92;--num:'Cascadia Mono',Consolas,'SFMono-Regular',monospace;
+  min-height:100vh;min-height:100svh;margin:0;background:radial-gradient(ellipse at 78% -10%,#153c4d 0,transparent 54%),var(--deep);
+  font:400 16px/1.4 system-ui,-apple-system,"Segoe UI","PingFang TC","Microsoft JhengHei",sans-serif;color:var(--ink);font-variant-numeric:tabular-nums}
+body.at-app [hidden],body.at-app main[hidden],body.at-app .bar [hidden],body.at-app #airport-market [hidden]{display:none!important}
+.at-app :is(h1,h2,h3,p,ul,dl,dd){margin:0;font-family:inherit}
+.at-app :is(button,select,summary,a){touch-action:manipulation;-webkit-tap-highlight-color:transparent}
+.at-app :is(button,select,summary){cursor:pointer}
+.at-app :is(button,select){color:inherit;font-family:inherit;box-sizing:border-box}
+.at-app :is(button,select,a,summary,input):focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+.at-app [tabindex="-1"]:focus:not(:focus-visible){outline:none}
+.at-app .at-icon{display:block;flex:none;width:21px;height:21px}
+.at-app header{position:relative;z-index:3;background:#081e2ded;border:0;border-bottom:1px solid #234253}
+body.at-app .bar{width:min(1450px,100%);display:flex;gap:15px;align-items:center;min-height:68px;flex-wrap:nowrap;padding:10px clamp(16px,4vw,64px)}
+.at-app .bar .at-teaching,.at-app #at-back,.at-app .at-lang,.at-app .at-mini{display:inline-flex;gap:9px;align-items:center;font-size:14px;font-weight:630;letter-spacing:0;line-height:1.2;text-decoration:none;color:#e2eef1}
+.at-app .bar .at-teaching>span{font-size:14px}
+.at-app .bar .at-teaching{min-height:42px;color:#d3e3ea}
+.at-app #at-back{background:transparent;border:none;padding:5px 0;min-height:40px}
+.at-app .at-teaching:hover,.at-app #at-back:hover{color:var(--mint)}
+.at-app .at-mini{font-size:17px;border-inline-start:1px solid var(--rule);padding-inline-start:20px;margin-left:6px}
+.at-app .at-mini .at-icon{color:var(--mint)}
+.at-app .bar .at-lang{position:relative;gap:0;flex:none;margin:0}
+.at-app .at-lang [data-copy]{position:absolute;clip-path:inset(50%);overflow:hidden;width:1px;height:1px}
+.at-app .at-lang .at-icon{position:absolute;left:11px;top:50%;transform:translateY(-50%);width:17px;height:17px;color:var(--mint);pointer-events:none}
+.at-app #language{appearance:auto;font-size:14px;padding:6px 9px 6px 35px;min-height:40px;background:#0b2738ed;color:white;border:1px solid #537482;border-radius:10px;font-weight:600}
+.at-app .bar .at-mini+div,.at-app .bar :is(.at-mini,div)[hidden]+.at-lang{margin-left:auto}
+.at-app .bar .detail-switch{display:flex;align-items:center;border:1px solid #466576;border-radius:10px;padding:3px;gap:2px}
+.at-app .bar .detail-switch button{display:inline-flex;align-items:center;padding:4px 14px;height:auto;min-height:32px;font-size:14px;color:var(--quiet);background:transparent;border:0;font-weight:650}
+.at-app .bar .detail-switch button[aria-pressed=true]{color:#dbfff8;background:#1c4e56;border-radius:7px}
+.at-app[data-screen=home] header{position:absolute;left:0;right:0;top:0;background:none;border:none;z-index:3}
+.at-app[data-screen=home] .bar{width:100%;padding:clamp(12px,3vh,36px) clamp(22px,5.6vw,120px)}
+.at-app[data-screen=home]{background:#071e2d}
+#at-hangar{position:relative;isolation:isolate;overflow:hidden;display:flex;align-items:center;min-height:100vh;min-height:100svh;padding:clamp(86px,12svh,148px) 0 clamp(34px,7svh,106px);background:linear-gradient(120deg,#0c2f43,#061b2b 74%)}
+#at-view{position:absolute;inset:0 0 0 32%;z-index:-3;overflow:hidden;background:#28485b;pointer-events:none}
+#at-view .flight-window{position:absolute;inset:0;width:100%;height:100%;border:none;overflow:hidden;background:#6e9eab}
+#at-view .flight-window>:not(canvas){display:none!important}
+#at-view .flight-window canvas{width:100%;height:100%;position:absolute;inset:0;display:block;border:0}
+#at-view .flight-window.cinematic canvas:first-child{visibility:hidden}
+#at-hangar .at-sky-shade{position:absolute;inset:0;z-index:-1;pointer-events:none;
+ background:linear-gradient(90deg,#071e2d 2%,#071e2d 32%,#071e2dfc 33%,#071e2dec 36%,#071e2d87 42%,#071e2d2b 49%,transparent 57%),
+ linear-gradient(0deg,#041827ed,transparent 24%,transparent 73%,#04182775)}
+.at-launch{width:clamp(340px,31vw,514px);margin-left:clamp(22px,5.6vw,120px);position:relative;display:flex;flex-direction:column;gap:0}
+.at-base{display:flex;align-items:center;color:var(--mint);gap:14px;font:650 clamp(12px,1vw,16px)/1.2 var(--num);letter-spacing:.08em}
+.at-base .at-icon{width:31px;height:31px;transform:rotate(90deg)}
+.at-base i{width:1px;height:14px;transform:skew(-19deg);background:#80adaf}
+#at-title{display:block;max-width:none;font-size:clamp(39px,3.82vw,64px);font-weight:850;letter-spacing:-.046em;line-height:1.11;white-space:nowrap;color:white;margin:clamp(12px,2svh,24px) 0 0}
+#at-title em{color:var(--gold);font-style:normal}
+#at-select{font-size:clamp(16px,1.27vw,21px);font-weight:480;color:var(--quiet);margin:10px 0 clamp(16px,2.8svh,34px)}
+#at-missions{display:grid;gap:clamp(9px,1.42svh,18px)}
+.at-mission{width:100%;text-align:left;min-height:clamp(76px,10svh,108px);display:flex;align-items:center;gap:clamp(13px,1.5vw,24px);padding:14px clamp(14px,1.35vw,24px);
+  border:1px solid #2b5366;border-radius:15px;color:var(--ink);background:linear-gradient(110deg,#113448f5,#102e41f5);position:relative;box-shadow:0 5px 20px #02152228}
+.at-mission>span{flex:1;min-width:0}
+.at-mission b,.at-mission small{display:block}
+.at-mission b{font-size:clamp(18px,1.45vw,25px);font-weight:720;line-height:1.18;letter-spacing:-.016em}
+.at-mission small{color:var(--quiet);font-size:clamp(13px,1.07vw,17px);line-height:1.35;padding-top:5px;font-weight:460}
+.at-mission[data-game=network]{background:linear-gradient(110deg,#16474c,#123940f7);border-color:var(--mint);box-shadow:0 6px 28px #01192344}
+.at-mission[data-game=network]::before{content:"";position:absolute;top:17%;height:66%;width:4px;left:-1px;border-radius:6px;background:var(--mint)}
+.at-mission .at-icon:first-child{width:clamp(26px,2.5vw,40px);height:clamp(26px,2.5vw,40px);color:#a8d3dc;stroke-width:1.55}
+.at-mission .at-icon:last-child{width:19px;color:#a8d3dc;stroke-width:2}
+.at-mission[data-game=network]>.at-icon{color:var(--mint)}
+.at-mission[data-resume=true] small{color:var(--mint)}
+.at-secondary{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-top:clamp(14px,2.4svh,24px)}
+.at-secondary :is(button,a){min-height:50px;display:flex;align-items:center;justify-content:center;gap:9px;border-radius:12px;
+ border:1px solid #4e6d7e;background:#0c2839d9;color:var(--ink);font-size:clamp(14px,1.05vw,17px);text-decoration:none;line-height:1.15;font-weight:600;padding:10px 7px}
+.at-secondary .at-icon{width:19px;height:19px;color:#aad0d7}
+#at-disclaimer{font-size:12px;color:#a9c1cc;line-height:1.4;margin-top:clamp(16px,2.6svh,32px)}
+#at-airfield{position:absolute;bottom:clamp(36px,6.5svh,110px);right:clamp(22px,5.6vw,120px);
+  padding:8px 10px 8px 19px;display:flex;align-items:center;gap:5px;border-radius:17px;background:#071f30ee;
+  border:1px solid #98c2cf55;box-shadow:0 6px 24px #03131d48;max-width:52%}
+.at-spot{width:9px;height:9px;flex:none;margin-right:6px;border-radius:50%;background:var(--mint);box-shadow:0 0 0 4px #8afbe717}
+.at-field-name{display:flex;flex-wrap:wrap;align-items:baseline;gap:3px 18px;margin:0 8px 0 4px}
+#at-airport{font-size:clamp(14px,1.2vw,20px);font-weight:660}
+#at-airport-code{white-space:pre;font:600 13px var(--num);color:#b4d2df}
+#at-airfield button{display:grid;place-items:center;width:42px;min-height:42px;color:var(--mint);background:transparent;border:0;border-radius:10px}
+#at-airfield button:hover{background:#30606c}
+#at-airfield .at-icon{width:20px;height:20px}
+@media(hover:hover){
+ .at-mission:hover,.at-secondary :is(button,a):hover{background:#1a4a5d;border-color:#78e6cf}
+ .at-mission[data-game=network]:hover{background:#1b575b}
+}
+@media(prefers-reduced-motion:no-preference){
+ .at-mission,.at-mission>.at-icon:last-child,.at-secondary :is(a,button){transition:background-color .18s,border-color .18s,transform .22s}
+ .at-mission:hover>.at-icon:last-child{transform:translateX(3px)}
+ .at-mission:active,.at-secondary button:active{transform:translateY(1px)}
+ #at-view .flight-window.cinematic canvas:nth-of-type(2){animation:at-reveal .36s ease-out}
+ @keyframes at-reveal{from{opacity:0}to{opacity:1}}
+}
+@media(min-width:761px) and (max-width:1120px){
+ .at-launch{width:clamp(302px,36vw,366px);margin-left:4vw}
+ #at-hangar .at-sky-shade{background:linear-gradient(90deg,#071e2d 32%,#071e2de0 38%,transparent 55%),linear-gradient(0deg,#041827ed,transparent 30%,transparent 75%,#04182775)}
+ #at-view{left:36%}
+ #at-title{font-size:clamp(36px,4.3vw,46px)}
+ .at-mission{gap:11px;padding:12px 14px}
+ .at-mission small{font-size:13px}
+ .at-secondary{gap:8px}
+ #at-airfield{right:4vw}
+ .at-app[data-screen=home] .bar{padding-inline:4vw}
+}
+@media(min-width:761px) and (max-height:740px){
+ #at-hangar{padding-top:76px;padding-bottom:24px}
+ .at-app[data-screen=home] .bar{padding-block:12px}
+ .at-mission{min-height:70px;padding-block:12px}
+ #at-title{font-size:clamp(36px,3.6vw,50px);margin-top:10px}
+ #at-select{margin:6px 0 14px}
+ .at-base .at-icon{width:26px;height:26px}
+ .at-secondary{margin-top:15px}
+ .at-secondary :is(button,a){min-height:44px}
+ #at-disclaimer{margin-top:12px}
+}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ #at-hangar{--at-top:clamp(226px,37svh,50vw);padding:0 0 18px;display:block}
+ #at-view{position:relative;inset:auto;width:100%;height:var(--at-top);min-height:min(71vw,310px);margin:0}
+ #at-hangar .at-sky-shade{inset:0 0 auto 0;height:max(var(--at-top),min(71vw,310px));
+   background:linear-gradient(180deg,#031a2cc2 0%,transparent 25%,transparent 66%,#071e2d 100%)}
+ #at-hangar{background:#071e2d}
+ .at-app[data-screen=home] .bar{padding:9px 15px;min-height:56px;gap:7px}
+ .at-app[data-screen=home] .at-teaching{font-size:13px;gap:6px;color:white;text-shadow:0 1px 5px #0a1c28}
+ .at-app[data-screen=home] .at-teaching>span{font-size:13px}
+ #at-airfield{top:calc(max(var(--at-top),min(71vw,310px)) - 60px);bottom:auto;left:50%;right:auto;
+   transform:translateX(-50%);padding:3px 4px 3px 12px;gap:1px;min-width:min(320px,calc(100% - 32px));width:max-content;max-width:calc(100% - 24px);border-radius:13px}
+ #at-airfield button{width:40px;min-height:40px}
+ #at-airport{font-size:13px}
+ #at-airport-code{font-size:11px}
+ .at-field-name{gap:2px 9px;flex:1;margin-inline:4px}
+ .at-spot{width:7px;height:7px}
+ .at-launch{width:min(530px,100% - 36px);margin:0 auto}
+ .at-base{display:none}
+ #at-title{font-size:clamp(30px,8.8vw,44px);margin:8px 0 0}
+ #at-select{font-size:15px;margin:4px 0 14px}
+ #at-missions{gap:9px}
+ .at-mission{min-height:clamp(65px,8.85svh,87px);gap:13px;padding:11px 14px;border-radius:13px}
+ .at-mission b{font-size:17px}
+ .at-mission small{font-size:13px;padding-top:4px}
+ .at-secondary{gap:9px;margin-top:14px}
+ .at-secondary :is(button,a){min-height:46px;font-size:14px;gap:6px}
+ #at-disclaimer{margin-top:15px;font-size:11.5px}
+}
+@media(max-width:520px){
+ #at-hangar{--at-top:clamp(210px,34.5svh,91vw)}
+ #at-hangar #at-view{min-height:0}
+ #at-hangar .at-sky-shade{height:var(--at-top)}
+ #at-airfield{top:calc(var(--at-top) - 54px)}
+ .at-app #language{font-size:13px;padding:5px 5px 5px 29px;min-height:39px}
+ .at-app .at-lang .at-icon{left:8px;width:15px}
+}
+@media(max-width:380px),(max-height:700px) and (max-width:520px){
+ .at-launch{width:calc(100% - 26px)}
+ .at-mission{min-height:61px;padding:9px 11px;gap:10px}
+ #at-title{font-size:30px;margin-top:4px}
+ #at-select{margin-bottom:9px;font-size:14px}
+ .at-mission b{font-size:16px}
+ .at-mission small{font-size:12px}
+ .at-secondary :is(button,a){font-size:13px;min-height:43px}
+ .at-secondary{margin-top:10px}
+ #at-disclaimer{margin-top:9px}
+}
+
+/* Route comparison, fares and the landing ticket. */
+body.at-app main:has(#airport-market){max-width:1450px;width:100%;padding:clamp(18px,3vw,36px) clamp(16px,4vw,64px) 32px}
+.at-app #airport-market{width:100%;max-width:none;display:block;margin:0;padding:0;height:auto;overflow:visible;min-width:0;min-height:0;color:var(--ink);line-height:1.38}
+#at-summary{display:flex;align-items:center;gap:16px 36px;justify-content:space-between;margin:0 0 23px}
+.at-heading{display:flex;align-items:center;gap:12px 24px;flex-wrap:wrap}
+#at-mode-title{font-size:clamp(27px,2.35vw,41px);line-height:1.1;letter-spacing:-.035em;font-weight:770;color:var(--ink)}
+#at-mode-title:focus,#pricing-result-label:focus{outline:none}
+.at-app #shift-goal{margin:9px 0 0;color:var(--quiet);font-size:clamp(14px,1.13vw,17px);line-height:1.45}
+.at-app .shift-progress{display:inline-flex;flex-direction:column;align-items:stretch;gap:6px;color:var(--mint);font-size:14px;font-weight:650;min-width:100px}
+.at-app .morning-track{display:flex;gap:5px;margin:0}
+.at-app .morning-track i{height:4px;flex:1;border-radius:2px;background:#34576a}
+.at-app .morning-track [data-state=current]{background:var(--gold)}
+.at-app .morning-track [data-state=done]{background:var(--mint)}
+.at-app #shift-standing{display:flex;align-items:center;justify-content:flex-end;gap:clamp(12px,2vw,32px);width:auto;flex:0 0 auto;margin-left:auto;font-variant-numeric:tabular-nums}
+.at-app .shift-balance{display:flex;flex-direction:column;align-items:flex-end;gap:3px;color:var(--quiet);font-size:14px;line-height:1.2;text-align:right}
+.at-app #shift-total{font-size:clamp(26px,2vw,38px);color:var(--ink);letter-spacing:-.045em;font-weight:770}
+.at-app #shift-total[data-loss=true],.at-app #pricing-profit[data-loss=true]{color:var(--loss)}
+#at-service{display:grid;gap:7px;padding-right:clamp(14px,2.2vw,32px);border-right:1px solid var(--rule)}
+#at-service>span,.at-visited{display:inline-flex;align-items:center;font-size:14px;gap:8px;color:var(--quiet);white-space:nowrap;line-height:1.25;font-weight:580}
+#at-service .at-icon,.at-visited .at-icon{width:17px;height:17px;border:1px solid #7e9eac;border-radius:50%;padding:1px;color:transparent}
+#at-service [data-served=true]{color:var(--mint)}
+#at-service [data-served=true] .at-icon,.at-visited .at-icon{border-color:var(--mint);background:var(--mint);color:var(--deep)}
+.at-app #airport-market .pricing-desk,.at-app #airport-market[data-mode=shift][data-landed=true] .pricing-desk{
+  display:grid;grid-template-columns:minmax(388px,.86fr) minmax(0,1.42fr);grid-template-rows:auto;gap:clamp(14px,2vw,30px);align-items:start;overflow:visible;height:auto}
+#at-desk{background:linear-gradient(138deg,#102f42,#0b2637);border:1px solid var(--rule);border-radius:20px;padding:clamp(16px,1.6vw,26px);min-width:0;box-shadow:0 16px 38px #03121c22}
+#at-desk p{color:#c4dbe5;font-size:14px;line-height:1.42;margin:5px 0;font-weight:450}
+.at-cap,#at-desk .at-stamp{display:flex;align-items:center;justify-content:space-between;gap:8px;color:var(--quiet);font-size:15px;line-height:1.2;margin-bottom:12px}
+#at-route-label{font-weight:640;color:#e3f2f7}
+#at-clock,#at-sector-result{font:650 13px/1.2 var(--num);color:var(--mint);letter-spacing:.035em;direction:ltr}
+.at-routes,#at-desk .fare-options{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px;margin:0}
+#at-desk button,#at-map-tabs button,#pricing-controls button{border-radius:11px;background:#113549;border:1px solid #517080;padding:11px 13px;min-height:44px;color:var(--ink);font-weight:680;font-size:15px;line-height:1.25;text-decoration:none}
+#at-desk .at-routes button{display:flex;flex-direction:column;justify-content:center;align-items:stretch;gap:3px;min-width:0;padding:10px 12px;text-align:left;position:relative}
+.at-route-name{display:flex;align-items:center;gap:6px;line-height:1.2}
+.at-route-name b{font-size:17px;letter-spacing:-.015em}
+.at-route-name small{font:600 12px var(--num);margin-left:auto;color:#a2c2cd;letter-spacing:.05em}
+#at-desk .at-routes button[aria-pressed=true],#at-map-tabs button[aria-pressed=true]{background:var(--mint);color:#042532;border-color:var(--mint);box-shadow:0 2px 13px #041e3025}
+#at-desk .at-routes button[aria-pressed=true] :is(small,.at-route-descriptor,.at-route-odds){color:#094245}
+#at-desk .at-routes button[aria-pressed=true] .at-icon{color:#cafff3;background:#135a54;border-color:#135a54}
+.at-route-descriptor{font-size:13px;line-height:1.35;font-weight:540;color:#bad4e0}
+.at-route-odds{gap:2px 8px;flex-wrap:wrap;display:flex;justify-content:space-between;font-size:11.5px;font-weight:540;line-height:1.25;color:#b2ccda;margin-top:3px}
+.at-route-odds span{white-space:nowrap}
+#at-desk #at-reminder{color:var(--mint);margin:9px 0 3px;font-weight:600}
+#at-desk #at-reminder[data-warn=true]{color:var(--gold)}
+#at-desk .pricing-decision{display:block;margin:0;padding:0;background:transparent;color:inherit;border:0;box-shadow:none;min-width:0}
+.at-sector{border-radius:12px;margin:14px 0 12px;padding:12px 16px 11px;background:#092233;text-align:center;color:#bad1dd}
+.at-airline{display:flex;align-items:center;gap:13px;text-align:center;color:white;font:790 21px/1.05 system-ui,sans-serif;letter-spacing:.015em}
+.at-airline strong{font-weight:790}
+.at-arc{position:relative;flex:auto;display:flex;justify-content:center;align-items:center}
+.at-arc::before,.at-arc::after{content:"";width:6px;height:6px;background:var(--mint);border-radius:50%;position:absolute;top:55%;left:0}
+.at-arc::after{left:auto;right:0}
+.at-arc .at-icon{z-index:1;transform:translateY(-3px) rotate(90deg);color:var(--gold);background:#092233;width:27px;height:24px;padding:2px}
+.at-arc{background:no-repeat center 55% / 99% 70% url("data:image/svg+xml,%3Csvg viewBox='0 0 200 20' preserveAspectRatio='none' xmlns='http://www.w3.org/2000/svg'%3E%3Cpath d='M2 17Q100 -13 198 17' fill='none' stroke='%236ec7c1' stroke-width='1.5' stroke-dasharray='4 4'/%3E%3C/svg%3E")}
+#at-cost{display:block;font-size:14px;margin-top:5px}
+#at-desk #pricing-flight{position:absolute;clip-path:inset(50%);height:1px;width:1px;overflow:hidden}
+#at-desk #pricing-clues{display:block;font-weight:650;color:var(--mint);margin:8px 0 6px;font-size:14px}
+#at-desk fieldset{margin:13px 0 0;border:0;min-width:0;padding:0}
+#at-desk legend{font-size:18px;letter-spacing:-.02em;color:var(--ink);padding:0;font-weight:700}
+#at-desk #fare-odds{font-size:14px;color:#bad2dc;margin:5px 0 10px}
+#at-desk .fare-options button{display:grid;justify-items:center;gap:5px;align-content:center;text-align:center;padding:13px 10px;min-width:0;min-height:103px;background:linear-gradient(120deg,#164154,#113749);border:1.5px solid #6ddfcb;border-radius:13px;color:#fff}
+#at-desk .fare-options button::before,#at-desk .fare-options button::after{content:none}
+#at-desk .fare-options strong{font-size:clamp(20px,1.95vw,29px);letter-spacing:-.038em;color:inherit;line-height:1.15;white-space:nowrap}
+#at-desk .fare-options .fare-label{display:none}
+#at-desk .fare-options small{font-size:13px;font-weight:580;line-height:1.35;letter-spacing:0;white-space:normal;color:#d6edea}
+#at-desk .fare-meter{margin:5px 0 2px;display:grid;width:min(92%,160px);gap:3px;grid-template-columns:repeat(10,minmax(0,1fr));height:7px}
+#at-desk .fare-meter i{background:#526f80;height:7px;border-radius:9px}
+#at-desk .fare-meter i.filled{background:var(--mint)}
+#at-desk #shift-call-panel{padding:0;margin:12px 0 0;border:0}
+#at-desk #shift-call{display:flex;gap:9px;align-items:center;justify-content:center;width:100%;padding:10px;color:var(--gold);border:1px solid #997b4e;background:#102c38;font-weight:620;font-size:14px}
+#at-desk #shift-call:disabled{background:#0c293a;color:var(--quiet);border-color:#365869;opacity:1;cursor:default}
+#at-desk #shift-answer{color:var(--mint);margin:10px 0 0;font-size:14px;font-weight:540}
+#at-desk #shift-answer:empty{display:none}
+#at-desk details{min-width:0;padding:0;margin:9px 0 0;border:0;border-top:1px solid var(--rule);font-size:14px;line-height:1.48;color:#c1dce5}
+#at-desk summary{font-size:14px;padding:11px 0 4px;min-height:36px;color:#d5e8ed;font-weight:580}
+#at-desk details[open] summary{color:var(--mint)}
+#at-desk summary::marker{color:#8cb7c6}
+#at-desk #shift-brief ul,#at-desk #replay-days ol{padding:0;margin:0;list-style:none}
+#at-desk #shift-brief li,#at-desk #replay-days li{padding:7px 0;line-height:1.5}
+#at-desk #shift-brief li b{color:var(--mint)}
+#at-desk #fare-risk-cases{display:grid;grid-template-columns:1fr 1fr;gap:8px}
+#at-desk #fare-risk-cases p{padding:9px;border-radius:9px;background:#082335;font-size:13px}
+#at-desk #fare-risk-cases strong{color:var(--mint)}
+#at-desk .pricing-report{background:transparent;border:none;box-shadow:none;min-width:0;padding:0;margin:0}
+#at-select-route:not([hidden])~#pricing-score{margin-top:18px}
+#at-desk .at-stamp{justify-content:start;margin-bottom:10px;color:var(--mint);font-size:14px;font-weight:620}
+#at-sector-result{margin-left:auto}
+#at-desk #pricing-result-label,#at-desk h3{color:var(--ink);font-size:clamp(20px,1.84vw,30px);letter-spacing:-.026em;line-height:1.18;font-weight:740;max-width:none}
+#at-desk [data-verdict=win] #pricing-result-label{color:var(--mint)}
+#at-desk [data-verdict=miss] #pricing-result-label{color:var(--gold)}
+#at-desk .flight-figures{display:grid;grid-template-columns:1.4fr 1fr;padding:13px 15px;background:#082334;border-radius:11px;gap:6px;border:none;margin:15px 0}
+#at-desk .flight-figures dt{color:var(--quiet);font-size:14px;line-height:1.2}
+#at-desk .flight-figures dd{margin:4px 0 0;color:var(--ink);line-height:1.14;font-size:clamp(21px,1.9vw,27px);font-weight:750;letter-spacing:-.02em}
+#at-desk #pricing-profit{color:var(--mint)}
+#at-desk #pricing-profit[data-loss=true]{color:var(--loss)}
+#at-desk #at-insight{font-size:16px;color:var(--ink);margin:12px 0;font-weight:510}
+#at-desk #result-actions{display:flex;gap:8px;flex-wrap:wrap;margin:16px 0 13px}
+#at-desk #result-actions button{flex:1 1 auto;text-align:center;padding:11px 13px;color:#d7edf5;border-color:#4a7081;background:#12384c;font-size:14px;min-height:46px}
+#at-desk #result-actions :is(#pricing-next,#shift-replay),#at-desk #result-actions[data-final=false][data-compare=false] #pricing-reset{background:var(--mint);border-color:var(--mint);color:var(--deep);font-size:15px;flex:2 1 auto}
+#at-desk #result-actions #shift-replay,#at-desk #result-actions #pricing-next{flex-basis:100%}
+#at-desk #pricing-score :is(#pricing-comparison,#shift-settlement){margin-top:12px;padding:0;border:0;line-height:1.42;font-size:14px}
+#at-desk #pricing-score :is(#pricing-comparison,#shift-settlement) h3{font-size:16px;color:#e7f5fa;margin:16px 0 10px;line-height:1.32}
+#at-desk #pricing-score #shift-verdict{font-size:15px;font-weight:640;color:var(--mint)}
+#at-desk #pricing-score[data-verdict=miss] #shift-verdict{color:var(--gold)}
+#at-desk #pricing-score :is(th,td,caption){font-size:13px;line-height:1.3;text-align:right;border-color:#34596b;color:var(--quiet);padding:7px 5px;font-variant-numeric:tabular-nums}
+#at-desk #pricing-score td{color:#e3f3f6;white-space:nowrap}
+#at-desk #pricing-score :is(th,td):first-child,#at-desk #pricing-score caption{text-align:left}
+#at-desk #pricing-score td:first-child{padding-left:2px}
+#at-desk #pricing-score #shift-policy div{padding:6px}
+#at-desk #pricing-score #shift-policy div:first-child,#at-desk #pricing-score tr[data-winner=true]{color:var(--mint);background:#14474d}
+#at-desk #pricing-score #at-last-run{border-left:3px solid var(--gold);padding-left:10px;color:var(--ink)}
+#at-footer{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:9px 23px;margin-top:20px}
+#at-footer #pricing-note,#at-footer .pricing-links,#at-footer .amm-credits{font-size:13px;color:#abc7d5;margin:0;padding:0;line-height:1.4}
+#at-footer .pricing-links{display:flex;gap:7px 20px}
+#at-footer a,#at-footer .amm-credits a{color:var(--mint);text-decoration-thickness:1px;text-underline-offset:4px}
+#at-footer .amm-credits{width:100%;overflow-wrap:anywhere}
+@media(hover:hover){
+ #at-desk .at-routes button:hover:not([aria-pressed=true]),#at-map-tabs button:hover:not([aria-pressed=true]),#at-desk #result-actions button:enabled:hover,#at-desk #shift-call:hover:enabled{border-color:var(--mint);background:#1b4d59;color:white}
+ #at-desk .fare-options button:hover:enabled{background:#20585f;border-color:#acfff1;box-shadow:0 0 0 1px #96f6df}
+}
+@media(prefers-reduced-motion:no-preference){
+ #at-desk .fare-options button{transition:transform .18s,box-shadow .2s}
+ #at-desk .fare-options button:hover:enabled{transform:translateY(-2px)}
+ #at-desk .fare-options button:active{transform:translateY(0)}
+ #at-desk .pricing-report{animation:at-land .24s ease-out}
+ @keyframes at-land{from{opacity:.45;transform:translateY(5px)}}
+}
+
+/* One route map on the desk and an expanded map for visiting the airports. */
+.at-app .pricing-desk .market-map-card{display:block;grid-area:auto;border:1px solid #345568;border-radius:20px;
+ min-width:0;background:#0c293c;overflow:hidden;color:var(--ink);margin:0;box-shadow:0 15px 35px #03121c22}
+.at-app #airport-market .pricing-desk,.at-app #airport-market[data-mode=shift][data-landed=true] .pricing-desk{grid-template-areas:none}
+.at-app #airport-map,.at-app #airport-map .airport-market-map{position:relative;display:block;min-width:0;min-height:0;border:0;border-radius:0;color:var(--ink);background:transparent}
+.at-app #airport-map .amm-tools{position:static;display:flex;flex-wrap:wrap;align-items:center;gap:7px 10px;padding:10px 13px;border-radius:0;background:#102e41;color:white}
+.at-app #airport-map .amm-tools .market-map-title{display:flex;gap:7px 12px;flex-wrap:wrap;align-items:center;padding:0;margin-right:auto;background:none;color:white}
+.at-app #airport-map .amm-tools #pricing-map-title{font-size:15px;color:var(--quiet);font-weight:560;letter-spacing:-.012em;line-height:1.22;margin:0}
+.at-app #airport-map .amm-tools #map-route{font:650 14px var(--num);color:#e4f4f8;background:none;white-space:normal}
+.at-app #airport-map .amm-tools :is(.amm-modes,.amm-orbit){gap:4px}
+.at-app #airport-map .amm-tools .amm-orbit:not([hidden]){display:flex!important}
+.at-app #airport-map .amm-tools button{min-height:38px;min-width:38px;font-size:14px;border:1px solid #507080;border-radius:9px;padding:7px 11px}
+.at-app #airport-map .amm-tools button[aria-pressed=true]{background:var(--mint);color:#06252f;border-color:var(--mint)}
+.at-app #airport-map .amm-tools button:hover:not([aria-pressed=true]){border-color:var(--mint);background:#164556}
+.at-app #airport-map :is(.amm-tools button,.amm-expert summary):focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+.at-app #airport-map .amm-room[open]{background:#0b2c3c}
+.at-app #airport-map .airport-market-map>.amm-stage{flex:none;height:clamp(340px,51svh,640px);min-height:0}
+.at-app #airport-map .amm-stage .amm-loading{background:#0c293c;color:#dcf1f5;border-radius:6px}
+.at-app #airport-map .amm-stage :is(.amm-switch,.amm-expand){border-radius:9px}
+.at-app #airport-map .amm-status{padding:10px 14px;font-size:14px;line-height:1.3;font-weight:530;background:#12374a;color:#d5e9f2}
+.at-app #airport-map .amm-percent{color:var(--mint)}
+.at-app #airport-map .amm-progress{background:#274b5e;accent-color:var(--mint)}
+.at-app #airport-map .amm-progress::-webkit-progress-bar{background:#274b5e}
+.at-app #airport-map .amm-progress::-webkit-progress-value{background:var(--mint)}
+.at-app #airport-map .amm-progress::-moz-progress-bar{background:var(--mint)}
+.at-app #airport-map .amm-expert{color:#bdd8e2;background:#0d2b3d;font-size:14px}
+.at-app #airport-map .amm-expert>summary{padding:12px 14px;font-weight:550}
+.at-app #airport-map .amm-expert>summary:hover{color:var(--mint)}
+.at-app #airport-map .amm-expert-body{border-color:var(--rule)}
+.at-app #airport-map .amm-expert :is(a,summary){color:#b0e6df}
+.at-app #airport-map .amm-key::before{border-color:#7acec7}
+.at-app #airport-map .amm-key.amm-empty::before{border-color:#ffc785}
+.at-app #airport-map .amm-graphics select{font-size:14px;min-height:38px;border-radius:8px;padding:5px 9px;color:var(--ink);border:1px solid #4b6d7c;background:#103449}
+.at-app #airport-market:not([data-airborne=true]) :is(#pricing-controls,#pricing-radio){display:none}
+#at-map-tabs{display:flex;gap:9px;margin:0 0 15px}
+#at-map-tabs button{display:inline-flex;align-items:center;gap:12px;justify-content:center;font-size:16px;padding:12px 20px}
+#at-map-tabs button b{font:650 13px var(--num);letter-spacing:.045em}
+.at-app[data-screen=explore] :is(#at-desk,.shift-progress){display:none!important}
+.at-app[data-screen=explore] #airport-market .pricing-desk{display:block}
+.at-app[data-screen=explore] #airport-map .airport-market-map>.amm-stage{height:clamp(355px,100svh - 360px,900px)}
+.at-app[data-screen=explore] #at-summary{margin-bottom:18px}
+.at-app[data-screen=explore] #airport-map .amm-tools #pricing-map-title{display:none}
+html.at-sky[data-detail=simple] #at-desk :is(#pricing-demand,#pricing-math,#pricing-passengers){display:none}
+@media(min-width:870px){
+ .at-app #airport-market:not([data-airborne=true]) .market-map-card{position:sticky;top:10px;align-self:start}
+}
+@media(max-width:1100px){
+ body.at-app main:has(#airport-market){padding:24px 2.6vw}
+ .at-app .bar{padding-inline:2.6vw}
+ #at-summary{gap:15px}
+ .at-app #airport-market .pricing-desk,.at-app #airport-market[data-mode=shift][data-landed=true] .pricing-desk{grid-template-columns:minmax(350px,.92fr) minmax(0,1.1fr);gap:16px}
+ .at-app #airport-map .amm-tools{gap:6px;padding:9px}
+ .at-app #airport-map .amm-tools button{font-size:13px;padding:6px 9px}
+ .at-app #airport-map .amm-tools #pricing-map-title{display:none}
+ #at-desk{padding:17px}
+ .at-heading{gap:8px 18px}
+}
+@media(max-width:869px){
+ body.at-app main:has(#airport-market){max-width:720px;padding:20px 18px}
+ body.at-app .bar{padding:8px 18px;max-width:720px;min-height:58px}
+ body.at-app[data-screen=home] .bar{max-width:none}
+ .at-app #airport-market .pricing-desk,.at-app #airport-market[data-mode=shift][data-landed=true] .pricing-desk{display:grid;grid-template-columns:minmax(0,1fr);gap:16px}
+ .at-app #airport-map .airport-market-map>.amm-stage{height:clamp(272px,65vw,390px)}
+ .at-app #airport-map .amm-inspecting>.amm-stage{height:clamp(310px,52svh,470px)}
+ .at-app[data-screen=explore] #airport-map .airport-market-map>.amm-stage{height:clamp(330px,100svh - 315px,680px)}
+ .at-app .at-mini{display:none}
+ .at-app .bar #detail-switch{margin-left:auto}
+ #at-summary{align-items:stretch;margin-bottom:16px;flex-direction:column;gap:12px}
+ .at-heading{justify-content:space-between}
+ #at-mode-title{font-size:26px}
+ .at-app #shift-goal{margin-top:7px;font-size:15px}
+ .at-app #shift-standing{justify-content:space-between;margin:0;gap:9px}
+ #at-service{display:flex;gap:15px;border:0;padding:0}
+ .at-app .shift-balance{flex-direction:row;align-items:center;gap:8px}
+ .at-app #shift-total{font-size:22px}
+ #at-desk{padding:18px}
+ #at-desk .fare-options strong{font-size:24px}
+ #at-desk .fare-options button{min-height:94px}
+ #at-desk .at-routes button{padding:11px 14px}
+ .at-app #airport-map .amm-tools,.at-app #airport-map .airport-market-map:not(.amm-tracking) .amm-tools{position:static;flex:none;justify-content:space-between;gap:6px 8px;padding:7px 10px}
+ .at-app #airport-map .amm-tools .amm-orbit:not([hidden]){display:flex!important}
+ .at-app #airport-map .amm-tools button{min-width:38px;min-height:38px}
+ .at-app #airport-map .amm-expert>summary{min-height:43px}
+ .at-app #at-footer{margin-top:16px;gap:12px}
+}
+@media(max-width:600px){
+ body.at-app main:has(#airport-market){padding:15px 12px 26px}
+ body.at-app .bar{padding:7px 12px;gap:9px}
+ .at-app #at-back{font-size:14px;gap:5px}
+ .at-app .bar .detail-switch{padding:2px}
+ .at-app .bar .detail-switch button{padding:3px 9px;min-height:33px;font-size:13px}
+ #at-summary{gap:10px;margin:0 3px 13px}
+ #at-mode-title{font-size:24px}
+ .at-app #shift-goal{font-size:14px;line-height:1.35;margin-top:8px}
+ .at-app .shift-progress{font-size:13px;gap:4px;min-width:95px;text-align:right}
+ #at-service{gap:11px}
+ #at-service>span{font-size:13px;gap:5px}
+ .at-app .shift-balance{font-size:13px;gap:6px}
+ .at-app #shift-total{font-size:20px}
+ #at-desk{padding:14px}
+ #at-desk,.at-app .pricing-desk .market-map-card{border-radius:16px}
+ #at-desk p,#at-desk #pricing-clues,#at-desk #fare-odds{font-size:13px}
+ #at-desk .at-routes button{padding:10px;gap:4px}
+ .at-routes,#at-desk .fare-options{gap:8px}
+ .at-cap,#at-desk .at-stamp{margin-bottom:9px;font-size:14px}
+ #at-clock,#at-sector-result{font-size:12px}
+ .at-route-name b{font-size:16px}
+ .at-route-name small{font-size:11px}
+ .at-route-descriptor{font-size:12px}
+ .at-route-odds{display:none}
+ .at-sector{margin:11px 0;padding:10px 14px}
+ .at-airline{font-size:19px}
+ #at-cost{font-size:13px;margin-top:3px}
+ #at-desk fieldset{margin-top:10px}
+ #at-desk legend{font-size:17px}
+ #at-desk .fare-options button{padding:10px 7px;min-height:91px;gap:4px}
+ #at-desk .fare-options strong{font-size:22px}
+ #at-desk .fare-options small{font-size:13px}
+ #at-desk .fare-meter{margin:4px 0 2px}
+ #at-desk #shift-call-panel{margin-top:10px}
+ #at-desk #shift-call{padding:9px}
+ #at-desk #shift-answer{margin-top:8px;font-size:13px}
+ #at-desk #at-insight{font-size:15px}
+ #at-desk #result-actions{gap:7px}
+ #at-desk #result-actions button{padding:10px}
+ #at-desk #pricing-score :is(th,td,caption){font-size:12px;padding:7px 3px}
+ #at-desk #shift-policy{font-size:13px}
+ #at-desk .flight-figures{margin:12px 0}
+ #at-map-tabs{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:7px;margin-bottom:12px}
+ #at-map-tabs button{flex-direction:column;padding:8px 3px;gap:3px;font-size:14px}
+ #at-map-tabs button b{font-size:12px}
+ .at-app #airport-map .amm-tools button{font-size:13px;padding:5px 8px}
+ .at-app #airport-map .amm-tools .market-map-title{display:none!important}
+ .at-app #airport-map .amm-tools,.at-app #airport-map .airport-market-map:not(.amm-tracking) .amm-tools{gap:5px 7px;padding:6px 8px;justify-content:center}
+ .at-app #airport-map .amm-tools :is(.amm-modes,.amm-orbit){gap:3px}
+ #at-footer .pricing-links{flex-wrap:wrap;gap:12px}
+ #at-footer #pricing-note,#at-footer .amm-credits{font-size:12px}
+}
+@media(max-width:375px){
+ body.at-app main:has(#airport-market){padding:13px 9px 20px}
+ body.at-app .bar{padding:6px 9px;gap:6px}
+ .at-app .bar .detail-switch button{font-size:12px;padding:3px 6px}
+ .at-app #at-back{font-size:13px}
+ .at-app #at-back .at-icon{width:16px}
+ .at-app #language{font-size:12px;max-width:100px}
+ #at-desk{padding:12px}
+ #at-desk .at-routes button{padding:9px 8px}
+ #at-mode-title{font-size:22px}
+ .at-app #shift-goal{font-size:13px}
+ .at-app #shift-standing{flex-wrap:wrap}
+ .at-app .shift-balance{font-size:12px}
+ .at-app #shift-total{font-size:18px}
+ .at-route-name b{font-size:15px}
+ .at-route-descriptor{font-size:11.5px}
+ #at-desk #pricing-score :is(th,td,caption){font-size:11px}
+ #at-desk .fare-options strong{font-size:21px}
+ #at-desk #fare-risk-cases{grid-template-columns:1fr}
+ #at-desk .fare-options small{font-size:12px}
+ #at-desk .fare-meter{gap:2px}
+}
+
+/* Keep both cameras visible while the fare is in flight. */
+body.at-app:has(#airport-market[data-airborne=true])>header,
+.at-app #airport-market[data-airborne=true] :is(#at-desk,#at-summary,#at-footer){display:none!important}
+body.at-app main:has(#airport-market[data-airborne=true]){padding:0;margin:0 auto;max-width:none;height:100vh;height:100dvh;width:100%;overflow:visible}
+.at-app #airport-market[data-airborne=true],.at-app #airport-market[data-airborne=true] .pricing-desk{height:100%;min-height:275px;display:block}
+.at-app #airport-market[data-airborne=true] .market-map-card{
+  display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-rows:auto minmax(0,1fr) auto;
+  grid-template-areas:"manifest manifest" "views views" "radio playback";overflow:visible;
+  width:100%;height:100%;border:none;border-radius:0;padding:0;gap:0;background:#061c2a}
+#at-manifest{grid-area:manifest;display:flex;align-items:center;justify-content:space-between;gap:8px 25px;padding:12px clamp(16px,2.5vw,44px);
+ min-height:62px;color:#d9edf5;font-size:clamp(15px,1.22vw,19px);font-weight:560;line-height:1.24}
+#at-flight-route{font:700 clamp(17px,1.52vw,24px)/1.2 var(--num);color:var(--mint);letter-spacing:.03em}
+#at-flight-profit{color:var(--gold);font-weight:680}
+.at-app #airport-market[data-airborne=true] #airport-map{grid-area:views;min-width:0;min-height:0}
+.at-app #airport-market[data-airborne=true] #airport-map .airport-market-map{
+  display:grid;height:100%;width:100%;grid-template-columns:minmax(268px,30%) minmax(0,1fr);
+  grid-template-rows:auto minmax(0,1fr) auto 6px;
+  grid-template-areas:"tools flight" "map flight" "status flight" "progress progress";background:#0b2637;overflow:hidden}
+.at-app #airport-market[data-airborne=true] #airport-map .amm-tools{grid-area:tools;display:flex;align-items:center;justify-content:center;gap:8px;padding:8px}
+.at-app #airport-market[data-airborne=true] #airport-map :is(.market-map-title,.amm-expert){display:none!important}
+.at-app #airport-market[data-airborne=true] #airport-map .airport-market-map>.amm-stage{grid-area:map;min-height:0;height:auto;width:100%;align-self:stretch}
+.at-app #airport-market[data-airborne=true] .flight-window{grid-area:flight;border:0;min-width:0;min-height:0;height:auto;align-self:stretch}
+.at-app #airport-market[data-airborne=true] #airport-map .amm-status{grid-area:status;display:flex!important;font-size:14px;gap:8px;padding:8px 12px;background:#0e2b3c}
+.at-app #airport-market[data-airborne=true] #airport-map .amm-progress{grid-area:progress;height:6px;display:block;align-self:end}
+.at-app #airport-market[data-airborne=true] #pricing-radio{grid-area:radio;align-self:center;background:transparent;color:#d1e4ec;font-size:clamp(14px,1.23vw,18px);line-height:1.35;min-width:0;padding:10px 20px;font-weight:520}
+.at-app #airport-market[data-airborne=true] #pricing-controls{grid-area:playback;border:0;padding:11px 20px 11px 9px;margin:0;align-self:center}
+.at-app #pricing-controls>div{display:flex;align-items:center;flex-wrap:nowrap;gap:8px}
+.at-app #pricing-controls button{min-width:118px;min-height:44px;flex:1 1 auto;white-space:nowrap}
+.at-app #pricing-controls #pricing-play{background:var(--mint);border-color:var(--mint);color:var(--deep)}
+.at-app #pricing-controls button:hover{filter:brightness(1.12)}
+.at-app .flight-window .flight-caption{border-radius:11px;background:#081f31dc;color:white;font-size:15px;line-height:1.24;top:12px;left:12px;padding:9px 12px;max-width:min(55%,100% - 190px)}
+.at-app .flight-window .flight-caption span{color:#cbe4eb;font-size:13px;line-height:1.2}
+.at-app .flight-window .flight-tools{gap:6px;right:12px;top:12px}
+.at-app .flight-window .flight-tools :is(button,select){font-size:14px;min-height:42px;border-radius:10px;background:#0b2d40ef;color:white}
+@media(max-width:870px) and (orientation:portrait),(max-aspect-ratio:5/6){
+ .at-app #airport-market[data-airborne=true] .market-map-card{
+   grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) auto auto;
+   grid-template-areas:"manifest" "views" "radio" "playback"}
+ .at-app #airport-market[data-airborne=true] #airport-map .airport-market-map{
+   grid-template-columns:minmax(0,1fr);grid-template-rows:minmax(0,1.43fr) auto minmax(0,1fr) 5px;grid-template-areas:"flight" "tools" "map" "progress"}
+ #at-manifest{min-height:53px;padding:10px 14px;gap:12px;font-size:14px;line-height:1.23}
+ #at-flight-route{font-size:16px}
+ .at-app #airport-market[data-airborne=true] #airport-map .amm-tools{padding:5px 8px}
+ .at-app #airport-market[data-airborne=true] #airport-map .amm-status{display:none!important}
+ .at-app #airport-market[data-airborne=true] #pricing-radio{font-size:14px;padding:9px 14px 4px;text-align:center;min-height:46px;display:flex;align-items:center;justify-content:center}
+ .at-app #airport-market[data-airborne=true] #pricing-controls{padding:6px 13px max(10px,env(safe-area-inset-bottom))}
+ .at-app #pricing-controls>div{display:grid;grid-template-columns:1fr 1fr;gap:9px}
+ .at-app #pricing-controls button{min-width:0;padding:10px 7px;white-space:normal}
+}
+@media(max-width:540px){
+ #at-manifest{padding:8px 12px;min-height:50px;font-size:13px;gap:8px}
+ #at-flight-route{font-size:14px;white-space:nowrap;letter-spacing:0}
+ #at-flight-profit{text-align:right}
+ .at-app .flight-window .flight-caption{padding:6px 8px;font-size:12px;left:6px;top:6px;max-width:calc(100% - 155px);border-radius:8px}
+ .at-app .flight-window .flight-caption span{font-size:11px}
+ .at-app .flight-window .flight-tools{gap:4px;right:6px;top:6px}
+ .at-app .flight-window .flight-tools :is(button,select){min-height:38px;min-width:38px;font-size:13px;padding:3px 5px}
+ .at-app #airport-market[data-airborne=true] #pricing-radio{font-size:13px;min-height:44px}
+}
+@media(max-height:550px) and (orientation:landscape){
+ .at-app #airport-market[data-airborne=true] #airport-map .airport-market-map{grid-template-columns:minmax(175px,31%) minmax(0,1fr);grid-template-rows:auto minmax(0,1fr) 4px;grid-template-areas:"tools flight" "map flight" "progress progress"}
+ .at-app #airport-market[data-airborne=true] #airport-map .amm-status{display:none!important}
+ .at-app #airport-market[data-airborne=true] #airport-map .amm-tools{padding:4px;gap:4px}
+ .at-app #airport-market[data-airborne=true] #airport-map .amm-tools button{font-size:12px;min-height:32px;min-width:30px;padding:4px 7px}
+ .at-app #airport-market[data-airborne=true] #airport-map .amm-progress{height:4px}
+ #at-manifest{font-size:13px;min-height:37px;padding:6px 15px}
+ #at-flight-route{font-size:15px}
+ .at-app #airport-market[data-airborne=true] #pricing-radio{font-size:12px;padding:5px 9px}
+ .at-app #airport-market[data-airborne=true] #pricing-controls{padding:6px 8px}
+ .at-app #pricing-controls button{min-height:38px;min-width:0;padding:6px 12px;font-size:13px}
+ .at-app .flight-window .flight-caption{padding:5px 7px;font-size:12px;left:6px;top:6px;border-radius:8px}
+ .at-app .flight-window .flight-caption span{font-size:11px}
+ .at-app .flight-window .flight-tools{gap:4px;right:6px;top:6px}
+ .at-app .flight-window .flight-tools :is(button,select){min-height:36px;font-size:12px}
+}
+@media(max-height:550px) and (orientation:landscape) and (min-width:501px){
+ .at-app[data-screen=home] .bar{padding:5px 14px;min-height:42px}
+ .at-app[data-screen=home] .at-teaching{min-height:35px}
+ .at-app[data-screen=home] .at-teaching>span{font-size:12px}
+ .at-app[data-screen=home] #language{min-height:34px;font-size:12px}
+ #at-hangar{padding:48px 0 12px;display:flex;align-items:center}
+ #at-view{position:absolute;inset:0 0 0 37%;height:100%;min-height:0;width:auto}
+ #at-hangar .at-sky-shade{height:auto;inset:0;background:linear-gradient(90deg,#071e2d 37%,#071e2de0 42%,transparent 58%),linear-gradient(0deg,#041827ed,transparent 22%,transparent 76%,#04182784)}
+ .at-launch{margin:0 0 0 2.7vw;width:clamp(250px,40vw,392px)}
+ .at-base,#at-select{display:none}
+ #at-title{font-size:clamp(24px,4vw,34px);margin:0 0 9px}
+ #at-missions{gap:6px}
+ .at-mission{min-height:50px;padding:7px 10px;gap:10px;border-radius:10px}
+ .at-mission b{font-size:15px}
+ .at-mission small{font-size:11.5px;padding-top:2px}
+ .at-mission .at-icon:first-child{height:22px;width:22px}
+ .at-mission .at-icon:last-child{height:16px;width:16px}
+ .at-secondary{margin-top:9px;gap:8px}
+ .at-secondary :is(button,a){min-height:37px;padding:6px 5px;font-size:12px;gap:5px;border-radius:9px}
+ .at-secondary .at-icon{height:16px;width:16px}
+ #at-disclaimer{font-size:11px;margin-top:7px}
+ #at-airfield{left:auto;right:2.5vw;top:auto;bottom:15px;max-width:49%;min-width:0;transform:none;border-radius:10px;padding:3px 4px 3px 10px;gap:2px}
+ #at-airport{font-size:12px}
+ #at-airport-code{font-size:11px}
+ .at-field-name{gap:3px 9px}
+ #at-airfield button{width:36px;min-height:36px}
+}
+
+/* The published site and the classroom package have two base stylesheets.
+   The mission owns layout inside its panels in both editions. */
+html.at-sky body.at-app #airport-market #shift-goal{white-space:normal;text-overflow:clip;overflow:visible;max-width:unset;padding:0;line-height:1.42}
+html.at-sky body.at-app .bar .at-teaching:hover{color:var(--mint)}
+.at-app #at-mode-title{display:block;margin:0;font-family:inherit;max-width:none;line-height:1.12}
+.at-app #at-desk .fare-meter i{border:0}
+.at-app #at-desk .fare-meter i:not(.filled){box-shadow:inset 0 0 0 1px #7894a1;background:#254758}
+.at-app #at-desk #shift-answer{padding:10px 12px;border-radius:9px;color:#bff9ea;background:#133f49}
+.at-app #at-desk #shift-call{display:flex;align-items:center;justify-content:flex-start;gap:8px;padding:9px 12px;min-height:46px}
+#at-desk #shift-call span{flex:auto;text-align:left}
+#at-desk #shift-call small{flex:none;color:var(--gold);font-size:12px;line-height:1.35;font-weight:560}
+#at-desk #shift-call:disabled{justify-content:center}
+#at-desk #shift-call:disabled span{flex:0 1 auto}
+#at-desk #fare-risk-cases{grid-template-columns:repeat(2,minmax(0,1fr));align-items:stretch;margin:12px 0 5px}
+#at-desk #fare-risk-cases>div{display:flex;flex-direction:column;align-items:stretch;gap:6px;padding:10px 12px;border-radius:10px;background:#082335}
+#at-desk #fare-risk-cases p{display:flex;flex-direction:column;gap:1px;font-size:13px;margin:0;padding:3px 0 0}
+#at-desk #fare-risk-cases strong{color:var(--ink);font-size:16px}
+#at-desk #fare-risk-cases b{font-size:16px;color:var(--mint);font-weight:720}
+#at-desk #fare-risk-cases b[data-loss=true],#at-flight-profit[data-loss=true]{color:var(--loss)}
+#at-desk #fare-risk-cases small{font-size:12px;padding-top:7px;border-top:1px solid var(--rule)}
+#at-desk #fare-risk #at-risk-note{color:var(--gold);font-size:14px;margin-top:10px}
+#at-desk #shift-brief li div{display:grid;grid-template-columns:1fr 1fr;gap:0 7px;padding:5px 0;font-size:13px;line-height:1.5}
+#at-desk #shift-brief li div span:first-child{grid-column:1/-1;color:#f3f9fa}
+#at-desk #shift-brief li+li,#at-desk #replay-days li+li{border-top:1px solid var(--rule);margin-top:4px}
+#at-desk #at-forecast-note{font-size:13px;margin:7px 0}
+#at-desk #replay-days li b{color:var(--mint)}
+.at-app #at-desk #result-actions:is([data-final=true],[data-compare=true]) #pricing-reset{color:#e4f5fa;background:#12384c;border-color:#527d8e}
+.at-app #at-desk #result-actions:is([data-final=true],[data-compare=true]) #pricing-reset:hover{background:#195063}
+.at-app #at-desk #pricing-score .at-stamp .at-icon{color:var(--mint)}
+.at-app #at-desk #pricing-score[data-verdict=win] .at-stamp .at-icon{color:var(--gold);width:25px;height:25px}
+.at-app #at-desk #pricing-score #shift-verdict{color:var(--mint)}
+.at-app #at-desk #pricing-score[data-verdict=miss] #shift-verdict{color:var(--gold)}
+.at-app #airport-map .airport-market-map>.amm-route-row{padding:8px 12px;background:#0a273a;gap:8px}
+.at-app #airport-map .airport-market-map>.amm-route-row .amm-switch{min-height:39px;font-size:14px;border:1px solid #4e8294;border-radius:9px;color:var(--ink);background:#163d51}
+.at-app #airport-map .airport-market-map>.amm-route-row .amm-district{color:var(--mint);border-color:#588b8a;background:#123b47}
+.at-app #airport-map .airport-market-map>.amm-route-row .amm-switch:hover{background:#1b4c59;border-color:var(--mint)}
+.at-app #airport-map .amm-inspecting .amm-presets button[aria-pressed=true]{background:var(--mint);color:var(--deep)}
+.at-app #airport-map .amm-inspecting :is(.amm-presets,.amm-zoom){background:#0c293cea}
+.at-app #airport-market[data-route=HKG] [data-airport=HKG] .amm-port{fill:var(--gold);stroke:#173d42;stroke-width:3px;r:7px}
+.at-app[data-screen=explore] #airport-map .amm-tools #map-route{font-family:inherit;font-weight:670;font-size:15px;line-height:1.25}
+.at-app[data-screen=explore] #airport-map .amm-inspecting>.amm-stage .amm-origin,
+.at-app[data-screen=explore] #airport-map .airport-market-map.amm-inspecting>.amm-status{display:none!important}
+@media(min-width:870px){
+ .at-app[data-screen=explore] #airport-market{display:grid;grid-template-columns:1fr auto;align-items:center;gap:18px 30px}
+ .at-app[data-screen=explore] #airport-market :is(#at-summary,#at-map-tabs,#at-footer){margin:0}
+ .at-app[data-screen=explore] #airport-market :is(.pricing-desk,#at-footer){grid-column:1/-1}
+ .at-app[data-screen=explore] #airport-map .airport-market-map>.amm-stage{height:clamp(355px,100svh - 275px,1040px)}
+ .at-app[data-screen=explore] #airport-map .airport-market-map.amm-inspecting>.amm-stage{height:clamp(355px,100svh - 255px,1040px)}
+}
+@media(min-width:870px) and (max-width:1120px){
+ .at-app[data-screen=explore] #at-map-tabs button{font-size:15px;gap:6px;padding:10px 15px}
+ .at-app[data-screen=explore] #at-map-tabs button b{font-size:12px}
+}
+@media(min-width:870px) and (max-height:820px){
+ body.at-app:not([data-screen=home]) .bar{min-height:60px;padding-block:8px}
+ body.at-app main:has(#airport-market[data-airborne=false]){padding-top:22px}
+ #at-summary{margin-bottom:18px}
+ .at-app #at-desk{padding-block:17px}
+ .at-app #at-desk .at-routes button{padding-block:9px}
+ .at-app #at-desk .at-sector{margin:10px 0;padding-block:9px}
+ #at-desk fieldset{margin-top:10px}
+ #at-desk .fare-options button{min-height:95px;padding:10px}
+}
+@media(max-width:869px){
+ .at-app #airport-map .airport-market-map>.amm-route-row .amm-switch{font-size:13px;min-height:40px}
+ .at-app #airport-map .airport-market-map>.amm-route-row{padding:7px 8px}
+}
+@media(max-width:520px) and (min-height:748px){
+ #at-hangar{--at-top:clamp(264px,39svh,94vw)}
+ #at-title{margin-top:14px;font-size:clamp(32px,9.2vw,44px)}
+ #at-select{margin:6px 0 16px}
+ #at-missions{gap:11px}
+ .at-mission{min-height:clamp(68px,9.3svh,86px)}
+ .at-mission b{font-size:18px}
+ .at-mission small{font-size:14px}
+ .at-secondary{margin-top:17px}
+ .at-secondary :is(a,button){min-height:49px}
+ #at-disclaimer{margin-top:20px}
+}
+@media(max-width:486px){
+ .at-app #at-desk #shift-call{font-size:13px;gap:7px;text-align:left;padding:9px}
+ #at-desk #shift-call small{font-size:12px}
+ .at-app .bar .detail-switch button{padding-inline:8px}
+ .at-app #airport-map .airport-market-map>.amm-route-row .amm-switch{font-size:12px;padding:5px 8px}
+}
+@media(max-width:370px){
+ .at-app #at-desk #shift-call{font-size:12px;padding:8px 7px;gap:5px}
+ #at-desk #shift-call small{font-size:11.5px}
+ #shift-call .at-icon{width:17px}
+ .at-app .bar .detail-switch button{padding-inline:5px}
+ .at-app .bar #language{padding-left:25px}
+ .at-app #at-desk #fare-risk-cases>div{padding:8px}
+ .at-app #at-desk #fare-risk-cases p,.at-app #at-desk #shift-brief li div{font-size:12px}
+ .at-app #at-desk #fare-risk-cases b{font-size:15px}
+ #at-desk #shift-policy dd{white-space:nowrap}
+ .at-app #at-desk .at-stamp{font-size:12px;gap:6px}
+ #at-sector-result{font-size:11px}
+ #at-desk #result-actions button{padding:9px 7px;font-size:13px}
+}
+@media(max-height:550px) and (orientation:landscape) and (min-width:501px){
+ .at-app[data-screen=explore] #airport-market{display:flex;flex-direction:column;gap:9px;align-items:stretch}
+ body.at-app[data-screen=explore] main:has(#airport-market){padding:10px 15px;max-width:100%}
+ .at-app[data-screen=explore] #at-summary{position:absolute;clip-path:inset(50%);width:1px;height:1px;overflow:hidden}
+ .at-app[data-screen=explore] #at-map-tabs{margin:0;display:flex;gap:8px}
+ .at-app[data-screen=explore] #at-map-tabs button{gap:7px;padding:6px 12px;min-height:36px;flex:1;flex-direction:row;font-size:13px}
+ .at-app[data-screen=explore] #airport-map .airport-market-map>.amm-stage{height:clamp(214px,100svh - 168px,400px)}
+ .at-app[data-screen=explore] #airport-map .amm-tools{padding:4px 6px}
+ .at-app[data-screen=explore] #airport-map .amm-tools button{min-height:33px;padding:4px 9px}
+}
+
+/* Keep both the fare and the optional call in reach on short screens. */
+@media(max-width:350px){
+ .at-route-name{gap:3px}
+ .at-route-name:has(.at-visited:not([hidden])) small{display:none}
+ #at-service{gap:7px}
+ .at-app #shift-standing{gap:5px}
+ .at-app .shift-balance{gap:4px}
+}
+@media(max-width:600px) and (max-height:639px){
+ body.at-app:not([data-screen=home]) .bar{min-height:47px;padding-block:4px}
+ body.at-app main:has(#airport-market[data-airborne=false]){padding-top:9px}
+ .at-app #at-summary{margin-bottom:9px;gap:7px}
+ .at-app #shift-goal{margin-top:4px}
+ #at-desk{padding-block:10px}
+ #at-desk .at-routes button{padding-block:7px}
+ #at-desk .at-cap{margin-bottom:6px}
+ #at-desk .at-sector{padding-block:7px;margin:8px 0}
+ #at-desk #pricing-clues{margin:5px 0}
+ #at-desk fieldset,#at-desk #shift-call-panel{margin-top:7px}
+ #at-desk #fare-odds{margin:3px 0 6px}
+ #at-desk .fare-options button{min-height:81px;padding-block:7px;gap:3px}
+ #at-desk #at-reminder{margin:6px 0}
+}
+@media(min-width:870px) and (max-height:640px) and (min-height:551px){
+ body.at-app main:has(#airport-market[data-airborne=false]){padding-top:14px}
+ .at-app #at-summary{margin-bottom:12px}
+ #at-desk .fare-options button{min-height:85px}
+ #at-desk #shift-call-panel{margin-top:8px}
+}
+@media(min-width:501px) and (max-height:550px) and (orientation:landscape){
+ #at-hangar{padding-block:45px 7px}
+ .at-launch{width:clamp(246px,42vw,392px)}
+ .at-mission{min-height:47px;padding:5px 9px;gap:8px}
+ .at-mission small{padding-top:1px}
+ #at-disclaimer{margin-top:5px}
+ body.at-app:not([data-screen=home]) .bar{padding:5px 14px;min-height:44px;max-width:100%}
+ .at-app .bar #at-back,.at-app .bar #language{min-height:33px;font-size:13px}
+ .at-app .bar #detail-switch{padding:1px}
+ .at-app .bar #detail-switch button{min-height:30px;font-size:13px;padding:5px 10px}
+ .at-app .bar .at-mini{display:none}
+ body.at-app main:has(#airport-market:not([data-mode=explore])[data-airborne=false]){padding:8px 12px 20px;max-width:950px}
+ .at-app #airport-market:not([data-mode=explore])[data-airborne=false] .pricing-desk{grid-template-columns:minmax(0,1fr);gap:12px}
+ .at-app #at-summary{flex-direction:row;align-items:center;gap:12px;justify-content:space-between;margin:0 1px 8px}
+ .at-app .at-heading{gap:12px;justify-content:flex-start}
+ .at-app #at-mode-title{font-size:21px}
+ .at-app .shift-progress{font-size:12px;gap:3px}
+ .at-app #shift-goal{font-size:13px;margin-top:4px}
+ .at-app #shift-standing{align-items:flex-end;gap:4px;flex-direction:column;margin:0}
+ #at-service{display:flex;gap:10px;padding:0;border:0}
+ #at-service>span{font-size:12px;gap:5px}
+ .at-app .shift-balance{font-size:12px;flex-direction:row;align-items:center;gap:7px}
+ .at-app #shift-total{font-size:18px}
+ .at-app #at-desk{padding:11px 13px;border-radius:14px}
+ .at-app #airport-market[data-landed=false] #at-desk{display:grid;grid-template-columns:1fr 1.05fr;grid-template-rows:auto auto auto auto auto;align-items:start;column-gap:18px;row-gap:0}
+ #at-desk .pricing-decision:not([hidden]){display:contents}
+ #at-select-route{grid-column:1;grid-row:1}
+ #at-desk .at-routes{gap:6px}
+ #at-desk .at-routes button{padding:8px;gap:3px}
+ #at-desk .at-cap{font-size:14px;margin-bottom:7px}
+ #at-clock{font-size:12px}
+ .at-route-name b{font-size:15px}
+ .at-route-name small{font-size:11px}
+ .at-route-descriptor{font-size:12px}
+ .at-route-odds{display:none}
+ .at-app #at-desk .at-sector{grid-column:1;grid-row:2;padding:8px 12px;margin:9px 0 0}
+ .at-airline{font-size:17px}
+ #at-desk #at-cost{font-size:13px;margin-top:0}
+ #at-desk #pricing-clues{grid-column:1;grid-row:3;margin:8px 0 0;font-size:13px}
+ #at-desk #pricing-demand{grid-column:1;grid-row:4;font-size:13px}
+ #at-desk fieldset{grid-column:2;grid-row:1/3;margin:0}
+ #at-desk legend{font-size:17px;line-height:1.2}
+ #at-desk #fare-odds{font-size:13px;margin:4px 0 8px;line-height:1.26}
+ #at-desk .fare-options{gap:7px}
+ #at-desk .fare-options button{min-height:83px;padding:8px 5px;gap:4px}
+ #at-desk .fare-options strong{font-size:21px}
+ #at-desk .fare-options small{font-size:13px}
+ #at-desk .fare-meter{margin:4px 0 1px;gap:2px}
+ #at-desk #shift-call-panel{grid-column:2;grid-row:3/5;margin:8px 0 0}
+ .at-app #at-desk #shift-call{font-size:13px;min-height:42px;padding:7px;gap:6px}
+ #at-desk #shift-call small{font-size:11.5px}
+ #at-desk #shift-answer{font-size:13px}
+ #at-desk #fare-risk{grid-column:2;grid-row:5}
+ #at-desk #shift-brief{grid-column:1;grid-row:5}
+ #at-desk #fare-risk-cases>div{padding:8px}
+ #at-desk #fare-risk-cases b{font-size:15px}
+ #at-desk #fare-risk-cases p{font-size:12px}
+}
+@media(min-width:501px) and (max-width:665px) and (max-height:550px) and (orientation:landscape){
+ .at-mission .at-icon:last-child{display:none}
+ #at-airfield{max-width:47%;gap:0}
+ #at-airfield button{flex:none}
+ #at-desk .at-routes button{padding-inline:6px}
+ #at-desk .at-route-name small{display:none}
+ #at-desk .at-route-name{gap:3px}
+ #at-desk .at-visited .at-icon{width:14px;height:14px}
+ .at-app #airport-market[data-landed=false] #at-desk{column-gap:12px;padding:10px}
+ #at-desk #at-clock{font-size:10.5px;letter-spacing:0}
+ #at-desk .at-cap{font-size:13px}
+ #at-desk .at-route-descriptor{font-size:11.5px}
+ #at-desk #shift-call .at-icon{display:none}
+ #at-desk #shift-call{font-size:12px}
+ #at-desk #fare-risk-cases{grid-template-columns:1fr}
+}
+
+@media(max-height:370px) and (min-width:501px) and (orientation:landscape){
+ .at-app[data-screen=explore] #airport-market{gap:5px}
+ body.at-app[data-screen=explore] main:has(#airport-market){padding:5px 10px}
+ .at-app[data-screen=explore] #airport-map .airport-market-map>.amm-stage{height:max(187px,100svh - 135px)}
+ .at-app[data-screen=explore] #at-map-tabs button{min-height:34px;padding:4px 8px}
+}
+
+/* Interactive route markers on the mission desk. */
+.at-app #airport-map .amm-choose{
+  display:flex;align-items:center;gap:7px;position:absolute;z-index:2;max-width:calc(100% - 12px);
+  border-radius:12px;border:2px solid #fff6da;padding:9px 11px;min-height:44px;box-shadow:0 3px 8px #001e3350;
+  font:660 15px/1.15 system-ui,sans-serif;letter-spacing:-.015em;white-space:nowrap;color:#f4fcff;background:#0b293d;cursor:pointer}
+.at-app #airport-map .amm-choose b{font:650 12px var(--num);opacity:.78}
+.at-app #airport-map .amm-choose i{font:650 17px/1 system-ui;min-width:12px;text-align:center}
+.at-app #airport-map .amm-choose[aria-pressed=true]{background:#74efd2;color:#052631;border-color:#143645}
+.at-app #airport-map .amm-choose:hover{box-shadow:0 0 0 2px #f9b951,0 3px 15px #001e3366}
+.at-app #airport-map .amm-choose:focus-visible{outline:3px solid #0d3449;outline-offset:2px;box-shadow:0 0 0 3px #ffd277}
+.at-app #airport-map .amm-choose[data-compact=true]{padding:6px 8px;gap:4px;font-size:13px;min-height:40px}
+.at-app #airport-map .amm-choose[data-compact=true] b{display:none}
+#at-footer .pricing-links a{display:inline-flex;align-items:center;min-height:38px}
+#at-footer .amm-credits a,.at-app #airport-map .amm-rights{min-height:25px;display:inline-flex;align-items:center}
+.at-app .amm-credits>summary{min-height:42px;box-sizing:border-box;padding-block:11px;cursor:pointer}
+.at-app .amm-credits>summary:focus-visible{outline:3px solid var(--gold);outline-offset:1px}
+
+/* Post-flight fare comparison. It moves next to the controls on phones. */
+.at-app #airport-market[data-airborne=true] #at-trial{display:none!important}
+.at-app #airport-market .pricing-desk:has(>#at-trial:not([hidden]))>#at-desk{grid-row:1/3;grid-column:1}
+.at-app #airport-market .pricing-desk:has(>#at-trial:not([hidden])){grid-template-rows:auto 1fr}
+.at-app #airport-market .pricing-desk>#at-trial{
+  min-width:0;padding:11px clamp(16px,1.6vw,26px);margin:0;border-radius:20px;
+  background:linear-gradient(138deg,#102f42,#0b2637);box-shadow:0 16px 38px #03121c22;border:1px solid #345568;
+}
+.at-app #airport-market #at-trial{container-type:inline-size;line-height:1.35;font-size:15px;color:var(--ink)}
+.at-app #airport-market #at-trial summary{font-size:20px;font-weight:710;color:var(--mint);cursor:pointer;line-height:1.24;padding:10px 0}
+.at-app #airport-market #at-trial summary::marker{color:var(--mint);font-size:.83em}
+.at-app #airport-market #trial-note{color:#c3dce7;font-size:14px;line-height:1.45;margin:0 0 9px}
+#at-trial .trial-row{display:grid;grid-template-columns:minmax(0,1fr) minmax(193px,1.6fr) minmax(0,1fr);
+  gap:8px 12px;align-items:center;border-top:1px solid var(--rule);padding:10px 0;min-width:0}
+.trial-day,.trial-yield,#trial-live>span{display:flex;flex-direction:column;gap:2px;min-width:0}
+.trial-day span,.trial-yield small,#trial-live small{color:var(--quiet);font-size:13px;font-weight:490}
+.trial-day strong,.trial-yield strong{font-size:16px;color:var(--ink);font-weight:680;letter-spacing:-.015em}
+.trial-fares{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:5px;align-self:center}
+.trial-yield,#trial-live>span:last-child{text-align:right}
+.trial-yield strong,#trial-live strong{color:var(--mint);font-variant-numeric:tabular-nums}
+#at-trial [data-loss=true]{color:var(--loss)}
+.at-app #airport-market #at-trial button{
+  border:1px solid #57798d;font:630 14px/1.2 system-ui,sans-serif;letter-spacing:-.01em;min-height:42px;min-width:0;
+  border-radius:10px;padding:7px 9px;color:#ebf6fc;background:#12374b;cursor:pointer;white-space:nowrap}
+.at-app #airport-market #at-trial button[aria-pressed=true]{color:#052532;background:var(--mint);border-color:var(--mint)}
+.at-app #airport-market #at-trial button:hover{border-color:var(--mint)}
+.at-app #airport-market #at-trial :is(summary,button):focus-visible{outline-offset:2px;outline:3px solid var(--gold)}
+#trial-live{display:flex;justify-content:space-between;align-items:center;gap:8px;
+  background:#071f30;border-radius:12px;padding:11px 14px;margin:3px 0 7px}
+#trial-live strong{font-size:23px;font-weight:710;line-height:1.15;letter-spacing:-.02em}
+.trial-foot{display:flex;gap:10px;align-items:center;justify-content:space-between;padding:4px 0 6px}
+#trial-verdict{color:var(--gold);font-weight:560;font-size:14px}
+#trial-verdict[data-win=true]{color:var(--mint)}
+.at-app #airport-market #at-trial #trial-reset{flex:none;min-height:36px;background:transparent;color:var(--quiet);font-size:13px}
+.at-app #airport-market #at-desk #at-trial{margin:13px 0;padding:0;background:none}
+.at-app #airport-market #at-desk #at-trial summary{font-size:16px;padding-top:15px}
+@container (max-width:450px){
+ #at-trial .trial-row{gap:5px 7px;grid-template-columns:minmax(0,1fr) 160px minmax(0,1fr)}
+ #at-trial .trial-day strong,#at-trial .trial-yield strong{font-size:14px}
+ #at-trial :is(.trial-day span,.trial-yield small){font-size:12px}
+ .at-app #airport-market #at-trial .trial-fares button{font-size:13px;padding-inline:3px}
+}
+@container (max-width:365px){
+ #at-trial .trial-row{grid-template-columns:1fr 1fr;gap:5px;align-items:start}
+ #at-trial .trial-fares{grid-column:1/-1;grid-row:2}
+ .at-app #airport-market #at-trial .trial-fares button{min-height:39px;font-size:14px}
+ #at-trial .trial-yield{grid-column:2;grid-row:1}
+ #at-trial #trial-live{padding:10px 9px}
+ #trial-live strong{font-size:19px}
+ #trial-verdict{font-size:13px}
+}
+
+#trial-title{margin-inline-start:5px}
