@@ -89,8 +89,39 @@ def add_fire_rescue(menu):
     return menu[:end] + card + '\n' + menu[end:]
 
 
+# Stage the standalone game without changing the offline classroom archive.
+def add_police_patrol(menu):
+    card = """<li style="grid-column:1/-1">
+<a class="launch-card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))"
+ href="harbour-police-patrol/index.html" aria-labelledby="police-title police-action" aria-describedby="police-question">
+<svg viewBox="0 0 480 204" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;min-height:156px;background:#153446" aria-hidden="true">
+<defs><linearGradient id="patrol-sky" x2="0" y2="1"><stop stop-color="#245681"/><stop offset="1" stop-color="#b5e6dc"/></linearGradient></defs>
+<path fill="url(#patrol-sky)" d="M0 0h480v204H0z"/>
+<circle cx="337" cy="67" r="34" fill="#fff1bd"/>
+<path fill="#47799a" d="M0 116l85-30 92 28 136-40 67 15 100-35v100H0z"/>
+<path fill="#143652" d="M0 148v-45h60v23h50v-18h32v19h43v-30h22v21h22V94h27v22h26V67h17v45h12V88h24v39h17V94l18-52 18 52v31h24V77h38v55h30v20z"/>
+<path fill="#238398" d="M0 145h480v59H0z"/><path stroke="#afe6dd" stroke-width="3" d="M60 162h67m106 13h73m-24-17h30m13 23h55M113 190h62"/>
+<path fill="#f8fff4" opacity=".42" d="M150 92l-34 92h154z"/>
+<g transform="translate(145 70) rotate(8)" stroke="#0d293f" stroke-width="8" stroke-linejoin="round" fill="none">
+<path d="M-61-22v15L0 4l61-11v-15M-25 29l8-21h34l8 21"/>
+<path d="M-93-22h64m58 0h64" stroke="#eafafe" stroke-width="4"/>
+<path d="M-34-10h68l-10 26h-48z" fill="#fff"/><circle cy="14" r="9" fill="#49dbea"/>
+</g></svg>
+<div class="card-copy"><h2 id="police-title"><span data-copy="en" lang="en">Harbour Police Patrol</span><span data-copy="zh-HK" lang="zh-HK">維港警務巡邏</span><span data-copy="zh-CN" lang="zh-CN">维港警务巡逻</span></h2>
+<p id="police-question"><span data-copy="en" lang="en">Fly over the Wan Chai waterfront. Check the clues and decide when to send help in five missions.</span><span data-copy="zh-HK" lang="zh-HK">飛越灣仔海濱，在五個任務中查證線索，判斷何時需要派員協助。</span><span data-copy="zh-CN" lang="zh-CN">飞越湾仔海滨，在五个任务中查证线索，判断何时需要派员协助。游戏提供英语和繁体中文。</span></p>
+<span class="card-action" id="police-action"><span data-copy="en" lang="en">Start patrol</span><span data-copy="zh-HK" lang="zh-HK">開始巡邏</span><span data-copy="zh-CN" lang="zh-CN">开始巡逻</span> <span class="go" aria-hidden="true">→</span></span></div>
+</a></li>"""
+    end = menu.index('</ul>', menu.index('<ul class="launch-grid">'))
+    if 'id="police-title"' in menu:
+        raise ValueError('Duplicate Police Patrol card')
+    return menu[:end] + card + '\n' + menu[end:]
+
+
+patrol = d/'simulations/harbour-police-patrol'
+patrol.mkdir(exist_ok=True)
+shutil.copyfile(Path(__file__).with_name('harbour-police-patrol')/'index.html', patrol/'index.html')
 menu_path = d/'simulations/index.html'
-menu_path.write_bytes(add_fire_rescue(menu_path.read_text('utf8')).encode())
+menu_path.write_bytes(add_police_patrol(add_fire_rescue(menu_path.read_text('utf8'))).encode())
 
 from island import publish
 publish(d, bundle, MAPS)
