@@ -108,7 +108,7 @@ def add_police_patrol(menu):
 <path d="M-34-10h68l-10 26h-48z" fill="#fff"/><circle cy="14" r="9" fill="#49dbea"/>
 </g></svg>
 <div class="card-copy"><h2 id="police-title"><span data-copy="en" lang="en">Harbour Police Patrol</span><span data-copy="zh-HK" lang="zh-HK">維港警務巡邏</span><span data-copy="zh-CN" lang="zh-CN">维港警务巡逻</span></h2>
-<p id="police-question"><span data-copy="en" lang="en">Fly over the Wan Chai waterfront. Check the clues and decide when to send help in five missions.</span><span data-copy="zh-HK" lang="zh-HK">飛越灣仔海濱，在五個任務中查證線索，判斷何時需要派員協助。</span><span data-copy="zh-CN" lang="zh-CN">飞越湾仔海滨，在五个任务中查证线索，判断何时需要派员协助。游戏提供英语和繁体中文。</span></p>
+<p id="police-question"><span data-copy="en" lang="en">Patrol Tsim Sha Tsui, Wan Chai and Causeway Bay in 3D. Check the clues and decide when to send help.</span><span data-copy="zh-HK" lang="zh-HK">在尖沙咀、灣仔和銅鑼灣上空進行 3D 巡邏，查證線索，判斷何時需要派員協助。</span><span data-copy="zh-CN" lang="zh-CN">在尖沙咀、湾仔和铜锣湾上空进行 3D 巡逻，查证线索，判断何时需要派员协助。游戏提供英语和繁体中文。</span></p>
 <span class="card-action" id="police-action"><span data-copy="en" lang="en">Start patrol</span><span data-copy="zh-HK" lang="zh-HK">開始巡邏</span><span data-copy="zh-CN" lang="zh-CN">开始巡逻</span> <span class="go" aria-hidden="true">→</span></span></div>
 </a></li>"""
     end = menu.index('</ul>', menu.index('<ul class="launch-grid">'))
