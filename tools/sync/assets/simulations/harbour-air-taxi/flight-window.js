@@ -61,158 +61,212 @@
     oval(ctx,0,-19,2.8,3.1,index?'#b97954':'#7c4e3e');
     ctx.restore();
   }
-  // Model space: x points towards the nose, y down, z towards the boarding side.
-  // Project the same airframe throughout the turn, with the camera above the pad.
-  function drawTaxi(ctx, frame, minute, size, overhead=0) {
-    const {power, door, heading} = frame;
-    // Fixed tracking camera. Only the aircraft changes heading at the pad.
-    const angle = (1-overhead)*(.34 + heading*(1-.68/Math.PI));
-    const elevation = .18+overhead*(Math.PI/2-.18);
-    const c = Math.cos(angle), s = Math.sin(angle);
-    const up = Math.sin(elevation), flat = Math.cos(elevation);
-    const project = ([x,y,z]) => {
-      const depth = s*x+c*z;
-      const zoom = 420/(420-depth*flat+y*up);
-      return [(c*x-s*z)*zoom, (y*flat+depth*up)*zoom];
-    };
-    function polygon(points, color, edge, width=.36) {
-      ctx.beginPath();
-      for (const p of points) ctx.lineTo(...project(p));
-      ctx.closePath();
-      ctx.fillStyle=color;ctx.fill();
-      if (edge) {ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke();}
+  // Project the two cabin profiles in the lightweight (including reduced
+  // motion) view. Positive y is down here, and the camera can rise above
+  // the rotors in the route map. The map transform owns the heading.
+  const frames=new WeakMap();
+  function hull(a){
+    if(frames.has(a))return frames.get(a);
+    const stations=a.sections;
+    const ends=[-22.6,-11.2,-7.7,3.9,6.4,a.duct?30.7:41.5];
+    const xs=[...new Set(stations.map(p=>p[0]).concat(ends))].sort((x,y)=>x-y);
+    const rings=xs.map(x=>{
+      const i=Math.max(1,stations.findIndex(p=>p[0]>=x));
+      const p=stations[i-1],q=stations[i],k=(x-p[0])/(q[0]-p[0]);
+      const [_,y,h,w]=p.map((n,j)=>n+(q[j]-n)*k);
+      return Array.from({length:24},(_,j)=>{
+        const t=j*Math.PI/12;
+        return [x,-y-h*Math.cos(t),w*Math.sin(t)];
+      });
+    });
+    const shade=a.duct?
+      ['#fff7de','#fff4d0','#ffc341','#ff6533','#fc552a','#e9421d','#ec431e','#ffc058','#fff2c5','#bc3125','#95212a','#602134']:
+      ['#a2f3ee','#1663dc','#104cae','#0a234c','#071933','#0b2c5a','#00d5c2','#124cca','#ace5eb','#104192','#082554','#061939'];
+    const glass=['#447e9a','#67b9cc','#468ca9','#204664','#142d46','#0a2131'];
+    const facets=[];
+    for(let i=0;i<rings.length-1;i++)for(let j=0;j<24;j++){
+      const k=(j+1)%24,b=j<12?j:23-j;
+      const x=(xs[i]+xs[i+1])/2;
+      const side=(x>ends[0]&&x<ends[1]||x>ends[2]&&x<ends[3]);
+      const windowed=side&&b>=3&&b<=5||x>ends[4]&&x<ends[5]&&b<=5;
+      let colour=windowed?glass[b]:shade[b];
+      if(!windowed){
+        if(!a.duct&&x<-24&&b>1&&b<6)colour=b===4?'#28dfcf':'#154ba4';
+        if(a.duct&&x<-24&&b>=6&&b<9)colour=b===6?a.bright:a.paint;
+      }
+      facets.push({points:[rings[i][j],rings[i+1][j],rings[i+1][k],rings[i][k]],colour});
     }
-    function strut(a,b,width,color,shine) {
-      const [x,y]=project(a), [u,v]=project(b);
-      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);
-      ctx.strokeStyle=color;ctx.lineWidth=width;ctx.stroke();
-      if (shine) {
+    const result={rings,facets,nose:xs.indexOf(ends[4])};
+    frames.set(a,result);return result;
+  }
+  function drawTaxi(ctx,frame,minute,size,overhead,a) {
+    const {power,door,heading}=frame;
+    const west=a.duct,ink=west?'#481e2a':'#071f3a',silver=west?'#fff5d7':'#a8f7f2';
+    const angle=(1-overhead)*(.34+heading*(1-.68/Math.PI));
+    const elevation=.225+overhead*(Math.PI/2-.225);
+    const c=Math.cos(angle),s=Math.sin(angle),near=c>=0?1:-1;
+    const up=Math.sin(elevation),flat=Math.cos(elevation);
+    const project=([x,y,z])=>{
+      const depth=s*x+c*z;
+      const zoom=420/(420-depth*flat+y*up);
+      return [(c*x-s*z)*zoom,(y*flat+depth*up)*zoom];
+    };
+    function polygon(points,colour,edge,width=.36) {
+      ctx.beginPath();for(const p of points)ctx.lineTo(...project(p));
+      ctx.closePath();
+      if(colour){ctx.fillStyle=colour;ctx.fill()}
+      if(edge){ctx.strokeStyle=edge;ctx.lineWidth=width;ctx.stroke()}
+    }
+    function strut(a,b,width,colour,shine){
+      const [x,y]=project(a),[u,v]=project(b);
+      ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(u,v);ctx.strokeStyle=colour;ctx.lineWidth=width;ctx.stroke();
+      if(shine){
         ctx.beginPath();ctx.moveTo(x,y-width*.25);ctx.lineTo(u,v-width*.25);
         ctx.strokeStyle=shine;ctx.lineWidth=width*.32;ctx.stroke();
       }
     }
-    function dot(point,r,color) {
-      const [x,y]=project(point);
-      oval(ctx,x,y,r,r,color);
-    }
-    ctx.save();
-    ctx.scale(size,size);
+    function dot(p,r,colour){const [x,y]=project(p);oval(ctx,x,y,r,r,colour)}
+    ctx.save();ctx.scale(size,size);
     ctx.lineJoin='round';ctx.lineCap='round';
-    const near = c>=0?1:-1;
-    const ink='#142f40', silver='#dce9e6', amber='#ff922e';
-    function gear(side) {
-      const z=side*12;
-      for(const x of [-19,18]) strut([x,5,z*.6],[x-4,16,z],2,ink,'#91a9ad');
-      strut([-29,16,z],[25,16,z],2.3,ink,'#8eabad');
-      strut([25,16,z],[29,13,z],2.3,ink,'#8eabad');
+    for(const side of [-near,near]){
+      const z=side*12,d=a.gear;
+      for(const x of [-19,18])strut([x*d,6,z*.59],[(x-4)*d,16,z],2,ink,'#aabcbc');
+      strut([-29*d,16,z],[24*d,16,z],2.25,ink,'#7b9bac');
+      strut([24*d,16,z],[30*d,13,z],2.1,ink,'#8eabad');
     }
-    function arm(side) {
-      const z=side*34;
-      for(const x of [-19,12]) {
-        strut([x,-15,side*6],[x-5,-21,z],4.1,'#385266',silver);
+    function fin(x,y,z){
+      if(overhead>.66||Math.abs(c)<.31)return;
+      const [u,v]=project([x,y,z]);
+      ctx.save();ctx.translate(u,v);ctx.scale(c,flat);
+      window.AirTaxiFleet.emblem(ctx,a,0,0,west?9.6:8.7,'#fff8da');
+      ctx.restore();
+    }
+    if(west){
+      strut([-23,-4,0],[-43,-6,0],8,a.paint,a.trim);
+      polygon([[-31,-7,0],[-45,-8,-14],[-48,-8,-14],[-43,-8,0],[-48,-8,14],[-45,-8,14]],a.paint,ink);
+      polygon([[-25,-5,0],[-31,-21,0],[-36,-26,0],[-46,-26,0],[-49,-23,0],[-48,-11,0],[-42,-6,0]],a.paint,ink);
+      strut([-36,-26,0],[-46,-26,0],2.5,a.trim,silver);fin(-39,-17.5,0);
+    }else{
+      polygon([[-52,-9,0],[-64,-9,-20],[-71,-9,-20],[-67,-9,0],[-71,-9,20],[-64,-9,20]],a.trim,ink);
+      for(const side of [-near,near]){
+        const z=side*16;
+        strut([-24,-2,side*4],[-65,-9,z],5.4,a.ink,a.paint);
+        polygon([[-52,-9,z],[-67,-33,1.48*z],[-80,-33,1.48*z],[-72,-9,z]],a.paint,ink);
+        polygon([[-67,-33,1.48*z],[-80,-33,1.48*z],[-79,-28,1.38*z],[-64,-28,1.38*z]],a.trim,ink);
+        fin(-67,-20,1.2*z);dot([-80,-32,1.48*z],1,'#c7ffff');
       }
-      strut([-42,-21,z],[36,-21,z],3.5,'#264559',silver);
-      strut([-37,-22,z],[31,-22,z],1,'#eff6ec');
     }
-    gear(-near);
-    gear(near);
-    arm(-near);
-    // Swept twin fins and stabiliser.
-    polygon([[-35,-8,0],[-63,-10,-21],[-71,-10,-20],[-56,-10,0],[-71,-10,20],[-63,-10,21]],silver,ink);
-    for (const side of [-near,near]) {
-      const z=side*18;
-      polygon([[-57,-10,z],[-72,-28,z],[-78,-28,z],[-70,-9,z]],side===near?'#245065':'#527081',ink);
-      polygon([[-72,-28,z],[-78,-28,z],[-76,-23,z],[-68,-23,z]],amber);
-      dot([-75,-28,z],.95,'#fff9da');
+    function wings(side) {
+      const z=side*a.span;
+      for(const x of [-18,17]){
+        const tip=west?Math.sign(x)*28:x<0?-32:12;
+        polygon([[x-6,-13,side*6],[x+7,-13,side*6],[tip+4,-20,z],[tip-4,-20,z]],west?a.bright:a.trim,ink,.8);
+        strut([x-6,-13,side*6],[tip-4,-20,z],1.3,west?a.trim:a.paint);
+      }
+      if(!west)strut([-46,-20,z],[40,-20,z],4.3,a.ink,a.trim);
     }
-    strut([-28,-4,0],[-60,-10,0],7,'#466376',silver);
-    // Each station describes the centre, vertical radius and half-width of a
-    // cross section. The canopy follows the curved shell around the nose.
-    const stations=[
-      [-43,-5,2,2],[-36,-5,9,8],[-28,-5,13,12],[-24,-5,14,13],
-      [-12,-5,15,14],[-10,-5,15,14],[2,-5,15,14],[5,-5,15,14],
-      [16,-4,14,13],[26,-2,11.5,11],[35,0,8,8],[41,1,5,5],[44,1,1,1]
-    ];
-    const rings=stations.map(([x,y,h,r])=>Array.from({length:24},(_,j)=>{
-      const a=j*Math.PI/12;
-      return [x,y-h*Math.cos(a),r*Math.sin(a)];
-    }));
-    const shade=['#fffef5','#f4faf4','#e5eeeb','#dbe8e6','#c7dcda','#aac6c9','#f5f7ed','#ff9c38','#ec7629','#294e62','#1e394c','#122c40'];
-    const faces=[];
-    for(let i=0;i<rings.length-1;i++) for(let j=0;j<24;j++) {
-      const k=(j+1)%24;
-      const points=[rings[i][j],rings[i+1][j],rings[i+1][k],rings[i][k]];
-      const [a,b,d]=points.map(project);
-      if((b[0]-a[0])*(d[1]-a[1]) <= (b[1]-a[1])*(d[0]-a[0])) continue;
-      const band=j<12?j:23-j;
-      const glass=(i===3||i===5||i>=7&&i<=10)&&band>=2&&band<=5;
-      const color=glass?['#79b9c8','#386d85','#1c445f','#102c41'][band-2]:shade[band];
-      faces.push({points,color,depth:points.reduce((sum,[x,y,z])=>sum+s*x+c*z,0)});
+    wings(-near);
+    const {rings,nose,facets}=hull(a);
+    for(const face of facets){
+      const [p,q,r]=face.points;
+      const [u,v]=project(p),[w,h]=project(q),[x,y]=project(r);
+      if((w-u)*(y-v)<=(h-v)*(x-u))continue;
+      polygon(face.points,face.colour,face.colour,.65);
     }
-    faces.sort((a,b)=>a.depth-b.depth);
-    for(const face of faces) polygon(face.points,face.color,face.color,.64);
-    // Window reflections, occupants and the sliding boarding door.
-    if(overhead<.7 && Math.abs(c)>.27) {
-      ctx.save();ctx.globalAlpha=1-smooth((overhead-.19)/.51);
-      for(const i of [3,5,7,8,9]) {
-        const j=near>0?3:21;
-        strut(rings[i][j],rings[i+1][j],.65,'#96d5db');
+    if(overhead<.7&&Math.abs(c)>.24){
+      ctx.save();ctx.globalAlpha=1-smooth((overhead-.2)/.5);
+      const z=near*(west?15.4:14.3);
+      // Window highlights, two seat positions and a flush sliding door.
+      for(const x of [-17,-2]){
+        strut([x-4,-9,z],[x+3.8,-10,z],.7,'#9ae4eb');
       }
       for(let i=0;i<2;i++){
-        const seated=frame.walkers.length ? (frame.boarding?frame.walkers[i]===1:frame.walkers[i]===0) : i<frame.onboard;
-        if(!seated) continue;
-        const [x,y]=project([-18+14*i,-10,near*13]);
-        oval(ctx,x,y+3,3.5*Math.abs(c),1.9,paint[i]);
+        const seated=frame.walkers.length?(frame.boarding?frame.walkers[i]===1:frame.walkers[i]===0):i<frame.onboard;
+        if(!seated)continue;
+        const [x,y]=project([-16.8+14.8*i,-5.83,z]);
+        oval(ctx,x,y+2.7,3.4*Math.abs(c),1.85,paint[i]);
         oval(ctx,x,y-1,2.25,2.5,i?'#d49063':'#f4bc87');
         oval(ctx,x-.2,y-2.5,2.25,1.35,'#312e35');
       }
-      if(door>.01){
-        const x=3-12*door;
-        polygon([[x,-16,12],[3,-16,12],[3,5,13],[x,5,13]],ink,'#adc1bf');
-        strut([x,-16,12],[x,5,13],1.1,silver);
-        strut([x,5,13],[3,5,13],1.2,amber);
+      const x=west?18:23;
+      const [u,v]=project([x,west?3.8:4.8,z*.89]);
+      ctx.save();ctx.translate(u,v);ctx.rotate(Math.atan2(s*up*Math.sign(c),Math.abs(c)));
+      ctx.scale(-Math.abs(c),flat);
+      ctx.fillStyle=west?'#fff6d0':'#0c2e55';ctx.fillRect(-8.5,-3.4,17,6.8);
+      ctx.fillStyle=west?'#8b211e':'#eaffff';ctx.font='900 6.1px Arial';ctx.textAlign='center';ctx.textBaseline='middle';
+      ctx.fillText(a.code,0,.38,15.4);ctx.restore();
+      if(near===1){
+        const x=5-14*door;
+        polygon([[-9,-11,z],[5,-11,z],[5,8,z],[-9,8,z]],null,ink,.66);
+        if(door>.01){
+          polygon([[x,-11,z],[5,-11,z],[5,8,z],[x,8,z]],'#0b2535',ink);
+          strut([x,-11,z],[x,8,z],1.08,silver);
+          strut([-9,9,z+5*door],[5,9,z+5*door],1.7,a.trim);
+        }
+        strut([x-3,.6,z],[x-1,.6,z],.86,ink);
       }
       ctx.restore();
     }
-    // Centre windscreen post and a glint along the curved leading edge.
-    if(s>.2) {
-      strut(rings[10][0],rings[11][0],1.15,'#d3ebec');
-      for(const j of [3,21]) strut(rings[9][j],rings[10][j],.85,'#a0d7dd');
+    if(s>.2||overhead>.6){
+      for(let i=nose;i<rings.length-2;i++)strut(rings[i][0],rings[i+1][0],.96,silver);
+      for(const j of [3,21])strut(rings[nose+1][j],rings[nose+2][j],.76,'#b3e9e9');
     }
-    for(const side of [-1,1]) dot([39,2,side*5],1.2,'#fff9d4');
-    if(overhead>.7) {
+    for(const side of [-1,1])dot([west?33.2:47.5,west?-1:2.6,side*4.5],1.34,'#fff9d4');
+    if(overhead>.7){
       ctx.save();ctx.globalAlpha=smooth((overhead-.70)/.3);
-      shape(ctx,'M5 -10Q26 -11 36 0Q26 11 5 10Z','#20445a','#a5d7d8',1);
-      shape(ctx,'M9 -8Q23 -8 31 -1H9Z','#568da0');
-      shape(ctx,'M-26 -6H-2V6H-26Z','#467389','#cbe5e4',1);
-      for(let i=0;i<frame.onboard;i++) oval(ctx,-20+12*i,0,3,3,paint[i]);
-      strut([-14,-21,-8],[-14,-21,8],1,silver);
-      ctx.restore();
+      shape(ctx,'M-24 -6H3V6H-24Z','#295070',a.bright,1);
+      for(let i=0;i<frame.onboard;i++)oval(ctx,-17+13*i,0,3,3,paint[i]);
+      strut([-10,-21,-7],[-10,-21,7],1,silver);ctx.restore();
     }
-    arm(near);
-    // Blades sweep a horizontal disc. Integrate a smooth start and stop so
-    // returning to a paused frame also restores the exact rotor positions.
-    const motors=[[-42,-34],[-42,34],[36,-34],[36,34]];
-    motors.sort(([x,z],[u,v])=>s*(x-u)+c*(z-v));
-    for(const [x,z] of motors){
-      strut([x,-21,z],[x,-25,z],6,'#25475a',silver);
-      strut([x,-25,z],[x,-27,z],2.6,ink);
-      const blade=(a,r)=>[x+r*Math.cos(a),-27,z+r*Math.sin(a)];
-      if(power>.02){
-        const disc=Array.from({length:32},(_,j)=>blade(j*Math.PI/16,22));
-        polygon(disc,'rgba(36,77,91,'+power*.15+')','rgba(241,255,255,'+power*.64+')',.65);
+    wings(near);
+    // Keep crisp blades at the stand. Fade into a continuous disc as
+    // power rises, using the same smooth transition as the 3D motors.
+    const motors=a.motors.slice().sort(([x,z],[u,v])=>s*(x-u)+c*(z-v));
+    const blur=smooth((power-.13)/.48);
+    for(const motor of motors){
+      const [x,z,dir]=motor;
+      const lamp=z>0?'#4fffc3':'#ff5754',hub=-a.hub-(west?.95:0);
+      strut([x,-20,z],[x,hub,z],2.7,ink,silver);
+      const blade=(t,r,h=hub)=>[x+r*Math.cos(t),h,z+r*Math.sin(t)];
+      const rim=(r,h)=>Array.from({length:32},(_,j)=>blade(j*Math.PI/16,r,h));
+      if(west){
+        polygon(rim(20,-22),a.ink,ink,.85);
+        for(let j=0;j<3;j++)strut(blade(0,0),blade(j*2*Math.PI/3+.36,17,-22),1.5,'#173043');
+        polygon(rim(18.5,-27.6),'#102536',a.trim,1.4);
+      }else{
+        strut([x-4,-21,z],[x+4,-21,z],6.9,a.paint,a.trim);
+        dot([x,-21,z+4*Math.sign(z)],1.2,lamp);
       }
-      const rotation=(x*z>0?1:-1)*(frame.rotorTime ?? minute)*4.5+x+z;
-      ctx.globalAlpha=1-smooth((power-.12)/.55);
-      for(let j=0;j<3;j++){
-        const a=rotation+j*Math.PI*2/3;
-        strut(blade(a,1),blade(a,21),1.55,ink);
-        strut(blade(a,19),blade(a,21),1.5,amber);
+      if(blur>0){
+        ctx.globalAlpha=blur;
+        polygon(rim(a.radius,hub),'#8bc9d352',silver,.66);
+        polygon(rim(a.radius-1,hub),null,a.trim,.56);
+      }
+      if(blur<1){
+        const rotation=-(frame.rotorTime??minute)*(west?10.4:9.4)*dir-a.motors.indexOf(motor)*.72;
+        ctx.globalAlpha=1-blur;
+        for(let j=0;j<3;j++){
+          const t=rotation+j*Math.PI*2/3;
+          strut(blade(t,1),blade(t,a.radius),2.1,west?'#b6d3da':ink);
+          strut(blade(t,a.radius*.85),blade(t,a.radius),2.1,a.trim);
+        }
       }
       ctx.globalAlpha=1;
-      dot([x,-27,z],2.1,silver);
-      dot([x,-28,z],1.1,'#ffffff');
-      dot([x,-20,z],1.25,z>0?'#ff6249':'#6affca');
+      dot([x,hub,z],2.6,silver);dot([x,hub-1,z],1.62,west?a.paint:a.trim);
+      if(west){
+        const ring=(h,rad)=>Array.from({length:17},(_,j)=>blade(Math.PI*j/16-angle,rad,h));
+        // The shroud facing the viewer is in front of the blade tips.
+        polygon([...ring(-27.7,20),...ring(-22.8,20).reverse()],a.paint,ink,.68);
+        ctx.beginPath();
+        for(const r of [20,16.5]){
+          ctx.moveTo(...project(blade(0,r,-27.7)));
+          for(const p of rim(r,-27.7))ctx.lineTo(...project(p));
+          ctx.closePath();
+        }
+        ctx.fillStyle=a.trim;ctx.fill('evenodd');
+        polygon(rim(19.4,-27.7),null,silver,.74);
+        if(c*z>0)dot([x,-24.6,z+Math.sign(z)*20],1.6,lamp);
+      }
     }
     ctx.restore();
   }
@@ -563,6 +617,8 @@
       const overhead=pose?smooth((frame.lift-.09)/.53):0;
       const end=frame.position>.5?1:0;
       const key=[pw,ph,end,destination,label].join('/');
+      const a=window.AirTaxiFleet.model(frame.modelRoute||destination);
+      if(canvas.dataset.aircraft!==a.code)canvas.dataset.aircraft=a.code;
       const scaleCraft=Math.min(1.16,w/203);
       if(overhead>0)aerial(ctx,w,frame,minute,pose);
       else{ctx.fillStyle='#86bfb2';ctx.fillRect(0,0,w,146)}
@@ -607,12 +663,12 @@
       ctx.save();
       ctx.translate(x+mix(5+frame.lift*10,9*frame.lift),mix(ground+1,83+11*frame.lift));
       ctx.rotate(turn*overhead);
-      oval(ctx,0,0,mix(45-23*frame.lift,32)*Math.min(1,scaleCraft),mix(2.8,11),'#10395144');
+      oval(ctx,0,0,mix((a.duct?37:52)-22*frame.lift,a.duct?29:37)*Math.min(1,scaleCraft),mix(2.8,11),'#10395144');
       ctx.restore();
       ctx.save();
       ctx.translate(x,y);
       ctx.rotate(turn);ctx.scale(-1,1);
-      drawTaxi(ctx,frame,minute,size,overhead);
+      drawTaxi(ctx,frame,minute,size,overhead,a);
       ctx.restore();
       frame.walkers.forEach((walk,i)=>{
         const progress=frame.boarding?walk:Math.max(0,(frame.standTime-.243-i*.18)/.34);

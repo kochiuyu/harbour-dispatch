@@ -603,6 +603,29 @@ else (() => {
     return {icon,Portrait};
   })();
   // Small illustrated route tickets stay legible with 3D turned off.
+  function ticketPlane(west){
+    const code=west?'MFM':'SZX',a=window.AirTaxiFleet.model(code);
+    const upper=west?
+      '<path d="M37 28L14 18L10 5Q21 2 29 15L45 19Z" fill="#e1452a"/>'+
+      '<path d="M45 13Q79 7 92 27Q97 40 74 43H54Q29 42 28 27Q28 18 45 13Z" fill="'+a.paint+'"/>'+
+      '<path d="M35 32Q55 40 92 31Q86 45 55 43Q39 41 35 32Z" fill="#ffcb56" stroke="none"/>'+
+      '<path d="M71 16Q84 18 90 28H76Q71 28 71 21Z" fill="#142d47" stroke="none"/>':
+      '<path fill="'+a.paint+'" d="M58 22L23 20L9 6H21L42 16H76Q92 16 119 35L115 38L70 41Q57 41 44 31L22 27L3 9H17L32 22L49 25Z"/>'+
+      '<path fill="'+a.trim+'" stroke="none" d="M42 28L110 35L67 39Q48 36 42 28Z"/>'+
+      '<path fill="#092344" stroke="none" d="M72 19H83Q91 19 110 31L78 28Z"/>'+
+      '<path stroke="white" d="M10 12H16L19 17M16 12H21L24 17"/>';
+    const props=west?[26,92]:[29,66,103];
+    const fans=props.map(x=>west?
+      '<g transform="translate('+x+' 11)"><rect x="-18" y="-3" width="36" height="11" rx="5" fill="#e94220"/><ellipse rx="17" ry="4.5" fill="#172f42" stroke="'+a.trim+'" stroke-width="3"/><path d="M-5 0H5" stroke="#fff3d9"/></g>':
+      '<g transform="translate('+x+' 8)"><path d="M0 0V9M-15 0H15" stroke="#0a2033" stroke-width="3"/><rect x="-7" y="5" width="14" height="7" rx="3.5" fill="'+a.trim+'"/></g>').join('');
+    return `<span class="ps-tail" data-aircraft="${code}"><svg viewBox="${west?'2 0 112 54':'0 0 124 54'}" fill="none" stroke-linejoin="round" stroke-linecap="round" stroke="#112c43" stroke-width="2.2">
+      <g stroke-width="3"><path d="M42 48L49 38M76 48L81 37M35 49H87L93 45"/></g>
+      ${upper}<path d="M27 14L40 20M80 20L94 14" stroke-width="4" stroke="${a.ink}"/>
+      <path d="M44 24h4M58 24h5" stroke="#09243c" stroke-width="8"/>
+      ${west?'':'<path d="M29 16H103" stroke="#092245" stroke-width="4"/>'}${fans}
+      <path d="M42 22H46M56 22H60" stroke="#92def0" stroke-width="2"/><path d="M41 36L49 38" stroke="white"/>
+    </svg></span>`;
+  }
   function routeTile(city) {
     const west=city==='macau';
     const towers=west?
@@ -617,7 +640,7 @@ else (() => {
         <circle cx="147" cy="36" r="23" fill="#fff9d9" opacity=".86"/>
         <path d="M3 25H89M159 24H214M73 30H139" stroke="#fff" opacity=".48" stroke-width="1.4"/>${towers}
         <path d="M0 65H220V76H0Z"/><path d="M0 67H220M73 70H139M85 73H175M23 71H55M186 71H220" stroke="white" opacity=".42"/>
-      </svg>${gameArt.Portrait(west?'ready0':'ready1')}<span class="ps-code">${west?'MFM':'SZX'}</span></span>
+      </svg>${ticketPlane(west)}${gameArt.Portrait(west?'ready0':'ready1')}<span class="ps-code">${west?'MFM':'SZX'}</span></span>
       <span class="ps-name"><b></b>${glyph('next')}</span><small></small>
     </button>`;
   }
@@ -628,6 +651,7 @@ else (() => {
     set('at-others',words('More missions','更多任務','更多任务'));
     for(const b of board.querySelectorAll('.ps-route')){
       const code=cityRoute(b.dataset.game);
+      b.setAttribute('aria-description',window.AirTaxiFleet.label(code,locale.lang));
       const sub=pricingStories.statusText(code);
       const level=code==='MFM'?words('Easy','簡單','简单'):words('Hard','困難','困难');
       b.querySelector('.ps-code').textContent=level;
@@ -1972,12 +1996,26 @@ else (() => {
     nameControl(pauseButton,hangarPaused?words('Play airport preview','播放機場預覽','播放机场预览'):words('Pause airport preview','暫停機場預覽','暂停机场预览'));
     nameControl(get('at-next'),words('Next airport','下一個機場','下一个机场')+' · '+airportName(airportCodes[(airportIndex+1)%3]));
   }
+  // At the shared Hong Kong pad, preview the route in focus. Airport
+  // selection, saved games, the pause state and the camera stay untouched.
+  let homeTaxi='MFM';
+  for(const ticket of board.querySelectorAll('.ps-route')){
+    function previewTaxi(e){
+      if(screen!=='home'||e.pointerType==='touch')return;
+      const code=cityRoute(ticket.dataset.game);
+      if(homeTaxi===code)return;
+      homeTaxi=code;
+      if(!airportIndex)drawHangar();
+    }
+    ticket.addEventListener('focus',previewTaxi);
+    ticket.addEventListener('pointerenter',previewTaxi);
+  }
   function drawHangar(){
     if(screen!=='home'||board.hidden||windowPanel.hidden)return;
     const code=airportCodes[airportIndex];
     const origin=code==='HKG';
     const t=hangarClock;
-    const frame={showcase:true,position:origin?0:1,heading:0,at:code,legTime:origin?0:1,phase:'hangar',
+    const frame={showcase:true,modelRoute:origin?homeTaxi:code,position:origin?0:1,heading:0,at:code,legTime:origin?0:1,phase:'hangar',
       lift:.095+.011*Math.sin(t*.97),power:.87,rotorTime:15+t,door:0,walkers:[],onboard:0};
     drawWindow(frame,15+t,origin?'SZX':code,text(code));
   }

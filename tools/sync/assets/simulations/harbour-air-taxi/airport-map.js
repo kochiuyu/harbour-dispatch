@@ -1119,12 +1119,30 @@
       const shadow = svg('ellipse',{rx:11,ry:4,fill:'#233e42','pointer-events':'none'},layer);
       const craft = svg('g',{'data-plane':'1'},layer);
       const body = svg('g',{},craft);
-      svg('path',{d:'M-10 -9 H8 M-10 9 H8 M-1 -9 V9',fill:'none',stroke:'#21484b','stroke-width':2.8},body);
-      for (const x of [-10,8]) for (const y of [-9,9]) {
-        svg('circle',{cx:x,cy:y,r:4.4,fill:'#e1f0e9','fill-opacity':.8,stroke:'#24494b','stroke-width':1.2},body);
+      function paintSymbol(route){
+        const a=window.AirTaxiFleet.model(route);
+        if(craft.getAttribute('data-aircraft')===a.code)return;
+        craft.setAttribute('data-aircraft',a.code);
+        body.replaceChildren();
+        const west=a.duct,axes=west?[-7,7]:[-10,0,10];
+        const beams=west?'M-7 -8L-3 0L-7 8M7 -8L3 0L7 8':
+          'M-10 -9H10M-10 9H10M-7 -9L-4 0L-7 9M3 -9L6 0L3 9';
+        for(const [stroke,width] of [['#fffbe1',4],[a.ink,2.6]]){
+          svg('path',{d:beams,fill:'none',stroke,'stroke-width':width},body);
+        }
+        for (const x of axes) for (const s of [-1,1]){
+          const cx=x,cy=s*(west?8:9);
+          svg('circle',{cx,cy,r:west?5:3.6,fill:west?a.ink:'#bafaff','fill-opacity':.9,stroke:west?a.ink:'#062446','stroke-width':1.2},body);
+          if(west)svg('circle',{cx,cy,r:4.35,fill:'none',stroke:a.trim,'stroke-width':1.44},body);
+          svg('circle',{cx,cy,r:1.67,fill:west?a.bright:a.paint},body);
+        }
+        const d=west?'M10 0Q10 -4.5 4 -4.5H-4L-12 -2V2L-4 4.5H4Q10 4.5 10 0Z':
+          'M15 0Q12 -3.6 5 -3.6H-5L-11 -2L-15 -5H-17L-15 0L-17 5H-15L-11 2L-5 3.6H5Q12 3.6 15 0Z';
+        svg('path',{d,fill:'none',stroke:'#ffffec','stroke-width':3.3,'stroke-linejoin':'round'},body);
+        svg('path',{d,class:'amm-plane',style:'fill:'+a.paint},body);
+        svg('path',{d:west?'M2 -3.7Q8 -3.2 8 0Q8 3.2 2 3.7Z':'M3 -2.8Q12 -2 12 0Q12 2 3 2.8Z',fill:a.bright},body);
+        svg('path',{d:'M-6 0H0',stroke:a.trim,'stroke-width':2.6},body);
       }
-      svg('path',{d:'M15 0Q13 -4 6 -4H-5L-12 -2H-16V2H-12L-5 4H6Q13 4 15 0Z','class':'amm-plane'},body);
-      svg('path',{d:'M4 -2.9Q11 -3 12 0Q11 3 4 2.9Z',fill:'#183f4b'},body);
       function trackHeading(leg,fraction) {
         // Keep the nose aligned with the route during the vertical part of a flight.
         const t = Math.max(verticalFraction,Math.min(1-verticalFraction-.005,fraction));
@@ -1137,6 +1155,9 @@
         const state = flightAt(minute,legs);
         const arrived = legs.findLast(l => l.arrival <= minute);
         const leg = state.leg || arrived || legs[0];
+        // The return to HKG keeps the aircraft of the outbound leg.
+        const route=window.AirTaxiFleet.routeFor(leg,previewRoute);
+        paintSymbol(route);
         const fraction = state.leg ? state.fraction : leg && minute >= leg.arrival ? 1 : 0;
         const airport = airports[state.at || 'HKG'];
         const p = state.leg ? pointOnLeg(leg,fraction,grid) : {...airport,h:elevation(grid,airport.x,airport.z)};
@@ -1155,7 +1176,7 @@
         body.setAttribute('transform','rotate('+heading+') scale('+(1+lift*.10)+')');
         if (is3d && engine) {
           try {
-            engine.draw(p,heading,lift,minute,elevation(grid,p.x,p.z));
+            engine.draw(p,heading,lift,minute,elevation(grid,p.x,p.z),route);
             locator?.move(pos[0],pos[1]);
             craft.setAttribute('visibility','hidden');
             shadow.setAttribute('visibility','hidden');

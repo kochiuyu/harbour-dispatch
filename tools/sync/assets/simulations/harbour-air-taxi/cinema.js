@@ -211,17 +211,7 @@ window.TaxiCinema = function(base) {
     }
     const box=new T.BoxGeometry(), craft=new T.Group();nearScene.add(craft);
     const unit=.095;
-    // Replace the fixed boarding-side porthole with the glass on the sliding
-    // door. Pick it by its position in the shared model, not by face numbers.
-    function openingFree(vertices,indices){
-      const fixed=i=>vertices[3*i]>-9 && vertices[3*i]<5 && vertices[3*i+2]>11;
-      const result=[];
-      for(let j=0;j<indices.length;j+=3){
-        const a=indices[j],b=indices[j+1],c=indices[j+2];
-        if(!(fixed(a)&&fixed(b)&&fixed(c)))result.push(a,b,c);
-      }
-      return result;
-    }
+    const fleet=window.AirTaxiFleet;
     // Reflections move with the camera and bearing without a second scene
     // capture. Use the same sky and sun direction as the world pass.
     const glazing=new T.ShaderMaterial({
@@ -245,22 +235,11 @@ window.TaxiCinema = function(base) {
           gl_FragColor=vec4(mix(tint,vec3(.41,.72,.8),.47*rim),1.);
         }`
     });
-    for(const [key,[color,vertices,indices]] of Object.entries(HarbourAirframe)){
-      const g=new T.BufferGeometry();g.setAttribute('position',new T.Float32BufferAttribute(vertices,3));g.setIndex(key==='glass'||key==='light'?openingFree(vertices,indices):indices);
-      g.computeVertexNormals();
-      const m=key==='glass'?glazing:material('#'+color);m.side=T.DoubleSide;
-      if(key==='green'||key==='red'||key==='light'){
-        m.emissive.copy(m.color);m.emissiveIntensity=.6
-      }
-      mesh(craft,g,m)
-    }
-    craft.scale.setScalar(unit);
+    const selectTaxi=fleet.mount(T,craft,glazing);
     const smallBox=(parent,mat,x,y,z,w,h,d)=>{
       const o=mesh(parent,box,mat,x,y,z);o.scale.set(w,h,d);return o;
     };
-    const blade=new T.MeshBasicMaterial({color:0x152936,transparent:true,depthWrite:false});
-    const tips=new T.MeshBasicMaterial({color:0xffbd59,transparent:true,depthWrite:false});
-    const hubs=[],dark=material(0x142831);
+    const dark=material(0x142831);
     const foil=material(0xdee6df),seal=material(0x144256);
     const stripe=material(0xff8a32);
     function canvasMap(width,height,draw) {
@@ -269,61 +248,20 @@ window.TaxiCinema = function(base) {
       const map=new T.CanvasTexture(c);map.colorSpace=T.SRGBColorSpace;
       return map;
     }
-    // An annular sweep replaces individual blades above the sampling limit.
-    const sweep=canvasMap(128,128,ctx=>{
-      const g=ctx.createRadialGradient(64,64,0,64,64,64);
-      for(const [at,v] of [[0,'#11263100'],[.14,'#143444aa'],[.37,'#30485869'],[.81,'#b1dad947'],[.95,'#ffe1ae70'],[.97,'#fff7d7a3'],[1,'#ffda9800']])g.addColorStop(at,v);
-      ctx.fillStyle=g;ctx.fillRect(0,0,128,128);
-    });
-    const disc=new T.MeshBasicMaterial({map:sweep,transparent:true,side:T.DoubleSide,depthWrite:false});
-    for(const x of [-42,36])for(const z of [-34,34]){
-      const h=new T.Group();craft.add(h);h.position.set(x,28,z);hubs.push(h);
-      smallBox(h,blade,0,0,0,39,1,2.1);
-      for(const sign of [-1,1])smallBox(h,tips,20*sign,0,0,1.7,1,2.1);
-      const swept=mesh(craft,new T.PlaneGeometry(42,42),disc,x,28,z);
-      swept.rotation.x=-Math.PI/2;
-    }
-    // Curved panels follow the two sections of the cabin and its lower trim.
-    // A raised plug door slides over the aft window before the step extends.
-    function skinPanel(parent,mat,x,y,w,h,corner,lift){
-      const geo=new T.PlaneGeometry(w,h,12,22), pos=geo.attributes.position;
-      const skin=(a,b)=>Math.sqrt(Math.max(0,1-a*a-b*b));
-      for(let i=0;i<pos.count;i++){
-        const v=pos.getY(i),cut=Math.max(0,Math.abs(v)-h/2+corner);
-        const radius=Math.sqrt(Math.max(0,corner*corner-cut*cut));
-        const px=x+pos.getX(i)*(1-(corner-radius)*2/w),py=y+v;
-        const z=Math.max(15*skin(px/39,(py-2)/16),
-          15.25*skin((px+1)/38,(py-4)/14.4),15.15*skin(px/38,(py+2)/11));
-        pos.setXYZ(i,px,py,z+lift);
-      }
-      geo.computeVertexNormals();
-      return mesh(parent,geo,mat)
-    }
-    const opening=skinPanel(craft,dark,-2,1.76,14.4,21.1,3.1,.24);
-    const door=new T.Group();craft.add(door);
-    const rubber=material(0x1a4350);
-    skinPanel(door,rubber,-2,1.76,14.5,21.3,3.05,.42);
-    skinPanel(door,foil,-2,1.76,13.98,20.78,2.84,.54);
-    skinPanel(door,rubber,-2,6,11.7,10.4,3.9,.69);
-    skinPanel(door,glazing,-2,6,10.86,9.55,3.45,.84);
-    skinPanel(door,stripe,-2,-5.58,13.62,4.14,.85,.92);
-    skinPanel(door,dark,1.9,-1.17,3.3,.95,.4,.8);
-    skinPanel(door,foil,1.9,-.99,2.76,.23,.1,.96);
+    // Both cabins share the same sill and boarding path.
     const step=smallBox(craft,seal,-2,-12,18,12.5,1.4,7);
     const sill=smallBox(craft,stripe,-2,-11.21,21,12.5,.46,.83);
-    const beacon=new T.MeshBasicMaterial({color:0xffefd5});
+
     const lampImage=canvasMap(64,64,c=>{
       const light=c.createRadialGradient(32,32,0,32,32,32);
       for(const [offset,color] of [[0,'#fffbe3'],[.18,'#fff5c9c9'],[.41,'#f8ffe753'],[1,'#edffff00']])light.addColorStop(offset,color);
       c.fillStyle=light;c.fillRect(0,0,64,64);
     });
     const halo=new T.SpriteMaterial({map:lampImage,transparent:true,depthWrite:false,blending:T.AdditiveBlending});
-    for(const z of [-5,5]){
-      mesh(craft,new T.SphereGeometry(1.5,8,6),beacon,37,4,z);
-      const light=new T.Sprite(halo);
-      light.position.set(38.5,4,z);light.scale.setScalar(9.5);
-      craft.add(light);
-    }
+    const lamps=[-1,1].map(s=>{
+      const light=new T.Sprite(halo);light.scale.setScalar(8.2);craft.add(light);
+      return light;
+    });
     const n=grid.n, geo=new T.PlaneGeometry(grid.width/20,grid.width/20,n-1,n-1);
     geo.rotateX(-Math.PI/2);
     const pos=geo.attributes.position;
@@ -860,19 +798,8 @@ window.TaxiCinema = function(base) {
     }
 
     // Soft, oriented contact shadow. It stays on the pad during vertical lift.
-    const shadowImage=canvasMap(192,192,c=>{
-      c.translate(96,96);
-      c.filter='blur(3px)';c.fillStyle='#122638';
-      c.beginPath();c.ellipse(-5,0,46,17,0,0,tau);c.fill();
-      for(const j of [-1,1]){
-        c.fillRect(-43,j*34-3,81,6);
-        for(const x of [-42,36]){
-          c.beginPath();c.arc(x,34*j,20,0,tau);c.fill();
-        }
-        c.beginPath();c.moveTo(-25,0);c.lineTo(-74,j*18);c.lineTo(-60,j*18);c.fill();
-      }
-    });
-    const shadeMat=new T.MeshBasicMaterial({map:shadowImage,transparent:true,opacity:.42,depthWrite:false});
+    const shadows=new Map();
+    const shadeMat=new T.MeshBasicMaterial({transparent:true,opacity:.42,depthWrite:false});
     const shadow=new T.Group();scene.add(shadow);
     const outline=mesh(shadow,new T.PlaneGeometry(192*unit,192*unit),shadeMat);
     outline.rotation.x=-Math.PI/2;
@@ -946,6 +873,19 @@ window.TaxiCinema = function(base) {
     const display=canvasMap(512,112,()=>{});
     const readout=mesh(cabin,new T.PlaneGeometry(1,.219),new T.MeshBasicMaterial({map:display}));
     const ctx=display.image.getContext('2d');
+    let livery=null;
+    function dress(a){
+      if(livery===a)return;
+      livery=a;
+      canvas.dataset.aircraft=a.code;
+      stripe.color.set(a.trim);
+      lip.material.color.set(a.accent);
+      bronze.color.set(a.deck);
+      lamps.forEach((lamp,i)=>lamp.position.set(a.duct?34.7:48.8,a.duct?1.1:-2.6,(i?1:-1)*(a.duct?4.45:4.8)));
+      if(!shadows.has(a))shadows.set(a,canvasMap(192,192,c=>fleet.footprint(c,a)));
+      shadeMat.map=shadows.get(a);
+      displayKey=landingKey='';
+    }
     let displayKey='';
     function instrument(aspect,yaw,roll,pitch,route,travel,w,h){
       const horiz=Math.tan(nearCam.fov*Math.PI/360);
@@ -978,9 +918,10 @@ window.TaxiCinema = function(base) {
       ctx.fillStyle='#ffd880';ctx.fillRect(27,53,23,6);ctx.fillRect(70,53,23,6);ctx.fillRect(57,53,6,6);
       ctx.fillStyle='#f2fcf7';ctx.font='bold 53px monospace';ctx.textBaseline='middle';
       ctx.fillText(String(heading).padStart(3,'0')+'°',131,49);
-      ctx.fillStyle='#88f4d2';ctx.fillText('→ '+route,312,49);
+      ctx.fillStyle=livery.deck;ctx.fillText('→ '+route,290,49);
+      fleet.emblem(ctx,livery,480,50,39,livery.deck);
       ctx.fillStyle='#2c5462';ctx.fillRect(131,88,356,7);
-      ctx.fillStyle='#65f0c4';ctx.fillRect(131,88,356*travel,7);
+      ctx.fillStyle=livery.accent;ctx.fillRect(131,88,356*travel,7);
       display.needsUpdate=true;
     }
     // A vertical aircraft loses sight of its roof through the windscreen.
@@ -1022,7 +963,7 @@ window.TaxiCinema = function(base) {
       c.beginPath();c.arc(0,0,35.3,0,tau);
       c.lineWidth=2.7/factor;c.strokeStyle='#77efcf';c.stroke();
       c.restore();
-      c.fillStyle='#ffbd53';c.strokeStyle='#153137';c.lineWidth=3;
+      c.fillStyle=livery.deck;c.strokeStyle='#153137';c.lineWidth=3;
       c.beginPath();c.moveTo(0,-19);c.lineTo(14,14);c.lineTo(0,8);c.lineTo(-14,14);c.closePath();
       c.stroke();c.fill();
       c.fillStyle='#08212c';c.fillRect(-97,83,194,49);
@@ -1082,16 +1023,14 @@ window.TaxiCinema = function(base) {
       craft.position.copy(p);craft.rotation.set(roll,-yaw,pitch,'YZX');
       craft.visible=!pilot;
       const open=f.door||0;
-      door.position.set(-14.65*smooth(open,.12,1),0,2.72*smooth(open,0,.23));
+      const taxi=selectTaxi(f.modelRoute||dest);
+      dress(taxi.a);
+      taxi.fly(f.rotorTime??t,f.power,open);
       halo.opacity=.59*f.power*(1-.78*f.lift);
       step.visible=sill.visible=open>.13;
       step.scale.z=7*smooth(open,.13,.80);step.position.z=14.6+.5*step.scale.z;
       sill.position.z=14.6+step.scale.z;
-      const blur=smooth(f.power,.13,.61);
-      hubs.forEach((hub,i)=>hub.rotation.y=(f.rotorTime??t)*10.4*(i%2?1:-1)+i*.62);
-      blade.opacity=tips.opacity=1-blur;
-      blade.visible=tips.visible=blur<1;
-      disc.opacity=blur*.74;disc.visible=blur>0;
+      // Disc opacity and rotor angle come from the simulation clock.
       water.uniforms.time.value=t*.6;
       shipTraffic(t,p);
       airportMotion(t,p,f.power);
@@ -1136,7 +1075,7 @@ window.TaxiCinema = function(base) {
         const azimuth=orbit.angle+trackYaw+(back?inbound:outbound)+boarding*.17+unload*.29+.16*settled;
         const elevation=T.MathUtils.clamp(orbit.tilt+.315-.08*boarding-.049*unload-.048*settled+.091*high+.38*smooth(leg,.64,.86)*(1-smooth(leg,.90,.995))
           +.18*smooth(leg,.03,.16)*(1-smooth(leg,.16,.31)),.105,1.36);
-        const radius=Math.min(153,orbit.zoom*(18.3+1.77*boarding-1.9*unload-1.35*settled+4.22*high+2.9*moving)*Math.max(1,1.21/cam.aspect))*localScale;
+        const radius=Math.min(153,orbit.zoom*(18.3+1.77*boarding-1.9*unload-1.35*settled+4.22*high+2.9*moving)*Math.max(1,1.365/cam.aspect))*localScale;
         const level=radius*Math.cos(elevation);
         cam.position.x+=Math.cos(azimuth)*level;
         cam.position.z+=Math.sin(azimuth)*level;
@@ -1162,7 +1101,7 @@ window.TaxiCinema = function(base) {
       if(canvas.dataset.seats!==String(f.onboard))canvas.dataset.seats=f.onboard;
     }
     render.dispose=()=>{
-      const resources=new Set([land,noise,finishes,sweep,display,shadowImage,lampImage,foam,blocks,landing,...padMaps,...fringeMaps.values()]);
+      const resources=new Set([land,noise,finishes,display,...shadows.values(),lampImage,foam,blocks,landing,...padMaps,...fringeMaps.values()]);
       for(const layer of [scene,nearScene])layer.traverse(o=>{
         if(o.isInstancedMesh&&o.dispose)resources.add(o);
         if(o.geometry&&!o.isSprite)resources.add(o.geometry);

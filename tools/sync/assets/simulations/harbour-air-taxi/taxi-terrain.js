@@ -23,6 +23,443 @@ window.FlightQuality=(()=>{
  }
  return {sample,menu,get rev(){return rev},get level(){return level},get ratio(){return [1.6,1,.72][level]},get interval(){return 1000/(portable()||level===2?30:60)}}
 })();
+/* Two fictional, two-seat air taxis. Local +X is the nose, Y is up, +Z is
+   the door side. Distances, fares and timing are owned by the lesson.
+   The close-up, lightweight window, map and shadows use the same stations. */
+window.AirTaxiFleet=(()=>{
+  'use strict';
+  const pi=Math.PI,tau=2*pi;
+  const routes={
+    MFM:{
+      code:'MFM',duct:true,paint:'#f34b28',ink:'#80242b',trim:'#ffbb38',bright:'#fff4d5',
+      accent:'#ff7840',span:31,axles:[-29,29],radius:15.6,outer:20.3,hub:26,gear:.88,
+      // x, centre height, vertical radius, half breadth
+      sections:[[-35,4,.14,.14],[-34,4,5,5.1],[-31,4,9.3,9.3],[-26,3.25,12.8,12.9],
+        [-18,2.7,15.6,15.1],[-8,2.5,16.8,16.1],[6,2.6,16.7,16],[16,2.8,15.8,15.1],
+        [24,2.7,13.5,13.1],[30,2.1,9.9,10],[34,1.6,5.2,5.7],[35,1.5,.14,.14]],
+      deck:'#ffbd68',names:['Coral air taxi with four enclosed fans','珊瑚橙色空中的士，四個有護圈的旋翼','珊瑚橙色空中出租车，四个带护圈的旋翼']
+    },
+    SZX:{
+      code:'SZX',duct:false,paint:'#1252be',ink:'#09234d',trim:'#04dfce',bright:'#edffff',
+      accent:'#03b9c5',span:39,axles:[-46,-3,40],radius:17.9,outer:18.6,hub:28,gear:1.08,
+      sections:[[-48,6,.14,.14],[-44,5.5,3.55,4.2],[-37,4.8,7.25,8.1],[-28,3.3,11.8,11.5],
+        [-19,2.1,14.4,13.7],[-10,1.48,15.2,14.25],[6,1.26,15.1,14.4],[19,.55,13.42,13.3],
+        [30,-.68,10.2,11.9],[40,-2,6.9,9.2],[47,-3,3.6,5.45],[50,-3.5,.14,.14]],
+      deck:'#64fff0',names:['Blue air taxi with six open rotors and twin fins','藍色空中的士，六個開放式旋翼及雙垂尾','蓝色空中出租车，六个开放式旋翼和双垂尾']
+    }
+  };
+  for(const a of Object.values(routes)){
+    a.motors=a.axles.flatMap((x,j)=>[-1,1].map(s=>[x,s*a.span,s*(j%2?-1:1)]));
+  }
+  const model=route=>route==='SZX'?routes.SZX:routes.MFM;
+  // Keep one design for both halves of a journey, including its empty return.
+  const routeFor=(leg,preview)=>(leg?.to==='HKG'?leg.from:leg?.to)||preview||'MFM';
+  const label=(route,lang)=>model(route).names[lang==='zh-HK'?1:lang?.startsWith('zh')?2:0];
+
+  // The same mark is painted on the fin and moulded into the instrument panel.
+  function emblem(c,a,x,y,size,colour){
+    c.save();c.translate(x,y);c.scale(size,size);
+    c.fillStyle=colour;
+    if(a.duct){
+      for(const tilt of [-.85,.85,0]){
+        c.save();c.translate(0,.39);c.rotate(tilt);
+        c.beginPath();c.moveTo(0,0);
+        c.bezierCurveTo(-.24,-.24,-.17,-.59,0,-.86);
+        c.bezierCurveTo(.17,-.59,.24,-.24,0,0);
+        c.fill();c.restore();
+      }
+    }else for(const offset of [-.59,-.04]){
+      c.beginPath();c.moveTo(offset,-.42);c.lineTo(offset+.32,-.42);
+      c.lineTo(offset+.67,0);c.lineTo(offset+.32,.42);c.lineTo(offset,.42);
+      c.lineTo(offset+.34,0);c.fill();
+    }
+    c.restore();
+  }
+  function footprint(c,a){
+    const circle=(x,z,r)=>{c.beginPath();c.arc(x,z,r,0,tau);c.fill()};
+    c.save();c.translate(96,96);
+    c.filter='blur(2px)';c.fillStyle='#122638';
+    c.beginPath();c.ellipse(0,0,a.duct?35:49,a.duct?16:14,0,0,tau);c.fill();
+    c.fillRect(a.duct?-47:-72,-2,34,4);
+    for(const s of [-1,1]){
+      c.save();c.scale(1,s);
+      if(!a.duct){c.fillRect(-47,36,88,6);c.fillRect(-70,0,9,21)}
+      for(const x of a.axles)circle(x,a.span,a.outer);
+      for(const x of [-18,16]){
+        c.beginPath();c.moveTo(x-6,4);c.lineTo(x+8,4);
+        c.lineTo(1.42*x+5,a.span);c.lineTo(1.42*x-4,a.span);c.fill();
+      }
+      c.restore();
+    }
+    c.restore();
+  }
+  // One texture per cabin. u runs from tail to nose, v from keel to roof.
+  // All logos and lines are generated locally at assembly time, including offline.
+  function skinArt(c,a) {
+    const west=a.duct;
+    const path=(d,col)=>{c.fillStyle=col;c.fill(new Path2D(d))};
+    c.fillStyle=a.paint;c.fillRect(0,0,1024,512);
+    if(west){
+      path('M0 0H1024V187Q849 169 659 144Q436 121 196 171Q75 190 0 191Z',a.trim);
+      path('M0 0H1024V169Q809 122 599 116Q305 107 0 168Z',a.bright);
+      path('M0 512V165Q145 262 389 303Q801 372 1024 268V512Z',a.trim);
+      path('M0 512V179Q132 282 398 321Q733 380 1024 295V512Z',a.bright);
+      path('M0 512V259Q250 383 610 390Q883 390 1024 340V512Z','#c82f21');
+      path('M0 512V324Q385 487 1024 385V512Z',a.ink);
+    }else{
+      path('M0 0H1024V495H0Z',a.ink);
+      path('M0 0H1024V196L434 130L208 205L0 205Z',a.paint);
+      path('M0 95L366 54L518 54L274 105L139 181L0 150Z',a.trim);
+      path('M0 0H1024V13H209L0 64Z',a.bright);
+      path('M0 282L293 320L395 291H692L839 236L1024 285V442L571 405L231 384Z',a.paint);
+      path('M0 160L261 269L656 284L742 255L1024 226V297L736 311L670 354L265 323Z',a.trim);
+      path('M0 277L308 349L656 365L706 336L674 377L302 361Z',a.bright);
+      for(let i=0;i<3;i++){
+        c.save();c.translate(130+33*i,0);
+        path('M0 308L23 315L38 350L14 343Z',a.bright);c.restore();
+      }
+    }
+  }
+  // A small number of joined meshes keeps draw calls independent of the
+  // number of lifting motors. No changes to the source Blender arrays.
+  function assemble(T,a,glass,small=false){
+    const root=new T.Group(),door=new T.Group(),west=a.duct;
+    root.name=a.code+' air taxi';root.add(door);
+    const col=new Map();
+    function colour(hex){
+      let c=col.get(hex);
+      if(!c){c=new T.Color(hex);col.set(hex,c)}
+      return c;
+    }
+    function group(){return {p:[],i:[],rgb:[],uv:[]}}
+    const frame=group(),shell=group(),windows=group(),lights=group();
+    const frameD=group(),shellD=group(),windowsD=group();
+    const dark='#112232',pewter='#698595',glint='#c9dfe1';
+    const point=(buf,pos,tint,uv)=>{
+      const k=buf.p.length/3;buf.p.push(...pos);
+      if(tint){const c=colour(tint);buf.rgb.push(c.r,c.g,c.b)}
+      if(uv)buf.uv.push(...uv);
+      return k;
+    };
+    // Regular patches, preserving hard edges between panels.
+    function surface(buf,n,m,at,flip,tint,uv) {
+      const base=buf.p.length/3;
+      for(let i=0;i<=n;i++)for(let j=0;j<=m;j++){
+        const u=i/n,v=j/m;
+        point(buf,at(u,v),typeof tint==='function'?tint(u,v):tint,uv?.(u,v));
+        if(!i||!j)continue;
+        const k=base+i*(m+1)+j,b=k-m-1;
+        if(flip)buf.i.push(b-1,b,k,b-1,k,k-1);
+        else buf.i.push(b-1,k-1,k,b-1,k,b);
+      }
+    }
+    function face(buf,c,...p){
+      const n=buf.p.length/3;
+      for(const v of p)point(buf,v,c);
+      for(let j=2;j<p.length;j++)buf.i.push(n,n+j-1,n+j);
+    }
+    function geometry(b){
+      const g=new T.BufferGeometry();
+      g.setAttribute('position',new T.Float32BufferAttribute(b.p,3));
+      if(b.rgb.length)g.setAttribute('color',new T.Float32BufferAttribute(b.rgb,3));
+      if(b.uv.length)g.setAttribute('uv',new T.Float32BufferAttribute(b.uv,2));
+      g.setIndex(b.i);g.computeVertexNormals();return g;
+    }
+    function add(parent,b,mat,name) {
+      if(!b.i.length)return;
+      const node=new T.Mesh(geometry(b),mat);node.name=name;parent.add(node);
+      return node;
+    }
+    const mix=(p,q,t)=>p+(q-p)*t;
+    function blend(p,q,t){return p.map((x,i)=>mix(x,q[i],t))}
+    function tube(p,q,r,c,b=frame,r2=r) {
+      const dir=new T.Vector3().subVectors(new T.Vector3(...q),new T.Vector3(...p)).normalize();
+      const dx=new T.Vector3(Math.abs(dir.y)>.98?1:0,Math.abs(dir.y)>.98?0:1,0).cross(dir).normalize();
+      const dz=new T.Vector3().crossVectors(dir,dx);
+      surface(b,1,small?5:9,(u,v)=>{
+        const centre=blend(p,q,u),d=mix(r,r2,u),phase=tau*v;
+        return new T.Vector3(...centre).addScaledVector(dx,d*Math.cos(phase))
+          .addScaledVector(dz,d*Math.sin(phase)).toArray();
+      },true,c);
+    }
+    function oval(b,[x,y,z],[w,h,d],c){
+      surface(b,small?4:7,small?8:12,(u,v)=>{
+        const ang=(u-.5)*(pi-.02),f=Math.cos(ang);
+        return [x+f*w*Math.cos(tau*v),y+h*Math.sin(ang),z+f*d*Math.sin(tau*v)];
+      },false,c);
+    }
+    // A foil has an elliptical leading edge, a thin trailing edge and a
+    // separate painted tip. Vertical foils can cant outwards.
+    function foil(stations,vertical=false){
+      for(let i=1;i<stations.length;i++){
+        const start=stations[i-1],end=stations[i];
+        const flip=!vertical&&end[2]>start[2];
+        surface(frame,1,small?8:16,(u,v)=>{
+          const [x,y,z,chord,depth]=blend(start.slice(0,5),end,u);
+          const f=Math.cos(v*tau),r=depth*Math.sin(v*tau)*(1+.38*f);
+          return [x+chord*f,vertical?y:y+r,vertical?z+r:z];
+        },flip,end[5]);
+      }
+    }
+    const sections=a.sections,left=sections[0][0],right=sections.at(-1)[0];
+    // Smooth stations at the same lengthwise coordinate on the glass, paint
+    // and sliding door so the seams stay aligned at oblique viewing angles.
+    function section(x){
+      let j=1;
+      while(j<sections.length-1&&x>sections[j][0])j++;
+      const lo=sections[j-1],hi=sections[j],p=sections[j-2]||lo,q=sections[j+1]||hi;
+      const d=hi[0]-lo[0],u=Math.min(1,Math.max(0,(x-lo[0])/d));
+      const value=i=>mix(lo[i],hi[i],u*u*(3-2*u))+
+        (1-u)*u*d*((1-u)*(hi[i]-p[i])/(hi[0]-p[0])-u*(q[i]-lo[i])/(q[0]-lo[0]));
+      return [value(1),value(2),value(3)];
+    }
+    function skin(x,v,s,stand=0){
+      const [cy,h,w]=section(x),t=v*pi,k=Math.cos(t);
+      return [x,cy+(h+stand)*k,s*(w+stand)*Math.sin(t)*(west?1:1+.16*k*k)];
+    }
+    function around(x,y){
+      const [cy,h]=section(x);
+      return Math.acos(Math.max(-.995,Math.min(.995,(y-cy)/h)))/pi;
+    }
+    function seam(x,y,s,lift){return skin(x,around(x,y),s,lift)}
+    const tex=(x,v)=>[(x-left)/(right-left),1-v];
+    for(const s of [-1,1]){
+      surface(shell,small?18:66,small?9:26,(u,v)=>skin(mix(left,right,u),v,s),s===1,null,(u,v)=>[u,1-v]);
+      // One wrap-around windscreen with a soft crown on the short body,
+      // a raked leading edge on the long body and a painted centre post.
+      const wind=(u,v,inset)=>{
+        const bias=west?v*v:v;
+        const x=mix((west?5.5:6.2)+(west?2.2:6.1)*bias+inset,
+            (west?32.6:44.5)-(west?3.3:4.1)*bias-inset,u);
+        const end=west?.504-.027*u:.524-.05*u;
+        return skin(x,mix(.012,end-.04*inset,v),s,.35+inset*.34);
+      };
+      if(!small)surface(frame,24,14,(u,v)=>wind(u,v,0),s===1,dark);
+      surface(windows,small?9:25,small?6:14,(u,v)=>wind(u,v,.72),s===1);
+      // Cold daytime running lights under the visor. Keep them distinct
+      // from the port and starboard navigation lamps.
+      const x=west?33.3:47.5;
+      oval(lights,[x,west?1.1:-2.6,s*(west?4.45:4.8)],[1.43,west?1.31:.74,2.19],'#fff9df');
+      if(!west)tube([43,-3.1,s*7.3],[47.5,-2.55,s*4.6],.62,'#cefefb',lights);
+    }
+    // Rounded plug door, moving glass, illuminated step and fixed windows.
+    function panel(buf,s,x,y,w,h,r,stand,c){
+      function coords(u,v){
+        const y0=y+(v-.5)*h;
+        const cut=Math.max(0,Math.abs(y0-y)-h*.5+r);
+        const inset=west?r-Math.sqrt(Math.max(0,r*r-cut*cut)):cut*.89;
+        const x0=x+(u-.5)*(w-2*inset)+(west?0:(y-y0)*.05);
+        return [x0,around(x0,y0)];
+      }
+      surface(buf,small?5:11,small?6:19,(u,v)=>{
+        const [px,angle]=coords(u,v);return skin(px,angle,s,stand);
+      },s<0,c,buf===shellD?(u,v)=>tex(...coords(u,v)):null);
+    }
+    for(const s of [-1,1]){
+      const moving=s>0&&!small;
+      const b=moving?frameD:frame,g=moving?windowsD:windows;
+      if(moving){
+        panel(frame,1,-2,1.6,14.95,21.4,3,.2,dark);
+        panel(frameD,1,-2,1.6,14.64,21.1,3,.42,'#112436');
+        panel(shellD,1,-2,1.6,14.05,20.45,2.82,.55,null);
+        panel(frameD,1,1.7,-1.45,3.85,.92,.39,.82,dark);
+        panel(frameD,1,1.7,-1.31,2.9,.35,.12,.99,glint);
+      }
+      for(const j of [0,1]){
+        const x=j?-2:-16.85,y=west?5.83:5.55,w=west?10.45:11.48,h=west?9.94:8.75;
+        const r=west?4.04:2.08,off=j&&moving?.71:.32;
+        if(!small)panel(j?b:frame,s,x,y,w+.96,h+.94,r,off,dark);
+        panel(j?g:windows,s,x,y,w,h,r-.25,off+.18);
+      }
+      if(!small)for(let j=0;j<3;j++)panel(frame,s,-26-j*1.85,5.2,1,4.8-j*.52,.4,.31,a.ink);
+    }
+    // Keep the standing height and the attachment points of the original
+    // landing gear, with a shorter runner under the compact cabin.
+    for(const name of ['dark','trim']){
+      const [hex,xyz,idx]=window.HarbourAirframe[name],ids=new Map();
+      for(let i=0;i<idx.length;i+=3){
+        const face=idx.slice(i,i+3);
+        if(!face.every(j=>xyz[3*j+1]<0))continue;
+        for(const j of face){
+          if(!ids.has(j))ids.set(j,point(frame,[xyz[3*j]*a.gear,xyz[3*j+1],xyz[3*j+2]],'#'+hex));
+          frame.i.push(ids.get(j));
+        }
+      }
+    }
+    const marks=group(),finHeight=west?26.8:33;
+    for(const s of [-1,1]){
+      const z=s*a.span;
+      for(const x of [-18,17]){
+        // Deep swept shoulders leave the central walking path open.
+        const front=x>0,rootX=west?x:front?20:-20;
+        const wingX=west?Math.sign(x)*28:front?12:-32;
+        foil([[rootX,10.6,6*s,west?5:10,2.2],
+          [rootX,14.4,11*s,west?5.8:10.4,1.82,west?a.bright:a.paint],
+          [wingX,west?21:19.2,z,west?3.25:5.2,1.28,west?a.bright:a.trim],
+          [wingX,west?21:19.2,z+s,west?3.25:5.2,.15,a.ink]]);
+      }
+      if(west){
+        // Stub stabilisers and one scalloped centre fin, kept well clear
+        // of the swept area of all four fans.
+        foil([[-37,6,0,8,1.6],[-43,7,s*11,4.4,1.1,a.paint],[-44,7.4,s*14,2.8,.1,a.trim]]);
+      }else{
+        tube([-46,19.3,z],[40,19.3,z],2.25,a.ink);
+        tube([-46,21,z],[40,21,z],1.04,a.trim);
+        tube([-29,3.8,s*5.5],[-66,9,s*16],3.65,a.paint,frame,1.95);
+        foil([[-61,9.3,0,7,1.23],[-66,9.6,s*16,5.65,1.1,a.trim],[-68,9.9,s*20,3.9,.13,a.bright]]);
+        foil([[-62,8.23,15*s,10.7,1.8],[-64,14,17*s,10.4,1.55,a.ink],
+          [-72.5,28,22*s,7.6,1.08,a.paint],[-74,32.5,23.5*s,6.6,.86,a.trim],[-74.18,finHeight,23.8*s,6.32,.11,a.bright]],true);
+        oval(lights,[-80,32,23.5*s],[.94,.7,.74],a.deck);
+      }
+    }
+    if(west){
+      oval(frame,[-33,5.4,0],[12.95,4.8,4.55],a.paint);
+      foil([[-33,4.7,0,12.9,2.6],[-36,11,0,12.35,2.1,a.paint],[-39,18,0,10.36,1.67,a.paint],
+        [-41,23,0,8.6,1.23,a.paint],[-42,26,0,6.4,.84,a.trim],[-42,finHeight,0,5.3,.1,a.bright]],true);
+      oval(lights,[-47.1,26,0],[1,.74,.7],'#ffe6a5');
+    }
+    // Airport lettering and two different tail emblems use a shared atlas.
+    // The reverse side has its own UV direction so neither reads backwards.
+    if(!small)for(const s of [-1,1]){
+      surface(marks,12,6,(u,v)=>{
+        const x=mix(west?11.2:13.4,west?26.6:32.5,u);
+        const y=mix(west?-6.3:-7.25,west?-.18:-.9,v)-(west?0:1.06*u);
+        return seam(x,y,s,.37);
+      },s<0,null,(u,v)=>[s===1?u:1-u,.51+.48*v]);
+      // The canted fins carry their mark on both faces.
+      for(const side of west?[s]:[-s,s]){
+        const z=west?0:s*19.8;
+        surface(marks,2,4,(u,v)=>{
+          const d=west?2.17-.86*v:1.72-.52*v;
+          return [west?-46.9+14*u-1.25*v:-72+13*u-5.85*v,
+            west?11.53+10.2*v:15.3+10.1*v,
+            z+(west?0:s*(3.6*v-2.33))+d*side];
+        },side<0,null,(u,v)=>[.26+(side===1?u:1-u)*.48,.01+v*.48]);
+      }
+    }
+    // MFM has four guarded rotors. SZX has six open three-bladed
+    // rotors on long rails. The side lamps remain red and green.
+    for(const [x,z] of a.motors){
+      const lamp=z>0?'#39ffbf':'#ff4734';
+      const side=Math.sign(z);
+      if(west){
+        const ring=[[16.7,22.4],[18.9,21.4],[20.3,22.95],[20.3,26.2],[19.65,27.55],
+          [19.2,27.8],[17.1,27.8],[16.53,26.86],[16.53,23.25],[16.7,22.4]];
+        const lines=[a.ink,a.trim,a.paint,a.paint,a.bright,a.trim,a.bright,dark,dark];
+        const count=small?20:48;
+        for(let k=1;k<ring.length;k++){
+          const [r0,h0]=ring[k-1],[r1,h1]=ring[k];
+          surface(frame,1,count,(v,u)=>{
+            const r=mix(r0,r1,v);
+            return [x+r*Math.cos(u*tau),mix(h0,h1,v),z+r*Math.sin(u*tau)];
+          },false,lines[k-1]);
+        }
+        for(let j=0;j<3;j++){
+          const t=j*tau/3+.36;
+          tube([x,21,z],[x+17.6*Math.cos(t),22.8,z+17.6*Math.sin(t)],1.04,dark);
+        }
+        // Two white quarter marks remain fixed while the blades spin.
+        if(!small)for(const sign of [-1,1]){
+          surface(frame,5,1,(u,v)=>{
+            const t=sign*pi/2+(u-.5)*.44;
+            return [x+(16.98+v*2.27)*Math.cos(t),27.87,z+(16.98+v*2.27)*Math.sin(t)];
+          },false,a.bright);
+        }
+        oval(lights,[x,24.4,z+20.35*side],[2.15,.92,.78],lamp);
+      }else{
+        oval(frame,[x,20.78,z],[7.4,3.85,4.26],a.paint);
+        oval(frame,[x+.32,22,z],[6.74,3.1,4.46],a.trim);
+        oval(lights,[x+1.4,22,z+4.2*side],[1.58,.97,.89],lamp);
+      }
+      oval(frame,[x,22.24,z],[4.23,2.93,3.96],west?a.paint:dark);
+      tube([x,23,z],[x,a.hub,z],1.34,pewter);
+      oval(frame,[x,a.hub,z],[2.68,1.64,2.68],a.bright);
+      if(!small)oval(frame,[x,a.hub+1.17,z],[1.79,.76,1.79],west?a.paint:a.trim);
+    }
+    function texture(w,h,paint){
+      const image=document.createElement('canvas');image.width=w;image.height=h;
+      paint(image.getContext('2d'));
+      const t=new T.CanvasTexture(image);t.colorSpace=T.SRGBColorSpace;
+      return t;
+    }
+    const solid=new T.MeshStandardMaterial({vertexColors:true,roughness:.46,metalness:.17,side:T.DoubleSide});
+    const coat=new T.MeshStandardMaterial({color:small?a.paint:'#ffffff',
+      map:small?null:texture(1024,512,c=>skinArt(c,a)),side:T.DoubleSide,roughness:.35,metalness:.12});
+    add(root,frame,solid,'structure');add(door,frameD,solid,'door seal');
+    add(root,shell,coat,'body');add(door,shellD,coat,'sliding panel');
+    add(root,windows,glass,'windscreen');add(door,windowsD,glass,'door glass');
+    add(root,lights,new T.MeshBasicMaterial({vertexColors:true,side:T.DoubleSide}),'lamps');
+    if(!small){
+      const atlas=texture(384,256,c=>{
+        c.fillStyle=west?'#fff6df':a.ink;
+        c.beginPath();if(c.roundRect)c.roundRect(6,9,372,110,west?45:12);
+        else c.rect(6,9,372,110);
+        c.fill();
+        c.fillStyle=west?'#852325':'#d6fffb';
+        c.font='900 96px Arial, sans-serif';c.textBaseline='middle';c.textAlign='center';
+        c.fillText(a.code,192,69,326);
+        emblem(c,a,192,191,126,a.bright);
+      });
+      add(root,marks,new T.MeshBasicMaterial({map:atlas,alphaTest:.34,side:T.DoubleSide}),'route marks');
+    }
+    // A single instanced set of blades per variant. There are no
+    // high-frequency blade edges at speed, even on a slow projector.
+    const blade=group(),tips=a.trim,r=a.radius;
+    for(let j=0;j<3;j++){
+      const phase=j*tau/3;
+      const p=(u,v)=>[u*Math.cos(phase)-v*Math.sin(phase),0,u*Math.sin(phase)+v*Math.cos(phase)];
+      face(blade,dark,p(1.6,-1),p(r*.84,-1.26),p(r*.84,1.29),p(1.6,.84));
+      face(blade,tips,p(r*.84,-1.26),p(r,.05),p(r,1.48),p(r*.84,1.29));
+    }
+    const sweep=texture(128,128,c=>{
+      const g=c.createRadialGradient(64,64,0,64,64,64);
+      for(const [at,v] of [[0,'#14344400'],[.14,'#122534ae'],[.37,'#30485889'],[.8,'#b1dad95b'],[.93,a.trim+'80'],[.97,'#ffffffbb'],[1,a.trim+'00']])g.addColorStop(at,v);
+      c.fillStyle=g;c.fillRect(0,0,128,128);
+    });
+    const carbon=new T.MeshBasicMaterial({vertexColors:true,transparent:true,depthWrite:false,side:T.DoubleSide});
+    const mist=new T.MeshBasicMaterial({map:sweep,transparent:true,depthWrite:false,side:T.DoubleSide});
+    const rotors=new T.InstancedMesh(geometry(blade),carbon,a.motors.length);
+    const discs=new T.InstancedMesh(new T.PlaneGeometry(2*r,2*r).rotateX(-pi/2),mist,a.motors.length);
+    const m=new T.Matrix4();
+    a.motors.forEach(([x,z],i)=>discs.setMatrixAt(i,m.makeTranslation(x,a.hub,z)));
+    rotors.name='blades';discs.name='rotor sweeps';root.add(rotors,discs);
+    let spin=null;
+    function fly(time,power,open) {
+      const smooth=T.MathUtils.smoothstep;
+      const blur=smooth(power,.13,.61);
+      rotors.visible=blur<1;carbon.opacity=1-blur;
+      discs.visible=blur>0;mist.opacity=blur*(west?.91:.76);
+      if(rotors.visible&&spin!==time){
+        spin=time;
+        a.motors.forEach(([x,z,dir],i)=>{
+          m.makeRotationY(time*(west?10.4:9.4)*dir+i*.72);
+          m.setPosition(x,a.hub,z);
+          rotors.setMatrixAt(i,m);
+        });
+        rotors.instanceMatrix.needsUpdate=true;
+      }
+      door.position.set(-14.85*smooth(open,.12,1),0,2.94*smooth(open,0,.23));
+    }
+    fly(0,0,0);
+    return {root,door,rotors,discs,fly,a};
+  }
+  // A route swap changes visibility, never the shared model, playback clock
+  // or renderer. Keep cached groups attached for normal WebGL cleanup.
+  function mount(T,parent,glass,small=false){
+    const built=new Map();
+    let current;
+    return code=>{
+      const a=model(code);
+      if(current?.a===a)return current;
+      let next=built.get(a);
+      if(!next){next=assemble(T,a,glass,small);parent.add(next.root);built.set(a,next)}
+      if(current)current.root.visible=false;
+      next.root.visible=true;
+      current=next;return current;
+    };
+  }
+  return {model,routeFor,label,emblem,footprint,mount};
+})();
 /* Regional adapter. Three.js and the Blender mesh are optional, local assets. */
 (() => {
   'use strict';
@@ -85,27 +522,9 @@ window.FlightQuality=(()=>{
     world.add(new T.HemisphereLight(0xfff6e2,0x91b7d0,1.8));
     const sun=new T.DirectionalLight(0xfff1dc,2.6);
     sun.position.set(-5,8,-4);world.add(sun);
-    const craft=new T.Group(), model=new T.Group();
-    craft.add(model);world.add(craft);
-    for(const [name,[color,coords,indices]] of Object.entries(window.HarbourAirframe)){
-      const geometry=new T.BufferGeometry();
-      geometry.setAttribute('position',new T.Float32BufferAttribute(coords,3));
-      geometry.setIndex(indices);geometry.computeVertexNormals();
-      const material=new T.MeshStandardMaterial({color:'#'+color,side:T.DoubleSide,
-        roughness:name==='glass'?.16:.49,metalness:.12});
-      model.add(new T.Mesh(geometry,material));
-    }
-    const blade=new T.BoxGeometry(42,1.5,3);
-    const carbon=new T.MeshStandardMaterial({color:0x193745});
-    const disk=new T.CircleGeometry(22,24);
-    const blur=new T.MeshBasicMaterial({color:0xeaffff,opacity:.26,transparent:true,depthWrite:false,side:T.DoubleSide});
-    const hubs=[];
-    for(const x of [-42,36]) for(const z of [-34,34]){
-      const hub=new T.Group();
-      hub.position.set(x,27,z);
-      const ring=new T.Mesh(disk,blur);ring.rotation.x=-Math.PI/2;hub.add(ring);
-      hub.add(new T.Mesh(blade,carbon));model.add(hub);hubs.push(hub);
-    }
+    const craft=new T.Group();world.add(craft);
+    const selectTaxi=window.AirTaxiFleet.mount(T,craft,
+      new T.MeshStandardMaterial({color:0x0d405d,roughness:.21,side:T.DoubleSide}),true);
     const shadow=new T.Mesh(new T.CircleGeometry(1,22),new T.MeshBasicMaterial({
       color:0x142e40,transparent:true,opacity:.38,depthWrite:false}));
     shadow.rotation.x=-Math.PI/2;
@@ -220,7 +639,7 @@ window.FlightQuality=(()=>{
       shadow.scale.set(17/cam.scale,8/cam.scale,1);
       surface.hidden=false;
     }
-    function draw(p,heading,lift,minute,groundHeight){
+    function draw(p,heading,lift,minute,groundHeight,route){
       // The full-screen view covers the regional chart. Resume on close.
       if(document.querySelector('.taxi-theatre[open]'))return;
       uniforms.time.value=minute*1.3;
@@ -229,16 +648,16 @@ window.FlightQuality=(()=>{
       const bearing=heading*Math.PI/180;
       craft.rotation.y=-Math.atan2(Math.sin(bearing)/Math.cos(49*Math.PI/180),Math.cos(bearing))-Math.atan2(-camera.position.x,camera.position.z);
       shadow.position.set(p.x+lift*300,groundHeight*4+25,p.z+lift*170);
-      hubs.forEach((hub,i)=>{const k=Math.min(1,lift*28);
-        hub.children[0].visible=k>.05;blur.opacity=.26*k;
-        hub.children[1].visible=k<.55;hub.rotation.y=i+(i%2?1:-1)*k*2;});
+      const taxi=selectTaxi(route);
+      if(surface.dataset.aircraft!==taxi.a.code)surface.dataset.aircraft=taxi.a.code;
+      taxi.fly(minute,Math.min(1,lift*28),0);
       if(!bay.visible)FlightQuality.sample(performance.now());
       renderer.render(world,camera);
     }
     function destroy(){
       removeInset();surface.removeEventListener('webglcontextlost',lost);
       const resources=new Set();
-      world.traverse(o=>{if(o.isMesh){resources.add(o.geometry);resources.add(o.material);if(o.material.map)resources.add(o.material.map)}});
+      world.traverse(o=>{if(o.isInstancedMesh&&o.dispose)resources.add(o);if(o.isMesh){resources.add(o.geometry);resources.add(o.material);if(o.material.map)resources.add(o.material.map)}});
       resources.forEach(r=>r.dispose());uniforms.land.value?.dispose();
       renderer.dispose();surface.remove();
     }
