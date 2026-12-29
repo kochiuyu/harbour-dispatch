@@ -109,7 +109,189 @@ const AirportTwoCities = ((shift, market) => {
 })(typeof module === 'undefined' ? AirportFareShift : require('./fare-shift.js'),
    typeof module === 'undefined' ? AirportMarket : require('./market.js'));
 
-if (typeof module !== 'undefined' && module.exports) module.exports = AirportTwoCities;
+/* Last Call · return flights. A different question from outbound pricing.
+   The return has already been paid for. No outbound accounts, random rerolls
+   or hidden upgrade inventory are imported. Only the five decisions can be saved. */
+const AirportLastCall = (() => {
+  'use strict';
+  const fee=200, target=5, cabinFare=150, subsidy=200;
+  const classShifts=Object.freeze(['1836','4812','8026']);
+  const offers=[
+    // [one guaranteed fare, total pair fare, chance in tenths]
+    {days:[[500,1100,6],[400,1300,3],[450,1050,8]],source:0,pair:false,referral:800,goal:2400},
+    {days:[[400,1250,5],[500,1000,7],[350,1300,4]],source:0,pair:true,referral:1000,goal:2550},
+    {days:[[300,1200,8],[650,1400,4],[500,1000,5]],source:1,pair:false,referral:950,goal:2600}
+  ];
+  const validCode=code=>typeof code==='string' && /^[1-9]\d{3}$/.test(code);
+  const toRecord=s=>({code:s.code,steps:s.steps.slice()});
+  function start(code=classShifts[0]) {
+    if(!validCode(code)) throw new RangeError('Last Call code');
+    const group=Number(code[0])-1, story=Math.floor(group/3), board=offers[story];
+    // Always visit the contact before the referred party can book.
+    const order=group===8?[1,2,0]:[[0,1,2],[1,0,2],[0,2,1]][group%3];
+    const flights=order.map(kind=>{
+      const [solo,pair,chance]=board.days[kind];
+      return {kind,route:kind===1?'SZX':'MFM',solo,pair,chance};
+    });
+    return {code,story,flights,goal:board.goal,referral:board.referral,
+      contact:board.source,needsPair:board.pair,later:order.indexOf(2),
+      steps:[],rows:[],upgrade:null,phase:'choose'};
+  }
+  // 317 is coprime to 1000. For each board, the 1000 possible triples
+  // occur once. Events come ONLY from an earlier digit. Today's arrivals
+  // remain independent of all announcements and earlier player decisions.
+  function draw(s,index) {
+    const n=(Number(s.code)*317+461+(Number(s.code[0])-1)*28)%1000;
+    return Math.floor(n/10**index)%10;
+  }
+  function condition(s,i) {
+    if(i===0)return '';
+    const previous=draw(s,i-1);
+    return (i===1?['fog','extra','rush']:['rush','extra','fog'])[previous%3];
+  }
+  function desk(s,i=s.rows.length) {
+    if(!Number.isInteger(i)||i<0||i>2)throw new RangeError('Last Call flight');
+    if(i<s.rows.length)return s.rows[i];
+    const f=s.flights[i];
+    const news=i===s.rows.length?condition(s,i):'';
+    const chance=f.chance+(news==='extra'?1:news==='fog'?-2:0);
+    const odds=Math.min(10,chance+(s.upgrade==='fast'?2:0));
+    const pair=f.pair+(news==='rush'?150:0);
+    const referred=f.kind===2&&s.rows.some(r=>r.earned);
+    const base=referred?s.referral:f.solo;
+    const ready=base+(s.upgrade==='cabin'?cabinFare*(referred?2:1):0);
+    return {...f,i,base,ready,pair,news,chance,odds,referred,seats:referred?2:1,
+      van:!s.rows.some(r=>r.action==='van'),upgrade:s.upgrade};
+  }
+  function allowed(s) {
+    switch(s.phase){
+      case 'choose':{
+        const v=desk(s);
+        return v.van&&v.odds<10?['now','wait','van']:['now','wait'];
+      }
+      case 'upgrade':return ['fast','cabin'];
+      case 'receipt':return ['next'];
+      default:return [];
+    }
+  }
+  function take(s,action) {
+    if(!allowed(s).includes(action))return null;
+    const steps=[...s.steps,action];
+    if(s.phase!=='choose')return {...s,steps,phase:'choose',upgrade:action==='next'?s.upgrade:action};
+    const v=desk(s), late=action!=='now', arrival=draw(s,v.i);
+    const onboard=late?(action==='van'||arrival<v.odds?2:0):v.seats;
+    const gross=late?(onboard?v.pair:0):v.ready;
+    const cost=action==='van'?fee:0;
+    // The competitor can only carry the other booking. Our aircraft
+    // upgrades do not improve their fares, timing or passenger count.
+    const otherLoad=late?v.seats:(arrival<v.chance?2:0);
+    const other=(late?v.base:otherLoad?v.pair:0)+subsidy*otherLoad;
+    const earned=v.kind===s.contact&&s.needsPair===late&&onboard>0;
+    const row={...v,action,onboard,gross,cost,net:gross-cost,other,otherLoad,earned,
+      savedByUpgrade:action==='wait'&&arrival>=v.chance&&onboard>0};
+    const rows=[...s.rows,row];
+    const phase=rows.length===3?'done':onboard&&!s.upgrade?'upgrade':'receipt';
+    return {...s,rows,steps,phase};
+  }
+  function restore(record) {
+    if(!record||!validCode(record.code)||!Array.isArray(record.steps)||record.steps.length>5)return null;
+    let s=start(record.code);
+    for(const action of record.steps){s=take(s,action);if(!s)return null}
+    return s;
+  }
+  function score(s) {
+    const sum=key=>s.rows.reduce((n,r)=>n+r[key],0);
+    const count=sum('onboard'),money=sum('net'),other=sum('other'),done=s.phase==='done';
+    return {count,money,other,done,won:done&&count>=target&&money>=s.goal,
+      lead:money-other,full:count===6,missed:Math.max(0,target-count-2*(3-s.rows.length))};
+  }
+  // In class a team hitting both targets wins first, then compare net
+  // takings, then the number served. Otherwise report a real draw.
+  function compare(a,b) {
+    return Number(a.won)-Number(b.won)||a.money-b.money||a.count-b.count;
+  }
+  function plans(s,visit) {
+    if(s.phase==='done'){visit(s,score(s));return}
+    for(const action of allowed(s))plans(take(s,action),visit);
+  }
+  function best(code) {
+    let state=null,result=null;
+    plans(start(code),(s,q)=>{
+      const diff=result?compare(q,result):1;
+      if(diff>0||(diff===0&&q.lead>result.lead)){state=s;result=q}
+    });
+    return {state,result};
+  }
+  function nextCode(s,random=Math.random) {
+    const group=(s.story+1)%3*3+1+Math.floor(random()*3);
+    return String(group*1000+Math.floor(random()*1000));
+  }
+  function readAttempt(raw) {
+    const active=restore(raw?.active);
+    if(!active)return null;
+    const earlier=restore(raw?.earlier);
+    const reference=earlier?.phase==='done'&&earlier.code===active.code?earlier:null;
+    return {active,reference,versus:!!reference&&raw.versus===true};
+  }
+  function readBook(raw) {
+    const attempt=readAttempt(raw)||{active:start(),reference:null,versus:false};
+    const wins=[0,1,2].map(i=>{
+      const s=restore(raw?.wins?.[i]);
+      return s?.story===i && score(s).won?s:null;
+    });
+    const seen=new Set([attempt.active.code]),recent=[];
+    if(Array.isArray(raw?.recent)) for(const item of raw.recent.slice(0,8)) {
+      const a=readAttempt(item);
+      if(a&&!seen.has(a.active.code)){recent.push(a);seen.add(a.active.code)}
+    }
+    return {...attempt,wins,recent};
+  }
+  const encodeAttempt=({active,reference,versus})=>({active:toRecord(active),earlier:reference&&toRecord(reference),versus});
+  function saveBook(book) {
+    return {...encodeAttempt(book),wins:book.wins.map(s=>s&&toRecord(s)),recent:book.recent.map(encodeAttempt)};
+  }
+  function changeCode(book,code) {
+    if(!validCode(code)||book.active.code===code)return book;
+    const {active,reference,versus}=book;
+    const attempt=book.recent.find(a=>a.active.code===code)||{active:start(code),reference:null,versus:false};
+    const recent=book.recent.filter(a=>a.active.code!==code);
+    if(active.steps.length||reference)recent.unshift({active,reference,versus});
+    return {...book,...attempt,recent:recent.slice(0,8)};
+  }
+  return {start,take,desk,score,restore,allowed,compare,plans,best,nextCode,validCode,readBook,saveBook,changeCode,
+    fee,target,cabinFare,subsidy,classShifts};
+})();
+
+/* Return-only cut of our shared flight player. The clock is illustrative.
+   Keep parked and boarding rotor time stationary until the door has closed. */
+function lastCallFrame(row, elapsed, profile, airports) {
+  const clamp=x=>Math.max(0,Math.min(1,x));
+  const ease=x=>{const t=clamp(x);return t*t*(3-2*t)};
+  const spin=x=>{const t=clamp(x);return t*t*t*(1-t*.5)};
+  const load=row.onboard||0;
+  const board=load?(row.upgrade==='fast'?1500:2250):680;
+  const flight=row.route==='SZX'?6200:6000,tail=670,duration=board+flight+tail;
+  const running=Number.isFinite(elapsed);
+  const time=running?clamp(elapsed/duration)*duration:0;
+  const t=clamp((time-board)/flight),u=clamp(time/board),v=clamp((time-board-flight)/tail);
+  const {phase,along,lift,turn}=profile(t);
+  const position=1-along,at=phase==='liftOff'?row.route:'HKG';
+  const standing=time<board;
+  const door=running&&load?ease(u/.06)*ease((.745-u)/.072):0;
+  const walkers=running&&standing?Array.from({length:load},(_,i)=>clamp((u-.068-i*.21)/.365)):[];
+  const onboard=standing?walkers.filter(w=>w>=1).length:load;
+  const rotorTime=17+board*.24*spin((u-.76)/.24)/405+flight*t/405+tail*(v-spin(v))/405;
+  const frame={at,phase:!running?'parked':standing?'boardingNow':t===1?'parked':phase,
+    boarding:standing,returning:true,standTime:u,legTime:t,position,lift,heading:Math.PI*turn,
+    power:ease((u-.76)/.24)*(1-ease(v)),rotorTime,door,walkers,onboard};
+  const home=airports.HKG,dest=airports[row.route];
+  const x=dest.x-home.x,y=dest.z-home.z,length=Math.hypot(x,y);
+  const dx=x/length,dy=y/length,bearing=Math.atan2(dy,dx)-frame.heading;
+  return {frame,pose:{dx,dy,bearing,x:dx*position,y:dy*position},
+    minute:17+time/405,progress:time/duration,duration};
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {...AirportTwoCities,lastCall:AirportLastCall,lastCallFrame};
 else (() => {
   'use strict';
   const address = new URL(location.href);
@@ -142,6 +324,7 @@ else (() => {
   }
   const set = (id,t) => {const node=get(id); if(node.textContent!==t) node.textContent=t};
   const icons = {
+    last:'<path d="M21 4a9.6 9.6 0 0 1-7.9 15.1H5.6M9 15l-4 4 4 4M6.8 2a5.5 5.5 0 1 0 5.5 5.5A5.5 5.5 0 0 0 6.8 2ZM6.8 4.8v3l2 1.1"/>',
     craft:'<path d="M4 5.5 9 9m6 0 5-3.5M4 18.5 9 15m6 0 5 3.5M9 12H2m13 0h7" /><rect x="9" y="5.5" width="6" height="13" rx="3"/><path d="M10 9h4"/><circle cx="4" cy="4" r="2.2"/><circle cx="20" cy="4" r="2.2"/><circle cx="4" cy="20" r="2.2"/><circle cx="20" cy="20" r="2.2"/>',
     network:'<circle cx="4.5" cy="12" r="2.8"/><circle cx="18.5" cy="5" r="2.8"/><circle cx="18.5" cy="19" r="2.8"/><path d="m7 10.6 9-4.3M7 13.4l9 4.3"/>',
     shift:'<circle cx="12" cy="12" r="9.6"/><path d="M12 6v6l4 2.4"/>',
@@ -162,20 +345,23 @@ else (() => {
   };
   const glyph = name => `<svg class="at-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
   const titles={
+    last:['Last Call','最後召集','最后登机'],
     network:['Two cities','雙城任務','双城任务'],
     shift:['Three mornings','三個早上','三个早晨'],
     practice:['Practice flight','試飛練習','试飞练习'],
     explore:['Airport explorer','探索機場','探索机场']
   };
   const descriptions={
+    last:['Fill the return flights. Beat Kite Air.','接載乘客回港，挑戰飛鳶航空。','接载乘客回港，挑战飞鸢航空。'],
     network:['Serve both cities and earn a profit.','飛遍兩個城市，賺取利潤。','飞遍两个城市，赚取利润。'],
     shift:['Manage one route over three days.','經營一條航線，挑戰三天。','经营一条航线，挑战三天。'],
     practice:['Try both fares with the same buyers.','同一批乘客，試試兩種票價。','同一批乘客，试试两种票价。']
   };
-  const modes=['network','shift','practice'];
+  const modes=['last','network','shift','practice'];
   const airportCodes=['HKG','MFM','SZX'];
-  const hashes={home:'',network:'#two-cities',shift:'#three-mornings',practice:'#practice',explore:'#airports'};
-  const pageForHash = () => Object.keys(hashes).find(k => hashes[k]===location.hash) || 'home';
+  const hashes={home:'',last:'#last-call',network:'#two-cities',shift:'#three-mornings',practice:'#practice',explore:'#airports'};
+  const codeInURL=()=>/^#last-call\/([1-9]\d{3})$/.exec(location.hash)?.[1];
+  const pageForHash=()=>codeInURL()?'last':Object.keys(hashes).find(k=>hashes[k]===location.hash)||'home';
   const labelFlight = r => 'HKG → '+r;
   let screen='home', selectedAirfield='HKG', previousFocus;
   document.body.classList.add('at-app');
@@ -292,6 +478,7 @@ else (() => {
             <p id="pricing-reason"></p>
             <details id="pricing-outlook"><summary id="pricing-outlook-title"></summary><p id="pricing-average"></p></details>
           </div>
+          <button id="at-return" type="button" hidden></button>
           <div id="shift-settlement" hidden>
             <h3 id="shift-verdict"></h3>
             <p id="at-last-run" hidden></p>
@@ -420,7 +607,7 @@ else (() => {
   const hasCall = () => network() ? game.confirmed(run) : !isPractice() && shifts[route].called === currentIndex();
   
   function save() {
-    if (screen==='home'||screen==='explore')return;
+    if (screen==='home'||screen==='explore'||screen==='last')return;
     if(network()) unsaved=!remember(twoKey,run);
     else if(isPractice()) {
       lastPractice=route;
@@ -620,6 +807,7 @@ else (() => {
   if (typeof ResizeObserver === 'function') {
     new ResizeObserver(() => {
       if(screen==='home')drawHangar();
+      else if(screen==='last')lastCall.resize();
       else if (!windowPanel.hidden) paintWindow(outcomes[currentRound().last]);
     }).observe(windowPanel);
   }
@@ -880,7 +1068,7 @@ else (() => {
     set('at-wordmark',heading.querySelector('[data-copy="'+locale.lang+'"]').textContent);
     nameControl(get('language'),words('Language','語言','语言'));
     document.title=get('at-wordmark').textContent+' · '+(atHome?'Harbour Dispatch':translated(titles[screen]));
-    density.hidden=atHome||exploring;
+    density.hidden=atHome||exploring||screen==='last';
     density.setAttribute('aria-label',words('Detail level','資料詳略','信息详略'));
     locale.dataset.detail=densityMode;
     for(const d of ['simple','expert']) {
@@ -895,6 +1083,11 @@ else (() => {
     get('at-missions').setAttribute('aria-label',get('at-select').textContent);
     for(const button of board.querySelectorAll('.at-mission')) {
       const k=button.dataset.game;
+      if(k==='last'){
+        button.querySelector('b').textContent=translated(titles.last);
+        button.querySelector('small').textContent=lastCall.statusText();
+        continue;
+      }
       const info=k==='network'?run:k==='shift'?shifts[lastShift]:rounds[lastPractice];
       const count=k==='network'?info.choices.length:k==='shift'?info.fares.length:Number(!!info.last);
       const resume=count>0 || (k==='network' ? !!info.enquiry || !!info.previous : k==='shift' ? info.called!==null || !!info.previousFares : false);
@@ -1217,6 +1410,8 @@ else (() => {
     get('pricing-score').hidden=!settled;
     paintGoal(accounts);
     trial.hidden=!(network()&&complete&&settled);
+    get('at-return').hidden=trial.hidden;
+    if(!trial.hidden)set('at-return',words('Play Last Call · Fly them home','挑戰「最後召集」· 接載乘客回港','挑战“最后登机” · 接载乘客回港'));
     if(!trial.hidden)paintTrial();
     if(!settled)return;
     const otherFare=round.last===low?high:low;
@@ -1308,6 +1503,7 @@ else (() => {
     paintHeader();
     if(screen==='home')return paintMenu();
     if(screen==='explore')return paintExplorer(false);
+    if(screen==='last')return lastCall.reword();
     renderDesk();
     renderReport();
     renderPlayback();
@@ -1556,7 +1752,844 @@ else (() => {
     const bounds=target.getBoundingClientRect();
     if(bounds.bottom>window.innerHeight||bounds.top<0)target.scrollIntoView({block:'nearest',behavior:'instant'});
   }
+  // The mission owns its play state. It borrows just the existing flight
+  // window, so changing missions never allocates another WebGL renderer.
+  function mountLastCall() {
+    const g=AirportLastCall;
+    const key='harbour.air-taxi.last-call.v1';
+    const book=g.readBook(readSaved(key));
+    let s=book.active, stored=true, current=false, modal='', modalIndex=0;
+    let elapsed=null, running=false, playback=0, lastTime=0, shown=null;
+    let pending=0, guard=0, wantsPlay=false;
+    const t=(en,hk,cn=hk)=>words(en,hk,cn);
+    const el=document.createElement('section');
+    el.id='last-call';el.hidden=true;
+    el.setAttribute('aria-labelledby','lc-title');
+    root.before(el);
+    el.innerHTML=`
+      <div class="lc-mast">
+        <div class="lc-name"><h2 id="lc-title" tabindex="-1"></h2><p id="lc-goal"></p></div>
+        <div class="lc-tools">
+          <button id="lc-code" data-do="code" type="button"></button>
+          <button id="lc-help" data-do="help" type="button"></button>
+        </div>
+      </div>
+      <div class="lc-grid">
+        <div class="lc-port">
+          <div id="lc-scene">
+            <div id="lc-flight" role="group"></div>
+            <button type="button" data-do="play" id="lc-play"></button>
+            <i id="lc-progress" aria-hidden="true"></i>
+          </div>
+          <div id="lc-goals"></div>
+          <button id="lc-rival" data-do="rival" type="button"></button>
+          <div class="lc-plan" id="lc-plan" role="group"></div>
+        </div>
+        <div id="lc-board" aria-labelledby="lc-head" role="region"></div>
+      </div>
+      <p id="lc-warning" role="status" hidden></p>
+      <div class="lc-foot">
+        <button type="button" id="lc-stamps" data-do="stamps"></button>
+        <span id="lc-fiction"></span>
+        <button type="button" id="lc-source" data-do="source"></button>
+      </div>
+      <div class="lc-reader" id="lc-live" role="status" aria-atomic="true"></div>
+      <dialog id="lc-popup" aria-labelledby="lc-pop-title"></dialog>`;
+    const $=id=>get('lc-'+id);
+    const popup=$('popup'), table=$('board');
+    const head=n=>t(n===1?'1 passenger':n+' passengers',n+' 人');
+    const flight=n=>t('Flight '+n,'第 '+n+' 班');
+    const airport=o=>o.route==='MFM'?t('Macau','澳門','澳门'):t('Shenzhen','深圳');
+    const from=o=>airport(o)+' → '+t('Hong Kong','香港');
+    const competitor=()=>t('Kite Air','飛鳶航空','飞鸢航空');
+    const label=i=>t('Flight '+(i+1)+' of 3','第 '+(i+1)+' 班，共 3 班');
+    const shift=()=>t('Shift','更次','班次');
+    const upgrade=x=>x==='fast'?t('Quick boarding','快速登機','快速登机'):t('Comfort cabin','舒適客艙','舒适客舱');
+    const stories=()=>[t('Chef Mei','美姐的廚房','美姐的厨房'),t('The violinists','小提琴手'),t('Kai’s photo shoot','阿啟的拍攝','阿启的拍摄')];
+    const picture=v=>!v.onboard?'empty':v.action==='now'?faceKey(v):'pair'+v.kind;
+    const currentIndex=()=>s.phase==='choose'?s.rows.length:s.rows.length-1;
+    const pct=n=>(n*10)+'%';
+    const labelChoice=(v,action)=>action==='now'?t('Take '+short(v),'接載'+short(v),'接载'+short(v)):
+      action==='wait'?t('Wait for '+['violinists','dancers','actors'][v.kind],'等候'+party(v)):t('Send the shuttle','派接駁車','派接驳车');
+    const tag=(n,word,cls='')=>`<span class="lc-tag ${cls}">${icon(n,15)}${word}</span>`;
+    const btn=(action,line,cls='',extra='')=>`<button type="button" class="lc-btn ${cls}" data-do="${action}" ${extra}>${line}</button>`;
+    const caret=()=>icon('next',17,'lc-next');
+    const live=message=>{$('live').textContent=message};
+    const valueLine=(left,right)=>`<div class="lc-tally"><span>${left}</span><b>${right}</b></div>`;
+    const accuracy=()=>t('Fictional flights and fares for classroom play.','航班和票價均屬虛構，供課堂使用。','航班和票价均属虚构，供课堂使用。');
+    const how=()=>t('How to play','玩法','玩法');
+    const backName=()=>t('Back to the game','返回遊戲','返回游戏');
+    const nextShift=()=>t('New shift','新一更','新班次');
+    const replayLabel=()=>t('Replay flight','重播航班');
+    const retry=()=>t('Try again','再試一次','再试一次');
+    // A team that hands over its device should not give away even the
+    // earlier team's score through the stamp collection or a recent shift.
+    const pairPlaying=()=>book.versus&&s.phase!=='done';
+    const visibleWin=i=>{
+      const win=book.wins[i];
+      return win&&!book.recent.some(a=>a.versus&&a.active.phase!=='done'&&a.active.code===win.code)?win:null;
+    };
+    const stampCount=()=>book.wins.filter((_,i)=>visibleWin(i)).length;
+    const payment=()=>t('After fees','扣費後收入','扣费后收入');
+    const you=()=>book.versus?t('Team B','乙隊','乙队'):t('You','你');
+    function statusText() {
+      if(!s.steps.length&&!book.versus)return translated(descriptions.last);
+      return (s.phase==='done'?t('Results','成績','成绩'):t('Continue','繼續','继续')+' · '+flight(currentIndex()+1))+' · #'+s.code;
+    }
+    function news(v) {
+      if(v.news==='fog')return t('Road fog','路面有霧','路面有雾');
+      if(v.news==='extra')return t('Departure delayed 5 min','延遲 5 分鐘起飛','延迟 5 分钟起飞');
+      return t('Concert rush','演唱會散場','演唱会散场');
+    }
+    function bulletin(v) {
+      let note='';
+      if(v.news) {
+        const timing=pct(s.flights[v.i].chance)+' → '+pct(v.chance);
+        const change=v.news==='rush'?t('Pair pays '+money(150)+' more','兩人加付 '+money(150),'两人加付 '+money(150)):
+          t('Arrival chance','趕上機會','赶上机会')+' '+timing;
+        const improved=v.upgrade==='fast'?
+          `<span class="lc-improved">${ruleLine(v)}</span>`:'';
+        note=`<div class="lc-alert">${icon(v.news,19)}<span><b>${news(v)}</b> · ${change}${improved}</span></div>`;
+      }
+      return note;
+    }
+    function ruleLine(v) {
+      if(v.upgrade==='fast')return t('Quick boarding','快速登機','快速登机')+' · '+pct(v.chance)+' → '+pct(v.odds);
+      if(v.upgrade==='cabin')return t('Comfort cabin · +'+money(v.ready-v.base)+' at the gate','舒適客艙 · 現場票價 +'+money(v.ready-v.base),'舒适客舱 · 现场票价 +'+money(v.ready-v.base));
+      return '';
+    }
+    function mast() {
+      $('title').textContent=translated(titles.last);
+      $('goal').textContent=t('Bring 5 home and earn '+money(s.goal)+' after fees.','接載 5 人回港，扣費後賺取 '+money(s.goal)+'。','接载 5 人回港，扣费后赚取 '+money(s.goal)+'。');
+      $('code').innerHTML='<span class="lc-class-label">'+classTitle()+'</span>'+icon('code',17)+'<span>'+s.code+'</span>';
+      $('code').setAttribute('aria-label',classTitle()+' · '+shift()+' '+s.code);
+      $('help').innerHTML=icon('help',18)+`<span>${how()}</span>`;
+      $('help').setAttribute('aria-label',how());
+      $('fiction').textContent=accuracy();
+      $('source').textContent=t('Map credits','地圖鳴謝','地图鸣谢');
+      $('stamps').hidden=pairPlaying();
+      $('stamps').innerHTML=pairPlaying()?'':icon('stamp',16)+t('Story stamps','故事印章')+' · '+stampCount()+'/3';
+      $('warning').hidden=stored;
+      $('warning').textContent=stored?'':t('Saving is unavailable. Keep this tab open to finish.','未能儲存進度。請保留此分頁直至完成。','无法保存进度。请保持此标签页打开直到完成。');
+    }
+    function scoreboard(q) {
+      const n=q.count;
+      const meter=(title,goal,total,on,inner)=>`<div class="lc-metric${on?' lc-hit':''}"><div>${title}<small>${on?icon('check',14):''}${goal}</small></div><strong>${total}</strong>${inner}</div>`;
+      $('goals').innerHTML=meter(t('Passengers','回港乘客'),'/ '+g.target,n,n>=g.target,
+        `<div class="lc-seats" aria-hidden="true">${Array.from({length:6},(_,i)=>'<i class="'+(i<n?'lc-on':'')+'"></i>').join('')}</div>`)+
+        meter(payment(),'/ '+money(s.goal),money(q.money),q.money>=s.goal,
+          `<div class="lc-track" aria-hidden="true"><i style="width:${Math.min(100,100*q.money/s.goal)}%"></i></div>`);
+      const diff=q.money-q.other;
+      const lead=diff>0?t('You lead by ','領先 ','领先 ')+money(diff):diff<0?t('You trail by ','落後 ','落后 ')+money(-diff):
+        t('Level','平手');
+      $('rival').innerHTML=icon('kite',21)+`<strong>${competitor()}</strong><span>${money(q.other)}</span><small>${n||q.other?lead:t('Your rival','競爭對手','竞争对手')}</small>`+icon('info',16);
+      $('plan').setAttribute('aria-label',t('Flights and forecasts','班次及預測','班次及预测'));
+      $('plan').innerHTML=s.flights.map((f,i)=>{
+        const isNow=i===currentIndex(), r=s.rows[i];
+        const caption=r?head(r.onboard)+' · '+money(r.net):isNow?t('At the gate','正在登機','正在登机'):t('See forecast','查看預測','查看预测');
+        return `<button type="button" data-do="ticket" data-index="${i}" class="lc-stop ${isNow?'lc-here':''} ${r?'lc-past':''}" ${isNow?'aria-current="step"':''}>
+          <b><i>${r&&r.onboard?icon('check',13):i+1}</i>${airport(f)}${caret()}</b><small>${caption}</small></button>`;
+      }).join('');
+    }
+    function boardTitle(v,title,extra='') {
+      return `<div class="lc-kicker"><span>${book.versus?you()+' · ':''}${label(v.i)}</span>${extra}</div><h3 id="lc-head" tabindex="-1">${title}</h3>`;
+    }
+    function choice(v,kind,title,fare,line,avatar,bonus=false) {
+      return btn(kind,Portrait(avatar)+`<span class="lc-fare">
+        <span class="lc-line"><b>${title}</b><strong>${money(fare)}</strong></span>
+        <span class="lc-desc">${line}</span>
+        ${bonus?'<span class="lc-extra">'+icon('referral',14)+'<span>'+promiseText()+'</span></span>':''}
+        </span>`+caret(),'lc-choice lc-'+kind);
+    }
+    function choose(v,q) {
+      const tagText=v.van?t('1 shuttle','接駁車 1 次','接驳车 1 次'):t('Shuttle used','已派車','已派车');
+      const header=boardTitle(v,t('Who flies home?','誰可以回港？','谁可以回港？'),tag('van',tagText,v.van?'lc-gold':'lc-faint'));
+      const groupDescription=t(['Two violinists','Two dancers','Two actors'][v.kind]+' are running late. They need both seats.',party(v)+'尚未到達，需要兩個座位。',party(v)+'还没到达，需要两个座位。');
+      const ready=v.referred?t('Both here · Referred by '+actor(),'兩人已到場，由'+actor()+'介紹','两人已到场，由'+actor()+'介绍'):
+        t(['Chef','Photographer','Reporter'][v.kind]+' at the gate · 1 guaranteed',['廚師','攝影師','記者'][v.kind]+'已到場 · 1 人保證登機',['厨师','摄影师','记者'][v.kind]+'已到场 · 确保 1 人登机');
+      const wait=v.odds===10?t('100% · Both arrive in time. No fee.','100% · 兩人趕得及，毋須付費。','100% · 两人赶得上，无需付费。'):
+        t(pct(v.odds)+' chance both arrive. Otherwise fly empty.',pct(v.odds)+' 機會接載兩人，否則空機回港。',pct(v.odds)+' 的机会接到两人，否则空机回港。');
+      const guarantee=t('Both guaranteed · '+money(g.fee)+' already deducted','保證兩人登機 · 已扣除 '+money(g.fee)+' 車費','确保两人登机 · 已扣除 '+money(g.fee)+' 车费');
+      const contact=v.kind===s.contact;
+      const fore=contact&&s.needsPair?t('A shuttle also earns the referral.','派車也可獲轉介。','派车也可获转介。'):
+        t('Prices cover the whole group.','金額為全組總收入。','金额为全组总收入。');
+      const finalNeed=q.missed?t('Passenger goal missed. Play for earnings.','載客目標落空，試試爭取最高收入。','载客目标落空，试试争取最高收入。'):
+        v.i===2?t('Still needed','尚欠','还差')+' · '+head(g.target-q.count)+(q.money<s.goal?' · '+money(s.goal-q.money):''):'';
+      return header+`<p class="lc-lineup">${groupDescription}</p>`+bulletin(v)+
+        `<div class="lc-stack">`+
+        choice(v,'now',labelChoice(v,'now'),v.ready,ready,faceKey(v),contact&&!s.needsPair)+
+        choice(v,'wait',labelChoice(v,'wait'),v.pair,wait,'pair'+v.kind,contact&&s.needsPair)+
+        (v.van&&v.odds<10?choice(v,'van',labelChoice(v,'van'),v.pair-g.fee,guarantee,'van'):
+          `<div class="lc-spent">${icon('van',19)}${v.van?t('No shuttle needed. Both will make it.','兩人一定趕上，毋須派車。','两人一定赶上，无需派车。'):
+          t('Shuttle used on flight ','已使用接駁車 · 第 ','已使用接驳车 · 第 ')+(s.rows.find(r=>r.action==='van').i+1)+t('',' 班')}</div>`)+
+        '</div>'+`<div class="lc-fine">${v.upgrade==='cabin'?tag(v.upgrade,ruleLine(v)):(!finalNeed||contact&&s.needsPair)?'<span>'+fore+'</span>':''}${finalNeed?'<b>'+finalNeed+'</b>':''}</div>`;
+    }
+    function promiseText(){
+      const f=flight(s.later+1);
+      const value=s.referral+(s.upgrade==='cabin'?2*g.cabinFare:0);
+      const r=money(value);
+      const fare=!s.upgrade?t('at least '+r,r+' 起'):r;
+      return [
+        t('Take Mei and her two cooks will book '+f.toLowerCase()+' for '+fare+'.','接載美姐，她的兩位廚師就會預訂'+f+'，合共 '+fare+'。','接载美姐，她的两位厨师就会预订'+f+'，共 '+fare+'。'),
+        t('Fly the violinists and their sound crew will book both seats on '+f.toLowerCase()+' for '+fare+'.','接載兩位小提琴手，兩位音響師就會預訂'+f+'，合共 '+fare+'。','接载两位小提琴手，两位音响师就会预订'+f+'，共 '+fare+'。'),
+        t('Take Kai and two models will book '+f.toLowerCase()+' for '+fare+'.','接載阿啟，兩位模特兒就會預訂'+f+'，合共 '+fare+'。','接载阿启，两位模特就会预订'+f+'，共 '+fare+'。')
+      ][s.story];
+    }
+    const paths={
+     arrow:'M5 12H19M13 6L19 12 13 18',
+     next:'M9 5L16 12 9 19',
+     code:'M10 3L6 21M18 3L14 21M4 8H21M3 16H20',
+     help:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M9 9A3 3 0 1 1 13.5 11.6Q12 12.5 12 14M12 17H12.02',
+     time:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6V12L16 15',
+     referral:'M14 3H21V10M21 3L11 13M18 14V21H3V6H10',
+     check:'M4 12L9 17 20 6',
+     van:'M3 17V5H16L21 10V17H19M4 17H5M10 17H14M11 6V12H21M8 15a2.5 2.5 0 1 0 .001 5a2.5 2.5 0 1 0-.001-5M17 15a2.5 2.5 0 1 0 .001 5a2.5 2.5 0 1 0-.001-5',
+     replay:'M4 3V10H11M4 10A8.5 8.5 0 1 1 5 17'
+    };
+    function icon(name,size=18,cls=''){
+     return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+    }
+    const Portrait=(()=>{
+      let serial=0;
+      function face(idx,hat=false) {
+        const dark=['#252139','#282032','#372031','#442b2a','#19273b'][idx%5];
+        const skin=['#f4b478','#c97d4b','#f6c49b','#d88c57','#ffba8b'][idx%5];
+        const top=hat?'#edf6ec':['#eb875f','#6da7d2','#7fdcca','#987ad2','#efbb52'][idx%5];
+        const style=idx%5;
+        const hair=[
+         'M-10 1Q-15-12-5-15Q6-20 11-9L10 1Q6-3 3-8Q-1-1-10 0',
+         'M-10 1Q-13-6-10-12Q-8-16-2-14L2-17 4-14Q12-15 11-5L10 1L6-6Q-4-5-8-7Z',
+         'M-10 4Q-13-4-10-13Q2-20 10-10L11 2L6-6L0-4L2-8Q-2-3-8-2Z',
+         'M-11 2V-7A11 10 0 0 1 11-9V2L6-3L3-8L2-4L-5-6L-8-3Z',
+         'M-10 5Q-17-14-5-13Q6-19 12-10L10 2L8-4Q3-2-4-8L-6-2L-9-2Z'
+        ][style];
+        return `<g>${style===0||style===3?`<path fill="${dark}" d="M-12 11V-3A12 12 0 0 1 12-3V11Z"/><circle cy="-14" cx="3" r="6" fill="${dark}"/>`:''}
+        <path fill="${top}" d="M-16 24V21Q-15 12-7 10L-2 8H2L9 10Q17 13 16 24Z"/>
+        <path fill="${skin}" d="M-3 6V11Q0 16 3 11V6Z"/>
+        <g fill="${skin}"><circle cx="-10" r="2.2"/><circle cx="10" r="2.2"/><rect x="-10" y="-13" width="20" height="23" rx="10"/></g>
+        <path fill="${dark}" d="${hair}"/>
+        <circle fill="#262238" r="1.12" cx="4" cy="0"/><circle fill="#262238" r="1.12" cx="-4" cy="0"/>
+        <path d="M-2 4Q0 6 2 4" stroke="#803d39" fill="none" stroke-width="1.25" stroke-linecap="round"/>
+        ${style===4?'<path fill="none" stroke="#283246" stroke-width="1.1" d="M-1 .3H1M-8-2H-1V1Q-1 3-4.5 3Q-8 3-8 0ZM8-2H1V1Q1 3 4.5 3Q8 3 8 0Z"/>':''}
+        ${hat?'<path d="M-10-8V-13C-17-16-11-24-6-21Q0-28 6-21C12-24 17-15 10-13V-8Z" fill="#fffdf3"/><path d="M-10-12H10V-8H-10Z" fill="#dbe6e0"/><path d="M-6 10L0 13L6 10L4 15L1 16L3 23H0L-2 16Z" fill="#da6140"/>':style===1||style===2?'<path d="M-5 10L0 13L5 10L4 17L0 14L-5 17Z" fill="#192938"/>':''}
+        </g>`;
+      }
+      return function(kind){
+        let body='',color='#89d9c2';
+        if(kind==='van'){
+          color='#f7c16e';
+          body=`<g transform="translate(14 20)">
+          <path fill="#fff4d6" stroke="#493a32" stroke-width="1" d="M0 20V5Q0 2 4 2H26Q31 2 33 6L37 13V20Z"/>
+          <path d="M0 14H37V19H0Z" fill="#df6335"/><path fill="#153849" d="M3 5H10V11H3ZM12 5H20V11H12ZM23 5H28L33 11H23Z"/>
+          <circle cx="8" cy="20" r="4.6" fill="#142f43"/><circle cx="29" cy="20" r="4.6" fill="#142f43"/><circle cx="8" cy="20" r="1.7" fill="#a9d7e5"/><circle cx="29" cy="20" r="1.7" fill="#a9d7e5"/>
+          <path d="M-1 10H-7M-2 14H-5" stroke="#fff5c0" stroke-linecap="round" stroke-width="2"/></g>`;
+        }else if(kind==='empty'){
+          color='#536c79';body='<path stroke="#e5f5fb" stroke-width="3" fill="none" d="M18 32H46"/>';
+        }else if(kind==='ready0'||kind==='ready1'||kind==='ready2'){
+          const me=kind==='ready0';
+          body=`<g transform="translate(32 34) scale(1.29)">${face(me?0:kind==='ready1'?4:3,me)}</g>`;
+        }else{
+          color=kind==='cooks'?'#85e3c4':'#a5c8ec';
+          const hats=kind==='cooks',q=({pair0:1,pair1:2,pair2:4,cooks:3,sound:4,models:0}[kind]??0);
+          body=`<g transform="translate(43 31) scale(.97)">${face(q,hats)}</g><g transform="translate(20 39) scale(1.13)">${face(q+1,hats)}</g>`;
+        }
+        const id='lc-av-'+(++serial);
+        return `<span class="picture" aria-hidden="true"><svg viewBox="0 0 64 64" width="52" height="52"><defs><clipPath id="${id}"><circle cx="32" cy="32" r="31"/></clipPath></defs><circle cx="32" cy="32" r="31" fill="${color}"/><g clip-path="url(#${id})">${body}</g></svg></span>`;
+      };
+    })();
+    Object.assign(paths,{
+      ticket:'M3 5H21V9A3 3 0 0 0 21 15V19H3V15A3 3 0 0 0 3 9ZM14 5V7M14 11V13M14 17V19',
+      stamp:'M3 16H21V19H3ZM6 16V13Q10 12 10 10L9 6A3 3 0 1 1 15 6L14 10Q14 12 18 13V16M5 22H19',
+      plane:'M3 15L11 10V4Q12 1 13 4V10L21 15V17L13 14V19L16 21V22L12 21L8 22V21L11 19V14L3 17Z',
+      star:'M12 2L15.15 8.38 22.19 9.4 17.1 14.36 18.3 21.38 12 18.07 5.7 21.38 6.9 14.36 1.81 9.4 8.85 8.38Z',
+      close:'M6 6L18 18M6 18L18 6',
+      info:'M22 12A10 10 0 1 1 2 12A10 10 0 0 1 22 12M12 11V16M12 7V7.1',
+      kite:'M4 8L14 2 21 7 13 17ZM4 8L21 7M14 2L13 17Q12 23 6 20',
+      fast:'M11 4L19 12 11 20M4 4L12 12 4 20',
+      cabin:'M5 3A2 2 0 1 1 5 7A2 2 0 1 1 5 3M4 10L7 16H16L20 20M8 9L10 13H16L20 16M6 21H14',
+      rush:'M9 18V5L21 3V16M9 18A3 3 0 1 1 3 18A3 3 0 0 1 9 18M21 16A3 3 0 1 1 15 16A3 3 0 0 1 21 16M10 9L21 7',
+      fog:'M4 10Q3 5 8 5Q13 -1 17 6Q21 5 21 10M2 13H18M7 17H22M2 21H17',
+      extra:paths.time,
+      play:'M6 3L20 12 6 21Z',pause:'M8 5V19M16 5V19',
+      copy:'M8 8H21V21H8ZM16 4V3H3V16H4',
+      chart:'M3 3V21H22M8 17V10M13 17V5M18 17V12',
+      team:'M11 7A4 4 0 1 1 3 7A4 4 0 0 1 11 7M22 8A3 3 0 1 1 16 8A3 3 0 0 1 22 8M1 20Q1 14 7 14Q13 14 13 20M16 14Q22 13 23 20'
+    });
+    const names=()=>[
+     [t('Chef Mei','美姐','美姐'),t('two violinists','兩位小提琴手','两位小提琴手')],
+     [t('Kai, a photographer','攝影師阿啟','摄影师阿启'),t('two dancers','兩位舞者','两位舞者')],
+     [t('Wing, a reporter','記者阿詠','记者阿咏'),t('two actors','兩位演員','两位演员')]
+    ];
+    const crew=()=>[t('Mei’s cooks','美姐的廚師','美姐的厨师'),t('the sound crew','音響師','音响师'),t('Kai’s models','阿啟的模特兒','阿启的模特')][s.story];
+    const actor=()=>[t('Mei','美姐'),t('the violinists','小提琴手'),t('Kai','阿啟','阿启')][s.story];
+    const solo=v=>v.referred?crew():names()[v.kind][0];
+    const party=v=>names()[v.kind][1];
+    const short=v=>v.referred?crew():[t('Mei','美姐'),t('Kai','阿啟','阿启'),t('Wing','阿詠','阿咏')][v.kind];
+    const faceKey=v=>v.referred?['cooks','sound','models'][s.story]:'ready'+v.kind;
+    function ending(v) {
+      if(v.earned) {
+        const when=t('flight '+(s.later+1),flight(s.later+1));
+        return [
+          t('Mei · “We’ll open on time! My cooks have reserved both seats on '+when+'.”','美姐「可以準時開張了！我的兩位廚師已預訂'+when+'。」','美姐“可以准时开张了！我的两位厨师已预订'+when+'。”'),
+          t('Violinists · “We made the rehearsal! Our sound crew booked '+when+'.”','小提琴手「我們趕上了綵排！兩位音響師已預訂'+when+'。」','小提琴手“我们赶上了彩排！两位音响师已预订'+when+'。”'),
+          t('Kai · “You saved our shoot! The models have booked '+when+'.”','阿啟「拍攝趕得及了！兩位模特兒已預訂'+when+'。」','阿启“赶上拍摄了！两位模特已预订'+when+'。”')
+        ][s.story];
+      }
+      if(v.referred&&v.action==='now')return [
+        t('Mei sends a photo of the full dining room. Both cooks made it to opening night.','美姐傳來餐廳滿座的照片。兩位廚師趕上了開幕夜。','美姐发来餐厅满座的照片。两位厨师赶上了开业之夜。'),
+        t('The first note rings out. The sound crew got there in time for the show.','第一個音符響起，兩位音響師都趕上了演出。','第一个音符响起，两位音响师都赶上了演出。'),
+        t('Kai sends the group photo. Both models made it before the light faded.','阿啟傳來合照，兩位模特兒趕在日落前到達。','阿启发来合照，两位模特都在日落前到达。')
+      ][s.story];
+      if(v.savedByUpgrade)return t('Quick boarding saved both seats. They would have missed the flight without it.','快速登機幫了大忙。沒有升級，兩人就趕不上了。','快速登机帮了大忙。没有升级，两人就赶不上了。');
+      if(!v.onboard)return t('The pair missed the flight. Kite Air had already taken the gate booking.','兩人趕不上。原本在場的乘客已改乘飛鳶航空。','两人没赶上。原本在场的乘客已改乘飞鸢航空。');
+      if(v.action==='now'&&v.upgrade==='cabin')return t('The cabin upgrade earned an extra '+money(v.ready-v.base)+' on this booking.','舒適客艙令這張訂單多賺 '+money(v.ready-v.base)+'。','舒适客舱让这笔订单多赚 '+money(v.ready-v.base)+'。');
+      if(v.action==='van')return t('The shuttle got both to the gate. You paid '+money(g.fee)+' out of the '+money(v.gross)+' fare.','接駁車送來了兩位乘客，已從票價 '+money(v.gross)+' 扣除 '+money(g.fee)+'。','接驳车送来了两位乘客，已从票价 '+money(v.gross)+' 扣除 '+money(g.fee)+'。');
+      if(v.action==='wait')return t('They made it with a minute to spare. You earned the full group fare.','兩人提早一分鐘到達，你收足全額票價。','两人提前一分钟到达，你收足全额票价。');
+      return [
+        t('Mei reaches the restaurant before the first guests arrive.','美姐比首批客人更早到達餐廳。','美姐比第一批客人更早到达餐厅。'),
+        t('Kai catches the last light over the harbour.','阿啟拍下了維港最後一抹晚霞。','阿启拍下了维港最后一抹晚霞。'),
+        t('Wing makes the evening broadcast. Tonight’s lead story is the air taxi.','阿詠趕上晚間新聞。今晚的頭條是空中的士。','阿咏赶上晚间新闻。今晚的头条是空中出租车。')
+      ][v.kind];
+    }
+    function titleOf(v) {
+      if(v.earned)return t('Two more seats booked!','又收到兩個訂座！','又有两人订座了！');
+      if(v.referred&&v.action==='now')return t('They kept their word','說到做到','说到做到');
+      if(v.action==='van')return t('Shuttle to the rescue!','接駁車趕上了！','接驳车赶上了！');
+      if(v.action==='wait')return v.onboard?t('Just in time!','剛好趕上！','刚好赶上！'):t('An empty flight home','空機回港','空机回港');
+      return t('One seat filled','接載了一位乘客','接载了一位乘客');
+    }
+    function theirs(v) {
+      const vName=v.action==='now'?party(v):short(v);
+      return v.otherLoad?t('Kite Air took '+vName+' · +','飛鳶航空接載'+vName+' · +','飞鸢航空接载'+vName+' · +')+money(v.other):
+        t('Kite Air waited and flew empty.','飛鳶航空等不到乘客，空機回港。','飞鸢航空没等到乘客，空机回港。');
+    }
+    function boardingPass(v) {
+      return `<div class="lc-pass ${v.onboard?'':'lc-loss'}">
+        <div>${Portrait(picture(v))}<strong>${head(v.onboard)}</strong><em>+${money(v.net)}</em></div>
+        <p>${ending(v)}</p>
+        <span>${icon('kite',17)}${theirs(v)}</span>
+      </div>`;
+    }
+    function perk(kind,preview) {
+      const changed=g.desk(g.take(s,kind));
+      const example=kind==='fast'?pct(preview.odds)+' → '+pct(changed.odds):money(preview.ready)+' → '+money(changed.ready);
+      const desc=kind==='fast'?t('Add 20 percentage points to the pair’s chance, up to 100%.','兩人趕上的機會增加 20 個百分點，最高 100%。','两人赶上的机会增加 20 个百分点，最高 100%。'):
+        t('Earn '+money(g.cabinFare)+' extra per passenger already at the gate.','每接載一位已到場的乘客，多賺 '+money(g.cabinFare)+'。','每接载一位已到场的乘客，多赚 '+money(g.cabinFare)+'。');
+      return btn(kind,icon(kind,26)+`<span><span class="lc-perk-row"><b>${upgrade(kind)}</b><small>${example}</small></span><span class="lc-desc">${desc}</span></span>`+caret(),'lc-perk');
+    }
+    function receipt(v,q) {
+      const badge=v.onboard?tag('check',t('Booked','已結算','已结算')):tag('plane',t('Empty','空機','空机'),'lc-gold');
+      let message=boardTitle(v,titleOf(v),badge)+boardingPass(v);
+      if(q.missed)message+=`<div class="lc-short"><span>${t('Five is out of reach. Keep playing for earnings or try again.','已無法接載五人。可繼續挑戰最高收入，或重新開始。','已无法接载五人。可继续挑战最高收入，或重新开始。')}</span>${btn('confirm',retry())}</div>`;
+      if(s.phase==='upgrade') {
+        const preview=g.desk(s);
+        message+=`<h4>${t('Choose a free upgrade','選一項免費升級','选一项免费升级')}</h4>
+          <p class="lc-note">${t('Next flight','下一班')} · ${airport(preview)} · ${news(preview)}</p>
+          <div class="lc-stack">${perk('fast',preview)}${perk('cabin',preview)}</div>
+          ${preview.i===1?'<p class="lc-duration">'+t('Your upgrade lasts for both remaining flights.','升級適用於餘下兩班。','升级适用于余下两班。')+'</p>':''}`;
+      } else {
+        const f=s.flights[v.i+1];
+        message+=`<div class="lc-onward"><p>${t('Up next','下一班')} · ${from(f)}</p>
+          ${btn('next',flight(v.i+2)+icon('arrow',19),'lc-primary')}</div>`;
+      }
+      return message+btn('why',icon('info',16)+t('How the fares add up','查看票價明細','查看票价明细'),'lc-subtle');
+    }
+    function gate(v) {
+      const msg=v.action==='wait'?t('Will they make it?','趕得上嗎？','赶得上吗？'):v.action==='now'?t('Checking tickets','正在驗票','正在验票'):t('Shuttle on the way','接駁車出發了','接驳车出发了');
+      return boardTitle(v,msg)+`<div class="lc-boarding">${Portrait(v.action==='van'?'van':v.action==='now'?faceKey(v):'pair'+v.kind)}
+        <p>${from(v)}</p><div class="lc-runway"><i></i></div>
+        ${btn('reveal',t('Show result','查看結果','查看结果')+icon('next',15),'lc-subtle')}</div>`;
+    }
+    function comparison(q) {
+      const prior=book.reference;
+      if(!prior)return '';
+      const previous=g.score(prior),cmp=g.compare(q,previous);
+      const announcement=cmp===0?t('Draw','平手'):book.versus?(cmp>0?t('Team B wins','乙隊勝出','乙队胜出'):t('Team A wins','甲隊勝出','甲队胜出')):
+        cmp>0?t('You improved!','進步了！','进步了！'):t('Last try scored higher','上次成績較高','上次成绩较高');
+      const line=(label,z)=>valueLine(label,(z.won?'✓ ':'')+head(z.count)+' · '+money(z.money));
+      return `<div class="lc-duel"><strong>${announcement}</strong>
+        ${line(book.versus?t('Team A','甲隊','甲队'):t('Last try','上次'),previous)}
+        ${line(book.versus?you():t('This try','今次','这次'),q)}</div>`;
+    }
+    function badges(q) {
+      const best=g.best(s.code).result, gold=q.lead>0&&g.compare(q,best)===0;
+      const all=[
+        [q.won,t('Both goals','達標','达标')],
+        [q.lead>0,t('Beat Kite','勝過飛鳶','胜过飞鸢')],
+        [gold,t('Best plan','最佳方案')]
+      ];
+      return `<div class="lc-medals">${all.map(([met,name])=>`<span class="${met?'lc-earned':''}"><i>${icon('star',22)}</i><span class="lc-reader">${met?t('Earned','已獲得','已获得'):t('Missed','未獲得','未获得')} </span>${name}</span>`).join('')}</div>`;
+    }
+    function report(v,q) {
+      const goalsLeft=[];
+      if(q.count<5)goalsLeft.push(head(5-q.count));
+      if(q.money<s.goal)goalsLeft.push(money(s.goal-q.money));
+      const result=q.won?q.full?t('Six seats, six stories','六個座位，六個故事','六个座位，六个故事'):t('Mission complete!','任務達成！','任务达成！'):
+        t('Short by ','還差 ','还差 ')+goalsLeft.join(' · ');
+      const note=q.won?(q.lead>0?t('You finished ahead of Kite Air by ','你領先飛鳶航空 ','你领先飞鸢航空 ')+money(q.lead):
+        q.lead<0?t('You hit both goals. Kite Air earned '+money(-q.lead)+' more.','你達成兩個目標，飛鳶航空多賺了 '+money(-q.lead)+'。','你达成两个目标，飞鸢航空多赚了 '+money(-q.lead)+'。'):t('Both goals met. A tie with Kite Air.','兩項達標，與飛鳶航空打成平手。','两项目标达成，与飞鸢航空打成平手。')):
+        t('Same shift, same arrivals. Try a different plan.','重試同一更，乘客到達時間不變。試試另一方案。','重试同一班次，乘客到达时间不变。试试另一个方案。');
+      return boardTitle(v,result,tag('stamp',stories()[s.story],'lc-gold'))+
+        `<p class="lc-lineup">${note}</p>${badges(q)}${comparison(q)}
+        <button type="button" class="lc-final" data-do="why">${Portrait(picture(v))}<span><b>${flight(3)} · ${head(v.onboard)} · +${money(v.net)}</b>${ending(v)}</span>${caret()}</button>
+        <div class="lc-finish">
+          ${btn('retry',icon('replay',17)+retry(),q.won?'':'lc-primary')}
+          ${btn('new',nextShift()+icon('arrow',17),q.won?'lc-primary':'')}
+          ${btn('review',icon('chart',18)+t('Compare plans','比較方案','比较方案'))}
+          ${btn('pass',icon('team',19)+t('Pass to a friend','交給同學','交给同学'))}
+        </div>`;
+    }
+    // Keep the fast path to a choice short. Full accounts, the odds and
+    // a comparison with the same arrivals are one tap away.
+    const smallTitle=txt=>'<h4>'+txt+'</h4>';
+    const para=txt=>'<p>'+txt+'</p>';
+    const goals=()=>t('Serve at least 5 passengers and collect at least '+money(s.goal)+' in three returns. The outbound trip already covered flying costs. Only the shuttle fee comes out of your takings.',
+      '三班回程共接載至少 5 人，扣費後賺取至少 '+money(s.goal)+'。去程已支付飛行成本，回程只需扣除接駁車費。',
+      '三班回程共接载至少 5 人，扣费后赚取至少 '+money(s.goal)+'。去程已支付飞行成本，回程只需扣除接驳车费。');
+    const ranking=()=>t('Teams that hit both goals rank first. Then compare earnings after fees, then passengers. Matching scores tie.',
+      '達成兩個目標的隊伍優先。再比較扣費後收入，然後比較載客量。兩者相同則平手。',
+      '达成两个目标的队伍优先。再比较扣费后收入，然后比较载客量。两者相同则平局。');
+    const otherRule=()=>t('Kite Air takes the group you pass up, if they arrive. A hotel pays Kite Air an extra '+money(g.subsidy)+' per passenger. Your upgrades only help your own aircraft.',
+      '飛鳶航空接載你放棄而又準時到達的乘客。酒店為飛鳶每位乘客另付 '+money(g.subsidy)+'。升級只對你的飛機生效。',
+      '飞鸢航空接载你放弃但按时到达的乘客。酒店为飞鸢每位乘客另付 '+money(g.subsidy)+'。升级只对你的飞机生效。');
+    function instructions() {
+      const item=(symbol,heading,desc)=>`<div class="lc-rule">${icon(symbol,22)}<div><b>${heading}</b><p>${desc}</p></div></div>`;
+      return para(goals())+
+        item('ticket',t('Two seats. One booking.','兩個座位，一張訂單','两个座位，一张订单'),
+          t('Take the fare at the gate or give up that booking to wait for a pair. If they miss the flight you earn nothing. Prices are totals for each group.',
+            '接載已到場的乘客，或放棄這張訂單等候兩人。若兩人趕不上，就沒有收入。所列金額是全組總收入。',
+            '接载已到场的乘客，或放弃这笔订单等候两人。若两人没赶上，就没有收入。所列金额是全组总收入。'))+
+        item('van',t('One shuttle per shift','每更限派一次車','每轮限派一次车'),
+          t('Pay '+money(g.fee)+' once to guarantee the pair. A referral can bring two confirmed passengers later. Tap a flight below the aircraft to plan ahead.',
+            '付 '+money(g.fee)+' 確保兩人趕上。乘客轉介可為稍後的航班帶來兩人。按飛機下方的班次預先計劃。',
+            '付 '+money(g.fee)+' 确保两人赶上。乘客推荐可为后续的航班带来两人。点飞机下方的班次提前计划。'))+
+        item('fast',t('Upgrade your aircraft','升級飛機','升级飞机'),
+          t('Your first paying flight unlocks one free upgrade for the remaining flights. Road fog, delays and concerts can change the next offer. No countdown. Take your time.',
+            '首次接載乘客後，可為餘下班次選一項免費升級。路面有霧、航班延誤和演唱會都會影響下一班的選擇。遊戲不限時。',
+            '首次接载乘客后，可为剩余航班选择一项免费升级。路面有雾、航班延误和演唱会都会影响下一班的选择。游戏不限时。'))+
+        item('kite',t('Beat Kite Air','擊敗飛鳶航空','击败飞鸢航空'),otherRule())+
+        item('star',t('Earn three stars','爭取三星','争取三星'),
+          t('One for both targets, one for beating Kite Air and one for the best winning score while beating Kite Air. Use the same four digits to challenge friends.',
+            '達成兩項目標、勝過飛鳶、達標並勝過飛鳶且取得最佳成績，各得一星。用同一組四位數字挑戰朋友。',
+            '达成两项目标、胜过飞鸢、达标并胜过飞鸢且取得最佳成绩，各得一星。用同一组四位数字挑战朋友。'))+
+        btn('code',icon('code',17)+classTitle(),'lc-wide');
+    }
+    function rivalPanel() {
+      const q=g.score(s);
+      const details=s.rows.map(r=>`<div class="lc-slab">${valueLine(flight(r.i+1)+' · '+airport(r),money(r.other))}
+        <p>${theirs(r)}</p>
+        ${r.otherLoad?valueLine(t('Fare + hotel payment','票價 + 酒店補貼','票价 + 酒店补贴'),money(r.other-g.subsidy*r.otherLoad)+' + '+money(g.subsidy*r.otherLoad)):''}
+      </div>`).join('');
+      return para(otherRule())+valueLine(you(),money(q.money))+valueLine(competitor(),money(q.other))+details;
+    }
+    function detailPanel(i) {
+      const v=g.desk(s,i),past=!!s.rows[i],future=i>s.rows.length;
+      const split=t('Pair','兩人','两人');
+      let html=smallTitle(from(v))+bulletin(v);
+      if(future)html+=para(t('Base forecast. The next event or a new booking may change it.','基本預測。突發事件或新訂單可能帶來變化。','基本预测。突发事件或新订单可能带来变化。'));
+      html+=`<div class="lc-slab">${valueLine(solo(v)+' · '+head(v.seats),money(v.ready))}
+        ${valueLine(party(v)+' · '+pct(v.odds),money(v.pair))}
+        ${v.van&&v.odds<10?valueLine(t('Shuttle, after fee','派車，已扣費','派车，已扣费'),money(v.pair-g.fee)):''}
+        ${v.upgrade&&(!v.news||v.upgrade==='cabin')?para(ruleLine(v)):''}</div>`;
+      if(v.kind===s.contact)html+=para(promiseText());
+      if(!past)return html+para(t('The late pair either both arrive or both miss this flight.','遲來的兩人會一起趕上或一起錯過航班。','迟来的两人会一起赶上或一起错过航班。'));
+      const expected=v.odds*v.pair/10;
+      return html+smallTitle(labelChoice(v,v.action))+
+        valueLine(t('Passengers','乘客'),v.onboard+' / 2')+
+        valueLine(t('Fares','票價','票价'),money(v.gross))+
+        valueLine(t('Shuttle','接駁車','接驳车'),money(-v.cost))+
+        valueLine(payment(),money(v.net))+
+        para(ending(v))+para(theirs(v))+
+        smallTitle(t('Was waiting worth it?','等候值得嗎？','等待值得吗？'))+
+        valueLine(split+' · '+pct(v.odds)+' × '+money(v.pair),money(expected))+
+        (v.odds===10?para(t('With a 100% chance, both passengers make this flight for the full fare. No shuttle is needed.',
+          '趕上機會為 100%，兩位乘客一定趕上，可賺取全額票價，毋須派車。','赶上机会为 100%，两位乘客一定赶上，可收取全额票价，无需派车。')):
+        para(t('That is the average for waiting over many similar flights. This one flight pays either '+money(v.pair)+' or HK$0. A later referral is separate.',
+          '這是多次遇到同樣情況下等候的平均收入。這一班只會收到 '+money(v.pair)+' 或 HK$0，不計其後轉介。',
+          '这是多次遇到同样情况下等待的平均收入。这一班只能收到 '+money(v.pair)+' 或 HK$0，不计后续推荐。')))+
+        btn('watch',icon('replay',17)+replayLabel(),'lc-wide','data-index="'+i+'"');
+    }
+    function reviewPanel() {
+      const q=g.score(s),best=g.best(s.code),change=best.result.money-q.money;
+      const match=g.compare(q,best.result)===0&&q.lead>0;
+      const badge=t('Best winning plan','最佳達標方案','最佳达标方案');
+      const planLine=(x,r)=>`<div class="lc-compare">${x}<b>${labelChoice(r,r.action)}</b><span>${r.onboard} / 2 · ${money(r.net)}</span></div>`;
+      const quote=match?t('You found a top plan. Could you make the same decision before knowing who arrives?',
+        '你找到了最佳方案。若事前不知道誰會趕上，你會作相同選擇嗎？','你找到了最佳方案。如果事先不知道谁会赶上，你还会做同样的选择吗？'):
+        t('A winning plan with the same arrivals. You could not see those arrivals before choosing.',
+          '以下方案在相同到達時間下可達標。選擇前無法預知誰會趕上。','以下方案在相同到达时间下可达标。选择前无法预知谁会赶上。');
+      const alt=match?s:best.state;
+      return para(quote)+valueLine(you(),head(q.count)+' · '+money(q.money))+
+        valueLine(badge,head(best.result.count)+' · '+money(best.result.money))+
+        (change>0?valueLine(t('Extra earnings','多賺','多赚'),'+'+money(change)):'')+
+        s.rows.map((r,i)=>{
+          const a=alt.rows[i];
+          const perk=(state,who)=>state.steps[i*2+1]&&state.steps[i*2+1]!=='next'?para(who+' · '+upgrade(state.steps[i*2+1])):'';
+          return `<div class="lc-slab"><strong>${flight(i+1)} · ${airport(r)}</strong>
+          ${planLine(you(),r)}${perk(s,you())}
+          ${match?'':planLine(t('Best','最佳'),a)+perk(alt,t('Best','最佳'))}</div>`;
+        }).join('')+
+        para(ranking())+para(t('Which transfer would you pay for if you could only see the odds?','若只知道機會率，你會為哪一班派車？','如果只知道概率，你会为哪一班派车？'));
+    }
+    const classTitle=()=>t('Class challenge','課堂挑戰','课堂挑战');
+    function codePanel() {
+      const recent=book.recent.filter(a=>!g.classShifts.includes(a.active.code)).map(({active:a})=>btn('switch','#'+a.code+' · '+(a.phase==='done'?t('Results','成績','成绩'):flight(Math.min(a.rows.length+(a.phase==='choose'?1:0),3))),'','data-code="'+a.code+'"')).join('');
+      const challenges=g.classShifts.map((code,i)=>{
+        const current=code===s.code;
+        const a=current?s:book.recent.find(r=>r.active.code===code)?.active;
+        const state=current?t('Current','本更','当前'):a?.phase==='done'?t('Results','成績','成绩'):
+          a?.steps.length?t('Continue','繼續','继续'):t('Play','開始','开始');
+        return btn('switch',Portrait(['ready0','pair0','ready1'][i])+`<span><b>#${code}</b> ${stories()[i]}</span><small>${state}</small>`,
+          'lc-preset','data-code="'+code+'"'+(current?' aria-current="true"':''));
+      }).join('');
+      return `<div class="lc-share"><span>${shift()} <b>#${s.code}</b></span>
+        ${btn('copy',icon('copy',17)+(location.protocol==='file:'?t('Copy code','複製編號','复制编号'):t('Copy link','複製連結','复制链接')))}</div>
+        <div id="lc-share-note" role="status"></div>`+
+        para(t('Play on separate devices with the same code for identical passengers, events and arrival times. Compare results in class. No sign-in or online scoreboard.',
+          '在不同裝置輸入相同編號，乘客、事件及到達時間便會相同。在課堂上比較成績，毋須登入，沒有網上排行榜。',
+          '在不同设备输入相同编号，乘客、事件及到达时间就会相同。在课堂上比较成绩，无需登录，没有网上排行榜。'))+
+        `<form id="lc-join" novalidate>
+          <label for="lc-input">${t('Enter a shift code','輸入更次編號','输入班次编号')} · 1000–9999</label>
+          <div><input id="lc-input" name="code" placeholder="1836" inputmode="numeric" pattern="[1-9][0-9]{3}" required autocomplete="off" aria-describedby="lc-error">
+          <button type="submit" class="lc-btn lc-primary">${t('Open shift','開始','开始')+icon('arrow',16)}</button></div>
+          <div id="lc-error" role="alert"></div>
+        </form>`+
+        (s.steps.length&&s.phase!=='done'?btn('confirm',icon('replay',16)+t('Restart this shift','重新開始這一更','重新开始本轮'),'lc-wide'):'')+
+        smallTitle(t('Three class challenges','三個課堂挑戰','三个课堂挑战'))+
+        `<div class="lc-presets">${challenges}</div>`+para(ranking())+
+        (recent?smallTitle(t('Recent shifts on this device','此裝置的最近更次','此设备的最近班次'))+`<div class="lc-recents">${recent}</div>`:'');
+    }
+    function stampPanel() {
+      return (stampCount()===3?smallTitle(t('All three stamps collected!','集齊三枚印章！','集齐三枚印章！'))+
+        para(t('Choose a story for a fresh shift. Can you earn three stars with this cast?','選一個故事開始新一更。這次能拿到三星嗎？','选一个故事开始新一轮。这次能拿到三星吗？')):
+        para(t('Complete both goals to earn a stamp. Choose a story for a new shift. Fares and arrival times may change.',
+        '達成兩項目標可得印章。選擇故事，開始新一更。票價和乘客到達時間可能改變。','达成两项指标可得印章。选择故事，开始新一轮。票价和乘客到达时间可能改变。'))) +
+        stories().map((n,i)=>{
+          const record=visibleWin(i);
+          return btn('story',Portrait(['ready0','pair0','ready1'][i])+`<span>${n}<small>${record?'✓ #'+record.code+' · '+money(g.score(record).money):
+            t('Play this story','挑戰此故事','挑战此故事')}</small></span>`+caret(),'lc-choice','data-index="'+i+'"');
+        }).join('');
+    }
+    function panel(kind,i) {
+      switch(kind) {
+        case 'help':return [how(),instructions()];
+        case 'rival':return [competitor(),rivalPanel()];
+        case 'ticket':return [label(i),detailPanel(i)];
+        case 'review':return [t('Compare plans','比較方案','比较方案'),reviewPanel()];
+        case 'code':return [classTitle(),codePanel()];
+        case 'stamps':return [t('Story stamps','故事印章'),pairPlaying()?para(ranking()):stampPanel()];
+        case 'source':return [t('Map credits','地圖鳴謝','地图鸣谢'),'<div id="lc-credits"></div>'+para(accuracy())];
+        case 'confirm':return [t('Restart #','重新開始 #','重新开始 #')+s.code+'?',
+          para(t('This replaces your choices for this shift. The same passengers will arrive at the same times.','本更的選擇將會重設。乘客和到達時間不變。','本轮的选择将会重置。乘客和到达时间不变。'))+
+          btn('retry',retry(),'lc-wide lc-primary')+btn('close',backName(),'lc-wide')];
+        case 'pass':return [t('Hand over to Team B','交給乙隊','交给乙队'),
+          para(t('Team A’s result stays hidden while Team B plays the same shift on this device. Both scores appear at the end.','乙隊在這部裝置挑戰同一更。甲隊成績暫時隱藏，完成後才顯示兩隊分數。','乙队在这台设备挑战同一轮。甲队成绩暂时隐藏，完成后才显示两队分数。'))+
+          para(ranking())+btn('handover',t('Start Team B','乙隊開始','乙队开始')+icon('arrow',17),'lc-primary lc-wide')];
+        default:return [how(),instructions()];
+      }
+    }
+    const temporary=()=>shown?.action&&shown!==s.rows[currentIndex()];
+    function phaseText(frame) {
+      if(!shown.action)return t('Ready at the gate','候機中','候机中');
+      if(frame.phase==='parked')return t('Landed','已降落');
+      if(frame.phase==='boardingNow'&&!shown.onboard)return t('Returning empty','空機回港','空机回港');
+      return text(frame.phase,{at:text(frame.at)});
+    }
+    function shortPhase(frame) {
+      if(!shown.action)return t('Ready','候機','候机');
+      if(frame.phase==='boardingNow')return shown.onboard?t('Boarding','登機中','登机中'):t('Empty','空機','空机');
+      if(frame.phase==='liftOff')return t('Takeoff','起飛','起飞');
+      if(frame.phase==='cruise')return t('In flight','飛行中','飞行中');
+      if(frame.phase==='landing')return t('Landing','降落中');
+      return t('Landed','已降落');
+    }
+    function paintFlight() {
+      if(!current||!shown||windowPanel.hidden)return;
+      const view=lastCallFrame(shown,elapsed,AirportMarketMap.flightProfile,AirportMarketMap.airports);
+      const {frame,pose,minute,progress}=view;
+      const playing=!!shown.action;
+      windowPanel.dataset.paused=String(!running);
+      drawWindow(frame,minute,shown.route,text(frame.position>.5?shown.route:'HKG'),pose);
+      $('progress').style.transform='scaleX('+progress+')';
+      const info=phaseText(frame);
+      const caption=$('flight'),play=$('play');
+      const identifier=[shown.route,shown.i,frame.onboard,info,locale.lang,temporary(),playing].join('|');
+      if(caption.dataset.line!==identifier){
+        caption.dataset.line=identifier;
+        const count=playing?' · '+frame.onboard+'/2':'';
+        const prefix=temporary()?flight(shown.i+1)+' · ':'';
+        caption.innerHTML=`<div>${temporary()?icon('replay',15):icon('plane',18)}<b class="lc-full">${from(shown)}</b><b class="lc-compact" aria-hidden="true">${shown.route} → HKG</b></div>
+          <small><span class="lc-full">${prefix}${info}</span><span class="lc-compact" aria-hidden="true">${prefix}${shortPhase(frame)}</span>${count}</small>`;
+        caption.setAttribute('aria-label',from(shown)+' · '+prefix+info+count);
+      }
+      play.hidden=!playing;
+      const done=progress>=1;
+      const state=running?'pause':done?'replay':'play';
+      const name=running?t('Pause flight','暫停航班','暂停航班'):done?replayLabel():t('Resume flight','繼續飛行','继续飞行');
+      if(play.getAttribute('aria-label')!==name){
+        play.innerHTML=icon(state,18)+`<span>${running?t('Pause','暫停','暂停'):done?t('Replay','重播'):t('Resume','繼續','继续')}</span>`;
+        play.setAttribute('aria-label',name);
+      }
+      if(el.dataset.preview!==String(!!temporary())) {
+        el.dataset.preview=String(!!temporary());
+        get('lc-close-film')?.remove();
+        if(temporary())$('scene').insertAdjacentHTML('beforeend',btn('return',icon('close',16),'','id="lc-close-film" aria-label="'+backName()+'"'));
+      }
+      if(temporary()&&$('close-film').getAttribute('aria-label')!==backName())$('close-film').setAttribute('aria-label',backName());
+    }
+    function halt(repaint=false) {
+      cancelAnimationFrame(playback);
+      playback=0;running=false;lastTime=0;
+      if(repaint)paintFlight();
+    }
+    function tick(now) {
+      playback=0;
+      if(!current||!running||document.hidden||popup.open){halt();return}
+      const wait=typeof FlightQuality!=='undefined'?FlightQuality.interval:33;
+      if(!lastTime||now-lastTime>=Math.max(15,wait-1)) {
+        if(lastTime)elapsed+=Math.min(110,now-lastTime);
+        lastTime=now;
+        if(elapsed>=duration()){halt();elapsed=duration()}
+        paintFlight();
+      }
+      if(running)playback=requestAnimationFrame(tick);
+    }
+    const duration=()=>lastCallFrame(shown,0,AirportMarketMap.flightProfile,AirportMarketMap.airports).duration;
+    function roll(restart=false) {
+      halt();
+      if(restart||elapsed===null||elapsed>=duration())elapsed=0;
+      running=!document.hidden&&!popup.open;
+      paintFlight();
+      if(running)playback=requestAnimationFrame(tick);
+    }
+    function loadFilm(v,autoplay=false) {
+      halt();
+      shown=v;
+      elapsed=v.action?duration():null;
+      if(autoplay&&v.action&&!motion.matches)roll(true);
+      else paintFlight();
+    }
+    function keepVisible(node,top=false) {
+      if(!node||!current)return;
+      if(top)window.scrollTo({left:0,top:0,behavior:'instant'});
+      node.focus({preventScroll:true});
+      const bounds=node.getBoundingClientRect();
+      const bar=topBar.getBoundingClientRect();
+      if(bounds.top<Math.max(0,bar.bottom)||bounds.bottom>innerHeight)
+        node.scrollIntoView({block:'center',behavior:'instant'});
+    }
+    function present(focus=false,film=true,autoplay=false) {
+      if(!current)return;
+      const idx=currentIndex(),v=g.desk(s,idx),q=g.score(s);
+      el.dataset.phase=s.phase;
+      mast();
+      scoreboard(q);
+      table.innerHTML=s.phase==='choose'?choose(v,q):q.done?report(v,q):receipt(v,q);
+      if(film)loadFilm(v,autoplay);else paintFlight();
+      if(focus){
+        const h=$('head');
+        keepVisible(h,true);
+        live([label(v.i),h.textContent,head(q.count),money(q.money),v.action?ending(v):''].filter(Boolean).join(' · '));
+      }
+    }
+    function closePopup(resume=false) {
+      const resumeNow=resume&&wantsPlay;
+      wantsPlay=false;modal='';
+      if(popup.open)popup.close();
+      if(resumeNow&&current&&shown?.action)roll();
+    }
+    function openPopup(kind,i=0) {
+      if(pending)reveal(false);
+      if(!popup.open){wantsPlay=running;halt(true)}
+      modal=kind;modalIndex=i;
+      const [title,body]=panel(kind,i);
+      popup.innerHTML=`<div class="lc-pop-mast"><h3 id="lc-pop-title" tabindex="-1">${title}</h3>
+        ${btn('close',icon('close',18),'lc-x','aria-label="'+backName()+'"')}</div>
+        <div class="lc-content">${body}</div>`;
+      if(kind==='source'){
+        // The chart and this flight player use exactly the same geography.
+        map.update({lang:locale.lang,minute:0,legs:[],previewRoute:s.flights[currentIndex()].route});
+        for(const paragraph of root.querySelectorAll('.amm-credits p'))$('credits').append(paragraph.cloneNode(true));
+      }
+      if(!popup.open)popup.showModal();
+      popup.scrollTop=0;
+      $('pop-title').focus({preventScroll:true});
+    }
+    function url() {
+      const p=new URL(location.href);p.hash='#last-call/'+s.code;
+      return p;
+    }
+    function point() {
+      try{history.replaceState(history.state,'',url().href)}catch{}
+    }
+    function saveChoices() {
+      book.active=s;
+      if(g.score(s).won){
+        const best=book.wins[s.story];
+        if(!best||g.compare(g.score(s),g.score(best))>0)book.wins[s.story]=s;
+      }
+      stored=remember(key,g.saveBook(book));
+    }
+    function cancelGate() {clearTimeout(pending);pending=0}
+    function reveal(play=true) {
+      if(!pending)return;
+      cancelGate();
+      guard=performance.now()+220;
+      present(true,true,play&&!document.hidden);
+    }
+    function playAction(action) {
+      const picking=s.phase==='choose',before=s;
+      const updated=g.take(s,action);
+      if(!updated||pending)return;
+      s=updated;
+      saveChoices();
+      if(!picking||motion.matches) {
+        guard=performance.now()+210;
+        present(true,true,picking);
+        return;
+      }
+      const v=s.rows.at(-1);
+      loadFilm(g.desk(before));
+      const delay=v.action==='wait'?1360:v.action==='van'?980:640;
+      el.dataset.phase='boarding';
+      table.style.setProperty('--lc-delay',delay+'ms');
+      table.innerHTML=gate(v);
+      keepVisible($('head'),true);
+      live($('head').textContent);
+      pending=window.setTimeout(()=>reveal(),delay);
+    }
+    function restart(team) {
+      cancelGate();closePopup();
+      guard=performance.now()+210;
+      if(s.phase==='done'){book.reference=s;book.versus=!!team}
+      s=g.start(s.code);
+      saveChoices();point();present(true);
+    }
+    function switchTo(code) {
+      if(!g.validCode(code))return;
+      cancelGate();closePopup();
+      guard=performance.now()+210;
+      Object.assign(book,g.changeCode(book,code));
+      s=book.active;saveChoices();point();present(true);
+    }
+    function fresh(story) {
+      const used=new Set([s.code,...book.recent.map(r=>r.active.code)]);
+      const seed=g.nextCode({story:(story+2)%3});
+      let code=seed;
+      for(let i=1;used.has(code);i++)code=seed[0]+String((Number(seed.slice(1))+i)%1000).padStart(3,'0');
+      switchTo(code);
+    }
+    async function copyShift(){
+      const link=url();
+      link.search='';
+      link.searchParams.set('lang',locale.lang);
+      const address=location.protocol==='file:'?s.code:link.href, note=$('share-note');
+      try{
+        await navigator.clipboard.writeText(address);
+        note.textContent=t('Copied.','已複製。','已复制。');
+      }catch {
+        note.textContent=t('Copy this text','請複製以下文字','请复制以下文字');
+        const input=document.createElement('input');input.readOnly=true;input.value=address;
+        input.setAttribute('aria-label',note.textContent);
+        note.append(input);input.focus();input.select();
+      }
+    }
+    el.addEventListener('submit',ev=>{
+      if(ev.target!==$('join'))return;
+      ev.preventDefault();
+      const code=$('input').value.trim();
+      if(!g.validCode(code)){
+        $('error').textContent=t('Use four digits from 1000 to 9999.','請輸入 1000 至 9999 的四位數字。','请输入 1000 至 9999 的四位数字。');
+        $('input').setAttribute('aria-invalid','true');$('input').focus();
+        return;
+      }
+      switchTo(code);
+    });
+    el.addEventListener('click',ev=>{
+      const button=ev.target.closest('button[data-do]');
+      if(!current||!button||!el.contains(button)||button.disabled)return;
+      const action=button.dataset.do;
+      if(action==='close')return closePopup(true);
+      if(action==='reveal')return reveal();
+      if(ev.detail&&performance.now()<guard&&['now','wait','van','fast','cabin','next','retry','pass','new','handover'].includes(action))return;
+      if(pending)reveal(false);
+      if(action==='play')return running?halt(true):roll();
+      if(action==='return'){loadFilm(g.desk(s,currentIndex()));keepVisible($('head'));return}
+      if(action==='watch'){
+        const r=s.rows[Number(button.dataset.index)];
+        closePopup();shown=r;roll(true);
+        $('scene').scrollIntoView({block:'nearest',behavior:'instant'});
+        keepVisible($('play'));return;
+      }
+      if(action==='why')return openPopup('ticket',currentIndex());
+      if(action==='ticket')return openPopup('ticket',Number(button.dataset.index));
+      if(action==='copy')return copyShift();
+      if(action==='switch')return switchTo(button.dataset.code);
+      if(action==='story')return fresh(Number(button.dataset.index));
+      if(action==='handover'&&s.phase==='done')return restart(true);
+      if(action==='retry')return restart(false);
+      if(action==='new')return fresh((s.story+1)%3);
+      if(['help','code','pass','review','stamps','source','rival','confirm'].includes(action))return openPopup(action);
+      playAction(action);
+    });
+    popup.addEventListener('cancel',e=>{e.preventDefault();closePopup(true)});
+    popup.addEventListener('click',e=>{
+      if(e.target!==popup)return;
+      const rect=popup.getBoundingClientRect();
+      if(e.clientX<rect.left||e.clientX>rect.right||e.clientY<rect.top||e.clientY>rect.bottom)closePopup(true);
+    });
+    document.addEventListener('visibilitychange',()=>{
+      if(!current||!document.hidden)return;
+      halt(true);wantsPlay=false;
+      if(pending){cancelGate();present(false)}
+    });
+    function show(code,focus) {
+      current=true;
+      el.hidden=false;
+      $('scene').prepend(windowPanel);
+      windowPanel.hidden=false;
+      if(g.validCode(code)&&code!==s.code) {
+        Object.assign(book,g.changeCode(book,code));s=book.active;
+        if(book.recent.length||s.steps.length)saveChoices();
+      }
+      point();present(false);
+      if(focus)keepVisible($('title'),true);
+    }
+    function leave() {
+      current=false;
+      closePopup();
+      cancelGate();halt();el.hidden=true;
+    }
+    function reword() {
+      if(pending)reveal(false);
+      present(false,false);
+      if(popup.open)openPopup(modal,modalIndex);
+    }
+    function rotate() {
+      const target=document.activeElement;
+      requestAnimationFrame(()=>{
+        if(!current)return;
+        paintFlight();
+        if(!popup.open&&target===document.activeElement&&el.contains(target))keepVisible(target);
+      });
+    }
+    function reduce() {
+      if(motion.matches) {
+        if(pending)reveal(false);
+        wantsPlay=false;halt();
+        if(shown?.action)elapsed=duration();
+      }
+      paintFlight();
+    }
+    return {show,leave,reword,rotate,reduce,statusText,resize:paintFlight,
+      paused:()=>{halt(true);wantsPlay=false},hasDialog:()=>popup.open,
+      hash:()=>'#last-call/'+s.code};
+  }
+
+  const lastCall=mountLastCall();
+  get('at-return').onclick=()=>navigate('last');
   function changeScreen(next, focus=true) {
+    if(screen==='last')lastCall.leave();
     const home=next==='home', exploring=next==='explore';
     if(!home)previousFocus=board.querySelector('[data-game="'+next+'"]');
     stopHangar();
@@ -1567,11 +2600,16 @@ else (() => {
     root.dataset.airborne='false';
     root.dataset.landed='false';
     screen=next;
+    root.hidden=screen==='last';
     trial.hidden=true;
     document.body.dataset.screen=screen;
     board.hidden=!home;
     main.hidden=home;
     get('at-map-tabs').hidden=!exploring;
+    if(next==='last'){
+      paintHeader();lastCall.show(codeInURL(),focus);
+      return;
+    }
     if(home) {
       get('at-view').append(windowPanel);
       windowPanel.hidden=false;
@@ -1608,14 +2646,14 @@ else (() => {
   for(const button of board.querySelectorAll('[data-game]'))button.onclick=()=>navigate(button.dataset.game);
   homeButton.onclick=()=>navigate('home');
   window.addEventListener('popstate',()=>{
-    if(pageForHash()!==screen)changeScreen(pageForHash());
+    if(pageForHash()!==screen||(screen==='last'&&lastCall.hash()!==location.hash))changeScreen(pageForHash());
     if(new URL(location.href).searchParams.get('lang')!==locale.lang){
       try{const p=new URL(location.href);p.searchParams.set('lang',locale.lang);history.replaceState(history.state,'',p.href)}catch{}
     }
   });
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape'||event.repeat||event.defaultPrevented||screen==='home'||theatre.open||
-      !windowPanel.hidden||event.target.closest?.('input,select,dialog,[contenteditable]'))return;
+      (screen==='last'?lastCall.hasDialog():!windowPanel.hidden)||event.target.closest?.('input,select,dialog,[contenteditable]'))return;
     event.preventDefault();navigate('home');
   });
   for(const d of ['simple','expert'])get('detail-'+d).onclick=()=>{
@@ -1626,17 +2664,19 @@ else (() => {
   get('language').addEventListener('change',()=>{
     // Shared Pages updates the language using the URL captured on entry.
     // Retain the current mission when changing language midway.
-    try {const p=new URL(location.href);p.hash=hashes[screen];history.replaceState(screen==='home'?history.state:{airTaxiMenu:true},'',p.href)}catch{}
+    try {const p=new URL(location.href);p.hash=screen==='last'?lastCall.hash():hashes[screen];history.replaceState(screen==='home'?history.state:{airTaxiMenu:true},'',p.href)}catch{}
     render();
     if(screen==='home')drawHangar();
   });
-  window.addEventListener('pagehide',()=>{stopHangar();pause()});
+  window.addEventListener('pagehide',()=>{stopHangar();pause();if(screen==='last')lastCall.paused()});
   window.addEventListener('pageshow',event=>{
-    if(event.persisted && screen==='home')startHangar();
+    if(screen==='last')lastCall.resize();
+    else if(event.persisted && screen==='home')startHangar();
     else if(screen!=='home'&&screen!=='explore')renderPlayback();
   });
   window.matchMedia('(orientation: landscape)').addEventListener('change',()=>{
     if(screen==='home'||screen==='explore')return;
+    if(screen==='last')return lastCall.rotate();
     const focus=document.activeElement;
     requestAnimationFrame(()=>{
       if(theatre.open||!root.contains(focus)||focus!==document.activeElement)return;
@@ -1647,6 +2687,7 @@ else (() => {
   motion.addEventListener('change',()=>{
     if(screen==='home'){paintMenu();startHangar()}
     else if(screen==='explore'){map.leaveAirport();paintExplorer(true)}
+    else if(screen==='last')lastCall.reduce();
     else if(motion.matches && !windowPanel.hidden)finish();
     else if(windowPanel.hidden)map.leaveAirport();
   });

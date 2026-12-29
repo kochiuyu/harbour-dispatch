@@ -941,3 +941,454 @@ html.at-sky body.at-app .bar .at-teaching:hover{color:var(--mint)}
  .at-app #airport-map .amm-stage .amm-rights{right:53px;bottom:5px}
  .at-app #airport-map .amm-stage .amm-site-label{right:53px;bottom:34px}
 }
+
+/* Last Call. This mission shares the flight renderer with the hangar. */
+.at-mission[data-game=last]{background:linear-gradient(112deg,#493921,#2c3438);border-color:#ffc977;color:#fff4e0}
+.at-mission[data-game=last] .at-icon{color:#ffce82}
+.at-mission[data-game=last] small{color:#ffe2b5}
+.at-mission[data-game=last]::before{content:"";width:4px;position:absolute;left:-1px;top:17%;height:66%;border-radius:4px;background:#ffc977}
+#at-desk #at-return{background:#413826;color:#ffd595;border-color:#d8a966;margin-top:11px;width:100%}
+@media (hover:hover){.at-mission[data-game=last]:hover,#at-desk #at-return:hover{background:#624923}}
+@media(min-width:761px) and (min-aspect-ratio:4/5) and (max-height:870px){
+ #at-hangar{padding-block:77px 22px}
+ .at-mission{min-height:clamp(62px,9.5svh,79px);padding-block:9px}
+ #at-select{margin:5px 0 13px}
+ #at-missions{gap:clamp(7px,1.08svh,11px)}
+ .at-secondary{margin-top:13px}
+ .at-secondary :is(button,a){min-height:43px}
+ #at-disclaimer{margin-top:12px}
+}
+@media(max-width:760px),(max-aspect-ratio:4/5){
+ #at-hangar{--at-top:clamp(207px,100svh - 546px,min(76vw,405px))}
+ .at-mission{min-height:clamp(61px,8.3svh,84px);padding-block:9px}
+ #at-missions{gap:8px}
+ #at-select{margin:3px 0 10px}
+ .at-secondary{margin-top:11px}
+}
+@media(max-height:500px) and (min-aspect-ratio:5/4){
+ #at-hangar{padding-block:47px 6px;align-items:center}
+ .at-mission{min-height:45px;padding:5px 9px}
+ #at-missions{gap:5px}
+ #at-title{margin:0 0 7px;font-size:clamp(23px,4vw,32px)}
+ .at-secondary{margin-top:7px}
+ #at-select,.at-base{display:none}
+}
+body.at-app[data-screen=last] #airport-market,
+#last-call[hidden],#last-call [hidden],#lc-popup:not([open]){display:none!important}
+body.at-app[data-screen=last] main:has(#airport-market){padding:clamp(13px,2.3vh,30px) clamp(16px,3vw,42px) 10px;max-width:1370px;margin:auto;width:100%}
+.at-app[data-screen=last]{background:radial-gradient(ellipse at 12% 0,#10364b 0%,transparent 57%),#071e2e}
+#last-call{--lc-mint:#8af2d8;--lc-amber:#ffcf81;--lc-line:#36576b;--lc-muted:#bfd5df;--lc-pane:#0e2a3c;--lc-gap:clamp(13px,1.55vw,23px);
+ font-size:16px;line-height:1.37;color:#f2f9fb;font-variant-numeric:tabular-nums;max-width:100%;min-width:0}
+#last-call *{box-sizing:border-box}
+#last-call :is(h2,h3,h4,p,div,button){margin:0;min-width:0}
+#last-call p{font-size:15px;line-height:1.43;color:var(--lc-muted);max-width:none}
+#last-call :is(h2,h3,h4){text-align:left;color:#f6fbff;line-height:1.15;letter-spacing:-.026em;font-weight:780}
+#last-call svg{display:block;flex:none}
+#last-call :is(b,strong){color:inherit;font-weight:720}
+#last-call :is(button,input){font-family:inherit;letter-spacing:normal;touch-action:manipulation}
+#last-call button{cursor:pointer;box-shadow:none;text-transform:none;font-weight:650;text-align:center}
+#last-call :is(button,a,input):focus-visible{outline-offset:3px;outline:3px solid var(--lc-amber)}
+#last-call [tabindex="-1"]:focus{outline:0}
+#last-call .lc-reader{position:absolute;inset:auto auto auto -10000px;width:1px;height:1px;clip-path:inset(50%);overflow:hidden}
+#last-call .lc-mast{display:flex;align-items:center;justify-content:space-between;gap:12px;margin-bottom:clamp(12px,2.4vh,23px)}
+#last-call .lc-name{display:flex;gap:8px 21px;align-items:center;flex-wrap:wrap}
+#last-call #lc-title{font-size:clamp(29px,3.05vw,44px);letter-spacing:-.045em;line-height:1.03;color:#fff}
+#last-call #lc-goal{font-weight:540;font-size:clamp(15px,1.27vw,18px);color:#d8e8ed}
+#last-call .lc-tools{display:flex;gap:8px;flex-shrink:0}
+#last-call :where(.lc-tools button,.lc-btn,#lc-play){display:inline-flex;align-items:center;justify-content:center;gap:7px;color:#f0fafc;background:#13394c;border:1px solid #507285;border-radius:11px;font-size:15px;min-height:44px;padding:8px 13px;line-height:1.26}
+#last-call #lc-code{color:var(--lc-amber);font-size:17px;background:#0b2738;letter-spacing:.045em}
+#last-call .lc-grid{display:grid;grid-template-columns:minmax(0,1.12fr) minmax(0,1fr);gap:var(--lc-gap);align-items:stretch}
+#last-call .lc-port{display:flex;flex-direction:column;border-radius:19px;background:var(--lc-pane);border:1px solid var(--lc-line);box-shadow:0 9px 33px #03182224}
+#last-call #lc-scene{isolation:isolate;overflow:hidden;position:relative;flex:1 1 auto;min-height:clamp(240px,34svh,421px);background:#7ba3ae;border-radius:18px 18px 0 0}
+#lc-scene .flight-window{height:100%;width:100%;position:absolute;inset:0;margin:0;border:0;border-radius:0;min-height:0}
+#lc-scene .flight-window :is(.flight-caption,.flight-tools){display:none!important}
+#lc-scene .flight-window canvas{width:100%;height:100%;position:absolute;inset:0;display:block;border:0}
+#lc-scene .flight-window.cinematic canvas:first-child{visibility:hidden}
+#lc-scene .flight-window .cine-controls{bottom:10px;right:10px;z-index:2;display:flex;align-items:center;gap:1px;padding:3px;background:#071f30ed;border:1px solid #cce6e454;border-radius:11px}
+#lc-scene .flight-window .cine-controls button{border-radius:8px;min-height:35px;font-size:13px;min-width:41px;padding:4px 10px;line-height:1.18}
+#lc-scene .flight-window .cine-controls button:focus-visible{outline-offset:0}
+#last-call #lc-flight{position:absolute;pointer-events:none;top:12px;left:12px;max-width:calc(100% - 70px);background:#061e30ed;padding:8px 12px;border-radius:11px;color:white;border:1px solid #bbdcd433;line-height:1.2;box-shadow:0 1px 6px #0a2c3a22}
+#last-call #lc-flight>div{display:flex;gap:8px;align-items:center;font-size:15px}
+#last-call #lc-flight .lc-compact{display:none}
+#last-call #lc-flight svg{color:var(--lc-mint);transform:rotate(45deg)}
+#last-call #lc-flight small{display:block;margin:3px 0 0 26px;color:#d4ebf1;font-size:13px;font-weight:550}
+#last-call #lc-play,#last-call #lc-close-film{position:absolute;z-index:1;bottom:10px;left:10px;min-height:43px;background:#081f30ed;padding:5px 12px;font-size:14px;color:white;border:1px solid #dafff86b}
+#last-call #lc-close-film{inset:10px 10px auto auto}
+#lc-progress{height:4px;transform-origin:left center;position:absolute;bottom:0;left:0;width:100%;background:var(--lc-mint)}
+#last-call #lc-goals{display:grid;grid-template-columns:1fr 1.12fr;gap:clamp(16px,2vw,29px);padding:15px 19px 10px}
+#last-call .lc-metric>div:first-child{display:flex;align-items:center;justify-content:space-between;gap:5px;color:#d6e8ef;font-weight:560;font-size:14px;line-height:1.2}
+#last-call .lc-metric small{display:flex;gap:3px;align-items:center;font-size:13px;color:var(--lc-muted);white-space:nowrap;font-weight:580}
+#last-call .lc-metric strong{display:block;font-size:clamp(23px,2vw,30px);letter-spacing:-.03em;line-height:1.12;margin:4px 0 8px}
+#last-call .lc-hit :is(small,strong){color:var(--lc-mint)}
+#last-call .lc-seats{display:flex;gap:5px}
+#last-call .lc-seats i,#last-call .lc-track{flex:1;display:block;border-radius:6px;height:7px;background:#33566a}
+#last-call .lc-seats i:last-child{background:#203d4e;border:1px dashed #67889b}
+#last-call .lc-seats .lc-on,#last-call .lc-seats i.lc-on:last-child,#last-call .lc-track i{border:none;background:var(--lc-mint)}
+#last-call .lc-track i{display:block;height:100%;border-radius:inherit;background:var(--lc-amber)}
+#last-call .lc-hit .lc-track i{background:var(--lc-mint)}
+#last-call #lc-rival{display:flex;align-items:center;gap:8px;color:#e6e0fd;width:calc(100% - 32px);background:none;border:0;border-radius:10px;margin:0 auto 7px;min-height:41px;padding:3px;font-size:15px}
+#last-call #lc-rival svg{color:#c8b6fb}
+#last-call #lc-rival small{margin-left:auto;font-size:13px;color:#cfcaea;font-weight:540}
+#last-call #lc-plan{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));border-top:1px solid var(--lc-line);padding:11px;gap:8px}
+#last-call #lc-plan .lc-stop{border-radius:11px;display:block;color:#d8e9ed;background:#15364a;border:1px solid #315569;text-align:left;padding:9px 10px;font-size:15px}
+#last-call #lc-plan .lc-here{background:#133e45;border-color:#69d6be;color:var(--lc-mint)}
+#last-call #lc-plan b{display:flex;align-items:center;gap:6px;line-height:1.2}
+#last-call .lc-stop i{display:grid;place-items:center;height:19px;width:19px;border-radius:50%;border:1px solid currentColor;font:650 12px/1 var(--num)}
+#last-call .lc-here i{background:var(--lc-mint);color:#0b2f3b}
+#last-call #lc-plan .lc-next{margin-left:auto;width:14px}
+#last-call #lc-plan small{display:block;color:#bfdae4;margin-top:5px;font-size:12px;line-height:1.24;font-weight:500}
+#last-call #lc-board{border:1px solid var(--lc-line);border-radius:19px;padding:clamp(18px,2vw,30px);display:flex;flex-direction:column;justify-content:center;background:linear-gradient(150deg,#11344a,#0d283b 61%);position:relative}
+#last-call .lc-kicker,#last-call .lc-tag{display:flex;align-items:center;gap:6px;font-size:14px;font-weight:660;color:var(--lc-mint);line-height:1.23}
+#last-call .lc-kicker{justify-content:space-between;margin-bottom:10px}
+#last-call .lc-kicker>span:first-child{text-transform:uppercase;letter-spacing:.078em;font-size:13px}
+#last-call .lc-tag{border-radius:20px;padding:5px 9px;background:#15434a;font-size:13px;color:#a3f3df}
+#last-call .lc-gold{background:#423a2e;color:var(--lc-amber)}
+#last-call .lc-faint{background:#254256;color:var(--lc-muted)}
+#last-call #lc-head{font-size:clamp(26px,2.55vw,37px);line-height:1.08;letter-spacing:-.035em}
+#last-call .lc-lineup{margin:7px 0 0;font-size:clamp(14px,1.15vw,17px);color:#c5dbe6}
+#last-call .lc-stack{display:grid;gap:clamp(9px,1.28svh,14px);margin:clamp(13px,2.2svh,22px) 0 0}
+#last-call .lc-choice,#last-call .lc-perk,#last-call .lc-final{display:flex;width:100%;align-items:center;text-align:left;padding:clamp(11px,1.7svh,17px) clamp(11px,1.2vw,17px);gap:clamp(9px,1.1vw,16px);background:#15394c;border-radius:15px;border:1.5px solid #537488;color:#f9feff;line-height:1.25}
+#last-call .lc-choice.lc-now{background:linear-gradient(118deg,#14474c,#10373f);border-color:#4fc7b2}
+#last-call .lc-choice.lc-wait{background:linear-gradient(118deg,#183b58,#14344d);border-color:#6c98bf}
+#last-call .lc-choice.lc-van{background:linear-gradient(118deg,#3a3731,#2b3437);border-color:#c69959}
+#last-call .picture{display:inline-block;flex:none;align-self:center}
+#last-call .picture svg{width:clamp(44px,4.1vw,60px);height:auto}
+#last-call .lc-fare{flex:1}
+#last-call .lc-line{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:1px 6px;font-size:clamp(16px,1.33vw,21px)}
+#last-call .lc-line strong{flex:none;letter-spacing:-.02em;font-size:clamp(17px,1.48vw,23px);font-weight:775}
+#last-call .lc-now strong{color:var(--lc-mint)}
+#last-call .lc-van strong{color:var(--lc-amber)}
+#last-call .lc-wait strong{color:#bddfff}
+#last-call .lc-next{margin-left:auto;color:var(--lc-muted)}
+#last-call .lc-desc{display:block;margin-top:4px;font-size:clamp(13.5px,1.02vw,16px);font-weight:470;color:#d5e7ed;line-height:1.35}
+#last-call .lc-extra{display:flex;gap:6px;margin-top:9px;border-top:1px solid #d5fff82b;padding-top:7px;font-size:clamp(13px,1vw,15px);color:#a4f6db;font-weight:550;line-height:1.38}
+#last-call .lc-extra svg{margin-top:2px}
+#last-call .lc-spent{display:flex;gap:9px;color:var(--lc-muted);font-size:14px;justify-content:center;align-items:center;min-height:48px;border:1px dashed #517387;border-radius:13px}
+#last-call .lc-alert{display:flex;gap:8px;align-items:center;font-size:14px;background:#3a3731;color:#ffdaa0;border-radius:9px;padding:8px 10px;margin-top:12px}
+#last-call .lc-improved{display:block;color:#b4ffdb;font-weight:600;margin-top:2px}
+#last-call .lc-fine{display:flex;align-items:center;justify-content:space-between;gap:5px 12px;flex-wrap:wrap;margin-top:13px;color:#bdd3df;font-size:13px}
+#last-call .lc-fine b{font-size:13px;color:var(--lc-amber);font-weight:580}
+#last-call .lc-foot{display:flex;align-items:center;gap:17px;justify-content:space-between;margin-top:10px;color:#a8c6d5;font-size:13px;text-align:center}
+#last-call .lc-foot button,#last-call .lc-subtle{display:inline-flex;align-items:center;justify-content:center;gap:6px;min-height:40px;color:#c0dfe9;background:transparent;border-radius:9px;border:none;padding:5px;font-size:13px;font-weight:570}
+#last-call #lc-stamps{color:var(--lc-amber)}
+#last-call #lc-warning{color:var(--lc-amber);margin:7px}
+#last-call .lc-subtle{align-self:center;margin:9px 0 -7px}
+#last-call .lc-pass{background:#0b2436;border:1px solid #376272;border-radius:14px;padding:13px 15px;margin-top:16px}
+#last-call .lc-pass>div{display:flex;align-items:center;gap:9px;font-size:17px}
+#last-call .lc-pass .picture svg{width:41px}
+#last-call .lc-pass em{font-style:normal;font-size:22px;color:var(--lc-mint);letter-spacing:-.028em;font-weight:760;margin-left:auto}
+#last-call .lc-loss em{color:#ffbc98}
+#last-call .lc-pass p{color:#dbebef;margin:8px 0 10px}
+#last-call .lc-pass>span{display:flex;align-items:center;gap:7px;padding-top:8px;color:#d7cbff;border-top:1px dashed #395467;font-size:13px}
+#last-call .lc-short{color:var(--lc-amber);margin-top:12px;font-size:14px;display:flex;align-items:center;gap:8px}
+#last-call .lc-short button{flex:none;font-size:14px}
+#last-call .lc-perk-row{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:3px 10px}
+#last-call .lc-perk-row small{color:var(--lc-mint);font-size:14px;font-weight:680;font-variant-numeric:tabular-nums}
+#last-call .lc-duration{text-align:center;margin:10px 0 0;font-size:13px;color:#b5ccd9}
+#last-call h4{font-size:19px;margin:17px 0 4px}
+#last-call p.lc-note{font-size:14px}
+#last-call .lc-note+.lc-stack{margin-top:10px}
+#last-call .lc-perk{padding-block:12px;font-size:16px}
+#last-call .lc-perk>span{flex:1}
+#last-call .lc-perk>svg:first-child{color:var(--lc-mint)}
+#last-call .lc-perk+.lc-perk>svg:first-child{color:var(--lc-amber)}
+#last-call .lc-onward{margin-top:22px}
+#last-call .lc-onward p{margin-bottom:8px}
+#last-call .lc-onward .lc-btn{width:100%;min-height:51px;font-size:17px}
+#last-call .lc-btn.lc-primary{background:var(--lc-mint);color:#062933;border-color:transparent;font-weight:750}
+#last-call .lc-boarding{padding:40px 0;display:flex;flex-direction:column;align-items:center;gap:12px}
+#last-call .lc-boarding .picture svg{width:80px}
+#last-call .lc-runway{position:relative;overflow:hidden;height:5px;width:70%;border-radius:5px;background:#264657}
+#last-call .lc-runway i{display:block;height:100%;background:var(--lc-amber);transform-origin:left;animation:lc-board var(--lc-delay) ease-in-out}
+@keyframes lc-board{from{transform:scaleX(0)}to{transform:scaleX(1)}}
+#last-call .lc-medals{display:grid;grid-template-columns:repeat(3,1fr);gap:8px;margin-top:15px}
+#last-call .lc-medals>span{display:flex;align-items:center;justify-content:center;border-radius:11px;background:#0b2233;gap:5px;min-height:56px;padding:7px;color:#abc2d3;font-size:13px;text-align:center;font-weight:620}
+#last-call .lc-medals>span.lc-earned{color:#ffd487;background:#42392a}
+#last-call .lc-earned svg{fill:#e9a64b}
+#last-call .lc-duel{margin-top:13px;padding:10px 15px;border-radius:12px;color:#def5f6;background:#113749}
+#last-call .lc-duel strong{color:var(--lc-mint)}
+#last-call .lc-final{margin:15px 0;gap:10px;font-size:14px;font-weight:450;line-height:1.4;color:#ccdee7;padding:12px}
+#last-call .lc-final b{display:block;margin-bottom:3px;color:#fff}
+#last-call .lc-final .picture svg{width:40px}
+#last-call .lc-finish{display:grid;gap:9px;grid-template-columns:1fr 1fr}
+#last-call .lc-finish .lc-btn{min-height:48px;padding:8px 6px}
+#last-call .lc-finish .lc-btn:nth-child(n+3){font-size:14px}
+#lc-popup{background:#0c293c;color:#e7f7fb;width:min(540px,100vw - 28px);max-width:none;border:1px solid #658395;border-radius:19px;padding:0;max-height:89vh;max-height:89dvh;margin:auto;overscroll-behavior:contain;box-shadow:0 20px 80px #051624a6;scroll-padding-top:74px}
+#lc-popup::backdrop{background:#00101dd6}
+body.at-app:has(#lc-popup[open]){overflow:hidden}
+#last-call .lc-pop-mast{display:flex;align-items:center;justify-content:space-between;gap:10px;position:sticky;top:0;z-index:1;padding:13px 19px;background:#103146;border-bottom:1px solid var(--lc-line)}
+#last-call .lc-pop-mast h3{font-size:24px}
+#last-call .lc-x{width:40px;min-height:40px;padding:6px;flex-shrink:0}
+#last-call .lc-content{padding:18px 21px 22px}
+#last-call .lc-content>:first-child{margin-top:0}
+#last-call .lc-content p{margin:10px 0}
+#last-call .lc-content a{color:#94f2db;text-decoration:underline;overflow-wrap:anywhere}
+#last-call .lc-rule{display:flex;gap:12px;align-items:flex-start;margin-top:17px}
+#last-call .lc-rule svg{color:var(--lc-mint)}
+#last-call .lc-rule p{margin:3px 0 0}
+#last-call .lc-slab{padding:12px 14px;border-radius:11px;background:#133649;margin:12px 0}
+#last-call .lc-slab p{font-size:14px;margin:6px 0}
+#last-call .lc-tally{display:flex;align-items:baseline;justify-content:space-between;flex-wrap:wrap;gap:3px 9px;font-size:15px;margin:5px 0}
+#last-call .lc-tally b{color:#a9efd9}
+#last-call .lc-compare{display:flex;flex-wrap:wrap;gap:4px 9px;margin-top:7px;font-size:14px;color:#d2e6ee}
+#last-call .lc-compare b{color:#fff}
+#last-call .lc-compare span{margin-left:auto;color:#a9efd9}
+#last-call .lc-wide{width:100%;margin-top:14px}
+#last-call .lc-share{display:flex;align-items:center;justify-content:space-between;gap:8px;flex-wrap:wrap}
+#last-call .lc-share b{font-size:24px;color:var(--lc-amber)}
+#last-call #lc-share-note{color:var(--lc-mint);font-size:14px}
+#last-call #lc-join{padding:14px;border-radius:11px;background:#153a4d;margin-block:16px}
+#last-call #lc-join label{font-size:15px;font-weight:600;color:#e6f5fb}
+#last-call #lc-join>div:first-of-type{display:flex;gap:9px;margin-top:9px;flex-wrap:wrap}
+#last-call #lc-popup input{display:block;background:#082135;border:1px solid #6593a6;border-radius:9px;min-height:46px;min-width:0;width:100%;color:#f8fcff;font-size:16px;padding:7px 10px}
+#last-call #lc-popup #lc-input{flex:1 1 100px;letter-spacing:.16em;font-size:22px;font-weight:630}
+#lc-input::placeholder{color:#abc6d3}
+#last-call #lc-error:not(:empty){color:#ffd19c;margin-top:9px}
+#last-call .lc-recents{display:flex;flex-wrap:wrap;gap:7px;margin-top:10px}
+#last-call .lc-presets{display:grid;gap:7px;margin-top:10px}
+#last-call .lc-preset{display:flex;gap:9px;padding:7px 10px;justify-content:flex-start;text-align:left}
+#last-call .lc-preset[aria-current]{border-color:var(--lc-mint);background:#0f4149}
+#last-call .lc-preset .picture svg{width:31px;height:31px}
+#last-call .lc-preset small{flex:none;margin-left:auto;color:var(--lc-mint);font-weight:560}
+#last-call .lc-preset b{color:var(--lc-amber)}
+#last-call #lc-code .lc-class-label{font-size:14px;font-weight:650;color:#f5f6f3}
+@media(max-width:1080px),(max-height:500px){#last-call #lc-code .lc-class-label{display:none}}
+@media(max-width:370px){#last-call .lc-preset{font-size:14px;gap:7px;padding:7px}}
+#last-call .lc-content .lc-choice{margin-top:9px}
+#last-call .lc-content .lc-choice small{display:block;color:var(--lc-mint);margin-top:5px}
+@media(hover:hover) {
+ #last-call :where(.lc-btn,.lc-tools button,.lc-foot button,#lc-play):hover,#last-call #lc-plan .lc-stop:hover,#last-call #lc-rival:hover{background:#1e4d5e;border-color:#82cfcd;color:#fff}
+ #last-call .lc-btn.lc-primary:hover{background:#baffee;color:#072535}
+ #last-call .lc-choice.lc-now:hover{background:#175659;border-color:#95ffdc}
+ #last-call .lc-choice.lc-wait:hover{background:#204968;border-color:#aaccf6}
+ #last-call .lc-choice.lc-van:hover{background:#514735;border-color:#ffdc9d}
+}
+@media(prefers-reduced-motion:no-preference){
+ #last-call .lc-choice,#last-call .lc-perk,#last-call .lc-next,#last-call .lc-track i{transition:transform .2s ease,background-color .18s ease,border-color .18s ease,width .4s ease}
+ #last-call button:hover .lc-next{transform:translateX(2px)}
+ #last-call .lc-btn:active{transform:translateY(1px)}
+ #last-call .lc-boarding .picture{animation:lc-arrive var(--lc-delay) ease-out}
+ #last-call .lc-medals .lc-earned svg{animation:lc-gain .46s cubic-bezier(.4,1.8,.5,1) both}
+ #last-call .lc-medals .lc-earned:nth-child(2) svg{animation-delay:.16s}
+ #last-call .lc-medals .lc-earned:nth-child(3) svg{animation-delay:.32s}
+ @keyframes lc-gain{from{opacity:.1;transform:scale(.48) rotate(-12deg)}to{opacity:1;transform:scale(1) rotate(0)}}
+ @keyframes lc-arrive{0%{transform:translateX(-55px);opacity:.25}42%{transform:translateX(0);opacity:1}100%{transform:translateX(0) scale(1.09)}}
+}
+@media(min-width:861px) and (max-height:760px),(min-width:741px) and (max-width:1000px){
+ body.at-app[data-screen=last] main:has(#airport-market){padding:13px 16px 5px}
+ #last-call .lc-mast{margin-bottom:10px}
+ #last-call #lc-title{font-size:30px}
+ #last-call #lc-goal{font-size:15px}
+ #last-call .lc-name{gap:3px 14px}
+ #last-call #lc-scene{min-height:clamp(200px,33svh,267px)}
+ #last-call #lc-board{padding:16px}
+ #last-call #lc-head{font-size:27px}
+ #last-call .lc-kicker{margin-bottom:5px}
+ #last-call .lc-kicker>span:first-child{font-size:12px}
+ #last-call .lc-lineup{font-size:14px;margin-top:5px}
+ #last-call .lc-stack{gap:8px;margin-top:12px}
+ #last-call .lc-choice,#last-call .lc-perk{padding:10px;gap:10px}
+ #last-call .lc-line{font-size:16px}
+ #last-call .lc-line strong{font-size:17px}
+ #last-call .picture svg{width:44px}
+ #last-call .lc-desc,#last-call .lc-extra{font-size:13px}
+ #last-call .lc-extra{padding-top:5px;margin-top:6px}
+ #last-call .lc-fine{margin-top:8px}
+ #last-call .lc-foot{margin-top:4px}
+ #last-call #lc-goals{padding:12px 14px 7px}
+ #last-call #lc-rival{margin-bottom:3px;min-height:36px;font-size:14px}
+ #last-call #lc-plan{padding:9px;gap:6px}
+ #last-call #lc-plan .lc-stop{padding:7px 8px;font-size:14px}
+ #last-call .lc-pass{padding:10px 12px;margin-top:11px}
+ #last-call .lc-pass p{font-size:14px}
+ #last-call .lc-subtle{margin-block:5px -7px}
+}
+@media(max-width:1000px){
+ #last-call .lc-grid{grid-template-columns:minmax(0,.98fr) minmax(0,1.08fr);gap:12px}
+ #last-call .lc-metric>div:first-child{font-size:13px}
+ #last-call .lc-metric small{font-size:12px}
+ #last-call .lc-finish .lc-btn:nth-child(n){font-size:13px;gap:6px}
+ #last-call .lc-medals>span{flex-direction:column;font-size:12px}
+ #last-call #lc-plan small{font-size:11px}
+ #last-call .lc-stop .lc-next,#last-call .lc-fare+.lc-next{display:none}
+ #last-call #lc-plan .lc-stop{font-size:13px}
+ #last-call .lc-line{font-size:15.5px}
+ #last-call .lc-foot{font-size:12px}
+}
+@media(max-width:740px){
+ body.at-app[data-screen=last] main:has(#airport-market){padding:11px 12px 10px;max-width:594px}
+ #last-call .lc-mast{margin-bottom:10px;gap:5px 7px;display:grid;grid-template-columns:1fr auto}
+ #last-call .lc-name{display:contents}
+ #last-call .lc-tools{grid-row:1;grid-column:2;gap:6px}
+ #last-call .lc-tools button,#last-call #lc-code{font-size:14px;min-height:38px;padding:6px 10px;gap:4px;border-radius:9px}
+ #last-call #lc-title{font-size:29px;grid-area:1/1}
+ #last-call #lc-goal{font-size:14px;grid-column:1/-1}
+ #last-call .lc-grid{display:grid;grid-template-columns:minmax(0,1fr);gap:0}
+ #last-call .lc-port{display:contents}
+ #last-call #lc-scene{grid-row:1;min-height:0;height:clamp(156px,23svh,262px);border-radius:14px 14px 0 0}
+ #last-call #lc-flight{top:7px;left:7px;padding:6px 8px;border-radius:8px}
+ #last-call #lc-flight>div{font-size:13px;gap:5px}
+ #last-call #lc-flight small{margin-left:0;font-size:11px}
+ #last-call #lc-flight svg{width:14px;height:14px}
+ #last-call #lc-play,#last-call #lc-close-film{font-size:12px;left:6px;bottom:6px;min-height:37px;border-radius:9px;padding:5px 8px}
+ #last-call #lc-close-film{inset:6px 6px auto auto}
+ #lc-scene .flight-window .cine-controls{right:6px;bottom:6px;padding:2px}
+ #lc-scene .flight-window .cine-controls button{font-size:12px;padding:3px 8px;min-width:36px;min-height:32px}
+ #last-call #lc-goals{grid-row:2;gap:14px;padding:10px 12px 6px;background:#103147}
+ #last-call .lc-metric>div:first-child{font-size:13px}
+ #last-call .lc-metric strong{margin:3px 0 6px;font-size:21px}
+ #last-call .lc-metric small{font-size:12px}
+ #last-call .lc-seats i,#last-call .lc-track{height:5px}
+ #last-call #lc-rival{grid-row:3;border-radius:0 0 13px 13px;background:#103147;margin:0;padding:3px 12px 6px;width:100%;min-height:36px;font-size:13px;gap:5px}
+ #last-call #lc-rival small{font-size:12px}
+ #last-call #lc-rival svg{width:16px}
+ #last-call #lc-board{grid-row:4;margin:0;padding:13px 1px 4px;background:transparent;border:none;justify-content:flex-start}
+ #last-call #lc-plan{grid-row:5;gap:5px;padding:10px 0 0;border:0}
+ #last-call #lc-plan .lc-stop{padding:8px 7px;border-radius:9px;font-size:14px}
+ #last-call #lc-plan b{gap:5px}
+ #last-call #lc-plan small{font-size:11.5px}
+ #last-call .lc-kicker{margin-bottom:3px}
+ #last-call .lc-kicker>span:first-child{font-size:12px}
+ #last-call .lc-tag{font-size:12px;padding:4px 8px}
+ #last-call #lc-head{font-size:clamp(24px,6.3vw,28px)}
+ #last-call .lc-lineup{font-size:14px;margin-top:4px}
+ #last-call .lc-stack{gap:8px;margin-top:11px}
+ #last-call .lc-choice,#last-call .lc-perk{padding:11px;border-radius:12px;gap:10px}
+ #last-call .picture svg{width:44px}
+ #last-call .lc-line{font-size:16px}
+ #last-call .lc-line strong{font-size:17px}
+ #last-call .lc-desc,#last-call .lc-extra{font-size:13px;margin-top:4px;line-height:1.34}
+ #last-call .lc-extra{padding-top:5px;margin-top:5px}
+ #last-call .lc-spent{min-height:40px;font-size:13px}
+ #last-call .lc-fine{margin-top:9px;font-size:12px}
+ #last-call .lc-alert{margin-top:8px;font-size:13px}
+ #last-call .lc-foot{display:grid;gap:4px;grid-template-columns:1fr auto;justify-content:space-between}
+ #last-call .lc-foot button{font-size:12px}
+ #last-call #lc-stamps{justify-self:start}
+ #last-call #lc-fiction{grid-row:2;grid-column:1/-1;font-size:12px}
+ #last-call .lc-pass{padding:10px 13px;margin-top:10px}
+ #last-call .lc-pass>div{font-size:16px}
+ #last-call .lc-pass em{font-size:20px}
+ #last-call .lc-pass p{font-size:14px;margin-block:6px}
+ #last-call h4{font-size:18px;margin-top:13px}
+ #last-call .lc-perk{font-size:15px}
+ #last-call .lc-note{font-size:13px}
+ #last-call .lc-finish{gap:7px}
+ #last-call .lc-finish .lc-btn:nth-child(n){min-height:45px;font-size:14px}
+ #last-call .lc-medals{margin-top:10px;gap:5px}
+ #last-call .lc-final{margin:10px 0;font-size:13px}
+ #last-call .lc-duel{font-size:14px;margin-top:10px}
+ #last-call .lc-tally{font-size:14px}
+ #last-call .lc-boarding{min-height:313px}
+ #last-call .lc-pop-mast{padding:10px 14px}
+ #last-call .lc-pop-mast h3{font-size:21px}
+ #last-call .lc-content{padding:13px 15px 16px}
+ #last-call .lc-content p{font-size:14px}
+}
+@media(max-width:370px),(max-width:740px) and (max-height:750px){
+ body.at-app[data-screen=last] main:has(#airport-market){padding:7px 8px 10px}
+ #last-call .lc-tools button,#last-call #lc-code{padding:5px 9px;min-height:36px}
+ #last-call #lc-title{font-size:25px}
+ #last-call .lc-mast{gap:3px;margin-bottom:6px}
+ #last-call #lc-goal{font-size:13px}
+ #last-call #lc-scene{height:clamp(136px,21svh,161px)}
+ #last-call #lc-goals{padding:7px 9px 4px;gap:9px;grid-template-columns:.88fr 1.12fr}
+ #last-call .lc-metric small,#last-call #lc-plan small{font-size:11px}
+ #last-call .lc-metric strong{font-size:18px}
+ #last-call #lc-rival{min-height:32px}
+ #last-call #lc-board{padding-top:9px}
+ #last-call .lc-kicker{margin-bottom:3px}
+ #last-call #lc-head{font-size:22px}
+ #last-call .lc-lineup{font-size:13px}
+ #last-call .lc-choice,#last-call .lc-perk{gap:8px;padding:9px}
+ #last-call .lc-stack{gap:7px;margin-top:8px}
+ #last-call .lc-line{font-size:14.5px}
+ #last-call .lc-line strong{font-size:15.5px}
+ #last-call .picture svg{width:36px}
+ #last-call .lc-desc,#last-call .lc-extra{font-size:12.5px;line-height:1.29}
+ #last-call .lc-extra{gap:4px;margin-top:5px}
+ #last-call .lc-foot{margin-top:6px}
+ #last-call #lc-plan .lc-stop{font-size:12px;padding:6px}
+ #last-call .lc-stop i{height:16px;width:16px;font-size:11px}
+ #last-call .lc-finish .lc-btn:nth-child(n){font-size:13px}
+}
+@media(max-width:350px){
+ #last-call #lc-help span,#last-call #lc-play span{display:none}
+ #last-call #lc-help,#last-call #lc-play{width:38px}
+ #last-call #lc-goal,#last-call #lc-rival,#last-call .lc-metric>div:first-child{font-size:12px}
+ #last-call #lc-rival small{font-size:11.5px}
+ #last-call .lc-pass>div{font-size:14px}
+ #last-call .lc-pass em{font-size:17px}
+ #last-call .lc-line{font-size:14px}
+ #last-call .lc-line strong{font-size:14px}
+ #last-call .lc-choice{gap:6px;padding:8px}
+ #last-call .lc-finish .lc-btn:nth-child(n){gap:4px;font-size:12px}
+ #last-call .lc-content{padding:11px 12px}
+ #last-call .lc-tally{font-size:13px}
+}
+@media(max-height:500px) and (min-width:560px) and (min-aspect-ratio:5/4){
+ body.at-app[data-screen=last] main:has(#airport-market){max-width:none;padding:7px 10px}
+ #last-call .lc-mast{display:flex;gap:8px;margin-bottom:7px}
+ #last-call .lc-name{display:flex;gap:8px}
+ #last-call #lc-title{font-size:22px}
+ #last-call #lc-goal{font-size:12px}
+ #last-call .lc-tools button,#last-call #lc-code{font-size:13px;min-height:35px;padding:6px 8px}
+ #last-call #lc-help span{display:none}
+ #last-call .lc-grid{grid-template-columns:minmax(0,1fr) minmax(300px,1.18fr);gap:0 12px}
+ #last-call .lc-port{display:flex;grid-column:1;grid-row:1;min-width:0;align-self:start}
+ #last-call #lc-scene{height:clamp(137px,40svh,210px);min-height:0;flex:none}
+ #last-call #lc-board{grid-area:1/2;padding:0;border:0;background:none;justify-content:flex-start}
+ #last-call #lc-head{font-size:21px}
+ #last-call .lc-kicker{margin-bottom:2px}
+ #last-call .lc-tag,#last-call .lc-kicker>span:first-child{font-size:11px}
+ #last-call .lc-kicker{position:relative}
+ #last-call .lc-lineup{font-size:12px}
+ #last-call .lc-choice,#last-call .lc-perk{padding:7px 9px;gap:8px}
+ #last-call .lc-line{font-size:14px}
+ #last-call .lc-line strong{font-size:15px}
+ #last-call .lc-desc,#last-call .lc-extra{font-size:12px}
+ #last-call .lc-stack{gap:6px;margin-top:7px}
+ #last-call .picture svg{width:36px}
+ #last-call #lc-goals{padding:9px;gap:9px;grid-template-columns:.83fr 1.17fr}
+ #last-call .lc-metric>div:first-child,#last-call #lc-rival,#last-call .lc-metric small{font-size:11.5px}
+ #last-call .lc-metric strong{font-size:17px}
+ #last-call #lc-rival{margin:0 auto;min-height:34px;width:100%;padding:4px 9px}
+ #last-call #lc-rival small{font-size:11px}
+ #last-call #lc-plan{display:flex;flex-wrap:wrap;border-top:0;padding:6px}
+ #last-call #lc-plan .lc-stop{flex:1;font-size:12px;padding:5px}
+ #last-call #lc-plan .lc-stop i{font-size:11px;width:15px;height:15px}
+ #last-call .lc-stop b{flex-wrap:wrap}
+ #last-call #lc-plan small{font-size:11px}
+ #last-call #lc-play span{display:none}
+ #last-call #lc-play{min-height:37px;width:37px;padding:3px;left:5px;bottom:5px}
+ #last-call #lc-flight{top:5px;left:5px;padding:5px 8px}
+ #last-call #lc-flight>div{font-size:12px}
+ #last-call #lc-flight small{font-size:11px;margin:2px 0 0}
+ #lc-scene .flight-window .cine-controls{right:5px;bottom:5px;padding:2px}
+ #lc-scene .flight-window .cine-controls button{font-size:11px;min-width:33px;min-height:31px;padding:3px 6px}
+ #last-call .lc-medals>span{padding:6px;min-height:46px}
+ #last-call .lc-pass p,#last-call .lc-pass>span,#last-call .lc-note{font-size:12px}
+ #last-call .lc-pass{margin-top:9px;padding:9px}
+ #last-call .lc-finish .lc-btn:nth-child(n){font-size:12px}
+}
+/* Leave the aircraft visible when the flight and the choices share a short phone. */
+@media (max-width:365px),(max-height:500px) and (min-aspect-ratio:5/4){
+ #last-call #lc-flight .lc-compact{display:inline}
+ #last-call #lc-flight .lc-full{display:none}
+ #last-call #lc-flight{max-width:calc(100% - 54px);padding:4px 7px}
+ #last-call #lc-flight>div{gap:5px}
+ #last-call #lc-flight svg{width:13px;height:13px}
+ #last-call #lc-close-film{inset:5px 5px auto auto;min-width:37px;min-height:37px;padding:4px}
+}
+@media (min-width:560px) and (max-width:684px) and (max-height:500px) and (min-aspect-ratio:5/4){
+ #last-call .lc-metric>div:first-child{flex-direction:column;align-items:flex-start;gap:3px}
+ #last-call #lc-goals{grid-template-columns:.9fr 1.1fr;gap:8px;padding-block:7px 5px}
+ #last-call #lc-rival{display:grid;grid-template-columns:auto 1fr auto auto;gap:2px 6px;padding:5px 9px}
+ #last-call #lc-rival strong{text-align:left}
+ #last-call #lc-rival small{grid-column:2/4;grid-row:2;margin:0;text-align:left}
+ #last-call #lc-rival svg:last-child{grid-row:1/3;grid-column:4}
+ #last-call #lc-plan{flex-direction:column;gap:4px;padding:6px 7px 7px}
+ #last-call #lc-plan .lc-stop{display:flex;align-items:center;justify-content:space-between;gap:3px;min-height:38px;padding:4px 6px}
+ #last-call #lc-plan b{flex-wrap:nowrap}
+ #last-call #lc-plan small{margin:0;max-width:87px;text-align:right}
+}
