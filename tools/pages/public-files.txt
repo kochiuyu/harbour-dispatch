@@ -817,6 +817,8 @@ dist/simulations/covers/light-show.webp
 dist/simulations/covers/lion-rock.svg
 dist/simulations/covers/operator.svg
 dist/simulations/covers/repulse-bay.webp
+dist/simulations/drone-show-manager/Show-Manager-Classroom-Guide.pdf
+dist/simulations/drone-show-manager/index.html
 dist/simulations/harbour-air-taxi/airport-map.css
 dist/simulations/harbour-air-taxi/airport-map.js
 dist/simulations/harbour-air-taxi/airport-region.js

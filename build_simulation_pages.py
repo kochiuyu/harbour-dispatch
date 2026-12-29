@@ -206,6 +206,7 @@ def build(rescue_only=False):
                          '<span aria-hidden="true">↓</span> '
                          + localized(("Offline Operator (HTML)", "離線配送營運（HTML）", "离线配送运营（HTML）")) + '</a>')
     directory = [f'<div class="menu-heading"><h1>{localized(LANDING_TITLE)}</h1>{DOWNLOAD}{operator_download}</div>',
+                 '<div style="display:flex;align-items:center;flex-wrap:wrap;gap:12px;margin:0 0 18px;padding:14px 18px;background:#103b39;border-radius:14px"><a data-nav href="drone-show-manager/index.html" style="flex:1 1 280px;color:white;text-decoration:none"><strong style="font-size:1.22rem"><span data-copy="en" lang="en">Hong Kong Drone Show Manager</span><span data-copy="zh-HK" lang="zh-HK">香港無人機表演經理</span><span data-copy="zh-CN" lang="zh-CN">香港无人机表演经理</span> →</strong><br><span style="color:#c3ece0"><span data-copy="en" lang="en">Victoria Harbour · Repulse Bay · Run a company</span><span data-copy="zh-HK" lang="zh-HK">維港 · 淺水灣 · 經營公司</span><span data-copy="zh-CN" lang="zh-CN">维港 · 浅水湾 · 经营公司</span></span></a><a href="drone-show-manager/Show-Manager-Classroom-Guide.pdf" style="color:#ffdf90;padding:8px 0"><span data-copy="en" lang="en">Classroom guide (PDF)</span><span data-copy="zh-HK" lang="zh-HK">課堂指引（PDF）</span><span data-copy="zh-CN" lang="zh-CN">课堂指引（PDF）</span></a></div>',
                  '<ul class="launch-grid">', launch_card("dispatch", DISPATCH, None, "../index.html"),
                  launch_card("operator", OPERATOR, None, "operator/index.html")]
     previews = []
