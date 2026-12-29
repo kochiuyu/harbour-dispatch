@@ -6,38 +6,135 @@
 .grid{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:14px}.grid button,.choices button{margin:0;text-align:left;background:linear-gradient(115deg,#1b5269,#13394f);border-left:3px solid #67eacb}.grid button:nth-child(2n){border-left-color:#ffc281}.grid button:hover,.choices button:hover{background:#23627a}.choices{display:grid;gap:8px}.opts button,article button{margin-right:5px}.note{margin-top:15px}.grid button{padding:12px 10px}article{width:min(540px,100%)}article button{min-height:42px}#veil{background:linear-gradient(100deg,#051b30c4,#0a24412b);backdrop-filter:blur(1px)}@media(min-width:900px){#veil{justify-items:start;padding-left:7vw}}@media(max-height:500px){article{max-height:86dvh}}#tele{white-space:pre;text-align:right}
 .lobby :is(header,footer,.pad,#tele,aside){display:none!important}#report em{font-style:normal}.grid button{font-size:16px}.grid small{letter-spacing:2px;font-size:11px}#veil article{border-top:3px solid #7ef4d8}#veil{backdrop-filter:none}.grid button{min-height:76px}.opts button{border-radius:22px;font-size:14px;margin-top:2px}.note{line-height:1.35}.grid button span{display:block;font-size:12px;color:#c7d9e0;font-weight:500}.choices .selected{background:#96f2db;color:#0c3240}.choices .selected:before{content:"✓  "}@media(max-width:600px){.grid button{font-size:14px;min-height:64px}.grid button span{font-size:11px}.grid{gap:6px}#veil{padding:8px}article{max-height:96dvh}aside,#tele{font-size:11px}nav button{min-height:42px}#report{min-height:60px}}@media(max-height:460px){#report{min-height:0}.grid{grid-template-columns:repeat(3,1fr)}}
 @media(max-width:390px){#tele{max-width:43%;white-space:normal}aside{max-width:52%}}@media(max-height:450px){#report{font-size:12px}.pad{width:68px}footer{min-height:60px}#veil article{max-height:93dvh}}@media(min-width:900px){.grid button{padding:10px 12px}.grid button span{margin-top:3px}article{padding:24px 28px}}
+#caution{position:absolute;bottom:20%;left:50%;transform:translateX(-50%);background:#ffda88;color:#112939;padding:7px 12px;border-radius:10px;font-weight:750;text-align:center;width:max-content;max-width:70%;pointer-events:none}
+@media(max-height:470px){#caution{bottom:5%}}
+.pad span{position:absolute;display:grid;place-items:center;width:22%;height:22%;pointer-events:none}
+.pad span:nth-of-type(1){top:3%}.pad span:nth-of-type(2){left:3%}.pad span:nth-of-type(3){right:3%}.pad span:nth-of-type(4){bottom:3%}
+#lens{position:absolute;bottom:10px;left:50%;transform:translateX(-50%);background:#09263ae8;color:white;border:1px solid #fff9;min-height:40px}
+#lens[aria-pressed=true]{color:#09263a;background:#82f0d4}
+@media(max-height:470px){#lens{bottom:3px;padding:5px 14px;min-height:34px}#caution{bottom:22%}.pad{width:74px}.pad span{font-size:13px}}
+@media(max-width:380px){header{gap:3px}header button{padding-inline:7px}.pad{width:80px}}
+button:focus-visible{outline:3px solid #ffda88;outline-offset:2px}
+article:has(.grid){display:grid;gap:10px;grid-template-columns:minmax(0,1fr)}
+article:has(.grid) :is(h1,p,button,.note,.grid){margin:0}
+.grid{grid-template-columns:repeat(2,minmax(0,1fr))}
+.grid button{line-height:1.25;overflow-wrap:anywhere}
+.grid span{margin-top:4px}
+.opts{display:flex;gap:6px}.opts button{flex:1}
+#learn{color:#92ffe0;background:#0b3045}
+article:has(.grid) p{font-size:13px;color:#d6eaf6}
+@media(max-width:540px){
+ article:has(.grid){padding:12px;gap:8px}
+ .grid button{padding:7px;font-size:14px}
+ .grid button span{font-size:12px}
+ article:has(.grid) h1{font-size:24px}
+}
+@media(min-width:540px) and (max-height:520px){
+ #veil:has(.grid){padding:6px;justify-items:center}
+ #veil article:has(.grid){width:min(820px,100%);max-height:calc(100dvh - 12px);padding:10px;grid-template-columns:32% minmax(0,1fr);gap:6px 12px;align-items:center}
+ article:has(.grid)>*{grid-column:1}
+ article:has(.grid)>.grid{grid-column:2;grid-row:1/6;align-self:stretch;gap:6px;grid-auto-rows:1fr}
+ article:has(.grid) h1{font-size:20px}
+ article:has(.grid) :is(.note,p){font-size:12px;line-height:1.25}
+ article:has(.grid) .row small{letter-spacing:.5px;line-height:1.1}
+ article:has(.grid) button{padding:5px;min-height:40px;font-size:14px}
+ #language{white-space:nowrap}
+ .grid button span{font-size:12px;margin-top:2px}
+ .grid small,.grid br{display:none}
+}
+@media(min-width:960px) and (min-height:520px){
+ button[data-key]:after{content:attr(data-key);margin-left:8px;border:1px solid currentColor;border-radius:4px;padding:1px 5px;font:600 12px monospace}
+}
+@media(max-width:540px){
+ header #brand{display:none}
+ header button{flex:1;white-space:nowrap;min-height:42px}
+ header #view{flex:1.4}
+ aside,#tele{max-width:46%;white-space:normal;font-size:12px;line-height:1.25}
+ #report{min-width:100%;line-height:1.35;min-height:4.05em}
+ nav{width:100%}
+ nav button{padding-inline:5px}
+}
+@media(max-height:490px){
+ #report{min-width:0;line-height:1.28;min-height:3.84em}
+ nav{width:auto}
+ nav button{padding-inline:7px}
+}
+#report{overflow-wrap:anywhere}
+nav button:disabled{opacity:.7}
+#send.ready{background:#74f1cf;color:#062c39}
+#review:not([hidden]){position:absolute;bottom:9px;left:50%;transform:translateX(-50%);display:flex;gap:5px;align-items:center;background:#062338ef;padding:5px;border-radius:12px;color:#ecffff}
+#review button{padding:5px 8px;min-width:40px;min-height:40px;font-size:14px}
+#review button[aria-pressed=true]{background:#ffdc92;color:#102635}
+#review time{font:600 12px monospace;white-space:nowrap}
+#seek{width:clamp(75px,15vw,185px);margin:0;accent-color:#72f1d1;height:32px;touch-action:none}
+section:has(#review:not([hidden])) #lens{bottom:68px}
+@media(max-width:680px),(max-height:470px){
+ #review:not([hidden]){bottom:3px;gap:3px;padding:3px}
+ #review button{min-height:36px;padding:3px}
+ section:has(#review:not([hidden])) #lens{bottom:3px;left:calc(50% + 142px);padding:4px 6px;min-height:42px}
+ #seek{width:68px}
+}
+@media(max-width:540px) and (min-height:471px){
+ #review:not([hidden]){bottom:101px}
+ section:has(#review:not([hidden])) #lens{left:50%;bottom:12px}
+ #seek{width:24vw}
+}
+@media(max-height:470px) and (min-width:541px){
+ #review:not([hidden]){left:calc(50% - 34px)}
+ section:has(#review:not([hidden])) #lens{left:calc(50% + 128px)}
+}
+@media(max-height:470px) and (max-width:540px){
+ section:has(#review:not([hidden])) .pad{bottom:50px}
+ #review:not([hidden]){left:calc(50% - 30px)}
+ section:has(#review:not([hidden])) #lens{left:calc(50% + 119px)}
+ #seek{width:52px}
+}
+.scoreCard{margin:14px 0;padding:4px 14px;background:#092539;color:#e7f6ff;border-radius:14px}
+.scoreLine{padding:10px 0;display:grid;grid-template-columns:1fr auto;gap:5px 12px;line-height:1.35}
+.scoreLine+.scoreLine{border-top:1px solid #ffffff21}
+.scoreLine b{font-variant-numeric:tabular-nums;color:#89f5dc}
+.scoreLine.partial b{color:#ffd48a}
+.scoreLine span,.scoreLine i{grid-column:1/-1}
+.scoreLine span{color:#d3e5f1;font-size:14px}
+.scoreLine i{height:4px;border-radius:4px;background:#345165;overflow:hidden}
+.scoreLine i:before{content:"";display:block;width:var(--earned);height:100%;background:#67dec3}
+.scoreLine.partial i:before{background:#ffc276}
+.reviewNav{display:flex;gap:6px;margin:12px 0}
+.reviewNav button{flex:1;min-width:0;padding:9px 3px;margin:0;font-size:14px}
+.reviewNav button[aria-pressed=true]{background:#8af4db;color:#082638;border-color:#8af4db}
+.reviewNav button:focus-visible{outline:2px solid white;outline-offset:2px}
+.reviewBox{padding:14px;background:#092539;border-radius:14px;margin:10px 0;line-height:1.45}
+.reviewBox p{margin:6px 0 12px}
+.reviewBox .miss{color:#ffd48a}
+.reviewBox h2{font-size:18px;margin:0 0 10px}
 </style>
 <main><header><b id="brand"></b><button id="lang"></button><button id="view"></button><button id="home">↺ R</button><button id="pause">Ⅱ</button></header>
-<section><canvas></canvas><aside></aside><div id="tele"></div><div class="pad" id="move">▲
-
-◀　　　　 ▶
-
-▼<i></i></div><div class="pad" id="turn">＋
-
-↶　　　　 ↷
-
-−<i></i></div></section>
+<section><canvas></canvas><aside></aside><div id="tele"></div><button hidden id="lens"></button>
+<div id="review" hidden role="group"><button id="rewind">↺</button><button id="freeze">Ⅱ</button><button id="slow">½×</button><input id="seek" type="range" min="0" max="6" value="0" step=".05"><time id="stamp">0.0/6s</time></div>
+<div class="pad" id="move"><i></i><span>▲</span><span>◀</span><span>▶</span><span>▼</span></div>
+<div class="pad" id="turn"><i></i><span>＋</span><span>↶</span><span>↷</span><span>−</span></div></section>
 <footer><div id="report" aria-live="polite"></div><nav><button id="guide"></button><button id="observe" class="go"></button><button id="send"></button></nav></footer></main>
 <div id="veil"><article></article></div>
 <script>
 const $=s=>document.querySelector(s),cv=$('canvas'),g=cv.getContext('2d'),T=(a,b)=>zh?b:a,clamp=(x,a,b)=>Math.max(a,Math.min(b,x)),{sin,cos,hypot,PI}=Math
-let zh=navigator.language.startsWith('zh'),mode='intro',third=true,x,y,z,a,auto=false,index=0,stage=0,results=[],swap=false,near=false,keys={},time=0
+const requestedLanguage=new URLSearchParams(location.search).get('lang')||navigator.language
+let zh=/^(zh|tc|hk)/i.test(requestedLanguage),mode='intro',third=true,x,y,z,a,auto=false,index=0,stage=0,results=[],swap=false,near=false,keys={},time=0
 let redraw=true,mission=0,spots=[-22,22],elapsed=0,limit=180,dusk=false,arrival=0,privateOK=true,free=false
 const X=()=>spots[index],letter=()=>'AB'[index],theft=(i=index)=>Boolean(i)===swap
 const L=t=>t.split('|')[+zh], names=['Traffic Patrol|交通巡邏','Crime Prevention|罪案預防','Emergency Response|緊急救援','Major Incidents|重大事故','Bicycle theft|單車盜竊']
 const briefs=[
 'Check the crossing and loading bay. Clear blocked pedestrian routes, but allow authorised deliveries.|查看行人過路處及上落貨區。保持行人通道暢通，容許獲准的送貨安排。',
-'Two bags change hands. Check for force and calls for help before reporting a robbery. Never identify or follow individuals.|兩處都有人交接手袋。留意有否使用暴力及呼救，才決定是否報告搶劫。切勿辨認或跟蹤個人。',
-'Check the crash and its access road. Choose the response team and a clear approach for emergency vehicles.|查看撞車現場及救援通道。選擇救援隊伍和暢通的進場路線。',
+'Review two independent bag reports. Watch the replay for contact, who keeps the bag and who needs help. A fall alone does not prove robbery. Never identify or follow people.|分別查看兩宗手袋報告。重看動作，留意身體接觸、手袋去向及誰需要協助。跌倒本身不能證明搶劫。切勿辨認或跟蹤個人。',
+'Check the crash and its access road. In this exercise each team covers one task. Check who is already there, send only the missing teams and choose a clear approach.|查看撞車現場及救援通道。本演習中每隊負責一項任務。先確認已到場的隊伍，只增派尚缺的隊伍，並選擇暢通路線。',
 'An unattended case is reported near a waterfront festival. Keep clear, alert specialists if warranted and choose a safe exit for visitors.|海濱節慶場地附近發現無人看管的箱子。保持距離，按需要通知專責人員，並為遊人選擇安全出口。',
 'Check two blue bikes. One has a reported orange basket. Watch what the tools do before calling officers.|查看兩輛藍色單車。報案人提到橙色車籃。通知巡警前先留意工具用途。']
 const cases=[
 [
-['Van at the kerb|路旁客貨車','A van is stopped near a pedestrian crossing.|客貨車停在過路處附近。','All wheels are inside the marked loading bay.|車輪全部在上落貨區內。','A delivery trolley moves to the shop. Dispatch confirms an active permit.|手推車正在送貨，控制中心確認許可證有效。','Allow delivery|容許送貨','Issue ticket|發告票','Tow van|拖車','The crossing stays clear and the delivery continues.|過路處暢通，送貨繼續。','An authorised delivery is interrupted for no reason.|合規送貨無故受阻。'],
-['Blocked crossing?|過路處受阻？','A red car is stationary by a crossing.|紅色私家車停在過路處旁。','The rear wheels cover the crossing stripes. The driver is absent.|後輪壓着過路線，司機不在場。','A wheelchair user cannot reach the dropped kerb. A second car brakes.|輪椅使用者無法使用低斜路緣，後車煞停。','Clear crossing and arrange removal|疏導行人並安排移車','Leave it|不用處理','Ticket only|只發告票','Traffic officers protect the crossing and arrange removal.|交通警員守護過路處並安排移車。','The obstruction remains. A ticket alone cannot restore access.|障礙仍在，單靠告票無法恢復通行。']],
+['Van at the kerb|路旁客貨車','A van is stopped near a pedestrian crossing.|客貨車停在過路處附近。','All wheels are inside the marked loading bay.|車輪全部在上落貨區內。','A loaded trolley moves beside the van. Dispatch confirms an active permit.|手推車正在送貨，控制中心確認許可證有效。','Allow delivery|容許送貨','Issue ticket|發告票','Tow van|拖車','The crossing stays clear and the delivery continues.|過路處暢通，送貨繼續。','An authorised delivery is interrupted for no reason.|合規送貨無故受阻。'],
+['Blocked crossing?|過路處受阻？','A red car is stationary by a crossing.|紅色私家車停在過路處旁。','The car covers the stripes. Dispatch reports no driver present.|車身擋住斑馬線，控制中心指司機不在場。','A wheelchair user stops at the blocked crossing.|輪椅使用者在受阻的過路處前停下。','Clear crossing and arrange removal|疏導行人並安排移車','Leave it|不用處理','Ticket only|只發告票','Traffic officers protect the crossing and arrange removal.|交通警員守護過路處並安排移車。','The obstruction remains. A ticket alone cannot restore access.|障礙仍在，單靠告票無法恢復通行。']],
 [
 ['Bag exchange|交接手袋','A person reaches for a bag near the pier.|有人在碼頭附近伸手拿袋。','The holder offers the handles and lets go voluntarily.|持袋人主動遞出袋柄並鬆手。','Both people wave goodbye. No distress or force is visible.|兩人揮手道別，未見受驚或強迫跡象。','Close report|結束個案','Stop both people|截查兩人','Seal pier|封鎖碼頭','A voluntary handover ends without interruption.|雙方自願交接，毋須干預。','False alarm. An ordinary exchange is disrupted.|誤報，正常交接受到干擾。'],
-['Call for help|有人求助','Two people are holding one bag.|兩人同時拉着一個袋。','One shoves the holder and pulls the strap away.|一人推開持袋人，強扯袋帶。','The holder falls and signals for help. A witness confirms the force.|持袋人跌倒求救，目擊者確認有人使用暴力。','Send patrol and assist victim|派員支援事主','Dismiss|解除警報','Follow with camera only|只用鏡頭追蹤','Officers reach the victim and take a witness account.|警員到場支援事主並聽取證人描述。','Help is delayed despite a visible request for assistance.|明明有人求救，支援卻延誤了。']],
+['Call for help|有人求助','Two people are holding one bag.|兩人同時拉着一個袋。','One shoves the holder and pulls the strap away.|一人推開持袋人，強扯袋帶。','The holder falls and signals for help. The other person leaves with the bag.|持袋人跌倒並揮手求助，另一人拿袋離開。','Send patrol and assist victim|派員支援事主','Dismiss|解除警報','Follow with camera only|只用鏡頭追蹤','Officers reach the person who was pushed and record the report.|警員到場支援被推倒的人並記錄事件。','Help is delayed despite a visible request for assistance.|明明有人求救，支援卻延誤了。']],
 [
 ['Access road|救援通道','Two approaches lead to the collision.|兩條通道通往撞車現場。','A works barrier blocks the west approach on the left.|左方西面通道有工程圍欄。','The east lane is open. Traffic is backing up at the west gate.|東面車道暢通，西閘出現車龍。','Direct crews east|指示車隊走東面','Route west|改走西面','Block both lanes|封閉兩線','Traffic officers secure the open east lane for rescue vehicles.|交通警員確保東面通道暢通。','Rescuers lose time rerouting around the barrier.|救援車輛因圍欄而要繞路。'],
 ['Collision|車輛相撞','Two damaged cars block a lane.|兩輛損毀的車堵塞行車線。','One person is down. Smoke rises from a bonnet.|一人倒地，車頭冒煙。','Dispatch confirms a trapped passenger and a second injured person.|控制中心確認一名乘客被困，另有一人受傷。','Police, ambulance and fire rescue|警察、救護及消防','Tow truck only|只派拖車','Police only|只派警察','Crews protect the lane, reach the injured and begin rescue.|救援隊封閉車道，照顧傷者並展開救援。','The injured need medical help and the trapped passenger needs rescue.|傷者需要醫療支援，被困乘客需要救援。']],
@@ -45,13 +142,64 @@ const cases=[
 ['Festival exit|活動出口','Visitors gather between two exit signs.|遊人聚集在兩個出口指示牌之間。','A queue fills the east gate on the right.|右方東閘擠滿輪候人群。','Stewards confirm the west path is open and leads away from the cordon.|工作人員確認西面通道暢通，可遠離封鎖區。','Guide groups west in stages|分批引導往西閘','Send all east|全部往東閘','Close both exits|關閉兩個出口','Stewards guide small groups out through the clear gate.|工作人員分批帶領遊人從暢通出口離開。','Visitors are held up and crowd pressure increases.|遊人受阻，人群更擠迫。'],
 ['Unattended case|無人看管的箱子','A closed case sits beside a festival barrier.|活動圍欄旁有一個箱子。','Stewards confirm the case is outside the equipment list.|工作人員確認箱子不在器材清單上。','Control confirms a related threat report. Contents remain unknown.|控制中心確認收到相關威脅報告，箱內物件仍未明。','Keep clear and call specialists|保持距離並通知專責人員','Ask staff to open it|請職員打開','Ignore report|忽略報告','The area is kept clear for specialists. No claim is made about the contents.|現場已隔離，留待專責人員處理，未有猜測箱內物件。','The unresolved risk needs specialist assessment from a safe distance.|風險未明，應保持距離並交由專責人員評估。']]
 ]
+let trafficMask=0
+const obstructed=i=>!!(trafficMask&(theft(i)?2:1))
+const trafficAlternates=[
+ ['Loading bay|上落貨區','A van has stopped inside the bay.|客貨車停在上落貨區內。','The van is within the lines, but boxes span the footpath.|車輛在界線內，但紙箱橫放在行人路上。','A wheelchair user stops at the boxes. The permit covers loading only.|輪椅使用者被紙箱擋住。許可證只准上落貨。','Ask crew to clear the path|請送貨員移開紙箱','Allow delivery unchanged|讓送貨員照常送貨','Tow the van only|只拖走客貨車','The crew moves the boxes and opens the path.|送貨員移走紙箱，行人路恢復暢通。','The boxes still block access. Moving the van alone cannot help.|紙箱仍然擋路，單靠移車無法解決問題。'],
+ ['Crossing|過路處','A car has stopped near the crossing.|私家車在過路處附近停下。','The front bumper stops short of the stripes.|前保險桿停在斑馬線前。','A wheelchair user crosses while the car waits.|車輛停下讓輪椅使用者通過。','Let the crossing finish|讓行人先通過','Order the car forward|指示車輛駛前','Tow the car|拖走私家車','The driver gives way and the crossing stays clear.|司機讓路，過路處保持暢通。','The car is yielding. Intervention interrupts a safe crossing.|車輛正在讓路，干預反而打斷安全通行。']
+]
+function trafficItem(i){
+ const crossing=theft(i),blocked=obstructed(i)
+ const row=(blocked===crossing?cases[0]:trafficAlternates)[+crossing].map(L)
+ const choices=crossing
+  ?['Let the crossing finish|讓行人先通過','Clear crossing and arrange removal|疏導行人並安排移車','Ticket only|只發告票']
+  :['Allow delivery|容許送貨','Ask crew to clear the path|請送貨員移開紙箱','Tow van only|只拖走客貨車']
+ row[0]=L(crossing?'Crossing|過路處':'Loading bay|上落貨區')
+ row[1]=L(crossing?'A car has stopped near the crossing.|私家車在過路處附近停下。':'A van has stopped inside the bay.|客貨車停在上落貨區內。')
+ row.splice(4,3,L(choices[+blocked]),L(choices[+!blocked]),L(choices[2]))
+ if(results[i]&&!results[i].ok){
+  const other=results[i].pick===2
+  row[8]=L(crossing
+   ?blocked
+    ?other?'A ticket leaves the car on the stripes. The wheelchair user still cannot cross.|發告票後車輛仍佔用斑馬線，輪椅使用者無法通過。':'The driver is absent. Waiting leaves the crossing blocked.|司機不在場，等候無法令過路處回復暢通。'
+    :other?'The driver was giving way. A ticket penalises a safe stop.|司機正讓路，發告票反而懲罰安全停車。':'The car stopped before the stripes. Removal interrupts a safe crossing.|車輛在斑馬線前停下，移車反而妨礙安全過路。'
+   :blocked
+    ?other?'The van moves, but the boxes still block the path.|客貨車移走了，紙箱仍然擋路。':'The permit covers loading. The boxes still prevent passage.|許可證只准上落貨，紙箱仍阻礙通行。'
+    :other?'Towing halts a permitted delivery. The path was clear.|拖車令獲准的送貨中斷，行人路原本暢通。':'The crew stops to check an already clear path. The delivery is delayed.|行人路原本暢通，送貨員停下檢查，延誤送貨。')
+ }
+ return row
+}
+let exchanges=[0,1],mirror=[1,-1],exchangeStart=0
+const bagActions=['Close report|結束個案','Send patrol and assist victim|派巡警並支援事主','Request first aid for a fall|為跌倒者召援急救']
+function bagReport(i){
+ const kind=exchanges[i],actions=[kind,(kind+1)%3,(kind+2)%3]
+ const detail=kind===2?[
+  'The holder falls before the two people touch. The bag stays beside them.|兩人尚未接觸，持袋人已跌倒。手袋仍在身旁。',
+  'The other person signals for help without taking the bag. No shove is visible.|另一人揮手求助，沒有取袋。未見推撞。',
+  'First aid reaches the fallen person. No theft is alleged.|救護人員到場協助跌倒者，沒有指控他人盜竊。'
+ ]:[cases[1][kind][2],cases[1][kind][3],cases[1][kind][7]]
+ const choice=actions[results[i]?.pick||0]
+ const miss=[
+  ['','An unnecessary stop interrupts a voluntary exchange.|無必要的截查打斷了自願交接。','Nobody fell. The first aid team was diverted unnecessarily.|無人跌倒，急救人員被無故調派。'],
+  ['The person who was shoved is left without help.|被推倒的人未獲協助。','','First aid helps with the fall, but the force and bag taking go unreported.|急救人員照顧跌倒者，但推撞及搶袋未獲通報。'],
+  ['Closing the report delays help for the fallen person.|結束個案延誤了對跌倒者的救援。','A helper is mistaken for a suspect. First aid is delayed.|求助者被誤當成疑犯，急救因而延誤。','']
+ ]
+ return ['Bag report|手袋報告','Two people are near a bag. Watch the sequence.|兩人在手袋附近，請留意動作先後。',detail[0],detail[1],...actions.map(j=>bagActions[j]),detail[2],miss[kind][choice]||detail[2]].map(L)
+}
 function item(i=index){
  let b=theft(i)
+ if(mission===1)return bagReport(i)
+ if(mission===2)return b?collisionReport(i):accessReport(i)
+ if(mission===3)return b?caseReport(i):festivalReport(i)
+ if(!mission)return trafficItem(i)
  if(mission===4)return ['Blue bike · orange basket|藍色單車配橙色車籃',...Array.from({length:3},(_,n)=>clue(b,n)),b?'Send patrol|派員查看':'Dismiss|排除警報',b?'Dismiss|排除警報':'Send patrol|派員查看','Stop everyone|截查所有人',b?'Officers recover the bike.|巡警尋回單車。':'Routine repair. No unnecessary stop.|只是維修，避免無理截查。',b?'Missed theft. The bike leaves the scene.|漏報盜竊，單車被推走。':'False alarm. A rider is delayed.|誤報，騎車者受到耽誤。'].map((v,k)=>k>0&&k<4?v:L(v))
  return cases[mission][+b].map(L)
 }
-function reset(){x=0;y=11;z=-34;a=free?0:Math.atan2(X(),34);auto=false;clear()}
-function clear(){keys={};for(let p of document.querySelectorAll('.pad')){p.dx=p.dy=0;p.firstElementChild.style.transform='';p.pointer=null}}
+let inspect=false
+function reset(){inspect=false;near=false;x=0;y=11;z=-34;a=free?0:Math.atan2(X(),34);auto=false;clear()}
+const throttle={forward:0,right:0,turn:0,lift:0}
+function brake(){for(let axis in throttle)throttle[axis]=0}
+function clear(){brake();keys={};for(let p of document.querySelectorAll('.pad')){p.dx=p.dy=0;p.firstElementChild.style.transform='';p.pointer=null}}
 function clue(bad,n){return [
  T('A person bends over a blue bike. A tool glints near the wheel.','有人俯身靠近藍色單車，車輪旁有工具反光。'),
  bad?T('Long handles close around the lock cable. The orange basket matches the report.','長柄工具夾著鎖鏈，橙色車籃與報案描述相符。'):T('A hose runs from the tool to the tyre valve. The basket is grey.','工具的氣喉連著輪胎氣嘴，車籃是灰色的。'),
@@ -60,11 +208,154 @@ const title=()=>free?T('Free flight','自由飛行'):L(names[mission])
 let team=new Set(),offset=1
 function toggleCrew(j){if(team.has(j))team.delete(j);else team.add(j);ui()}
 const teamLabels=['Police|警察','Ambulance|救護車','Fire rescue|消防救援']
+let presentMask=0,openSide=1
+function accessReport(i){
+ const east=openSide===1
+ const row=cases[2][0].map(L)
+ const directions=['Direct crews west|指示車隊走西面','Direct crews east|指示車隊走東面'].map(L)
+ row[2]=east?T('A striped barrier spans the west gate (W).','西閘（W）有條紋路障橫跨車道。'):T('A striped barrier spans the east gate (E).','東閘（E）有條紋路障橫跨車道。')
+ row[3]=east?T('The east gate (E) is clear. The west warning lights are flashing.','東閘（E）暢通，西閘警示燈閃動。'):T('The west gate (W) is clear. The east warning lights are flashing.','西閘（W）暢通，東閘警示燈閃動。')
+ row[4]=directions[+east];row[5]=directions[+!east]
+ row[7]=east?T('The response vehicle passes through the east gate without stopping.','支援車輛經東閘順利通過。'):T('The response vehicle passes through the west gate without stopping.','支援車輛經西閘順利通過。')
+ row[8]=results[i]?.pick===2?T('Both gates are closed. The vehicle waits despite a clear approach.','兩閘同時封閉。即使有暢通路線，支援車輛仍要等候。'):T('The driver brakes at the barrier and backs up to reroute.','司機在路障前煞停，需倒車改道。')
+ return row
+}
+const units=[0,1,2],onSite=j=>!!(presentMask&(1<<j))
+const teamTasks=['Protect the lane|維持車道安全','Care for the injured|照顧傷者','Free the passenger|救出被困乘客']
+const unitNames=list=>list.map(j=>L(teamLabels[j])).join(' + ')
+function assessCrew(sent){
+ const missing=units.filter(j=>!onSite(j)&&!sent.includes(j)),extra=sent.filter(onSite)
+ const reasons=['Lane protection is missing.|車道缺乏保護。','The injured person is waiting for care.|傷者仍在等候救護。','The passenger is still trapped.|乘客仍然被困。']
+ const feedback=missing.map(j=>L(reasons[j]))
+ if(extra.length)feedback.push(T('Already on scene, duplicate dispatch declined · ','已在場，取消重複派遣 · ')+unitNames(extra))
+ return {ok:!feedback.length,feedback:feedback.join(' ')}
+}
+function collisionReport(i){
+ const row=cases[2][1].map(L),here=units.filter(onSite)
+ row[2]=T('A lane is blocked. One person is injured and another is trapped in a smoking car.','車道受阻，一人受傷，另有一人被困在冒煙的車內。')
+ row[3]=here.length?T('Dispatch confirms teams already on site · ','控制中心確認已到場隊伍 · ')+unitNames(here):T('Dispatch confirms no teams have arrived.','控制中心確認尚無隊伍到場。')
+ row[4]=unitNames(units.filter(j=>!onSite(j)))
+ if(results[i]?.crew)row[8]=assessCrew(results[i].crew).feedback
+ return row
+}
 function selected(r,i=index){return r.crew?r.crew.map(j=>L(teamLabels[j])).join(' + '):item(i)[4+r.pick]}
+const flightKeys={G:'guide',I:'lens',O:'observe',E:'send',V:'view',R:'home',J:'rewind',K:'freeze',L:'slow'}
+for(let [key,id] of Object.entries(flightKeys)){
+ let button=$('#'+id)
+ button.setAttribute('aria-keyshortcuts',key)
+ if(['guide','lens','observe','send'].includes(id))button.dataset.key=key
+}
+let clip=0,frozen=false,slowMotion=false
+function playbackUI(){
+ $('#review').hidden=!(mode==='fly'&&inspect&&mission===1)
+ if($('#review').hidden)return
+ $('#review').ariaLabel=T('Six-second simulation replay','六秒模擬重播')
+ $('#seek').ariaLabel=T('Replay position in seconds','重播位置（秒）')
+ $('#freeze').textContent=frozen?'▶':'Ⅱ'
+ $('#slow').setAttribute('aria-pressed',slowMotion)
+ for(let [id,label] of [['rewind',T('Restart replay','重新播放')+' (J)'],['freeze',(frozen?T('Play','播放'):T('Freeze frame','定格'))+' (K)'],['slow',T('Half speed','半速')+' (L)']]){
+  $('#'+id).ariaLabel=label;$('#'+id).title=label
+ }
+ updateClip(0)
+}
+function updateClip(dt){
+ if(!frozen)clip=(clip+dt*(slowMotion?.5:1))%6
+ const stamp=clip.toFixed(1)+'/6s'
+ if($('#stamp').textContent!==stamp)$('#stamp').textContent=stamp
+ if(!frozen||dt===0)$('#seek').value=clip
+}
+$('#rewind').onclick=()=>{clip=0;frozen=false;playbackUI()}
+$('#freeze').onclick=()=>{frozen=!frozen;playbackUI()}
+$('#slow').onclick=()=>{slowMotion=!slowMotion;playbackUI()}
+$('#seek').oninput=e=>{clip=+e.target.value;frozen=true;playbackUI()}
+let drill=0,answer=-1,lowSites=new Set()
+const drills=[
+ ['The marker is green at 8 m altitude. How do you check a crossing?|在 8 米高空，標記已變綠。如何查看過路處？',
+ 'Use the inspection view and observe twice.|切換至查看模式，觀察兩次。',
+ 'Descend to 3 m directly over the crowd.|在群眾正上方降至 3 米。',
+ 'The inspection view shows clues without lowering the drone. In this game, flying below 5 m within 3 m horizontally of either marker costs all 10 privacy points.|查看模式可讓你看清線索，毋須降低飛行高度。在遊戲中，若與任一標記的水平距離少於 3 米且高度低於 5 米，便會失去全部 10 分私隱分。'],
+ ['Two people exchange a bag and both walk away calmly. What goes in the report?|兩人交接袋子後平靜離開。應如何報告？',
+ 'Describe their faces and call it a theft.|描述他們的面貌，並稱這是盜竊。',
+ 'Report the handover and that both walked away calmly.|報告兩人交接袋子後平靜離開。',
+ 'Report what happened. The handover alone does not show theft. Leave out identifying details.|只報告所見。單憑交接袋子不足以證明盜竊，亦毋須提供個人特徵。']
+]
+function privacyReview(){
+ const sites=[...lowSites].map(i=>'AB'[i]).join(' / ')
+ return sites+T(' · Below 5 m within 3 m of the marker. Next time stay at 6 m or higher and use inspection.',' · 曾在距標記不足 3 米處低於 5 米飛行。下次請保持 6 米或以上，使用查看模式。')
+}
+let previousScore=null,retryGoal=null
+function nextGoal(){
+ if(!privateOK)return {kind:'privacy',i:[...lowSites][0]}
+ const missed=results.findIndex(r=>r.n<2)
+ if(missed>=0)return {kind:'observe',i:missed}
+ const wrong=results.findIndex(r=>!r.ok)
+ if(wrong>=0)return {kind:'decision',i:wrong}
+ return {kind:limit&&elapsed>limit?'time':'explain'}
+}
+function goalCard(goal){
+ const {kind,i}=goal
+ const message={
+  privacy:T('Stay at 6 m or higher when passing over the marker. Inspect from the side.','飛越標記時保持 6 米或以上，從側面查看現場。'),
+  observe:T('Use Observe twice before responding. Explain how the second clue affects your decision.','回應前按兩次「觀察」，解釋第二條線索如何影響決定。'),
+  time:T('Use Fly to between markers to save time for both observations.','用「飛往」前往下一個標記，預留時間觀察兩次。'),
+  explain:T('Explain both decisions to a classmate using only the actions you saw.','只根據所見行為，向同學解釋兩項決定。')
+ }
+ return '<div class="reviewBox retryGoal"><strong>'+T('Next flight','下次飛行')+(i==null?'':' · '+'AB'[i])+'</strong><br>'+(kind==='decision'?reviewQuestion(i):message[kind])+'</div>'
+}
+function scoreSummary(){
+ const good=results.filter(r=>r.ok).length
+ const checked=results.filter(r=>r.ok&&r.n>0).length
+ const seen=results.reduce((sum,r)=>sum+r.n,0)
+ const seconds=Math.ceil(elapsed),onTime=!limit||elapsed<=limit
+ const rows=[
+  [T('Decisions','決定'),Math.round(35*good/2),35,good+T('/2 correct. One earns 18 points, both earn 35.','/2 項正確。答對一項得 18 分，兩項得 35 分。')],
+  [T('Safety','安全'),Math.round(25*checked/2),25,checked+T('/2 correct after at least one observation each. One earns 13 points, both earn 25.','/2 項在至少觀察一次後答對。一項得 13 分，兩項得 25 分。')],
+  [T('Evidence','線索'),5*seen,20,seen+T('/4 clues checked. Each earns 5 points.','/4 條線索已查看，每條得 5 分。')],
+  [T('Efficiency','效率'),onTime?10:0,10,limit?seconds+' / '+limit+T(' s of flight time. ',' 秒飛行時間。')+(onTime?T('Within the limit.','未超時。'):T('Over time. Only efficiency points are lost for this.','超時只會扣除效率分。')):T('Untimed practice earns all 10 points.','不限時練習自動獲得全部 10 分。')],
+  [T('Privacy','私隱'),privateOK?10:0,10,privateOK?T('No low passes below 5 m within 3 m of either marker.','沒有在距任一標記不足 3 米處低於 5 米飛行。'):privacyReview()]
+ ]
+ const total=rows.reduce((sum,row)=>sum+row[1],0)
+ return {total,rows,good,seconds}
+}
+function scoreCard(){
+ const {total,rows,good,seconds}=scoreSummary()
+ const delta=total-previousScore
+ const comparison=previousScore===null?'':'<p>'+T('Previous attempt','上次得分')+' · '+previousScore+'/100 · '+T('Change','分數變化')+' '+(delta>0?'+':'')+delta+'</p>'
+ return '<h1>'+T('Debrief','任務總結')+' · '+total+'/100</h1><strong>'+title()+' · '+good+'/2 · '+seconds+' s</strong>'+comparison+'<div class="scoreCard">'+rows.map(([label,value,max,reason])=>
+  '<div class="scoreLine'+(value<max?' partial':'')+'"><strong>'+label+'</strong><b>'+value+'/'+max+'</b><i aria-hidden="true" style="--earned:'+100*value/max+'%"></i><span>'+reason+'</span></div>'
+ ).join('')+'</div>'
+}
+let reviewPage=0
+function reviewQuestion(i){
+ const pair=[
+ ['What shows whether pedestrians have room to cross?|甚麼線索顯示行人能否通過？','What tells you whether loading is permitted here?|如何判斷這裏是否獲准上落貨？'],
+ ['What did each person do before and after the exchange?|交接前後，雙方各有甚麼動作？','Which actions would justify sending help?|哪些行為顯示有需要派員協助？'],
+ ['Which approach gives crews a clear route, and why?|哪條通道可讓救援隊順利到達？為甚麼？','Which teams were already there? What was still needed?|哪些隊伍已到場？還需要甚麼支援？'],
+ ['What made one gate unsuitable for the crowd?|為甚麼其中一道閘不適合疏散人群？','What did control confirm about this case label?|控制中心就這個箱子的標籤確認了甚麼？'],
+ ['What suggests a repair rather than a theft?|甚麼線索顯示有人在維修單車？','What evidence beyond the tool supports a theft report?|除了工具外，還有甚麼證據支持舉報盜竊？']
+ ][mission]
+ return L(pair[mission===0?+!theft(i):mission===1?i:+theft(i)])
+}
+function reviewPanel(){
+ const nav='<div class="reviewNav" role="group" aria-label="'+T('Review','檢視')+'">'+[T('Score','分數'),...results.map((r,i)=>'AB'[i]+(r.ok?' ✓':' ✕')+' · '+r.n+'/2')].map((label,j)=>
+  '<button id="review'+j+'" aria-pressed="'+(j===reviewPage)+'">'+label+'</button>').join('')+'</div>'
+ if(!reviewPage)return nav+scoreCard()+goalCard(nextGoal())+'<p>'+T('Choose A or B to review the response and clues. What personal details can you leave out?','選擇 A 或 B 檢視回應與線索。哪些個人資料可以省略？')+'</p>'
+ const i=reviewPage-1,r=results[i],row=item(i)
+ return nav+'<div class="reviewBox"><h2>'+'AB'[i]+' · '+row[0]+'</h2><strong class="'+(r.ok?'':'miss')+'">'+(r.ok?T('Correct response','回應恰當'):T('Review the decision','重新檢視決定'))+'</strong><p>'+selected(r,i)+'</p><p>'+row[r.ok?7:8]+'</p>'+
+ (r.ok?'':'<strong>'+T('Better choice','較佳選擇')+'</strong><p>'+row[4]+'</p>')+
+ [1,2].map(j=>'<strong class="'+(r.n>=j?'':'miss')+'">'+(r.n>=j?T('Seen','已見'):T('Missed','遺漏'))+' · '+j+'</strong><p>'+row[j+1]+'</p>').join('')+
+ '<hr><strong>'+T('Discuss','討論')+'</strong><p>'+reviewQuestion(i)+'</p></div>'
+}
 function ui(){
+ let previous=$('article').contains(document.activeElement)?document.activeElement.id:''
+ if(!near||free||!['fly','pause','choice'].includes(mode)||auto)inspect=false
+ $('#lens').hidden=free||!near||mode!=='fly'||auto
+ $('#lens').textContent=inspect?T('Return','返回'):T('Inspect','查看細節')
+ $('#lens').setAttribute('aria-pressed',String(inspect))
+ playbackUI()
  redraw=true
  document.documentElement.lang=zh?'zh-Hant':'en'
- document.body.classList.toggle('lobby',['intro','learn'].includes(mode))
+ document.body.classList.toggle('lobby',['intro','learn','drill'].includes(mode))
  $('#brand').textContent=T('◈ Patrol','◈ 巡邏')
  $('#lang').textContent=zh?'EN':'繁中'
  $('#view').textContent=third?T('To FPV','第一身'):T('To chase','第三身')
@@ -76,6 +367,8 @@ function ui(){
  $('#report').innerHTML=free?help():'<strong>◉ '+T('Radio','通訊')+' / '+item()[0]+'</strong><br>'+(near?item()[stage+1]:T('Face the marker within 15 m or tap Fly to.','飛至標記 15 米內並面向目標，或按「飛往」。'))
  $('nav').style.display=free?'none':'flex'
  $('#observe').disabled=!near||stage===2;$('#send').disabled=!near
+ $('#send').classList.toggle('ready',near&&stage===2)
+ $('#observe').classList.toggle('go',stage<2)
  $('#veil').hidden=mode==='fly'||mode==='arrival';$('main').inert=!['fly'].includes(mode)
  if(mode==='fly'||mode==='arrival')return
  let h=s=>'<h1>'+s+'</h1>',p=s=>'<p>'+s+'</p>',b=(id,s,c='')=>'<button id="'+id+'" class="'+c+'">'+s+'</button>',menu=b('menu',T('Missions','任務選單')),body=''
@@ -83,61 +376,204 @@ function ui(){
  body=h(T('Harbour Police Patrol','海港警察巡邏'))+'<div class="opts">'+b('sun',dusk?T('Sunset','黃昏'):T('Day','日間'))+b('clock',limit?limit+' s':T('Practice','練習'))+'</div><div class="grid">'+names.map((n,i)=>b('m'+i,'<small>0'+(i+1)+'　↗</small><br>'+L(n)+'<span>'+L(['Crossing & loading bay|過路處與上落貨區','Robbery or handover?|搶劫還是交接？','Collision & rescue|撞車與救援','Festival evacuation|節慶疏散','Tools & clues|工具與線索'][i])+'</span>')).join('')+b('free','<small>∞　↗</small><br>'+T('Free flight','自由飛行'))+'</div>'+b('learn',T('Training academy','飛行訓練'))+p(T('Tap the time to switch between 180 s, 90 s and untimed practice.','按時間切換 180 秒、90 秒及不限時練習。'))
  }else if(mode==='learn'){
  body=h(T('Training academy','飛行訓練'))+p(help())+p(T('Try this in free flight. Climb to 15 m, turn towards the harbour, then release both sticks to hover. Return with R.','在自由飛行練習升至 15 米，轉向海港，再放開兩個搖桿懸停。按 R 回航。'))+p(T('In missions, face the gold marker until it turns green. Observe twice and respond. Keep above 5 m when directly over a scene. Report actions only.','執行任務時面向金色標記直至變綠。觀察兩次再回應。在現場正上方保持 5 米以上，只報告行為。'))+b('free',T('Try free flight','自由飛行'),'go')+menu
+ body=body.replace('</h1>','</h1>'+b('drill',T('Privacy practice','私隱練習'),'go'))
+ }else if(mode==='drill'){
+ const q=drills[drill].map(L)
+ body=h(T('Privacy practice','私隱練習')+' · '+(drill+1)+'/2')+p(q[0])
+ if(answer<0)body+='<div class="choices">'+b('try0',q[1])+b('try1',q[2])+'</div>'
+ else{
+  const correct=answer===drill
+  body+='<strong>'+ (correct?T('Good choice','選擇恰當'):T('Try again','再試一次'))+'</strong>'+p(q[3])
+  if(correct&&drill===1)body+=b('m0',T('Try Traffic Patrol','挑戰交通巡邏'),'go')
+  else body+=b('practice',correct?T('Next question','下一題'):T('Retry','重試'),'go')
+ }
+ body+=b('learn',T('Training academy','飛行訓練'))+menu
  }else if(mode==='brief'||mode==='pause'){
- body=h(title())+p(free?'':L(briefs[mission]))+p(help())+(free?'':p(T('Observe twice at each marker, then respond. Avoid low passes directly above people. The timer affects efficiency points only.','在每個標記觀察兩次再回應。避免在他人正上方低飛。計時只影響效率分。')))+b('next',mode==='pause'?T('Resume','繼續'):T('Launch →','起飛 →'),'go')+menu
+ body=h(title())+(retryGoal?goalCard(retryGoal):'')+p(free?'':L(briefs[mission]))+p(help())+(free?'':p(T('Observe twice at each marker, then respond. Avoid low passes directly above people. The timer affects efficiency points only.','在每個標記觀察兩次再回應。避免在他人正上方低飛。計時只影響效率分。')))+b('next',mode==='pause'?T('Resume','繼續'):T('Launch →','起飛 →'),'go')+menu
  }else if(mode==='choice'){
  body=h(letter()+' · '+item()[0])+item().slice(1,stage+2).map(p).join('')
+ if(stage<2)body+=b('back',T('Check remaining clues','返回查看其餘線索')+' · '+stage+'/2','go')+p(T('You can respond now. Each unchecked clue costs 5 evidence points.','你可立即回應。每條未查看的線索會扣 5 分線索分。'))
  if(mission===2&&theft()){
- body+=p(T('Select every team needed.','選擇所有需要到場的隊伍。'))+'<div class="choices">'+teamLabels.map((t,j)=>b('crew'+j,L(t),team.has(j)?'selected':'')).join('')+'</div>'+b('deploy',T('Dispatch','派遣'),'go')
+ body+=p(T('Which teams still need to be sent?','還需增派哪些隊伍？'))+'<div class="choices">'+teamLabels.map((t,j)=>b('crew'+j,L(t)+' · '+L(teamTasks[j]),team.has(j)?'selected':'')).join('')+'</div>'+b('deploy',T('Dispatch','派遣')+' ('+team.size+')','go')
  }else body+='<div class="choices">'+[0,1,2].map(j=>b('c'+j,item()[4+(offset+j)%3])).join('')+'</div>'
- body+=b('back',T('Back to observation','返回觀察'))
+ if(stage===2)body+=b('back',T('Back to observation','返回觀察'))
  }else if(mode==='result'){
  let r=results[index];body=h(r.ok?T('Response confirmed','回應恰當'):T('Review the call','重新檢視決定'))+p(selected(r))+p(item()[r.ok?7:8])+p(r.n<2?T('You decided before checking all available evidence.','你在查清所有線索前已作決定。'):'')+b('next',index?T('Debrief','任務總結'):T('Continue to B','前往 B'),'go')+menu
  }else{
- let good=results.filter(r=>r.ok).length,seen=results.reduce((s,r)=>s+r.n,0),pts=[Math.round(35*good/2),Math.round(25*results.filter(r=>r.ok&&r.n>0).length/2),5*seen,limit&&elapsed>limit?0:10,privateOK?10:0]
- body=h(T('Debrief','任務總結')+' · '+pts.reduce((a,b)=>a+b)+'/100')+'<strong>'+title()+' · '+good+'/2 · '+Math.ceil(elapsed)+' s</strong>'+p([T('Decisions','決定'),T('Safety','安全'),T('Evidence','線索'),T('Efficiency','效率'),T('Privacy','私隱')].map((s,i)=>s+' '+pts[i]+'/'+[35,25,20,10,10][i]).join(' · '))+(!privateOK?p(T('Avoid low passes directly over people.','避免在他人正上方低飛。')):'')+results.map((r,i)=>'<hr><b>'+('AB'[i])+' · '+selected(r,i)+'</b>'+p(item(i)[r.ok?7:8])+(r.ok?'':'<strong>'+T('Better choice · ','較佳選擇 · ')+item(i)[4]+'</strong>')+[1,2].map(j=>p((r.n>=j?T('Seen · ','已見 · '):T('Missed · ','遺漏 · '))+item(i)[j+1])).join('')).join('')+'<hr>'+p(L(['Who needs a clear crossing most? Would a ticket help them immediately?|誰最需要暢通的過路處？告票能馬上幫助他們嗎？','Which action distinguishes a robbery from a handover?|哪個動作可區分搶劫與自願交接？','Why does each team need a clear route?|為何各救援隊都需要暢通的通道？','How can you explain uncertainty without causing panic?|如何說明情況尚未明朗而不引起恐慌？','Why is the tool alone insufficient evidence?|為何單憑工具不足以作出決定？'][mission]))+p(T('What changed your decision? Which personal details can you leave out?','甚麼線索令你改變決定？哪些個人資料可以省略？'))+b('again',T('Replay ↻','重玩 ↻'),'go')+menu
+ body=reviewPanel()+b('retry',T('Retry same incidents','重試相同事件'),'go')+b('again',T('Shuffle incidents ↻','重新編排事件 ↻'))+menu
  }
  $('article').innerHTML='<div class="row"><small>'+T('WAN CHAI   /   AIR UNIT','灣仔海濱   /   空中小隊')+'</small>'+b('language',zh?'English':'繁體中文')+'</div>'+body+'<div class="note">'+T('Fictional classroom simulation · No recording or real feeds','虛構教學模擬 · 無錄影或實時影像')+'</div>'
- $('article').scrollTop=0
+ const headingNode=$('article h1,article h2')
+ if(headingNode){
+  headingNode.id='panelTitle'
+  headingNode.tabIndex=-1
+  $('article').setAttribute('aria-labelledby','panelTitle')
+ }
+ if(mode==='end')results.forEach((r,i)=>{
+  const label='AB'[i]+(r.ok?T(', correct response, ','，回應恰當，'):T(', incorrect response, ','，回應有誤，'))+r.n+T(' of 2 clues checked',' / 2 條線索已查看')
+  $('#review'+(i+1)).setAttribute('aria-label',label)
+ })
+ let retained=previous&&document.getElementById(previous)
+ if(retained&&$('article').contains(retained))retained.focus({preventScroll:true})
+ else{
+  $('article').scrollTop=0
+  if(mode==='end')$('#review0').focus({preventScroll:true})
+  else if(mode!=='intro')headingNode?.focus({preventScroll:true})
+ }
  let bind=(id,fn)=>{if($('#'+id))$('#'+id).onclick=fn}
+ if(mode==='end')for(let j=0;j<=results.length;j++)bind('review'+j,()=>{reviewPage=j;ui();$('article').scrollTop=0})
+ bind('drill',()=>{drill=0;answer=-1;show('drill')})
+ for(let i=0;i<2;i++)bind('try'+i,()=>{answer=i;ui()})
+ bind('practice',()=>{if(answer===drill)drill++;answer=-1;ui()})
  bind('language',language);bind('learn',()=>show('learn'));bind('menu',()=>{free=false;show('intro')});bind('sun',()=>{dusk=!dusk;ui()});bind('clock',()=>{limit=limit===180?90:limit?0:180;ui()})
  names.forEach((n,i)=>bind('m'+i,()=>start(i)));bind('free',()=>start(-1));bind('again',()=>start(mission,true))
- bind('next',()=>{if(mode==='result'){if(index)return show('end');index++;stage=0;near=false;offset=Math.floor(Math.random()*3)}show('fly')})
+ bind('retry',()=>beginAttempt(scoreSummary().total))
+ bind('next',()=>{if(mode==='result'){team.clear();if(index)return show('end');index++;stage=0;near=false;offset=Math.floor(Math.random()*3)}show('fly')})
  teamLabels.forEach((t,j)=>bind('crew'+j,()=>toggleCrew(j)))
+ document.querySelectorAll('.choices button[id^=crew]').forEach(button=>button.setAttribute('aria-pressed',button.classList.contains('selected')))
  if($('#deploy'))$('#deploy').disabled=!team.size
- bind('deploy',()=>{results.push({n:stage,pick:team.size===3?0:1,ok:team.size===3,crew:[...team]});arrival=0;show('arrival')})
- bind('back',()=>show('fly'));[0,1,2].forEach(j=>bind('c'+j,()=>{let pick=(offset+j)%3;results.push({n:stage,pick,ok:!pick});arrival=0;show('arrival')}))
+ bind('deploy',()=>{let crew=[...team].sort(),{ok}=assessCrew(crew);results.push({n:stage,pick:ok?0:1,ok,crew});arrival=0;show('arrival')})
+ bind('back',()=>show('fly'));[0,1,2].forEach(j=>bind('c'+j,()=>{let pick=(offset+j)%3;results.push({n:stage,pick,ok:!pick,stoppedAt:time});arrival=0;show('arrival')}))
 }
-function help(){return T('Left pad / WASD to fly · Right pad / arrows to turn and climb · V camera · R return · Ⅱ / Esc pause','左盤 / WASD 飛行 · 右盤 / 方向鍵轉向升降 · V 視角 · R 回航 · Ⅱ / Esc 暫停')}
+function help(){return T('Left pad / WASD to fly · Right pad / arrows to turn and climb · V camera · R return · Ⅱ / Esc pause','左盤 / WASD 飛行 · 右盤 / 方向鍵轉向升降 · V 視角 · R 回航 · Ⅱ / Esc 暫停')+(free?'':T(' · G assist · I inspect · O observe · E respond',' · G 輔助飛行 · I 查看細節 · O 觀察 · E 回應'))}
+let festivalLayout=0,caseStatus=0,caseTag='F7'
+const caseActions=[
+ 'Keep clear and request specialists|保持距離並要求專責支援',
+ 'Keep clear and update the assigned team|保持距離並向已指派的隊伍更新情況',
+ 'Log the confirmed clearance|記錄已確認解除警報'
+]
+function caseReport(i){
+ const row=cases[3][1].map(L)
+ row[2]=T('The case label reads ','箱上標籤為 ')+caseTag+T('. It does not establish what is inside.','，不能憑標籤判斷箱內物品。')
+ row[3]=caseTag+' · '+L([
+  'Control confirms a related threat report. No specialist team is assigned.|控制中心確認收到相關威脅報告，尚未指派專責隊伍。',
+  'Control confirms an active alert. A specialist team is assigned and requests an update.|控制中心確認警報仍然生效，已指派專責隊伍並要求更新情況。',
+  'Control confirms specialists have cleared the case as festival equipment. The alert is closed.|控制中心確認專責隊伍已核實箱內為活動器材，警報已解除。'
+ ][caseStatus])
+ for(let j=0;j<3;j++)row[4+j]=L(caseActions[(caseStatus+j)%3])
+ row[7]=L([
+  'Specialists arrive. The area stays clear while they assess the report.|專責隊伍到場評估報告，現場保持封鎖。',
+  'The assigned team receives the update. The cordon stays in place.|已指派的隊伍收到最新情況，封鎖線維持不變。',
+  'The steward records the clearance and reopens this section.|工作人員記錄解除警報，重新開放這一區。'
+ ][caseStatus])
+ if(results[i]&&!results[i].ok){
+  const action=(caseStatus+results[i].pick)%3
+  row[8]=L(action===2?'Control has not cleared the case. The steward keeps the cordon in place.|控制中心尚未解除警報，工作人員維持封鎖。':caseStatus===2?'Control already closed this alert. A repeat call delays reopening.|控制中心已解除警報，重複通報延誤重開。':action===1?'No team was assigned. The update reaches nobody and the request is delayed.|尚未指派隊伍，無人接收更新，延誤支援。':'The second request duplicates an assignment. The team still needs your update.|重複要求支援，已指派的隊伍仍在等候最新情況。')
+ }
+ return row
+}
+const clearExit=()=>festivalLayout%2?1:-1
+function festivalReport(i){
+ const row=cases[3][0].map(L),east=clearExit()>0
+ const busy=east?T('west (W)','西閘（W）'):T('east (E)','東閘（E）')
+ const open=east?T('east (E)','東閘（E）'):T('west (W)','西閘（W）')
+ row[2]=(festivalLayout<2?T('The queue reaches the gate · ','人龍延伸至閘口 · '):T('A maintenance fence closes the path · ','維修圍欄封閉通道 · '))+busy
+ row[3]=T('Stewards confirm a clear route away from the cordon · ','工作人員確認通道暢通，可遠離封鎖區 · ')+open
+ const options=['Guide pairs west (W)|分批引導兩人一組往西閘（W）','Guide pairs east (E)|分批引導兩人一組往東閘（E）'].map(L)
+ row[4]=options[+east];row[5]=options[+!east];row[6]=T('Split groups between both gates','分流至兩個閘口')
+ row[7]=T('All three pairs leave in stages via ','三組遊人已分批離開，途經')+open+T('. The other gate stays clear of new arrivals.','。另一閘口沒有新增人流。')
+ row[8]=(results[i]?.pick===2?T('One pair must turn back. ','一組遊人要折返。'):T('Stewards stop the group. ','工作人員截停人群。'))+(festivalLayout<2?T('The queue has no space for more visitors.','人龍已無空間容納更多遊人。'):T('The fence blocks the route.','圍欄阻塞通道。'))
+ return row
+}
 function start(i,replay=false){
  free=i<0;mission=Math.max(0,i);swap=replay?!swap:Math.random()<.5
+ if(i===3){
+  festivalLayout=replay?(festivalLayout+1+Math.floor(Math.random()*3))%4:Math.floor(Math.random()*4)
+  caseStatus=replay?(caseStatus+1+Math.floor(Math.random()*2))%3:Math.floor(Math.random()*3)
+  caseTag='F'+(1+Math.floor(Math.random()*9))
+ }
+ if(i===0)trafficMask=replay?(trafficMask+1+Math.floor(Math.random()*3))%4:Math.floor(Math.random()*4)
+ if(i===2){
+  presentMask=replay?(presentMask+1+Math.floor(Math.random()*6))%7:Math.floor(Math.random()*7)
+  openSide=Math.random()<.5?-1:1
+ }
+ if(i===1){
+  let pair=Math.floor(Math.random()*9)
+  if(replay&&pair===exchanges[0]*3+exchanges[1])pair=(pair+1)%9
+  exchanges=[Math.floor(pair/3),pair%3];mirror=exchanges.map(()=>Math.random()<.5?-1:1);exchangeStart=time
+ }
  spots=[-16-Math.floor(Math.random()*13),16+Math.floor(Math.random()*13)]
- results=[];index=stage=elapsed=0;privateOK=true;near=false;offset=Math.floor(Math.random()*3);reset();show('brief')
+ beginAttempt()
 }
-function show(m){mode=m;if(m==='intro'){index=stage=0;results=[];reset()}clear();auto=false;ui()}
-function language(){zh=!zh;ui()}
+function beginAttempt(prior=null){
+ retryGoal=prior===null?null:nextGoal()
+ previousScore=prior
+ results=[];index=stage=elapsed=arrival=reviewPage=0
+ team.clear();privateOK=true;lowSites.clear()
+ clip=0;frozen=slowMotion=false;exchangeStart=time
+ offset=Math.floor(Math.random()*3);reset();show('brief')
+}
+function show(m){if(m==='end')reviewPage=0;mode=m;if(m==='intro'){index=stage=0;results=[];reset()}clear();auto=false;ui()}
+function language(){
+ zh=!zh
+ if(location.protocol.startsWith('http')){
+  const url=new URL(location.href);url.searchParams.set('lang',zh?'zh-Hant':'en');history.replaceState(null,'',url)
+ }
+ ui()
+}
 function pause(){if(mode==='fly')show('pause');else if(mode==='pause')show('fly')}
 $('#observe').onclick=()=>{if(near&&stage<2){stage++;ui()}}
-$('#send').onclick=()=>{if(near){team.clear();show('choice')}}
+$('#send').onclick=()=>{if(near)show('choice')}
 $('#lang').onclick=language;$('#pause').onclick=pause;$('#home').onclick=()=>{reset();ui()}
-$('#view').onclick=()=>{third=!third;ui()};$('#guide').onclick=()=>{auto=!auto;ui()}
-onkeydown=e=>{if(e.repeat)return;if(mode==='fly'&&e.code.startsWith('Arrow'))e.preventDefault();if(e.code==='Escape')pause();if(mode!=='fly')return;keys[e.code]=1;if(e.code==='KeyV')$('#view').click();if(e.code==='KeyR')$('#home').click()}
+$('#lens').onclick=()=>{
+ inspect=!inspect
+ if(inspect){
+  brake()
+  if(mission===1){clip=0;frozen=slowMotion=false}
+ }
+ ui()
+}
+$('#view').onclick=()=>{inspect=false;third=!third;ui()};$('#guide').onclick=()=>{auto=!auto;ui()}
+onkeydown=e=>{
+ if(e.target===$('#seek')&&e.code.startsWith('Arrow'))return
+ if(e.ctrlKey||e.metaKey||e.altKey)return
+ if(mode==='fly'&&e.code.startsWith('Arrow'))e.preventDefault()
+ if(e.repeat)return
+ if(e.code==='Escape')return mode==='choice'?show('fly'):pause()
+ if(mode!=='fly')return
+ let id=e.code.startsWith('Key')&&flightKeys[e.code.slice(3)]
+ if(!id){keys[e.code]=1;return}
+ let button=$('#'+id)
+ if(!button.disabled&&button.getClientRects().length)button.click()
+}
 document.addEventListener('visibilitychange',()=>{if(document.hidden&&mode==='fly')pause()});onkeyup=e=>delete keys[e.code];onblur=()=>{clear();if(mode==='fly')pause()}
 for(let p of document.querySelectorAll('.pad')){
- p.onpointerdown=e=>{p.pointer=e.pointerId;p.setPointerCapture(p.pointer);p.onpointermove(e)}
- p.onpointermove=e=>{if(p.pointer!==e.pointerId)return;let b=p.getBoundingClientRect(),u=e.clientX-b.left-b.width/2,v=e.clientY-b.top-b.height/2,d=Math.max(b.width*.32,hypot(u,v));p.dx=u/d;p.dy=v/d;p.firstElementChild.style.transform='translate('+p.dx*90+'%,'+p.dy*90+'%)'}
+ p.onpointerdown=e=>{if(mode!=='fly'||p.pointer!=null||e.button!==0)return;p.pointer=e.pointerId;p.setPointerCapture(p.pointer);p.onpointermove(e)}
+ p.onpointermove=e=>{
+  if(p.pointer!==e.pointerId)return
+  let b=p.getBoundingClientRect(),u=e.clientX-b.left-b.width/2,v=e.clientY-b.top-b.height/2
+  let radius=hypot(u,v),d=Math.max(b.width*.32,radius),travel=clamp((radius/d-.13)/.87,0,1)
+  let gain=travel*(.45+.55*travel)/(radius||1)
+  p.dx=u*gain;p.dy=v*gain
+  p.firstElementChild.style.transform='translate('+u/d*90+'%,'+v/d*90+'%)'
+ }
  p.onlostpointercapture=p.onpointerup=p.onpointercancel=e=>{if(p.pointer===e.pointerId){p.pointer=null;p.dx=p.dy=0;p.firstElementChild.style.transform=''}}
 }
 const move=$('#move'),turn=$('#turn'),key=k=>keys[k]||0
+// Ease into motion, but hover immediately when the pilot lets go.
+function ramp(axis,input,dt){
+ let prev=throttle[axis],target=clamp(input,-1,1)
+ if(prev*target<=0)prev=0
+ let step=dt*(axis==='turn'?7:5)
+ return throttle[axis]=Math.abs(target)<Math.abs(prev)?target:prev+clamp(target-prev,-step,step)
+}
 function fly(dt){
  let f=key('KeyW')-key('KeyS')-move.dy,r=key('KeyD')-key('KeyA')+move.dx,u=key('ArrowUp')-key('ArrowDown')-turn.dy,h=key('ArrowRight')-key('ArrowLeft')+turn.dx
  if(auto&&(f||r||u||h)){auto=false;ui()}
+ if(inspect&&(f||r||u||h)){inspect=false;ui()}
+ if(inspect)return
  if(auto){
+ brake()
  let dx=X()-x,dz=-7-z,d=hypot(dx,dz),k=Math.min(1,dt*12/(d||1))
- x+=dx*k;z+=dz*k;y+=clamp(4-y,-dt*5,dt*5);a+=clamp(Math.atan2(-sin(a),cos(a)),-dt*2,dt*2)
+ // Clear either scene before descending into the observation position.
+ let cruise=d>3.5
+ if(cruise&&y<5.5)k=0
+ x+=dx*k;z+=dz*k;y+=clamp((cruise?6:4)-y,-dt*5,dt*5);a+=clamp(Math.atan2(-sin(a),cos(a)),-dt*2,dt*2)
  if(d<.05&&y===4&&Math.abs(sin(a))<.01&&cos(a)>0){auto=false;ui()}
  }else{
- a+=dt*h*1.65;let speed=dt*10/Math.max(1,hypot(f,r))
+ f=ramp('forward',f,dt);r=ramp('right',r,dt);u=ramp('lift',u,dt);h=ramp('turn',h,dt)
+ let precision=free?1:clamp((hypot(X()-x,z)-5)/14,.38,1)
+ a+=dt*h*1.65*(.55+.45*precision);let speed=dt*10*precision/Math.max(1,hypot(f,r))
  x=clamp(x+(f*sin(a)+r*cos(a))*speed,-48,48);z=clamp(z+(f*cos(a)-r*sin(a))*speed,-45,16);y=clamp(y+u*dt*5,3,24)
  }
 }
@@ -193,9 +629,9 @@ function rack(i){
  else if(!end)for(let k of [-1,1])line([-1.26,-.8+k*.16],[-.74,-.42-k*.055],n?'#bb3221':'#eaf8ff',.06)
  g.restore()
 }
-function person(u,c,arm=0){
+function person(u,c,arm=0,stride=0){
  g.save();g.translate(u,0);shadow(.32)
- for(let k of [-1,1]){line([0,-.72],[k*.18,0],'#213954',.14);line([0,-1.28],[k*.39,-.82-arm],'#995f48',.103)}
+ for(let k of [-1,1]){line([0,-.72],[k*(.18+stride),0],'#213954',.14);line([0,-1.28],[k*(.39-stride*.6),-.82-arm],'#995f48',.103)}
  box(-.22,-1.4,.44,.75,c);dot(0,-1.6,.21,'#bf8060');box(-.21,-1.81,.42,.15,'#22374b');g.restore()
 }
 function car(u,c,type=0){
@@ -206,38 +642,229 @@ function car(u,c,type=0){
  g.restore()
 }
 function barrier(u){for(let k of [-1,1])box(u+k*.92,-1,.1,1,'#172b45');box(u-1.1,-1,2.2,.45,'#fff7dd');for(let j=0;j<4;j++)box(u-1+j*.56,-1,.32,.45,'#ee572e')}
+function trafficScene(i){
+ let crossing=theft(i),blocked=obstructed(i)
+ let result=results[i],phase=result?(i===index?arrival:3):0
+ let fixed=blocked&&result?.ok?clamp((phase-.2)/.95,0,1):0
+ let passage=blocked&&result?.ok?clamp((phase-1.15)/1.1,0,1):0
+ let tow=result?.pick===2?clamp((phase-.4)/1.7,0,1):0
+ let u=spots[i],cycle=((result&&!result.ok?result.stoppedAt:time)/9+i*.5)%1,travel=(1-cos(2*PI*cycle))/2
+ function wheel(){
+  shadow(.56)
+  path([[-.42,-1.18],[-.32,-.54],[.27,-.54],[.48,-.13],[.68,-.13]],'#193348',.09)
+  box(-.35,-1.25,.4,.66,'#ffbd42');dot(-.15,-1.47,.2,'#b57e58')
+  line([-.17,-1.1],[.25,-.8],'#995b45',.12)
+  dot(-.18,-.44,.45,'#142d41');dot(-.18,-.44,.37,'#d8ecee')
+  for(let j=0;j<6;j++){let t=j*PI/3+travel*6;line([-.18,-.44],[-.18+.36*cos(t),-.44+.36*sin(t)],'#486173',.035)}
+  dot(.48,-.13,.13,'#132b40')
+ }
+ function parcel(k){
+  box(k-.33,-.65,.66,.65,'#945830');box(k-.3,-.62,.6,.59,'#e3a462');box(k-.06,-.62,.12,.59,'#ffe1a1')
+ }
+ if(crossing){
+  sprite(u+(blocked?-.45+fixed*6:-3.7),0,()=>{
+   car(0,'#d94535')
+   if(tow>.25){box(.8,-1.39,.36,.42,'#ffe269');for(let k=0;k<3;k++)box(.86,-1.3+k*.09,.23,.03,'#614522')}
+  })
+  sprite(u,blocked?-3.9+Math.min(1,travel*2)*1.05+passage*5.6:-3.8+travel*7.6,wheel)
+ }else{
+  sprite(u-tow*8,0,()=>car(0,'#e7e7db',1))
+  if(blocked){
+   sprite(u+1.7,-1.4,()=>person(0,'#239783'))
+   for(let j=-1;j<=1;j++)sprite(u+j*.74+fixed*3,-3.65,()=>parcel(0))
+   sprite(u-2.6+Math.min(1,travel*2)*.8+passage*3,-3.65,wheel)
+  }else{
+   sprite(u+2.2,-1.6+travel*5,()=>{
+    person(.75,'#239783',.19);box(-.47,-.21,.94,.1,'#30445a')
+    for(let k of [-.32,.32])dot(k,-.1,.11,'#193347')
+    line([.42,-.22],[.42,-1.03],'#30445a',.065)
+    g.translate(0,-.21);parcel(0)
+   })
+  }
+ }
+}
+function bagScene(i){
+ const kind=exchanges[i],force=kind===1,fall=kind===2
+ const t=results[i]?4.6:inspect&&i===index?clip:(time-exchangeStart)%6
+ const ease=(start,duration)=>{let f=clamp((t-start)/duration,0,1);return f*f*(3-2*f)}
+ let approach=ease(.25,1.1),release=ease(force?1.9:1.6,force?.26:.85)
+ let down=kind?ease(fall?1:2,.6):0,leave=ease(2.55,1.2)
+ let holder=-.55-(kind?.12:.66)*leave,other=1.55-(fall?.65:1)*approach+(fall?0:leave*.92)
+ let bx=fall?-.45-down*.22:(-.27+.27*approach)*(1-release)+(other-.36)*release
+ let by=-1.09+down*(fall?.53:0)
+ g.save();g.scale(mirror[i],1)
+ function actor(u,side,shirt,tilt,wave){
+  g.save();g.translate(u,0);shadow(.38)
+  g.rotate(-tilt*1.38)
+  let stride=sin(t*13)*.14*((approach>0&&approach<1&&side<0)||(leave>0&&leave<1&&!fall&&!tilt)?1:0)
+  for(let k of [-1,1])line([0,-.78],[k*(.17+stride),0],'#182e44',.14)
+  box(-.22,-1.4,.44,.68,shirt);dot(0,-1.62,.2,'#c18a66');box(-.2,-1.82,.4,.13,'#233346')
+  let hand=side===1?(!fall&&release<.7):(approach>.82&&!fall)
+  let reach=hand?bx-u:side*.34
+  line([side*.14,-1.29],[reach,hand?-1.09:-.84],'#975238',.115)
+  let signal=wave&&t>2.65
+  let push=force&&side<0&&t>1.55&&t<2.08
+  line([0,-1.28],push?[-.98,-1.3]:signal&&tilt?[-1.03,-1.28+.18*sin(t*10)]:signal?[-side*(.38+.18*sin(t*10)),-1.96]:[-side*.35,-.86],'#975238',.12)
+  g.restore()
+ }
+ actor(holder,1,'#ef8047',down,!fall)
+ actor(other,-1,'#217caf',0,!force)
+ path([[bx-.19,by+.15],[bx,by],[bx+.19,by+.15]],'#352641',.06)
+ box(bx-.25,by+.12,.5,.44,'#552453');box(bx-.21,by+.18,.42,.28,'#b24066');box(bx-.05,by+.17,.1,.09,'#ffe278')
+ if(kind&&t>2.65)for(let j=-1;j<=1;j++){let u=fall?other:holder-1.6,v=fall?-2.12:-.94;line([u+j*.18,v],[u+j*.34,v-.25-.08*sin(t*8)],'#ffb21a',.075)}
+ g.restore()
+}
+function accessGate(i){
+ const u=spots[i],result=results[i]
+ for(let side of [-1,1]){
+  let gate=u+side*2,closed=side!==openSide||result?.pick===2
+  sprite(gate,0,()=>{
+   for(let k of [-1,1])box(k*1.44-.06,-2.88,.12,2.88,'#344659')
+   box(-1.57,-3.05,3.14,.85,'#093241')
+   box(-1.51,-3,3.02,.74,'#146358')
+   g.font='bold .59px system-ui';g.textAlign='center';g.fillStyle='white';g.fillText(side<0?'W':'E',0,-2.42)
+   if(closed){
+    barrier(0)
+    for(let k of [-1,1]){dot(k*.92,-1.12,.15,'#343237');dot(k*.92,-1.12,.11,sin(time*5)>0?'#ffde57':'#a85a23')}
+   }else{
+    for(let k of [-1,1])box(k*1.44-.08,-1.3,.16,.7,'#a4ffe7')
+   }
+  })
+ }
+ if(!result)return
+ const t=i===index?arrival:3
+ const side=result.ok?openSide:result.pick===1?-openSide:0
+ const depth=result.ok?-3.4+3.25*t:result.pick===1?-3.4+2.1*Math.min(1,t/.95)-2*clamp((t-1.4)/.8,0,1):-3.4
+ sprite(u+side*2*Math.min(1,t*2),depth,()=>{
+  shadow(1)
+  for(let k of [-1,1])box(k*.68-.13,-.55,.26,.55,'#152637')
+  box(-.9,-1.89,1.8,1.65,'#f4f4ee');box(-.83,-1.77,1.66,.72,'#16415a')
+  box(-.9,-.93,1.8,.23,'#e43835');box(-.04,-1.87,.08,1.62,'#647680')
+  for(let k of [-1,1]){
+   box(k*.5-.29,-2.04,.58,.15,sin(time*9)*k>0?'#5feaff':'#23659a')
+   box(k*.71-.11,-.59,.22,.21,!result.ok&&t>.8?'#ff291e':'#982e34')
+  }
+  box(-.27,-.55,.54,.19,'#ffde70')
+ })
+}
+function festivalScene(i){
+ const center=spots[i],open=clearExit(),result=results[i],t=result?(i===index?arrival:5):0
+ const palette=['#db5d51','#217ab1','#8f5ca9','#177d67','#eb9338','#244c7e']
+ for(let side of [-1,1]){
+  const gate=center+side*3.1
+  sprite(gate,1.6,()=>{
+   for(let k of [-1,1]){
+    box(k*1.33-.06,-3.1,.12,3.1,'#773849')
+    let x=k*1.33+.055*sin(time*2+side)
+    dot(x,-2.44,.26,'#d63732');box(x-.17,-2.51,.34,.1,'#ffbd54');box(x-.03,-2.2,.06,.22,'#ffb128')
+   }
+   box(-1.55,-3.55,3.1,.91,'#ffdb8d');box(-1.49,-3.49,2.98,.79,'#095657')
+   g.fillStyle='white';g.font='bold .79px system-ui';g.textAlign='center'
+   g.fillText(side<0?'W ↑':'E ↑',0,-2.81)
+  })
+  if(side!==open){
+   if(festivalLayout>=2)sprite(gate,.85,()=>barrier(0))
+   else for(let j=0;j<6;j++)sprite(gate+(j%2-.5)*.85,1.55-Math.floor(j/2)*.75,()=>person(.04*sin(time+j),palette[(j+2)%6]))
+  }
+ }
+ for(let j=0;j<6;j++){
+  const pair=Math.floor(j/2),lane=j%2-.5
+  const side=result?.pick===1||result?.pick===2&&pair===1?-open:open
+  const progress=clamp((t-pair*.64)/2.25,0,1)
+  let across=clamp(progress*2,0,1),along=clamp((progress-.4)/.6,0,1)
+  if(side!==open){
+   across*=.83;along=0
+   if(result?.pick===2)across*=1-clamp((progress-.6)/.4,0,1)
+  }
+  let x=center+lane*.88+side*3.1*across,z=-.55-pair*.9+along*(5.4+pair*.35)
+  const walking=progress>0&&progress<1&&(side===open||progress<.5||result?.pick===2)
+  sprite(x,z,()=>person(0,palette[j],0,walking?.15*sin(time*13+j):0))
+ }
+}
+function caseScene(i){
+ const result=results[i],phase=result?(index===i?arrival:3):0
+ const progress=clamp(phase/1.85,0,1)
+ const cleared=result?.ok&&caseStatus===2
+ const assigned=caseStatus===1||caseStatus===0&&result?.ok
+ shadow(.77)
+ box(-.32,-1.12,.64,.26,'#172637');box(-.23,-1.05,.46,.17,'#9da7af')
+ box(-.72,-.94,1.44,.94,'#283445');box(-.66,-.88,1.32,.78,'#49566a')
+ for(let k of [-1,1]){box(k*.53-.06,-.94,.12,.94,'#eaaa42');box(k*.53-.09,-.68,.18,.14,'#f7d998')}
+ box(-.38,-.78,.76,.52,'#fff7da');g.fillStyle='#10283b';g.font='bold .43px system-ui';g.textAlign='center';g.fillText(caseTag,0,-.36)
+ for(let side of [-1,1]){
+  const u=side*(1.75+(cleared?progress*.96:0))
+  box(u-.055,-1.23,.11,1.23,'#283b4b')
+  dot(u,-1.3,.13,cleared?'#74f1cf':'#ffbf55')
+  box(u-(side>0?1.1:0),-.22,1.1,.13,'#ffbc49')
+ }
+ const steward=-2.42-(cleared?progress*.7:0)
+ person(steward,'#f6b53c',.34+.08*sin(time*4))
+ box(steward-.22,-1.15,.44,.11,'#faffd5')
+ if(assigned){
+  const u=2.38+(caseStatus===0?3*(1-progress):0)
+  person(u,'#175599',.52)
+  box(u-.24,-1.84,.48,.19,'#123154')
+  box(u-.22,-1.16,.44,.11,'#96ffff')
+  if(result?.ok&&caseStatus===1)for(let j=0;j<3;j++)dot(u-.28+j*.28,-2.14,.085,phase*3>j?'#71ffce':'#254360')
+ }
+}
 function incident(i){
  let b=theft(i),n=i<index?results[i].n:i===index?stage:0
  if(mission===4)return rack(i)
- if(!mission){
- if(!b){box(-2.4,-.03,4.8,.07,'white');box(2.1,-.68,.78,.66,'#ca8850');person(3,'#239783')}
- car(b&&i===index&&mode==='arrival'&&results[i].ok?-Math.max(0,arrival-1.2)*3:0,b?'#d94535':'#e7e7db',b?0:1)
- if(b&&n){person(-2.5,'#ffc653');dot(-2.5,-.43,.45,'#223443');dot(-2.5,-.43,.35,'#b5cadd')}
- }else if(mission===1){
- let gap=n===2?1.42:.51
- g.save();if(b&&n===2){g.translate(-1.1,0);g.rotate(-1.04);person(0,'#ee8953',.9)}else person(-gap,'#ee8953',.38);g.restore()
- person(gap,'#247da3',.44)
- let v=n===2?gap-.38:0;box(v-.24,-1.18,.48,.48,'#643e44');path([[v-.17,-1.17],[v,-1.39],[v+.17,-1.17]],'#502638',.05)
- if(b&&n)for(let k=-1;k<=1;k++)line([-.8+k*.24,-2],[-.8+k*.4,-2.32],'#ffab22',.09)
- }else if(mission===2){
- if(b){car(-1.8,'#bd4844');car(1.95,'#f6b23c');if(n){for(let j=0;j<6;j++){let t=(time+j*.4)%2.4;dot(.2*sin(j+t),-1-t,.18+t*.14,'#5d626bc0')}g.save();g.translate(-2,.48);g.rotate(1.56);person(0,'#df694d');g.restore()}}
- else{barrier(-1.8);box(-3,-1.8,1.6,.58,'#146358');box(1.3,-1.8,1.6,.58,'#146358');sign(-2.2,'W');sign(2.1,'E')}
- }else if(b){barrier(-1.6);shadow(.7);box(-.48,-.72,.96,.72,'#362d43');box(-.24,-.86,.48,.14,'#252036');box(-.48,-.4,.96,.06,'#e99947')}
- else{for(let k of [-1,1]){box(k*2-1,-2.55,2,.54,'#176158');sign(k*2,k<0?'W':'E')}for(let j=0;j<6;j++)person(.5+j*.52-(mode==='arrival'&&i===index&&results[i].ok?arrival*1.6:0),['#286994','#ed8957','#229b87'][j%3])}
+ if(mission===1)return bagScene(i)
+ if(mission===2){
+ if(b){
+  car(-1.8,'#bd4844');car(1.95,'#f6b23c')
+  for(let j=0;j<6;j++){let t=(time+j*.4)%2.4;dot(.2*sin(j+t),-1-t,.18+t*.14,'#5d626bc0')}
+  g.save();g.translate(-2,.48);g.rotate(1.56);person(0,'#df694d');g.restore()
+  for(let j of units){
+   if(!onSite(j)&&!results[i]?.crew.includes(j))continue
+   const approach=onSite(j)||i!==index?0:Math.max(0,5-arrival*3)
+   g.save();g.translate([-3.45,-2.2,2.6][j]+(j===2?1:-1)*approach,.5)
+   person(0,['#1e5893','#ecfff9','#f6ae25'][j],.32+.12*sin(time*4))
+   box(-.23,-1.92,.46,.23,['#164272','#f8ffff','#ffca34'][j])
+   box(-.22,-1.12,.44,.09,'#ccff77')
+   if(j===1){box(-.06,-1.38,.12,.29,'#c62f28');box(-.15,-1.29,.3,.1,'#c62f28')}
+   if(!j)for(let side of [-1,1]){let k=side*.54;path([[k-.16,0],[k,-.54],[k+.16,0]],'#fc7630');box(k-.08,-.24,.16,.07,'white')}
+   g.restore()
+  }
+ }
+ else return
+ }else if(b)caseScene(i)
 }
 function sign(u,t){g.font='bold .45px system-ui';g.textAlign='center';g.fillStyle='white';g.fillText(t,u,mission===2?-1.36:-2.12)}
+function heading(){return String((Math.round(a*180/PI)%360+360)%360).padStart(3,'0')+'°'}
 function radar(){
- if(mode!=='fly')return
- let w=Math.min(164,W*.31,H*.55),h=w*.63
- g.save();g.translate(W-w-12,W<760||H<490?36:54)
- g.beginPath();g.roundRect(0,0,w,h,9);g.clip();box(0,0,w,h,'#09253bdb');box(0,0,w,h*.21,'#1d7387');box(0,h*.21,w,h*.085,'#567281');box(0,h*.46,w,h*.085,'#567281')
- g.textAlign='center';g.font='bold 11px system-ui';g.fillStyle='white';g.fillText('N ↑',14,12)
- let mx=u=>w*(.5+u/112),mz=v=>h*(.265-v/74)
+ if(mode!=='fly'||inspect)return
+ let top=W<=540?55:W<=760||H<490?38:54
+ let w=Math.min(182,W*.35,Math.max(98,(H-top-94)*1.45)),s=(w-22)/96,h=61*s+22
+ let right=H-top-h<90&&W>480?96:10
+ let mx=u=>w/2+u*s,mz=v=>11+(16-v)*s,px=mx(x),pz=mz(z)
+ g.save();g.translate(W-w-right,top)
+ g.beginPath();g.roundRect(0,0,w,h,9);g.fillStyle='#062137ed';g.fill();g.strokeStyle='#a7d9e4';g.lineWidth=1;g.stroke();g.clip()
+ box(0,0,w,mz(7),'#17647a')
+ box(0,mz(7),w,2,'#92d1d5')
+ box(0,mz(-10),w,6*s,'#536c80')
+ if(!free&&(mission===0||mission===2))box(0,mz(2.3),w,5.3*s,'#536c80')
+ g.textAlign='center';g.font='bold 11px system-ui';g.fillStyle='white';g.fillText('N ↑',w/2,13)
+ if(hypot(x,z+34)*s>15){dot(mx(0),mz(-34),7,'#335875');g.fillStyle='white';g.fillText('H',mx(0),mz(-34)+4)}
+ g.save();g.translate(px,pz);g.rotate(a)
+ path([[0,0],[-14,-27],[14,-27]],'#75ffe340');line([0,0],[0,-25],'#6affe0',1.5);g.restore()
  if(!free){
- let loc=mx(X());g.setLineDash([3,3]);line([mx(x),mz(z)],[loc,mz(0)],'#fffab2',1.5);g.setLineDash([])
- spots.forEach((pos,i)=>{dot(mx(pos),mz(0),8,i===index?'#ffda8a':'#9aaec4');g.fillStyle='#0d314b';g.fillText(i<index?'✓':'AB'[i],mx(pos),mz(0)+4)})
+ g.setLineDash([3,3]);line([px,pz],[mx(X()),mz(0)],'#ffe397',2);g.setLineDash([])
+ spots.forEach((pos,i)=>{
+ let u=mx(pos),v=mz(0),color=i===index?(near?'#74f1cf':'#ffda8a'):'#a8bccc'
+ if(hypot(px-u,pz-v)<18){
+ let label=u+(px>u?-18:18)
+ line([u,v],[label,v],color,2);dot(u,v,3,color);u=label
  }
- g.translate(mx(x),mz(z));g.rotate(a);path([[0,-9],[6,6],[0,3],[-6,6]],'#79ffe2');g.restore()
+ dot(u,v,9,'#071d31');dot(u,v,8,color);g.fillStyle='#082535';g.fillText(i<index?'✓':'AB'[i],u,v+4)
+ })
+ }
+ g.translate(px,pz);g.rotate(a)
+ path([[0,-10],[7,7],[0,4],[-7,7]],'#031b30')
+ path([[0,-8],[5,5],[0,2],[-5,5]],'#79ffe2');g.restore()
+ return {left:W-w-right,top,bottom:top+h}
 }
 function details(){
  for(let k=-60;k<=60;k+=15){
@@ -250,75 +877,253 @@ function details(){
  if(dusk)sprite(j,5,()=>{dot(0,-.24,.15,'#ffda95');dot(0,-.24,.32,'#ffdb7645')})
  }
 }
-function landmark(horizon){
- let dir=Math.atan2(sin(-.33-a),cos(-.33-a))
- if(Math.abs(dir)>1.2)return
- let u=W*.5+F*Math.tan(dir),s=Math.min(H/480,W/670)
- g.save();g.translate(u,horizon);g.scale(s,s)
- for(let j=-3;j<=3;j++){let h=104-Math.abs(j)*11;box(j*6,-h,6,h,'#395874');box(j*6,-h,1,h,'#a4c3ce');for(let i=0;i<h;i+=5)box(j*6+2,-i,3,1,dusk?'#ffdd97':'#8cb9ca')}
- for(let j=-1;j<=1;j+=2){box(j*7,-121,1.5,25,'#385a74');dot(j*7,-121,1.8,'#ff8563')}
- g.restore()
+let coast=null
+function buildCoast(){
+ const c=document.createElement('canvas');c.width=4096;c.height=256
+ const ctx=c.getContext('2d'),base=211
+ let seed=2701
+ const rand=()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296)
+ const rect=(x,y,w,h,color)=>{ctx.fillStyle=color;ctx.fillRect(x,y,w,h)}
+ for(let layer=0;layer<2;layer++){
+  ctx.beginPath();ctx.moveTo(0,base)
+  for(let u=0;u<=4096;u+=4){
+   let t=u*PI/2048+layer
+   ctx.lineTo(u,base-96+layer*34-26*cos(t*9)-14*sin(t*18)-7*cos(t*42)-3*sin(t*135))
+  }
+  ctx.lineTo(4096,base);ctx.fillStyle=dusk?['#a67a85','#755f7c'][layer]:['#91afbc','#6c92a9'][layer];ctx.fill()
+ }
+ for(let layer=0;layer<2;layer++)for(let j=0;j<128;j++){
+  let u=j*32+2,w=17+Math.floor(rand()*14),h=Math.floor(21+rand()*(layer?48:81)),style=j%5
+  if(!layer&&j%13===5)h=142
+  let y=base-h
+  let face=dusk?['#544d71','#383e60','#424669','#615270','#323d59'][style]:['#6b8fa2','#496d89','#81a1b1','#597b91','#3d607d'][style]
+  if(layer){u-=3;w+=4}
+  rect(u,y,w,h,face);rect(u+w*.71,y,w*.29,h,'#122a474f')
+  rect(u,y,2,h,dusk?'#eda784':'#bddbe0')
+  if(style===2||h>110){
+   rect(u+3,y-5,w-6,5,face);rect(u+w/2,y-17,1,14,face)
+   rect(u+w/2-1,y-18,3,2,'#ff9062')
+  }
+  for(let floor=4;floor<h-2;floor+=5){
+   if(style===1)rect(u+2,y+floor,w-3,2,'#1e3a5466')
+   for(let k=3;k<w-3;k+=5)rect(u+k,y+floor,3,2,dusk?(rand()<.36?'#ffd992':'#252e4b'):(rand()<.35?'#b1d4dd':'#294c6866'))
+  }
+  if(style===4)for(let k=5;k<w-2;k+=7)rect(u+k,y,1,h,'#dbf4ff75')
+  if(layer)for(let k=0;k<7;k++)rect(u+rand()*w,base+rand()*36,rand()*7+1,1,dusk?'#ffd99d99':'#dffbff77')
+ }
+ // Twin aerials on the stepped tower at bearing 341 degrees.
+ const center=3881
+ for(let k=-3;k<=3;k++){
+  const u=center+7*k,h=146-14*Math.abs(k)
+  rect(u,base-h,7,h,dusk?'#282c4b':'#2f536f')
+  rect(u,base-h,1,h,dusk?'#ffb688':'#badce5')
+  for(let m=4;m<h;m+=5)rect(u+2,base-m,4,2,dusk?'#ffd989':'#90b6ce')
+ }
+ for(let u of [center-4,center+10]){
+  rect(u,base-167,2,36,'#36516b');rect(u-1,base-168,4,3,'#ff845c')
+ }
+ rect(0,base-2,c.width,2,dusk?'#f5bb87':'#b8cdd3')
+ return {image:c,dusk}
+}
+function waterfront(horizon){
+ let angle=Math.atan2(S,C),unit=F*2*PI/4096,period=4096*unit
+ const sun=W*.5+F*Math.atan2(sin(.29-angle),cos(.29-angle))
+ const sea=g.createLinearGradient(0,horizon,0,Math.max(horizon+1,H))
+ sea.addColorStop(0,dusk?'#a7828f':'#609eb2');sea.addColorStop(1,dusk?'#343958':'#116b81')
+ g.fillStyle=sea;g.fillRect(0,horizon,W,H-horizon)
+ if(horizon+45*unit<0)return
+ dot(sun,horizon-F*.206,F*.042,dusk?'#ffdfa3':'#fff8de')
+ if(!coast||coast.dusk!==dusk)coast=buildCoast()
+ let origin=W/2-angle*F
+ origin-=Math.ceil(origin/period)*period
+ for(let u=origin;u<W;u+=period)g.drawImage(coast.image,u,horizon-211*unit,period,256*unit)
+ for(let j=0;j<120;j++){
+  let v=((j*37)%121)/121,glint=j%4===0
+  let u=glint?sun+sin(j*34+time*.8)*(12+v*65):((j*73+time*7-angle*W*Math.round(period/W)/(2*PI))%W+W)%W
+  box(u,horizon+v*(H-horizon)*.83,3+22*v,1+v,glint?(dusk?'#ffd09fba':'#fff6d6ab'):'#d6fffc48')
+ }
+}
+function paving(){
+ g.beginPath()
+ function edge(p,q){
+  if(!p||!q||p[0]<0&&q[0]<0||p[0]>W&&q[0]>W||p[1]<0&&q[1]<0||p[1]>H&&q[1]>H)return
+  g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1])
+ }
+ let previous=[]
+ for(let j=-48;j<=9;j+=3){
+  let row=[]
+  for(let k=0;k<=26;k++){
+   let point=proj(k*6-78,0,j)
+   if(j<9)edge(row[k-1],point)
+   edge(previous[k],point);row.push(point)
+  }
+  previous=row
+ }
+ g.strokeStyle='#37526529';g.lineWidth=1;g.stroke()
 }
 function routeHint(){
  if(near)return ''
  let dx=X()-x,d=hypot(dx,z),ang=Math.atan2(dx,-z)-a,rel=Math.atan2(sin(ang),cos(ang))
- if(d<2.5)return T('Back away from the marker.','請後退，與標記保持距離。')
+ if(d<3.5)return T('Back away from the marker.','請後退，與標記保持距離。')
  if(y>13)return T('Descend using ↓ or the right pad.','按 ↓ 或拉下右盤降低高度。')
  if(Math.abs(rel)>Math.atan(W*.36/F))return rel<0?T('↶ Turn left with ← or the right pad.','↶ 按 ← 或用右盤向左轉。'):T('↷ Turn right with → or the right pad.','↷ 按 → 或用右盤向右轉。')
  return T('Fly closer with W or the left pad.','按 W 或推動左盤靠近。')
 }
-function city(){
+function transit(u,z,dir,kind){
+ const bus=kind===0,taxi=kind===1,L=bus?4.6:2.1,B=bus?1.14:.88,h=bus?3.8:1.48
+ const p=proj(u,0,z)
+ if(!p||p[0]<-6*p[2]||p[0]>W+6*p[2]||p[1]<0||p[1]>H+6*p[2])return
+ queue.push([p[2],()=>{
+  const pt=(x,y,b)=>proj(u+x*dir,y,z+b),side=cz>z?B:-B,end=(cx-u)*dir>0?L:-L
+  const panel=(l,r,b,t,c)=>path([pt(l,b,side),pt(r,b,side),pt(r,t,side),pt(l,t,side)],c)
+  const cap=(l,r,y,c)=>path([pt(l,y,-B),pt(r,y,-B),pt(r,y,B),pt(l,y,B)],c)
+  const nose=(x,b,t,c,w=B)=>path([pt(x,b,-w),pt(x,b,w),pt(x,t,w),pt(x,t,-w)],c)
+  const paint=['#ecad42','#ce3534','#3583a3','#f1ead9'][kind],glass=dusk?'#684f42':'#1f4255'
+  const roof=bus?L:1.32,base=bus?h:.87
+  cap(-L,L,.02,'#192e4466')
+  if(!bus)cap(-L,L,base,paint)
+  if(Math.abs(cz-z)>B){
+   panel(-L,L,.22,base,paint)
+   if(!bus)panel(-roof,roof,base,h,paint)
+   for(let j=0;j<(bus?2:1);j++){
+    let top=h-.1-j*1.55,n=bus?7:2
+    for(let k=0;k<n;k++)panel(-roof+2*roof*k/n+.09,-roof+2*roof*(k+1)/n-.09,top-(bus?1.04:.45),top,glass)
+   }
+   panel(-L,L,.55,.66,bus?'#a42e31':'#ffffff88')
+   for(let s of [-1,1]){
+    let x=s*L*.65,r=bus?.45:.31
+    for(let m of [1,.48])path(Array.from({length:10},(_,k)=>pt(x+r*m*cos(k*PI/5),r+r*m*sin(k*PI/5),side)),m===1?'#142638':'#b1c1c9')
+   }
+  }
+  if(Math.abs(cx-u)>L){
+   nose(end,.22,base,paint);nose(end,.43,.58,end>0?'#fff8c5':'#ff4532',B*.92)
+  }
+  if(!bus){if(Math.abs(cx-u)>roof)nose(Math.sign(end)*roof,base,h,glass)}
+  else if(Math.abs(cx-u)>L)for(let t of [2.12,3.68])nose(end,t-1,t,glass,B*.92)
+  if(cy>h)cap(-roof,roof,h,taxi?'#e2e8e9':bus?'#ffda84':paint)
+  if(taxi){nose(0,h,h+.22,'#fff5af',.38);panel(-.24,.24,h,h+.19,'#fff5af')}
+ }])
+}
+function ferries(){
+ for(let j=0;j<4;j++){
+  const dir=j%2?-1:1,u=dir*((time*(2+j*.65)+j*51+92)%240-120),z=28+j*24
+  for(let side of [-1,1]){
+   let wake=[]
+   for(let k=0;k<=10;k++){
+    let d=k*1.6
+    wake.push(proj(u-dir*(4+d),0,z+side*(1+d*.24+.22*sin(k*2-time*4))))
+   }
+   path(wake,'#e2fffc88',1.5)
+  }
+  sprite(u,z,()=>{
+   g.scale(dir*(C<0?-1:1),1);g.translate(0,.09*sin(time*2+j))
+   path([[-5.4,-1.6],[6,-1.6],[4,0],[-4,0]],'#134d52')
+   box(-5,-1.52,10.7,.21,'#f7ac49')
+   box(-4,-3.7,8,2.15,'#fff3d7');box(-4.3,-3.9,8.6,.3,'#23635d')
+   for(let k=-3.7;k<4;k++)box(k,-3.4,.65,.8,dusk?'#ffbb59':'#224759')
+   box(-.1,-5,.2,1.2,'#295469');dot(0,-5,.14,'#fff4b6')
+  })
+ }
+}
+function city(overview){
  details()
  if(!free&&(mission===0||mission===2)){
  ground(-3,2.3,'#526073')
  for(let k=-65;k<65;k+=5)line(proj(k,0,-1.7),proj(k+2,0,-1.7),'#fff6ce',3)
  if(!mission){let bay=spots[swap?0:1];for(let side of [-1,1]){groundStripe(bay+side*2.35,-1.25,.08,2.5);groundStripe(bay-2.35,side*1.25,4.75,.08)}let u=spots[swap?1:0];for(let j=-2;j<=2;j++)groundStripe(u-1.5,j*.9,3,.49)}
  }
- for(let k=0;k<7;k++)sprite((time*6+k*17)%120-60,-13,()=>car(0,['#e45338','#ebe3d4','#3688a7'][k%3]))
- if(!free)for(let i=0;i<2;i++)sprite(spots[i],0,()=>incident(i))
+ if(!overview)for(let dir of [-1,1])for(let k=0;k<10;k++){
+  let u=dir*((time*(dir>0?7:5.7)+k*22+110+dir*5)%220-110)
+  transit(u,-13+dir*1.5,dir,(k+(dir>0?1:3))%4)
+ }
+ if(!free)for(let i=0;i<2;i++){
+  if(!mission)trafficScene(i)
+  else if(mission===2&&!theft(i)){
+   for(let k of [-4,0,4])groundStripe(spots[i]+k,-3.6,.1,6.6)
+   accessGate(i)
+  }else if(mission===3&&!theft(i))festivalScene(i)
+  else sprite(spots[i],0,()=>incident(i))
+ }
  if(mode==='arrival'){
- let r=results[index],b=theft(),respond=r.crew||r.ok&&(b||mission===2||mission===3)
+ if(mission===1){
+  let action=(exchanges[index]+results[index].pick)%3
+  if(action)sprite(X()+mirror[index]*Math.max(.22,4-arrival*2.2),-.5,()=>person(0,action===2?'#e9fff5':'#196cab',.42))
+  return
+ }
+ let r=results[index],b=theft()
+ if(mission===2||mission===3)return
+ let respond=mission===0?r.ok&&b&&obstructed(index):r.ok&&b
  if(respond){
  let u=X()+Math.max(0,12-9*arrival)+3.3
- if(!r.crew||r.crew.includes(0))sprite(u,-2,()=>car(0,'#fff',2))
- if(r.crew){if(r.crew.includes(1))sprite(u-6,-2,()=>car(0,'#f7ef7c',3));if(r.crew.includes(2))sprite(u-2,-3.3,()=>car(0,'#c73e36',4))}
- if(mission===3&&b){sprite(X(),-1.4,()=>barrier(0));sprite(X()+2,-1,()=>person(0,'#196cab',.66))}
- if(mission===1&&b||mission===2&&b||mission===0&&b)sprite(X()+Math.max(1,4-arrival*1.9),-.8,()=>person(0,'#196cab',.42))
+ if(mission!==0)sprite(u,-2,()=>car(0,'#fff',2))
+ if(mission===0&&b)sprite(X()+Math.max(1,4-arrival*1.9),-.8,()=>person(0,'#196cab',.42))
  }
  }
 }
 function groundStripe(u,v,w,h){path([[u,v],[u+w,v],[u+w,v+h],[u,v+h]].map(([i,j])=>proj(i,0,j)),'#f9f3dc')}
+function railing(){
+ // Batch by line width. Skip only segments wholly outside a viewport edge.
+ function segment(p,q){
+  if(!p||!q||p[0]<-2&&q[0]<-2||p[0]>W+2&&q[0]>W+2||p[1]<-2&&q[1]<-2||p[1]>H+2&&q[1]>H+2)return
+  g.moveTo(p[0],p[1]);g.lineTo(q[0],q[1]);visible=true
+ }
+ let visible=false
+ g.beginPath()
+ for(let h of [.44,1.05]){
+  let prev=proj(-90,h,6.6)
+  for(let j=-87;j<=90;j+=3){
+   const next=proj(j,h,6.6)
+   segment(prev,next);prev=next
+  }
+ }
+ g.strokeStyle='#244855';g.lineWidth=2
+ if(visible)g.stroke()
+ visible=false;g.beginPath()
+ for(let j=-90;j<90;j+=3)segment(proj(j,0,6.6),proj(j,1.1,6.6))
+ g.lineWidth=3
+ if(visible)g.stroke()
+}
+function updateLabel(selector,value){
+ const el=$(selector)
+ if(el.textContent!==value)el.textContent=value
+}
 function scene(){
  S=sin(a);C=cos(a);let back=third?4:0;cx=x-S*back;cz=z-C*back;cy=y+back*.38
  F=Math.min(W*1.12,H*1.22);let pitch=Math.atan2(cy-1,free?46:Math.max(back+6,hypot(X()-x,z)+back))-.065
+ const festivalExit=mission===3&&!theft()
+ const overview=inspect||(mode==='arrival'&&(!mission||mission===2||mission===3))
+ if(overview){
+  if(!mission||mission===2&&!theft()||festivalExit){cx=X();cy=festivalExit?10:7;cz=-12}
+  const bearing=Math.atan2(X()-cx,-cz)
+  S=sin(bearing);C=cos(bearing)
+  pitch=Math.atan2(cy-1,hypot(X()-cx,cz))
+  const span=[12,5.6,9,7,5][mission]
+  F=Math.min(F*2,W*.9*hypot(X()-cx,cy,cz)/span,H*.6*hypot(X()-cx,cy,cz)/2.6)
+  if(mission===1&&W<=540&&innerHeight>470&&H<480){
+   const range=hypot(X()-cx,cz)
+   pitch=Math.atan2(cy,range)
+   F=Math.min(F,Math.max(18,H/2-55)*hypot(range,cy)/3.2)
+  }
+  if(!mission){pitch=Math.atan2(7,11);F=Math.min(W*.93,H*1.18)}
+  if(mission===2&&!theft()){pitch=Math.atan2(6.2,11);F=Math.min(W*1.3,H*1.1)}
+  if(festivalExit){pitch=Math.atan2(9,12);F=Math.min(W*1.32,H*1.34)}
+ }
  P=sin(pitch);Q=cos(pitch)
  let horizon=H*.5-F*P/Q,sky=g.createLinearGradient(0,0,0,Math.max(1,horizon))
  sky.addColorStop(0,dusk?'#745988':'#6dbae1');sky.addColorStop(1,dusk?'#ff9562':'#ffdfb5');g.fillStyle=sky;g.fillRect(0,0,W,H)
- let sun=W*.68-F*sin(a-.13);dot(sun,horizon-H*.19,H*.065,'#fff6d6')
- for(let n=0;n<2;n++){
- let pts=[[0,horizon+4]];for(let i=0;i<W+25;i+=20){let t=i/F+a;pts.push([i,horizon-H*(.09+.046*sin(t*8+n)+.018*cos(t*25)+.014*sin(t*47+n)-n*.034)])}
- pts.push([W,horizon+4]);path(pts,n?'#7494aa':'#96afbe')}
- box(0,horizon,W,H-horizon,dusk?'#786a92':'#3192a6')
- for(let i=-2;i<=Math.ceil(W/20)+2;i++){
- let j=i+Math.floor((a*F-W/2)/20),u=i*20-((a*F-W/2+2e6)%20),h=H*(.025+.105*sin(j*43)**8+.048*cos(j*2)**2)
- if(j===-6)h=H*.25
- box(u,horizon-h,19,h+2,'#486983');box(u,horizon-h,6,h,'#8fa9b5')
- for(let m=5;m<h;m+=6)box(u+8,horizon-m,9,2,m%3?'#a2bec6':'#f5d19b')
- }
- landmark(horizon);for(let j=0;j<190;j++){let v=(j*37%191)/191;box((j*73+time*9)%W,horizon+v*H,4+28*v,1+v,'#d6fffc62')}
+ waterfront(horizon)
  ground(-800,7,'#b9c5c3');ground(-800,-49,'#405d6a');ground(-16,-10,'#bb7961');ground(-12.99,-12.86,'#ffe4af');ground(4,7,'#d3ae80');ground(3.7,4,'#f4ce66')
- for(let j=-48;j<7;j+=3)for(let i=-78;i<78;i+=6){let p=proj(i,0,j);line(p,proj(i+6,0,j),'#37526529');line(p,proj(i,0,j+3),'#37526529')}
- for(let j=-90;j<90;j+=3){
- for(let h of [.44,1.05])line(proj(j,h,6.6),proj(j+3,h,6.6),'#244855',2)
- line(proj(j,0,6.6),proj(j,1.1,6.6),'#244855',3)
+ paving()
+ railing()
+ for(let j=-90;j<90;j+=6){
  if(j%12===0){sprite(j,3,tree);sprite(j,-24,tree);sprite(j,-47,tree)}
  if(j%12===6||j%12===-6)sprite(j,4,()=>{shadow(1);box(-.065,-3.4,.13,3.4,'#294657');dot(0,-3.5,.22,'#fff4cd');box(-.7,-2.95,.64,1.18,'#14758a');box(-.7,-2,.64,.1,'#f5c468')})
  if(j%6===0)sprite(j,-56,()=>{let h=14+15*cos(j)**2;box(-3,-h,6,h,'#456176');box(-3,-h,1,h,'#7695a4');for(let m=2;m<h;m+=1.6)box(-1.7,-m,4.5,.75,'#a3c3ce')})
  }
- for(let j=0;j<4;j++)sprite((time*(j+2)+53*j)%170-85,28+j*24,()=>{path([[-6,-1.6],[6,-1.6],[4,0],[-4,0]],'#134d52');box(-4,-3.7,8,2.15,'#fff3d7');box(-4.3,-3.9,8.6,.3,'#23635d');for(let k=-3.7;k<4;k++)box(k,-3.4,.65,.8,'#224759');box(-.1,-5,.2,1.2,'#295469')})
- city()
+ ferries()
+ city(overview)
  queue.sort((a,b)=>a[0]-b[0]);for(let [,draw] of queue)draw();queue=[]
- if(mode==='intro'||mode==='learn'){
+ if(mode==='intro'||mode==='learn'||mode==='drill'){
  let u=W*.73,v=H*.46,s=Math.min(W/960,H/560)*1.55
  g.save();g.translate(u,v);g.scale(s,s);g.rotate(.085)
  for(let i of [-1,1])for(let j of [-1,1]){
@@ -327,34 +1132,51 @@ function scene(){
  }
  box(-30,-13,60,26,'#102942');box(-28,-17,56,14,'#f4ffff');box(-19,1,38,3,'#56eac9');dot(0,16,10,'#112237');dot(0,16,6,'#42879c');dot(2,14,2,'white');g.restore();return
  }
- if(third){
+ if(third&&!overview){
  let u=W/2,v=H*.79+sin(time*3)*2,s=Math.min(1,W/650,H/450)
  g.save();g.translate(u,v);g.scale(s,s)
  for(let i of [-1,1])for(let j of [-1,1]){let l=i*(54+8*j),m=j*12;line([0,0],[l,m],'#153449',7);box(l-6,m-8,12,11,'#203a4a');dot(l,m,3,i<0?'#fd765c':'#61ffbb');g.fillStyle='#f7ffff96';g.beginPath();g.ellipse(l,m-9,28,4,0,0,PI*2);g.fill()}
  box(-24,-12,48,22,'#142e46');box(-22,-14,44,11,'#ecf6f5');box(-13,1,26,3,'#56eac9');dot(0,12,7,'#132238');dot(0,12,3,'#61bad9');g.restore()
  }
- radar();if(free){$('#tele').textContent=Math.round(y)+' m · '+Math.round(a*180/PI)+'°';return}
+ let mapRect=radar();if(free){updateLabel('#tele',Math.round(y)+' m · '+heading());return}
  let p=proj(X(),2.28,0),dx=X()-x,d=hypot(dx,z,y),angle=Math.atan2(dx,-z)-a,rel=Math.atan2(sin(angle),cos(angle))
- let ok=d<=15&&Math.abs(rel)<Math.atan(W*.39/F)&&p&&p[0]>15&&p[0]<W-15&&p[1]<H*.76&&p[1]>0&&hypot(dx,z)>2
- if(mode==='fly'&&near!==!!ok){near=!!ok;ui()}
+ let ok=d<=15&&Math.abs(rel)<Math.atan(W*.39/F)&&p&&p[0]>15&&p[0]<W-15&&p[1]<H*.76&&p[1]>0&&hypot(dx,z)>=3.5
+ if(mode==='fly'&&!inspect&&near!==!!ok){near=!!ok;ui()}
  if(mode==='fly'&&!near){
  let hint=auto?T('Approaching ','正在飛往 ')+letter()+' …':routeHint()
  if($('#report').dataset.hint!==hint||!$('#report em')){$('#report').innerHTML='<strong>'+T('Air unit','空中小隊')+' / '+letter()+'</strong><br><em>'+hint+'</em>';$('#report').dataset.hint=hint}
  }
  let off=!p||Math.abs(rel)>1.5||p[0]<40||p[0]>W-40
- let u=off?(rel<0?48:W-48):p[0],v=clamp(p?p[1]-18:H*.48,65,H*.65)
+ let u=off?(rel<0?48:W-48):p[0],v=clamp(p?p[1]-18:H*.48,H<320?25:65,H*.65)
+ if(mapRect&&u+44>mapRect.left&&v+20>mapRect.top&&v-18<mapRect.bottom){
+  if(mapRect.bottom+20<H*.65)v=mapRect.bottom+20
+  else{u=mapRect.left-44;off=true}
+ }
+ if(!overview){
  g.fillStyle=near?'#74f1cf':'#ffe09a';g.beginPath();g.roundRect(u-40,v-14,80,28,12);g.fill()
  g.fillStyle='#082639';g.textAlign='center';g.font='bold 14px system-ui';g.fillText((off?(rel<0?'◀ ':'▶ '):'')+letter()+' · '+Math.ceil(d)+' m',u,v+5)
  if(!off)path([[u-6,v+13],[u+6,v+13],[u,v+20]],near?'#74f1cf':'#ffe09a')
- $('#tele').textContent='↑ '+Math.round(y)+' m  '+String((Math.round(a*180/PI)%360+360)%360).padStart(3,'0')+'°'+(limit?'  '+Math.max(0,limit-Math.floor(elapsed))+'s':'')+(privateOK?'':T(' · Low pass',' · 曾低飛'))
+ }
+ updateLabel('#tele','↑ '+Math.round(y)+' m  '+heading()+(limit?'  '+Math.max(0,limit-Math.floor(elapsed))+'s':'')+(privateOK?'':T(' · Low pass',' · 曾低飛')))
 }
 let last=0
 function frame(now){
  let real=Math.min(.35,(now-last)/1000),dt=Math.min(.095,real);last=now
  let scale=Math.min(devicePixelRatio,2)
  if(W!==cv.clientWidth||H!==cv.clientHeight){redraw=true;W=cv.clientWidth;H=cv.clientHeight;cv.width=W*scale;cv.height=H*scale;g.setTransform(scale,0,0,scale,0,0)}
- if(mode==='fly'){time+=dt;elapsed+=real;fly(dt);if(!free&&y<5&&spots.some(u=>hypot(x-u,z)<3))privateOK=false}
- if(mode==='arrival'){time+=dt;arrival+=real;let r=results[index];$('#report').textContent=arrival<1?selected(r)+' …':item()[r.ok?7:8];if(arrival>2.3)show('result')}
+ if(mode==='fly'){
+  time+=dt;elapsed+=real;fly(dt)
+  if(inspect&&mission===1)updateClip(dt)
+  let range=Math.min(...spots.map(u=>hypot(x-u,z)))
+  if(!free&&y<5&&range<3){privateOK=false;lowSites.add(x<0?0:1)}
+  let warning=$('#caution')
+  if(!warning){warning=document.createElement('div');warning.id='caution';warning.setAttribute('role','status');$('section').append(warning)}
+  const hideWarning=free||range>=6||y>=5.5
+  if(warning.hidden!==hideWarning)warning.hidden=hideWarning
+  let msg=range<3&&y<5?T('Low pass · climb now ↑','低飛 · 請立即上升 ↑'):T('People below · climb to 6 m ↑','下方有人 · 請升至 6 米 ↑')
+  if(warning.textContent!==msg)warning.textContent=msg
+ }else if($('#caution:not([hidden])'))$('#caution').hidden=true
+ if(mode==='arrival'){time+=dt;arrival+=real;let r=results[index],evacuating=mission===3&&!theft();updateLabel('#report',arrival<(evacuating?3.55:1)?selected(r)+' …':item()[r.ok?7:8]);if(arrival>(evacuating?4.5:2.3))show('result')}
  if(W&&H&&(redraw||mode==='fly'||mode==='arrival')){redraw=false;scene()}requestAnimationFrame(frame)
 }
 reset();ui();requestAnimationFrame(frame)
