@@ -291,7 +291,133 @@ function lastCallFrame(row, elapsed, profile, airports) {
     minute:17+time/405,progress:time/duration,duration};
 }
 
-if (typeof module !== 'undefined' && module.exports) module.exports = {...AirportTwoCities,lastCall:AirportLastCall,lastCallFrame};
+/* Outbound pricing games. One guaranteed booking and a named passenger
+   who has a reason to fly or use another service. These are fixed cases,
+   not the random forecasts in Practice. Try both fares on the same pair. */
+const AirportPriceStories = ((market) => {
+  'use strict';
+  const cities=['MFM','SZX'], fares=[800,1000];
+  // The two scripts for each location use the same five events. Changing
+  // deadlines and alternatives, even in one city, can change the right fare.
+  // Tuples are the maximum spend in the original and the "What if?" story.
+  const cases={
+    MFM:[
+      ['opening','mei',1100,900],
+      ['festival','kit',1100,1100],
+      ['weekday','wing',900,1100],
+      ['conference','lin',1100,900],
+      ['concert','mei',1100,1100]
+    ],
+    SZX:[
+      ['shoot','kai',900,1100],
+      ['meeting','yan',1100,900],
+      ['breakdown','wing',1100,900],
+      ['holiday','kit',900,900],
+      ['exhibition','kai',900,1100]
+    ]
+  };
+  const length=5, seats=market.seats;
+  function scenario(route,edition,i) {
+    if(!cities.includes(route)||(edition!==0&&edition!==1)||!Number.isInteger(i)||i<0||i>=length)
+      throw new RangeError('Unknown pricing story');
+    const row=cases[route][i], limit=row[2+edition];
+    const {legCost,flight}=market.routes[route];
+    return {route,edition,i,event:row[0],guest:row[1],limit,legCost,flight,cost:2*legCost};
+  }
+  function ticket(route,edition,i,fare) {
+    if(!fares.includes(fare))throw new RangeError('Unknown ticket price');
+    const event=scenario(route,edition,i);
+    // Condition on this person's budget. Keep the shared market's capacity,
+    // fare allocation, empty return, flight times and operating costs.
+    const offer={800:10,1000:event.limit>=1000?10:0};
+    const price=value=>{
+      const {sold,cost,revenue,profit,legs}=market.priceFlight(route,value,0,offer);
+      return {fare:value,sold,cost,revenue,profit,legs};
+    };
+    const chosen=price(fare), other=price(fare===800?1000:800);
+    const difference=chosen.profit-other.profit;
+    return {...event,...chosen,other,difference,best:difference>=0,booked:chosen.sold===seats};
+  }
+  function start(route,edition=0) {
+    scenario(route,edition,0);
+    return {route,edition,fares:[],asked:null,phase:'choose'};
+  }
+  function turn(s) {
+    return s.phase==='choose'?s.fares.length:s.fares.length-1;
+  }
+  function take(s,action) {
+    if(s.phase==='choose'&&s.fares.length<length) {
+      if(action==='ask'&&s.asked===null)return {...s,asked:turn(s)};
+      if(fares.includes(action))return {...s,fares:[...s.fares,action],phase:'receipt'};
+    }
+    if(action==='next'&&s.phase==='receipt')
+      return {...s,phase:s.fares.length===length?'done':'choose'};
+    return null;
+  }
+  function score(s) {
+    const rows=s.fares.map((fare,i)=>ticket(s.route,s.edition,i,fare));
+    const total=prop=>rows.reduce((n,r)=>n+r[prop],0);
+    const profit=total('profit'), count=rows.length, full=count===length;
+    const hits=rows.filter(r=>r.best).length;
+    const stars=full?1+Number(profit>0)+Number(hits===length):0;
+    return {rows,profit,sold:total('sold'),revenue:total('revenue'),cost:total('cost'),
+      hits,stars,count,full,missed:rows.reduce((n,r)=>n+Math.max(0,-r.difference),0)};
+  }
+  // Totals, passengers and stars are never trusted on reload. A record can
+  // only represent a state reachable from the start of its own city.
+  function restore(route,raw) {
+    if(!raw||raw.route!==route||!cities.includes(route)||
+      (raw.edition!==0&&raw.edition!==1)||!Array.isArray(raw.fares)||raw.fares.length>length)return null;
+    let s=start(route,raw.edition);
+    for(const fare of raw.fares) {
+      if(!fares.includes(fare))return null;
+      if(s.fares.length===raw.asked)s=take(s,'ask');
+      s=take(s,fare);
+      if(s.fares.length<raw.fares.length||raw.phase!=='receipt')s=take(s,'next');
+    }
+    if(s.phase==='choose'&&s.fares.length===raw.asked)s=take(s,'ask');
+    return raw.phase===s.phase&&s.asked===raw.asked?s:null;
+  }
+  function readBook(route,raw) {
+    const active=restore(route,raw?.active);
+    const best=[0,1].map(edition=>{
+      const fares=raw?.active?.route===route&&Array.isArray(raw.best)?raw.best[edition]:null;
+      return restore(route,{route,edition,fares,asked:null,phase:'done'})?.fares||null;
+    });
+    return store({best},active||start(route));
+  }
+  function store(book,s) {
+    const best=book.best.slice();
+    if(s.fares.length===length){
+      const record=best[s.edition];
+      if(!record||score(s).profit>score({...s,fares:record}).profit)best[s.edition]=s.fares.slice();
+    }
+    return {active:s,best};
+  }
+  return {length,seats,fares,cities,scenario,ticket,start,turn,take,score,restore,readBook,store};
+})(typeof module === 'undefined' ? AirportMarket : require('./market.js'));
+
+/* Keep the outbound trip on the existing clock, including boarding and the
+   walk off the aircraft. The empty return is costed, not flown on screen. */
+function pricingFilm(row,player,chart) {
+  const clock=player.playback(row.legs),[out,back]=row.legs;
+  const end=clock.offsetAt(out.arrival+.83*(back.departure-out.arrival));
+  const origin=chart.airports.HKG,airport=chart.airports[out.to];
+  const x=airport.x-origin.x,y=airport.z-origin.z,d=Math.hypot(x,y);
+  const dx=x/d,dy=y/d;
+  const duration=9600;
+  function sample(ms) {
+    const progress=Math.max(0,Math.min(1,ms/duration));
+    const minute=clock.timeAt(end*progress);
+    const frame=player.sceneAt(minute,row.legs,chart.flightProfile);
+    if(progress===1)frame.phase='parked';
+    const pose={dx,dy,bearing:Math.atan2(dy,dx),x:dx*frame.position,y:dy*frame.position};
+    return {frame,minute,pose,progress};
+  }
+  return {duration,sample};
+}
+
+if (typeof module !== 'undefined' && module.exports) module.exports = {...AirportTwoCities,lastCall:AirportLastCall,lastCallFrame,stories:AirportPriceStories,pricingFilm};
 else (() => {
   'use strict';
   const address = new URL(location.href);
@@ -344,7 +470,127 @@ else (() => {
     land:'<path d="M2 20h20M3 7l2 .4 3 3 4 1-3-7 2 .5 6.4 8 3.2 1.1q3 2.3-.4 2.7L5 12.3Z"/>'
   };
   const glyph = name => `<svg class="at-icon" aria-hidden="true" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${icons[name]}</svg>`;
+  const gameArt=(()=>{
+    const paths={
+     arrow:'M5 12H19M13 6L19 12 13 18',
+     next:'M9 5L16 12 9 19',
+     code:'M10 3L6 21M18 3L14 21M4 8H21M3 16H20',
+     help:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M9 9A3 3 0 1 1 13.5 11.6Q12 12.5 12 14M12 17H12.02',
+     time:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6V12L16 15',
+     referral:'M14 3H21V10M21 3L11 13M18 14V21H3V6H10',
+     check:'M4 12L9 17 20 6',
+     van:'M3 17V5H16L21 10V17H19M4 17H5M10 17H14M11 6V12H21M8 15a2.5 2.5 0 1 0 .001 5a2.5 2.5 0 1 0-.001-5M17 15a2.5 2.5 0 1 0 .001 5a2.5 2.5 0 1 0-.001-5',
+     replay:'M4 3V10H11M4 10A8.5 8.5 0 1 1 5 17'
+    };
+    function icon(name,size=18,cls=''){
+     return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
+    }
+    const Portrait=(()=>{
+      let serial=0;
+      function face(idx,hat=false) {
+        const dark=['#252139','#282032','#372031','#442b2a','#19273b'][idx%5];
+        const skin=['#f4b478','#c97d4b','#f6c49b','#d88c57','#ffba8b'][idx%5];
+        const top=hat?'#edf6ec':['#eb875f','#6da7d2','#7fdcca','#987ad2','#efbb52'][idx%5];
+        const style=idx%5;
+        const hair=[
+         'M-10 1Q-15-12-5-15Q6-20 11-9L10 1Q6-3 3-8Q-1-1-10 0',
+         'M-10 1Q-13-6-10-12Q-8-16-2-14L2-17 4-14Q12-15 11-5L10 1L6-6Q-4-5-8-7Z',
+         'M-10 4Q-13-4-10-13Q2-20 10-10L11 2L6-6L0-4L2-8Q-2-3-8-2Z',
+         'M-11 2V-7A11 10 0 0 1 11-9V2L6-3L3-8L2-4L-5-6L-8-3Z',
+         'M-10 5Q-17-14-5-13Q6-19 12-10L10 2L8-4Q3-2-4-8L-6-2L-9-2Z'
+        ][style];
+        return `<g>${style===0||style===3?`<path fill="${dark}" d="M-12 11V-3A12 12 0 0 1 12-3V11Z"/><circle cy="-14" cx="3" r="6" fill="${dark}"/>`:''}
+        <path fill="${top}" d="M-16 24V21Q-15 12-7 10L-2 8H2L9 10Q17 13 16 24Z"/>
+        <path fill="${skin}" d="M-3 6V11Q0 16 3 11V6Z"/>
+        <g fill="${skin}"><circle cx="-10" r="2.2"/><circle cx="10" r="2.2"/><rect x="-10" y="-13" width="20" height="23" rx="10"/></g>
+        <path fill="${dark}" d="${hair}"/>
+        <circle fill="#262238" r="1.12" cx="4" cy="0"/><circle fill="#262238" r="1.12" cx="-4" cy="0"/>
+        <path d="M-2 4Q0 6 2 4" stroke="#803d39" fill="none" stroke-width="1.25" stroke-linecap="round"/>
+        ${style===4?'<path fill="none" stroke="#283246" stroke-width="1.1" d="M-1 .3H1M-8-2H-1V1Q-1 3-4.5 3Q-8 3-8 0ZM8-2H1V1Q1 3 4.5 3Q8 3 8 0Z"/>':''}
+        ${hat?'<path d="M-10-8V-13C-17-16-11-24-6-21Q0-28 6-21C12-24 17-15 10-13V-8Z" fill="#fffdf3"/><path d="M-10-12H10V-8H-10Z" fill="#dbe6e0"/><path d="M-6 10L0 13L6 10L4 15L1 16L3 23H0L-2 16Z" fill="#da6140"/>':style===1||style===2?'<path d="M-5 10L0 13L5 10L4 17L0 14L-5 17Z" fill="#192938"/>':''}
+        </g>`;
+      }
+      return function(kind){
+        let body='',color='#89d9c2';
+        if(kind==='van'){
+          color='#f7c16e';
+          body=`<g transform="translate(14 20)">
+          <path fill="#fff4d6" stroke="#493a32" stroke-width="1" d="M0 20V5Q0 2 4 2H26Q31 2 33 6L37 13V20Z"/>
+          <path d="M0 14H37V19H0Z" fill="#df6335"/><path fill="#153849" d="M3 5H10V11H3ZM12 5H20V11H12ZM23 5H28L33 11H23Z"/>
+          <circle cx="8" cy="20" r="4.6" fill="#142f43"/><circle cx="29" cy="20" r="4.6" fill="#142f43"/><circle cx="8" cy="20" r="1.7" fill="#a9d7e5"/><circle cx="29" cy="20" r="1.7" fill="#a9d7e5"/>
+          <path d="M-1 10H-7M-2 14H-5" stroke="#fff5c0" stroke-linecap="round" stroke-width="2"/></g>`;
+        }else if(kind==='empty'){
+          color='#536c79';body='<path stroke="#e5f5fb" stroke-width="3" fill="none" d="M18 32H46"/>';
+        }else if(kind.startsWith('guest')){
+          color='#b6cdf5';
+          body=`<g transform="translate(32 34) scale(1.29)">${face(Number(kind.at(-1)))}</g>`;
+        }else if(kind==='ready0'||kind==='ready1'||kind==='ready2'){
+          const me=kind==='ready0';
+          body=`<g transform="translate(32 34) scale(1.29)">${face(me?0:kind==='ready1'?4:3,me)}</g>`;
+        }else{
+          color=kind==='cooks'?'#85e3c4':'#a5c8ec';
+          const hats=kind==='cooks',q=({pair0:1,pair1:2,pair2:4,cooks:3,sound:4,models:0}[kind]??0);
+          body=`<g transform="translate(43 31) scale(.97)">${face(q,hats)}</g><g transform="translate(20 39) scale(1.13)">${face(q+1,hats)}</g>`;
+        }
+        const id='lc-av-'+(++serial);
+        return `<span class="picture" aria-hidden="true"><svg viewBox="0 0 64 64" width="52" height="52"><defs><clipPath id="${id}"><circle cx="32" cy="32" r="31"/></clipPath></defs><circle cx="32" cy="32" r="31" fill="${color}"/><g clip-path="url(#${id})">${body}</g></svg></span>`;
+      };
+    })();
+    Object.assign(paths,{
+      ticket:'M3 5H21V9A3 3 0 0 0 21 15V19H3V15A3 3 0 0 0 3 9ZM14 5V7M14 11V13M14 17V19',
+      stamp:'M3 16H21V19H3ZM6 16V13Q10 12 10 10L9 6A3 3 0 1 1 15 6L14 10Q14 12 18 13V16M5 22H19',
+      plane:'M3 15L11 10V4Q12 1 13 4V10L21 15V17L13 14V19L16 21V22L12 21L8 22V21L11 19V14L3 17Z',
+      star:'M12 2L15.15 8.38 22.19 9.4 17.1 14.36 18.3 21.38 12 18.07 5.7 21.38 6.9 14.36 1.81 9.4 8.85 8.38Z',
+      close:'M6 6L18 18M6 18L18 6',
+      info:'M22 12A10 10 0 1 1 2 12A10 10 0 0 1 22 12M12 11V16M12 7V7.1',
+      kite:'M4 8L14 2 21 7 13 17ZM4 8L21 7M14 2L13 17Q12 23 6 20',
+      fast:'M11 4L19 12 11 20M4 4L12 12 4 20',
+      cabin:'M5 3A2 2 0 1 1 5 7A2 2 0 1 1 5 3M4 10L7 16H16L20 20M8 9L10 13H16L20 16M6 21H14',
+      rush:'M9 18V5L21 3V16M9 18A3 3 0 1 1 3 18A3 3 0 0 1 9 18M21 16A3 3 0 1 1 15 16A3 3 0 0 1 21 16M10 9L21 7',
+      fog:'M4 10Q3 5 8 5Q13 -1 17 6Q21 5 21 10M2 13H18M7 17H22M2 21H17',
+      extra:paths.time,
+      play:'M6 3L20 12 6 21Z',pause:'M8 5V19M16 5V19',
+      copy:'M8 8H21V21H8ZM16 4V3H3V16H4',
+      chart:'M3 3V21H22M8 17V10M13 17V5M18 17V12',
+      team:'M11 7A4 4 0 1 1 3 7A4 4 0 0 1 11 7M22 8A3 3 0 1 1 16 8A3 3 0 0 1 22 8M1 20Q1 14 7 14Q13 14 13 20M16 14Q22 13 23 20'
+    });
+    return {icon,Portrait};
+  })();
+  // Small illustrated route tickets stay legible with 3D turned off.
+  function routeTile(city) {
+    const west=city==='macau';
+    const towers=west?
+      '<path d="M-2 59H40V52L44 48L48 52V59H58V47H72V59H79V44L82 40H92L95 44V59H134V52H142V59H158V45H164V59H174L186 36L198 59H225V73H-2Z" opacity=".42"/>'+
+      '<path d="M111 65L116 29H120L125 65ZM114 28L111 26V23H125V26L122 28ZM116 22L118 6L120 22Z"/>'+
+      '<path d="M-5 70Q43 57 79 68T158 67T229 64M62 67V46M63 48Q80 70 150 62M62 48Q42 65 10 63M156 66V50M156 52Q188 64 226 60" stroke="currentColor" stroke-width="2.5" fill="none"/>':
+      '<path d="M12 67V53H29V49L36 46V66H57V41H67V66H70V54H85V33H96V66H118V44H127V63H153V35H167V65H172V27H183V65H196V48H210V63H228V69Z" opacity=".47"/>'+
+      '<path d="M25 66V59H49V52H63V65H73V42H83V65H89Q90 39 100 24Q106 37 105 65H113L116 27L123 5L131 28L134 65H138V47L151 42V65H167V39L180 34V65H191V53H216V72H24Z"/>'+
+      '<path d="M124 17L125 62M99 39V62M119 33V62M130 40V62M173 44V60" stroke="white" stroke-opacity=".25" stroke-width="1.2"/>';
+    return `<button type="button" class="ps-route" data-game="${city}">
+      <span class="ps-postcard" aria-hidden="true"><svg viewBox="0 0 220 76" preserveAspectRatio="xMidYMax slice" fill="currentColor">
+        <circle cx="147" cy="36" r="23" fill="#fff9d9" opacity=".86"/>
+        <path d="M3 25H89M159 24H214M73 30H139" stroke="#fff" opacity=".48" stroke-width="1.4"/>${towers}
+        <path d="M0 65H220V76H0Z"/><path d="M0 67H220M73 70H139M85 73H175M23 71H55M186 71H220" stroke="white" opacity=".42"/>
+      </svg>${gameArt.Portrait(west?'ready0':'ready1')}<span class="ps-code">${west?'MFM':'SZX'}</span></span>
+      <span class="ps-name"><b></b>${glyph('next')}</span><small></small>
+    </button>`;
+  }
+  const cityRoute=page=>page==='macau'?'MFM':page==='shenzhen'?'SZX':null;
+  const gamePage=code=>code==='MFM'?'macau':'shenzhen';
+  function paintStoryTiles() {
+    set('at-rounds',words('5 rounds each','各玩 5 回合','各玩 5 回合'));
+    set('at-others',words('More missions','更多任務','更多任务'));
+    for(const b of board.querySelectorAll('.ps-route')){
+      const code=cityRoute(b.dataset.game);
+      const sub=pricingStories.statusText(code);
+      b.querySelector('b').textContent=text(code);
+      b.querySelector('small').textContent=sub;
+      b.setAttribute('aria-label',text(code)+' · '+get('at-select').textContent+' · '+sub);
+    }
+  }
   const titles={
+    macau:['Macau pricing game','澳門定價遊戲','澳门定价游戏'],
+    shenzhen:['Shenzhen pricing game','深圳定價遊戲','深圳定价游戏'],
     last:['Last Call','最後召集','最后登机'],
     network:['Two cities','雙城任務','双城任务'],
     shift:['Three mornings','三個早上','三个早晨'],
@@ -352,14 +598,14 @@ else (() => {
     explore:['Airport explorer','探索機場','探索机场']
   };
   const descriptions={
-    last:['Fill the return flights. Beat Kite Air.','接載乘客回港，挑戰飛鳶航空。','接载乘客回港，挑战飞鸢航空。'],
-    network:['Serve both cities and earn a profit.','飛遍兩個城市，賺取利潤。','飞遍两个城市，赚取利润。'],
-    shift:['Manage one route over three days.','經營一條航線，挑戰三天。','经营一条航线，挑战三天。'],
-    practice:['Try both fares with the same buyers.','同一批乘客，試試兩種票價。','同一批乘客，试试两种票价。']
+    last:['Fly home. Beat Kite Air.','回港挑戰飛鳶航空。','回港挑战飞鸢航空。'],
+    network:['Run both routes.','經營兩條航線。','经营两条航线。'],
+    shift:['One route, three days.','一條航線，挑戰三天。','一条航线，挑战三天。'],
+    practice:['Test both fares.','比較兩種票價。','比较两种票价。']
   };
-  const modes=['last','network','shift','practice'];
+  const modes=['network','last','shift','practice'];
   const airportCodes=['HKG','MFM','SZX'];
-  const hashes={home:'',last:'#last-call',network:'#two-cities',shift:'#three-mornings',practice:'#practice',explore:'#airports'};
+  const hashes={home:'',macau:'#macau',shenzhen:'#shenzhen',last:'#last-call',network:'#two-cities',shift:'#three-mornings',practice:'#practice',explore:'#airports'};
   const codeInURL=()=>/^#last-call\/([1-9]\d{3})$/.exec(location.hash)?.[1];
   const pageForHash=()=>codeInURL()?'last':Object.keys(hashes).find(k=>hashes[k]===location.hash)||'home';
   const labelFlight = r => 'HKG → '+r;
@@ -382,7 +628,9 @@ else (() => {
     <div class="at-launch">
       <div class="at-base">${glyph('craft')}<span id="at-base-city"></span><i></i> HKG</div>
       <div id="at-brand"></div>
-      <p id="at-select"></p>
+      <div class="ps-selector"><p id="at-select"></p><span id="at-rounds"></span></div>
+      <nav id="ps-cities" aria-labelledby="at-select">${routeTile('macau')}${routeTile('shenzhen')}</nav>
+      <p id="at-others"></p>
       <nav id="at-missions">${modes.map(k=>`
         <button class="at-mission" data-game="${k}" type="button">
           ${glyph(k)}<span><b></b><small></small></span>${glyph('next')}
@@ -607,7 +855,7 @@ else (() => {
   const hasCall = () => network() ? game.confirmed(run) : !isPractice() && shifts[route].called === currentIndex();
   
   function save() {
-    if (screen==='home'||screen==='explore'||screen==='last')return;
+    if (screen==='home'||screen==='explore'||screen==='last'||cityRoute(screen))return;
     if(network()) unsaved=!remember(twoKey,run);
     else if(isPractice()) {
       lastPractice=route;
@@ -808,6 +1056,7 @@ else (() => {
     new ResizeObserver(() => {
       if(screen==='home')drawHangar();
       else if(screen==='last')lastCall.resize();
+      else if(cityRoute(screen))pricingStories.resize();
       else if (!windowPanel.hidden) paintWindow(outcomes[currentRound().last]);
     }).observe(windowPanel);
   }
@@ -1068,7 +1317,7 @@ else (() => {
     set('at-wordmark',heading.querySelector('[data-copy="'+locale.lang+'"]').textContent);
     nameControl(get('language'),words('Language','語言','语言'));
     document.title=get('at-wordmark').textContent+' · '+(atHome?'Harbour Dispatch':translated(titles[screen]));
-    density.hidden=atHome||exploring||screen==='last';
+    density.hidden=atHome||exploring||screen==='last'||!!cityRoute(screen);
     density.setAttribute('aria-label',words('Detail level','資料詳略','信息详略'));
     locale.dataset.detail=densityMode;
     for(const d of ['simple','expert']) {
@@ -1079,8 +1328,9 @@ else (() => {
   }
   function paintMenu() {
     set('at-base-city',text('HKG').toUpperCase());
-    set('at-select',words('Choose a mission','選擇任務','选择任务'));
-    get('at-missions').setAttribute('aria-label',get('at-select').textContent);
+    set('at-select',words('Pricing games','定價遊戲','定价游戏'));
+    paintStoryTiles();
+    get('at-missions').setAttribute('aria-label',get('at-others').textContent);
     for(const button of board.querySelectorAll('.at-mission')) {
       const k=button.dataset.game;
       if(k==='last'){
@@ -1108,7 +1358,8 @@ else (() => {
     }
     board.querySelector('[data-game="explore"] span').textContent=canExplore()
       ? words('Explore in 3D','立體探索','立体探索') : words('Airport map','機場地圖','机场地图');
-    get('at-planner').querySelector('span').textContent=words('Timetable','班次規劃','班次规划');
+    get('at-planner').querySelector('span').textContent=words('Airline Manager','航空公司經理','航空公司经理');
+    get('at-planner').title=words('Advanced timetable planner','進階班次規劃','进阶班次规划');
     set('at-disclaimer',words('Simulated routes and fares for classroom use.','航線和票價均為教學模擬。','航线和票价均为教学模拟。'));
     paintAirfield();
   }
@@ -1504,6 +1755,7 @@ else (() => {
     if(screen==='home')return paintMenu();
     if(screen==='explore')return paintExplorer(false);
     if(screen==='last')return lastCall.reword();
+    if(cityRoute(screen))return pricingStories.reword();
     renderDesk();
     renderReport();
     renderPlayback();
@@ -1935,86 +2187,7 @@ else (() => {
         t('Take Kai and two models will book '+f.toLowerCase()+' for '+fare+'.','接載阿啟，兩位模特兒就會預訂'+f+'，合共 '+fare+'。','接载阿启，两位模特就会预订'+f+'，共 '+fare+'。')
       ][s.story];
     }
-    const paths={
-     arrow:'M5 12H19M13 6L19 12 13 18',
-     next:'M9 5L16 12 9 19',
-     code:'M10 3L6 21M18 3L14 21M4 8H21M3 16H20',
-     help:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M9 9A3 3 0 1 1 13.5 11.6Q12 12.5 12 14M12 17H12.02',
-     time:'M22 12A10 10 0 1 1 2 12A10 10 0 1 1 22 12M12 6V12L16 15',
-     referral:'M14 3H21V10M21 3L11 13M18 14V21H3V6H10',
-     check:'M4 12L9 17 20 6',
-     van:'M3 17V5H16L21 10V17H19M4 17H5M10 17H14M11 6V12H21M8 15a2.5 2.5 0 1 0 .001 5a2.5 2.5 0 1 0-.001-5M17 15a2.5 2.5 0 1 0 .001 5a2.5 2.5 0 1 0-.001-5',
-     replay:'M4 3V10H11M4 10A8.5 8.5 0 1 1 5 17'
-    };
-    function icon(name,size=18,cls=''){
-     return `<svg class="${cls}" width="${size}" height="${size}" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="${paths[name]}"/></svg>`;
-    }
-    const Portrait=(()=>{
-      let serial=0;
-      function face(idx,hat=false) {
-        const dark=['#252139','#282032','#372031','#442b2a','#19273b'][idx%5];
-        const skin=['#f4b478','#c97d4b','#f6c49b','#d88c57','#ffba8b'][idx%5];
-        const top=hat?'#edf6ec':['#eb875f','#6da7d2','#7fdcca','#987ad2','#efbb52'][idx%5];
-        const style=idx%5;
-        const hair=[
-         'M-10 1Q-15-12-5-15Q6-20 11-9L10 1Q6-3 3-8Q-1-1-10 0',
-         'M-10 1Q-13-6-10-12Q-8-16-2-14L2-17 4-14Q12-15 11-5L10 1L6-6Q-4-5-8-7Z',
-         'M-10 4Q-13-4-10-13Q2-20 10-10L11 2L6-6L0-4L2-8Q-2-3-8-2Z',
-         'M-11 2V-7A11 10 0 0 1 11-9V2L6-3L3-8L2-4L-5-6L-8-3Z',
-         'M-10 5Q-17-14-5-13Q6-19 12-10L10 2L8-4Q3-2-4-8L-6-2L-9-2Z'
-        ][style];
-        return `<g>${style===0||style===3?`<path fill="${dark}" d="M-12 11V-3A12 12 0 0 1 12-3V11Z"/><circle cy="-14" cx="3" r="6" fill="${dark}"/>`:''}
-        <path fill="${top}" d="M-16 24V21Q-15 12-7 10L-2 8H2L9 10Q17 13 16 24Z"/>
-        <path fill="${skin}" d="M-3 6V11Q0 16 3 11V6Z"/>
-        <g fill="${skin}"><circle cx="-10" r="2.2"/><circle cx="10" r="2.2"/><rect x="-10" y="-13" width="20" height="23" rx="10"/></g>
-        <path fill="${dark}" d="${hair}"/>
-        <circle fill="#262238" r="1.12" cx="4" cy="0"/><circle fill="#262238" r="1.12" cx="-4" cy="0"/>
-        <path d="M-2 4Q0 6 2 4" stroke="#803d39" fill="none" stroke-width="1.25" stroke-linecap="round"/>
-        ${style===4?'<path fill="none" stroke="#283246" stroke-width="1.1" d="M-1 .3H1M-8-2H-1V1Q-1 3-4.5 3Q-8 3-8 0ZM8-2H1V1Q1 3 4.5 3Q8 3 8 0Z"/>':''}
-        ${hat?'<path d="M-10-8V-13C-17-16-11-24-6-21Q0-28 6-21C12-24 17-15 10-13V-8Z" fill="#fffdf3"/><path d="M-10-12H10V-8H-10Z" fill="#dbe6e0"/><path d="M-6 10L0 13L6 10L4 15L1 16L3 23H0L-2 16Z" fill="#da6140"/>':style===1||style===2?'<path d="M-5 10L0 13L5 10L4 17L0 14L-5 17Z" fill="#192938"/>':''}
-        </g>`;
-      }
-      return function(kind){
-        let body='',color='#89d9c2';
-        if(kind==='van'){
-          color='#f7c16e';
-          body=`<g transform="translate(14 20)">
-          <path fill="#fff4d6" stroke="#493a32" stroke-width="1" d="M0 20V5Q0 2 4 2H26Q31 2 33 6L37 13V20Z"/>
-          <path d="M0 14H37V19H0Z" fill="#df6335"/><path fill="#153849" d="M3 5H10V11H3ZM12 5H20V11H12ZM23 5H28L33 11H23Z"/>
-          <circle cx="8" cy="20" r="4.6" fill="#142f43"/><circle cx="29" cy="20" r="4.6" fill="#142f43"/><circle cx="8" cy="20" r="1.7" fill="#a9d7e5"/><circle cx="29" cy="20" r="1.7" fill="#a9d7e5"/>
-          <path d="M-1 10H-7M-2 14H-5" stroke="#fff5c0" stroke-linecap="round" stroke-width="2"/></g>`;
-        }else if(kind==='empty'){
-          color='#536c79';body='<path stroke="#e5f5fb" stroke-width="3" fill="none" d="M18 32H46"/>';
-        }else if(kind==='ready0'||kind==='ready1'||kind==='ready2'){
-          const me=kind==='ready0';
-          body=`<g transform="translate(32 34) scale(1.29)">${face(me?0:kind==='ready1'?4:3,me)}</g>`;
-        }else{
-          color=kind==='cooks'?'#85e3c4':'#a5c8ec';
-          const hats=kind==='cooks',q=({pair0:1,pair1:2,pair2:4,cooks:3,sound:4,models:0}[kind]??0);
-          body=`<g transform="translate(43 31) scale(.97)">${face(q,hats)}</g><g transform="translate(20 39) scale(1.13)">${face(q+1,hats)}</g>`;
-        }
-        const id='lc-av-'+(++serial);
-        return `<span class="picture" aria-hidden="true"><svg viewBox="0 0 64 64" width="52" height="52"><defs><clipPath id="${id}"><circle cx="32" cy="32" r="31"/></clipPath></defs><circle cx="32" cy="32" r="31" fill="${color}"/><g clip-path="url(#${id})">${body}</g></svg></span>`;
-      };
-    })();
-    Object.assign(paths,{
-      ticket:'M3 5H21V9A3 3 0 0 0 21 15V19H3V15A3 3 0 0 0 3 9ZM14 5V7M14 11V13M14 17V19',
-      stamp:'M3 16H21V19H3ZM6 16V13Q10 12 10 10L9 6A3 3 0 1 1 15 6L14 10Q14 12 18 13V16M5 22H19',
-      plane:'M3 15L11 10V4Q12 1 13 4V10L21 15V17L13 14V19L16 21V22L12 21L8 22V21L11 19V14L3 17Z',
-      star:'M12 2L15.15 8.38 22.19 9.4 17.1 14.36 18.3 21.38 12 18.07 5.7 21.38 6.9 14.36 1.81 9.4 8.85 8.38Z',
-      close:'M6 6L18 18M6 18L18 6',
-      info:'M22 12A10 10 0 1 1 2 12A10 10 0 0 1 22 12M12 11V16M12 7V7.1',
-      kite:'M4 8L14 2 21 7 13 17ZM4 8L21 7M14 2L13 17Q12 23 6 20',
-      fast:'M11 4L19 12 11 20M4 4L12 12 4 20',
-      cabin:'M5 3A2 2 0 1 1 5 7A2 2 0 1 1 5 3M4 10L7 16H16L20 20M8 9L10 13H16L20 16M6 21H14',
-      rush:'M9 18V5L21 3V16M9 18A3 3 0 1 1 3 18A3 3 0 0 1 9 18M21 16A3 3 0 1 1 15 16A3 3 0 0 1 21 16M10 9L21 7',
-      fog:'M4 10Q3 5 8 5Q13 -1 17 6Q21 5 21 10M2 13H18M7 17H22M2 21H17',
-      extra:paths.time,
-      play:'M6 3L20 12 6 21Z',pause:'M8 5V19M16 5V19',
-      copy:'M8 8H21V21H8ZM16 4V3H3V16H4',
-      chart:'M3 3V21H22M8 17V10M13 17V5M18 17V12',
-      team:'M11 7A4 4 0 1 1 3 7A4 4 0 0 1 11 7M22 8A3 3 0 1 1 16 8A3 3 0 0 1 22 8M1 20Q1 14 7 14Q13 14 13 20M16 14Q22 13 23 20'
-    });
+    const {icon,Portrait}=gameArt;
     const names=()=>[
      [t('Chef Mei','美姐','美姐'),t('two violinists','兩位小提琴手','两位小提琴手')],
      [t('Kai, a photographer','攝影師阿啟','摄影师阿启'),t('two dancers','兩位舞者','两位舞者')],
@@ -2582,14 +2755,650 @@ else (() => {
       paintFlight();
     }
     return {show,leave,reword,rotate,reduce,statusText,resize:paintFlight,
+      otherGame:code=>s.code!==code&&!!(s.steps.length||book.reference||book.versus),
       paused:()=>{halt(true);wantsPlay=false},hasDialog:()=>popup.open,
       hash:()=>'#last-call/'+s.code};
   }
 
+  /* The two pricing stories each keep their own decisions. No saved fare
+     or seat count is carried into the optional return-flight adventure. */
+  function mountPriceStories() {
+    const g=AirportPriceStories, {icon,Portrait}=gameArt;
+    const key=r=>'harbour.air-taxi.price-stories.v1.'+r;
+    const books=Object.fromEntries(g.cities.map(r=>[r,g.readBook(r,readSaved(key(r)))]));
+    const unsavedStories={};
+    const el=document.createElement('section');
+    el.id='price-stories';el.hidden=true;
+    el.setAttribute('aria-labelledby','ps-title');
+    el.innerHTML=`
+      <div class="ps-top">
+        <div class="ps-topline"><h2 id="ps-title" tabindex="-1"></h2><span id="ps-task"></span><span id="ps-brief"></span></div>
+        <button type="button" data-act="help" id="ps-help"></button>
+      </div>
+      <div class="ps-grid">
+        <div class="ps-port">
+          <div id="ps-scene">
+            <div class="ps-label"><strong id="ps-direction"></strong><strong id="ps-codes"></strong><span id="ps-flight-state"></span></div>
+            <button type="button" data-act="play" id="ps-play" hidden></button>
+            <i id="ps-bar" aria-hidden="true"></i>
+          </div>
+          <div id="ps-score"></div>
+          <button id="ps-cost" data-act="cost" type="button"></button>
+        </div>
+        <div id="ps-card" role="region" aria-labelledby="ps-head"></div>
+      </div>
+      <p role="status" id="ps-warning" hidden></p>
+      <div class="ps-foot"><span id="ps-fiction"></span><button type="button" id="ps-source" data-act="source"></button></div>
+      <div class="ps-reader" role="status" id="ps-live" aria-atomic="true"></div>
+      <dialog id="ps-popup" aria-labelledby="ps-dialog-title"></dialog>`;
+    root.before(el);
+    const $=id=>get('ps-'+id),popup=$('popup');
+    let current=false,s,stored=true,panelKind='',panelRound=0,resumeMovie=false;
+    const t=(en,hk,cn=hk)=>words(en,hk,cn);
+    const btn=(act,label,cls='',data='')=>`<button type="button" class="ps-btn ${cls}" data-act="${act}" ${data}>${label}</button>`;
+    const mainBtn=(act,label)=>btn(act,label+icon('arrow',19),'ps-main');
+    const round=i=>t('Round '+(i+1)+' of 5','第 '+(i+1)+' 回合，共 5 回合');
+    const storyLabel=edition=>edition?t('What if?','如果情況有變','如果情况有变'):t('Pricing game','定價遊戲','定价游戏');
+    const balance=n=>`<strong class="${n<0?'ps-minus':n>0?'ps-plus':''}">${amount(n)}</strong>`;
+    const stars=n=>`<span class="ps-stars" role="img" aria-label="${t(n+' of 3 stars','3 星中取得 '+n+' 星')}">${[1,2,3].map(i=>icon('star',24,i<=n?'ps-got':'')).join('')}</span>`;
+    const quote=q=>t('“'+q+'”','「'+q+'」','“'+q+'”');
+    const costWord=()=>t('Round-trip cost','來回成本','往返成本');
+    const totalWord=()=>t('Total profit','總利潤','总利润');
+    const peopleWord=()=>t('Passengers','乘客人數','乘客人数');
+    const profitWord=()=>t('Profit','利潤','利润');
+    const totalCount=g.length*g.seats;
+    const replayName=()=>t('Play again','再玩一次');
+    const accurate=()=>t('Fictional trips, events and fares for classroom use.','航程、事件及票價均屬虛構，供課堂使用。','行程、事件及票价均属虚构，供课堂使用。');
+    const lastName=()=>translated(titles.last);
+    const hint=()=>t('Ask about budget','問問預算','问问预算');
+    const records=()=>books[s.route].best[s.edition];
+    function statusText(code) {
+      const v=books[code].active;
+      if(v.phase==='done')return '★'.repeat(g.score(v).stars)+' · '+t('Results','成績','成绩');
+      if(v.fares.length||v.asked!==null)return t('Continue','繼續','继续')+' · '+(g.turn(v)+1)+'/5';
+      if(v.edition)return storyLabel(1);
+      return code==='MFM'?t('Chef Mei’s opening','美姐的餐廳開張','美姐的餐厅开张'):t('Kai’s photo shoot','阿啟的拍攝','阿启的拍摄');
+    }
+    function mast(q,v) {
+      set('ps-title',text(s.route));
+      set('ps-codes','HKG → '+s.route);
+      set('ps-brief',s.phase==='done'?t('Results','成績','成绩'):s.edition?storyLabel(1)+' · '+(v.i+1)+'/5':round(v.i));
+      set('ps-task',storyLabel(s.edition)+' · '+t('Make a profit in 5 flights','經營 5 班機，爭取盈利','经营 5 班航班，争取盈利'));
+      const help=t('How to play','玩法說明','玩法说明');
+      $('help').innerHTML=icon('help',19)+'<span>'+help+'</span>';
+      $('help').setAttribute('aria-label',help);
+      set('ps-fiction',accurate());
+      set('ps-source',t('Map credits','地圖鳴謝','地图鸣谢'));
+      const seats=Array.from({length:g.length},(_,i)=>{
+        const r=q.rows[i];
+        return `<i class="${r?'ps-sold'+r.sold:''}"></i>`;
+      }).join('');
+      $('score').innerHTML=`<div><span>${peopleWord()}</span><b>${q.sold}<small> / ${totalCount}</small></b>
+        <span class="ps-seats" aria-hidden="true">${seats}</span></div>
+        <div><span>${totalWord()}</span>${balance(q.profit)}</div>`;
+      const minutes=t(v.flight+' min each way','單程 '+v.flight+' 分鐘','单程 '+v.flight+' 分钟');
+      const caption=t('out + empty return','去程及空機回程','去程和空机返程');
+      $('cost').innerHTML=`<span>${icon('info',16)}${costWord()} <b>${money(v.cost)}</b></span><small>${minutes} · ${caption}</small>`;
+      $('warning').hidden=stored;
+      set('ps-warning',stored?'':t('Saving is unavailable. Keep this tab open to finish.','未能儲存進度。請保留此分頁直至完成。','无法保存进度。请保持此标签页打开直到完成。'));
+    }
+    function progress(q,v) {
+      return `<div class="ps-progress"><span>${round(v.i)}</span><span aria-hidden="true">${Array.from({length:g.length},(_,i)=>{
+        const r=q.rows[i];
+        return `<i class="${r?r.best?'ps-hit':'ps-taken':i===v.i?'ps-now':''}">${r?.best?icon('check',13):i+1}</i>`;
+      }).join('')}</span></div>`;
+    }
+    function speech(v,words,line='') {
+      return `<div class="ps-quote">${face(v.guest)}<div><b>${guest(v.guest)}</b>${line}<p>${quote(words)}</p></div></div>`;
+    }
+    function budget(v) {
+      const n=money(v.limit);
+      return t('My limit is '+n+' for this flight.','這班機我最多願付 '+n+'。','这趟航班我最多愿付 '+n+'。');
+    }
+    function askLine(v) {
+      if(s.asked===v.i)return `<p class="ps-answer" id="ps-answer" tabindex="-1">${icon('check',16)}${quote(budget(v))}</p>`;
+      if(s.asked!==null)return `<p class="ps-used">${icon('check',15)}${t('Budget question used in round '+(s.asked+1),'已於第 '+(s.asked+1)+' 回合查詢預算','已在第 '+(s.asked+1)+' 回合询问预算')}</p>`;
+      return btn('ask',icon('help',16)+hint()+'<small>'+t('Once per game','每局一次')+'</small>','ps-ask');
+    }
+    function choose(q,v,c) {
+      const n=firstName(v.guest);
+      const instruction=t('One seat is sure to sell. Will '+n+' buy the other?',
+        '一人願付任何一個票價。'+n+'會買另一張票嗎？','一人愿付任何一个票价。'+n+'会买另一张票吗？');
+      const fares=g.fares.map(fare=>{
+        const full=fare*g.seats-v.cost;
+        return btn('fare',`<strong>${money(fare)}</strong><small>${t('If full','滿座','满座')} ${amount(full)}</small>`,
+          'ps-fare','data-fare="'+fare+'"');
+      }).join('');
+      return progress(q,v)+`<h3 id="ps-head" tabindex="-1">${c.title}</h3>
+        <p class="ps-where">${c.where}</p>${speech(v,c.voice)}
+        <div class="ps-hint">${askLine(v)}</div>
+        <div class="ps-pricing"><h4 id="ps-fare-title">${t('Set the fare per person','訂定每人票價','设定每人票价')}</h4>
+        <p id="ps-tip">${instruction}</p>
+        <div class="ps-fares" role="group" aria-labelledby="ps-fare-title" aria-describedby="ps-tip">${fares}</div></div>`;
+    }
+    function why(v) {
+      const reason=clue(v);
+      if(v.limit<1000) {
+        if(v.route==='MFM')return reason+t(' Two HK$800 tickets cut the loss from HK$700 to HK$100.',
+          '兩張 HK$800 的票能把虧損由 HK$700 減至 HK$100。','两张 HK$800 的票能把亏损从 HK$700 降到 HK$100。');
+        return reason+t(' At HK$800 both fly, turning a HK$500 loss into a HK$100 profit.',
+          '票價 HK$800 可以滿座，由虧 HK$500 變成賺 HK$100。','票价 HK$800 可以满座，从亏 HK$500 变成赚 HK$100。');
+      }
+      return reason+t(' Both will pay HK$1,000. That earns HK$400 more.',
+        '兩位都願付 HK$1,000，每位多付 HK$200，合共多賺 HK$400。',
+        '两位都愿付 HK$1,000，每位多付 HK$200，一共多赚 HK$400。');
+    }
+    function comparison(v) {
+      const line=(r,you)=>`<tr class="${you?'ps-yours':''}"><th scope="row">${money(r.fare)}${you?'<span>'+t('You','你')+'</span>':''}</th>
+        <td>${r.sold}/2</td><td>${money(r.revenue)}</td><td>${balance(r.profit)}</td></tr>`;
+      return `<table class="ps-compare"><caption class="ps-reader">${t('Same two buyers at the other fare','同一批乘客，另一個票價','同一批乘客，另一个票价')}</caption>
+        <thead><tr><th scope="col">${t('Fare','票價','票价')}</th><th scope="col">${t('Sold','售出')}</th>
+        <th scope="col">${t('Sales','收入')}</th><th scope="col">${profitWord()}</th></tr></thead>
+        <tbody>${line(v,true)}${line(v.other,false)}</tbody></table>`;
+    }
+    function verdict(v) {
+      const n=firstName(v.guest);
+      if(!v.booked)return t(n+' takes another ride',n+'改乘其他交通工具',n+'改乘其他交通工具');
+      return v.best?t('Both seats sold!','兩個座位都賣出了！','两个座位都卖出了！'):
+        t('Sold out at a discount','以低票價滿座','以低票价满座');
+    }
+    const resultLine=v=>`<p class="ps-why">${icon(v.best?'check':'info',17)}<span>${why(v)}</span></p>`;
+    function receipt(q,v,c) {
+      const next=q.full?t('See my stars','查看星級成績','查看星级成绩'):t('Next flight','下一班機','下一班航班');
+      return progress(q,v)+`<h3 id="ps-head" tabindex="-1">${verdict(v)}</h3>`+
+        speech(v,c.reaction,`<small>${t('Limit','預算上限','预算上限')} ${money(v.limit)}</small>`)+comparison(v)+
+        resultLine(v)+mainBtn('next',next);
+    }
+    function challenge() {
+      return t('Two HK$800 tickets bring in HK$1,600. After the empty return, that’s a HK$100 profit in Shenzhen and a HK$100 loss in Macau.',
+        '兩張 HK$800 的票帶來 HK$1,600 收入。計入空機回程的成本後，飛深圳賺 HK$100，飛澳門卻虧 HK$100。',
+        '两张 HK$800 的票带来 HK$1,600 收入。计入空机返程的成本后，飞深圳赚 HK$100，飞澳门却亏 HK$100。');
+    }
+    function finishCard(q) {
+      const best=g.score({...s,fares:records()||s.fares}).profit;
+      const label=q.stars===3?t('Perfect pricing!','定價全中！','定价全中！'):q.stars===2?
+        t('A profitable run','成功賺取利潤','成功赚取利润'):t('Five flights complete','完成五班機','完成五班航班');
+      const list=q.rows.map((r,i)=>btn('ticket',`<i>${i+1}</i><span>${conversation(r).title}</span><small>${money(r.fare)}</small>${balance(r.profit)}${icon('next',14)}`,'ps-ticket','data-round="'+i+'"')).join('');
+      const rematch=s.edition?t('Original story','原本故事','原版故事'):storyLabel(1);
+      const bridge=t('Fly home in '+lastName(),'在「'+lastName()+'」飛回香港','在“'+lastName()+'”飞回香港');
+      const tip=q.stars===1?t('Make a profit for your second star.','總利潤大於零可得第二顆星。','总利润大于零可得第二颗星。'):
+        q.stars===2?t('For three stars, pick the better fare five times.','五次都選對票價就有三星。','五次都选对票价就有三星。'):'';
+      return `<div class="ps-final"><h3 id="ps-head" tabindex="-1">${label}</h3>${stars(q.stars)}</div>
+        <div class="ps-best"><span>${t('Best fares chosen','最佳票價','最佳票价')} <b>${q.hits}/5</b></span><span>${t('Personal best','個人最佳','个人最佳')} <b>${money(best)}</b></span></div>
+        <div class="ps-tickets">${list}</div>
+        <p class="ps-review">${q.missed?tip+t(' Tap a flight to find the extra '+money(q.missed)+'.','逐班比較，看看如何多賺 '+money(q.missed)+'。','逐班比较，看看如何多赚 '+money(q.missed)+'。'):
+          t('Every fare was the best for its passengers. Open any flight to see why.','每一班都選對票價！選擇航班查看原因。','每一班都选对票价！选择航班查看原因。')}</p>
+        <div class="ps-pair">${btn('again',icon('replay',16)+replayName())}${btn('switch',rematch+icon('arrow',17),'ps-main')}</div>
+        <p class="ps-twist">${s.edition?t('Return to the original five stories.','重玩最初的五個故事。','重玩最初的五个故事。'):t('What if? Same people, different plans.','如果情況有變，同一批乘客會如何選擇？','如果情况有变，同一批乘客会如何选择？')}</p>
+        ${btn('return',icon('plane',17)+bridge+icon('next',15),'ps-homebound')}`;
+    }
+    const lastCallCode=i=>AirportLastCall.classShifts[i];
+    // One conversation at a time. The two versions deliberately keep the
+    // names and locations while changing what saving time is worth today.
+    const guest=k=>({
+      mei:t('Chef Mei','美姐','美姐'),
+      kai:t('Kai, photographer','攝影師阿啟','摄影师阿启'),
+      kit:t('Kit, drummer','鼓手阿傑','鼓手阿杰'),
+      wing:t('Wing, reporter','記者阿詠','记者阿咏'),
+      lin:t('Lin, interpreter','傳譯員阿琳','口译员阿琳'),
+      yan:t('Yan, designer','設計師阿恩','设计师阿恩')
+    }[k]);
+    const firstName=k=>({mei:t('Mei','美姐'),kai:t('Kai','阿啟','阿启'),kit:t('Kit','阿傑','阿杰'),
+      wing:t('Wing','阿詠','阿咏'),lin:t('Lin','阿琳'),yan:t('Yan','阿恩')}[k]);
+    const face=k=>Portrait(({mei:'ready0',kai:'ready1',wing:'ready2',kit:'guest1',lin:'guest2',yan:'guest0'})[k]);
+    function clue(v) {
+      const alt=v.edition===1;
+      switch(v.event) {
+        case 'opening':return alt?
+          t('With an extra day, Mei can take the bus.','開張延遲一天，美姐可以坐巴士。','开业推迟一天，美姐可以坐大巴。'):
+          t('The traffic jam puts opening night at risk.','大橋塞車，美姐怕趕不及開張。','大桥堵车，美姐怕赶不上开业。');
+        case 'festival':return alt?
+          t('Even a free coach is no use if Kit misses the parade.','免費專車也趕不及巡遊，阿傑寧願多付。','免费大巴也赶不上巡游，阿杰愿意多付。'):
+          t('With the buses full, Kit is paying to get there on time.','巴士已滿座，阿傑願意多付，準時到場。','大巴已满座，阿杰愿意多付，准时到场。');
+        case 'weekday':return alt?
+          t('The roads are clear, but Wing’s deadline is tighter.','雖然路面暢通，阿詠卻要提前直播。','虽然道路畅通，阿咏却要提前直播。'):
+          t('A later interview gives Wing a cheaper option.','訪問推遲了，阿詠可以選較便宜的巴士。','采访推迟了，阿咏可以选更便宜的大巴。');
+        case 'conference':return alt?
+          t('The delay makes the free bus an option for Lin.','演講延遲，阿琳可以改乘免費專車。','演讲推迟，阿琳可以改乘免费大巴。'):
+          t('Lin needs to arrive before the speaker starts.','阿琳要趕及在演講開始前到場。','阿琳需要在演讲开始前到场。');
+        case 'concert':return alt?
+          t('Mei has more time, but the last bus has gone.','雖然晚餐押後，美姐已錯過尾班車。','虽然晚餐推迟了，美姐已错过末班车。'):
+          t('Mei risks losing the order in concert traffic.','演唱會引致塞車，美姐可能因此失去訂單。','演唱会导致堵车，美姐可能因此失去订单。');
+        case 'shoot':return alt?
+          t('If Kai misses sunrise, he loses the job.','錯過日出，阿啟就收不到報酬。','错过日出，阿启就拿不到报酬。'):
+          t('Kai has time for the cheaper coach.','阿啟有時間乘搭較便宜的客車。','阿启有时间坐更便宜的大巴。');
+        case 'meeting':return alt?
+          t('A video call lets Yan wait for a cheaper ride.','阿恩可先視像開會，再搭便宜的客車。','阿恩可以先开视频会议，再坐便宜的大巴。'):
+          t('The demo can’t start without Yan’s prototype.','客戶等着阿恩的樣板做示範。','客户等着阿恩的样品做演示。');
+        case 'breakdown':return alt?
+          t('The replacement coach takes Wing’s ticket.','阿詠可以用原來的車票上接駁車。','阿咏可以用原来的车票坐替换大巴。'):
+          t('Waiting two hours would cost Wing the interview.','等兩小時，阿詠就趕不及做訪問。','等两小时，阿咏就赶不上采访。');
+        case 'holiday':return alt?
+          t('Kit can ride with the band for free.','阿傑可以免費乘搭樂隊的車。','阿杰可以免费搭乐队的车。'):
+          t('Kit can get to rehearsal on a half-price coach.','阿傑坐半價客車也趕得及綵排。','阿杰坐半价大巴也赶得上彩排。');
+        case 'exhibition':return alt?
+          t('The gallery can’t open without Kai’s prints.','阿啟要在開幕前送到相片。','阿启要在开幕前送到照片。'):
+          t('The photos are already up. Kai can arrive later.','相片已掛好，阿啟可以遲一點到。','照片已挂好，阿启可以晚一点到。');
+      }
+    }
+    function conversation(v) {
+      const second=v.edition===1;
+      const scene=(title,where,voice,yes,no)=>({title,where,voice,reaction:v.booked?yes:no});
+      switch(v.event){
+        case 'opening': {
+          const title=t('The grand opening','餐廳開張','餐厅开张');
+          return second?scene(title,
+            t('Traffic on the bridge has cleared. Mei’s opening is now tomorrow.','大橋交通回復暢順，餐廳改為明天開張。','大桥交通恢复畅通，餐厅改到明天开张。'),
+            t('My cooks have finished the prep. I can take the bus and save on travel.','廚房已經備好材料。我可以乘巴士，省點車費。','厨房已经备好食材了。我可以坐巴士，省点路费。'),
+            t('That leaves enough for fresh flowers for every table.','還有錢給每張餐桌添一束鮮花！','还有钱给每张餐桌添一束鲜花！'),
+            t('I’ll take the bus. Fresh flowers come first today.','我乘巴士好了，今天要先買鮮花。','我坐巴士吧，今天要先买鲜花。')):
+          scene(title,
+            t('Mei opens her restaurant in Macau tonight. Traffic on the bridge is at a standstill.','美姐的澳門餐廳今晚開張，大橋卻大塞車。','美姐的澳门餐厅今晚开张，大桥却堵车了。'),
+            t('My kitchen team is waiting. If I’m late, we may have to cancel opening night!','廚房一班人都在等我。趕不及的話，今晚可能開不了門！','厨房的人都在等我。来不及的话，今晚可能开不了门！'),
+            t('I’ll be there for the first order. Time to put the soup on!','趕得上第一張單了。可以開火煲湯！','赶得上第一单了。可以开火煲汤了！'));
+        }
+        case 'festival': {
+          const title=t('Festival crowds','節慶人潮','节庆人潮');
+          return second?scene(title,
+            t('A free festival coach leaves in an hour. The parade now starts early.','免費節慶專車一小時後開出，巡遊卻提早開始。','免费节庆专车一小时后发车，巡游却提前开始。'),
+            t('The coach costs nothing, but I lead the parade. They can’t march without a beat!','專車雖然免費，但我負責帶隊。少了鼓聲，怎樣起步？','专车虽然免费，但我负责领队。没有鼓声，怎么起步？'),
+            t('Just in time for the first drum roll!','剛好趕得上擊鼓開場！','刚好赶得上击鼓开场！')):
+          scene(title,
+            t('Festival visitors have filled the next two buses to Macau.','前往澳門的旅客擠滿了接下來兩班巴士。','前往澳门的游客挤满了接下来两班巴士。'),
+            t('The lion dancers are ready. They need me on the drums before the parade starts.','醒獅隊已準備好，就等我趕到打鼓開場！','舞狮队已准备好，就等我赶到打鼓开场！'),
+            t('I can hear the cymbals already. Let’s go!','已聽到鈸聲，出發吧！','已经听到铙钹声了，出发吧！'));
+        }
+        case 'weekday': {
+          const title=t('A quiet weekday','平靜的平日','平静的工作日');
+          return second?scene(title,
+            t('The roads are clear, but a breaking story has moved Wing’s deadline forward.','路面暢通，突發新聞卻令阿詠要提早交稿。','道路畅通，但突发新闻让阿咏要提前交稿。'),
+            t('My editor wants a live report in an hour. Even the next bus won’t get me there in time.','編輯要我一小時後在現場直播。乘下一班巴士也趕不及。','编辑要我一小时后在现场直播。坐下一班巴士也来不及。'),
+            t('I’ve got time to set up the camera. We’re going live!','還有時間架好攝影機。準備直播！','还有时间架好摄像机。准备直播！')):
+          scene(title,
+            t('The bridge is clear. Wing’s interview has moved to late afternoon.','大橋暢通，阿詠的訪問改到黃昏才開始。','大桥畅通，阿咏的采访改到傍晚才开始。'),
+            t('There’s a bus leaving soon. I’d fly if it fits the paper’s travel budget.','巴士快開了。報社的交通津貼夠，我才乘搭空中的士。','巴士快开了。报社的差旅费够，我才坐空中出租车。'),
+            t('The paper will cover that. I can fit in another interview!','這個價錢可以報銷，還能多做一個訪問！','这个价钱可以报销，还能多做一次采访！'),
+            t('That’s over my allowance. I’ll take the bus.','超出津貼了，我乘巴士吧。','超出预算了，我坐巴士吧。'));
+        }
+        case 'conference': {
+          const title=t('International conference','國際會議','国际会议');
+          return second?scene(title,
+            t('The keynote speaker is delayed. A free conference bus still has seats.','主講嘉賓會遲到，免費大會專車還有空位。','主讲嘉宾会晚到，免费大会专车还有空位。'),
+            t('I can prepare on the bus. A quicker trip would be nice if I can afford it.','我可以在專車上準備，價錢合適才飛過去吧。','我可以在专车上准备，价钱合适才飞过去吧。'),
+            t('Good, I can test the headsets before the talk.','好，可以在演講前試試耳機。','好，可以在演讲前试试耳机。'),
+            t('I’ll use the conference bus and read my notes.','我還是乘大會專車，順道看講稿。','我还是坐大会专车，顺便看看讲稿。')):
+          scene(title,
+            t('A keynote has moved up the programme. The shuttle will arrive after it starts.','主題演講提前，接駁車到達時演講已經開始。','主题演讲提前，接驳车到达时演讲已经开始。'),
+            t('The delegates need my translation from the first word. I can’t miss this flight.','代表們由第一句就需要我傳譯。這一班非搭不可！','代表们从第一句就需要我翻译。这一班非坐不可！'),
+            t('I’ll be in the booth before the speaker takes the stage.','講者上台前，我就能到傳譯室了。','讲者上台前，我就能到同传室了。'));
+        }
+        case 'concert': {
+          const title=t('Concert night','演唱會之夜','演唱会之夜');
+          return second?scene(title,
+            t('The band now wants dinner after the encore, but the last staff bus has left.','樂隊改在安歌後才用膳，但最後一班員工巴士已開走。','乐队改在返场后才用餐，但最后一班员工巴士已开走。'),
+            t('I’ve got more time but no ride. If I miss dinner service, I’ll have to refund the whole band.','時間多了，卻沒有車。趕不及晚餐，我要退錢給整隊樂隊。','时间多了，却没有车。赶不上晚餐，我得给整支乐队退款。'),
+            t('That saved the booking. The band can have its encore!','保住訂單了！樂隊可以放心安歌。','保住订单了！乐队可以放心返场。')):
+          scene(title,
+            t('Roads are busy with concert traffic. Mei is catering for the band before the show.','演唱會令交通擠塞，美姐要在開場前為樂隊準備晚餐。','演唱会导致交通拥堵，美姐要在开场前给乐队准备晚餐。'),
+            t('The band eats before soundcheck. If I’m late, I lose the order.','樂隊要在試音前吃飯。遲到就會失去這張訂單。','乐队要在试音前吃饭。迟到就会失去这张订单。'),
+            t('Dinner is on. The only thing running late will be the encore!','晚餐有着落了，現在只怕安歌太長！','晚餐有着落了，现在只怕返场太长！'));
+        }
+        case 'shoot': {
+          const title=t('The photo shoot','攝影工作','摄影任务');
+          return second?scene(title,
+            t('The shoot has moved to sunrise. The first coach arrives too late.','拍攝改到日出時分，首班客車也趕不及。','拍摄改到日出时分，首班大巴也赶不上。'),
+            t('The light lasts minutes. Without this shot I won’t get paid.','晨光只得幾分鐘。拍不到這張相片就收不到錢。','晨光只有几分钟。拍不到这张照片就收不到钱。'),
+            t('There’s the first light. I’ve got the shot!','第一道晨光來了，拍到了！','第一道晨光来了，拍到了！')):
+          scene(title,
+            t('Kai’s photo shoot in Shenzhen starts this afternoon. A cheaper coach still has seats.','阿啟下午才到深圳拍攝，較便宜的客車還有空位。','阿启下午才到深圳拍摄，更便宜的大巴还有空位。'),
+            t('I’ve got hours. I’d love to fly, but I’m saving for a new lens.','時間還早。我也想飛過去，但正在儲錢買新鏡頭。','时间还早。我也想飞过去，但正在攒钱买新镜头。'),
+            t('That’s within budget. I’ll have time to scout the location.','沒有超出預算，還可以提早去看場地。','没有超出预算，还可以提前去看场地。'),
+            t('I’m taking the coach. One step closer to that lens!','我乘客車吧。離買到新鏡頭又近一步！','我坐大巴吧。离买到新镜头又近一步！'));
+        }
+        case 'meeting': {
+          const title=t('An urgent meeting','緊急會議','紧急会议');
+          return second?scene(title,
+            t('Yan’s client can join by video. The design team will meet in person later.','客戶可以視像開會，設計團隊稍後才見面。','客户可以视频开会，设计团队晚些时候才见面。'),
+            t('I can present online from here. No need to spend extra just to get there early.','我可以先在這裏網上簡報，不必為了早到而多付錢。','我可以先在这里线上汇报，不必为了早到多花钱。'),
+            t('That fits the project budget. I’ll go in person.','符合項目預算，我親身去吧。','符合项目预算，我亲自去吧。'),
+            t('I’ll present online and catch the next coach.','我先上網做簡報，再乘下一班客車。','我先在线上汇报，再坐下一班大巴。')):
+          scene(title,
+            t('A client has brought a meeting forward. Yan has the only working prototype.','客戶把會議提前了。唯一能運作的樣辦在阿恩手上。','客户把会议提前了。唯一能运行的样机在阿恩手上。'),
+            t('If I miss the demo, my team could lose the contract. The coach won’t make it.','錯過示範，我們就可能失去合約。乘客車趕不及了。','错过演示，我们就可能失去合同。坐大巴赶不及了。'),
+            t('The client will get to try it after all!','客戶終於可以親手試用了！','客户终于可以亲手试用了！'));
+        }
+        case 'breakdown': {
+          const title=t('Coach breakdown','客車故障','大巴故障');
+          return second?scene(title,
+            t('The coach broke down, but a replacement is already pulling in.','客車雖然壞了，後備車卻已經到站。','大巴虽然坏了，备用车却已经到站。'),
+            t('They’ll honour my ticket. I might fly, but only if the paper covers it.','原來的車票仍然有效。報社肯報銷，我才考慮飛過去。','原来的车票仍然有效。报社能报销，我才考虑飞过去。'),
+            t('Approved! I’ll get a few extra photos for the story.','批了！還有時間多拍幾張新聞相片。','批了！还有时间多拍几张新闻照片。'),
+            t('That’s over budget. My replacement coach is here.','超出預算了。我的後備車到了。','超出预算了。我的备用车到了。')):
+          scene(title,
+            t('Wing’s coach has broken down. The replacement is two hours away.','阿詠的客車壞了，要等兩小時才有後備車。','阿咏的大巴坏了，要等两小时才有备用车。'),
+            t('I promised my editor a live interview. Waiting here would cost me the story.','我答應了編輯要做現場訪問。再等就會錯過這宗新聞。','我答应了编辑要做现场采访。再等就会错过这条新闻。'),
+            t('I’m on my way. Keep the interview slot open!','我出發了。記得留住訪問時段！','我出发了。记得留好采访时段！'));
+        }
+        case 'holiday': {
+          const title=t('Holiday discounts','假期優惠','假期优惠');
+          return second?scene(title,
+            t('The coach discount has ended. Kit’s band has a spare seat in its van.','客車優惠結束了，樂隊的客貨車還有一個空位。','大巴优惠结束了，乐队的面包车还有一个空位。'),
+            t('I can ride with the band for free. I’d only fly for a good deal.','跟樂隊的車不用付錢。票價划算，我才飛過去。','搭乐队的车不用付钱。票价划算，我才飞过去。'),
+            t('A good deal and time for a nap before rehearsal!','價錢划算，綵排前還能睡一會！','价钱划算，彩排前还能睡一会儿！'),
+            t('I’ll ride with the others and help load the drums.','我跟大家一起走，還能幫忙搬鼓。','我跟大家一起走，还能帮忙搬鼓。')):
+          scene(title,
+            t('Coaches are offering half-price seats for the holiday. Rehearsal is hours away.','假期客車車票半價，距離綵排還有幾小時。','假期大巴车票半价，距离彩排还有几小时。'),
+            t('My band pays its own way. A cheaper ticket leaves more for new drumsticks.','樂隊要自付旅費。車費省一點就有錢買新鼓棍。','乐队要自付旅费。路费省一点就有钱买新鼓槌。'),
+            t('Deal! I can still afford the drumsticks.','成交！還有錢買鼓棍。','成交！还有钱买鼓槌。'),
+            t('I’ll take the holiday deal on the coach instead.','我還是用假期優惠乘客車吧。','我还是用假期优惠坐大巴吧。'));
+        }
+        case 'exhibition': {
+          const title=t('Exhibition opening','攝影展開幕','摄影展开幕');
+          return second?scene(title,
+            t('The gallery needs Kai’s photos before the first guests walk in. The prints are still with him.','畫廊要在賓客入場前掛好相片，作品還在阿啟手上。','画廊要在来宾入场前挂好照片，作品还在阿启手上。'),
+            t('No prints, no exhibition. I have to beat the opening bell.','沒有相片就辦不成展覽。我一定要在開幕前到！','没有照片就办不成展览。我一定要在开幕前到！'),
+            t('The prints are on the wall. Open the doors!','作品掛好了，開門吧！','作品挂好了，开门吧！')):
+          scene(title,
+            t('Kai’s photos are already on display. The gallery is staying open late for the launch.','阿啟的作品已經掛好，畫廊開幕當晚延長開放時間。','阿启的作品已经挂好，画廊开幕当晚延长开放时间。'),
+            t('The coach gets me there before my talk. I’d rather save my money for more prints.','乘客車也能趕上分享會。我想省下錢多印幾張相片。','坐大巴也能赶上分享会。我想省下钱多印几张照片。'),
+            t('I can get there early and still pay for the prints!','可以早點到，又有錢印相片！','可以早点到，又有钱印照片！'),
+            t('I’ll take the coach and order another set of prints.','我乘客車，再加印一套相片吧。','我坐大巴，再加印一套照片吧。'));
+        }
+      }
+    }
+    // The flight is a replayable illustration. Only an explicit fare can
+    // affect the cash register. A replay never advances the next story.
+    let movie=null, elapsed=0, running=false, frameId=0, lastFrame=0;
+    function flightLabel(phase) {
+      switch(phase) {
+        case 'boardingNow':return t('Boarding','登機中','登机中');
+        case 'liftOff':return t('Takeoff','起飛','起飞');
+        case 'cruise':return t('In flight','飛行中','飞行中');
+        case 'landing':return t('Landing','降落中');
+        case 'disembarking':return t('Arriving','抵達','抵达');
+        default:return t('Landed','已降落');
+      }
+    }
+    function paintFilm() {
+      if(!current||windowPanel.hidden||!movie)return;
+      const ready=s.phase==='choose';
+      const {frame,minute,pose,progress}=movie.sample(elapsed);
+      if(ready) {
+        frame.phase='parked';
+        frame.walkers=[];
+        frame.boarding=false;
+      }
+      windowPanel.dataset.paused=String(!running);
+      drawWindow(frame,minute,s.route,text(frame.position>.5?s.route:'HKG'),pose);
+      $('bar').style.transform='scaleX('+progress+')';
+      const state=ready?t('At the gate','候機中','候机中'):flightLabel(frame.phase);
+      set('ps-direction',text('HKG')+' → '+text(s.route));
+      set('ps-flight-state',state);
+      const b=$('play');
+      b.hidden=ready;
+      if(ready)return;
+      const ended=progress===1;
+      const label=running?t('Pause flight','暫停航班','暂停航班'):ended?t('Replay flight','重播航班'):t('Resume flight','繼續飛行','继续飞行');
+      if(b.getAttribute('aria-label')!==label){
+        b.setAttribute('aria-label',label);
+        b.innerHTML=icon(running?'pause':ended?'replay':'play',17)+'<span>'+(
+          running?t('Pause','暫停','暂停'):ended?t('Replay','重播'):t('Resume','繼續','继续'))+'</span>';
+      }
+    }
+    function stopFilm(paint=false) {
+      cancelAnimationFrame(frameId);
+      frameId=lastFrame=0;running=false;
+      if(paint)paintFilm();
+    }
+    function tick(now) {
+      frameId=0;
+      if(!current||!running||document.hidden||popup.open){stopFilm(true);return}
+      const dt=typeof FlightQuality==='undefined'?33:FlightQuality.interval;
+      if(!lastFrame||now-lastFrame>=Math.max(15,dt-1)){
+        if(lastFrame)elapsed+=Math.min(110,now-lastFrame);
+        lastFrame=now;
+        if(elapsed>=movie.duration){stopFilm();elapsed=movie.duration}
+        paintFilm();
+      }
+      if(running)frameId=requestAnimationFrame(tick);
+    }
+    function playFilm() {
+      stopFilm();
+      if(!current||!movie||s.phase==='choose'||document.hidden||popup.open)return;
+      if(elapsed>=movie.duration)elapsed=0;
+      running=true;paintFilm();
+      frameId=requestAnimationFrame(tick);
+    }
+    function filmFor(q,play) {
+      stopFilm();
+      const ready=s.phase==='choose';
+      const row=ready?g.ticket(s.route,s.edition,g.turn(s),800):q.rows.at(-1);
+      movie=pricingFilm(row,AirportFlightWindow,AirportMarketMap);
+      elapsed=ready?0:movie.duration;
+      if(play&&!motion.matches&&!document.hidden)playFilm();
+      else paintFilm();
+    }
+    function panels(kind,i) {
+      const p=copy=>'<p>'+copy+'</p>';
+      const h=title=>'<h4>'+title+'</h4>';
+      const back=()=>mainBtn('close',t('Got it','知道了'));
+      if(kind==='ticket') {
+        const row=g.score(s).rows[i],c=conversation(row);
+        return [c.title,p(c.where)+speech(row,c.voice)+p(quote(budget(row)))+comparison(row)+
+          p(money(row.revenue)+' − '+money(row.cost)+' = '+balance(row.profit))+resultLine(row)+back()];
+      }
+      if(kind==='cost') {
+        const card=route=>{
+          const v=g.scenario(route,0,0);
+          return `<div class="ps-math"><h4>${text(route)}<span>${t(v.flight+' min each way','單程 '+v.flight+' 分鐘','单程 '+v.flight+' 分钟')}</span></h4>
+            <p>${t('Out and back','來回兩程','往返两程')} <b>${money(v.legCost)} × 2 = ${money(v.cost)}</b></p>
+            <p>${t('Two HK$800 tickets','兩張 HK$800 的票','两张 HK$800 的票')} <b>${money(1600)} − ${money(v.cost)} = ${balance(1600-v.cost)}</b></p></div>`;
+        };
+        return [t('Why do the routes differ?','為甚麼兩條航線不同？','为什么两条航线不同？'),
+          p(t('In this game, the longer Macau flight costs more to run. The aircraft returns empty, so the two outbound tickets must pay for both legs.',
+            '遊戲設定澳門航程較長，營運成本較高。飛機回程不載客，要靠去程兩張票支付來回兩程的成本。',
+            '游戏中澳门航程较长，运营成本较高。飞机空机返回，要靠去程的两张票支付往返两程的成本。'))+card('MFM')+card('SZX')+
+          h(t('What makes someone pay more?','甚麼情況下乘客願意多付？','什么情况下乘客愿意多付？'))+
+          p(t('A deadline or a full coach can make a few minutes valuable. With time to spare and a cheap alternative, the same traveller might walk away. Look for the clue in each story.',
+            '限時抵達或客車滿座時，節省幾分鐘也很重要。時間充裕又有便宜的選擇時，同一位乘客可能不買機票。留意每個故事的線索。',
+            '赶时间或大巴满座时，节省几分钟也很重要。时间充裕又有便宜的选择时，同一位乘客可能不买机票。留意每个故事的线索。'))+back()];
+      }
+      if(kind==='source')return [t('Map credits','地圖鳴謝','地图鸣谢'),'<div id="ps-credits"></div>'+p(accurate())];
+      if(kind==='reset')return [t('Restart these five flights?','重新開始這五班機？','重新开始这五班航班？'),
+        p(t('This replaces the current '+text(s.route)+' run. Your personal best and all other games stay saved.',
+          '這會取代目前的'+text(s.route)+'進度。個人最佳成績和其他遊戲的紀錄會保留。','这会替换当前的'+text(s.route)+'进度。个人最佳成绩和其他游戏的记录会保留。'))+
+        btn('close',t('Keep playing','繼續遊戲','继续游戏'),'ps-main')+btn('restart',t('Restart','重新開始','重新开始'))];
+      if(kind==='homebound')return [lastName(),
+        p(t('Your pricing score is saved separately. In Last Call, bring passengers back to Hong Kong and compete with Kite Air.',
+          '定價成績會獨立記錄。在「最後召集」中，你要接載乘客回港，挑戰飛鳶航空。','定价成绩会单独记录。在“最后登机”中，你要接载乘客回港，挑战飞鸢航空。'))+
+        p(t('You already have a Last Call game. Resume it or open the return story for '+firstName(s.route==='MFM'?'mei':'kai')+'.',
+          '你已有一局「最後召集」。可以繼續，或開啟'+firstName(s.route==='MFM'?'mei':'kai')+'的回港故事。',
+          '你已有一局“最后登机”。可以继续，或打开'+firstName(s.route==='MFM'?'mei':'kai')+'的回港故事。'))+
+        mainBtn('resumeLast',t('Resume my game','繼續原來的一局','继续原来的一局'))+
+        btn('startLast',t('Open the return story','開啟回港故事','打开回港故事'))];
+      return [t('How to play','玩法說明','玩法说明'),
+        p(t('You run five flights from Hong Kong. Each has two seats. Set one fare for both. One traveller always buys. The person speaking decides whether to take seat two.',
+          '經營五班由香港出發的航班。每班兩個座位，票價相同。一人必買，另一人會否買票？從說話中找線索。',
+          '经营五班从香港出发的航班。每班两个座位，票价相同。一人一定买，另一人会不会买票？从对话中找线索。'))+
+        p(t('Ask one person about their budget per game. After each sale, compare both fares for exactly the same people. Replaying the flight never charges them twice.',
+          '每局可以問一位乘客的預算。售票後，看看同一批乘客在兩種票價下的選擇。重播航班不會重複收費。',
+          '每局可以问一位乘客的预算。售票后，比较同一批乘客在两种票价下的选择。重播航班不会重复收费。'))+
+        h(t('Earn a star for each goal','每達成一個目標可得一星','每完成一个目标可得一星'))+
+        `<ul>${[t('Finish all five flights.','完成五班機。','完成五班航班。'),t('Make a total profit above HK$0.','總利潤高於 HK$0。','总利润高于 HK$0。'),
+        t('Pick the more profitable fare in every round, even when both lose money.','每回合都選較好的票價。兩者都虧本時，選虧得較少的。','每回合都选更好的票价。两者都亏本时，选亏得更少的。')].map(line=>'<li>'+icon('star',17,'ps-got')+'<span>'+line+'</span></li>').join('')}</ul>`+
+        p(t('The same story always has the same buyers. Finish the game to try the “What if?” version with new clues.',
+          '重玩相同故事，乘客的預算不變。完成後可試玩「如果情況有變」，找出新線索。','重玩相同故事，乘客的预算不变。完成后可试玩“如果情况有变”，找出新线索。'))+
+        mainBtn('cost',t('Compare route costs','比較航線成本','比较航线成本'))+
+        (s.fares.length||s.asked!==null?btn('reset',t('Restart this game','重新開始這一局','重新开始这一局')):'')];
+    }
+    let opener=null;
+    function closePopup(resume=true) {
+      const shouldResume=resumeMovie&&resume;
+      panelKind='';resumeMovie=false;
+      if(popup.open)popup.close();
+      if(resume&&current&&opener?.isConnected)focusOn(opener);
+      opener=null;
+      if(shouldResume&&current)playFilm();
+    }
+    function openPopup(kind,i=0) {
+      if(!popup.open){resumeMovie=running;stopFilm(true)}
+      panelKind=kind;panelRound=i;
+      const [title,body]=panels(kind,i);
+      popup.innerHTML=`<div class="ps-pop-top"><h3 id="ps-dialog-title" tabindex="-1">${title}</h3>${btn('close',icon('close',18),'ps-x','aria-label="'+t('Close','關閉','关闭')+'"')}</div>
+        <div class="ps-content">${body}</div>`;
+      if(kind==='source') {
+        map.update({lang:locale.lang,minute:0,legs:[],previewRoute:s.route});
+        for(const p of root.querySelectorAll('.amm-credits p'))$('credits').append(p.cloneNode(true));
+      }
+      if(!popup.open)popup.showModal();
+      popup.scrollTop=0;
+      $('dialog-title').focus({preventScroll:true});
+    }
+    function focusOn(target,top=false) {
+      if(!target||!current)return;
+      target.focus({preventScroll:true});
+      if(top)window.scrollTo({left:0,top:0,behavior:'instant'});
+      const a=target.getBoundingClientRect();
+      if(a.bottom>innerHeight||a.top<0)target.scrollIntoView({block:'nearest',behavior:'instant'});
+    }
+    // On the smallest phones the masthead, map and both prices can be
+    // taller than a screen. Move by one whole row, keeping the clue in view.
+    function fitTurn() {
+      if(!current||popup.open||s.phase==='done'||innerHeight>820)return;
+      const edge=$('card').querySelector('.ps-fares,[data-act="next"]');
+      if(!edge||edge.getBoundingClientRect().bottom<=innerHeight-3)return;
+      const at=n=>n.getBoundingClientRect().top+scrollY;
+      const extra=edge.getBoundingClientRect().bottom+scrollY+5-innerHeight;
+      const title=at(el.querySelector('.ps-top'))-5;
+      const scene=at($('scene'));
+      const limit=Math.min(scene,at(el.querySelector('.ps-progress'))-4);
+      if(limit<=scrollY)return;
+      const y=extra<=title?title:limit;
+      if(y>scrollY)window.scrollTo({top:Math.floor(y),behavior:'instant'});
+    }
+    function present(focus=false,resetFilm=true,autoplay=false) {
+      const q=g.score(s);
+      const v=s.phase==='choose'?g.scenario(s.route,s.edition,g.turn(s)):q.rows.at(-1);
+      el.dataset.phase=s.phase;el.dataset.route=s.route;
+      mast(q,v);
+      const c=conversation(v);
+      $('card').innerHTML=s.phase==='choose'?choose(q,v,c):s.phase==='receipt'?receipt(q,v,c):finishCard(q);
+      $('transfer')?.remove();
+      if(s.phase==='done'){
+        const next=s.route==='MFM'?'SZX':'MFM';
+        $('score').insertAdjacentHTML('afterend',`<div id="ps-transfer"><p>${challenge()}</p>${btn('route',text(next)+' · '+statusText(next)+icon('next',15))}</div>`);
+      }
+      if(resetFilm)filmFor(q,autoplay);else paintFilm();
+      if(focus){
+        focusOn($('head'),true);
+        fitTurn();
+        const msg=s.phase==='done'?t(q.stars+' of 3 stars','取得 '+q.stars+' 星'):round(v.i);
+        $('live').textContent=[msg,$('head').textContent,s.phase==='choose'?c.where:peopleWord()+' '+q.sold,
+          s.phase==='choose'?'':totalWord()+' '+money(q.profit)].filter(Boolean).join(' · ');
+      }
+    }
+    function rememberTurn(next) {
+      if(!next)return;
+      s=next;
+      const b=books[s.route]=g.store(books[s.route],s);
+      stored=remember(key(s.route),b);
+      unsavedStories[s.route]=!stored;
+    }
+    function restart(edition) {
+      closePopup(false);
+      rememberTurn(g.start(s.route,edition));
+      present(true);
+    }
+    function homeCode(){return lastCallCode(s.route==='MFM'?0:2)}
+    el.addEventListener('click',e=>{
+      const b=e.target.closest('button[data-act]');
+      if(!current||!b||!el.contains(b)||b.disabled||(popup.open&&!popup.contains(b)))return;
+      const act=b.dataset.act;
+      // A second click on the freshly replaced button must not dispatch
+      // the next flight. Keyboard activation has a zero click count.
+      if(e.detail>1&&['next','again','switch','fare','restart'].includes(act))return;
+      if(!popup.open&&['ticket','help','cost','source','reset','return'].includes(act))opener=b;
+      if(act==='close')return closePopup();
+      if(act==='help'||act==='cost'||act==='source'||act==='reset')return openPopup(act);
+      if(act==='play')return running?stopFilm(true):playFilm();
+      if(act==='restart'&&panelKind==='reset')return restart(s.edition);
+      if(s.phase==='done') {
+        if(act==='ticket')return openPopup('ticket',Number(b.dataset.round));
+        if(act==='again')return restart(s.edition);
+        if(act==='switch')return restart(1-s.edition);
+        if(act==='route')return navigate(gamePage(s.route==='MFM'?'SZX':'MFM'));
+        if(act==='return'&&lastCall.otherGame(homeCode()))return openPopup('homebound');
+        if(act==='return'||act==='startLast')return navigate('last',homeCode());
+        if(act==='resumeLast')return navigate('last');
+        return;
+      }
+      const next=g.take(s,act==='fare'?Number(b.dataset.fare):act);
+      if(!next)return;
+      rememberTurn(next);
+      if(act==='ask'){
+        $('card').querySelector('.ps-hint').innerHTML=askLine(g.scenario(s.route,s.edition,g.turn(s)));
+        focusOn($('answer'));
+        fitTurn();
+        if(!stored)mast(g.score(s),g.scenario(s.route,s.edition,g.turn(s)));
+        return;
+      }
+      present(true,s.phase!=='done',act==='fare');
+    });
+    el.addEventListener('keydown',e=>{
+      if(e.repeat&&(e.key==='Enter'||e.key===' ')&&e.target.closest('button[data-act]'))e.preventDefault();
+    });
+    popup.addEventListener('cancel',e=>{e.preventDefault();closePopup()});
+    popup.addEventListener('click',e=>{
+      if(e.target!==popup)return;
+      const r=popup.getBoundingClientRect();
+      if(e.clientX<r.left||e.clientX>r.right||e.clientY<r.top||e.clientY>r.bottom)closePopup();
+    });
+    function paused() {resumeMovie=false;stopFilm(true)}
+    document.addEventListener('visibilitychange',()=>{if(current&&document.hidden)paused()});
+    function show(route,focus) {
+      s=books[route].active;
+      stored=!unsavedStories[route];
+      current=true;el.hidden=false;
+      $('scene').prepend(windowPanel);windowPanel.hidden=false;
+      present(focus);
+    }
+    function leave() {
+      current=false;
+      closePopup(false);stopFilm();
+      movie=null;el.hidden=true;
+    }
+    function reword() {
+      present(false,false);
+      if(popup.open)openPopup(panelKind,panelRound);
+    }
+    function rotate() {
+      const target=document.activeElement;
+      requestAnimationFrame(()=>{
+        if(!current)return;
+        paintFilm();
+        if(!popup.open&&target===document.activeElement&&el.contains(target)){
+          focusOn(target);
+          if(target===$('head')||target===$('answer'))fitTurn();
+        }
+      });
+    }
+    function reduce() {
+      if(motion.matches){
+        resumeMovie=false;
+        stopFilm();
+        if(movie&&s.phase!=='choose')elapsed=movie.duration;
+      }
+      paintFilm();
+    }
+    return {show,leave,statusText,rotate,paused,reword,reduce,resize:paintFilm,hasDialog:()=>popup.open};
+  }
+
   const lastCall=mountLastCall();
+  const pricingStories=mountPriceStories();
   get('at-return').onclick=()=>navigate('last');
-  function changeScreen(next, focus=true) {
+  function changeScreen(next, focus=true, storyCode) {
     if(screen==='last')lastCall.leave();
+    if(cityRoute(screen))pricingStories.leave();
     const home=next==='home', exploring=next==='explore';
     if(!home)previousFocus=board.querySelector('[data-game="'+next+'"]');
     stopHangar();
@@ -2600,21 +3409,25 @@ else (() => {
     root.dataset.airborne='false';
     root.dataset.landed='false';
     screen=next;
-    root.hidden=screen==='last';
+    root.hidden=screen==='last'||!!cityRoute(screen);
     trial.hidden=true;
     document.body.dataset.screen=screen;
     board.hidden=!home;
     main.hidden=home;
     get('at-map-tabs').hidden=!exploring;
+    if(cityRoute(next)){
+      paintHeader();pricingStories.show(cityRoute(next),focus);
+      return;
+    }
     if(next==='last'){
-      paintHeader();lastCall.show(codeInURL(),focus);
+      paintHeader();lastCall.show(storyCode||codeInURL(),focus);
       return;
     }
     if(home) {
       get('at-view').append(windowPanel);
       windowPanel.hidden=false;
       paintHeader();paintMenu();
-      if(focus)toDeskFocus(previousFocus||board.querySelector('[data-game="network"]'));
+      if(focus)toDeskFocus(previousFocus||board.querySelector('[data-game="macau"]'));
       startHangar();
       return;
     }
@@ -2632,8 +3445,8 @@ else (() => {
     }
     if(focus)toDeskFocus(get('at-mode-title'));
   }
-  function navigate(next) {
-    const page=new URL(location.href);page.hash=hashes[next];
+  function navigate(next,storyCode) {
+    const page=new URL(location.href);page.hash=storyCode?'#last-call/'+storyCode:hashes[next];
     try {
       // Reuse this menu entry. Repeated visits to different missions
       // should not fill the browser's Back stack with identical menus.
@@ -2641,7 +3454,7 @@ else (() => {
       if(next==='home'||screen!=='home'||history.state?.airTaxiMenu)history.replaceState(state,'',page.href);
       else history.pushState(state,'',page.href);
     } catch { /* Offline files can disallow history writes. Navigation stays local. */ }
-    changeScreen(next);
+    changeScreen(next,true,storyCode);
   }
   for(const button of board.querySelectorAll('[data-game]'))button.onclick=()=>navigate(button.dataset.game);
   homeButton.onclick=()=>navigate('home');
@@ -2653,7 +3466,7 @@ else (() => {
   });
   document.addEventListener('keydown',event=>{
     if(event.key!=='Escape'||event.repeat||event.defaultPrevented||screen==='home'||theatre.open||
-      (screen==='last'?lastCall.hasDialog():!windowPanel.hidden)||event.target.closest?.('input,select,dialog,[contenteditable]'))return;
+      (screen==='last'?lastCall.hasDialog():cityRoute(screen)?pricingStories.hasDialog():!windowPanel.hidden)||event.target.closest?.('input,select,dialog,[contenteditable]'))return;
     event.preventDefault();navigate('home');
   });
   for(const d of ['simple','expert'])get('detail-'+d).onclick=()=>{
@@ -2668,15 +3481,17 @@ else (() => {
     render();
     if(screen==='home')drawHangar();
   });
-  window.addEventListener('pagehide',()=>{stopHangar();pause();if(screen==='last')lastCall.paused()});
+  window.addEventListener('pagehide',()=>{stopHangar();pause();if(screen==='last')lastCall.paused();if(cityRoute(screen))pricingStories.paused()});
   window.addEventListener('pageshow',event=>{
     if(screen==='last')lastCall.resize();
+    else if(cityRoute(screen))pricingStories.resize();
     else if(event.persisted && screen==='home')startHangar();
     else if(screen!=='home'&&screen!=='explore')renderPlayback();
   });
   window.matchMedia('(orientation: landscape)').addEventListener('change',()=>{
     if(screen==='home'||screen==='explore')return;
     if(screen==='last')return lastCall.rotate();
+    if(cityRoute(screen))return pricingStories.rotate();
     const focus=document.activeElement;
     requestAnimationFrame(()=>{
       if(theatre.open||!root.contains(focus)||focus!==document.activeElement)return;
@@ -2688,6 +3503,7 @@ else (() => {
     if(screen==='home'){paintMenu();startHangar()}
     else if(screen==='explore'){map.leaveAirport();paintExplorer(true)}
     else if(screen==='last')lastCall.reduce();
+    else if(cityRoute(screen))pricingStories.reduce();
     else if(motion.matches && !windowPanel.hidden)finish();
     else if(windowPanel.hidden)map.leaveAirport();
   });
