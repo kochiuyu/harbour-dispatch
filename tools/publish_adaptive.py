@@ -55,11 +55,11 @@ p=d/'Launch.html'
 s=p.read_text('utf8').replace('Mountain-Rescue-Map.html?explore=1&','explore.html?').replace(MAPS[0],'index.html')
 p.write_bytes(s.encode())
 
-# Fire Rescue is hosted separately. Keep the classroom ZIP usable offline.
+# Stage Fire Rescue alongside Police Patrol. Keep the classroom ZIP usable offline.
 def add_fire_rescue(menu):
     card = """<li style="grid-column:1/-1">
 <a class="launch-card" style="display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,310px),1fr))"
- href="https://wan-chai-free-flight-fly-over-victoria-harbour-jdxe75f82v.openbot.site/"
+ href="harbour-fire-rescue/index.html"
  aria-labelledby="fire-title fire-action" aria-describedby="fire-question">
 <svg viewBox="0 0 480 204" preserveAspectRatio="xMidYMid slice" style="width:100%;height:100%;min-height:156px;background:#153446" aria-hidden="true">
 <defs>
@@ -80,7 +80,7 @@ def add_fire_rescue(menu):
 </g></svg>
 <div class="card-copy"><h2 id="fire-title"><span data-copy="en" lang="en">Harbour Fire Rescue</span><span data-copy="zh-HK" lang="zh-HK">維港消防救援</span><span data-copy="zh-CN" lang="zh-CN">维港消防救援</span></h2>
 <p id="fire-question"><span data-copy="en" lang="en">Fly a drone to cool burning windows and carry people to safety. Play solo or with a partner.</span><span data-copy="zh-HK" lang="zh-HK">操控無人機為起火的窗戶降溫，將被困者送到安全地點。可單人或雙人合作。</span><span data-copy="zh-CN" lang="zh-CN">操控无人机为起火的窗户降温，将被困者送到安全地点。支持单人或双人合作。游戏提供英语和繁体中文。</span></p>
-<span class="card-action" id="fire-action"><span data-copy="en" lang="en">Start a mission</span><span data-copy="zh-HK" lang="zh-HK">開始任務</span><span data-copy="zh-CN" lang="zh-CN">开始任务</span> <span class="go" aria-hidden="true">↗</span></span></div>
+<span class="card-action" id="fire-action"><span data-copy="en" lang="en">Start a mission</span><span data-copy="zh-HK" lang="zh-HK">開始任務</span><span data-copy="zh-CN" lang="zh-CN">开始任务</span> <span class="go" aria-hidden="true">→</span></span></div>
 </a></li>"""
     grid = menu.index('<ul class="launch-grid">')
     end = menu.index('</ul>', grid)
@@ -116,6 +116,10 @@ def add_police_patrol(menu):
         raise ValueError('Duplicate Police Patrol card')
     return menu[:end] + card + '\n' + menu[end:]
 
+
+fire = d/'simulations/harbour-fire-rescue'
+fire.mkdir(exist_ok=True)
+shutil.copyfile(Path(__file__).with_name('harbour-fire-rescue')/'index.html', fire/'index.html')
 
 patrol = d/'simulations/harbour-police-patrol'
 patrol.mkdir(exist_ok=True)
