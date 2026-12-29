@@ -291,15 +291,14 @@ function lastCallFrame(row, elapsed, profile, airports) {
     minute:17+time/405,progress:time/duration,duration};
 }
 
-/* Outbound pricing games. One guaranteed booking and a named passenger
-   who has a reason to fly or use another service. These are fixed cases,
-   not the random forecasts in Practice. Try both fares on the same pair. */
+/* Two independent five-flight pricing games. Budgets, employer cover and
+   the rival's recorded run are fixed classroom cases, never live demand. */
 const AirportPriceStories = ((market) => {
   'use strict';
-  const cities=['MFM','SZX'], fares=[800,1000];
-  // The two scripts for each location use the same five events. Changing
-  // deadlines and alternatives, even in one city, can change the right fare.
-  // Tuples are the maximum spend in the original and the "What if?" story.
+  const cities=['MFM','SZX'], fares=[800,1000], rush=1200;
+  const length=5, seats=market.seats;
+  // The two limits are for the original script and its "What if?" rematch.
+  // Only one passenger per Shenzhen script has approval for a rush fare.
   const cases={
     MFM:[
       ['opening','mei',1100,900],
@@ -310,76 +309,123 @@ const AirportPriceStories = ((market) => {
     ],
     SZX:[
       ['shoot','kai',900,1100],
-      ['meeting','yan',1100,900],
+      ['meeting','yan',1300,900],
       ['breakdown','wing',1100,900],
       ['holiday','kit',900,900],
-      ['exhibition','kai',900,1100]
+      ['exhibition','kai',900,1300]
     ]
   };
-  const length=5, seats=market.seats;
-  function scenario(route,edition,i) {
+  // Kite's ghost prices the same five groups with no rush upgrade.
+  const kiteFares=[[800,800,1000,800,800],[1000,800,800,800,800]];
+  const race=s=>s.route==='SZX'&&!s.original;
+  function scenario(route,edition,i,original=false) {
     if(!cities.includes(route)||(edition!==0&&edition!==1)||!Number.isInteger(i)||i<0||i>=length)
       throw new RangeError('Unknown pricing story');
-    const row=cases[route][i], limit=row[2+edition];
+    const row=cases[route][i],limit=Math.min(row[2+edition],original?1100:1300);
     const {legCost,flight}=market.routes[route];
-    return {route,edition,i,event:row[0],guest:row[1],limit,legCost,flight,cost:2*legCost};
+    return {route,edition,i,event:row[0],guest:row[1],limit,legCost,flight,cost:2*legCost,original};
   }
-  function ticket(route,edition,i,fare) {
-    if(!fares.includes(fare))throw new RangeError('Unknown ticket price');
-    const event=scenario(route,edition,i);
-    // Condition on this person's budget. Keep the shared market's capacity,
-    // fare allocation, empty return, flight times and operating costs.
-    const offer={800:10,1000:event.limit>=1000?10:0};
-    const price=value=>{
-      const {sold,cost,revenue,profit,legs}=market.priceFlight(route,value,0,offer);
-      return {fare:value,sold,cost,revenue,profit,legs};
-    };
-    const chosen=price(fare), other=price(fare===800?1000:800);
-    const difference=chosen.profit-other.profit;
-    return {...event,...chosen,other,difference,best:difference>=0,booked:chosen.sold===seats};
+  function allocation(event,value) {
+    const {route,limit}=event;
+    let result;
+    if(!race(event)){
+      result=market.priceFlight(route,value,0,{800:10,1000:limit>=1000?10:0});
+    }else{
+      // Corporate seat one accepts a rush fare once per shift. Only the
+      // two budgets change. Allocation, ground options and costs are shared.
+      const plan=market.initial(false);
+      plan.fares.SZX=value;
+      result=market.run(plan,market.travellers.map(p=>p.id==='S1'?{...p,limit:rush}:
+        p.id==='S2'?{...p,limit}:p));
+    }
+    const {sold,cost,revenue,profit,legs}=result;
+    return {fare:value,sold,cost,revenue,profit,legs};
+  }
+  const kite=kiteFares.map((list,d)=>list.map((fare,i)=>allocation(scenario('SZX',d,i),fare)));
+  function ticket(route,edition,i,fare,available=true,original=false) {
+    const event=scenario(route,edition,i,original);
+    const canRush=race(event)&&available;
+    if(!fares.includes(fare)&&!(canRush&&fare===rush))throw new RangeError('Unknown ticket price');
+    const options=(canRush?[...fares,rush]:fares).map(value=>allocation(event,value));
+    const chosen=options.find(x=>x.fare===fare);
+    const [other,extra]=options.filter(x=>x!==chosen);
+    const peak=event.limit>=rush?rush:event.limit>=1000?1000:800;
+    const missed=peak*seats-chosen.revenue;
+    return {...event,...chosen,other,extra,canRush,peak,missed,
+      difference:chosen.profit-other.profit,best:missed===0,booked:chosen.sold===seats,
+      rival:race(event)?{...kite[edition][i]}:null};
   }
   function start(route,edition=0) {
     scenario(route,edition,0);
-    return {route,edition,fares:[],asked:null,phase:'choose'};
+    return {route,edition,fares:[],asked:null,phase:'choose',fixed:null};
   }
   function turn(s) {
     return s.phase==='choose'?s.fares.length:s.fares.length-1;
   }
+  function canFix(s) {
+    if(s.route!=='MFM'||s.phase!=='receipt'||s.fixed!==null)return false;
+    return !ticket(s.route,s.edition,turn(s),s.fares.at(-1)).best;
+  }
   function take(s,action) {
     if(s.phase==='choose'&&s.fares.length<length) {
-      if(action==='ask'&&s.asked===null)return {...s,asked:turn(s)};
-      if(fares.includes(action))return {...s,fares:[...s.fares,action],phase:'receipt'};
+      if(action==='ask'&&(s.asked===null||(s.route==='MFM'&&s.asked!==turn(s))))
+        return {...s,asked:turn(s)};
+      if(fares.includes(action)||(race(s)&&action===rush&&!s.fares.includes(rush)))
+        return {...s,fares:[...s.fares,action],phase:'receipt'};
+    }
+    if(action==='fix'&&canFix(s)){
+      const corrected=fares.find(f=>f!==s.fares.at(-1));
+      return {...s,fares:[...s.fares.slice(0,-1),corrected],fixed:turn(s)};
     }
     if(action==='next'&&s.phase==='receipt')
       return {...s,phase:s.fares.length===length?'done':'choose'};
     return null;
   }
   function score(s) {
-    const rows=s.fares.map((fare,i)=>ticket(s.route,s.edition,i,fare));
+    const used=s.fares.indexOf(rush);
+    const rows=s.fares.map((fare,i)=>ticket(s.route,s.edition,i,fare,used===-1||i<=used,!!s.original));
     const total=prop=>rows.reduce((n,r)=>n+r[prop],0);
-    const profit=total('profit'), count=rows.length, full=count===length;
+    const profit=total('profit'),count=rows.length,full=count===length;
     const hits=rows.filter(r=>r.best).length;
-    const stars=full?1+Number(profit>0)+Number(hits===length):0;
+    const target=race(s)?kite[s.edition].reduce((n,r)=>n+r.profit,0):0;
+    const rival=race(s)?rows.reduce((n,r)=>n+r.rival.profit,0):0;
+    const won=full&&profit>target;
     return {rows,profit,sold:total('sold'),revenue:total('revenue'),cost:total('cost'),
-      hits,stars,count,full,missed:rows.reduce((n,r)=>n+Math.max(0,-r.difference),0)};
+      hits,stars:full?1+Number(won)+Number(hits===length):0,count,full,missed:total('missed'),
+      target,rival,lead:profit-rival,won,used};
   }
-  // Totals, passengers and stars are never trusted on reload. A record can
-  // only represent a state reachable from the start of its own city.
+  // Replay every decision to validate saved games, including the single
+  // Macau correction. A saved profit, rival score or star is never trusted.
   function restore(route,raw) {
     if(!raw||raw.route!==route||!cities.includes(route)||
       (raw.edition!==0&&raw.edition!==1)||!Array.isArray(raw.fares)||raw.fares.length>length)return null;
     let s=start(route,raw.edition);
-    for(const fare of raw.fares) {
-      if(!fares.includes(fare))return null;
-      if(s.fares.length===raw.asked)s=take(s,'ask');
-      s=take(s,fare);
+    const fixed=raw.fixed===undefined?null:raw.fixed;
+    if(raw.original!==undefined){
+      if(route!=='SZX'||raw.original!==true)return null;
+      s.original=true;
+    }
+    for(const [i,fare] of raw.fares.entries()) {
+      if(!fares.includes(fare)&&fare!==rush)return null;
+      if(i===raw.asked)s=take(s,'ask');
+      if(i===fixed){
+        if(route!=='MFM')return null;
+        s=take(s,fares.find(f=>f!==fare));
+        s=take(s,'fix');
+        if(!s||s.fares[i]!==fare)return null;
+      }else s=take(s,fare);
+      if(!s)return null;
       if(s.fares.length<raw.fares.length||raw.phase!=='receipt')s=take(s,'next');
     }
     if(s.phase==='choose'&&s.fares.length===raw.asked)s=take(s,'ask');
-    return raw.phase===s.phase&&s.asked===raw.asked?s:null;
+    return raw.phase===s.phase&&s.asked===raw.asked&&s.fixed===fixed?s:null;
   }
   function readBook(route,raw) {
-    const active=restore(route,raw?.active);
+    let active=restore(route,raw?.active);
+    // Finish a previously started two-fare Shenzhen game under its own
+    // rules. Replay, restart and the next script always start the race.
+    if(route==='SZX'&&active&&raw.active.fixed===undefined&&!active.fares.includes(rush)&&
+      (active.fares.length||active.asked!==null))active={...active,original:true};
     const best=[0,1].map(edition=>{
       const fares=raw?.active?.route===route&&Array.isArray(raw.best)?raw.best[edition]:null;
       return restore(route,{route,edition,fares,asked:null,phase:'done'})?.fares||null;
@@ -390,11 +436,11 @@ const AirportPriceStories = ((market) => {
     const best=book.best.slice();
     if(s.fares.length===length){
       const record=best[s.edition];
-      if(!record||score(s).profit>score({...s,fares:record}).profit)best[s.edition]=s.fares.slice();
+      if(!record||score(s).profit>score({route:s.route,edition:s.edition,fares:record}).profit)best[s.edition]=s.fares.slice();
     }
     return {active:s,best};
   }
-  return {length,seats,fares,cities,scenario,ticket,start,turn,take,score,restore,readBook,store};
+  return {length,seats,fares,cities,rush,race,canFix,scenario,ticket,start,turn,take,score,restore,readBook,store};
 })(typeof module === 'undefined' ? AirportMarket : require('./market.js'));
 
 /* Keep the outbound trip on the existing clock, including boarding and the
@@ -578,14 +624,16 @@ else (() => {
   const cityRoute=page=>page==='macau'?'MFM':page==='shenzhen'?'SZX':null;
   const gamePage=code=>code==='MFM'?'macau':'shenzhen';
   function paintStoryTiles() {
-    set('at-rounds',words('5 rounds each','各玩 5 回合','各玩 5 回合'));
+    set('at-rounds',words('5 flights each','各飛 5 班','各飞 5 班'));
     set('at-others',words('More missions','更多任務','更多任务'));
     for(const b of board.querySelectorAll('.ps-route')){
       const code=cityRoute(b.dataset.game);
       const sub=pricingStories.statusText(code);
+      const level=code==='MFM'?words('Easy','簡單','简单'):words('Hard','困難','困难');
+      b.querySelector('.ps-code').textContent=level;
       b.querySelector('b').textContent=text(code);
       b.querySelector('small').textContent=sub;
-      b.setAttribute('aria-label',text(code)+' · '+get('at-select').textContent+' · '+sub);
+      b.setAttribute('aria-label',text(code)+' · '+get('at-select').textContent+' · '+level+' · '+sub);
     }
   }
   const titles={
@@ -2811,19 +2859,30 @@ else (() => {
     const accurate=()=>t('Fictional trips, events and fares for classroom use.','航程、事件及票價均屬虛構，供課堂使用。','行程、事件及票价均属虚构，供课堂使用。');
     const lastName=()=>translated(titles.last);
     const hint=()=>t('Ask about budget','問問預算','问问预算');
+    const kiteName=()=>t('Kite Air','飛鳶航空','飞鸢航空');
+    const rushName=()=>t('Rush','特急','特急');
+    const macau=()=>s.route==='MFM';
+    const racing=()=>g.race(s);
+    const raceName=()=>t('Race Kite Air','挑戰飛鳶航空','挑战飞鸢航空');
+    const gapText=q=>q.lead===0?t('Level','平手'):q.lead>0?t('Ahead','領先','领先'):t('Behind','落後','落后');
+    const leadText=q=>q.lead===0?t('Tied','打成平手'):gapText(q)+' '+money(Math.abs(q.lead));
     const records=()=>books[s.route].best[s.edition];
     function statusText(code) {
       const v=books[code].active;
+      if(v.original)return v.phase==='done'?t('Start the race','開始挑戰','开始挑战'):t('Finish saved game','完成舊一局','完成旧一局');
       if(v.phase==='done')return '★'.repeat(g.score(v).stars)+' · '+t('Results','成績','成绩');
       if(v.fares.length||v.asked!==null)return t('Continue','繼續','继续')+' · '+(g.turn(v)+1)+'/5';
       if(v.edition)return storyLabel(1);
-      return code==='MFM'?t('Chef Mei’s opening','美姐的餐廳開張','美姐的餐厅开张'):t('Kai’s photo shoot','阿啟的拍攝','阿启的拍摄');
+      return code==='MFM'?t('Learn with Mei','跟美姐學定價','跟美姐学定价'):raceName();
     }
     function mast(q,v) {
       set('ps-title',text(s.route));
       set('ps-codes','HKG → '+s.route);
       set('ps-brief',s.phase==='done'?t('Results','成績','成绩'):s.edition?storyLabel(1)+' · '+(v.i+1)+'/5':round(v.i));
-      set('ps-task',storyLabel(s.edition)+' · '+t('Make a profit in 5 flights','經營 5 班機，爭取盈利','经营 5 班航班，争取盈利'));
+      const task=racing()?t('Hard · Beat Kite Air’s '+money(q.target),'困難 · 賺得比飛鳶航空的 '+money(q.target)+' 多','困难 · 赚得比飞鸢航空的 '+money(q.target)+' 多'):
+        macau()?t('Easy · Finish in profit','簡單 · 五班機合計有盈利','简单 · 五班航班合计有盈利'):
+        t('Saved game · Finish in profit','舊一局 · 合計有盈利','旧一局 · 合计有盈利');
+      set('ps-task',task);
       const help=t('How to play','玩法說明','玩法说明');
       $('help').innerHTML=icon('help',19)+'<span>'+help+'</span>';
       $('help').setAttribute('aria-label',help);
@@ -2833,17 +2892,31 @@ else (() => {
         const r=q.rows[i];
         return `<i class="${r?'ps-sold'+r.sold:''}"></i>`;
       }).join('');
-      $('score').innerHTML=`<div><span>${peopleWord()}</span><b>${q.sold}<small> / ${totalCount}</small></b>
+      const audit=racing()?`<div class="ps-kite"><span>${kiteName()}</span><b>${money(q.rival)}</b></div>`:'';
+      $('score').classList.toggle('ps-race',racing());
+      $('score').innerHTML=`<div class="ps-pax"><span>${racing()?t('Seats','已售座位'):peopleWord()}</span><b>${q.sold}<small> / ${totalCount}</small></b>
         <span class="ps-seats" aria-hidden="true">${seats}</span></div>
-        <div><span>${totalWord()}</span>${balance(q.profit)}</div>`;
+        <div class="ps-total"><span>${racing()?t('Your profit','你的利潤','你的利润'):totalWord()}</span>${balance(q.profit)}</div>${audit}`;
+      $('challenge')?.remove();
+      if(racing()){
+        const raceState=q.count?leadText(q):t('Beat '+money(q.target),'超越 '+money(q.target),'超过 '+money(q.target));
+        const flag=q.used===-1?(q.full?t('Rush unused','未使用特急票'):t('1 rush fare left','特急票餘 1 次','特急票剩 1 次')):
+          t('Rush used · Flight '+(q.used+1),'第 '+(q.used+1)+' 班已用特急票','第 '+(q.used+1)+' 班已用特急票');
+        $('score').insertAdjacentHTML('beforeend',`<aside id="ps-challenge"><span class="${q.lead<0?'ps-minus':q.lead>0?'ps-plus':''}">${raceState}</span><span>${flag}</span></aside>`);
+      }else if(macau()&&!q.full){
+        const available=s.fixed===null;
+        $('score').insertAdjacentHTML('beforeend',`<aside id="ps-challenge"><span>${t('Goal · Finish above HK$0','目標 · 總利潤高於 HK$0','目标 · 总利润高于 HK$0')}</span><span>${available?t('1 free fix','可免費改價 1 次','可免费改价 1 次'):t('Fix used','已改價','已改价')}</span></aside>`);
+      }
       const minutes=t(v.flight+' min each way','單程 '+v.flight+' 分鐘','单程 '+v.flight+' 分钟');
       const caption=t('out + empty return','去程及空機回程','去程和空机返程');
-      $('cost').innerHTML=`<span>${icon('info',16)}${costWord()} <b>${money(v.cost)}</b></span><small>${minutes} · ${caption}</small>`;
+      $('cost').innerHTML=`<span>${icon('info',16)}<span class="ps-cost-long">${costWord()}</span><span class="ps-cost-short">${t('Cost','成本')}</span> <b>${money(v.cost)}</b></span><small>${minutes} · ${caption}</small>`;
+      $('cost').setAttribute('aria-label',costWord()+' '+money(v.cost)+' · '+minutes+' · '+caption);
       $('warning').hidden=stored;
       set('ps-warning',stored?'':t('Saving is unavailable. Keep this tab open to finish.','未能儲存進度。請保留此分頁直至完成。','无法保存进度。请保持此标签页打开直到完成。'));
     }
     function progress(q,v) {
-      return `<div class="ps-progress"><span>${round(v.i)}</span><span aria-hidden="true">${Array.from({length:g.length},(_,i)=>{
+      const step=s.edition?storyLabel(1)+' · '+(v.i+1)+'/5':round(v.i);
+      return `<div class="ps-progress"><span>${step}</span><span aria-hidden="true">${Array.from({length:g.length},(_,i)=>{
         const r=q.rows[i];
         return `<i class="${r?r.best?'ps-hit':'ps-taken':i===v.i?'ps-now':''}">${r?.best?icon('check',13):i+1}</i>`;
       }).join('')}</span></div>`;
@@ -2857,27 +2930,48 @@ else (() => {
     }
     function askLine(v) {
       if(s.asked===v.i)return `<p class="ps-answer" id="ps-answer" tabindex="-1">${icon('check',16)}${quote(budget(v))}</p>`;
+      if(macau())return btn('ask',icon('help',16)+t('Show budget & earnings','查看預算及盈虧','查看预算和盈亏')+'<small>'+t('Every flight','每班可用')+'</small>','ps-ask');
       if(s.asked!==null)return `<p class="ps-used">${icon('check',15)}${t('Budget question used in round '+(s.asked+1),'已於第 '+(s.asked+1)+' 回合查詢預算','已在第 '+(s.asked+1)+' 回合询问预算')}</p>`;
       return btn('ask',icon('help',16)+hint()+'<small>'+t('Once per game','每局一次')+'</small>','ps-ask');
     }
     function choose(q,v,c) {
       const n=firstName(v.guest);
-      const instruction=t('One seat is sure to sell. Will '+n+' buy the other?',
-        '一人願付任何一個票價。'+n+'會買另一張票嗎？','一人愿付任何一个票价。'+n+'会买另一张票吗？');
-      const fares=g.fares.map(fare=>{
-        const full=fare*g.seats-v.cost;
-        return btn('fare',`<strong>${money(fare)}</strong><small>${t('If full','滿座','满座')} ${amount(full)}</small>`,
-          'ps-fare','data-fare="'+fare+'"');
+      const preview=macau()&&s.asked===v.i, offer=racing()&&q.used===-1;
+      const instruction=preview?t('Compare profits. A smaller loss helps too.','比較盈虧，少虧也是好選擇。','比较盈亏，少亏也是好选择。'):
+        offer?t('One seat guaranteed. Who can pay the rush fare?','一人必買。誰付得起特急票價？','一人必买。谁付得起特急票价？'):
+        t('One seat is sure to sell. Will '+n+' buy the other?','一人必買。'+n+'會買另一張票嗎？','一人一定买。'+n+'会买另一张票吗？');
+      const fares=(offer?[...g.fares,g.rush]:g.fares).map(fare=>{
+        const prediction=preview?g.ticket(s.route,s.edition,v.i,fare):null;
+        const label=prediction?(prediction.sold+'/2 · '+amount(prediction.profit)):
+          t('If full','滿座','满座')+' '+amount(fare*g.seats-v.cost);
+        const special=fare===g.rush;
+        const flag=special?' data-rush="true"':'';
+        return btn('fare',`${special?'<span class="ps-rush-label">'+rushName()+' ×1</span>':''}<strong>${money(fare)}</strong><small>${label}</small>`,
+          'ps-fare'+(prediction?.best?' ps-guide':''),'data-fare="'+fare+'"'+flag);
       }).join('');
+      const title=offer?t('Fare per person · Rush once','每人票價 · 特急限用一次','每人票价 · 特急限用一次'):
+        t('Set the fare per person','訂定每人票價','设定每人票价');
       return progress(q,v)+`<h3 id="ps-head" tabindex="-1">${c.title}</h3>
         <p class="ps-where">${c.where}</p>${speech(v,c.voice)}
         <div class="ps-hint">${askLine(v)}</div>
-        <div class="ps-pricing"><h4 id="ps-fare-title">${t('Set the fare per person','訂定每人票價','设定每人票价')}</h4>
+        <div class="ps-pricing"><h4 id="ps-fare-title">${title}</h4>
         <p id="ps-tip">${instruction}</p>
-        <div class="ps-fares" role="group" aria-labelledby="ps-fare-title" aria-describedby="ps-tip">${fares}</div></div>`;
+        <div class="ps-fares${offer?' ps-three':''}${preview?' ps-shown':''}" role="group" aria-labelledby="ps-fare-title" aria-describedby="ps-tip">${fares}</div></div>`;
     }
     function why(v) {
       const reason=clue(v);
+      if(g.race(v)){
+        if(v.peak===g.rush){
+          if(!v.canRush)return reason+t(' Saving Rush for this flight would earn '+money(900)+'.',
+            '把特急票留給這一班就能賺 HK$900。','把特急票留给这一班就能赚 HK$900。');
+          return reason+t(' With two rush tickets you earn HK$900, HK$400 more than at HK$1,000.',
+            '兩張特急票能賺 HK$900，比每張 HK$1,000 多賺 HK$400。','两张特急票能赚 HK$900，比每张 HK$1,000 多赚 HK$400。');
+        }
+        if(v.fare===g.rush)return reason+t(' Rush sold just one seat. Two at '+money(v.peak)+' would earn '+money(v.peak*2-v.cost)+'.',
+          '特急票只賣出一張。改賣兩張 '+money(v.peak)+' 的票可賺 '+money(v.peak*2-v.cost)+'。','特急票只卖出一张。改卖两张 '+money(v.peak)+' 的票可赚 '+money(v.peak*2-v.cost)+'。');
+        if(v.peak===1000)return reason+t(' At HK$1,000 both buy and you earn HK$500.',
+          '每張 HK$1,000，兩人都買，可賺 HK$500。','每张 HK$1,000，两人都买，可赚 HK$500。');
+      }
       if(v.limit<1000) {
         if(v.route==='MFM')return reason+t(' Two HK$800 tickets cut the loss from HK$700 to HK$100.',
           '兩張 HK$800 的票能把虧損由 HK$700 減至 HK$100。','两张 HK$800 的票能把亏损从 HK$700 降到 HK$100。');
@@ -2891,13 +2985,16 @@ else (() => {
     function comparison(v) {
       const line=(r,you)=>`<tr class="${you?'ps-yours':''}"><th scope="row">${money(r.fare)}${you?'<span>'+t('You','你')+'</span>':''}</th>
         <td>${r.sold}/2</td><td>${money(r.revenue)}</td><td>${balance(r.profit)}</td></tr>`;
-      return `<table class="ps-compare"><caption class="ps-reader">${t('Same two buyers at the other fare','同一批乘客，另一個票價','同一批乘客，另一个票价')}</caption>
+      return `<table class="ps-compare"><caption class="ps-reader">${t('Same two buyers at each available fare','同一批乘客在各個可選票價下的結果','同一批乘客在各个可选票价下的结果')}</caption>
         <thead><tr><th scope="col">${t('Fare','票價','票价')}</th><th scope="col">${t('Sold','售出')}</th>
         <th scope="col">${t('Sales','收入')}</th><th scope="col">${profitWord()}</th></tr></thead>
-        <tbody>${line(v,true)}${line(v.other,false)}</tbody></table>`;
+        <tbody>${line(v,true)}${line(v.other,false)}${v.extra?line(v.extra,false):''}</tbody></table>`;
     }
     function verdict(v) {
       const n=firstName(v.guest);
+      if(v.fare===g.rush)return v.booked?t('Rush paid off!','特急票滿座！','特急票满座！'):
+        t('Rush sold one seat','特急票只賣出一張','特急票只卖出一张');
+      if(g.race(v)&&!v.canRush&&v.peak===g.rush&&v.fare===1000)return t('Both seats sold!','兩個座位都賣出了！','两个座位都卖出了！');
       if(!v.booked)return t(n+' takes another ride',n+'改乘其他交通工具',n+'改乘其他交通工具');
       return v.best?t('Both seats sold!','兩個座位都賣出了！','两个座位都卖出了！'):
         t('Sold out at a discount','以低票價滿座','以低票价满座');
@@ -2905,9 +3002,13 @@ else (() => {
     const resultLine=v=>`<p class="ps-why">${icon(v.best?'check':'info',17)}<span>${why(v)}</span></p>`;
     function receipt(q,v,c) {
       const next=q.full?t('See my stars','查看星級成績','查看星级成绩'):t('Next flight','下一班機','下一班航班');
+      const fixable=g.canFix(s);
+      const action=fixable?`<div class="ps-pair ps-adjust">${btn('fix',icon('replay',16)+t('Fix fare','更改票價','更改票价')+'<small>'+amount(v.missed)+'</small>','ps-fix')}${mainBtn('next',next)}</div>`:mainBtn('next',next);
+      const badge=s.fixed===v.i?t('Fare fixed · One change used','已更改票價 · 機會已用','已更改票价 · 机会已用'):
+          fixable?t('One free change · Now or later','免費改價一次 · 可留待之後使用','免费改价一次 · 可留到之后使用'):'';
       return progress(q,v)+`<h3 id="ps-head" tabindex="-1">${verdict(v)}</h3>`+
         speech(v,c.reaction,`<small>${t('Limit','預算上限','预算上限')} ${money(v.limit)}</small>`)+comparison(v)+
-        resultLine(v)+mainBtn('next',next);
+        resultLine(v)+(badge?`<p class="ps-fix-note">${badge}</p>`:'')+action;
     }
     function challenge() {
       return t('Two HK$800 tickets bring in HK$1,600. After the empty return, that’s a HK$100 profit in Shenzhen and a HK$100 loss in Macau.',
@@ -2915,20 +3016,34 @@ else (() => {
         '两张 HK$800 的票带来 HK$1,600 收入。计入空机返程的成本后，飞深圳赚 HK$100，飞澳门却亏 HK$100。');
     }
     function finishCard(q) {
-      const best=g.score({...s,fares:records()||s.fares}).profit;
-      const label=q.stars===3?t('Perfect pricing!','定價全中！','定价全中！'):q.stars===2?
+      const best=g.score({route:s.route,edition:s.edition,fares:records()||s.fares}).profit;
+      const label=racing()?(q.stars===3?t('Perfect race!','完美勝出！','完美胜出！'):q.won?t('You beat Kite Air!','你贏了飛鳶航空！','你赢了飞鸢航空！'):
+        q.lead===0?t('A tie with Kite Air','與飛鳶航空打成平手','与飞鸢航空打成平手'):t('Kite Air wins','飛鳶航空勝出','飞鸢航空胜出')):q.stars===3?t('Perfect pricing!','定價全中！','定价全中！'):q.stars===2?
         t('A profitable run','成功賺取利潤','成功赚取利润'):t('Five flights complete','完成五班機','完成五班航班');
       const list=q.rows.map((r,i)=>btn('ticket',`<i>${i+1}</i><span>${conversation(r).title}</span><small>${money(r.fare)}</small>${balance(r.profit)}${icon('next',14)}`,'ps-ticket','data-round="'+i+'"')).join('');
       const rematch=s.edition?t('Original story','原本故事','原版故事'):storyLabel(1);
       const bridge=t('Fly home in '+lastName(),'在「'+lastName()+'」飛回香港','在“'+lastName()+'”飞回香港');
-      const tip=q.stars===1?t('Make a profit for your second star.','總利潤大於零可得第二顆星。','总利润大于零可得第二颗星。'):
+      const tip=q.stars===1?t('Finish above HK$0 to win. Ask for a preview on every flight.','總利潤高於 HK$0 就能勝出，每一班都可先查看盈虧。','总利润高于 HK$0 就能获胜，每一班都能先查看盈亏。'):
         q.stars===2?t('For three stars, pick the better fare five times.','五次都選對票價就有三星。','五次都选对票价就有三星。'):'';
+      const raceTip=()=>{
+        const gold=q.rows.find(r=>r.peak===g.rush),n=gold.i+1;
+        const result=q.won?t('You beat Kite Air by '+money(q.lead)+'.','你領先飛鳶航空 '+money(q.lead)+'。','你领先飞鸢航空 '+money(q.lead)+'。'):
+          t('Beat '+money(q.target)+' to win.','超越 '+money(q.target)+' 才能勝出。','超过 '+money(q.target)+' 才能获胜。');
+        if(gold.fare!==g.rush)return result+t(' On flight '+n+', '+firstName(gold.guest)+' had a sponsor. Two rush tickets would earn HK$900.',
+          '第 '+n+' 班的'+firstName(gold.guest)+'有人代付，兩張特急票能賺 HK$900。','第 '+n+' 班的'+firstName(gold.guest)+'有人代付，两张特急票能赚 HK$900。');
+        if(!q.missed)return result+t(' Every fare was right, including Rush on flight '+n+'.','五班都選對，包括第 '+n+' 班的特急票。','五班都选对了，包括第 '+n+' 班的特急票。');
+        const r=q.rows.find(r=>r.missed);
+        return result+t(' Review flight '+(r.i+1)+'. A fare of '+money(r.peak)+' earns '+money(r.missed)+' more.',
+          '重看第 '+(r.i+1)+' 班，定價 '+money(r.peak)+' 可多賺 '+money(r.missed)+'。','回看第 '+(r.i+1)+' 班，定价 '+money(r.peak)+' 可多赚 '+money(r.missed)+'。');
+      };
+      const review=s.original?t('Your previous score is safe. Now race Kite Air with a single rush fare.','舊成績已保留。現在試用一次特急票，挑戰飛鳶航空。','旧成绩已保留。现在试用一次特急票，挑战飞鸢航空。'):
+        racing()?raceTip():q.missed?tip+t(' Review a flight to find the extra '+money(q.missed)+'.','逐班比較，看看如何多賺 '+money(q.missed)+'。','逐班比较，看看如何多赚 '+money(q.missed)+'。'):
+        t('Every fare was the best for its passengers. Open any flight to see why.','每一班都選對票價！選擇航班查看原因。','每一班都选对票价！选择航班查看原因。');
       return `<div class="ps-final"><h3 id="ps-head" tabindex="-1">${label}</h3>${stars(q.stars)}</div>
         <div class="ps-best"><span>${t('Best fares chosen','最佳票價','最佳票价')} <b>${q.hits}/5</b></span><span>${t('Personal best','個人最佳','个人最佳')} <b>${money(best)}</b></span></div>
         <div class="ps-tickets">${list}</div>
-        <p class="ps-review">${q.missed?tip+t(' Tap a flight to find the extra '+money(q.missed)+'.','逐班比較，看看如何多賺 '+money(q.missed)+'。','逐班比较，看看如何多赚 '+money(q.missed)+'。'):
-          t('Every fare was the best for its passengers. Open any flight to see why.','每一班都選對票價！選擇航班查看原因。','每一班都选对票价！选择航班查看原因。')}</p>
-        <div class="ps-pair">${btn('again',icon('replay',16)+replayName())}${btn('switch',rematch+icon('arrow',17),'ps-main')}</div>
+        <p class="ps-review">${review}</p>
+        <div class="ps-pair">${btn('again',icon('replay',16)+(s.original?raceName():replayName()))}${btn('switch',rematch+icon('arrow',17),'ps-main')}</div>
         <p class="ps-twist">${s.edition?t('Return to the original five stories.','重玩最初的五個故事。','重玩最初的五个故事。'):t('What if? Same people, different plans.','如果情況有變，同一批乘客會如何選擇？','如果情况有变，同一批乘客会如何选择？')}</p>
         ${btn('return',icon('plane',17)+bridge+icon('next',15),'ps-homebound')}`;
     }
@@ -2948,6 +3063,12 @@ else (() => {
     const face=k=>Portrait(({mei:'ready0',kai:'ready1',wing:'ready2',kit:'guest1',lin:'guest2',yan:'guest0'})[k]);
     function clue(v) {
       const alt=v.edition===1;
+      if(g.race(v)){
+        if(v.event==='meeting'&&!alt)return t('Yan’s client covers the rush fare.','客戶願意為阿恩支付特急票價。','客户愿意为阿恩支付特急票价。');
+        if(v.event==='exhibition'&&alt)return t('The gallery will pay extra for the prints.','畫廊願意加錢讓相片趕及送到。','画廊愿意加钱让照片及时送到。');
+        if(v.event==='breakdown'&&!alt)return t('Wing is in a hurry but pays her own way.','阿詠趕時間，但要自付車費。','阿咏赶时间，但要自付车费。');
+        if(v.event==='shoot'&&alt)return t('Kai pays for the sunrise shoot himself.','阿啟要自費趕去拍日出。','阿启要自费赶去拍日出。');
+      }
       switch(v.event) {
         case 'opening':return alt?
           t('With an extra day, Mei can take the bus.','開張延遲一天，美姐可以坐巴士。','开业推迟一天，美姐可以坐大巴。'):
@@ -2984,6 +3105,30 @@ else (() => {
     function conversation(v) {
       const second=v.edition===1;
       const scene=(title,where,voice,yes,no)=>({title,where,voice,reaction:v.booked?yes:no});
+      if(g.race(v)){
+        if(v.event==='meeting'&&!second)return scene(
+          t('The prototype','唯一的樣辦','唯一的样机'),
+          t('Yan has the only prototype. The client moved the demo forward.','客戶把示範提前了。唯一的樣辦在阿恩手上。','客户把演示提前了。唯一的样机在阿恩手上。'),
+          t('The coach is too slow. My client will even cover a rush ticket.','客車太慢了。就算買特急票，客戶也肯付錢。','大巴太慢了。就算买特急票，客户也愿意付钱。'),
+          t('We made it! The client just placed an order.','趕上了！客戶剛下了訂單。','赶上了！客户刚下了订单。'));
+        if(v.event==='breakdown'&&!second)return scene(
+          t('Coach breakdown','客車故障','大巴故障'),
+          t('Wing’s coach broke down. The next one arrives after the live interview.','阿詠的客車壞了。下一班到站時，直播訪問已經結束。','阿咏的大巴坏了。下一班到站时，直播采访已经结束。'),
+          t('I’ll pay extra to get there, but the paper won’t cover a rush ticket.','我願意多付一點，但報社不會報銷特急票。','我愿意多付一点，但报社不给报销特急票。'),
+          t('I’m on my way. Keep the interview slot open!','我出發了。記得留住訪問時段！','我出发了。记得留好采访时段！'),
+          t('That’s over my limit. I’ll have to interview by phone.','超出預算了，只好改用電話訪問。','超出预算了，只好改成电话采访。'));
+        if(v.event==='shoot'&&second)return scene(
+          t('First light','第一道晨光','第一缕晨光'),
+          t('Kai’s shoot moved to sunrise. The first coach arrives too late.','阿啟改在日出拍攝，首班客車也趕不及。','阿启改在日出拍摄，首班大巴也赶不上。'),
+          t('I’ll stretch my budget for this shot. A rush ticket would eat my whole fee.','拍到這張相片值得多付一點，但買特急票就白做了。','拍到这张照片值得多付一点，但买特急票就白干了。'),
+          t('The sun’s just coming up. I’ve got the shot!','太陽剛升起，拍到了！','太阳刚升起，拍到了！'),
+          t('Too much for me. I’ll try for sunset instead.','太貴了，我試試改拍日落吧。','太贵了，我试试改拍日落吧。'));
+        if(v.event==='exhibition'&&second)return scene(
+          t('Opening bell','攝影展開幕','摄影展开幕'),
+          t('The gallery opens in an hour. Kai still has all the prints.','畫廊一小時後就開幕，所有相片仍在阿啟手上。','画廊一小时后就开幕，所有照片还在阿启手上。'),
+          t('The gallery is paying. They said to take the rush fare if I need it.','畫廊付錢，叫我有需要就買特急票。','画廊付钱，让我有需要就买特急票。'),
+          t('The prints are on the wall. Open the doors!','作品掛好了，開門吧！','作品挂好了，开门吧！'));
+      }
       switch(v.event){
         case 'opening': {
           const title=t('The grand opening','餐廳開張','餐厅开张');
@@ -3184,8 +3329,10 @@ else (() => {
       const back=()=>mainBtn('close',t('Got it','知道了'));
       if(kind==='ticket') {
         const row=g.score(s).rows[i],c=conversation(row);
+        const rival=row.rival?p(t('Kite Air charged '+money(row.rival.fare)+' and earned '+money(row.rival.profit)+'.',
+          '飛鳶航空定價 '+money(row.rival.fare)+'，賺了 '+money(row.rival.profit)+'。','飞鸢航空定价 '+money(row.rival.fare)+'，赚了 '+money(row.rival.profit)+'。')):'';
         return [c.title,p(c.where)+speech(row,c.voice)+p(quote(budget(row)))+comparison(row)+
-          p(money(row.revenue)+' − '+money(row.cost)+' = '+balance(row.profit))+resultLine(row)+back()];
+          p(money(row.revenue)+' − '+money(row.cost)+' = '+balance(row.profit))+rival+resultLine(row)+back()];
       }
       if(kind==='cost') {
         const card=route=>{
@@ -3207,7 +3354,7 @@ else (() => {
       if(kind==='reset')return [t('Restart these five flights?','重新開始這五班機？','重新开始这五班航班？'),
         p(t('This replaces the current '+text(s.route)+' run. Your personal best and all other games stay saved.',
           '這會取代目前的'+text(s.route)+'進度。個人最佳成績和其他遊戲的紀錄會保留。','这会替换当前的'+text(s.route)+'进度。个人最佳成绩和其他游戏的记录会保留。'))+
-        btn('close',t('Keep playing','繼續遊戲','继续游戏'),'ps-main')+btn('restart',t('Restart','重新開始','重新开始'))];
+        btn('close',t('Keep playing','繼續遊戲','继续游戏'),'ps-main')+btn('restart',s.original?raceName():t('Restart','重新開始','重新开始'))];
       if(kind==='homebound')return [lastName(),
         p(t('Your pricing score is saved separately. In Last Call, bring passengers back to Hong Kong and compete with Kite Air.',
           '定價成績會獨立記錄。在「最後召集」中，你要接載乘客回港，挑戰飛鳶航空。','定价成绩会单独记录。在“最后登机”中，你要接载乘客回港，挑战飞鸢航空。'))+
@@ -3216,16 +3363,27 @@ else (() => {
           '你已有一局“最后登机”。可以继续，或打开'+firstName(s.route==='MFM'?'mei':'kai')+'的回港故事。'))+
         mainBtn('resumeLast',t('Resume my game','繼續原來的一局','继续原来的一局'))+
         btn('startLast',t('Open the return story','開啟回港故事','打开回港故事'))];
+      const instructions=macau()?p(t('Mei is opening a restaurant. Help guests reach Macau. Ask about the budget on every flight to preview both profits. A busy day can cover a quiet one.',
+        '美姐的餐廳要開張了，幫乘客飛到澳門。每班都可查看預算和兩種票價的盈虧，旺日的利潤能補貼淡日。','美姐的餐厅要开张了，帮乘客飞到澳门。每班都能查看预算和两种票价的盈亏，旺日的利润能补贴淡日。'))+
+        p(t('Once per game you can fix a weaker fare before moving on. It replaces that sale. No extra flight or charge.',
+          '每局可免費改價一次。在下一班出發前更改較差的票價，只計新結果，不會多飛或多收錢。','每局可免费改价一次。在下一班出发前更改较差的票价，只计新结果，不会多飞或多收费。')):
+        racing()?p(t('Kite Air earned HK$900 on these same five flights. Race its recorded results. A tie earns one star. You can ask about one budget and every sale is final.',
+          '飛鳶航空在相同五班機賺了 HK$900。挑戰它的逐班紀錄，平手只得一星。每局只能問一次預算，售票後不能更改。','飞鸢航空在相同五班航班赚了 HK$900。挑战它的每班记录，平手只得一星。每局只能问一次预算，售票后不能更改。'))+
+        h(t('One rush fare','一次特急票','一次特急票'))+
+        p(t('A company guarantees the first seat and allows one HK$1,200 rush fare per game. Look for a second passenger whose client will pay too. Two rush tickets earn HK$900. One loses HK$300.',
+          '公司包買第一個座位，每局只接受一次 HK$1,200 的特急票價。留意哪位乘客也有客戶代付。賣兩張賺 HK$900，只賣一張則虧 HK$300。','公司包下第一个座位，每局只接受一次 HK$1,200 的特急票价。留意哪位乘客也有客户代付。卖两张赚 HK$900，只卖一张则亏 HK$300。')):
+        p(t('Finish your saved game with the original two fares and one budget question. Replay or restart to race Kite Air.',
+          '這局沿用原來的兩種票價，可問一次預算。重玩或重新開始即可挑戰飛鳶航空。','这局沿用原来的两种票价，可问一次预算。重玩或重新开始即可挑战飞鸢航空。'));
+      const secondStar=racing()?t('Beat HK$900 in total profit.','總利潤超越 HK$900。','总利润超过 HK$900。'):t('Make a total profit above HK$0.','總利潤高於 HK$0。','总利润高于 HK$0。');
+      const thirdStar=racing()?t('Earn HK$1,700 with five perfect prices.','五次定價全中，賺 HK$1,700。','五次定价全中，赚 HK$1,700。'):
+        t('Pick the more profitable fare in every round, even when both lose money.','每回合都選較好的票價。兩者都虧本時，選虧得較少的。','每回合都选更好的票价。两者都亏本时，选亏得更少的。');
       return [t('How to play','玩法說明','玩法说明'),
         p(t('You run five flights from Hong Kong. Each has two seats. Set one fare for both. One traveller always buys. The person speaking decides whether to take seat two.',
           '經營五班由香港出發的航班。每班兩個座位，票價相同。一人必買，另一人會否買票？從說話中找線索。',
           '经营五班从香港出发的航班。每班两个座位，票价相同。一人一定买，另一人会不会买票？从对话中找线索。'))+
-        p(t('Ask one person about their budget per game. After each sale, compare both fares for exactly the same people. Replaying the flight never charges them twice.',
-          '每局可以問一位乘客的預算。售票後，看看同一批乘客在兩種票價下的選擇。重播航班不會重複收費。',
-          '每局可以问一位乘客的预算。售票后，比较同一批乘客在两种票价下的选择。重播航班不会重复收费。'))+
+        instructions+
         h(t('Earn a star for each goal','每達成一個目標可得一星','每完成一个目标可得一星'))+
-        `<ul>${[t('Finish all five flights.','完成五班機。','完成五班航班。'),t('Make a total profit above HK$0.','總利潤高於 HK$0。','总利润高于 HK$0。'),
-        t('Pick the more profitable fare in every round, even when both lose money.','每回合都選較好的票價。兩者都虧本時，選虧得較少的。','每回合都选更好的票价。两者都亏本时，选亏得更少的。')].map(line=>'<li>'+icon('star',17,'ps-got')+'<span>'+line+'</span></li>').join('')}</ul>`+
+        `<ul>${[t('Finish all five flights.','完成五班機。','完成五班航班。'),secondStar,thirdStar].map(line=>'<li>'+icon('star',17,'ps-got')+'<span>'+line+'</span></li>').join('')}</ul>`+
         p(t('The same story always has the same buyers. Finish the game to try the “What if?” version with new clues.',
           '重玩相同故事，乘客的預算不變。完成後可試玩「如果情況有變」，找出新線索。','重玩相同故事，乘客的预算不变。完成后可试玩“如果情况有变”，找出新线索。'))+
         mainBtn('cost',t('Compare route costs','比較航線成本','比较航线成本'))+
@@ -3264,25 +3422,30 @@ else (() => {
     // On the smallest phones the masthead, map and both prices can be
     // taller than a screen. Move by one whole row, keeping the clue in view.
     function fitTurn() {
-      if(!current||popup.open||s.phase==='done'||innerHeight>820)return;
+      if(!current||popup.open||s.phase==='done'||innerHeight>960)return;
       const edge=$('card').querySelector('.ps-fares,[data-act="next"]');
       if(!edge||edge.getBoundingClientRect().bottom<=innerHeight-3)return;
       const at=n=>n.getBoundingClientRect().top+scrollY;
       const extra=edge.getBoundingClientRect().bottom+scrollY+5-innerHeight;
       const title=at(el.querySelector('.ps-top'))-5;
       const scene=at($('scene'));
-      const limit=Math.min(scene,at(el.querySelector('.ps-progress'))-4);
+      const progress=el.querySelector('.ps-progress');
+      // In landscape the progress label shares the navigation row. In
+      // portrait keep the scene controls and a full row of seats in view.
+      const limit=progress.offsetHeight?Math.min(scene+Math.max(0,$('scene').clientHeight-88),at(progress)-4):Math.max(0,scene-44);
       if(limit<=scrollY)return;
-      const y=extra<=title?title:limit;
+      const y=extra<=title?title:Math.min(limit,Math.max(scene,extra));
       if(y>scrollY)window.scrollTo({top:Math.floor(y),behavior:'instant'});
     }
     function present(focus=false,resetFilm=true,autoplay=false) {
       const q=g.score(s);
-      const v=s.phase==='choose'?g.scenario(s.route,s.edition,g.turn(s)):q.rows.at(-1);
+      const v=s.phase==='choose'?g.scenario(s.route,s.edition,g.turn(s),!!s.original):q.rows.at(-1);
       el.dataset.phase=s.phase;el.dataset.route=s.route;
+      el.dataset.level=macau()?'easy':racing()?'hard':'saved';
       mast(q,v);
       const c=conversation(v);
       $('card').innerHTML=s.phase==='choose'?choose(q,v,c):s.phase==='receipt'?receipt(q,v,c):finishCard(q);
+      if(s.original&&s.phase!=='done')$('card').insertAdjacentHTML('beforeend',btn('reset',raceName()+icon('arrow',16),'ps-upgrade'));
       $('transfer')?.remove();
       if(s.phase==='done'){
         const next=s.route==='MFM'?'SZX':'MFM';
@@ -3294,7 +3457,7 @@ else (() => {
         fitTurn();
         const msg=s.phase==='done'?t(q.stars+' of 3 stars','取得 '+q.stars+' 星'):round(v.i);
         $('live').textContent=[msg,$('head').textContent,s.phase==='choose'?c.where:peopleWord()+' '+q.sold,
-          s.phase==='choose'?'':totalWord()+' '+money(q.profit)].filter(Boolean).join(' · ');
+          s.phase==='choose'?'':totalWord()+' '+money(q.profit),racing()?kiteName()+' '+money(q.rival)+' · '+leadText(q):''].filter(Boolean).join(' · ');
       }
     }
     function rememberTurn(next) {
@@ -3316,7 +3479,7 @@ else (() => {
       const act=b.dataset.act;
       // A second click on the freshly replaced button must not dispatch
       // the next flight. Keyboard activation has a zero click count.
-      if(e.detail>1&&['next','again','switch','fare','restart'].includes(act))return;
+      if(e.detail>1&&['next','again','switch','fare','restart','fix'].includes(act))return;
       if(!popup.open&&['ticket','help','cost','source','reset','return'].includes(act))opener=b;
       if(act==='close')return closePopup();
       if(act==='help'||act==='cost'||act==='source'||act==='reset')return openPopup(act);
@@ -3336,13 +3499,12 @@ else (() => {
       if(!next)return;
       rememberTurn(next);
       if(act==='ask'){
-        $('card').querySelector('.ps-hint').innerHTML=askLine(g.scenario(s.route,s.edition,g.turn(s)));
+        present(false,false);
         focusOn($('answer'));
         fitTurn();
-        if(!stored)mast(g.score(s),g.scenario(s.route,s.edition,g.turn(s)));
         return;
       }
-      present(true,s.phase!=='done',act==='fare');
+      present(true,s.phase!=='done',act==='fare'||act==='fix');
     });
     el.addEventListener('keydown',e=>{
       if(e.repeat&&(e.key==='Enter'||e.key===' ')&&e.target.closest('button[data-act]'))e.preventDefault();
@@ -3361,6 +3523,7 @@ else (() => {
       current=true;el.hidden=false;
       $('scene').prepend(windowPanel);windowPanel.hidden=false;
       present(focus);
+      if(!focus&&s.phase==='receipt'&&!scrollY)fitTurn();
     }
     function leave() {
       current=false;

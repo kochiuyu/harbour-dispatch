@@ -2029,3 +2029,125 @@ body:has(#ps-popup[open]){overflow:hidden}
  #price-stories #ps-card{gap:4px}
  #price-stories .ps-quote p,#price-stories .ps-where,#price-stories .ps-why{line-height:1.25}
 }
+
+/* Training in Macau and the Shenzhen fare race. All additions are local
+   to the route cards and five-flight pricing game. */
+#ps-cities .ps-code{font-family:inherit;font-size:12px;font-weight:750;line-height:1.15;letter-spacing:.01em;padding:4px 8px;border:1px solid #ffffff73;border-radius:7px}
+#ps-cities [data-game=macau] .ps-code{color:#fff2d4;background:#644029}
+#ps-cities [data-game=shenzhen] .ps-code{color:#fff1bf;background:#163446}
+#price-stories #ps-cost .ps-cost-short{display:none}
+#price-stories #ps-cost .ps-cost-long{font-size:inherit}
+#price-stories #ps-score.ps-race{grid-template-columns:.85fr 1.22fr 1fr;column-gap:0}
+#ps-score.ps-race>div+div{border-left:1px solid var(--ps-border);padding-left:clamp(11px,1.5vw,25px)}
+#ps-score.ps-race>div>:is(b,strong){font-size:clamp(22px,2vw,32px);white-space:nowrap}
+#ps-score.ps-race .ps-kite>:is(span,b){color:#ffda90}
+#price-stories #ps-challenge{margin:12px 0 0;padding:8px 0 0;grid-column:1/-1;
+ border:0;border-top:1px solid var(--ps-border);align-self:stretch;position:static;
+ display:flex;align-items:center;flex-wrap:wrap;justify-content:space-between;gap:2px 10px;
+ color:var(--faint);font-size:clamp(13px,1.08vw,17px);line-height:1.25;font-weight:625;background:none}
+#price-stories #ps-challenge span:last-child{color:var(--accent)}
+#price-stories .ps-three{grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(6px,.77vw,12px)}
+#price-stories .ps-three .ps-fare{gap:3px;padding:8px 3px}
+#price-stories .ps-three strong{font-size:clamp(20px,1.78vw,29px)}
+#price-stories .ps-three small{font-size:clamp(12px,1.04vw,15px)}
+#price-stories .ps-three [data-rush]{background:#ffda8a;color:#402c0e;border-color:#ffdd96}
+#price-stories .ps-three [data-rush] small{color:#493410}
+#price-stories .ps-rush-label{font-size:clamp(12px,1vw,15px);font-weight:750;letter-spacing:.02em}
+#price-stories .ps-shown .ps-fare:not(.ps-guide){background:#183240;border:1px solid #87a2b2;color:white}
+#price-stories .ps-shown .ps-fare:not(.ps-guide) small{color:#eef7fa}
+#price-stories .ps-shown .ps-guide{box-shadow:inset 0 0 0 2px #fff1d0}
+#price-stories .ps-fix-note{display:block;text-align:center;color:var(--accent);font-size:14px;line-height:1.29;font-weight:635}
+#price-stories .ps-fix{border-color:var(--accent);color:var(--accent);gap:5px;padding:8px 5px;font-size:16px}
+#price-stories .ps-fix small{color:#8cf1d3;font-size:.92em;font-weight:690}
+#price-stories .ps-adjust .ps-main{padding-inline:5px}
+#price-stories .ps-upgrade{color:var(--accent)}
+#price-stories[data-level=hard] .ps-compare{border-spacing:0 2px}
+#price-stories[data-level=hard] .ps-compare :is(th,td){padding-block:6px}
+#price-stories[data-level=hard] .ps-compare thead th{padding-block:2px}
+#price-stories[data-level=hard] .ps-compare .ps-yours :is(th,td){background:#1b555a}
+#price-stories[data-level=hard] .ps-fare:hover{box-shadow:0 0 0 2px #092737,0 0 0 4px #f6fcff}
+@media(min-width:821px) and (max-width:1024px){
+ #price-stories #ps-score.ps-race{padding-inline:12px}
+ #ps-score.ps-race>div+div{padding-left:9px}
+ #ps-score.ps-race>div>:is(b,strong){font-size:20px}
+ #price-stories .ps-three strong{font-size:18px}
+ #price-stories .ps-adjust button{font-size:14px}
+}
+@media(max-width:820px),(max-aspect-ratio:4/5){
+ #price-stories[data-level=hard] .ps-grid{grid-template-columns:minmax(0,3fr) minmax(0,.87fr)}
+ #price-stories #ps-score.ps-race{grid-template-columns:.73fr 1.24fr 1fr;padding-inline:5px}
+ #ps-score.ps-race>div+div{padding-left:2px}
+ #ps-score.ps-race>div>:is(b,strong){font-size:clamp(14px,3.8vw,19px)}
+ #ps-score.ps-race>div>span{font-size:clamp(12px,2.93vw,14px)}
+ #price-stories #ps-challenge{margin:6px 3px 0;padding-top:5px;gap:2px 6px;font-size:13px}
+ #price-stories #ps-cost .ps-cost-short{display:inline}
+ #price-stories #ps-cost .ps-cost-long{display:none}
+ #price-stories #ps-cost>span{align-items:center;line-height:1.2}
+ #price-stories #ps-cost>span span{font-size:inherit}
+ #price-stories #ps-cost b{font-size:clamp(14px,3.8vw,19px)}
+ #price-stories[data-level=easy] .ps-grid{grid-template-columns:minmax(0,2.6fr) minmax(0,1fr)}
+ #price-stories #ps-cost{padding-inline:2px}
+ #price-stories .ps-adjust button{font-size:15px;padding:7px 4px;gap:4px}
+ #price-stories .ps-fix-note{font-size:13px}
+}
+@media(max-width:520px){
+ #ps-cities .ps-code{padding:3px 6px;font-size:11px}
+ #price-stories .ps-three .ps-fare{padding:6px 1px;gap:2px;border-radius:11px}
+ #price-stories .ps-three strong{font-size:clamp(16px,4.8vw,21px)}
+ #price-stories .ps-three small{font-size:clamp(11px,2.95vw,13px)}
+ #price-stories .ps-rush-label{font-size:11.5px}
+ #price-stories #ps-challenge{font-size:12px}
+ #price-stories #ps-task{font-size:13px}
+ #price-stories[data-level=hard] .ps-compare :is(th,td){padding-block:5px}
+ #price-stories .ps-fix svg{display:none}
+}
+@media(max-width:375px){
+ #price-stories #ps-challenge{font-size:11.5px}
+ #price-stories .ps-three{gap:5px}
+ #price-stories .ps-three small{font-size:10.8px}
+ #price-stories #ps-score.ps-race{padding-inline:1px}
+ #ps-score.ps-race>div+div{padding-left:0}
+ #ps-score.ps-race>div>span{font-size:11px}
+ #price-stories .ps-adjust button{font-size:13px}
+ #price-stories .ps-adjust .ps-main svg{width:14px}
+ #price-stories #ps-task{font-size:12px}
+ #price-stories .ps-ask{padding-inline:4px;gap:4px}
+ #price-stories .ps-ask small{padding-inline:4px}
+}
+@media(max-height:540px) and (min-width:556px) and (min-aspect-ratio:5/4){
+ #price-stories:is([data-level=easy],[data-level=hard]) .ps-grid{grid-template-columns:minmax(0,1fr) minmax(315px,1.3fr)}
+ #price-stories .ps-three{gap:5px}
+ #price-stories .ps-three strong{font-size:17px}
+ #price-stories .ps-three small{font-size:11px}
+ #price-stories .ps-rush-label{font-size:11px}
+ #price-stories .ps-three .ps-fare{padding:4px 1px;gap:1px}
+ #price-stories #ps-score.ps-race{padding:6px 2px;grid-template-columns:.72fr 1.2fr 1fr}
+ #ps-score.ps-race>div+div{padding:0}
+ #ps-score.ps-race>div>:is(b,strong){font-size:clamp(12px,2.1vw,17px)}
+ #ps-score.ps-race>div>span{font-size:11.5px}
+ #price-stories #ps-challenge{font-size:12px;padding:4px 2px 0;margin:4px 0 0;gap:3px;line-height:1.16}
+ #price-stories #ps-cost>span span.ps-cost-long{display:inline}
+ #price-stories #ps-cost>span span.ps-cost-short{display:none}
+ #price-stories #ps-cost b{font-size:14px}
+ #price-stories:not([data-level=saved]) #ps-scene{height:clamp(111px,100svh - 199px,235px)}
+ #price-stories .ps-adjust button{font-size:14px;gap:4px;min-height:38px}
+ #price-stories .ps-fix-note{font-size:12px}
+ #price-stories .ps-fix svg{display:none}
+ #price-stories[data-level=hard] .ps-compare :is(th,td){padding-block:4px}
+ #price-stories[data-level=hard] .ps-compare thead th{padding-block:1px}
+}
+@media(max-height:395px) and (min-width:556px) and (min-aspect-ratio:5/4){
+ #price-stories:not([data-level=saved]) #ps-scene{height:clamp(113px,100svh - 179px,210px)}
+ #price-stories #ps-challenge{font-size:11px}
+ #price-stories .ps-three .ps-fare{min-height:44px;padding-block:3px}
+ #price-stories .ps-compare :is(th,td){padding-block:4px}
+ #price-stories .ps-adjust button{min-height:37px;padding-block:4px}
+}
+@media(max-height:665px) and (max-width:535px){
+ #price-stories[data-phase=receipt] #ps-card{gap:6px}
+ #price-stories[data-phase=receipt] .ps-compare :is(th,td){padding-block:4px}
+}
+@media(max-height:350px) and (min-width:556px) and (min-aspect-ratio:5/4){
+ #price-stories[data-phase=receipt] #ps-card{gap:4px}
+ #price-stories[data-phase=receipt] .ps-compare :is(th,td){padding-block:3px}
+}
