@@ -97,8 +97,7 @@ progress::-webkit-progress-value { background:var(--pine) }
 .queue { background:#e2eee5; font-size:.83rem; padding-block:9px }
 .incident small { margin-top:4px }
 .incident progress { margin-bottom:3px }
-.ask { background:#fff1d2; border-left:4px solid #bc6025; padding-left:14px }
-.decision { display:block; margin:10px 0 6px; font-size:.95rem }
+
 .incident button { font-size:.87rem; padding:8px 10px }
 .units { font-size:.88rem }
 .unit { margin-top:6px }
@@ -115,6 +114,7 @@ li b { margin-right:10px; color:var(--pine) }
 .score .between>b { font-size:.9rem; color:#d5eadf }
 .scores,.times,.breakdown { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; margin-top:16px }
 .scores { font-size:.9rem; color:#d5eadf }
+.scores>div { display:flex; flex-direction:column; justify-content:space-between; gap:4px; min-width:0 }
 .scores strong { display:block; font-size:clamp(1.5rem,3vw,2rem); color:var(--gold) }
 .outcome { padding:18px 0; margin-bottom:12px; border-bottom:1px solid var(--edge) }
 .times { margin:8px 0 }
@@ -130,6 +130,22 @@ li b { margin-right:10px; color:var(--pine) }
 .breakdown b,.versus strong,.versus span { display:block; font-size:1rem }
 .versus { display:grid; gap:14px; grid-template-columns:1fr 1fr }
 .versus h2 { grid-column:1/-1 }
+.dispatch-diff { grid-column:1/-1; min-width:0 }
+.dispatch-diff table { margin-top:12px; table-layout:fixed; font-variant-numeric:tabular-nums; overflow-wrap:anywhere }
+.dispatch-diff th:first-child { width:37% }
+.dispatch-diff th,.dispatch-diff td { padding:8px 6px; line-height:1.35 }
+.dispatch-diff .timely-diff { font-weight:760; color:var(--pine); background:#f0f6ef; font-size:1.05rem }
+.dispatch-diff .wait-diff { background:#faf6eb }
+.dispatch-diff p { margin:12px 0 0; font-weight:600 }
+.retry-dispatch { display:flex; gap:10px 18px; align-items:center; margin-bottom:12px; padding:14px 16px; background:#e2f0e6; border-radius:12px }
+.retry-dispatch button { flex:none }
+.retry-dispatch small { max-width:50ch; color:#264840 }
+@media(max-width:720px) {
+  .retry-dispatch { display:grid; grid-template-columns:minmax(0,1fr); padding:12px }
+  .dispatch-diff table { font-size:.83rem }
+  .dispatch-diff th,.dispatch-diff td { padding:7px 3px }
+  .dispatch-diff .timely-diff { font-size:.92rem }
+}
 .versus strong { color:var(--pine); margin-top:8px }
 table { width:100%; border-collapse:collapse; color:var(--ink); font-size:.93rem }
 th,td { padding:10px; text-align:center; border-bottom:1px solid var(--edge) }
@@ -211,12 +227,66 @@ th:first-child { text-align:left }
 }
 .carry-roster { display:block; text-align:center; padding:14px 0 0; color:var(--pine); font-weight:650; font-size:.93rem }
 
+/* Lion Rock stops on a choice. Keep the call, time and actions together. */
+#desk .ops-head { scroll-margin-block-start:16px }
+#desk .live .ask { background:var(--paper); padding:clamp(13px,2vw,20px); scroll-margin-block:12px }
+#desk .turn-kicker { background:#e2efe6; color:#11594f; font-size:.8rem; font-weight:710;
+  padding:8px 11px; border-radius:6px; letter-spacing:.035em; text-transform:uppercase }
+#desk .turn-kicker span { display:inline-flex; align-items:center; gap:7px }
+#desk .turn-kicker span::before { content:""; height:10px; width:3px; border-inline:3px solid #166456 }
+#desk .ask h3 { margin:14px 0 8px; font:700 clamp(1.22rem,2vw,1.48rem)/1.18 Georgia,"Songti TC",serif;
+  letter-spacing:-.02em; scroll-margin-block:16px }
+#desk .ask h3:focus-visible { outline:2px solid var(--pine); outline-offset:3px; border-radius:3px }
+#desk .ask small { line-height:1.45 }
+#desk .ask progress { margin-block:10px 8px }
+#desk .turn-time { gap:3px 10px; font-size:.9rem }
+#desk .turn-time span { color:var(--muted); font-size:.82rem }
+#desk .dispatch-options { display:grid; grid-template-columns:minmax(0,1fr); gap:10px; margin-top:14px }
+#desk .dispatch-option { background:#fff; color:var(--ink); border:1.5px solid var(--pine);
+  min-height:60px; padding:11px 14px; text-align:left; line-height:1.32; width:100%; overflow-wrap:anywhere }
+#desk .dispatch-title { display:flex; align-items:baseline; justify-content:space-between; flex-wrap:wrap;
+  font-size:1rem; gap:2px 9px }
+#desk .dispatch-estimate { display:block; margin-top:4px; font-size:.86rem; font-weight:580; color:var(--pine) }
+#desk .misses .dispatch-estimate { color:#983414 }
+#desk .hold-option { background:#fff7e5; border-color:#a17128; font-weight:540 }
+#desk .hold-option::first-line { font-size:1rem; font-weight:710 }
+#desk .dispatch-option:hover { background:#edf6ef; box-shadow:inset 0 0 0 1px var(--pine) }
+#desk .decision-tools { padding:6px 18px 14px; background:#f3f6ee; border-bottom:1px solid var(--edge) }
+#desk .decision-tools .between { gap:4px 12px }
+#desk .decision-tools .toggle { min-height:44px }
+#desk .decision-tools button { min-height:44px; padding:6px 10px }
+#desk .recovery-status { font-size:.86rem; line-height:1.55; padding:10px 18px;
+  background:#f4f7ef; border-bottom:1px solid var(--edge) }
+#desk .clock .actions button, #desk .replay button, #desk .try-invite button,
+#desk .try-shift button, #rescue #follow .actions button { min-height:44px }
+#rescue :is(button,select,input,summary):focus-visible { outline:3px solid #ab481c; outline-offset:3px;
+  scroll-margin-block:12px }
+#desk .clock :focus-visible { outline-color:#ffdc8f }
+@media (max-width:420px) {
+  #desk .decision-tools, #desk .recovery-status { padding-inline:12px }
+  #desk .turn-kicker { font-size:.75rem; padding-inline:9px }
+  #desk .dispatch-option { padding:10px 11px }
+  #desk .turn-time b { font-size:.85rem }
+  #desk .clock .actions button { flex:1 1 auto; padding-inline:9px }
+  #desk .ops-head .actions { gap:14px }
+  #desk .ops-head button { min-height:44px }
+}
+@media (forced-colors:active) {
+  #desk .dispatch-option, #desk .turn-kicker { border:1px solid ButtonText }
+}
 /* Optional first shift, scoped away from the annual and multi-day desks. */
 #desk { scroll-margin-top:12px }
-.try-invite { display:flex; gap:12px; align-items:center; justify-content:space-between; flex-wrap:wrap;
-  margin:0 0 12px; padding:10px 14px; border-radius:10px; background:#dfede3; border-left:4px solid var(--pine) }
-.try-invite strong { font-size:1rem }
+.try-invite { display:grid; grid-template-columns:minmax(0,1fr) auto auto; gap:12px; align-items:center;
+  margin:0 0 16px; padding:15px 18px; border-radius:12px; background:#e0eee5; border-left:4px solid var(--pine) }
+.try-invite strong { font-size:1.08rem }
 .try-invite small { margin-top:3px }
+#desk .try-invite .primary { min-height:54px; padding-inline:24px }
+.try-invite .challenge { padding:8px 15px; background:transparent; color:var(--ink); border-color:#89a69b }
+.try-invite .challenge small { font-size:.76rem; line-height:1.35; font-weight:480; color:#34544e }
+.try-invite .challenge:hover:enabled { background:#fff; color:var(--pine) }
+.back-first { margin-bottom:10px }
+#desk .back-first button { min-height:44px }
+.class-tip:focus-visible { outline:3px solid #ab481c; outline-offset:2px }
 .try-shift { display:grid; grid-template-columns:minmax(0,1fr) minmax(0,2.4fr); overflow:hidden }
 .try-shift .between { color:var(--pine); font-size:.88rem; flex-wrap:wrap }
 .try-shift h3 { font-size:clamp(1.32rem,2vw,1.75rem); margin:10px 0; letter-spacing:-.02em }
@@ -232,7 +302,9 @@ th:first-child { text-align:left }
 .try-meter span { position:absolute; padding-top:22px; font-size:.8rem; font-weight:700; transform:translateX(-50%) }
 .try-meter span::before { position:absolute; content:''; inset:-4px 0 auto; margin:auto; height:22px; width:2px; background:var(--ink); box-shadow:0 0 0 1px white }
 @media(max-width:720px) {
-  .try-invite button { flex:1 0 auto }
+  .try-invite { grid-template-columns:minmax(0,1fr); gap:9px; padding:12px 14px }
+  #desk .try-invite .primary { min-height:48px }
+  .try-invite .challenge { padding:7px 8px }
   .try-shift { grid-template-columns:minmax(0,1fr) }
   .try-shift .ridge { min-height:92px; padding:12px 16px }
   .try-shift .pad { padding:12px 16px 16px; min-width:0 }

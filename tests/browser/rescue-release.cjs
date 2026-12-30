@@ -115,7 +115,9 @@ module.exports = async function rescueRelease(t, d, origin, profile, {
   await press(action('start'));
   await find('.live');
   t.diagnostic('Offline menu and practice complete, checking initial map');
+  await press(action('map'));
   await waitForMap();
+  await press(action('calls'));
   await press(action('next'));
   await press(action('send-ground'));
   await press(action('next'));

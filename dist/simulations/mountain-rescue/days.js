@@ -85,6 +85,11 @@ function createDaysDesk(ui) {
     const state=M.begin(mission,regions,valid?saved.plan:undefined);
     reset(state);
     ui.load(state.plan,saved?.prior||null,brief);
+    if(mission.id==='local'&&brief){
+      const panel=$('year-desk').querySelector('.local-case');
+      panel?.querySelector('h3')?.focus({preventScroll:true});
+      panel?.scrollIntoView({block:'center',inline:'nearest'});
+    }
   }
   function launchURL(){
     const i=M.list.findIndex(m=>m.id===params.get('mission'));

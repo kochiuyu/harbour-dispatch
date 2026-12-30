@@ -187,3 +187,21 @@ test('mobile mission controls reserve touch space and visible keyboard focus',()
   assert.ok(css.includes('.alternative,.retry-box>* { min-width:0; overflow-wrap:anywhere'));
   assert.match(css,/#checkpoint\):focus-visible \{\s*outline:3px solid/);
 });
+
+test('Mission 04 retry describes the current translated outcome and timing on each render',()=>{
+  const src=fs.readFileSync(path.join(root,'mission-view.js'),'utf8');
+  const copy=load('mission-copy'),m=M.list.find(x=>x.id==='local'),s=M.begin(m,regions);
+  const c=s.calls[m.call];
+  for(const i of [0,1,2]){
+    const t=k=>copy[k]?.[i]??k;
+    const panel=require('node:vm').runInNewContext(
+      src.slice(src.indexOf('function deadlineLabel'),src.indexOf('function dilemma('))+';pausePanel',
+      {D,Y,t,label:()=>'',short:String,min:String,btn:(key,words,style,attrs)=>key==='restartLocal'?attrs:''});
+    for(const o of [D.choices(s,m.call)[0],D.upcoming(s,m.call)[0]]){
+      const html=panel({...c,recovery:{start:o.ready??s.now,end:o.finish}});
+      assert.ok(html.includes('aria-describedby="local-outcome local-timing"'));
+      assert.ok(html.split('id="local-outcome"')[1].split('</div>')[0].includes(t(o.finish-c.at>Y.target?'overBy':'rightOnTime')));
+      assert.ok(html.includes('id="local-timing">'+t('totalTime')+' <b>'+(o.finish-c.at)+'</b>'));
+    }
+  }
+});

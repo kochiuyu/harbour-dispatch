@@ -101,28 +101,33 @@ window.RescueClass=(()=>{
     C.check(file&&file.size<=4*1024*1024);
     return JSON.parse(await file.text());
   }
-  function mount({kind,root,save,restore,pause}){
+  function mount({kind,root,save,restore,pause,afterRestore}){
     const bar=document.createElement('section'),box=document.createElement('dialog');
     bar.className='class-bar';box.className='class-dialog';box.setAttribute('aria-labelledby','class-heading');
     root.before(bar);document.body.append(box);
     const storeKey='harbour.rescue.class.1.'+kind;
     let guide,attempt=null,log=null,code='',defaultTeam='',intro=false,draft=blank(),data;
     const drafts=new WeakMap();
+    // A retry can keep an earlier assessment, always paired with its own replay log.
+    let original=null;
+    function hasWork(){return !!attempt&&(draft.marked||draft.answers.some(a=>a!==null)||!!draft.note.trim())}
     let page='',rows=[],cohort='',expected=0,metric='onTime',confirmClear=false;
     function blank(){return {answers:[null,null,null],marked:false,note:''}}
     function update(){
       bar.innerHTML=`<div class="class-tools">
-        ${attempt?btn('assess','assess','primary'):intro&&guide?btn('guide','guide','class-gold'):''}
+        ${attempt?btn('assess',original?'firstCheck':'assess','primary'):intro&&guide&&kind!=='lion'?btn('guide','guide','class-gold'):''}
         ${btn('learn','learn','link')+btn('save')+btn('teacher','teacher','link')}</div>
-        ${intro?'<p>'+t(kind+'Goal')+'</p>':''}`;
+        ${intro&&kind!=='lion'?'<p>'+t(kind+'Goal')+'</p>':''}`;
     }
-    function sync(ref,getLog,team,initial){
+    function sync(ref,getLog,team,initial,keep=null){
+      const changed=original!==keep;
+      original=keep;
       if(team&&team!==defaultTeam){code=team;defaultTeam=team}
       if(ref&&ref!==attempt){
         log=getLog();draft=drafts.get(ref)||blank();drafts.set(ref,draft);data=null;
       }
       if(!ref)log=null;
-      if(attempt!==ref||intro!==initial||bar.lang!==lang()){
+      if(changed||attempt!==ref||intro!==initial||bar.lang!==lang()){
         attempt=ref;intro=initial;bar.lang=lang();update();
       }
     }
@@ -152,26 +157,36 @@ window.RescueClass=(()=>{
         ${enabled?'<div class="class-tools">'+(slot?btn('resume'):'')+btn('slot',slot?'overwrite':'slot')+'</div>':t('disabled')}</div>`);
     }
     function checkpoint(){
-      return {format:C.format,type:'save',kind,savedAt:Date.now(),state:save(C),code,draft:attempt?draft:null};
+      const record={format:C.format,type:'save',kind,savedAt:Date.now(),state:save(C),code,draft:attempt&&!original?draft:null};
+      if(original)record.firstDraft=drafts.get(original);
+      return record;
     }
     function load(raw){
       C.check(raw.format===C.format&&raw.kind===kind&&raw.type==='save');
       C.check(typeof raw.code==='string'&&raw.code.length<=12);
-      const d=raw.draft;
+      const keep=raw.firstDraft!=null;
+      if(keep)C.check(kind==='lion'&&raw.draft==null&&raw.state.prior?.kind==='lion'&&typeof raw.firstDraft==='object');
+      const d=keep?raw.firstDraft:raw.draft;
       if(d){
-        const model=C.analyse(raw.state.log);
+        const model=C.analyse(keep?raw.state.prior:raw.state.log);
         C.check(typeof d.note==='string'&&d.note.length<=800&&typeof d.marked==='boolean'&&
           Array.isArray(d.answers)&&d.answers.length===3&&d.answers.every((v,i)=>v===null||C.whole(v,0,i===0?model.m.total:2)));
         if(d.marked)C.score(model,d.answers);
       }
-      restore(C,raw.state);code=raw.code;
-      draft=attempt&&d?d:blank();if(attempt)drafts.set(attempt,draft);box.close();
+      restore(C,raw.state,keep);code=raw.code;
+      const owner=original||attempt;
+      draft=owner&&d?d:blank();
+      if(owner)drafts.set(owner,draft);
+      data=null;
+      box.close();
+      // The desk was inert until the save dialog closed.
+      afterRestore?.();
     }
     function assessment(){
       data??=C.analyse(log);
       const questions=choices(data).map((opts,i)=>`<label class="question">${i+1} · ${t('q'+(i+1))}
         <select id="answer-${i}"><option value="">—</option>${opts.map((label,j)=>option(j,label,draft.answers[i])).join('')}</select></label>`).join('');
-      panel('assess',`${outcome(data)}
+      panel('assess',`${original?'<p class="class-tip">'+t('keptCheck')+'</p>':''}${outcome(data)}
         <details><summary>${t('story')} · ${data.m.total}</summary>${cases(data)}</details>
         ${comparison(data)}
         <section id="class-quiz" class="class-block" tabindex="-1">${heading('02','quiz')}<p>${t('markHint')}</p>
@@ -360,7 +375,7 @@ window.RescueClass=(()=>{
         $(id)?.focus({preventScroll:true});
       }
     });
-    return {sync,guide:fn=>{guide=fn},tip:k=>`<p class="class-tip">${t(k)}</p>`};
+    return {sync,hasWork,guide:fn=>{guide=fn},tip:k=>`<p class="class-tip">${t(k)}</p>`};
   }
   return {mount};
 })();

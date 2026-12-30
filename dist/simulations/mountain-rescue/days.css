@@ -261,6 +261,7 @@ body[data-year=shifts]:has(.mission-live) main h1 { font-size:1.6rem; margin-bot
 body[data-year=shifts]:has(.mission-live) .rescue-nav { margin-bottom:7px }
 body[data-year=shifts]:has(.mission-live) .year-top { margin-bottom:7px }
 .local-case .local-pick { padding-block:10px; margin-block:9px }
+.local-case h3:focus-visible,.decision-stop:focus-visible { outline:3px solid #15554b; outline-offset:3px }
 .local-case h3 { margin-block:9px 6px; font-size:1.05rem }
 .local-case .bar-path { margin-block:9px }
 .local-case .local-pick:hover:enabled { background:#fff1ca }

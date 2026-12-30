@@ -1189,6 +1189,7 @@ tests/rescue-motion.cjs
 tests/rescue-playback.cjs
 tests/rescue-readiness.cjs
 tests/rescue-regions.cjs
+tests/rescue-review.cjs
 tests/rescue-year.cjs
 tests/riviera-park.cjs
 tests/road-mesh.cjs

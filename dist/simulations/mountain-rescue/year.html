@@ -1,7 +1,69 @@
 <!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<html lang="en" data-rescue-page="year"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
 <meta name="theme-color" content="#102e2c"><title>Annual rescue budget · Harbour Dispatch</title>
-<link rel="stylesheet" href="../pages.css?v=6a023f28788b"><script defer src="../pages.js?v=042294b0defb"></script><link rel="stylesheet" href="exercise.css?v=eb6dec5636fd"><link rel="stylesheet" href="year.css?v=393f0eb0ccd2"><link rel="stylesheet" href="class.css?v=ddcbe4e216c8"><script defer src="../../study-data.js?v=4847ac6c6501"></script><script defer src="service.js?v=ec30a3c44bfd"></script><script defer src="copy.js?v=1d6d6569b36a"></script><script defer src="regions.js?v=1f4c79558248"></script><script defer src="year-model.js?v=387b832b372a"></script><script defer src="year-copy.js?v=7e1b44f73fe1"></script><script defer src="days-model.js?v=440571926d39"></script><script defer src="days-copy.js?v=4807c47eead7"></script><script defer src="missions.js?v=c6e360570497"></script><script defer src="mission-copy.js?v=6c177f08fad3"></script><script defer src="class-model.js?v=87af4423f007"></script><script defer src="class-copy.js?v=6f06f630d055"></script><script defer src="classroom.js?v=e6a1bcc06cf2"></script><script defer src="year.js?v=30edc7d249ff"></script></head>
+<style>
+  html[data-rescue-error] :is(#year,#rescue,#year-note,#note,.class-bar) { display:none!important }
+  html[data-rescue-error] [data-copy] { display:none }
+  html[data-rescue-error][lang="en"] [data-copy="en"],html[data-rescue-error][lang="zh-HK"] [data-copy="zh-HK"],html[data-rescue-error][lang="zh-CN"] [data-copy="zh-CN"] { display:inline }
+  #lesson-status { background:#fff8e5; color:#382e1d; border-left:4px solid #a64e21; border-radius:10px; margin:20px 0; padding:18px; font:1rem/1.5 system-ui,sans-serif }
+  #lesson-status p { margin:0 0 12px; max-width:55ch }
+  #lesson-retry { display:inline-flex; align-items:center; min-height:44px; padding:0 18px; background:#175246; border-radius:8px; color:white; font-weight:bold }
+  #lesson-retry:focus-visible { outline:3px solid #a64e21; outline-offset:4px }
+</style>
+<script>
+/* Keep recovery independent of the lesson files. An unavailable map is optional. */
+(() => {
+  const root=document.documentElement;
+  const boot=window.RescueBoot={failed:false,ready:false};
+  const failed=e=>{
+    if(e.target?.matches?.('script[src],link[rel="stylesheet"]')||e.target===window&&e.filename)
+      boot.failed=true;
+  };
+  window.addEventListener('error',failed,true);
+  function recover(){
+    const panel=document.getElementById('lesson-status');
+    if(!panel||!panel.hidden)return;
+    const pick=document.getElementById('language'),retry=document.getElementById('lesson-retry');
+    const url=new URL(location.href);
+    function update(){
+      root.lang=pick.value;
+      const label=document.querySelector('.bar label [data-copy="'+root.lang+'"]');
+      if(label)pick.setAttribute('aria-label',label.textContent);
+      url.searchParams.set('lang',root.lang);
+      retry.href=url.href;
+    }
+    if(!pick.onchange){
+      const lang=url.searchParams.get('lang');
+      if(['en','zh-HK','zh-CN'].includes(lang))pick.value=lang;
+    }
+    update();
+    pick.addEventListener('change',update);
+    retry.addEventListener('click',e=>{
+      if(retry.href===location.href&&!e.ctrlKey&&!e.metaKey&&!e.shiftKey&&!e.altKey){
+        e.preventDefault();
+        location.reload();
+      }
+    });
+    root.setAttribute('data-rescue-error','');
+    panel.hidden=false;
+  }
+  const slow=setTimeout(recover,12000);
+  document.addEventListener('DOMContentLoaded',()=>{
+    clearTimeout(slow);
+    window.removeEventListener('error',failed,true);
+    if(boot.failed||!boot.ready)return recover();
+    root.removeAttribute('data-rescue-error');
+    document.getElementById('lesson-status').hidden=true;
+  },{once:true});
+})();
+</script>
+<link rel="stylesheet" href="../pages.css?v=6a023f28788b"><script defer src="../pages.js?v=042294b0defb"></script><link rel="stylesheet" href="exercise.css?v=f59f207dfb2a"><link rel="stylesheet" href="year.css?v=791ab725cb17"><link rel="stylesheet" href="class.css?v=ddcbe4e216c8"><script defer src="../../study-data.js?v=4847ac6c6501"></script><script defer src="service.js?v=ec30a3c44bfd"></script><script defer src="copy.js?v=d1806751de6b"></script><script defer src="regions.js?v=1f4c79558248"></script><script defer src="year-model.js?v=387b832b372a"></script><script defer src="year-copy.js?v=58ee8d656ce5"></script><script defer src="days-model.js?v=440571926d39"></script><script defer src="days-copy.js?v=4807c47eead7"></script><script defer src="missions.js?v=c6e360570497"></script><script defer src="mission-copy.js?v=6c177f08fad3"></script><script defer src="class-model.js?v=87af4423f007"></script><script defer src="class-copy.js?v=1e6ad35f908e"></script><script defer src="classroom.js?v=a5dc1f9f3d7f"></script><script defer src="year.js?v=00431ad8cb66"></script></head>
 <body><header><div class="bar"><a data-nav class="brand" href="../index.html">Harbour Dispatch</a><a data-nav href="../index.html">← <span data-copy="en" lang="en">Teaching simulations</span><span data-copy="zh-HK" lang="zh-HK">教學模擬</span><span data-copy="zh-CN" lang="zh-CN">教学模拟</span></a>
 <label><span data-copy="en" lang="en">Language</span><span data-copy="zh-HK" lang="zh-HK">語言</span><span data-copy="zh-CN" lang="zh-CN">语言</span> <select id="language"><option value="en">English</option><option value="zh-HK">繁體中文</option><option value="zh-CN">简体中文</option></select></label></div></header>
-<main><nav class="rescue-nav"><a data-nav href="index.html"><span data-copy="en" lang="en">Lion Rock · single shift</span><span data-copy="zh-HK" lang="zh-HK">獅子山 · 單一更次</span><span data-copy="zh-CN" lang="zh-CN">狮子山 · 单班练习</span></a><a data-nav href="year.html" aria-current="page"><span data-copy="en" lang="en">Annual budget · 8 regions</span><span data-copy="zh-HK" lang="zh-HK">年度預算 · 八個地區</span><span data-copy="zh-CN" lang="zh-CN">年度预算 · 八个地区</span></a><a data-nav href="days.html"><span data-copy="en" lang="en">Missions · Three days</span><span data-copy="zh-HK" lang="zh-HK">任務 · 三天挑戰</span><span data-copy="zh-CN" lang="zh-CN">任务 · 三天挑战</span></a></nav><h1><span data-copy="en" lang="en">Annual rescue budget</span><span data-copy="zh-HK" lang="zh-HK">年度搜救預算</span><span data-copy="zh-CN" lang="zh-CN">年度搜救预算</span></h1><div id="year"><section id="year-desk"></section><section class="panel" id="year-map" hidden><div id="year-follow"></div><iframe loading="lazy" id="lesson-map" data-initial="rescue-year" title="Rescue"></iframe><a hidden id="full-map" href="../../index.html?place=rescue-year"></a><small id="year-credit"></small></section></div><p id="year-note"></p></main></body></html>
+<main><nav class="rescue-nav"><a data-nav href="index.html"><span data-copy="en" lang="en">Lion Rock · single shift</span><span data-copy="zh-HK" lang="zh-HK">獅子山 · 單一更次</span><span data-copy="zh-CN" lang="zh-CN">狮子山 · 单班练习</span></a><a data-nav href="year.html" aria-current="page"><span data-copy="en" lang="en">Annual budget · 8 regions</span><span data-copy="zh-HK" lang="zh-HK">年度預算 · 八個地區</span><span data-copy="zh-CN" lang="zh-CN">年度预算 · 八个地区</span></a><a data-nav href="days.html"><span data-copy="en" lang="en">Missions · Three days</span><span data-copy="zh-HK" lang="zh-HK">任務 · 三天挑戰</span><span data-copy="zh-CN" lang="zh-CN">任务 · 三天挑战</span></a></nav><h1><span data-copy="en" lang="en">Annual rescue budget</span><span data-copy="zh-HK" lang="zh-HK">年度搜救預算</span><span data-copy="zh-CN" lang="zh-CN">年度搜救预算</span></h1>
+<section hidden id="lesson-status" role="alert">
+<p><span data-copy="en" lang="en"><strong>The lesson hasn’t opened.</strong> A file may be missing or still loading. Try again with the same settings. If you’re offline, extract the full classroom folder first.</span><span data-copy="zh-HK" lang="zh-HK"><strong>課堂尚未開啟。</strong>檔案可能缺漏或仍在載入。請沿用原有設定重試。如離線使用，請先解壓整個課堂資料夾。</span><span data-copy="zh-CN" lang="zh-CN"><strong>课堂尚未打开。</strong>文件可能缺失或仍在加载。请保留原有设置重试。如离线使用，请先解压整个课堂文件夹。</span></p>
+<a id="lesson-retry" href=""><span data-copy="en" lang="en">Retry lesson</span><span data-copy="zh-HK" lang="zh-HK">重新載入課堂</span><span data-copy="zh-CN" lang="zh-CN">重新加载课堂</span></a>
+</section>
+<noscript>Enable JavaScript to open the lesson. 請啟用 JavaScript 以開啟課堂。请启用 JavaScript 以打开课堂。</noscript>
+<div id="year"><section id="year-desk"></section><section class="panel" id="year-map" hidden><div id="year-follow"></div><iframe loading="lazy" id="lesson-map" data-initial="rescue-year" title="Rescue"></iframe><a hidden id="full-map" href="../../index.html?place=rescue-year"></a><small id="year-credit"></small></section></div><p id="year-note"></p></main></body></html>

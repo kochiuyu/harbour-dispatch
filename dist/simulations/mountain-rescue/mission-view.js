@@ -99,19 +99,19 @@ function createMissionView(ui) {
         <small><b>${deadlineLabel(o.finish-c.at)}</b></small>`,'local-pick');
     }).join('');
     return `<section class="dilemma local-case">
-      <div class="between"><b>${t('now')} ${now} · ${c.id} · ${t('due')} ${c.at+Y.target}</b>
+      <div class="between" id="local-deadline"><b>${t('now')} ${now} · ${c.id} · ${t('due')} ${c.at+Y.target}</b>
         <span>${t('missionFacts')} · ${money(Y.cost(s.plan))}</span></div>
-      <h3>${t('localTask')}</h3><small>${t('forecastKey')}</small>${cards}
+      <h3 id="local-question" tabindex="-1" aria-describedby="local-deadline local-key">${t('localTask')}</h3><small id="local-key">${t('forecastKey')}</small>${cards}
       <small>${t('pauseAtEnd')}</small><div class="between">${btn('manual',t('manualInstead'),'link')}${btn('map',t('map')+' ↓','phone')}</div>
       </section>`;
   }
   function pausePanel(c){
     const elapsed=c.recovery.end-c.at;
     const text=deadlineLabel(elapsed);
-    return `<section class="decision-stop"><div class="between"><b>${t('callOutcome')} · ${c.id} · ${short(c.region)}</b>
+    return `<section class="decision-stop"><div class="between" id="local-outcome"><b>${t('callOutcome')} · ${c.id} · ${short(c.region)}</b>
       <strong class="${elapsed>Y.target?'late':'ok'}">${text}</strong></div>
-      <p>${t('totalTime')} <b>${min(elapsed)}</b> · ${t('wait')} ${min(D.queue(c,c.recovery.end))} · ${label(c.recovery)}</p>
-      <div class="actions">${btn('restartLocal','↶ '+t('againHere'))}${btn('watchRun',t('continueWatch')+' →','primary')}</div></section>`;
+      <p id="local-timing">${t('totalTime')} <b>${min(elapsed)}</b> · ${t('wait')} ${min(D.queue(c,c.recovery.end))} · ${label(c.recovery)}</p>
+      <div class="actions">${btn('restartLocal','<span aria-hidden="true">↶</span> '+t('againHere'),'','aria-describedby="local-outcome local-timing"')}${btn('watchRun',t('continueWatch')+' →','primary')}</div></section>`;
   }
   function dilemma(m,s){
     if(m.id==='local')return localChoice(m,s);

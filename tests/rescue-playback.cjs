@@ -26,8 +26,16 @@ function desk(mode,params='',lang='en',web=true,hot=true){
     else assert.ok(m.line[m.vertex]&&m.label);
     posts.push(m);
   }},href:new URL('../../index.html',location).href,childNodes:[],innerHTML:'',textContent:'',
-  addEventListener:(e,fn)=>{(events[id+':'+e]??=[]).push(fn)},scrollIntoView:noop,focus:noop,insertAdjacentHTML:noop,
-  setAttribute:noop,contains:()=>false,querySelector:q=>q==='.clock > .actions + small'?$('watch-prompt'):node('element'),querySelectorAll:()=>[],replaceChildren:noop,
+  addEventListener:(e,fn)=>{(events[id+':'+e]??=[]).push(fn)},scrollIntoView:noop,
+  focus(){if(this.owner)doc.activeElement=this},insertAdjacentHTML:noop,
+  setAttribute:noop,contains:el=>!!el&&el.owner===id&&el.markup===x.innerHTML,
+  querySelector(q){
+    if(q==='.clock > .actions + small')return $('watch-prompt');
+    const name=q.match(/^\[data-do="([^"]+)"\]$/)?.[1];
+    const el=node('element');
+    if(name&&x.innerHTML.includes('data-do="'+name+'"'))Object.assign(el,{owner:id,markup:x.innerHTML,dataset:{do:name}});
+    return el;
+  },querySelectorAll:()=>[],replaceChildren:noop,
   getBoundingClientRect:()=>({top:0}),valueAsNumber:1,checkValidity:()=>true,value:({team:'A',season:'winter'})[id]};
   x.content=x;return x;
  }
@@ -43,6 +51,7 @@ function desk(mode,params='',lang='en',web=true,hot=true){
  const root=lion?'rescue':'year';
  const last=()=>posts.at(-1);
  return {prompt:()=>$('watch-prompt'),posts,ready,last,playing:()=>!!ticker,html:()=>$(lion?'desk':'year-desk').innerHTML,
+  focus:()=>doc.activeElement?.dataset.do,map:()=>$('year-follow').innerHTML,outside(){doc.activeElement=$('language')},
   click(key){emit(root+':click',{target:{closest:()=>({dataset:{[lion?'act':'do']:key}})}});return last()},
   change(id,value,checked){emit(root+':change',{target:{id,value,checked}})},
   tick(n=1){for(let i=0;i<n;i++){assert.ok(ticker);now+=ticker.ms;ticker.fn()}return last()},
@@ -50,6 +59,17 @@ function desk(mode,params='',lang='en',web=true,hot=true){
   hide(){doc.hidden=true;emit('document:visibilitychange')},seek(){emit('year:pointerdown',{target:{id:'minute'}})}};
 }
 for(const lang of ['en','zh-HK','zh-CN']){
+ test('Region maps return keyboard focus to the chosen station in '+lang,()=>{
+  const d=desk('year','year=1',lang,false,false);
+  d.click('area-2');assert.equal(d.focus(),'close');
+  assert.match(d.map(),/id="mapped-region"/);
+  assert.match(d.map(),/aria-describedby="mapped-region"/);
+  d.ready();assert.equal(d.focus(),'close');
+  d.click('close');assert.equal(d.focus(),'area-2');
+  d.click('area-7');assert.equal(d.focus(),'close');
+  d.outside();d.ready();assert.equal(d.focus(),undefined);
+  d.click('close');assert.equal(d.focus(),'area-7');
+ });
  test('Mission 2 keeps the helicopter on 1A to completion, then finishes automatically '+lang,()=>{
   const d=desk('days','mission=reserve',lang);
   assert.equal(d.last().kind,null);const start=d.click('respond-4');
@@ -64,9 +84,9 @@ for(const lang of ['en','zh-HK','zh-CN']){
   assert.equal(d.tick(2).progress,2/23);assert.equal(d.click('mapplay').playing,false);
   assert.equal(d.click('mapplay').stepProgress,1/23);d.finish();
   assert.ok(d.posts.every(p=>p.label==='1C'));assert.equal(d.last().phase,'complete');
-  assert.match(d.html(),/decision-stop[\s\S]*?<p>[^<]*<b>45/);
+  assert.match(d.html(),/decision-stop[\s\S]*?<p id="local-timing">[^<]*<b>45/);
   d.click('restartLocal');assert.equal(d.click('localSend-2').stepProgress,1/45);
-  d.finish();assert.match(d.html(),/decision-stop[\s\S]*?<p>[^<]*<b>64/);
+  d.finish();assert.match(d.html(),/decision-stop[\s\S]*?<p id="local-timing">[^<]*<b>64/);
   d.click('watchRun');d.finish();assert.match(d.html(),/class="annual-results days-results"/);
  });
 }

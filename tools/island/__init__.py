@@ -1,5 +1,6 @@
 """Install the Island Tram ride after the adaptive renderer and Finder upgrades."""
 import hashlib
+import json
 import re
 import zipfile
 from pathlib import Path
@@ -95,9 +96,23 @@ def publish(d, bundle, maps):
     with zipfile.ZipFile(bundle) as old, zipfile.ZipFile(archive, 'w') as new:
         if not set(maps).issubset(old.namelist()):
             raise ValueError('Missing classroom edition')
+        manifest = json.loads(old.read('sync.json'))
+        files = manifest['files']
+        if len(old.namelist()) != len(files) + 1 or set(old.namelist()) != set(files) | {'sync.json'}:
+            raise ValueError('Unexpected classroom file list')
         for info in old.infolist():
+            name = info.filename
+            if name == 'sync.json':
+                continue
             data = old.read(info)
-            new.writestr(info, embedded(data) if info.filename in maps else data)
+            if name in maps:
+                data = embedded(data)
+                files[name] = hashlib.sha256(data).hexdigest()
+            new.writestr(info, data)
+        new.writestr(old.getinfo('sync.json'), json.dumps(manifest, sort_keys=True, indent=1))
     with zipfile.ZipFile(archive) as check:
         if check.testzip() is not None:
             raise ValueError('Invalid Island Tram archive')
+        for name, expected in json.loads(check.read('sync.json'))['files'].items():
+            if hashlib.sha256(check.read(name)).hexdigest() != expected:
+                raise ValueError('Classroom checksum mismatch: ' + name)

@@ -1,5 +1,8 @@
 (() => {
   'use strict';
+  if(window.RescueBoot?.failed)return;
+  if(document.documentElement.dataset?.rescuePage==='days'&&
+    (typeof createDaysDesk!=='function'||typeof createMissionView!=='function'))return;
   const Y=RescueYear, regions=Y.geography(globalThis.RescueRegions,HarbourStudyData);
   const $=id=>document.getElementById(id), frame=$('lesson-map'), desk=$('year-desk');
   const lang=()=>document.documentElement.lang;
@@ -20,7 +23,8 @@
   const id=Number(new URL(location.href).searchParams.get('year'));
   let year=Y.draw(Number.isInteger(id)&&id>=1&&id<=9999?id:1);
   let plan=Y.preset('rotor'), stage='plan', result=null, previous=null;
-  let mapReady=false, skipLoading=false;
+  const narrow=window.matchMedia?.('(max-width:760px)');
+  let mapReady=false, skipLoading=false, mapRequested=false;
   let shiftIndex=0, clock=0, selected=0, mapIndex=null, extra=7, timer=null, rulesOpen=false;
   const shift=()=>result.shifts[shiftIndex];
   const annualMs=500, manualMs=310, watchMs=320;
@@ -33,7 +37,8 @@
   function startWatch(){
     stop();
     // Give a cold, lazy map a chance to open. A failed map must never block the lesson.
-    frame.loading='eager';
+    if(narrow?.matches&&!mapRequested)skipLoading=true;
+    else frame.loading='eager';
     const deadline=performance.now()+60000;
     timer=setInterval(()=>{
       if(!mapReady&&!skipLoading&&performance.now()>=deadline){skipLoading=true;paintMap();}
@@ -77,7 +82,6 @@
     if(days){
       const data=days.restore(C,v);
       plan=data.plan;previous=data.prior;result=null;stage=v.stage;mapIndex=null;
-      if(stage==='shifts')frame.loading='eager';
       if(data.finished){
         days.complete();
         if(v.stage==='results')return;
@@ -135,18 +139,48 @@
       <span>${short(i)} <span aria-hidden="true">↗</span></span>
       <span class="${a+b<=Y.target?'ok':'late'}">${isFinite(a)?a:'—'} + ${isFinite(b)?b:'—'} <b>${isFinite(a+b)?a+b:'—'}</b></span></button>`;
   }
-  function stationTimes(i){
-    return ['scout','ground'].map(k=>Math.min(...plan[k].map(home=>Y.minutes(k,Y.travel(regions,home,i),plan.command))));
+  function stationTimes(i,roster=plan){
+    return ['scout','ground'].map(k=>Math.min(...roster[k].map(home=>Y.minutes(k,Y.travel(regions,home,i),roster.command))));
   }
-  function stationTotals(){
-    return regions.map((_,i)=>stationTimes(i).reduce((a,b)=>a+b));
+  function stationTotals(roster=plan){
+    return regions.map((_,i)=>stationTimes(i,roster).reduce((a,b)=>a+b));
+  }
+  // The forecast concerns a free scout and a ground team, before any calls queue.
+  function groundCounts(totals){
+    if(!totals.every(Number.isFinite))return null;
+    const inTime=n=>n<=Y.target;
+    return {
+      coveredRegions:totals.filter(inTime).length+' / '+totals.length,
+      coveredHotspots:year.shifts.filter(s=>inTime(totals[s.focus])).length+' / '+year.shifts.length
+    };
+  }
+  function groundFigures(roster){
+    const counts=groundCounts(stationTotals(roster));
+    if(!counts)return '<span class="need-team">'+t('required')+'</span>';
+    return Object.entries(counts).map(([key,value])=>
+      `<span class="coverage-figure"><span>${t(key)}</span> <b>${value}</b></span>`).join('');
+  }
+  function rosterChoices(){
+    if(days)return `<div class="presets">${names.map(k=>btn('preset-'+k,t(presetKey(k)),'',pressed(selectedPreset(k)))).join('')}</div>`;
+    return `<p class="coverage-basis" id="ground-basis">${t('groundPreview').replace('{time}',min(Y.target))}<small>${t('groundBasis')}</small></p>
+      <div class="presets coverage-plans" role="group" aria-labelledby="ground-basis">
+        ${names.map(k=>btn('preset-'+k,'<strong>'+t(k)+'</strong>'+groundFigures(preset(k)),'coverage-choice',pressed(selectedPreset(k)))).join('')}
+      </div>
+      <div class="coverage-current" role="status" aria-atomic="true"><strong>${t('livePlan')}</strong>
+        <div id="ground-totals">${groundFigures(plan)}</div>
+      </div>`;
   }
   function stationChange(before){
     if(!before.every(Number.isFinite))return t('required');
     const after=stationTotals();
     const changes=after.map((n,i)=>n===before[i]?'':short(i)+' '+before[i]+' → '+min(n))
       .filter(Boolean);
-    return t('groundChange')+' · '+(changes.join(' · ')||t('noTimeChange'));
+    const detail=t('groundChange')+' · '+(changes.join(' · ')||t('noTimeChange'));
+    if(days)return detail;
+    const from=groundCounts(before),to=groundCounts(after);
+    if(!to)return t('required');
+    const counts=Object.keys(to).map(k=>t(k)+' '+from[k]+(from[k]===to[k]?'':' → '+to[k]));
+    return counts.join(' · ')+' · '+detail;
   }
   function coveragePreview(){
     const totals=[];
@@ -201,7 +235,7 @@
         </div>
         <div class="inner">
           <h2>${t('roster')}</h2>
-          <div class="presets">${names.map(k=>btn('preset-'+k,t(presetKey(k)),'',pressed(selectedPreset(k)))).join('')}</div>
+          ${rosterChoices()}
           <small>${t('deskHint')}</small>
           ${kinds.map(controls).join('')}
           <div class="between balance"><b>${t('left')} · ${money(limit()-committed)}</b><span>${t('paid')} · ${committed}</span></div>
@@ -379,14 +413,17 @@
   function paintMap(tick=false) {
     syncWatchPrompt();
     const state=mapState();
-    $('year-map').hidden=!state;
-    if(!state)return;
+    const display=!!state&&(stage!=='shifts'||!narrow?.matches||mapRequested);
+    $('year-map').hidden=!display;
+    if(!display)return;
+    if(frame.loading!=='eager')frame.loading='eager';
     const {index,phase,progress,call}=state;
     const busy=phase==='searching'||phase==='recovering';
     const first=phase==='planning';
     const follow=$('year-follow');
-    const detail=`<div class="between"><h2>${region(index)}</h2>
-      ${first?btn('close',t('close'),'link'):'<span class="call-key">'+call.id+'</span>'}</div>
+    const selected=follow.contains(document.activeElement)?document.activeElement.dataset.do:null;
+    const detail=`<div class="between"><h2 id="mapped-region">${region(index)}</h2>
+      ${first?btn('close',t('close'),'link','aria-describedby="mapped-region"'):'<span class="call-key">'+call.id+'</span>'}</div>
       ${!call?'':`<div class="between"><span>${t(phase)}${busy?' · '+Math.round(progress*100)+'%':''}</span>
        <span>${t('now')} ${state.time??clock} · ${t('due')} ${call.at+Y.target}</span></div>
        <div class="phone actions">${(days?days.canPlay():clock<Y.horizon)?btn('mapplay',timer?'Ⅱ '+t('pause'):'▶ '+t('play'),'primary'):''}${btn('return',t('return'))}</div>`}
@@ -398,6 +435,12 @@
       const rows=follow.querySelectorAll('.between');
       preview.content.querySelectorAll('.between').forEach((node,i)=>rows[i]?.replaceChildren(...node.childNodes));
     }else follow.innerHTML=detail;
+    // A map may finish loading after the student has already reached Close or Back.
+    if(selected&&!follow.contains(document.activeElement)){
+      const back=follow.querySelector('[data-do="'+selected+'"]')||
+        (first?follow.querySelector('[data-do="close"]'):narrow?.matches&&follow.querySelector('[data-do="return"]'));
+      if(back)back.focus({preventScroll:true});
+    }
     $('year-credit').textContent=t('credit');
     if(mapReady)send();
   }
@@ -438,7 +481,7 @@
     if(clock>=Y.horizon)stop();
   }
   function begin(index,minute=0,incident=0) {
-    stop(); frame.loading='eager'; shiftIndex=index; clock=minute; selected=incident; stage='shifts'; mapIndex=null;
+    stop(); shiftIndex=index; clock=minute; selected=incident; stage='shifts'; mapIndex=null;
     render(true);
   }
   function edit() {
@@ -454,6 +497,7 @@
         note.textContent=note.dataset.change===kind?stationChange(before):'';
       linkRoster();
       $('estimates').innerHTML=coveragePreview();
+      if(!days)$('ground-totals').innerHTML=groundFigures(plan);
       for(const k of names)desk.querySelector('[data-do="preset-'+k+'"]').setAttribute('aria-pressed',String(selectedPreset(k)));
     }else if(days){days.change(e.target.id);
     }else if(key==='extra'){
@@ -510,10 +554,24 @@
       case 'call':selected=n;break;
       case 'skipLoading':skipLoading=true;paintMap();return;
       case 'retry':mapReady=false;skipLoading=false;frame.src=frame.src;return;
-      case 'area':mapIndex=n;render();$('year-map').scrollIntoView({block:'start'});return;
-      case 'close':mapIndex=null;render();document.querySelector('.rail .panel:last-child').scrollIntoView();return;
-      case 'map':$('year-map').scrollIntoView({block:'start'});return;
-      case 'return':document.querySelector('.shift-panel').scrollIntoView({block:'start'});return;
+      case 'area':
+        mapIndex=n;render();
+        $('year-follow').querySelector('[data-do="close"]')?.focus({preventScroll:true});
+        $('year-map').scrollIntoView({block:'start'});return;
+      case 'close':{
+        const index=mapIndex;
+        mapIndex=null;render();
+        const area=desk.querySelector('[data-do="area-'+index+'"]');
+        area?.focus({preventScroll:true});
+        area?.scrollIntoView({block:'center',inline:'nearest'});return;
+      }
+      case 'map':
+        mapRequested=true;paintMap();
+        $('year-follow').querySelector('[data-do="return"]')?.focus({preventScroll:true});
+        $('year-map').scrollIntoView({block:'start'});return;
+      case 'return':
+        desk.querySelector('[data-do="map"]')?.focus({preventScroll:true});
+        document.querySelector('.shift-panel').scrollIntoView({block:'start'});return;
       case 'report':stop();stage='results';return render(true);
       case 'review':{
         const i=result.shifts.findIndex(s=>s.calls.some(c=>c.region===n));
@@ -538,7 +596,9 @@
     if(e.source!==frame.contentWindow||e.data?.type!=='rescue-year-ready')return;
     if(location.protocol==='file:'?['file://','null'].includes(e.origin):e.origin===location.origin){mapReady=true;skipLoading=false;paintMap();}
   });
+  narrow?.addEventListener?.('change',()=>paintMap());
   $('language').addEventListener('change',()=>{mapReady=false;stop();render();});
   document.addEventListener('visibilitychange',()=>{if(document.hidden&&timer){stop();render();}});
   if(!days?.launchURL())render();
+  if(window.RescueBoot)window.RescueBoot.ready=true;
 })();
