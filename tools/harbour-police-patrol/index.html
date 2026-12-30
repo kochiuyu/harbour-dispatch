@@ -538,6 +538,7 @@ body.still *{animation:none!important;transition:none!important}
 #tools button,#actions button,#playback button{background:transparent;border-color:transparent;min-height:41px;min-width:41px;font-size:.875rem;border-radius:10px;padding:6px;gap:6px}
 #tools #pause{color:#122d3f;background:#e4f2f5}
 #tools #view{padding-inline:10px}
+#tools #view[aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:#153346}
 #tools #magnify{font-weight:730;font-variant-numeric:tabular-nums;color:#142b3c;background:var(--mint)}
 #tools #magnify[aria-pressed=true]{border-color:var(--mint);color:var(--mint);background:#153346}
 body.zoomable #stage{cursor:zoom-in}
@@ -610,6 +611,8 @@ body.freeFlight #console #report{font-weight:630;font-size:1.067rem}
  #flight #mini{height:112px;width:112px;top:calc(var(--safe-t) + 63px)}
  #tools #view{padding-inline:5px}
  #tools #view span{display:none}
+ #tools #view[aria-pressed] svg{display:none}
+ #tools #view[aria-pressed] span{display:block;font-size:12px;font-weight:650}
  #telemetry{font-size:11px;gap:7px}
  #buttons button{padding:7px;gap:5px;font-size:.88rem}
  #notices{top:calc(var(--safe-t) + 122px);max-width:57vw}
@@ -1175,10 +1178,10 @@ const DISTRICTS={
     "postcard": [-3024,48,15820,-70,8],
     "free": [-3225,64,15883,-38,14],
     "sites": [
-      {"key":"west","name":"Avenue of Stars · West|星光大道西段","point":[-3190.07,15753.13,-4.28,0.16]},
-      {"key":"east","name":"Avenue of Stars · East|星光大道東段","point":[-3020.46,15695.55,-49.59,0.16]},
-      {"key":"garden","name":"Salisbury Garden|梳士巴利花園","point":[-3284,15645.84,-2.29,0.14]},
-      {"key":"gallery","name":"Museum waterfront|藝術館海濱","point":[-3436.22,15728.75,-4.71,0.14]},
+      {"key":"west","name":"Avenue of Stars · West|星光大道西段","point":[-3190.07,15753.13,-4.28,0.149]},
+      {"key":"east","name":"Avenue of Stars · East|星光大道東段","point":[-3020.46,15695.55,-49.59,0.149]},
+      {"key":"garden","name":"Salisbury Garden|梳士巴利花園","point":[-3284,15645.84,-2.29,0.133]},
+      {"key":"gallery","name":"Museum waterfront|藝術館海濱","point":[-3436.22,15728.75,-4.71,0.133]},
       {"key":"roadA","name":"Salisbury Road · Peninsula|梳士巴利道 · 半島酒店旁","point":[-3397,15570.02,-2.34,0.26],"road":144,"flow":-1,"lanes":4},
       {"key":"roadB","name":"Salisbury Road · Garden|梳士巴利道 · 花園旁","point":[-3252.14,15545.23,-4.24,0.26],"road":145,"flow":1,"lanes":4}
     ],
@@ -1214,9 +1217,9 @@ const DISTRICTS={
     "postcard":[-2736,52,16704,241,9.6],
     "free":[-2785,71,16683,226,13],
     "sites":[
-      {"key":"west","name":"Pier promenade · West|碼頭海濱西段","point":[-3042.92,16872.55,-6.19,0.13]},
-      {"key":"east","name":"Pier promenade · East|碼頭海濱東段","point":[-2862.26,16868.78,-7.13,0.13]},
-      {"key":"harbour","name":"HarbourChill plaza|HarbourChill 海濱休閒站","point":[-2840,16879.62,-5.91,0.14]},
+      {"key":"west","name":"Pier promenade · West|碼頭海濱西段","point":[-3042.92,16872.55,-6.19,0.078]},
+      {"key":"east","name":"Pier promenade · East|碼頭海濱東段","point":[-2862.26,16868.78,-7.13,0.08]},
+      {"key":"harbour","name":"HarbourChill plaza|HarbourChill 海濱休閒站","point":[-2840,16879.62,-5.91,0.084]},
       {"key":"roadA","name":"Hung Hing Road · West|鴻興道西段","point":[-3023.39,16970.95,7.59,0.26],"road":555,"flow":-1,"lanes":3},
       {"key":"roadB","name":"Hung Hing Road · East|鴻興道東段","point":[-2881,16955.3,-7.24,0.26],"road":554,"flow":1,"lanes":3}
     ],
@@ -1252,9 +1255,9 @@ const DISTRICTS={
     "postcard":[-1406,122,17220,-48,19],
     "free":[-1514,86,17140,-40,17],
     "sites":[
-      {"key":"west","name":"Victoria Park · West pitches|維園西面球場","point":[-1725.72,17100.38,-35.96,0.14]},
-      {"key":"centre","name":"Victoria Park · Main walk|維園主徑","point":[-1553.97,16975.8,-35.96,0.14]},
-      {"key":"east","name":"Victoria Park · East pitches|維園東面球場","point":[-1488.15,16928.05,-35.96,0.14]},
+      {"key":"west","name":"Victoria Park · West pitches|維園西面球場","point":[-1725.72,17100.38,-35.96,0.133]},
+      {"key":"centre","name":"Victoria Park · Main walk|維園主徑","point":[-1553.97,16975.8,-35.96,0.133]},
+      {"key":"east","name":"Victoria Park · East pitches|維園東面球場","point":[-1488.15,16928.05,-35.96,0.133]},
       {"key":"roadA","name":"Causeway Road · Library|高士威道 · 圖書館旁","point":[-1582.89,17135.83,-36.03,0.26],"road":484,"flow":1,"lanes":3},
       {"key":"roadB","name":"Causeway Road · East|高士威道東段","point":[-1468,17052.27,-36.03,0.26],"road":484,"flow":1,"lanes":3}
     ],
@@ -1412,7 +1415,8 @@ const MAT=Object.freeze({
   GLOW:9, MARK:10, DECK:11, ROOF:12, FOAM:13, RUBBER:14, STONE:15, POOL:16,
   LAMP:17, PANEL:18, HULL:19, TRAIN:20, BRICK:21, METAL:22, SHADOW:23, FLAG:24, CERAMIC:25,
   EXPO:26, PLAZA:27, PEARL:28, GOLD:29, NET:30, FLATS:31, RIBS:32, BAND:33, TOWER:34,
-  SPIRE:35, COLONNADE:36, HOTEL:37, MALL:38, RECESS:39, MOOR:40, SIGN:64
+  SPIRE:35, COLONNADE:36, HOTEL:37, MALL:38, RECESS:39, MOOR:40,
+  SKIN:41, CLOTH:42, HAIR:43, SIGN:64
 })
 const STRIDE=20
 class Geometry{
@@ -1432,9 +1436,35 @@ class Geometry{
   }
   clear(){
     this.count=0;this.reflected=0;this.firstCaster=0
+    this.forms=false;this.elementCount=0;this.elementBase=0;this.pending=0
     if(this.effects)this.effects.length=0
     return this
   }
+  // Keep traffic as a contiguous draw. In the inspection scene, reuse
+  // vertices on smooth forms while preserving the original triangle
+  // order, including the ordinary triangles between two such forms.
+  beginForms(){
+    this.elementBase=this.pending=this.count
+    this.elementCount=0;this.forms=true
+  }
+  appendForm(f,n){
+    const start=this.count,end=this.elementCount+start-this.pending+f.length
+    if(!this.elements||end>this.elements.length){
+      const previous=this.elements
+      this.elements=new Uint32Array(max(32768,end*2))
+      if(previous)this.elements.set(previous)
+    }
+    const dest=this.elements
+    let j=this.elementCount
+    for(let k=this.pending;k<start;k++)dest[j++]=k
+    for(let k=0;k<f.length;k++)dest[j++]=f[k]+start
+    this.elementCount=end;this.pending=start+n
+  }
+  endForms(){
+    if(this.forms&&this.elementCount&&this.pending<this.count)this.appendForm([],0)
+    this.forms=false
+  }
+  get drawCount(){return this.elementCount?this.elementBase+this.elementCount:this.count}
   soft(x,y,z,r,ink,alpha,phase){
     if(!this.effects)this.effects=[]
     this.effects.push([x,y,z,r,ink,alpha,phase])
@@ -2310,7 +2340,7 @@ float movingShadow(vec3 n,float dist,int kind){
   if(kind==23&&fade>.31)discard;
   float ndl=max(0.,dot(n,-64.*uCastZ));
   vec3 uv=.5+.5*vec3(q,dot(rel,uCastZ));
-  uv.z-=uCastBias*(1.36-ndl*.75);
+  uv.z-=uCastBias*(kind>=41&&kind<=43?1.87-.84*ndl:1.36-ndl*.75);
   float s;
   if(dist>36.||uQuality<.5)s=texture(uCastMap,uv);
   else{
@@ -2651,6 +2681,22 @@ void main(){
     if(kind==26||kind==27)lighting=mix(lighting,vec3(1.),.686);
     if(kind==29)lighting=mix(lighting,vec3(1.),.79);
     if(kind==13||kind==9)lighting=vec3(1.1);
+    if(kind>=41&&kind<=43){
+      // Soft, wraparound illumination on the moving figures. Keep the
+      // faces legible under the awning without washing out dusk lighting.
+      float wrap=max(0.,(dot(n,uSun)+.45)/1.45);
+      float edge=pow(1.-clamp(-dot(dir,n),0.,1.),3.);
+      float rim=(.24+.76*wrap)*edge;
+      vec3 soft=ambient*(.83+.17*n.y)+direct*(.16+.82*wrap)*mix(.41,1.,shadow*mobilityLight)+fill;
+      lighting=mix(lighting,soft,kind==41?.8:.62);
+      if(kind==41){
+        lighting+=vec3(.088,.059,.04)+vec3(.11,.05,.024)*rim;
+      }else if(kind==42){
+        lighting+=vec3(.085,.108,.117)*rim;
+      }else{
+        c+=vec3(.103,.099,.096)*(pow(max(0.,dot(reflect(dir,n),uSun)),13.)*.77+rim*.41);
+      }
+    }
     if(kind>=64)lighting=mix(lighting,vec3(1.1,1.08,1.01),.44+.41*uDusk);
     if(kind==17)lighting=mix(lighting,vec3(1.5,1.22,1.0),.4+.6*uDusk);
     if(kind==23)lighting=mix(vec3(.82,.88,.92),vec3(.55,.59,.7),uDusk);
@@ -2938,6 +2984,11 @@ class HarbourGPU{
     this.grove=new Grove(packed.trees||[])
     this.grove.upload(this)
     this.live=this.buffer(STRIDE*32768,gl.DYNAMIC_DRAW)
+    this.live.index=gl.createBuffer()
+    this.live.indices=0
+    gl.bindVertexArray(this.live.v)
+    gl.bindBuffer(gl.ELEMENT_ARRAY_BUFFER,this.live.index)
+    gl.bindVertexArray(null)
     this.geometryBytes=packed.byteLength
     this.triangles=packed.count/3
     this.quality=0
@@ -3049,7 +3100,27 @@ class HarbourGPU{
       gl.bufferData(gl.ARRAY_BUFFER,this.live.capacity,gl.DYNAMIC_DRAW)
     }
     if(batch.count)gl.bufferSubData(gl.ARRAY_BUFFER,0,batch.dataView())
-    this.live.count=batch.count
+    this.live.count=batch.drawCount
+    this.live.prefix=batch.elementCount?batch.elementBase:batch.count
+    if(batch.elementCount){
+      gl.bindVertexArray(this.live.v)
+      if(batch.elementCount>this.live.indices){
+        this.live.indices=batch.elementCount*2
+        gl.bufferData(gl.ELEMENT_ARRAY_BUFFER,this.live.indices*4,gl.DYNAMIC_DRAW)
+      }
+      gl.bufferSubData(gl.ELEMENT_ARRAY_BUFFER,0,batch.elements,0,batch.elementCount)
+      gl.bindVertexArray(null)
+    }
+  }
+  drawLive(first,end){
+    const gl=this.gl,base=this.live.prefix
+    gl.bindVertexArray(this.live.v)
+    if(first<base)gl.drawArrays(gl.TRIANGLES,first,min(base,end)-first)
+    if(end>base){
+      const skip=max(first-base,0)
+      gl.drawElements(gl.TRIANGLES,end-base-skip,gl.UNSIGNED_INT,4*skip)
+    }
+    return Number(first<base)+Number(end>base)
   }
   sunUniforms(p){
     const gl=this.gl
@@ -3145,8 +3216,7 @@ class HarbourGPU{
     gl.uniform3fv(p.uShadowY,s.up)
     gl.uniform3fv(p.uShadowZ,s.back)
     gl.enable(gl.POLYGON_OFFSET_FILL);gl.polygonOffset(1.23,1.5)
-    gl.bindVertexArray(this.live.v)
-    gl.drawArrays(gl.TRIANGLES,first,this.live.count-first)
+    this.drawLive(first,this.live.count)
     gl.disable(gl.POLYGON_OFFSET_FILL)
     gl.colorMask(true,true,true,true)
   }
@@ -3244,9 +3314,8 @@ class HarbourGPU{
     this.grove.draw(this,cam,mirror,false)
     const dynamicCount=mirror?this.live.reflected:this.live.count
     if(dynamicCount){
-      gl.bindVertexArray(this.live.v)
-      gl.drawArrays(gl.TRIANGLES,0,dynamicCount)
-      this.drawn+=dynamicCount;this.calls++
+      this.calls+=this.drawLive(0,dynamicCount)
+      this.drawn+=dynamicCount
     }
     if(this.waterPage)this.sea(cam,this.waterPage.slot,this.waterPage.count,reflection)
     bind(sky)
@@ -7130,10 +7199,62 @@ function stopTarget(vista){
 }
 // Aim at the same point and the same width in both the GPU inspection
 // and the chart's software lens. The traffic desk needs room for two lanes.
+function hasSideAngle(code,n){
+  return n===1||n===4||code==='tst'&&n>=5&&n<=7
+}
+// A fixed wider stage for the aftermath. In the ordinary exchange both
+// people walk out in opposite directions. Keeping the investigation crop
+// for that clip would leave the viewer looking at empty paving. Fit an
+// authored area once. No individual, choice or playback time is followed.
+function responseLens(cam,run,i,frame){
+  const n=run.mission
+  const bounds=n===1?[-4.206,4.206,-.769,1.154]:
+    n===4?[-2.554,6.017,-.439,1.048]:
+    run.code==='tst'&&i===0?(n===5?[-2.338,4.637,-.811,1.167]:n===6?[-4.748,1.934,-.264,1.34]:null):null
+  if(!bounds)return cam
+  const [x,z,bearing,y]=run.sites[i].point
+  const [left,right,back,front]=bounds
+  let lo=Infinity,hi=-Infinity,top=Infinity,bottom=-Infinity
+  for(const a of [left,right])for(const b of [back,front]){
+    const [u,v]=shift(x,z,bearing*DEG,a,b)
+    for(const height of [.008,1.846]){
+      const screen=cam.project(u,y+height,v)
+      if(!screen)return cam
+      lo=min(lo,screen[0]-cam.cx);hi=max(hi,screen[0]-cam.cx)
+      top=min(top,screen[1]-cam.cy);bottom=max(bottom,screen[1]-cam.cy)
+    }
+  }
+  const scale=min(1,.956*(frame?.w??cam.w)/(hi-lo),.948*(frame?.h??cam.h)/(bottom-top))
+  cam.focal*=scale
+  cam.cx-=(lo+hi)*.5*scale;cam.cy-=(top+bottom)*.5*scale
+  return cam
+}
+// A second fixed camera in the classroom reconstruction. No changes to
+// flight position, aim, scoring, map state or the clock. Its orientation
+// only depends on the set, so it cannot reveal a report's outcome.
+function sideCamera(code,n,site,w,h,frame){
+  const [x,z,bearing,y]=site.point
+  const [angle,distance,elevation,width,height,focus,across]=n===1?
+    [-26,7.14,2.54,4.961,2.876,.923,0]:n===4?
+    [-23,7.64,3.49,5.722,3.173,.874,-.32]:n===5?
+    [-17,7.67,3.422,6.194,3.419,.952,0]:n===6?
+    [18,7.861,3.386,6.24,3.313,.993,-.264]:
+    [-21,8.428,4.718,7.017,3.935,.771,0]
+  const yaw=(bearing+angle)*DEG
+  const [a,b]=shift(x,z,bearing*DEG,across,0)
+  const [u,v]=shift(a,b,yaw,0,distance)
+  const scale=min((frame?.w??w)*.94/width,(frame?.h??h*.85)*.923/height)
+  const cam=cameraAt(u,elevation+y,v,yaw,atan2(elevation-focus,distance),
+    scale*hypot(distance,elevation-focus),w,h)
+  cam.subject=[x,z,max(5.3,width*.98)]
+  cam.oblique=true
+  if(frame){cam.cx=frame.x+frame.w/2;cam.cy=frame.y+frame.h/2}
+  return cam
+}
 function dutyCamera(code,n,site,w,h,frame){
   const [x,z,bearing,surface]=site.point,yaw=bearing*DEG
   const [dist,rise,width,height,offset,focus]=code==='tst'?
-    (n===7?[8.8,5.75,8.8,4.9,0,.85]:[7.6,4.75,7.45,4.3,0,.84]):
+    (n===7?[8.8,5.75,7.8,4.35,0,.85]:[7.6,4.75,6.57,3.671,0,.91]):
     code==='wc'?(site.road?[12.2,11.4,18.4,9.2,0,.9]:[11.5,8.7,14.6,7.9,0,.95]):
     n===7?[11,11,14.8,9.4,0,.65]:[11.5,14.6,20.3,11.5,0,.69]
   const [u,v]=shift(x,z,yaw,0,dist)
@@ -7380,10 +7501,11 @@ class Pilot{
     }
     this.pitch=this.tilt??this.gimbal()
   }
-  camera(w,h,third,detail=false,clock=0,reduce=false,frame=null){
+  camera(w,h,third,detail=false,clock=0,reduce=false,frame=null,oblique=false){
     const target=this.target,mission=this.run.mission
     let focal=min(w*1.04,h*.94)
     if(detail&&!this.free){
+      if(oblique&&hasSideAngle(this.run.code,mission))return sideCamera(this.run.code,mission,target.site,w,h,frame)
       if(mission>=5)return dutyCamera(this.run.code,mission,target.site,w,h,frame)
       const wide=mission===0||mission===2||mission===3
       const [x,z,bearing,surface]=target.site.point
@@ -7396,10 +7518,10 @@ class Pilot{
       const focus=lanes?.26:wide?.77:.94
       const center=lanes?(accessLine(target.site,-1)+accessLine(target.site,1))*.5:van?bayOffset(target.site.road)-1.223:0
       const fullWidth=type?incidentLens[type]:[13.7,6.5,14.5,14.5,6.1][mission]
-      const fullHeight=van?7.48:box?5.11:wide?8.75:3.63
+      const fullHeight=van?7.48:box?5.11:wide?8.75:mission===1?3.03:3.28
       const lens=min((frame?.w??w)*.94/fullWidth,(frame?.h??h*.85)*.923/fullHeight)*hypot(dist-center,rise-focus)
       const cam=cameraAt(u,rise+surface,v,yaw,atan2(rise-focus,dist-center),lens,w,h)
-      cam.subject=[x,z,wide?15:9]
+      cam.subject=[x,z,wide?15:6.34]
       if(frame){cam.cx=frame.x+frame.w/2;cam.cy=frame.y+frame.h/2}
       return cam
     }
@@ -7544,7 +7666,7 @@ function item(i=index){
 function clue(bad,n){return [
  T('A person bends over a blue bike. A tool glints near the wheel.','有人俯身靠近藍色單車，車輪旁有工具反光。'),
  bad?T('Long handles close around the lock cable. The orange basket matches the report.','長柄工具夾著鎖鏈，橙色車籃與報案描述相符。'):T('A hose runs from the tool to the tyre valve. The basket is grey.','工具的氣喉連著輪胎氣嘴，車籃是灰色的。'),
- bad?T('The cable snaps. The bike moves away, leaving the broken lock on the ground.','鎖鏈斷開，單車被推走，破鎖留在地上。'):T('The rider removes a pump. The lock is intact and opens with a key.','騎車者收起氣泵，用鑰匙打開完好的車鎖。')][n]}
+ bad?T('The cable snaps. The bike moves away, leaving the broken lock on the ground.','鎖鏈斷開，單車被推走，破鎖留在地上。'):T('The rider unhooks the hose and opens the intact lock with a key.','騎車者拆下氣喉，再用鑰匙打開完好的車鎖。')][n]}
 const title=()=>free?T('Free flight','自由飛行'):mission>=5?L(dutyInfo().title):L(names[mission])
 let team=new Set(),offset=1
 function toggleCrew(j){if(team.has(j))team.delete(j);else team.add(j)}
@@ -8218,6 +8340,741 @@ function tickControl(real){
 }
 
 ;
+// silhouette.js
+'use strict';
+// Rings describe a silhouette in metres along a local Y axis. The last
+// three columns (optional) move the centre in Z, X and set ambient shade.
+// The normals follow the tangent of the profile AND the tangent of each
+// ellipse. They are shared across neighbouring faces. The same templates
+// feed the map renderer and the software inspection lens.
+const cross3=(a,b)=>[a[1]*b[2]-a[2]*b[1],a[2]*b[0]-a[0]*b[2],a[0]*b[1]-a[1]*b[0]]
+const axX=[1,0,0],axY=[0,1,0],axZ=[0,0,1]
+function bodyFrame(o,yaw=0,pitch=0,roll=0){
+  const c=cos(yaw),s=sin(yaw),cp=cos(pitch),sp=sin(pitch),cr=cos(roll),sr=sin(roll)
+  const x=[c,0,s],y=[s*sp,cp,-c*sp],z=[-s*cp,sp,c*cp]
+  return {o,x:roll?add3(add3([0,0,0],x,cr),y,sr):x,y:roll?add3(add3([0,0,0],y,cr),x,-sr):y,z}
+}
+function bodyVector(f,x,y,z){
+  return [f.x[0]*x+f.y[0]*y+f.z[0]*z,f.x[1]*x+f.y[1]*y+f.z[1]*z,f.x[2]*x+f.y[2]*y+f.z[2]*z]
+}
+function bodyPoint(f,x,y,z){return add3(f.o,bodyVector(f,x,y,z))}
+function frameAt(f,x=0,y=0,z=0){return {o:bodyPoint(f,x,y,z),x:f.x,y:f.y,z:f.z}}
+function alongAxis(a,b,pole=axX){
+  const y=norm3(b[0]-a[0],b[1]-a[1],b[2]-a[2])
+  if(abs(dot3(y,pole))>.985)pole=abs(y[2])<.8?axZ:axY
+  const z=unit3(cross3(pole,y))
+  return {o:a,x:cross3(y,z),y,z}
+}
+function formTemplate(rows,n,power){
+  const vertices=[],indices=[]
+  // For a ring whose radius goes to zero all its normals agree at the pole.
+  for(let j=0;j<rows.length;j++){
+    const [y,w,d=w,v=0,u=0,s=1]=rows[j]
+    const [yl,wl,dl=wl,vl=0,ul=0]=rows[max(0,j-1)]
+    const [yh,wh,dh=wh,vh=0,uh=0]=rows[min(rows.length-1,j+1)]
+    for(let k=0;k<n;k++){
+      const a=TAU*k/n,cu=cos(a),su=sin(a)
+      const c=power===1?cu:Math.sign(cu)*abs(cu)**power,sn=power===1?su:Math.sign(su)*abs(su)**power
+      const xn=(power===1?cu:Math.sign(cu)*abs(cu)**(2-power))*d
+      const zn=(power===1?su:Math.sign(su)*abs(su)**(2-power))*w,dy=yh-yl
+      const yn=-(xn*((wh-wl)*c+uh-ul)+zn*((dh-dl)*sn+vh-vl))
+      const normal=w+d<1e-6?[0,j?1:-1,0]:norm3(xn*dy,yn,zn*dy)
+      vertices.push(u+w*c,y,v+d*sn,...normal,round(clamp(s)*127))
+      if(!j)continue
+      const p=n*j+k,q=n*j+(k+1)%n
+      if(w>0)indices.push(p-n,p,q)
+      if(rows[j-1][1]>0)indices.push(p-n,q,q-n)
+    }
+  }
+  return {n,v:new Float32Array(vertices),f:new Uint16Array(indices),tmp:new Float64Array(vertices.length)}
+}
+function sculpt(rows,sides=[6,9,13],light=null,power=1){
+  const cache=[]
+  return q=>cache[q]||(cache[q]=formTemplate(q===0&&light?light:rows,sides[q],power))
+}
+// Sew trim onto the actual polygonal garment. Use the same diagonal as
+// the underlying ring triangles, including at lower detail. Fractional
+// row and angle limits let the seam end between the garment's rings.
+function fabricPanel(part,centre,half,from,to,offset=.0025){
+  const cache=[]
+  function cuts(a,b){
+    const out=[a]
+    for(let j=floor(a)+1;j<b-.0001;j++)out.push(j)
+    return out.concat(b)
+  }
+  return q=>{
+    if(cache[q])return cache[q]
+    const {n,v}=part(q),grid=cuts(n*(centre-half)/TAU,n*(centre+half)/TAU)
+    const values=[],indices=[]
+    const width=grid.length
+    let row=0
+    for(const y of cuts(from,to)){
+      for(const x of grid){
+        const i=floor(x),j=floor(y),u=x-i,h=y-j
+        const start=j*n+i,end=j*n+(i+1)%n+n
+        const mid=h>u?start+n:end-n
+        const k=values.length/7
+        for(let a=0;a<7;a++)values.push((1-max(u,h))*v[start*7+a]+abs(h-u)*v[mid*7+a]+min(u,h)*v[end*7+a])
+        for(let a=k*7;a<k*7+3;a++)values[a]+=offset*values[a+3]
+        if(row&&k%width)indices.push(k-width-1,k-1,k,k-width-1,k,k-width)
+      }
+      row++
+    }
+    return cache[q]={v:new Float32Array(values),f:new Uint16Array(indices),tmp:new Float64Array(values.length)}
+  }
+}
+// Transform each ring vertex once. The inspection pass reuses the form's
+// connectivity. The map builder and the reference path expand triangles.
+// The inverse scales keep normals perpendicular on tapered, non-uniform parts.
+function wear(m,frame,part,ink,q,sx=1,sy=1,sz=1,mat=0){
+  const {v,f,tmp}=part(q),g=m.m,h=frame.o,xx=frame.x,yy=frame.y,zz=frame.z
+  const ca=m.ca,sa=m.sa
+  const ox=m.x+h[0]*ca-h[2]*sa,oy=m.y+h[1],oz=m.z+h[0]*sa+h[2]*ca
+  const ux=xx[0]*ca-xx[2]*sa,uy=xx[1],uz=xx[0]*sa+xx[2]*ca
+  const vx=yy[0]*ca-yy[2]*sa,vy=yy[1],vz=yy[0]*sa+yy[2]*ca
+  const wx=zz[0]*ca-zz[2]*sa,wy=zz[1],wz=zz[0]*sa+zz[2]*ca
+  for(let i=0;i<v.length;i+=7){
+    const x=v[i]*sx,y=v[i+1]*sy,z=v[i+2]*sz
+    tmp[i]=ox+ux*x+vx*y+wx*z;tmp[i+1]=oy+uy*x+vy*y+wy*z;tmp[i+2]=oz+uz*x+vz*y+wz*z
+    const nx=v[i+3]/sx,ny=v[i+4]/sy,nz=v[i+5]/sz,s=127/(sqrt(nx*nx+ny*ny+nz*nz)||1)
+    tmp[i+3]=round((ux*nx+vx*ny+wx*nz)*s)
+    tmp[i+4]=round((uy*nx+vy*ny+wy*nz)*s)
+    tmp[i+5]=round((uz*nx+vz*ny+wz*nz)*s)
+    tmp[i+6]=v[i+6]
+  }
+  if(g.forms){
+    const count=v.length/7
+    g.reserve(count);g.appendForm(f,count)
+    for(let i=0;i<v.length;i+=7)g.vertex(tmp[i],tmp[i+1],tmp[i+2],tmp[i+3],tmp[i+4],tmp[i+5],tmp[i+6],ink,mat)
+    return
+  }
+  g.reserve(f.length)
+  for(let j=0;j<f.length;j++){
+    const i=f[j]*7
+    g.vertex(tmp[i],tmp[i+1],tmp[i+2],tmp[i+3],tmp[i+4],tmp[i+5],tmp[i+6],ink,mat)
+  }
+}
+const CUT={
+  bead:sculpt([[-1,0],[-.79,.613],[-.426,.905],[0,1],[.426,.905],[.79,.613],[1,0]],
+    [5,8,11],[[-1,0],[-.55,.835],[.27,.96],[1,0]]),
+  head:sculpt([
+    [-.123,0,0,-.043],[-.12,.031,.046,-.042],[-.107,.062,.076,-.032],
+    [-.09,.079,.093,-.024],[-.062,.096,.107,-.014],[-.024,.109,.114,-.006],[.014,.108,.123,.001],
+    [.053,.105,.121,.009],[.088,.093,.109,.013],[.119,.062,.073,.016],[.134,0,0,.019]
+  ],[7,13,18],[[-.122,0,0,-.047],[-.072,.084,.096,-.02],[.003,.11,.119],[.095,.086,.104,.009],[.132,0]]),
+  // A low hairline behind the ears with a sloping, offset part above the brow.
+  crop:sculpt([
+    [-.076,0,0,.085],[-.062,.051,.039,.077],[-.033,.088,.058,.066],[-.004,.107,.078,.056],
+    [.028,.115,.102,.035],[.055,.115,.122,.014,-.002],[.085,.108,.122,.007,-.006],
+    [.12,.088,.096,.009,-.01],[.141,.053,.064,.004,-.016],[.152,0,0,-.004,-.019]
+  ],[7,12,17],[[-.051,0,0,.078],[.006,.115,.092,.048],[.076,.118,.125,.012],[.146,0]]),
+  fringe:sculpt([[-.04,0,0,.001,-.05],[-.023,.062,.025,0,-.029],[.001,.089,.036],
+    [.026,.072,.033,.008,.022],[.043,.037,.021,.016,.041],[.048,0,0,.027,.038]],[6,9,12]),
+  bob:sculpt([[-.148,0,0,.082],[-.124,.095,.07,.081],[-.079,.116,.094,.066],
+    [.002,.121,.109,.043],[.056,.121,.128,.012],[.103,.099,.114,.016],
+    [.134,.063,.081,.014],[.151,0,0,.013]],[7,12,16]),
+  cap:sculpt([[.033,.109,.116,.005],[.049,.126,.14,.002],[.08,.126,.144,.004],
+    [.12,.108,.128,.011],[.147,.074,.089,.011],[.158,.021,.027,.013],[.16,0,0,.013]],[7,12,17]),
+  capBand:sculpt([[.044,.126,.144],[.051,.129,.148],[.065,.128,.146]],[7,12,17]),
+  tee:sculpt([
+    [-.026,0,0,.003],[-.023,.175,.128,.002,0,.79],[-.015,.203,.156,.002,0,.91],
+    [.031,.201,.156,.003],[.078,.193,.149,.002],[.15,.177,.13,-.003],[.217,.18,.135,-.008],
+    [.33,.207,.143,-.01],[.406,.222,.138,-.004],[.448,.228,.127,.002],
+    [.484,.204,.106,.006],[.505,.145,.088,.003],[.525,.086,.073,-.004,0,.83],[.519,0]
+  ],[7,11,16],[[.01,.181,.132],[.18,.172,.129],[.347,.212,.141],[.458,.219,.117],[.526,.073,.067]]),
+  hem:sculpt([[-.017,.204,.158],[-.01,.206,.16],[.002,.205,.159]],[7,11,16]),
+  collar:sculpt([[.497,.111,.091],[.511,.116,.094],[.528,.09,.073],[.529,.07,.06]],[7,11,16]),
+  neck:sculpt([[0,.075,.069],[.061,.064,.063],[.15,.065,.066]],[6,9,12]),
+  jacket:sculpt([[.048,.193,.145],[.111,.19,.146],[.214,.193,.149,-.008],
+    [.361,.22,.158,-.009],[.437,.222,.142],[.491,.187,.123],[.51,.117,.093]],[7,11,16]),
+  stripe:sculpt([[.115,.197,.153],[.136,.196,.153],[.17,.194,.154,-.004]],[7,11,16]),
+  seat:sculpt([[-.112,0,0,.013],[-.091,.122,.088,.015],[-.044,.175,.125,.015],
+    [.021,.183,.134,.011],[.091,.168,.12],[.113,0]],[6,10,14],
+    [[-.104,0],[-.036,.176,.122],[.068,.174,.125],[.087,0]]),
+  // Limb profiles start and finish just beyond their joints. These cuffs,
+  // knees and elbow caps overlap even in a fully flexed pose.
+  thigh:sculpt([[-.059,0],[-.038,.081,.095],[.018,.101,.114],[.097,.1,.11],
+    [.234,.087,.1],[.34,.078,.082],[.403,.076,.078],[.445,.064],[.478,0]],
+    [6,8,11],[[-.018,.1,.106],[.193,.095,.101],[.411,.076,.079],[.46,0]]),
+  shin:sculpt([[-.061,0],[-.033,.061,.067],[.018,.076,.079],[.108,.079,.085,.005],
+    [.168,.075,.078],[.278,.061,.064],[.391,.055,.057],[.41,.058,.059],[.423,.052,.054],[.425,0]],
+    [6,8,11],[[-.021,.069],[.133,.078,.08],[.413,.058]]),
+  cuff:sculpt([[.368,.058,.06],[.388,.06,.061],[.414,.059,.062]],[6,8,11]),
+  trainer:sculpt([[-.076,0],[-.069,.066,.136,-.057],[-.055,.072,.144,-.063],
+    [-.036,.069,.142,-.059],[-.022,.066,.127,-.047],[.004,.061,.097,-.023],
+    [.031,.052,.074,-.004],[.046,.048,.063,.003],[.049,0]],
+    [7,10,14],[[-.079,.07,.139,-.061],[-.024,.068,.139,-.057],[.046,.053,.073],[.048,0]]),
+  sole:sculpt([[-.097,0,0,-.051],[-.096,.062,.129,-.055],[-.089,.071,.142,-.061],
+    [-.069,.074,.147,-.062],[-.058,.072,.145,-.062],[-.057,.066,.14,-.062]],[6,10,14]),
+  upper:sculpt([[-.058,0],[-.03,.06],[.026,.073,.08],[.112,.072],[.211,.061],[.291,.051],[.324,.045],[.352,0]],
+    [5,8,10],[[.034,.074],[.16,.068],[.306,.053],[.345,0]]),
+  sleeve:sculpt([[-.06,0],[-.046,.048,.057],[-.018,.073,.081],[.026,.084,.089],
+    [.115,.08,.084],[.172,.075,.08],[.189,.076,.082],[.193,.068,.072]],
+    [6,9,12],[[-.067,0],[.012,.088,.091],[.193,.077]]),
+  seam:sculpt([[.16,.077,.082],[.184,.079,.083],[.191,.076,.081]],[6,9,12]),
+  fore:sculpt([[-.049,0],[-.034,.04],[.012,.052,.054],[.086,.054,.056],[.142,.049,.052],
+    [.241,.036,.038],[.28,.032,.034],[.293,.028],[.299,0]],
+    [5,8,10],[[-.032,.034],[.041,.053],[.282,.035]]),
+  piping:sculpt([[.148,.079,.084],[.154,.079,.084]],[6,9,12]),
+  yoke:sculpt([[.281,.199,.145,-.009],[.298,.207,.146,-.009],[.318,.211,.147,-.01]],[7,11,16]),
+  edge:sculpt([[.328,.212,.148,-.01],[.337,.213,.148,-.01]],[7,11,16])
+}
+const TRIM={
+  pocket:fabricPanel(CUT.tee,1.5*PI+.447,.203,6.847,7.81),
+  welt:fabricPanel(CUT.tee,1.5*PI+.447,.203,7.682,7.77,.0046),
+  zip:fabricPanel(CUT.jacket,1.5*PI,.033,.61,5.144),
+  tab:fabricPanel(CUT.jacket,1.5*PI-.264,.151,2.927,3.216,.003),
+  mark:fabricPanel(CUT.jacket,1.5*PI-.264,.102,3.038,3.104,.0048),
+  tape:[.5*PI,1.5*PI].flatMap(a=>[-1,1].map(k=>fabricPanel(CUT.jacket,a+k*.587,.096,1.47,5.329)))
+}
+function ellipsoid(m,f,x,y,z,a,b,c,ink,q=1,mat=0){
+  wear(m,frameAt(f,x,y,z),CUT.bead,ink,q,a,b,c,mat)
+}
+function softRod(m,a,b,width,col,q=0,mat=0){
+  const h=hypot(b[0]-a[0],b[1]-a[1],b[2]-a[2])
+  if(h<.0001)return
+  const f=alongAxis(a,b)
+  ellipsoid(m,f,0,h*.5,0,width,h*.5+width*.45,width,col,q,mat)
+}
+// One continuous sleeve of vertices through a joint. The distance in the
+// profile is measured back or forwards from the elbow or knee. In the
+// bend plane, rings fan out over the tip and come closer on the crease.
+// Adjacent faces share the exact same ring, including their normals.
+function jointPattern(rows,sides){
+  const cache=[]
+  return q=>{
+    if(cache[q])return cache[q]
+    const n=sides[q],shape=formTemplate(rows,n,1)
+    shape.n=n;shape.rows=rows.length;shape.original=shape.v.slice()
+    return cache[q]=shape
+  }
+}
+const ELBOW=jointPattern([
+  [-.244,.074],[-.185,.07],[-.135,.066],[-.094,.061],[-.061,.056],
+  [-.032,.051],[-.014,.05],[0,.052],[.016,.052],[.036,.054],
+  [.067,.055],[.101,.054],[.144,.049],[.193,.041],[.237,.036],
+  [.258,.034],[.279,.033],[.289,.029]
+],[5,8,12])
+const KNEE=jointPattern([
+  [-.458,.083],[-.406,.101],[-.319,.103],[-.245,.096],[-.175,.089],
+  [-.126,.084],[-.088,.077],[-.053,.076],[-.03,.077],[-.013,.076],
+  [.012,.076],[.037,.075],[.081,.078],[.126,.079],[.194,.073],
+  [.267,.064],[.333,.057],[.391,.056],[.417,.053]
+],[5,8,12])
+function flexLimb(m,root,hinge,tip,pattern,q,ink,scale,mat){
+  const a=unit3(diff3(hinge,root)),b=unit3(diff3(tip,hinge))
+  const y=unit3(add3(a,b)),d=cross3(a,b)
+  const x=dot3(d,d)>1e-8?unit3(d):alongAxis(root,tip).x
+  const basis={o:hinge,x,y,z:cross3(x,y)}
+  const c=clamp(dot3(a,y)),s=sqrt(1-c*c)
+  const radius=pattern===KNEE?.078:.054*scale
+  const reach=clamp(radius*1.81*s/max(.11,c),radius*.911,radius*2.88)
+  const mesh=pattern(q),{v,n,original:o,rows}=mesh
+  const stride=n*7
+  for(let j=0;j<rows;j++){
+    const r=j*stride,h=o[r+1],dist=abs(h),t=min(1,dist/reach)
+    const release=sin(PI*.5*t),bend=h>=0?release:-release
+    const u=(1-t)*(1-t),lift=dist*s*(1-u),factor=c+(1-c)*u
+    for(let i=r;i<r+stride;i+=7){
+      const z=o[i+2]*scale
+      const axial=h*c-z*s*bend
+      v[i]=o[i]*scale
+      v[i+1]=h<0?min(axial,h*.065):max(axial,h*.065)
+      v[i+2]=lift+z*factor
+    }
+  }
+  // Differentiate the skinned surface, so a sharply folded knee doesn't
+  // carry a lighting discontinuity from the straight-legged template.
+  for(let j=0;j<rows;j++)for(let k=0;k<n;k++){
+    const i=j*stride+k*7
+    const up=j===rows-1?i:i+stride,lo=j?i-stride:i
+    const right=k===n-1?i+7-stride:i+7,left=k?i-7:i+stride-7
+    const ux=v[up]-v[lo],uy=v[up+1]-v[lo+1],uz=v[up+2]-v[lo+2]
+    const px=v[right]-v[left],py=v[right+1]-v[left+1],pz=v[right+2]-v[left+2]
+    v[i+3]=uy*pz-uz*py;v[i+4]=uz*px-ux*pz;v[i+5]=ux*py-uy*px
+  }
+  wear(m,basis,pattern,ink,q,1,1,1,mat)
+}
+
+;
+// movement.js
+'use strict';
+// All animation is a function of the six-second scene clock. No integration,
+// previous frame or wall clock is needed when seeking or reversing a clip.
+const ARM_UPPER=.311,ARM_FORE=.276,HAND_REACH=.069,THIGH=.423,CALF=.411
+const armSpan=ARM_UPPER+ARM_FORE+HAND_REACH
+const signArm=k=>k<0?'left':'right'
+const toLocalVector=(m,a)=>[a[0]*m.ca+a[2]*m.sa,a[1],a[2]*m.ca-a[0]*m.sa]
+function localPoint(model,point){
+  return toLocalVector(model,[point[0]-model.x,point[1]-model.y,point[2]-model.z])
+}
+// The very same segment that is drawn is the grip constraint. Use spanOn
+// for a rigid edge on a solid object (a slip of paper, flag or trolley).
+function spanOn(m,name,a,b){
+  return {name,a:m.p(...a),b:m.p(...b)}
+}
+function gripBar(m,name,a,b,r=.023,ink=INK,mat=MAT.RUBBER){
+  m.line(a,b,r,ink,mat,10)
+  const rail=spanOn(m,name,a,b)
+  rail.radius=r
+  return rail
+}
+function grasp(actor,rail,at=.5,weight=1,style='wrap',arc=.065){
+  const point=lerp3(rail.a,rail.b,at)
+  // Let the wrist reach the handle just ahead of the fingers closing on
+  // it. In reverse the fingers let go before the wrist draws away.
+  const curl=clamp(weight)
+  const reach=style==='open'?curl:curl+.72*curl*curl*(1-curl)
+  return {point,rail,at,style,weight:reach,curl,arc,goal:localPoint(actor,point),
+    axis:toLocalVector(actor,unit3(diff3(rail.b,rail.a)))}
+}
+// Hand travelling independently between holds. A wrist can keep bending
+// and its fingers can release over several frames without moving the grip
+// point, stretching the arm or claiming continued contact with a surface.
+function leavingGrip(touch,goal,curl){
+  const {axis,rail,style}=touch
+  return {goal,style,weight:1,arc:0,axis,curl,order:rail.order,radius:rail.radius,along:touch.along}
+}
+// A deep case cannot be approached with a hanging elbow. Open that
+// elbow outward and lift the hand over the rim on the way in and out.
+function overRim(request,lift=.652){
+  request.clearance=lift
+  return request
+}
+// A flat palm meets a surface differently from a fist around a handle.
+// Normal points out of the surface and along points toward the fingertips.
+function palmOn(request,normal,along,curve=.014,sphere=0){
+  request.contact={normal,along,curve,sphere}
+  return request
+}
+function braceHand(actor,x,z,weight){
+  const ground=spanOn(actor,'paving',[x-.064,0,z],[x+.064,0,z])
+  return palmOn(grasp(actor,ground,.5,weight,'open',.039),axY,[Math.sign(x)*.932,0,.359])
+}
+function seatedReach(actor,bar,at,weight){
+  const hold=grasp(actor,bar,at,weight,'wrap',.218)
+  // Draw the forearm in from the lap, then open the elbow over the bag.
+  // The offset goes to zero before the hand closes on the handle.
+  hold.goal[0]-=Math.sign(hold.goal[0])*.082*(1-weight)
+  hold.goal[2]+=.449*(1-weight)
+  return overRim(hold,.559*smoothRange(.198,.63,weight))
+}
+function gesture(goal,weight=1,style='open',arc=0){
+  return {goal,weight:clamp(weight),style,arc}
+}
+function handOff(pose,k,request){pose[signArm(k)]=request}
+function asGesture(g){return Array.isArray(g)?{goal:g,weight:1,style:'relax'}:g}
+// Resting postures and poses above the head can have a nearly parallel
+// pole and target. Select an orthogonal bend direction in that case.
+function joint(root,tip,pole,upper,lower){
+  const span=diff3(tip,root),len=hypot(...span)
+  const d=clamp(len,abs(upper-lower)+.002,upper+lower-.00005)
+  const axis=len<1e-7?[0,-1,0]:unit3(span)
+  let side=add3(pole,axis,-dot3(pole,axis))
+  if(dot3(side,side)<1e-7)side=cross3(axis,abs(axis[0])>.76?axY:axX)
+  const part=(d*d+upper*upper-lower*lower)/(2*d)
+  const elbow=add3(add3(root,axis,part),unit3(side),sqrt(max(0,upper*upper-part*part)))
+  return [elbow,add3(root,axis,d)]
+}
+// Phase advances with the distance covered. A foot stays on the ground
+// through the support half and clears the surface during recovery.
+function footCycle(phase,k){
+  const t=phase/TAU+(k<0?.5:0)+.25
+  const u=t-floor(t),swing=max(0,2*u-1)
+  const foot=u<.5?4*u-1:1-2*smooth(swing)
+  const lift=sin(PI*swing)
+  return {foot,lift:lift*lift,roll:lift*sin(TAU*swing)}
+}
+function walking(distance,amplitude=1,shift=0){
+  return {phase:distance*PI/.551+shift,walk:amplitude}
+}
+// Targets are coordinates in the same scene as the actor, never screen
+// positions. Glances stay on the person or object in either camera view.
+function attend(actor,point,strength=1){
+  return {point:localPoint(actor,point),strength}
+}
+function glance(from,to,t){
+  return smoothRange(from,from+.324,t)*(1-smoothRange(to-.327,to,t))
+}
+function headPose(origin,yaw,pitch,roll,pose,breath,t){
+  let turn=pose.turn||0,nod=pose.nod||0
+  let eye=pose.gaze||0,lookDown=0
+  const tilt=pitch*(pose.fall?.87:.45)+.009*breath
+  if(pose.watch){
+    const {point,strength}=pose.watch
+    const [x,y,z]=diff3(point,origin)
+    const angle=deltaYaw(yaw,atan2(x,-z)),elevation=atan2(-y,hypot(x,z))
+    // Look away gently when the object passes behind the shoulder.
+    const weight=clamp(strength)*(1-smoothRange(1.496,2.596,abs(angle)))
+    turn=mix(turn,clamp(angle*.732,-1.047,1.047),weight)
+    nod=mix(nod,clamp(.717*elevation-tilt,-.393,.639),weight)
+    eye+=clamp((angle-turn)*.018,-.004,.004)*weight
+    lookDown=clamp((elevation-tilt-nod)*.016,-.003,.004)*weight
+  }
+  const pulse=pose.ack||0
+  const head=bodyFrame(origin,yaw+turn,tilt+nod+.127*pulse,roll+.028*pulse)
+  return {head,eye:eye+.0014*sin(1.54*t),lookDown}
+}
+// Build each footfall at a station on the *actual* route. The support
+// shoe is fixed there until the other shoe lands. Its position in the
+// wearer's frame therefore moves back as the wearer goes forward. This
+// works around a turn and for a sidestep as well as on a straight line.
+// The first and final swings are half steps so both feet meet the ground
+// at a stop. The result depends only on distance, even while scrubbing.
+function stepPath(pose,progress,count,at,lead=-1,effort=1){
+  if(!(progress>0&&progress<1))return pose
+  const d=progress*count,j=round(d),start=max(0,j-.5),finish=min(count,j+.5)
+  const k=j%2?-lead:lead,u=(d-start)/(finish-start)
+  const [cx,cz,angle]=at(progress),a=cos(angle),b=sin(angle)
+  function plant(index,s){
+    const [x,z,yaw]=at(clamp(index/count))
+    const dx=x-cx+s*.119*cos(yaw),dz=z-cz+s*.119*sin(yaw)
+    return [a*dx+b*dz,a*dz-b*dx,deltaYaw(angle,yaw)+s*.083]
+  }
+  const anchor=plant(j,-k),from=plant(j-1,k),to=plant(j+1,k)
+  const swing=smooth(u),height=sin(PI*u)**2
+  const len=hypot(to[0]-from[0],to[1]-from[1])
+  const lift=clamp(.339+.628*len,.28,1)
+  const heel=.188*height*sin(TAU*u)*lift
+  const free={position:[mix(from[0],to[0],swing),.098+height*.134*lift,mix(from[1],to[1],swing)],
+    yaw:from[2]+deltaYaw(from[2],to[2])*swing,tip:heel,plant:false}
+  const support={position:[anchor[0],.098,anchor[1]],yaw:anchor[2],tip:0,plant:true}
+  pose.steps=k<0?[free,support]:[support,free]
+  // Ease the upper body only when departing or arriving. Easing every
+  // stride independently creates an unnatural shuffle at either end.
+  pose.phase=(d+(lead>0?1:0))*PI
+  pose.walk=effort*smoothRange(0,.597,min(d,count-d))
+  return pose
+}
+function stepLine(pose,progress,x,z,count,lead=-1,effort=1){
+  return stepPath(pose,progress,count,f=>[x*f,z*f,0],lead,effort)
+}
+function chestMotion(pose){
+  const {phase=0,sit=0,fall=0,kneel=0,mat=false,lean=0,crouch=0,twist=0}=pose
+  const step=clamp(pose.walk||0,0,1.42)*max(0,1-max(fall,sit,kneel,mat?1:0))
+  const swing=sin(phase)*step,side=cos(phase)*step
+  const t=pose.clock??phase*.152
+  const breath=sin(3.1*t+(pose.beat||0))*(1-min(1,step))*(1-fall)
+  const centre=mat?.159:.928-.366*sit-.815*fall-.4*kneel-.323*crouch
+  let pelvis=centre-.045*swing*swing-.009*step
+  if(pose.steps&&max(sit,kneel,fall,crouch)<.001){
+    // Transfer weight onto the planted leg. Keep a little knee flex at
+    // heel strike instead of lifting a planted foot to fit the leg length.
+    let settle=pelvis
+    for(const k of [-1,1]){
+      const [x,h,z]=pose.steps[k<0?0:1].position
+      const dx=x-(k*.094+.018*side+(pose.shift||0)),dz=z-(.009+.0097*k)*swing
+      const reach=sqrt(max(0,.832*.832-dx*dx-dz*dz))
+      settle=min(settle,h+reach+k*.00235*side)
+    }
+    pelvis=max(pelvis-.093,settle)
+  }
+  const base=[.018*side+(pose.shift||0),pelvis,.009*swing+.072*crouch]
+  const hips=bodyFrame(base,.103*swing,0,-side*.025)
+  const pitch=lean-.39*fall+.015*breath+.032*step
+  const yaw=twist-.094*swing
+  const body=bodyFrame(base,yaw,pitch,(pose.bank||0)+side*.046)
+  const shoulderH=.448+.0042*breath
+  const look=headPose(bodyPoint(body,0,.647,-.027),yaw,pitch,(pose.bank||0)*.68+side*.021,pose,breath,t)
+  return {hips,body,...look,shoulderH,pitch,step,swing,side,breath,t}
+}
+function solveLeg(bodyPose,p,k){
+  const {sit=0,fall=0,kneel=0,mat=false,crouch=0,phase=0}=p
+  const {hips,step,swing}=bodyPose
+  const hip=bodyPoint(hips,.094*k,0,0),gait=footCycle(phase,k)
+  const shift=gait.foot*.276*step
+  let ankle=[k*(.119+.023*fall)-.009*swing,.098+.129*gait.lift*step,-.433*sit-.723*fall+shift]
+  let rotate=k*(.083+.174*fall),tip=.184*gait.roll*step
+  const footmark=p.steps?.[k<0?0:1]
+  if(footmark){
+    const blend=footmark.fixed?0:max(sit,fall,kneel,crouch)
+    ankle=lerp3(footmark.position,ankle,blend)
+    rotate=mix(footmark.yaw,rotate,blend);tip=mix(footmark.tip,tip,blend)
+  }
+  if(mat)ankle=[.227*k,.131,-.726]
+  if(kneel){
+    const kneeSide=p.kneeSide||1
+    const back=k===kneeSide
+    ankle[0]+=k*.055*kneel
+    ankle[2]=mix(ankle[2],back?.444:-.452,kneel)
+    if(back){tip+=kneel*.85;ankle[1]+=.122*kneel+.016*sin(PI*kneel)}
+  }
+  if(crouch){
+    ankle[0]+=k*.058*crouch;ankle[2]+=k*.078*crouch
+    rotate+=k*.147*crouch
+  }
+  if(p.kick&&k===1){
+    ankle[1]+=.136*p.kick;ankle[2]-=.414*p.kick
+  }else if(p.shuffle){
+    ankle[0]+=k*.105+k*swing*.095;ankle[2]=k*.042
+  }
+  if(p[signArm(k)+'Foot'])ankle=p[signArm(k)+'Foot']
+  const [knee,foot]=joint(hip,ankle,mat?[.42*k,.9,-.3]:[k*(.072+.308*crouch),.02,-1],THIGH,CALF)
+  return {k,hip,knee,foot,shoe:bodyFrame(foot,rotate,tip),step:gait,mark:footmark}
+}
+function solveArm(b,p,k){
+  const {body,swing,step,breath,shoulderH,t}=b
+  const {fall=0,sit=0,kneel=0}=p
+  const rest=bodyPoint(body,k*(.269+.009*step),-.154+.018*abs(swing),-.117-.241*k*swing+.014*breath)
+  if(sit||kneel||fall){
+    const weight=max(sit,kneel,fall)
+    const low=fall?[.242*k,.128,-.073]:[.186*k,.662,-.323]
+    const folded=lerp3(rest,low,weight)
+    for(let j=0;j<3;j++)rest[j]=folded[j]
+  }
+  const request=asGesture(p[signArm(k)])
+  const weight=request?.weight||0
+  const target=weight>0?lerp3(rest,request.goal,weight):rest
+  // Optional lift on a reach prevents crossing a counter or the bag itself.
+  if(request?.arc&&weight<1)target[1]+=request.arc*4*weight*(1-weight)
+  const base=bodyPoint(body,k*.194,shoulderH,0)
+  const delta=diff3(target,base),distance=hypot(...delta)
+  // The shoulder blade glides a few centimetres before the elbow is straight.
+  // Outside anatomical reach, stop the arm. Never stretch a limb to hide
+  // a bad prop path. The contact suite checks the residual on every hold.
+  const bent=request?.axis||request?.contact?.normal
+  const reserve=bent?.014*smoothRange(.21,.913,request.curl??weight):0
+  const glide=.023*smoothRange(.48,.618,distance)+min(.032,max(0,distance-(armSpan+.018)+reserve))
+  const shoulder=add3(base,unit3(delta),glide)
+  const lift=smoothRange(.03,.49,target[1]-base[1])
+  const out=k*(.45+.44*lift)
+  const room=(request?.clearance||0)*smoothRange(.03,.428,weight)
+  const pole=bodyVector(body,mix(out,.846*k,room),mix(-.97+.58*lift,.386,room),mix(.67-.68*lift,.985,room))
+  const [elbow,hand]=joint(shoulder,target,pole,ARM_UPPER,ARM_FORE+HAND_REACH)
+  const wrist=add3(hand,unit3(diff3(elbow,hand)),HAND_REACH)
+  const open=request?.style==='open'&&weight>.31
+  const style=weight>.31?request.style:'relax'
+  const arm={k,shoulder,elbow,wrist,hand,request,weight,style,open,rest,target,base,clock:t}
+  if(bent)flexWrist(arm,pole)
+  return arm
+}
+function skeleton(p={}){
+  const b=chestMotion(p)
+  b.legs=[solveLeg(b,p,-1),solveLeg(b,p,1)]
+  b.arms=[solveArm(b,p,-1),solveArm(b,p,1)]
+  return b
+}
+
+;
+// hands.js
+'use strict';
+// A small sweep for the soft finger pads. All five fingers of both hands
+// share these two buffers. The profile tapers into the last rounded cap.
+const digitMeshes=jointPattern([[0,.91],[1,1.05],[2,1],[3,.924],[4,.861],[5,.593],[6,0]],[4,5,7])
+const poseOrigin=bodyFrame([0,0,0])
+function parallelAcross(axis,guide){
+  let cross=add3(guide,axis,-dot3(axis,guide))
+  if(dot3(cross,cross)<.0001)cross=cross3(axis,abs(axis[0])<.8?axX:axY)
+  return unit3(cross)
+}
+function digit(m,points,across,r,ink,q){
+  const {v,n,original:o}=digitMeshes(q)
+  let x=across
+  for(let j=0;j<7;j++){
+    const p=points[j],a=points[max(j-1,0)],b=points[min(j+1,6)]
+    let y=unit3(diff3(b,a))
+    if(dot3(y,y)<.5)y=axY
+    x=parallelAcross(y,x)
+    const z=cross3(x,y)
+    const top=j===6?1:j===5?.55:j===4?.16:0
+    const factor=sqrt(1-top*top)
+    for(let k=0;k<n;k++){
+      const i=(j*n+k)*7
+      const u=o[i]*r,w=o[i+2]*r
+      for(let c=0;c<3;c++){
+        v[i+c]=p[c]+x[c]*u+z[c]*w
+        v[i+c+3]=(x[c]*o[i+3]+z[c]*o[i+5])*factor+y[c]*top
+      }
+    }
+  }
+  wear(m,poseOrigin,digitMeshes,ink,q,1,1,1,MAT.SKIN)
+}
+const FINGER_LENGTH=[.87,1,.964,.81]
+const WRAP=[[.03,-.013],[.036,.008],[.028,.027],[.009,.035],[-.012,.032],[-.024,.02],[-.027,.014]]
+const PINCH=[[-.036,-.008],[-.026,-.017],[-.012,-.023],[.005,-.019],[.018,-.015],[.029,-.011],[.035,-.008]]
+const PIN_THUMB=[[-.037,-.014],[-.042,-.002],[-.039,.009],[-.025,.018],[-.009,.018],[.012,.014],[.023,.009]]
+const GRIP_THUMB=[[.026,-.008],[.017,-.024],[.003,-.032],[-.01,-.032],[-.021,-.024],[-.026,-.014],[-.027,-.006]]
+// A finger folds around the outside of the handle. Its centreline must
+// account for the pad thickness as well as the radius of the handle.
+const curled=(curve,pads)=>curve.map(([a,b],i)=>{
+  const r=hypot(a,b)
+  return [a/r,b/r,pads[i],atan2(b,a)]
+})
+const FOUR=curled(WRAP,[.012,.013,.012,.0105,.009,.006,.002])
+const THUMB=curled(GRIP_THUMB,[.011,.013,.015,.014,.012,.009,.003])
+const FLAT_PAD=[.021,.016,.013,.011,.0095,.007,.0045]
+const FLAT_THUMB=[.028,.023,.019,.017,.014,.01,.006]
+function restingPoint(f,x,y,pad,t,touch){
+  const r=touch.sphere
+  const h=r?sqrt(max(0,(r+pad)*(r+pad)-x*x-y*y))-r:pad+(.014-touch.curve)*t*t
+  return bodyPoint(f,x,y,h)
+}
+// Transport a neutral, slightly pronated palm with the forearm instead of
+// projecting onto a fixed pole. The old pole rolled the wrist 90 degrees
+// whenever it happened to point in the same direction as the forearm.
+function freePalm(wrist,hand,k,spread){
+  const y=unit3(diff3(hand,wrist))
+  const r=.7071067811865476
+  const turn=1.19*(1-.847*max(spread,smoothRange(.24,.925,-y[2])))
+  const d=k*sin(turn)*r,x0=[cos(turn),-d,d]
+  const m=1-r*(y[1]+y[2])
+  const x=m>.001?add3(x0,[y[0],y[1]-r,y[2]-r],-dot3(x0,y)/m):parallelAcross(y,axX)
+  return {o:wrist,x,y,z:cross3(y,x)}
+}
+// Project the palm onto a handle's cross section. A vertical pole has no
+// unique 'top' so let the wrist choose the side of the pole instead.
+function gripPlane(arm){
+  const {request,hand,wrist,k}=arm
+  const axis=request.axis
+  // The thumb must stay on its own end of the grip throughout the move.
+  // Choose in body space, independently of the instantaneous elbow bend.
+  // An object rotating between postures can supply its own orientation.
+  const order=request.order??request.rail?.order??(axis[0]+axis[2]*k+.29*axis[1]<0?-1:1)
+  const x=order<0?[-axis[0],-axis[1],-axis[2]]:axis
+  const pinch=request.style==='pinch'
+  const side=smoothRange(.55,.96,abs(x[1]))
+  const towards=unit3(diff3(wrist,hand))
+  const up=pinch?request.along||axY:add3([-.159*k,.963-.873*side,.698*side],towards,.164+.29*side)
+  const y=parallelAcross(x,up)
+  const z=cross3(y,x)
+  // At a transverse bar the fingers curl away from the wearer. A bag
+  // carried lengthwise has its fingers curled toward the outside instead.
+  return {o:hand,x,y,z}
+}
+// Keep the pads on the grip while the wrist arches over it. Bending the
+// wrist shortens the elbow-to-grip distance. Solve that distance first,
+// then reconstruct both links using their unchanged anatomical lengths.
+function flexWrist(arm,pole){
+  const {request,weight,shoulder,hand}=arm
+  const pressure=smoothRange(.213,.972,request.curl??weight)
+  if(!pressure)return
+  const press=request.contact,pinch=request.style==='pinch'
+  if(!press&&request.style==='open')return
+  const plane=!press&&gripPlane(arm)
+  const lift=press?add3(press.normal,press.along,-.512):
+    pinch?add3([0,0,0],plane.y,-1):add3(plane.y,plane.z,-.342)
+  const aim=unit3(lift),back=unit3(diff3(arm.elbow,hand))
+  const alignment=dot3(back,aim)
+  let bend=pressure*(press?.527:pinch?.534:.783)*
+    smoothRange(.012,.234,1+alignment)*(1-smoothRange(.158,.984,alignment))
+  const a=ARM_FORE,b=HAND_REACH
+  const need=hypot(...diff3(shoulder,hand))-ARM_UPPER+.00008
+  if(need>=a+b||bend<1e-6)return
+  if(need>a-b){
+    // At full extension the hand flattens, rather than stretching the arm.
+    const c=clamp((need*need+b*b-a*a)/(2*need*b),0,1)
+    bend=min(bend,.998*sqrt(max(0,1-c*c)))
+  }
+  const high=b*bend,along=sqrt(b*b-high*high)
+  const lower=along+sqrt(a*a-high*high)
+  const [elbow]=joint(shoulder,hand,pole,ARM_UPPER,lower)
+  const axis=unit3(diff3(elbow,hand))
+  const arch=parallelAcross(axis,aim)
+  arm.wrist=add3(add3(hand,axis,along),arch,high)
+  arm.elbow=elbow
+}
+function handModel(arm,rich=true){
+  const {wrist,hand,request,k,weight:w}=arm
+  const at=request?.curl??w
+  const useGrip=!!request?.axis&&request.style!=='open'&&at>.184
+  const align=useGrip?smoothRange(.184,.803,at):0
+  const closed=useGrip?smoothRange(.533,.996,at):0
+  const pinch=useGrip&&request.style==='pinch'
+  const radius=useGrip?(request.radius??request.rail?.radius??.021):0
+  const edge=pinch?(request.radius??request.rail?.radius??.005):0
+  const indicate=request?.style==='point',wave=request?.style==='open'
+  const spread=indicate||wave?smoothRange(.09,.943,w):0
+  const touch=request?.contact
+  const press=touch?smoothRange(.327,.948,w):0
+  const f=freePalm(wrist,hand,k,spread),g=useGrip?gripPlane(arm):press?{}:f
+  if(press){
+    const {along,normal}=touch
+    g.x=unit3(cross3(along,normal))
+    g.y=unit3(cross3(normal,g.x))
+    g.z=normal
+    g.o=hand
+  }
+  const center=bodyPoint(f,0,.052,0)
+  const knuckle=press?bodyPoint(g,0,0,.026):useGrip?bodyPoint(g,0,pinch?-.034:radius+.021+.009*(1-closed),pinch?-.013:-.009):center
+  const curl=max(press,align)
+  const palm=lerp3(center,knuckle,curl)
+  const across=unit3(lerp3(f.x,g.x,curl))
+  const fingers=[]
+  if(rich){
+    const curved=pinch?PINCH:FOUR
+    for(let j=0;j<4;j++){
+      const finger=[]
+      const x=(j-1.5)*.0212
+      const extend=indicate&&j!==1?0:spread
+      const length=FINGER_LENGTH[j]*(.838+.17*extend)
+      const split=useGrip&&!pinch?.54*(1-FINGER_LENGTH[j]):0
+      const c=cos(split),s=sin(split)
+      for(let i=0;i<7;i++){
+        const t=i/6
+        const hook=indicate&&j!==1?spread:0
+        const pad=bodyPoint(f,x*(.926+.411*t*extend),.068+length*t*(.091-.081*hook*t*t),(.024+.04*hook-.023*extend)*t*t)
+        if(press){
+          const pt=restingPoint(g,x*(.943+.419*t),.024+.089*FINGER_LENGTH[j]*t,FLAT_PAD[i],t,touch)
+          finger.push(lerp3(pad,pt,press))
+        }else if(!useGrip)finger.push(pad)
+        else{
+          const [a,b,r,theta]=curved[i]
+          let p
+          if(pinch)p=bodyPoint(g,x,a*FINGER_LENGTH[j],b-(edge-.005)*t-.026*t*(1-closed))
+          else if(closed===1)p=bodyPoint(g,x,(a*c+b*s)*(radius+r),(b*c-a*s)*(radius+r))
+          else{
+            // Sweep each fingertip around the surface, rather than taking
+            // a chord through the grip when the hand opens or closes.
+            const y=radius+.02-.012*t*t,z=-.012+.104*t*FINGER_LENGTH[j]
+            const a=mix(atan2(z,y),theta-split,closed)
+            const d=mix(hypot(y,z),radius+r,closed)
+            p=bodyPoint(g,x,cos(a)*d,sin(a)*d)
+          }
+          finger.push(lerp3(pad,p,align))
+        }
+      }
+      fingers.push(finger)
+    }
+  }
+  const thumb=[],curve=pinch?PIN_THUMB:THUMB
+  for(let i=0;i<7;i++){
+    const t=i/6
+    const pad=bodyPoint(f,-k*(.024+(.018+.023*spread)*sin(t*1.84)),.029+t*.065,.006+.019*t)
+    if(press){
+      const pt=restingPoint(g,-k*(.027+.045*sin(t*1.571)),-.017+.069*t,FLAT_THUMB[i],t,touch)
+      thumb.push(lerp3(pad,pt,press))
+    }else if(!useGrip)thumb.push(pad)
+    else{
+      const [a,b,r]=curve[i]
+      const p=pinch?bodyPoint(g,-k*(.035-.039*t),a,b+(edge-.005)*t+.022*t*(1-closed)):
+        bodyPoint(g,-k*(.038-.013*t*t+.012*t*(1-closed)),
+          mix(radius+.012-.036*t,a*(radius+r),closed),mix(-.006-.058*t,b*(radius+r),closed))
+      thumb.push(lerp3(pad,p,align))
+    }
+  }
+  return {palm,across,closed,fingers,thumb,pinch,f,g,spread,knuckle,center,press,align}
+}
+function modelHand(m,arm,skin,q){
+  const {wrist,hand}=arm
+  if(!q){
+    const a=alongAxis(wrist,hand)
+    ellipsoid(m,a,0,.068,0,.044,.062,.04,skin,0,MAT.SKIN)
+    return
+  }
+  const rich=q===2||!!arm.request?.axis||arm.style==='point'||arm.style==='open'
+  const h=handModel(arm,rich)
+  const {palm,across,fingers,closed,thumb,spread}=h
+  softRod(m,wrist,palm,.0345,skin,1,MAT.SKIN)
+  const up=unit3(lerp3(h.f.y,h.g.y,max(h.align,h.press)))
+  const y=parallelAcross(across,dot3(up,up)>.5?up:h.f.y)
+  const flat={o:palm,x:across,y,z:cross3(across,y)}
+  ellipsoid(m,flat,0,0,0,.047,mix(.042,.029,closed),mix(.028,.032,closed),skin,q,MAT.SKIN)
+  if(rich)for(let j=0;j<4;j++)digit(m,fingers[j],across,j===3?.0095:.0107,skin,q)
+  else ellipsoid(m,h.f,0,.095,.009,.039,.037,.02,skin,1,MAT.SKIN)
+  digit(m,thumb,across,.0148,skin,q)
+}
+
+;
 // cast.js
 'use strict';
 // Small anonymous stage figures for the classroom re-enactments. A pose describes
@@ -8230,102 +9087,207 @@ const hiVis=0xd8e938,safetyOrange=0xf96025,cream=0xf8f1d9
 const lerp3=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)]
 const diff3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
 const unit3=a=>norm3(a[0],a[1],a[2])
-function localPoint(model,point){
-  const x=point[0]-model.x,z=point[2]-model.z
-  return [x*model.ca+z*model.sa,point[1]-model.y,z*model.ca-x*model.sa]
-}
-// Two-link limb with a preferred bend plane and bounded reach.
-function joint(root,tip,pole,upper,lower){
-  const span=diff3(tip,root),len=hypot(...span)
-  const d=clamp(len,abs(upper-lower)+.01,upper+lower-.0001)
-  const axis=unit3(span),side=unit3(add3(pole,axis,-dot3(pole,axis)))
-  const part=(d*d+upper*upper-lower*lower)/(2*d)
-  const elbow=add3(add3(root,axis,part),side,sqrt(max(0,upper*upper-part*part)))
-  return [elbow,add3(root,axis,d)]
+// An in-between outline for incidental walkers, also pre-baked into the
+// street library. A rounded head, shoulder slope and shoes matter at 30 m.
+// A single tapered ring at the knee and elbow keeps the library small.
+const WALKER={
+  top:sculpt([[-.084,0],[-.016,.194,.133],[.166,.176,.13],[.396,.223,.136],[.463,.205,.113],[.534,.073,.064]],[6]),
+  leg:sculpt([[0,.098,.108],[.417,.078,.08,-.042],[.853,.052,.056]],[5]),
+  shoe:sculpt([[-.091,.069,.143,-.048],[-.059,.077,.149,-.048],[.039,.052,.072],[.066,0]],[5]),
+  sleeve:sculpt([[-.063,0],[0,.085],[.218,.064]],[5]),
+  arm:sculpt([[.146,.057],[.32,.054,.052,-.034],[.597,.042,.044],[.662,0]],[5]),
+  face:sculpt([[-.163,.067,.07],[-.042,.108,.111,-.014],[.066,.103,.12],[.111,0]],[6])
 }
 function passerBy(m,shirt,phase=0,walk=1){
+  if(m.m.actorDetail)return figure(m,shirt,{phase,walk,detail:0})
   const stride=sin(phase)*walk
-  m.shadow(0,.012,.01,.3,.19)
-  m.post(0,.87,0,.197,.56,shirt,0,5,.23)
-  m.post(0,1.45,0,.135,.238,FIGURE_SKIN,0,6,.146)
-  m.post(0,1.635,0,.148,.10,HAIR,0,6,.12)
+  const y=.938-.046*stride*stride
+  const torso=bodyFrame([0,y,0],-.115*stride,.047)
+  m.shadow(0,.012,.01,.277,.169+.078*abs(stride))
+  wear(m,torso,WALKER.top,shirt,0,1,1,1,MAT.CLOTH)
+  const head=bodyFrame([0,y+.641,-.037])
+  wear(m,head,WALKER.face,FIGURE_SKIN,0,1,1,1,MAT.SKIN)
+  wear(m,head,CUT.crop,HAIR,0,1,1,1,MAT.HAIR)
   for(const k of [-1,1]){
-    const step=k*stride
-    m.line([k*.1,.94,0],[k*.13,.069,step*.289],.099,JEANS,0,4,.063)
-    m.line([k*.21,1.37,0],[k*.26,.88,-step*.24],.08,shade(shirt,.9),0,4,.05)
+    const step=k*stride,foot=[k*.116,.093,step*.284]
+    const hip=[k*.092,y,.003]
+    const a=alongAxis(hip,foot)
+    wear(m,a,WALKER.leg,JEANS,0,1,hypot(...diff3(foot,hip))/.853,1,MAT.CLOTH)
+    wear(m,bodyFrame(foot,.095*k),WALKER.shoe,INK,0,1,1,1,MAT.RUBBER)
+    const b=alongAxis(bodyPoint(torso,.192*k,.421,0),[k*.282,y-.135,-.099-step*.302])
+    wear(m,b,WALKER.arm,FIGURE_SKIN,0,1,1,1,MAT.SKIN)
+    wear(m,b,WALKER.sleeve,shade(shirt,.9),0,1,1,1,MAT.CLOTH)
   }
 }
-function figure(m,shirt,pose={}){
-  const {walk=0,phase=0,lean=0,sit=0,fall=0,turn=0,vest=0,cap=0,skin=FIGURE_SKIN,
-    left=null,right=null,trousers=JEANS,jacket=false,hair=HAIR,sneakers=0xe6edf0,shadow=true}=pose
-  if(pose.simple){passerBy(m,shirt,phase,walk);return}
-  const stride=sin(phase)*walk,bob=stride*stride*.052
-  const mat=!!pose.mat
-  const kneel=pose.kneel||0
-  const pelvis=mat?.166:.925-.391*sit-.739*fall-.383*kneel-bob
-  const pitch=lean-.39*fall,c=cos(pitch),s=sin(pitch)
-  const pt=(x,h,z=0)=>[x,pelvis+c*h+s*z,-s*h+c*z]
-  if(shadow)m.shadow(0,.015,-fall*.24,.367,.23+.47*fall+abs(stride)*.16)
-  for(let k of [-1,1]){
-    const extremity=k*stride
-    const hip=pt(k*.098,0)
-    const foot=mat?[k*.266,.126,-.742]:[k*(.122+.036*fall),.118+.008*sit+.092*max(0,k*cos(phase))*walk,-.433*sit-.732*fall+extremity*.298]
-    if(kneel){
-      foot[2]=mix(foot[2],k>0?.48:-.51,kneel)
-      foot[0]+=k*.048*kneel
-    }
-    if(pose.kick&&k===1){
-      foot[1]+=.086*pose.kick;foot[2]-=.422*pose.kick
-    }else if(pose.shuffle){
-      foot[0]+=extremity*.103+k*.112
-      foot[2]=k*.056
-    }
-    const [knee,ankle]=joint(hip,foot,mat?[.42*k,.9,-.3]:[k*.1,0,-1],.418,.398)
-    m.line(hip,knee,.105,trousers,0,6,.087)
-    m.line(knee,ankle,.09,trousers,0,6,.064)
-    m.box(ankle[0],ankle[1]-.091,ankle[2]-.049,.143,.112,.256,INK,MAT.RUBBER,k*.088,0x374858)
-    m.box(ankle[0],ankle[1]-.112,ankle[2]-.055,.15,.034,.265,sneakers,MAT.RUBBER,k*.088)
-  }
-  m.line(pt(0,-.052),pt(0,.125),.202,trousers,0,8,.179)
-  m.line(pt(0,.047),pt(0,.414),.195,shirt,0,8,.24)
-  m.line(pt(0,.413),pt(0,.512),.24,shirt,0,8,.136)
-  if(vest){
-    m.line(pt(0,.08),pt(0,.409),.209,vest,0,8,.252)
-    m.line(pt(0,.135),pt(0,.184),.22,cream,MAT.MARK,8,.229,false)
-    for(const x of [-.109,.109]){
-      m.line(pt(x,.233,-.197),pt(x,.449,-.205),.024,cream,MAT.MARK,4)
-      m.line(pt(x,.233,.197),pt(x,.449,.205),.024,cream,MAT.MARK,4)
-    }
-  }
-  m.line(pt(0,.47),pt(0,.632),.082,skin)
-  const [hx,hy,hz]=pt(0,.657,-.029)
-  const head=m.child(hx,hy,hz,turn)
-  head.oval(0,0,0,.149,.18,.156,skin,0,8,5)
-  head.oval(0,.065,.037,.158,.143,.16,hair,0,8,4)
+// Anonymous stylised characters. The same clothing and hair appear in
+// contrasting variants. Only motion and evidence distinguish the reports.
+function faceModel(m,s,shirt,skin,p,q){
+  const head=s.head,ink=p.hair||HAIR,cap=p.cap
+  const style=p.style??([COAT.ice,COAT.coral,COAT.plum].includes(shirt)?1:
+    [COAT.yellow,COAT.berry,COAT.sand].includes(shirt)?2:0)
+  wear(m,head,CUT.head,skin,q,1,1,1,MAT.SKIN)
+  const long=!cap&&style===2
+  const hairTint=style===1&&ink===HAIR?0x422e2c:ink
+  wear(m,head,long?CUT.bob:CUT.crop,hairTint,q,1,1,1,MAT.HAIR)
   if(cap){
-    head.oval(0,.109,.019,.182,.132,.194,cap,MAT.METAL,8,4)
-    head.disk(0,.094,-.118,.162,.164,cap,0,10)
+    wear(m,head,CUT.cap,cap,q,1,1,1,MAT.CLOTH)
+    ellipsoid(m,head,0,.053,-.12,.116,.013,.068,shade(cap,.87),q,MAT.CLOTH)
+    if(q){
+      wear(m,head,CUT.capBand,shade(cap,.76),q)
+      ellipsoid(m,head,0,.089,-.136,.031,.028,.008,cap===cream?COAT.navy:cream,1)
+    }
+  }else if(q){
+    wear(m,frameAt(head,-.004,.081,-.085),CUT.fringe,shade(hairTint,1.067),q,1.13,.91,.966,MAT.HAIR)
+    if(style===1){
+      ellipsoid(m,head,0,.074,.159,.069,.064,.065,hairTint,q,MAT.HAIR)
+      ellipsoid(m,head,0,.061,.122,.059,.053,.026,shade(shirt,.708),1,MAT.CLOTH)
+      if(q===2)ellipsoid(m,head,-.019,.09,.168,.055,.053,.052,shade(hairTint,1.076),1,MAT.HAIR)
+    }else if(!long&&q===2){
+      ellipsoid(m,head,.039,.107,-.059,.059,.029,.058,shade(hairTint,1.103),1,MAT.HAIR)
+    }
   }
-  const hands=[]
-  for(let k of [-1,1]){
-    const shoulder=pt(.211*k,.404)
-    const goal=(k<0?left:right)||pt(k*.264,-.226+.039*abs(stride),-.088-.271*k*stride)
-    const [elbow,hand]=joint(shoulder,goal,[k*.43,-.94,.465],.315,.352)
-    m.line(shoulder,elbow,.09,shirt,0,6,.071)
-    m.line(elbow,hand,.069,jacket?shirt:skin,0,6,.044)
-    m.oval(...hand,.061,.072,.061,skin,0,6,3)
-    hands.push(m.p(...hand))
+  if(!q)return
+  const blush=tint(skin,0xb24735,.207),shadow=shade(skin,.8),features=tint(ink,skin,.132)
+  // A small, untextured profile makes the direction of a glance readable.
+  for(const k of [-1,1]){
+    if(!long){
+      ellipsoid(m,head,k*.107,-.019,.006,.018,.032,.022,skin,1,MAT.SKIN)
+      if(q>1)ellipsoid(m,head,k*.121,-.016,.005,.006,.016,.011,blush,0,MAT.SKIN)
+    }
+    if(long)ellipsoid(m,head,k*.098,-.041,.008,.031,.105,.051,hairTint,q,MAT.HAIR)
+    else ellipsoid(m,head,k*.102,.027,-.022,.009,.03,.015,hairTint,1,MAT.HAIR)
+    const blink=p.blink??s.blink
+    const look=clamp(s.eye,-.005,.005)
+    const eyeX=k*.045+look,eyeZ=-.113+k*.47*look
+    const eyeY=-.008-s.lookDown
+    ellipsoid(m,head,eyeX,eyeY,eyeZ,.009,.012-.009*blink,.005,features,1)
+    if(q===2){
+      if(blink<.47)ellipsoid(m,head,eyeX+.002,eyeY+.003,eyeZ-.004,.0027,.0026,.002,cream,0)
+      const brow=.006*(p.brow||0)-.002*blink
+      softRod(m,bodyPoint(head,k*.029,.016+brow,-.119),bodyPoint(head,k*.049,.021+brow,-.11),.0041,features,1)
+      softRod(m,bodyPoint(head,k*.049,.021+brow,-.11),bodyPoint(head,k*.064,.017+.614*brow,-.099),.0032,features,1)
+      ellipsoid(m,head,k*.059,-.035,-.094,.013,.006,.008,tint(skin,blush,.52),0,MAT.SKIN)
+    }
   }
-  return hands
+  ellipsoid(m,head,0,-.033,-.119,.015,.019,.016,tint(skin,0xf19f77,.18),1,MAT.SKIN)
+  const talk=(p.say||0)*(.59+.251*sin(21*s.t)+.159*cos(31.9*s.t))
+  const mouth=tint(shadow,0x6b3734,.5)
+  for(const k of [-1,1])softRod(m,bodyPoint(head,0,-.072,-.121),
+    bodyPoint(head,k*.02,-.07-talk*.004,-.117),.0035,mouth,0)
+  if(q>1&&talk>.089)ellipsoid(m,head,0,-.072-.003*talk,-.12,.014,.003+.008*talk,.004,mouth,0)
+}
+
+function renderLeg(m,l,p,q){
+  const pants=p.trousers??JEANS,shoe=p.shoe||INK,sole=p.sneakers??0xe6edf0
+  const thigh=alongAxis(l.hip,l.knee),shin=alongAxis(l.knee,l.foot)
+  if(q)flexLimb(m,l.hip,l.knee,l.foot,KNEE,q,pants,1,MAT.CLOTH)
+  else{
+    wear(m,thigh,CUT.thigh,pants,q,1,1,1,MAT.CLOTH)
+    wear(m,shin,CUT.shin,pants,q,1,1,1,MAT.CLOTH)
+  }
+  if(q)wear(m,shin,CUT.cuff,shade(pants,.84),q)
+  wear(m,l.shoe,CUT.trainer,shoe,q,1,1,1,MAT.RUBBER)
+  if(q){
+    wear(m,l.shoe,CUT.sole,sole,q,1,1,1,MAT.RUBBER)
+    if(q===2){
+      const stripe=tint(sole,shoe,.29)
+      for(let k of [-1,1])softRod(m,bodyPoint(l.shoe,k*.066,-.038,-.115),
+        bodyPoint(l.shoe,k*.06,-.016,-.001),.009,stripe,0)
+      for(let a of [0,.024,.048])softRod(m,bodyPoint(l.shoe,-.028,.016-a*.587,-.069-a),
+        bodyPoint(l.shoe,.028,.016-a*.587,-.069-a),.0045,stripe,0)
+    }
+  }
+}
+function renderTee(m,s,shirt,skin,p,q){
+  const f=s.body,trim=p.trim??shade(shirt,.776)
+  const tuck=clamp((p.sit||0)*.103+(p.crouch||0)*.051+(p.kneel||0)*.062+(p.fall||0)*.059,0,.115)
+  const garment=tuck?frameAt(f,0,tuck,0):f
+  const scale=1-tuck/.525
+  const roomy=p.vest?.94:shirt===COAT.aqua||shirt===COAT.navy?1.034:.987
+  wear(m,s.hips,CUT.seat,p.trousers??JEANS,q,1,1,1,MAT.CLOTH)
+  wear(m,garment,CUT.tee,shirt,q,roomy,scale,p.vest?.894:1,MAT.CLOTH)
+  wear(m,frameAt(f,0,.476,-.012),CUT.neck,skin,q,1,1,1,MAT.SKIN)
+  if(q){
+    wear(m,garment,CUT.hem,trim,q,roomy,scale,1,MAT.CLOTH)
+    wear(m,frameAt(f,0,0,-.006),CUT.collar,trim,q,1,1,1,MAT.CLOTH)
+    if(!p.vest&&[COAT.aqua,COAT.leaf,COAT.sand].includes(shirt)){
+      wear(m,garment,CUT.yoke,tint(shirt,trim,.931),q,roomy,scale,1,MAT.CLOTH)
+      wear(m,garment,CUT.edge,tint(shirt,cream,.716),q,roomy,scale,1,MAT.CLOTH)
+    }
+    if(!p.vest&&q>1&&[COAT.coral,COAT.plum,COAT.yellow].includes(shirt)){
+      wear(m,garment,TRIM.pocket,tint(shirt,trim,.658),q,roomy,scale,1,MAT.CLOTH)
+      wear(m,garment,TRIM.welt,tint(shirt,cream,.481),q,roomy,scale,1,MAT.CLOTH)
+    }
+  }
+  if(p.vest){
+    wear(m,garment,CUT.jacket,p.vest,q,1,scale,1,MAT.CLOTH)
+    wear(m,garment,CUT.stripe,cream,q,1,scale,1,MAT.MARK)
+    if(q){
+      for(const strip of TRIM.tape)wear(m,garment,strip,cream,q,1,scale,1,MAT.MARK)
+      wear(m,garment,TRIM.zip,INK,q,1,scale,1,MAT.CLOTH)
+      wear(m,garment,TRIM.tab,COAT.navy,q,1,scale,1,MAT.CLOTH)
+      wear(m,garment,TRIM.mark,cream,q,1,scale,1,MAT.MARK)
+    }
+  }
+}
+function figureFrame(m,shirt,pose,q){
+  if(pose.clock==null&&m.m.poseClock!=null)pose={...pose,clock:m.m.poseClock,beat:shirt%7}
+  const s=skeleton(pose)
+  if(q){
+    // Stagger quick blinks without using a mutable timer or random numbers.
+    const t=s.t+(shirt%217)*.072
+    const dt=abs(t-round(t/3.879)*3.879)
+    s.blink=1-smoothRange(.019,.104,dt)
+  }
+  return s
+}
+function figure(m,shirt,pose={}){
+  if(pose.simple&&!m.m.actorDetail){passerBy(m,shirt,pose.phase||0,pose.walk||0);return}
+  const q=pose.detail??(pose.simple?0:m.m.actorDetail??0)
+  const s=figureFrame(m,shirt,pose,q)
+  const skin=pose.skin??FIGURE_SKIN,fall=pose.fall||0
+  if(pose.shadow!==false){
+    if(!q||fall>.1||pose.sit||pose.kneel||pose.mat)m.shadow(0,.013,-fall*.18,.311,.192+.506*fall+abs(s.swing)*.093)
+    if(q)for(const leg of s.legs){
+      const [x,h,z]=leg.foot
+      if(h<.212)m.shadow(x,.009,z-.046,.094,.157)
+    }
+  }
+  const clothes=pose.vest||pose.trousers||pose.shoe?pose:
+    [COAT.coral,COAT.sand,COAT.plum,COAT.berry].includes(shirt)?
+      {...pose,trousers:0x334864,shoe:0xe9dfc8,sneakers:0xbab5ac}:pose
+  for(const l of s.legs)renderLeg(m,l,clothes,q)
+  renderTee(m,s,shirt,skin,clothes,q)
+  faceModel(m,s,shirt,skin,pose,q)
+  for(const arm of s.arms){
+    const upper=alongAxis(arm.shoulder,arm.elbow),lower=alongAxis(arm.elbow,arm.wrist)
+    const cloth=!!pose.jacket
+    if(q)flexLimb(m,arm.shoulder,arm.elbow,arm.wrist,ELBOW,q,cloth?shirt:skin,cloth?1.156:1,cloth?MAT.CLOTH:MAT.SKIN)
+    else wear(m,upper,CUT.upper,cloth?shirt:skin,q,cloth?1.14:1,1,cloth?1.14:1,cloth?MAT.CLOTH:MAT.SKIN)
+    wear(m,upper,CUT.sleeve,shirt,q,1,1,1,MAT.CLOTH)
+    if(q&&!cloth){
+      wear(m,upper,CUT.seam,pose.trim??shade(shirt,.793),q)
+      if(!pose.vest&&q>1)wear(m,upper,CUT.piping,tint(shirt,cream,.66),q)
+    }
+    if(!q)wear(m,lower,CUT.fore,cloth?shirt:skin,q,cloth?1.23:1,1,cloth?1.23:1,cloth?MAT.CLOTH:MAT.SKIN)
+    if(cloth&&q)ellipsoid(m,lower,0,.259,0,.046,.024,.046,shade(shirt,.783),1)
+    modelHand(m,arm,skin,q)
+  }
+  return s.arms.map(a=>m.p(...a.hand))
 }
 // A raised hand is signalled by the hand motion, never by appearance.
 function wave(t,k=1,level=1){
-  return [k*(.35+.126*sin(t*9)),1+level*.89,-.17]
+  return gesture([k*(.37+.118*sin(t*7.9)),1.79+.041*cos(t*5.2),-.182-.064*sin(t*4.2)],clamp(level),'open',.092)
 }
-function hoop(m,x,y,z,r,tube,col,segments=20,mat=MAT.RUBBER){
-  let last=[x,y+r,z]
+// The goodbye is a relaxed, forward wave. A call for assistance is
+// larger, overhead and sustained, as in the other incident scenes.
+function goodbye(t,k,level){
+  return gesture([k*(.257+.091*sin(t*9.4)),1.579+.039*cos(t*6.1),-.416+.042*sin(t*9.4)],level,'open',.063)
+}
+function hoop(m,x,y,z,r,tube,col,segments=20,mat=MAT.RUBBER,rotation=0){
+  let last=[x+r*sin(rotation),y+r*cos(rotation),z]
   for(let i=1;i<=segments;i++){
-    const a=i*TAU/segments
+    const a=rotation+i*TAU/segments
     const next=[x+r*sin(a),y+r*cos(a),z]
     m.line(last,next,tube,col,mat,5,tube,false)
     last=next
@@ -8340,23 +9302,85 @@ function wheel(m,x,y,z,r,angle=0,spokes=8){
   }
   m.line([x,y,z-.046],[x,y,z+.046],.038,CHROME,MAT.METAL)
 }
-function wheelchair(m,t,moving=true){
+function rollEffort(d,length){
+  return smoothRange(.008,min(.382,length*.427),min(d,length-d))
+}
+// During the push, the hands stay on the same part of the rotating rim
+// instead of sliding along it. During recovery they lift, move back and
+// close again. At the curb the rider rests both hands on top of the rims.
+function wheelchair(m,t,moving=true,travel=null,effort=moving?1:0){
   const metal=0x9fbbc7
+  const progress=travel??(moving?t*1.12:0)
+  const radius=.294,stride=1.217,push=1.588*radius
+  const wheelAngle=-progress/radius
+  const cycle=progress-stride*floor(progress/stride)
+  const recover=clamp((cycle-push)/(stride-push))
+  const lift=sin(PI*recover)**2*effort
+  const psi=mix(.133,.794+(stride*smooth(recover)-cycle)/radius,effort)
+  const pose={sit:1,name:'chair user',lean:.079+.096*smoothRange(.722,-.718,psi),clock:t,nod:.033,
+    shadow:false,leftFoot:[-.133,.297,-.507],rightFoot:[.133,.297,-.507]}
   m.shadow(0,.017,-.13,.41,.485)
   m.box(0,.373,-.025,.48,.103,.43,0x253c51,0,0,0x264f65)
-  m.box(0,.451,.183,.495,.519,.082,0x263d5d)
+  m.box(0,.451,.186,.409,.446,.067,0x263d5d)
   for(let k of [-1,1]){
-    const x=k*.245
-    m.line([x,.2,.094],[x,1.026,.22],.034,metal,MAT.METAL)
+    const x=k*.204
+    m.line([x,.2,.094],[x,.923,.223],.025,metal,MAT.METAL)
+    m.line([x,.919,.222],[x,.942,.361],.027,INK,MAT.RUBBER)
     m.line([x,.53,.169],[x,.199,-.456],.031,metal,MAT.METAL)
-    m.line([x,.2,-.465],[x,.2,-.65],.038,INK)
+    m.line([x,.2,-.465],[x,.2,-.65],.027,INK)
+    m.box(.142*k,.176,-.552,.204,.025,.224,INK,MAT.RUBBER)
     const side=m.child(.315*k,0,.037,PI/2)
-    wheel(side,0,.324,0,.294,moving?t*2.52:0)
-    hoop(side,0,.324,.047*k,.225,.013,metal,14,MAT.METAL)
+    wheel(side,0,.324,0,radius,wheelAngle)
+    const n=20,depth=-.049*k
+    hoop(side,0,.324,depth,.225,.013,metal,n,MAT.METAL,wheelAngle)
     side.line([-.468,.115,-.034],[-.468,.115,.034],.089,INK,MAT.RUBBER,8)
+    const pt=j=>[.225*sin(wheelAngle+TAU*j/n),.324+.225*cos(wheelAngle+TAU*j/n),depth]
+    const f=(psi-wheelAngle)*n/TAU,j=floor(f)
+    const rim=spanOn(side,'push rim '+k,pt(j),pt(j+1))
+    rim.radius=.013
+    const touch=grasp(m,rim,f-j)
+    // Contact follows the actual polygon, wrist roll the smooth tangent.
+    touch.axis=[0,-sin(psi),cos(psi)]
+    if(lift>.0001){
+      const pos=add3(touch.goal,[k*.047,.097,0],lift)
+        // Hold the open palm parallel to the rim during recovery.
+        handOff(pose,k,leavingGrip(touch,pos,1-.381*lift))
+    }else handOff(pose,k,touch)
   }
-  const swing=moving?.12*sin(t*5):0
-  figure(m,COAT.berry,{sit:1,left:[-.372,.574,.03+swing],right:[.372,.574,.03+swing],shadow:false})
+  figure(m,COAT.berry,pose)
+}
+// A compact strapped case for responders. The pack is carried at the
+// outside of the thigh. It is set down while the responder kneels, then
+// the freed hand can join the other in the assistance gesture.
+const PACK_SHAPE=sculpt([[0,0],[.006,.183,.082],[.021,.214,.109],[.051,.222,.114],
+  [.261,.222,.114],[.297,.207,.106],[.313,.183,.084],[.317,0]],[8,12,20],null,.43)
+function responderPack(pack,medic){
+  const f=bodyFrame([0,0,0]),q=pack.m.actorDetail??0
+  const colour=medic?0xd23b39:0x3a5a76
+  wear(pack,f,PACK_SHAPE,colour,q,1,1,1,MAT.CLOTH)
+  for(const k of [-1,1]){
+    pack.line([k*.082,.303,0],[k*.076,.408,0],.017,INK,MAT.RUBBER,7)
+    pack.line([k*.155,.022,.098],[k*.155,.297,.098],.011,shade(colour,.7))
+    if(medic){
+      pack.box(0,.121,k*.116,.184,.058,.011,cream,MAT.GLOW)
+      pack.box(0,.063,k*.116,.058,.175,.011,cream,MAT.GLOW)
+    }else{
+      pack.box(0,.196,k*.111,.399,.048,.021,0xffbe34,MAT.MARK)
+      pack.box(.126*k,.166,.135,.047,.095,.023,CHROME,MAT.METAL)
+    }
+  }
+  return gripBar(pack,medic?'first aid kit':'toolbox',[-.083,.409,0],[.083,.409,0],.021,INK)
+}
+function carryKit(actor,pose,medic,side,lower=0,release=0,place=-.362){
+  const swing=(pose.walk||0)*sin((pose.phase||0)-.43)*side
+  const x=side*(.378+.077*lower+.062*(pose.walk||0)*(1-lower)),z=mix(-.104-.087*swing,place,lower)
+  const y=mix(.413+.021*abs(swing),.004,lower)
+  const pack=actor.child(x,y,z,PI*.5*side)
+  const handle=responderPack(pack,medic)
+  const grip=grasp(actor,handle,.5,1-release,'wrap',.063)
+  handOff(pose,side,grip)
+  if(lower>.97)actor.shadow(x,.002,z,.12,.233)
+  return handle
 }
 function railBarrier(m,width=2.8,flash=0){
   const legs=width*.39
@@ -9039,9 +10063,9 @@ function tennisMotion(f,t){
     const travel=smoothRange(.099,.889,step)
     const stroke=(step>.5?step-1:step)*RETURN_TIME*2
     const speed=clamp(abs(b-a)*.297)*sin(PI*travel)
-    const move=max(0,1-abs(stroke)*2.82)
-    const phi=clamp(stroke*5,-1.046,1.046)
-    const cue=smoothRange(0,.096,move)
+    // Set up early, follow through, then ease back to the ready pose.
+    const phi=clamp(stroke*4.28,-1.046,1.046)
+    const cue=smoothRange(-.692,-.24,stroke)*(1-smoothRange(.231,.819,stroke))
     const hand=[mix(.352,.586-.242*(1-cos(phi)),cue),mix(1.238,1.043+sin(phi)*.113,cue),mix(-.325,-.367-.281*sin(phi),cue)]
     players.push({x:mix(a,b,travel)-sign*.976,z:sign*(f.length/2-.165),sign,
       phase:PI*6*travel*sign,hand,cue,phi,speed,stroke})
@@ -9055,18 +10079,28 @@ function rally(m,f,t,dist,quality){
     const shirt=sign>0?0xf46c4c:0xf5f1dd
     if(dist>(quality?54:38)){backgroundFigure(p,shirt,phase);continue}
     const a=phi*cue,ax=mix(-.662,0,cue)
-    if(dist<(quality?30:21)){
-      figure(p,shirt,{turn:sin(stroke)*.23,right:hand,left:[-.268,1.104,-.431],
-        lean:.113+speed*.075,walk:speed,phase,cap:0xfdf8ea,shuffle:true,trousers:0x214862})
-    }else passerBy(p,shirt,phase,speed)
-    // Attach a narrow head, throat, handle and two short strings.
+    // The grip and the strings use the same frame, even at medium range.
     const q=p.child(...hand,-a)
     const end=[.39*cos(ax),.063-.39*sin(ax),0]
-    q.line([-.063,0,0],end,.016,0x716454,MAT.METAL,4)
+    const start=add3([0,0,0],end,-.209),finish=add3([0,0,0],end,.202)
+    const grip=gripBar(q,'racquet',start,finish,.021,INK,MAT.RUBBER)
+    grip.order=1
+    const shirtSide=sin(stroke)*cue
+    figure(p,shirt,{name:'player '+sign,clock:t,turn:-shirtSide*.31,right:grasp(p,grip,.209/.411),
+      left:[-.301,.981+.123*cue,-.318+.159*shirtSide],lean:.137+.069*speed,twist:-.331*cue,
+      walk:speed,phase,cap:0xfdf8ea,shuffle:true,trousers:0x214862,detail:dist<(quality?12:7)?1:0})
+    q.line(finish,lerp3(end,finish,.595),.016,0x716454,MAT.METAL,5)
     const ink=sign>0?0x1b5454:0xfe7344
-    const pt=j=>[end[0]+.164*cos(j*PI*.25),end[1]+.133*sin(j*PI*.25),0]
-    for(let j=0;j<8;j++)q.line(pt(j),pt(j+1),.012,ink,MAT.METAL,3,.012,false)
-    if(dist<20)for(let i of [0,2])q.line(pt(i),pt(i+4),.006,0xd0d9d4,MAT.PAINT,3)
+    const count=dist<20?16:8
+    const pt=j=>[end[0]+.164*cos(j*TAU/count),end[1]+.133*sin(j*TAU/count),0]
+    for(let side of [-1,1])q.line(lerp3(end,finish,.595),pt(count*(.5+.107*side)),.012,ink,MAT.METAL,4)
+    for(let j=0;j<count;j++)q.line(pt(j),pt(j+1),.011,ink,MAT.METAL,4,.011,false)
+    if(dist<20)for(let i=-2;i<=2;i++){
+      const dx=.164*sqrt(1-i*i*.112),dy=.133*sqrt(1-i*i*.112)
+      const [u,v]=end
+      q.line([u-dx,v+.044*i,0],[u+dx,v+.044*i,0],.0035,0xe4eeee,MAT.PAINT,3,.0035,false)
+      q.line([u+.054*i,v-dy,0],[u+.054*i,v+dy,0],.0035,0xe4eeee,MAT.PAINT,3,.0035,false)
+    }
   }
   if(dist<55){
     m.oval(...ball,.054,.054,.054,0xdcec47,MAT.PAINT,6,3)
@@ -9169,11 +10203,25 @@ function basketPractice(m,t,dist,quality){
     const stroke=t*1.637+j*.137,phase=stroke*TAU
     const k=2*(stroke-floor(stroke))-1,h=.124+.927*(1-k*k)
     const ink=j?0x258599:0xf1ce6a
-    if(dist<(quality?25:17))figure(p,ink,{walk:1,phase,lean:.17,right:[.426,.826+.314*h,-.382]})
-    else if(dist<56)passerBy(p,ink,phase,1)
+    if(dist<56){
+      const crown=spanOn(p,'basketball',[.402,h+.124,-.382],[.45,h+.124,-.382])
+      const contact=grasp(p,crown,.5,1,'open')
+      // Match the velocity at release. The hand follows through a few
+      // centimetres and waits for the ball to come back up to the palm.
+      const end=.201,width=.579,f=clamp((abs(k)-end)/width)
+      const hand=.248+.927*(1-end*end)-.927*2*end*width/3*(1-(1-f)**3)
+      const touch=palmOn(abs(k)<=end?contact:gesture([.426,hand,-.382],1,'open'),axY,[0,0,-1],.014,.124)
+      const guard=gesture([-.308-.037*cos(phase),1.036+.086*cos(phase),-.327+.111*sin(phase)],1,'relax')
+      figure(p,ink,{name:'dribbler '+j,walk:1,phase,lean:.189,clock:t,right:touch,left:guard,
+        detail:dist<(quality?12:7)?1:0,turn:.213,nod:.162})
+    }
     else backgroundFigure(p,ink,phase)
     if(dist<64){
-      p.oval(.426,h,-.382,.124,.124,.124,0xe36639,MAT.PAINT,7,4)
+      if(dist<(quality?17:9)){
+        const ball=p.child(.426,h,-.382,t*2.496)
+        ellipsoid(ball,poseOrigin,0,0,0,.124,.124,.124,0xe36639,2,MAT.PAINT)
+        for(const angle of [0,PI*.5])hoop(ball.child(0,0,0,angle),0,0,0,.123,.005,0x56332c,16)
+      }else p.oval(.426,h,-.382,.124,.124,.124,0xe36639,MAT.PAINT,7,4)
       p.shadow(.426,.02,-.382,.13,.122)
     }
   }
@@ -9532,49 +10580,164 @@ function reportType(i){
 const moments={
   crosswalk:[1.8,4.34],loading:[1.06,4.23],handover:[2.47,4.55],
   collision:[1.78,4.07],access:[1.6,3.44],case:[1.5,4.08],exit:[1.82,4.6],
-  lock:[1.89,4.64],pump:[1.83,4.43]
+  lock:[2.177,5.194],pump:[1.83,3.573]
 }
 function momentOf(i,j){
+  // In the paired transfer the mark is visible before both hands take
+  // the grip. In the other version wait until the tether has separated.
+  if(mission===5&&district==='tst'&&!i&&j===1)return exhibitData(0).live?3.425:1.973
   if(mission>=5)return (district==='wc'?[2.32,4.78]:district==='cwb'?[1.62,4.35]:[1.46,4.56])[j]
   if(mission===1&&exchanges[i]===2)return [1.69,4.4][j]
   return moments[reportType(i)][j]
 }
-function bagPose(kind,side,t){
-  const meet=smoothRange(.13,1.91,t),offer=smoothRange(1.35,2.22,t),give=smoothRange(2.20,2.79,t)
-  const retreat=smoothRange(2.91,5.87,t),greeting=smoothRange(2.8,3.39,t)*(1-smoothRange(4.18,4.98,t))
-  const trip=kind===2,shove=kind===1
-  const fall=trip?smoothRange(1.03,1.96,t):shove?smoothRange(2.42,3.103,t):0
-  const push=shove?smoothRange(2.008,2.35,t)*(1-smoothRange(2.44,2.89,t)):0
-  const spacing=trip?.939:.525
-  const a=-mix(1.71,spacing,trip?smoothRange(.16,1.15,t):meet)-(fall*(shove?.657:.27))-(kind===0?1.39*retreat:0)
-  const b=mix(1.87,spacing,meet)-push*.149+(trip?-.244*smoothRange(2,3,t):retreat*(shove?1.85:1.46))
-  const left=[a*side,0,.012],right=[b*side,0,-.08]
-  const bag=trip?[(a+.239)*side,.816-fall*.323,.313+fall*.215]:
-    [mix(mix(a+.288,-.043,offer),b-.306,give)*side,.823+.359*offer-.387*give,.194+.047*sin(t*4.1)]
-  return {kind,side,t,meet,offer,give,retreat,greeting,trip,shove,fall,push,left,right,bag}
-}
-function hold(actor,base,point){return localPoint(actor,base.p(...point))}
-function bagFollow(p,follow){
-  const {left,right,bag,kind,side}=p,age=follow?.age||0
-  const end=follow?smoothRange(.074,1.795,age):0
-  const leave=follow?smoothRange(.818,4.872,age):0
-  const medic=!!follow?.firstAid
-  const halt=kind===0&&follow?.help&&!medic
-  if(kind!==2&&follow){
-    // The carrier keeps the handles until clear of the shot. No tracking
-    // camera follows them beyond the event.
-    const move=kind===0&&halt?.151*end:2.073*leave
-    right[0]+=side*move
-    bag[0]+=side*move
-    bag[2]+=.096*leave
-    if(kind===0)left[0]-=side*move
+const TOTE=sculpt([[0,0],[.004,.189,.085],[.014,.216,.102],[.041,.223,.109],
+  [.184,.222,.107],[.273,.229,.105],[.308,.226,.092],[.325,.216,.071],[.329,0]],
+  [10,16,24],null,.44)
+const TOTE_EDGE=sculpt([[0,.224,.103],[.009,.229,.106],[.032,.23,.103],[.039,.227,.096]],
+  [10,16,24],null,.44)
+const TOTE_POCKET=sculpt([[0,0],[.004,.085,.01],[.018,.096,.013],[.129,.092,.01],[.134,0]],
+  [8,12,20],null,.46)
+function tote(m,drop=0,sway=0,roll=0){
+  const q=m.m.actorDetail??0, leather=0x854025,edge=0x9a4f27
+  // The handles pivot about the held bar. All seams, studs and pockets
+  // move in the frame of the suspended bag, independently of that bar.
+  const suspension=bodyFrame([0,0,0],0,sway,roll)
+  const at=(x,y,z)=>bodyPoint(suspension,x,y,z)
+  const base=frameAt(suspension,0,-.515,0)
+  wear(m,base,TOTE,0xf3a22e,q,1,1,1,MAT.CLOTH)
+  wear(m,frameAt(base,0,.259,0),TOTE_EDGE,0xe88123,q,1,1,1,MAT.CLOTH)
+  const crown=[0,-.096*drop,.117*drop]
+  for(const sign of [-1,1]){
+    const z=sign*.109
+    wear(m,frameAt(base,0,.052,z),TOTE_POCKET,0xe68a29,q,1,1,1,MAT.CLOTH)
+    m.line(at(-.091,-.327,z*1.09),at(.091,-.327,z*1.09),.006,0xfcca74)
+    for(const k of [-1,1]){
+      const a=at(k*.133,-.473,sign*.104),b=at(k*.14,-.221,sign*.092)
+      m.line(a,b,.014,edge,0,7)
+      if(q)m.line(at(k*.133,-.456,sign*.118),at(k*.14,-.227,sign*.105),.0026,0xf1bd66,0,4)
+      m.oval(...at(k*.14,-.251,sign*.108),.011,.011,.006,0xffd185,MAT.METAL,7,4)
+      const bend=at(k*.161,-.102-.064*drop,sign*.051+.109*drop)
+      const top=add3(crown,[k*.126,0,0])
+      let last=b
+      const count=q===2?5:2
+      for(let j=1;j<=count;j++){
+        const t=j/count,next=lerp3(lerp3(b,bend,t),lerp3(bend,top,t),t)
+        m.line(last,next,.017,leather,0,q===2?8:6)
+        last=next
+      }
+    }
   }
-  const stopping=follow&&kind===2&&!medic
-  const look=halt||stopping?end:0
-  p.faceA=halt?look*PI*.772:0
-  p.faceB=halt?look*PI*.748:stopping?-look*2.713:0
-  p.steps=follow&&kind!==2?(halt?1-end:.078+.922*sin(leave*PI)):null
-  return p
+  return gripBar(m,'tote',add3(crown,[-.138,0,0]),add3(crown,[.138,0,0]),.021,0x582d22)
+}
+function bagPose(kind,side,t,follow=null){
+  const age=follow?.age||0,clock=t+age,trip=kind===2,shove=kind===1
+  const meetA=smoothRange(.04,trip?1.21:1.81,t),meetB=smoothRange(.13,trip?2.067:1.91,t)
+  const fall=trip?smoothRange(1.014,2.036,t):shove?smoothRange(2.479,3.458,t):0
+  const offer=trip?0:smoothRange(shove?1.802:1.368,shove?2.304:2.217,t)
+  const take=trip?0:smoothRange(shove?1.713:1.79,shove?2.22:2.319,t)
+  const give=trip?0:smoothRange(shove?2.502:2.657,shove?3.075:3.466,t)
+  const release=trip?smoothRange(1.473,1.686,t):smoothRange(shove?2.467:2.645,shove?2.799:3.144,t)
+  const push=shove?smoothRange(1.91,2.304,t)*(1-smoothRange(2.512,2.961,t)):0
+  const greeting=kind===0?smoothRange(3.198,3.824,t)*(1-smoothRange(4.56,5.191,t)):0
+  const turn=trip?0:smoothRange(shove?2.961:4.629,shove?3.868:5.584,t)
+  const retreat=trip?0:smoothRange(shove?3.272:4.801,5.84,t)
+  const halt=kind===0&&follow?.help&&!follow.firstAid,look=halt||trip&&follow&&!follow.firstAid?smoothRange(.162,1.512,age):0
+  const leave=trip||halt?0:smoothRange(.379,4.4,age)
+  const a0=mix(1.747,trip?.805:.542,meetA)
+  const b0=mix(1.882,trip?.968:.531,meetB)
+  const ua=a0+fall*(shove?.682:.316)+(kind===0?.121*give+.715*retreat+2.08*leave:0)
+  const ub=b0-(shove?.206*push:0)-(trip?.247*smoothRange(2.064,3.07,t):0)+
+    (shove?1.36:.724)*retreat+.136*give+2.06*leave
+  // The site origin is the paved surface. The shoe has its own 1 mm
+  // clearance and a bracing palm uses this same reference plane.
+  const left=[-ua*side,0,.038+fall*.025+(kind===0?.244*retreat+.457*leave:0)]
+  const drift=q=>trip?.179*smoothRange(.366,.999,q):0
+  const right=[ub*side,0,.002+(trip?drift(meetB):.283*retreat+.472*leave)]
+  const yawA=side*(PI*.5+(kind===0?turn*2.816-look*2.03:fall*.176))
+  const yawB=-side*(PI*.5+(trip?.204+look*1.84:turn*2.727-look*2.174))
+  const walkA=clamp(.954*sin(PI*meetA)+(kind===0?.91*sin(PI*retreat)+sin(PI*leave):0))*(1-fall)
+  const walkB=clamp(.96*sin(PI*meetB)+.95*sin(PI*retreat)+sin(PI*leave))
+  const glance=kind===0?smoothRange(1.239,1.854,t)*(1-smoothRange(2.446,3.058,t)):0
+  const nod=kind===0?sin(PI*smoothRange(3.06,3.58,t)):0
+  const owner={...walking(1.747-2*a0+ua,walkA),clock,beat:0,
+    name:'holder',fall,lean:offer*.102*(1-give)-push*.074-fall*.335,
+    turn:-side*(.158*offer*(1-give)+.432*turn-.23*fall),
+    nod:.293*offer*(1-give)+.108*push+.044*sin(5.361*t)+.074*nod,gaze:-side*.003*offer}
+  const other={...walking(1.882-2*b0+ub,walkB,.674),clock,beat:2,
+    name:'receiver',lean:.114*take*(1-give)+.235*push+(trip?.148*fall:0),turn:side*(.128*take+.324*turn+(trip?.441*fall:0)),
+    nod:.224*take*(1-give)+.113*glance+(trip?.39*fall:0)+.029*sin(6.54*t),gaze:side*.003*glance}
+  stepLine(owner,meetA,0,trip?-.942:-1.205,trip?2:3,-side,.825)
+  stepPath(other,meetB,trip?2:3,f=>[-side*(trip?.914:1.351)*f,drift(f),yawB],side,.869)
+  if(trip){
+    stepPath(other,smoothRange(2.064,3.07,t),1,q=>[-side*.247*q,0,yawB],side,.357)
+  }else{
+    if(!shove){
+      stepLine(owner,give,0,.121,1,side,.223)
+      stepLine(other,give,0,.136,1,-side,.229)
+    }
+    // A pivot followed by a walk, rather than rotating both shoes in
+    // place. The route here is the same eased arc as the hips above.
+    const start=shove?2.961:4.629
+    const progress=clamp((t-start)/(5.84-start))
+    const arc=(q,sign,length,drift,theta)=>{
+      const sec=mix(start,5.84,q),spin=smoothRange(start,shove?3.868:5.584,sec)
+      const out=smoothRange(shove?3.272:4.801,5.84,sec)
+      const extra=shove?.136*smoothRange(2.502,3.075,sec):0
+      return [-sign*(length*out+extra),drift*out,sign*(PI*.5+spin*theta)]
+    }
+    if(!shove)stepPath(owner,progress,4,q=>arc(q,side,.715,.244,2.816),side,.61)
+    stepPath(other,progress,shove?6:4,q=>arc(q,-side,shove?1.36:.724,.283,2.727),-side,shove?.79:.61)
+    if(!shove)stepPath(owner,leave,4,q=>[-2.08*side*q,.457*q,yawA],-side,.905)
+    stepPath(other,leave,4,q=>[2.06*side*q,.472*q,yawB],side,.884)
+  }
+  if(look){
+    if(halt)stepPath(owner,look,2,q=>[0,0,side*(PI*.5+turn*2.816-q*2.03)],-side,.197)
+    stepPath(other,look,2,q=>[0,0,-side*(PI*.5+(trip?.204+q*1.84:turn*2.727-q*2.174))],side,.192)
+  }
+  return {kind,side,t,age,clock,trip,shove,fall,meetA,meetB,take,offer,release,give,greeting,push,turn,retreat,owner,other,
+    left,right,yawA,yawB}
+}
+// The two hands grip different portions of the padded bar for a short
+// overlap. Before and after the exchange its centre is expressed relative
+// to the carrier's body. A pivot therefore rotates the bag WITH the wrist.
+function bagRail(m,p,a,b){
+  const {kind,side,clock,t,trip,shove,turn,push,fall,offer,give,owner,other}=p
+  const swingA=owner.walk*sin(owner.phase-.29)
+  const swingB=other.walk*sin(other.phase-.32)
+  const local=(actor,x,y,z)=>localPoint(m,actor.p(x,y,z))
+  const start=local(a,side*.367,.832+.027*swingA,-.175-.095*swingA)
+  const angle=mix(.073*side*sin(3.226*clock),b.yaw-m.yaw+side*PI*.5,give)
+  const yaw=angle+.086*swingB
+  const end=local(b,-side*.377,.834+.028*swingB,-.113-.116*swingB)
+  end[0]-=.074*side*cos(yaw);end[2]-=.074*side*sin(yaw)
+  const centre=[side*(shove?-.087+.043*push:.015),shove?1.035+.093*push:1.132+.045*sin(PI*give),.334]
+  let pos=lerp3(lerp3(start,centre,offer),end,give)
+  let drop=0
+  if(trip){
+    // Once the fingers open, gravity takes over. Stop on the paving,
+    // with one short settling bounce and no continued slide.
+    const f=smoothRange(1.014,1.473,t)
+    const dt=max(0,t-1.473)
+    const flight=min(.184,dt)
+    drop=smoothRange(1.657,1.963,t)
+    const hit=dt-.184
+    const bounce=hit>0&&hit<.146?.022*sin(PI*hit/.146):0
+    // Preserve the forward momentum from the last stride. The falling
+    // palm can now pass behind the bag as it braces against the ground.
+    const rest=.515
+    pos=lerp3(start,[side*(-.695-.384*flight),rest+4.905*(.184*.184-flight*flight)+bounce,.466+.721*flight],f)
+  }
+  const bag=m.child(...pos,trip?mix(angle,side*.233,drop):yaw)
+  // A fraction of a stride behind the wrist, then a short settling arc.
+  // The expression is time based so slow motion and seeking agree.
+  const drag=owner.walk*sin(owner.phase-1.151)*(1-offer)-other.walk*sin(other.phase-1.206)*give
+  const settle=sin(TAU*give)*.038-.047*sin(PI*offer)
+  const sideStep=sin(PI*turn)*.072
+  const decay=trip?1-smoothRange(.96,1.385,t):1
+  const roll=side*(.089*drag+settle)*decay
+  const swing=(sideStep+.034*drag-.047*sin(PI*give))*decay
+  const bar=tote(bag,drop,swing,roll)
+  return {bar,pos}
 }
 function bagResponder(m,p,follow,t){
   const {left,right,kind,side}=p,age=follow.age
@@ -9589,56 +10752,71 @@ function bagResponder(m,p,follow,t){
   const arrive=smoothRange(.527,1,walk)
   const from=x<0?2.074:-2.074
   const orientation=from+deltaYaw(from,dir)*arrive
-  figure(m.child(u,.007,v,orientation),medic?cream:COAT.navy,{
-    walk:sin(PI*walk),phase:age*8.42,vest:medic?safetyOrange:hiVis,cap:medic?cream:COAT.navy,
-    lean:(assist?.391:.081)*tend,kneel:assist?tend:0,
-    right:assist?(tend>.16?[.179,.741,-.488]:null):arrive>.294?wave(t,1,.622):null,
-    left:assist&&tend>.27?[-.232,.673,-.478]:null
-  })
-  if(medic){
-    const a=m.child(u-.436*side,.062+.512*(1-tend),v+.152)
-    a.box(0,0,0,.422,.284,.219,0xce4431)
-    a.line([-.074,.301,0],[.074,.301,0],.028,INK)
-    a.box(0,.11,.119,.175,.066,.026,cream,MAT.MARK)
-    a.box(0,.061,.119,.062,.167,.027,cream,MAT.MARK)
-  }
+  const suit=m.child(u,0,v,orientation)
+  const pose={name:medic?'medic':'patrol',clock:t,...walking(walk*hypot(4.29-abs(x),z+1.896),sin(PI*walk)),
+    vest:medic?safetyOrange:hiVis,cap:medic?cream:COAT.navy,
+    lean:(assist?.445:.081)*tend,kneel:assist?tend:0,nod:assist?.216*tend:0,
+    right:assist?gesture([.179,.651,-.466],tend,'open'):wave(t,1,.736*arrive),
+    left:assist?gesture([-.232,.664,-.433],tend,'open'):null}
+  stepPath(pose,walk,round(hypot(4.29-abs(x),z+1.896)/.502),
+    f=>[mix(x<0?-4.29:4.29,x,f),mix(-1.896,z,f),from+deltaYaw(from,dir)*smoothRange(.527,1,f)],side)
+  if(medic)carryKit(suit,pose,true,-side,assist?tend:0,assist?smoothRange(3.905,4.531,age):0)
+  figure(suit,medic?cream:COAT.navy,pose)
 }
 function bagScene(m,i,t,follow){
-  const kind=exchanges[i],side=mirror[i],p=bagFollow(bagPose(kind,side,t),follow)
-  const {left,right,bag,give,offer,retreat,greeting,trip,shove,fall,push}=p
-  const turn=smoothRange(3.87,4.65,t)
-  const a=m.child(...left,side*(PI*.5-(kind===0?turn*PI:-fall*.51)+p.faceA))
-  const b=m.child(...right,-side*(PI*.5-(trip?-.44:turn*PI)+p.faceB))
-  function place(pose,side,pt){pose[side>0?'right':'left']=pt}
-  const motion=t+(follow?.age||0),phase=motion*6.1
-  const walk=p.steps??(t<1.81?1:t>4.17?1:0)
-  const owner={walk:walk*(1-fall),phase,lean:push*-.23,fall,turn:fall*-.51}
-  const other={walk:walk*(trip&&t>2?0:1),phase:phase+1.44,lean:.24*push+(trip?.24*fall:0),turn:trip?.53:0}
-  if(t<2.71&&!trip||trip&&t<1.768)place(owner,side,hold(a,m,bag))
-  if(!trip&&t>1.972)place(other,-side,hold(b,m,bag))
-  if(kind===0&&greeting>.01){
-    place(owner,-side,wave(t,-side,greeting))
-    place(other,side,wave(t+.32,side,greeting))
+  const kind=exchanges[i],side=mirror[i],p=bagPose(kind,side,t,follow)
+  const {left,right,trip,shove,clock,push,owner,other,greeting,fall,release,take}=p
+  const a=m.child(...left,p.yawA),b=m.child(...right,p.yawB)
+  const {bar,pos}=bagRail(m,p,a,b)
+  handOff(owner,side,grasp(a,bar,.5-side*.269,1-release,'wrap',trip?.097:.041))
+  if(!trip)handOff(other,-side,grasp(b,bar,.5+side*.269,take,'wrap',.077))
+  const faceA=a.p(...chestMotion(owner).head.o),faceB=b.p(...chestMotion(other).head.o)
+  const grip=lerp3(bar.a,bar.b,.5)
+  const watch=1-smoothRange(.024,.493,p.turn)
+  if(kind===0){
+    const reply=smoothRange(3.563,4.062,t)*(1-smoothRange(4.567,5.284,t))
+    handOff(owner,-side,goodbye(clock,-side,greeting))
+    handOff(other,side,goodbye(clock+.23,side,reply*.939))
+    // See the other person, check the handle, then acknowledge receipt.
+    // The recipient looks down a little later and answers the first wave.
+    owner.watch=attend(a,lerp3(faceB,grip,glance(1.161,2.871,t)),.85*watch)
+    other.watch=attend(b,lerp3(faceA,grip,glance(1.458,3.291,t)),.906*watch)
+    owner.say=glance(.43,1.439,t)+glance(3.126,4.174,t)
+    other.say=glance(3.61,4.637,t)
+    owner.ack=sin(PI*smoothRange(.717,1.275,t))
+    other.ack=sin(PI*smoothRange(3.078,3.591,t))
+  }else if(shove){
+    const brace=chestMotion(owner).body
+    const touch=spanOn(a,'shoulder',bodyPoint(brace,-side*.083,.359,-.146),bodyPoint(brace,-side*.105,.422,-.119))
+    const relative=d=>unit3(toLocalVector(b,diff3(a.p(...d),a.p(0,0,0))))
+    const contact=palmOn(grasp(b,touch,.43,push,'open',.069),
+      relative(bodyVector(brace,-side*.317,0,-.949)),relative(brace.y),.009)
+    handOff(other,side,contact)
+    const signal=smoothRange(3.072,3.666,t)*(1-smoothRange(2.296,3.485,p.age))
+    if(release>=1)handOff(owner,side,gesture([side*(.337+.119*sin(clock*6.73)),1.118,-.004],signal,'open'))
+    handOff(owner,-side,braceHand(a,-.327*side,.438,fall))
+    owner.watch=attend(a,faceB,.847*(1-.886*fall))
+    other.watch=attend(b,lerp3(faceA,grip,glance(1.638,3.169,t)),.779*watch)
+    owner.brow=push+signal;owner.say=signal
+  }else{
+    const help=follow?.help?1-smoothRange(1.749,2.934,p.age):1
+    const call=help*smoothRange(2.214,2.873,t)
+    handOff(other,-side,wave(clock,-side,call))
+    handOff(other,side,gesture([side*.31,1.104,-.492],fall*(1-.72*call),'open'))
+    handOff(owner,-side,braceHand(a,-.289*side,.453,fall))
+    if(release>=1)handOff(owner,side,gesture([.141*side,.356,-.261],smoothRange(1.654,2.171,t)))
+    const seek=glance(2.653,4.213,t)+glance(4.69,5.731,t)
+    other.watch=attend(b,lerp3(faceA,b.p(-.973*side,1.627,-1.509),seek),.91)
+    other.say=call;other.brow=call
+    owner.watch=attend(a,faceB,.571)
+    owner.brow=fall
   }
-  if(shove&&push>.05){
-    place(other,side,hold(b,m,[left[0]+side*.209,1.36,-.13]))
-  }
-  if(shove&&fall>.73)place(owner,side,[.48*side,1.206+.133*sin(motion*9),-.184])
-  if(trip&&t>2.266)place(other,-side,wave(motion,-side,follow?.help?1-smoothRange(2.138,2.958,follow.age):1))
   figure(a,COAT.aqua,owner)
   figure(b,COAT.coral,other)
-  const parcel=m.child(...bag,.08*sin(t*4))
-  parcel.box(0,-.49,0,.407,.338,.212,0xf4a52a,0,0,0xffd663,true)
-  parcel.box(0,-.337,.109,.411,.055,.013,0xda6631)
-  for(let k of [-1,1]){
-    parcel.line([k*.13,-.19,.01],[k*.066,.004,0],.021,0x553b25)
-    parcel.box(k*.129,-.45,.117,.034,.252,.014,0x925123)
-  }
-  parcel.line([-.066,.003,0],[.066,.003,0],.022,0x623c23)
-  if(follow?.help)bagResponder(m,p,follow,motion)
+  if(follow?.help)bagResponder(m,p,follow,clock)
   const signal=trip?right:left
-  return [trip?[left[0],.51,.04]:shove?[left[0]+side*.31,1.29,-.16]:bag,
-    [signal[0],trip?1.84:shove?1.09:1.67,signal[2]]]
+  return [trip?[left[0],.49,.28]:shove?[left[0]+side*.19,1.289,-.091]:pos,
+    [signal[0],trip?1.743:shove?.962:1.568,signal[2]]]
 }
 function cycle(m,orange,phase){
   const blue=0x1285da,light=0x68bcec
@@ -9662,30 +10840,153 @@ function cycle(m,orange,phase){
   m.line(seat,[-.335,1.047,0],.025,CHROME,MAT.METAL)
   m.oval(-.34,1.045,0,.163,.056,.115,INK,MAT.RUBBER)
   m.line(stem,[.37,1.224,0],.034,0x333f49,MAT.METAL)
-  m.line([.37,1.215,-.297],[.37,1.215,.297],.034,INK,MAT.RUBBER)
+  const bar=gripBar(m,'handlebar',[.37,1.215,-.307],[.37,1.215,.307],.025,INK)
+  for(const side of [-1,1]){
+    m.line([.37,1.215,.151*side],[.37,1.215,.3*side],.03,0x203248,MAT.RUBBER,10)
+    m.line([.37,1.19,.12*side],[.431,1.167,.215*side],.012,0x7a929f,MAT.METAL)
+  }
   m.line([.395,.853,0],[.676,.808,0],.021,CHROME)
   const basket=orange?0xff750c:0x98a7b5
   m.box(.746,.827,0,.428,.29,.409,basket,0,0,shade(basket,.56))
   m.box(.746,1.107,0,.451,.033,.437,basket,MAT.MARK)
   m.plate(.746,1.143,0,.377,.369,shade(basket,.51))
   for(let x=.576;x<.961;x+=.086)m.box(x,.873,.213,.024,.224,.021,shade(basket,.77))
+  return bar
 }
-function bikePose(bad,t){
-  const apply=smoothRange(.639,1.472,t)
-  const squeeze=smoothRange(1.916,2.689,t)
-  const remove=smoothRange(3.02,3.81,t)
-  const push=smoothRange(3.892,5.85,t)
-  const hose=apply*(1-remove)
-  return {apply,squeeze,remove,push,hose,dist:1.466*push,
-    angle:bad?(1-squeeze)*.407+.058:0,pump:.758+.131*sin(9.8*t)*hose}
+function bikePose(bad,t,follow){
+  const age=follow?.age||0,clock=t+age
+  const apply=smoothRange(.277,1.347,t)
+  const close=smoothRange(1.872,2.623,t)
+  const remove=smoothRange(2.857,3.691,t)
+  const leave=follow&&!follow.help?smoothRange(.186,4.318,age):0
+  const push=smoothRange(4.558,5.868,t)
+  const dist=1.372*push+3.96*leave
+  const kneel=bad?0:smoothRange(2.182,2.945,t)*(1-smoothRange(3.613,4.198,t))
+  const bend=bad?apply*(1-remove):0
+  const stepping=smoothRange(bad?3.224:3.733,4.718,t)
+  const getLow=smoothRange(2.197,2.94,t)
+  const x=bad?-1.674-.028*bend:mix(-2.276,-1.694,getLow)
+  const z=bad?.655:mix(.452,.438,getLow)
+  const angle=bad?1.044:mix(1.073,1.193,getLow)
+  const handOn=smoothRange(3.884,4.519,t)
+  const px=mix(x,-.269,stepping)+dist,pz=mix(z,.617,stepping)
+  const yaw=mix(angle,1.51,stepping)
+  const pace=sin(stepping*PI)+sin(push*PI)+sin(leave*PI)
+  const stroke=smoothRange(.034,.567,t)*(1-smoothRange(1.993,2.418,t))
+  const pump=.884+.157*sin(7.56*t)*stroke
+  const lean=bad?.202+.251*bend:.391+.081*(.92-pump)*4+(.871-.391)*kneel
+  const pose={name:'rider',clock,...walking(px+1.631,clamp(pace)),kneel,kneeSide:1,crouch:bad?.093*bend:.113*(1-getLow),
+    lean:mix(lean,.079,stepping),turn:follow?.help?-.536*smoothRange(.544,2.629,age):0,
+    nod:mix(bad?.166:.305,.035,stepping)}
+  // The final approach blends into the first push without a pause.
+  const start=bad?3.224:3.733
+  const route=f=>{
+    const second=mix(start,5.868,f),advance=smoothRange(start,4.718,second)
+    const shift=bad?-1.674-.028*(1-smoothRange(2.857,3.691,second)):-1.694
+    return [mix(shift,-.269,advance)+1.372*smoothRange(4.558,5.868,second),mix(z,.617,advance),mix(angle,1.51,advance)]
+  }
+  stepPath(pose,clamp((t-start)/(5.868-start)),7,route,-1,.798)
+  stepPath(pose,leave,8,f=>[3.96*f,0,yaw],1,.865)
+  return {clock,t,age,px,pz,yaw,pose,pump,apply,close,remove,handOn,push,dist,bend,kneel}
+}
+function bicycleCable(m,bad,t){
+  const red=0x232c3b,anchor=[-.845,.72,-.191],snap=[-1.067,.462,.164]
+  const open=bad?smoothRange(2.614,3.151,t):smoothRange(3.596,4.241,t)
+  const top=lerp3([-1.193,.583,.079],[-1.492,.237,.213],open)
+  const wheel=lerp3([-.775,.252,.106],bad?[-1.131,.065,.237]:[-1.266,.081,-.06],open)
+  const lock=lerp3(snap,bad?[-1.396,.068,.431]:[-1.353,.081,.127],open)
+  const end=lerp3(snap,bad?[-.627,.035,.396]:[-1.151,.183,-.056],open)
+  const link=(a,b)=>m.line(a,b,.024,red,MAT.RUBBER,8)
+  link(anchor,top);link(top,lock);link(anchor,wheel);link(wheel,end)
+  m.box(lock[0],lock[1]-.046,lock[2],.113,.085,.082,0x526579,MAT.METAL,.13)
+  m.line(end,add3(end,[.046,.015,.022]),.02,CHROME,MAT.METAL)
+  return {lock,end,open,snap}
+}
+function closingTool(m,actor,s,lock){
+  const {pose,t,apply,close,remove}=s
+  // The two dark grips rotate with the orange arms. One stays in the
+  // outside hand while the rider gets up and reaches for the bicycle.
+  const set=lerp3([-1.103,.827,.399],[-1.066,.599,.301],apply)
+  const carry=localPoint(m,actor.p(.275,.41,-.057))
+  const pivot=lerp3(set,carry,remove)
+  const turn=mix(.729,actor.yaw-m.yaw,remove)
+  const tool=m.child(...pivot,turn)
+  const spread=.238-.162*close
+  for(const k of [-1,1]){
+    const end=[k*spread,.47-.089*(1-close),.145*(1-remove)]
+    const centre=[0,0,0]
+    const jaw=localPoint(tool,m.p(...lerp3([-.999+k*.095,.687,.242],
+      [lock.snap[0]+k*(.085-.073*close),lock.snap[1],lock.snap[2]],apply)))
+    tool.line(lerp3(jaw,[-k*.026,-.149,.014],remove),centre,.037,CHROME,MAT.METAL)
+    tool.line(centre,end,.027,safetyOrange,0,8)
+    const handle=gripBar(tool,'tool '+(k<0?'left':'right'),lerp3(centre,end,.702),end,.029,INK)
+    const hold=k>0?1:1-smoothRange(2.92,3.369,t)
+    handOff(pose,k,grasp(actor,handle,.59,hold,'wrap',.074))
+  }
+  tool.line([0,0,-.036],[0,0,.04],.052,CHROME,MAT.METAL,9)
+  return pivot
+}
+function hoseCurve(m,p0,p1,p2,p3,r=.022){
+  let prev=p0
+  for(let j=1;j<=10;j++){
+    const t=j/10,a=lerp3(p0,p1,t),b=lerp3(p1,p2,t),c=lerp3(p2,p3,t)
+    const pt=lerp3(lerp3(a,b,t),lerp3(b,c,t),t)
+    m.line(prev,pt,r,0x17283c,MAT.RUBBER,6,r,false)
+    prev=pt
+  }
+}
+function tyreService(m,actor,s,lock){
+  const {pose,t,pump}=s
+  const x=-1.859,z=.161
+  const stand=m.child(x,0,z,.678)
+  stand.box(0,.019,0,.468,.054,.187,INK)
+  stand.post(0,.068,0,.063,.487,0x19a7bc,MAT.METAL,12)
+  stand.post(0,.548,0,.027,pump-.535,CHROME,MAT.METAL,9)
+  stand.post(0,.522,0,.065,.04,INK,MAT.RUBBER,10)
+  const bar=gripBar(stand,'pump',[-.231,pump,0],[.231,pump,0],.029,INK)
+  for(let k of [-1,1]){
+    const release=smoothRange(k<0?2.29:2.17,k<0?2.718:2.491,t)
+    handOff(pose,k,grasp(actor,bar,.5+.321*k,1-release,'wrap',.059))
+  }
+  const valve=[-1.201,.303,.092]
+  const begin=stand.p(.02,.168,0)
+  const detach=3.143,takeKey=3.418
+  const unplug=smoothRange(2.889,detach,t),dt=max(0,t-detach)
+  const loose=[-1.321,.363,.353],axis=[.004,.061,.038]
+  // The hose falls away under its own weight and rolls onto its side.
+  // The hand starts its next reach at the point of release.
+  const first=sqrt(2*(loose[1]-.027)/9.81),rebound=clamp(dt-first,0,.106)
+  const rest=1-(1-clamp(dt/.421))**2
+  const hose=dt>0?[mix(loose[0],-1.677,rest),max(.027,loose[1]-4.905*dt*dt)+
+    4.905*rebound*(.106-rebound),mix(loose[2],.236,rest)]:lerp3(valve,loose,unplug)
+  hoseCurve(m,localPoint(m,begin),[-1.705,.014,.42],[-1.409,.043,.195],hose)
+  const tangent=unit3(lerp3(axis,[.058,0,.043],smoothRange(.011,first+.095,dt)))
+  const connector=gripBar(m,'hose',hose,add3(hose,tangent,hypot(...axis)),.025,0xdeb25b,MAT.METAL)
+  const touch=smoothRange(2.491,2.868,t)
+  if(t>=2.491&&t<=detach)pose.right=grasp(actor,connector,.61,touch,'wrap',.123)
+  {
+    const twist=smoothRange(3.38,3.62,t)
+    const k=m.child(...lock.lock,.239-.431*twist)
+    k.line([0,0,.022],[0,.013,.129],.014,0xffd84f,MAT.GLOW,6)
+      const key=gripBar(k,'key',[-.038,.019,.129],[.04,.019,.129],.014,0xffce35,MAT.GLOW)
+    if(t>detach&&t<takeKey){
+      const u=dt/(takeKey-detach),w=smooth(u)
+      const from=grasp(actor,connector,.61),to=grasp(actor,key,.64,1,'pinch')
+      from.goal=localPoint(actor,m.p(...add3(loose,axis,.61)))
+      from.axis=toLocalVector(actor,unit3(diff3(m.p(...axis),m.p(0,0,0))))
+      const hand=lerp3(from.goal,to.goal,w)
+      hand[1]+=.055*sin(PI*w)
+      pose.right=leavingGrip(w<.5?from:to,hand,abs(2*u-1))
+    }else if(t>=takeKey&&t<3.965)pose.right=grasp(actor,key,.64,
+      1-smoothRange(3.633,3.965,t),'pinch',.082)
+  }
+  return [-1.315,.156,.245]
 }
 function bikeScene(m,i,t,follow){
-  const bad=theft(i),{apply,squeeze,remove,push,hose,dist:start,angle,pump}=bikePose(bad,t)
-  const age=follow?.age||0
-  const leaving=follow&&!follow.help?smoothRange(.104,4.439,age):0
-  const dist=start+3.953*leaving
+  const bad=theft(i),s=bikePose(bad,t,follow)
+  const {px,pz,yaw,pose,age,dist,handOn}=s
   const p=m.child(-.272+dist,0,0)
-  cycle(p,bad,dist/.349)
+  const handle=cycle(p,bad,dist/.349)
   const stand=m.child(-1.29,0,-.33)
   stand.shadow(0,.015,0,.56,.18)
   for(let k of [-1,1]){
@@ -9693,71 +10994,25 @@ function bikeScene(m,i,t,follow){
     stand.post(.445*k,.01,0,.119,.062,0x546776)
   }
   stand.line([-.445,.74,0],[.445,.74,0],.058,CHROME,MAT.METAL)
-  const attach=[-.845,.72,-.191],wheelLow=[-.773,.253,.136],snap=[-.952,.436,.158]
-  const cordColour=0x262c3c
-  const segment=(a,b)=>m.line(a,b,.03,cordColour,MAT.RUBBER)
-  const broken=bad?smoothRange(2.57,3.158,t):smoothRange(3.23,3.814,t)
-  if(bad||broken<1){
-    const c=lerp3(snap,[-1.396,.065,.431],broken)
-    const w=lerp3(wheelLow,[-1.131,.065,.237],broken)
-    const d=lerp3(snap,[-.627,.035,.396],broken)
-    const b=lerp3([-1.193,.583,.01],[-1.492,.237,.213],broken)
-    segment(attach,b);segment(b,c)
-    segment(attach,w);segment(w,d)
-    m.box(c[0],c[1]-.038,c[2],.124,.103,.088,0x485c68,MAT.METAL,.16)
-    m.line(d,add3(d,[.058,.028,.023]),.024,CHROME,MAT.METAL)
-  }
-  const pivot=m.child(mix(bad?-1.735:-1.956,-.28+dist,remove),0,mix(.589,.535,remove),mix(bad?1.19:1.30,PI*.51,remove))
-  const hands={lean:mix(.215,.733,apply)*(1-remove),walk:follow?sin(PI*leaving):+(t>3.94&&t<5.77),phase:(t+age)*7.3,turn:follow?.help?-.57*smoothRange(.544,2.629,age):0}
-  let clue
-  if(bad&&remove<1){
-    const gx=mix(-.953,-.708,remove),gy=.573+.201*(1-apply+remove),gz=.303+.084*remove
-    const centre=[gx,gy,gz]
-    for(let k of [-1,1]){
-      const jaw=[gx-k*(.109-.091*squeeze),gy-.145,gz-.152]
-      const handle=[gx+k*(.056+.537*sin(angle)),gy+.484*cos(angle),gz+.19]
-      m.line(jaw,centre,.044,0xaac4cc,MAT.METAL)
-      m.line(centre,handle,.034,safetyOrange)
-      m.line(lerp3(centre,handle,.72),handle,.039,INK)
-      hands[k===1?'right':'left']=hold(pivot,m,handle)
-    }
-    m.line([gx,gy,gz-.047],[gx,gy,gz+.065],.063,CHROME,MAT.METAL,8)
-    clue=[gx,gy,gz]
-  }else if(!bad){
-    const pumpX=-1.294
-    m.box(pumpX,.039,.414,.44,.062,.17,INK)
-    m.post(pumpX,.084,.414,.071,.432,0x23a4bf,MAT.METAL)
-    m.post(pumpX,.506,.414,.028,pump-.484,CHROME,MAT.METAL)
-    m.line([pumpX-.204,pump,.414],[pumpX+.204,pump,.414],.037,INK)
-    const end=lerp3([pumpX-.14,.246,.43],[-.852,.075,.062],hose)
-    const centre=lerp3([pumpX-.28,.134,.54],[-1.056,.068,.399],hose)
-    m.line([pumpX,.194,.389],centre,.031,0x17283c,MAT.RUBBER)
-    m.line(centre,end,.032,0x17283c,MAT.RUBBER)
-    m.line(end,add3(end,[.025,.052,-.024]),.026,0xe6c16a,MAT.METAL)
-    if(remove<.57){
-      hands.left=hold(pivot,m,[pumpX-.132,pump,.414])
-      hands.right=hold(pivot,m,[pumpX+.132,pump,.414])
-    }
-    if(t>3.2&&t<3.87){
-      m.line([-.896,.571,.254],[-.951,.444,.168],.015,0xffdb7d,MAT.GLOW)
-      m.oval(-.893,.583,.253,.046,.048,.021,0xf3c654)
-    }
-    clue=[-1.046,.121,.41]
-  }else clue=snap
-  if(remove>=.61)hands.left=hold(pivot,p,[.37,1.21,.21])
-  figure(pivot,COAT.leaf,hands)
+  const pivot=m.child(px,.007,pz,yaw)
+  const lock=bicycleCable(m,bad,t)
+  const clue=bad?closingTool(m,pivot,s,lock):tyreService(m,pivot,s,lock)
+  const aim=lerp3(m.p(...clue),lerp3(handle.a,handle.b,.773),smoothRange(3.573,4.397,t))
+  pose.watch=attend(pivot,aim,.917*(1-smoothRange(4.349,4.91,t)))
+  if(handOn>0)pose.left=grasp(pivot,handle,.867,handOn,'wrap',.08)
+  figure(pivot,COAT.leaf,pose)
   if(follow?.help){
     const move=smoothRange(.02,2.6,age)
     figure(m.child(3.85-move*1.661,0,-2.12+move*1.43,-2.446),COAT.navy,{vest:hiVis,cap:COAT.navy,
-      phase:age*7.85,walk:sin(move*PI),right:move>.78?wave(age,1,.347):null})
+      ...walking(move*2.191,sin(move*PI)),clock:age,right:wave(age,1,.587*smoothRange(.637,1,move))})
     if(follow.pick===2){
       const stop=smoothRange(.12,2.267,age)
       figure(m.child(-3.88+stop*1.42,0,-1.97+stop*1.031,1.98),COAT.navy,
-        {vest:hiVis,cap:COAT.navy,phase:age*8.47,walk:sin(stop*PI),left:stop>.71?wave(age,-1,.736):null})
+        {vest:hiVis,cap:COAT.navy,...walking(stop*1.737,sin(stop*PI)),clock:age,left:wave(age,-1,.736*smoothRange(.601,.971,stop))})
       figure(m.child(-.197-stop*1.254,0,-1.436+stop*.452,-1.751),COAT.sand,{walk:sin(stop*PI),phase:age*6.18})
     }
   }
-  return [clue,bad?[-1.313,.118,.376]:[-.832+dist,.51,.15]]
+  return [clue,bad?[-1.313,.118,.376]:add3(lock.lock,[.011,.019,.13])]
 }
 
 ;
@@ -9765,7 +11020,7 @@ function bikeScene(m,i,t,follow){
 'use strict';
 // Temporary exercises sit on the actual bends of the underlying road or path.
 // Their road markings, people, events and closure instructions are fictional.
-const incidentLens={crosswalk:14.1,loading:15.6,collision:17.28,access:17.9,case:10.7,exit:14.4,handover:6.7,lock:6.2,pump:6.2}
+const incidentLens={crosswalk:14.1,loading:15.6,collision:17.28,access:17.9,case:10.7,exit:14.4,handover:5.327,lock:5.81,pump:5.81}
 function striped(m,u,z,w,d,colour=cream){
   for(let k of [-1,1]){
     m.plate(u+k*.5*w,.031,z,.113,d+.11,colour,MAT.MARK)
@@ -9814,15 +11069,29 @@ function breakdown(m,age){
   }
 }
 function trafficOfficial(m,age,ticket=false,k=1){
-  const move=smoothRange(0,2.046,age),arm=smoothRange(1.994,2.51,age)*(1-smoothRange(2.87,3.445,age))
-  const walk=sin(move*PI)
-  figure(m.child(-1.19*(1-move),.021,1.373+2.937*(1-move),.327*(1-move)),COAT.navy,
-    {walk,phase:age*7.537,cap:COAT.navy,vest:hiVis,lean:arm*.412,right:ticket?[.247,1.11+.165*arm,-.207-.498*arm]:wave(age,1,.689)})
-  if(ticket&&age>2.51){
-    const note=m.child(0,1.196,.601,k>0?0:PI)
-    note.face([[.151,-.096,.146],[.151,-.096,-.14],[-.159,.108,-.14],[-.159,.108,.146]],0xffcd18,MAT.MARK)
-    note.line([-.018,.021,.079],[-.018,.021,-.085],.021,INK)
-  }
+  const move=smoothRange(0,2.046,age)
+  const apply=smoothRange(1.994,2.674,age),release=smoothRange(2.812,3.484,age)
+  const arm=apply*(1-release)
+  const officer=m.child(-1.19*(1-move),.021,1.361+2.937*(1-move),.327*(1-move))
+  const pose={name:'traffic officer',...walking(move*3.166,sin(move*PI)),clock:age,
+    cap:COAT.navy,vest:hiVis,lean:arm*.399,nod:.123+.231*arm}
+  stepPath(pose,move,6,q=>[1.19*q,-2.937*q,.327*(1-q)])
+  if(ticket){
+    // The paper starts at the wrist and stays against the sloping glass
+    // after the officer withdraws. The windscreen slopes the other way
+    // when the local lane runs in the opposite direction.
+    const start=localPoint(m,officer.p(.235,1.108,-.418))
+    const centre=lerp3(start,[0,1.131,.585],apply)
+    centre[1]+=.263*sin(PI*apply)
+    const note=m.child(...centre)
+    const at=(x,z)=>[x,-k*.648*x,z]
+    note.face([at(.135,.123),at(.135,-.123),at(-.135,-.123),at(-.135,.123)],0xffcd18,MAT.MARK)
+    for(const dx of [-.043,.039])note.line([dx,.009-.648*k*dx,-.086],[dx,.009-.648*k*dx,.086],.011,INK)
+    const edge=spanOn(note,'parking notice',at(-.105,.121),at(.105,.121))
+    pose.right=grasp(officer,edge,.669,1-release,'pinch',.111)
+      pose.right.along=toLocalVector(officer,diff3(m.p(0,0,-1),m.p(0,0,0)))
+  }else pose.right=wave(age,1,.794)
+  figure(officer,COAT.navy,pose)
 }
 function pedestrianCrossing(m,blocked,t,follow,direction){
   const k=direction
@@ -9849,7 +11118,9 @@ function pedestrianCrossing(m,blocked,t,follow,direction){
   if(blocked&&pickup)z-=6.292*smoothRange(2.697,5.447,age)
   else if(!blocked&&follow)z-=.48*smoothRange(0,1.61,age)
   const moving=blocked?(t<2.02||pickup&&age>2.697&&age<5.447):!follow||age<1.61
-  wheelchair(m.child(u,.052,z,0),t+age,moving)
+  const covered=(blocked?4.17:4.177)-z,length=blocked?2.18:8.055
+  const effort=covered<length?rollEffort(covered,length):rollEffort(covered-length,blocked?6.292:.48)
+  wheelchair(m.child(u,.035,z,0),t+age,moving,covered,effort)
   return [[x+1.844*k,.491,0],[u,1.072,z]]
 }
 function dollyPose(t,age){
@@ -9887,10 +11158,18 @@ function dolly(m,k,path,t,age){
   base.post(0,.191,-.909,.035,.772,CHROME,MAT.METAL)
   const h=m.child(p.gripX*k,.152,path+p.gripZ,k*PI*.5)
   h.line([-.159*(1-p.yaw/(PI*.5))*k,.947,0],[0,1.034,-.37],.039,CHROME,MAT.METAL)
-  h.line([-.274,1.034,-.37],[.274,1.034,-.37],.04,INK,MAT.RUBBER)
-  figure(h.child(0,.004,-.859,PI),COAT.aqua,{vest:safetyOrange,lean:.091,walk:p.driver,phase:-age*7.59,
-    left:[-.241,1.036,-.489],right:[.241,1.036,-.489],turn:-.162})
-  wheelchair(m.child(k*p.chairX,.151,path+p.chairZ,k*PI/2),t+age,p.walking)
+  const bar=gripBar(h,'drawbar',[-.274,1.034,-.37],[.274,1.034,-.37],.027)
+  const driver=h.child(0,.004,-.859,PI)
+  const handler={name:'handler',vest:safetyOrange,lean:.091,clock:t+age,...walking(-p.gripX,p.driver),
+    left:grasp(driver,bar,.87),right:grasp(driver,bar,.13),turn:-.162}
+  stepPath(handler,clamp(age/3.233),7,q=>{
+    const at=dollyPose(t,q*3.233)
+    return [at.gripX*k,at.gripZ,-k*PI/2]
+  },-k,.623)
+  figure(driver,COAT.aqua,handler)
+  const travel=p.chairX+4.042
+  const effort=travel<2.466?rollEffort(travel,2.466):rollEffort(travel-2.466,6.394)
+  wheelchair(m.child(k*p.chairX,.151,path+p.chairZ,k*PI/2),t+age,p.walking,travel,effort)
 }
 function delivery(m,blocked,t,follow,k,path){
   const van=path-2.54
@@ -9921,8 +11200,14 @@ function delivery(m,blocked,t,follow,k,path){
       for(let u of [-.334,.34])cart.line([u,.094,.245*s],[u,.094,.311*s],.08,INK)
       cart.line([-.413,.173,s*.27],[-.541,1.026,s*.27],.033,CHROME)
     }
-    cart.line([-.541,1.026,-.27],[-.541,1.026,.27],.034,INK)
-    figure(cart.child(-1.049,0,0,PI*.5),COAT.aqua,{walk:follow?+(!!follow.ok&&age<3.221):+(progress>0&&progress<1),phase:(t+age)*7.176,left:[-.246,1.036,-.51],right:[.246,1.036,-.51]})
+    const bar=gripBar(cart,'delivery trolley',[-.541,1.026,-.27],[-.541,1.026,.27],.028,INK)
+    const porter=cart.child(-1.049,0,0,PI*.5)
+    const stride=follow?sin(PI*proceed/3.39):sin(PI*progress)
+    const pose={name:'porter',clock:t+age,...walking(7.17*progress+proceed,clamp(1.491*stride)),
+      lean:.099,left:grasp(porter,bar,.121),right:grasp(porter,bar,.879)}
+    stepLine(pose,progress,0,-7.17,13)
+    stepLine(pose,proceed/3.39,0,-3.39,7,1,.894)
+    figure(porter,COAT.aqua,pose)
   }
   if(follow&&!blocked&&!follow.ok&&!tow)trafficOfficial(m.child(3.787*k,.158,path,k>0?-PI/2:PI/2),age)
   return [blocked?[0,.79,path]:[x,.798,van],blocked?[-1.54*k,1.187,path]:[3.33*k,2.101,path-.779]]
@@ -10036,27 +11321,37 @@ function responseTeam(m,slot,base,age,phase){
   if(j===0){
     x=mix(-6.724,-3.53,arrived);z=1.988+.135*arrived
     yaw=mix(1.55,3.537,working)
-    pose={cap:COAT.navy,vest:hiVis,lean:.052,turn:-.279,
-      right:working>.12?wave(base,1,.711+.158*sin(base*4)):null}
+    pose={name:'road patrol',cap:COAT.navy,vest:hiVis,lean:.052,turn:-.279,clock:base,
+      right:wave(base,1,working*(.711+.158*sin(base*4)))}
+    if(!slot.old)stepPath(pose,clamp((age-1.42)/3.53),9,f=>{
+      const u=smoothRange(0,2.96,f*3.53)
+      return [3.194*u,.135*u,mix(1.55,3.537,smoothRange(2.03,3.53,f*3.53))]
+    },1,.837)
   }else if(j===1){
     x=mix(5.901,2.592,arrived);z=2.154-.287*arrived
     yaw=mix(-1.55,-1.104,working)
-    pose={cap:cream,vest:safetyOrange,lean:.73*working,kneel:working,
-      right:working>.2?[.123,.554,-.63]:null,left:working>.2?[-.24,.443,-.58]:null}
-    const kit=m.child(x+.245,.038+.492*(1-working),z+.58-.28*working)
-    kit.box(0,0,0,.476,.355,.293,0xdb4938)
-    kit.line([-.108,.382,0],[.108,.382,0],.037,INK)
-    for(let c of [-1,1]){
-      kit.box(0,.126,.154*c,.225,.075,.021,cream,MAT.MARK)
-      kit.box(0,.056,.154*c,.075,.211,.021,cream,MAT.MARK)
-    }
+    pose={name:'ambulance crew',cap:cream,vest:safetyOrange,lean:.69*working,kneel:working,clock:base,
+      right:gesture([.123,.554,-.63],working,'open',.104),...walking(3.321*arrived,walk)}
+    if(!slot.old)stepPath(pose,arrived,7,f=>[-3.309*f,-.287*f,mix(-1.55,-1.104,working)],-1,.895)
+    carryKit(m.child(x,.036,z,yaw),pose,true,-1,working,slot.old?1:smoothRange(4.968,5.552,age),-.233)
   }else{
-    // Walk round the cone line, then turn to the damaged car.
-    x=mix(-5.97,-1.823,smoothRange(0,.827,arrived))
-    z=mix(3.763,1.554,smoothRange(.419,1,arrived))
-    yaw=mix(PI*.5,.278,smoothRange(.358,.97,arrived))
-    pose={cap:0xffc837,vest:0xdda02d,lean:working*(.345+.053*sin(base*4)),
-      right:working>.1?[.364,1.129,-.65]:null,left:working>.1?[-.248,1.024,-.511]:null}
+    // Keep a steady cadence round the cone line, then turn to the car.
+    // Distance along the bend drives the feet as well as the shoulders.
+    const u=slot.old?1:clamp((age-1.42)/3.19),ramp=.176
+    const pace=(u<ramp?u*u/(2*ramp):u>1-ramp?1-ramp-(1-u)**2/(2*ramp):u-ramp*.5)/(1-ramp)
+    const route=f=>{
+      const radius=1.617,corner=radius*PI*.5,travel=(2.53+corner+.592)*f
+      const arc=clamp((travel-2.53)/radius,0,PI*.5)
+      return [-5.97+min(2.53,travel)+radius*sin(arc),
+        3.763-radius*(1-cos(arc))-max(0,travel-2.53-corner),
+        PI*.5-arc+.278*smoothRange(.916,1,f)]
+    }
+    const task=slot.old?1:smoothRange(3.922,5.213,age)
+    const loc=route(pace)
+    x=loc[0];z=loc[1];yaw=loc[2]
+    pose={name:'road rescue',cap:0xffc837,vest:0xdda02d,lean:task*(.345+.053*sin(base*4)),clock:base,
+      right:gesture([.364,1.129,-.65],task),left:gesture([-.248,1.024,-.511],task)}
+    stepPath(pose,pace,11,route,-1,.837)
     const pack=m.child(x,.036,z,yaw)
     pack.box(0,1.014,.278,.369,.43,.133,0x294054)
     pack.post(0,.974,.373,.111,.557,0xf0da6a,MAT.METAL)
@@ -10122,20 +11417,24 @@ function bagCase(m,t,follow){
   }
   const tip=mix(2.371,-2.371,release)
   if(release<1){
-    m.line([-2.371,.847,-2.088],[tip,.847,-2.088],.039,0xf0ca4a,MAT.MARK)
-    for(let j=0;j<8;j++)if(-1.999+j*.567<tip-.19)m.line([-1.999+j*.567,.847,-2.088],[-1.833+j*.567,.847,-2.088],.041,0x364a63)
+    m.line([-2.371,.847,-2.088],[tip,.847,-2.088],.028,0xf0ca4a,MAT.MARK)
+    for(let j=0;j<8;j++)if(-1.999+j*.567<tip-.242)m.line([-1.999+j*.567,.847,-2.088],[-1.833+j*.567,.847,-2.088],.03,0x364a63)
   }
-  const us=mix(3.296,tip,steer),vs=mix(.194,-1.624,steer)
+  const us=mix(3.296,tip-.114,steer),vs=mix(.194,-1.624,steer)
   const staff=m.child(us,.009,vs,-1.296*(1-steer))
-  const gesture=resolved?{lean:.354*steer,walk:sin(steer*PI)+.88*sin(release*PI),phase:age*7.71,
-    right:steer>.46?[.086,.842,-.456]:null}:{right:wave(t+age,1,.567)}
-  figure(staff,COAT.navy,{vest:hiVis,cap:COAT.navy,...gesture})
+  const touch=resolved?smoothRange(1.077,1.749,age)*(1-smoothRange(5.208,5.561,age)):0
+  const stop=gripBar(m,'cordon clasp',[tip-.067,.847,-2.088],[tip+.063,.847,-2.088],.031,0x34415b)
+  const hold={...walking(2.007*steer-4.742*release,sin(steer*PI)+.927*sin(release*PI)),
+    lean:.331*steer,nod:.31*steer,right:grasp(staff,stop,.5,touch)}
+  stepPath(hold,steer,5,q=>[-1.039*q,-1.818*q,-1.296*(1-q)],-1,.82)
+  stepLine(hold,release,-4.742,0,13,-1,.668)
+  figure(staff,COAT.navy,{name:'steward',clock:t+age,vest:hiVis,cap:COAT.navy,...(resolved?hold:{right:wave(t+age,1,.567)})})
   const step=smoothRange(.024,2.826,age)
   if(follow&&assigned){
     const ready=follow.ok?smoothRange(2.831,3.666,age):0
     figure(m.child(-5.378+2.175*step,.018,1.15-.764*step,PI*.469),
       0x384457,{cap:cream,vest:safetyOrange,walk:sin(step*PI),phase:age*7,
-      right:ready>.02?[.254,1.041+.519*ready,-.259]:null})
+      right:gesture([.254,1.56,-.259],ready,'open')})
     if(caseStatus===1&&follow.pick===2){
       const extra=smoothRange(.898,4.18,age)
       figure(m.child(-5.608+1.286*extra,.018,1.947-1.217*extra,1.181),COAT.navy,
@@ -10211,6 +11510,7 @@ function continuation(i,age,r=results[i]){
   return {...r,age,help:mission===1?action!==0:mission===4?theft(i)?r.pick!==1:r.pick!==0:false,firstAid:action===2}
 }
 function stageReport(g,site,i,t,after=null){
+  g.poseClock=t+(after?.age||0)
   const [x,z,bearing,surface]=site.point
   const m=new Model(g,x,surface,z,bearing*DEG)
   const type=reportType(i),direction=site.flow
@@ -10293,34 +11593,34 @@ function waitingBench(m,w=2.97){
 }
 function softFence(m,x,z,w,h=.87,lower=0,col=PROP.red){
   for(let k of [-1,1])fieldPost(m,x+k*w*.5,z,h+.137)
-  const rope=[[x-w*.5,h,z],[x-w*.246,h-.112-.42*lower,z],[x,h-.156-.576*lower,z],[x+w*.246,h-.112-.42*lower,z],[x+w*.5,h,z]]
-  if(lower<.97)for(let j=1;j<rope.length;j++)m.line(rope[j-1],rope[j],.038,col,MAT.MARK)
+  const retract=smoothRange(.256,.953,lower)
+  const lift=smoothRange(0,.234,lower)*(1-smoothRange(.272,.876,lower))
+  const start=x-w*.5+(w-.064)*retract
+  const end=x+w*.5
+  const pt=t=>[mix(start,end,t),h+.169*lift*(1-t)-sin(PI*t)*.11*(1-retract),z]
+  if(retract<1)for(let j=0;j<8;j++)m.line(pt(j/8),pt((j+1)/8),.029,col,MAT.MARK)
+  return gripBar(m,'queue clasp',[start-.041,h+.169*lift,z],[start+.077,h+.169*lift,z],.031,PROP.gold)
 }
 function aidPack(m,x,y,z){
-  m.box(x,y,z,.45,.345,.244,PROP.red)
-  m.box(x,y+.343,z,.217,.051,.06,INK)
-  for(const k of [-1,1]){
-    m.box(x,y+.14,z+.128*k,.252,.072,.026,PROP.light,MAT.GLOW)
-    m.box(x,y+.058,z+.128*k,.076,.239,.026,PROP.light,MAT.GLOW)
-  }
+  responderPack(m.child(x,y,z),true)
 }
-// Enter from the side using a smooth path. After arrival the front-facing
-// rig signals, carries a tool case or kneels beside the caller.
+// Enter from the side, then signal, carry equipment or kneel.
 function dutyWorker(m,x,z,kind,t,k=1,turn=0,walkIn=2.55,depth=0){
   if(t<0||kind===3)return
   const move=smoothRange(0,1.84,t),act=smoothRange(1.48,2.574,t)
   const u=x+(1-move)*k*walkIn,v=z+(1-move)*depth
-  const yaw=turn+(1-move)*deltaYaw(turn,atan2(-k*walkIn,depth))
-  const hand=kind===0?wave(t,1,act*.82):kind===2?[.199,1.1-.508*act,-.51]:[.345,1.02,-.26]
-  const suit=m.child(u,.032,v,yaw)
+  const heading=q=>turn+(1-q)*deltaYaw(turn,atan2(-k*walkIn,depth))
+  const yaw=heading(move)
+  const hand=kind===0?wave(t,1,act*.82):kind===2?gesture([.199,.643,-.426],act,'open'):gesture([.345,1.02,-.26],act)
+  const suit=m.child(u,.019,v,yaw)
   const cap=[PROP.ink,PROP.gold,cream][kind],vest=[hiVis,safetyOrange,0x79d5bb][kind]
-  figure(suit,kind===2?cream:COAT.navy,{phase:move*walkIn*6.3,walk:sin(move*PI),vest,cap,kneel:kind===2?act:0,
-    lean:act*(kind===1?.278:kind===2?.481:0),right:hand,jacket:true})
-  if(kind===1){
-    suit.box(-.34,.431,0,.16,.313,.48,0x4c6278)
-    suit.box(-.34,.636,0,.17,.074,.491,PROP.gold)
-  }
-  if(kind===2)aidPack(m,u+.346*k,.06+.4*(1-act),v+.197)
+  const pose={name:['guide','works','medic'][kind],...walking(move*hypot(walkIn,depth),sin(move*PI)),
+    clock:t,vest,cap,kneel:kind===2?act:0,lean:act*(kind===1?.211:kind===2?.481:0),
+    nod:act*(kind===2?.239:.043),right:hand,jacket:true}
+  stepPath(pose,move,max(1,round(hypot(walkIn,depth)/.506)),q=>[-k*walkIn*q,-depth*q,heading(q)],-k,.906)
+  if(kind===1)carryKit(suit,pose,false,-1)
+  if(kind===2)carryKit(suit,pose,true,-1,act,smoothRange(2.642,3.304,t))
+  figure(suit,kind===2?cream:COAT.navy,pose)
 }
 function platform(m,x,z,w,d,palette){
   m.plate(x,.005,z,w,d,palette)
@@ -10333,114 +11633,223 @@ function platform(m,x,z,w,d,palette){
 'use strict';
 // All positions below are relative to a surveyed observation point. The
 // marker on a physical object is the same glyph as in the evidence book.
+const CAMERA_SHELL=sculpt([[0,0],[.003,.375,.178],[.018,.406,.199],[.049,.415,.204],
+  [.416,.415,.204],[.447,.404,.201],[.464,.386,.179],[.468,0]],[12,16,24],null,.32)
+const CAMERA_SEAM=sculpt([[0,.411,.202],[.006,.421,.209],[.028,.421,.209],[.034,.414,.202]],
+  [12,16,24],null,.32)
+const DUFFEL=sculpt([[0,0],[.003,.373,.163],[.023,.424,.198],[.085,.458,.217],
+  [.211,.461,.231],[.324,.433,.216],[.423,.363,.174],[.467,.258,.11],[.48,0]],[10,16,22],null,.63)
 function equipment(m,d,soft=false,torn=false){
-  const colour=soft?0x207fc4:PROP.blue
+  const q=m.m.actorDetail??0,f=bodyFrame([0,0,0])
+  const blue=soft?0x1f81b5:0x176ca4
+  wear(m,f,soft?DUFFEL:CAMERA_SHELL,blue,q,soft?.778:1,soft?.74:1,soft?.778:1,soft?MAT.CLOTH:MAT.METAL)
   if(soft){
-    m.oval(0,.29,0,.61,.337,.306,colour,0,12,6)
-    m.box(0,.021,0,.98,.333,.507,colour)
-    for(let k of [-1,1])m.box(k*.406,.111,.179,.162,.277,.219,PROP.ink)
+    // Woven side loops are sewn into both faces of the soft bag.
+    for(const side of [-1,1])for(const k of [-1,1]){
+      const a=[.183*k,.024,.135*side],b=[.187*k,.154,.174*side],c=[.165*k,.308,.126*side]
+      const loop=[a,[.184*k,.066,.164*side],b,[.181*k,.232,.161*side],c,[.15*k,.369,.092*side],
+        [.143*k,.507,.03*side],[.129*k,.547,0]]
+      for(let i=1;i<loop.length;i++){
+        m.line(loop[i-1],loop[i],.0186,PROP.ink,0,8)
+        if(q===2)m.line(add3(loop[i-1],[0,0,.018*side]),add3(loop[i],[0,0,.018*side]),.0036,0x61a4c7,0,5)
+      }
+      m.oval(...b,.024,.034,.023,PROP.gold,0,7,4)
+    }
+    for(const k of [-1,1])m.oval(.303*k,.127,0,.061,.097,.13,shade(blue,.82))
+    m.line([-.196,.344,0],[.209,.344,0],.009,INK)
   }else{
-    m.box(0,0,0,1.033,.59,.497,colour,MAT.METAL,0,0x2c83b2)
-    for(let h of [.01,.459,.551])m.box(0,h,0,1.049,.044,.507,INK,MAT.METAL)
-    for(let k of [-1,1]){
-      m.box(k*.488,.016,0,.072,.565,.51,INK,MAT.METAL)
-      m.box(k*.353,.387,.264,.093,.145,.057,CHROME,MAT.METAL)
-      m.box(k*.353,.389,.294,.047,.075,.012,INK)
+    for(const h of [.008,.358,.419])wear(m,frameAt(f,0,h,0),CAMERA_SEAM,INK,q,1,1,1,MAT.RUBBER)
+    for(const k of [-1,1]){
+      const x=.274*k
+      m.box(x,.301,.205,.07,.125,.028,CHROME,MAT.METAL)
+      m.box(x,.331,.223,.043,.062,.009,INK)
+      m.box(x,.052,.207,.033,.211,.01,PROP.gold)
+      m.line([.156*k,.459,0],[.134*k,.61,0],.022,INK,MAT.METAL,9)
+      m.oval(.134*k,.608,0,.029,.027,.027,INK,0,8,4)
     }
   }
-  for(let k of [-1,1]){
-    m.line([.177*k,.558,0],[.143*k,.721,0],.03,INK)
-    m.box(.337*k,.035,.25,.051,.395,.029,PROP.gold)
-  }
-  m.line([-.148,.721,0],[.148,.721,0],.041,INK)
-  exhibitSymbol(m.child(0,.283,.329),d.mark,.228)
+  exhibitSymbol(m.child(0,soft?.175:.229,soft?.19:.219),d.mark,soft?.142:.179)
   if(torn){
-    m.line([-.168,.689,.013],[-.532,.61,.317],.038,PROP.red)
-    m.line([-.532,.61,.317],[-.587,.122,.369],.038,PROP.red)
+    m.line([-.131,.59,.007],[-.437,.492,.184],.024,PROP.red)
+    m.line([-.437,.492,.184],[-.469,.102,.246],.024,PROP.red)
+    m.line([-.469,.102,.246],[-.435,.059,.249],.015,PROP.red)
   }
+  const h=soft?.547:.61
+  return gripBar(m,soft?'duffel':'camera case',[-.142,h,0],[.142,h,0],soft?.021:.026,INK)
+}
+function releaseSlip(m,clerk,i,t){
+  const up=smoothRange(.397,1.678,t)
+  const u=i?1.296:-1.419,v=i?-.277:-.304
+  const y=mix(1.075,1.624,up)+.012*sin(3.12*t)
+  const slip=m.child(u,y,v,(i?-.12:.092)+.034*sin(t*3.05))
+  const w=.379,h=.429
+  slip.box(0,-h*.5,0,w,h,.009,cream,0,0,cream,true)
+  slip.box(0,.164,.007,w,.04,.005,PROP.green)
+  confirmation(slip,0,.026,.014,.229)
+  for(let j=0;j<2;j++)slip.box(.014*i,-.122-j*.033,.009,.232-j*.073,.012,.004,PROP.slate)
+  const edge=spanOn(slip,'release slip',[-.153,-h*.5+.009,.003],[.153,-h*.5+.009,.003])
+  return {p:[u,y,v],grip:grasp(clerk,edge,i?.334:.666,1,'pinch')}
 }
 function cameraTransfer(m,i,t,r,d){
-  const a=r?.age||0,clock=t+a,approach=smoothRange(.075,1.71,t)
-  const lift=smoothRange(1.86,2.62,t),move=smoothRange(2.46,5.41,t)
-  const hold=r&&(r.action===0||r.action===2&&!i)
-  const depart=r?smoothRange(.62,4.87,a):0
-  const dx=depart*(hold?.226:1.982)
-  const x=i?-.97+.73*approach:-.398+1.978*move+dx
-  const h=i?.708:.721+.142*lift-.465*move
-  const z=i?.329:.047+.612*move
-  const k=d.side
+  const a=r?.age||0,clock=t+a
+  const approach=smoothRange(.018,1.424,t),reach=smoothRange(.826,1.819,t)
+  const lift=smoothRange(2.235,2.838,t),slide=smoothRange(2.632,4.229,t)
+  const roundEnd=smoothRange(3.604,4.817,t),lower=smoothRange(3.764,4.956,t)
+  const step=smoothRange(4.013,5.814,t)
+  const stopped=r&&(r.action===0||r.action===2&&!i)
+  const depart=r?smoothRange(.485,4.27,a):0
+  const dx=depart*(stopped?.159:1.992)
+  let x,h,z,client,guest
   if(i){
-    deskUnit(m.child(.19,0,.15),2.642,h,PROP.green)
-    m.box(.693,h+.002,.179,.704,.033,.467,PROP.light)
-    for(let j=0;j<3;j++)m.plate(.67,h+.05,.034+.12*j,.433,.029,PROP.ink)
+    // The case slides along a counter under the visitor's hand and rests
+    // on the countertop after release. The station clerk shows the record.
+    const travel=smoothRange(.103,1.687,t)
+    deskUnit(m.child(.19,0,.15),2.642,.708,PROP.green)
+    m.box(.693,.71,.236,.634,.025,.433,PROP.light)
+    for(let j=0;j<3;j++)m.plate(.663,.738,.106+.109*j,.381,.022,PROP.ink)
+    x=mix(-.637,-.213,travel);h=.711;z=mix(-.029,.106,travel)
+    client=m.child(x-.327,.009,-.511,PI-.17)
+    guest={name:'visitor',clock,lean:.26-.18*smoothRange(1.68,2.687,t),nod:.206,
+      turn:-.244*travel,...walking(travel*.424,.476*sin(travel*PI))}
+    stepPath(guest,travel,2,f=>[f*.424,0,PI-.17],-1,.451)
   }else{
     const desk=m.child(-1.04,0,-.087)
     deskUnit(desk,2.64,.721)
-    const mount=desk.child(-.782,.744,0)
+    const mount=desk.child(-.823,.724,0)
     mount.box(0,.06,0,.496,.282,.268,INK)
     mount.box(.08,.339,0,.249,.068,.141,INK)
     for(let j=0;j<3;j++)mount.line([0,.203,.117+j*.064],[0,.203,.177+j*.064],.122-j*.013,j===1?CHROME:INK,MAT.METAL,10)
     mount.oval(0,.207,.317,.093,.093,.023,0x178ca3)
     for(let j=0;j<4;j++)desk.box(-.769+.189*j,.302,.357,.084,.172,.017,0xf0ce72,MAT.MARK)
     for(let j=0;j<2;j++)desk.box(.365+j*.31,.306,.358,.169,.109,.021,cream)
+    const xx=-.292+1.293*slide
+    const cx=xx+.463-.349*slide+.758*(1-approach)+.783*step+dx,cz=-.704+.783*roundEnd+.152*step
+    client=m.child(cx,.009,cz,PI+.161-.974*slide-.763*roundEnd)
+    const pace=clamp(.719*sin(approach*PI)+.924*sin(slide*PI)+.779*sin(step*PI)+.85*sin(depart*PI))
+    guest={name:'visitor',...walking(.758*approach+1.18*slide+.826*step+dx,pace),clock,
+      lean:.218*reach*(1-roundEnd)+.038*lower,nod:.276*reach*(1-roundEnd),turn:.185*(1-step)}
+    stepPath(guest,approach,3,f=>[-.758*f,0,PI+.161],1,.674)
+    // First sidestep with the case on the counter. Place each foot in
+    // the direction of the next step while rounding the corner.
+    stepPath(guest,clamp((t-2.632)/3.182),8,f=>{
+      const t=mix(2.632,5.814,f),u=smoothRange(2.632,4.229,t)
+      const v=smoothRange(3.604,4.817,t),w=smoothRange(4.013,5.814,t)
+      return [.944*u+.783*w,.783*v+.152*w,PI+.161-.974*u-.763*v]
+    },-1,.695)
+    stepPath(guest,depart,stopped?1:4,f=>[(stopped?.159:1.992)*f,0,PI-1.576],1,stopped?.237:.833)
+    // Only lower the case once its inboard edge has cleared the display.
+    const pocket=localPoint(m,client.p(.447,.841+.02*pace*sin(guest.phase),-.178-.072*pace*sin(guest.phase-.44)))
+    x=mix(xx,pocket[0]-.078,roundEnd)
+    h=mix(.724+.112*lift,pocket[1]-.61,lower)
+    // Carry the wide shell around the outside of the leading knee as
+    // the visitor pivots. A straight interpolation cuts through the leg.
+    z=mix(-.103,pocket[2],roundEnd)+.138*sin(PI*roundEnd)
   }
-  equipment(m.child(x,h,z),d,false,!!(i&&d.live||!i&&d.live&&move>.29))
-  const client=m.child(i?-1.469+.684*approach:x+.112+.612*(1-approach)+.356*move,.017,i?-.558:z-.542,PI-(i?.655:.12+.9*move))
-  const grip=holdPoint(client,m,[x+.087,h+.702,z])
-  figure(client,COAT.coral,{walk:i?sin(approach*PI):.542*sin(approach*PI)+.731*sin(move*PI),phase:clock*6.3,
-    left:i?null:grip,right:i?[.227,1.1,-.421]:null,lean:.207*lift*(1-move)})
-  const clerk=m.child(i?1.29:-1.314,.024,i?-.516:-.866,PI+(i?.417:-.297))
-  const showSlip=smoothRange(2.12,3.218,t)
-  const paperX=i?.692:-.822,paperY=1.03+.739*showSlip,paperZ=i?-.14:-.393
-  const target=d.live?wave(clock,i?-1:1,.959):holdPoint(clerk,m,[paperX,paperY-.194,paperZ])
-  figure(clerk,COAT.aqua,{cap:PROP.ink,vest:0x4782a2,right:!i?target:null,left:i?target:null,turn:-k*.145,lean:d.live?.118:0})
-  if(!d.live)confirmation(m,paperX,paperY,paperZ,.506)
+  const cut=d.live&&(i||slide>.089)
+  const bar=equipment(m.child(x,h,z),d,false,!!cut)
+  if(i)guest.left=overRim(grasp(client,bar,.254,1-smoothRange(1.671,2.497,t),'wrap',.243))
+  else guest.right=overRim(grasp(client,bar,.775,reach,'wrap',.251),.673*(1-lower))
+  const clerk=m.child(i?.849:-.985,.009,i?-.528:-.713,PI+(i?.106:-.128))
+  const grip=lerp3(bar.a,bar.b,.5)
+  const check=i?smoothRange(1.367,2.825,t):glance(.104,.973,t)
+  guest.watch=attend(client,lerp3(grip,clerk.p(0,1.494,0),check),i?.841:.842*(1-smoothRange(2.887,4.45,t)))
+  if(!d.live)guest.ack=sin(PI*smoothRange(1.613,2.013,t))
+  figure(client,COAT.coral,guest)
+  const pull=smoothRange(2.09,2.68,t)
+  const service={clock,beat:1.54,name:'attendant',cap:PROP.ink,vest:0x388aa6,
+    lean:i?.168:.269-.173*pull,turn:i?.23:-.196-.347*slide,nod:.154*(1-pull)}
+  let paper
+  if(!d.live){
+    const slip=releaseSlip(m,clerk,i,clock)
+    paper=slip.p
+    if(i)service.left=slip.grip
+    else{
+      service.right=slip.grip
+      service.left=overRim(grasp(clerk,bar,.208,1-pull,'wrap',.245))
+    }
+  }else{
+    service[i?'left':'right']=wave(clock,i?-1:1,smoothRange(i?.62:2.786,i?1.417:3.347,t))
+    if(!i)service.left=gesture([-.38,1.491,-.331],smoothRange(2.371,3.021,t),'open',.117)
+  }
+  if(i)service.right=gesture([.253,1.101,-.446],.928,'point')
+  service.watch=attend(clerk,lerp3(grip,client.p(0,1.46,0),smoothRange(1.935,2.621,t)),.815)
+  service.say=d.live?glance(2.847,5.1,t):glance(.487,1.847,t)
+  service.brow=d.live?smoothRange(2.824,3.346,t):0
+  figure(clerk,COAT.aqua,service)
   if(!i){
-    const cut=d.live&&move>.29,open=!d.live&&lift>.052
-    m.post(-1.22,.724,.283,.043,.355,PROP.metal)
-    const end=cut||open?[-1.076,.178,.462]:[x-.462,h+.243,z+.193]
-    const mid=cut||open?[-1.059,.763,.482]:[-.948,.847,.426]
-    m.line([-1.22,1.032,.283],mid,.035,cut?PROP.red:PROP.gold)
-    m.line(mid,end,.038,cut?PROP.red:PROP.gold)
+    const unclip=d.live?smoothRange(2.92,3.345,t):smoothRange(2.189,2.702,t)
+    m.post(-1.065,.724,.231,.041,.317,PROP.metal)
+    const end=lerp3([x-.402,h+.269,z+.147],[-1.063,.268,.399],unclip)
+    const mid=lerp3([-.928,.918,.265],[-1.065,.754,.39],unclip)
+    m.line([-1.065,1.021,.231],mid,.028,cut?PROP.red:PROP.gold)
+    m.line(mid,end,.029,cut?PROP.red:PROP.gold)
   }
-  if(r&&hold)dutyWorker(m,i?-1.952:-1.625,1.079,0,a,-1,.45)
-  if(r&&i&&r.action===1)confirmation(m,.856,.667,.69,.398,r.responded)
+  if(r&&stopped)dutyWorker(m,i?-1.952:-1.625,1.079,0,a,-1,.45)
+  if(r&&i&&r.action===1)confirmation(m,.856,.452,.513,.313,r.responded)
   if(r&&i&&r.action===2){
-    m.box(-.801,.731,.386,.272,.026,.31,0xfdd179)
-    m.box(.904,.747,.401,.302,.029,.356,0xe19141)
+    m.box(-.801,.715,.386,.272,.026,.31,0xfdd179)
+    m.box(.904,.721,.401,.302,.029,.356,0xe19141)
   }
-  return [[x,h+.289,z+.327],d.live?(i?[x-.535,h+.382,z+.326]:[-1.094,.582,.43]):[paperX,paperY,paperZ]]
+  return [[x,h+.229,z+.235],d.live?(i?[x-.422,h+.334,z+.229]:[-1.062,.594,.395]):paper]
 }
-function holdPoint(actor,root,p){return localPoint(actor,root.p(...p))}
 function bagAtBench(m,t,r,d){
   const a=r?.age||0,clock=a+t
-  const rise=smoothRange(.764,1.88,t),walk=smoothRange(1.83,5.492,t)
-  const wait=r?.action===2
-  const extra=wait?0:smoothRange(.53,4.2,a)*1.652
-  const left=-.918-1.842*walk-extra,front=.018+.796*rise
-  waitingBench(m.child(0,0,0),3.39)
-  const settle=smoothRange(.911,2.21,t)
-  const bagX=.006+.206*settle*Number(!d.live),bagZ=.074
-  equipment(m.child(bagX,.486,bagZ),d,true)
-  const dep=m.child(left,.027,front,PI+1.542*walk)
-  const hold=1-smoothRange(.503,1.132,t)
-  const handle=holdPoint(dep,m,[bagX-.14,1.18,bagZ])
-  figure(dep,COAT.plum,{sit:1-rise,walk:sin(walk*PI),phase:t*7.99,lean:.279*sin(rise*PI),
-    left:hold?[handle[0]*hold-.28*(1-hold),handle[1]*hold+.73*(1-hold),handle[2]*hold]:undefined})
+  const rise=smoothRange(1.853,2.892,t),walk=smoothRange(2.984,5.78,t)
+  const wait=r?.action===2,leave=wait?0:smoothRange(.53,4.2,a)
+  const step=smoothRange(2.142,3.238,t),turn=smoothRange(2.728,3.553,t)
+  const x=-.727-1.863*walk-1.652*leave,z=.056+.763*step
+  waitingBench(m,3.39)
+  const reach=smoothRange(.153,1.129,t),release=smoothRange(1.569,2.221,t)
+  const settle=smoothRange(1.979,2.814,t)
+  const bagX=.009+.089*settle*Number(!d.live),bagZ=.139
+  const bar=equipment(m.child(bagX,.473,bagZ),d,true)
+  const dep=m.child(x,.009,z,PI-.266*(1-rise)+1.472*turn)
+  // Push on the slat beside the hip as the weight comes forward. Both
+  // shoes stay on the paving until the first step away from the bench.
+  const brace=spanOn(m,'bench slat',[-1.09,.471,.123],[-.98,.471,.123])
+  const support=glance(1.127,2.533,t)
+  const visitor={name:'departing',clock,
+    sit:1-rise,lean:.102*(1-rise)+.414*sin(rise*PI),turn:-.41*(1-rise)+.32*turn,
+    nod:.251*(1-rise),left:seatedReach(dep,bar,.207,1-release),
+    right:palmOn(grasp(dep,brace,.5,support,'open',.061),axY,[.297,0,-.955])}
+  if(t<=2.751){
+    const yaw=PI-.266*(1-smoothRange(1.853,2.892,2.751))+1.472*smoothRange(2.728,3.553,2.751)
+    const stance=m.child(-.727,.009,.056+.763*smoothRange(2.142,3.238,2.751),yaw)
+    visitor.steps=[-1,1].map(k=>({position:localPoint(dep,stance.p(.119*k,.098,0)),
+      yaw:stance.yaw-dep.yaw+k*.083,plant:true,fixed:true,tip:0}))
+  }
+  const grip=lerp3(bar.a,bar.b,.5)
+  const attention=d.live?grip:lerp3(m.p(.762,1.195,.154),grip,glance(.436,1.722,t))
+  visitor.watch=attend(dep,attention,.786*(1-smoothRange(1.93,2.53,t)))
+  if(!d.live)visitor.say=glance(.036,1.201,t)
+  stepPath(visitor,clamp((t-2.751)/3.029),6,f=>{
+    const t=mix(2.751,5.78,f)
+    return [-1.863*smoothRange(2.984,5.78,t),.763*smoothRange(2.142,3.238,t),
+      PI-.266*(1-smoothRange(1.853,2.892,t))+1.472*smoothRange(2.728,3.553,t)]
+  },1,.872)
+  stepPath(visitor,leave,3,f=>[-1.652*f,0,PI+1.472],-1,.924)
+  figure(dep,COAT.plum,visitor)
   if(!d.live){
-    const parent=m.child(.883,.03,.045,PI+.386)
-    figure(parent,COAT.yellow,{sit:1,lean:.18*settle,right:holdPoint(parent,m,[bagX+.164,1.188,bagZ]),turn:.11})
+    const parent=m.child(.762,.009,.06,PI+.167)
+    figure(parent,COAT.yellow,{sit:1,clock,beat:.873,lean:.077+.093*sin(reach*PI),
+      name:'companion',right:seatedReach(parent,bar,.793,reach),
+      watch:attend(parent,lerp3(grip,dep.p(0,1.171+.4*rise,0),smoothRange(1.19,1.654,t)),.814),
+      say:glance(1.186,1.986,t),ack:sin(PI*smoothRange(1.187,1.651,t)),
+      turn:.403+.251*walk,nod:.254*(1-walk)})
   }
   if(r&&r.action!==1){
     dutyWorker(m,.833,1.232,0,a,1,-.43)
-    if(d.live&&r.action===0&&a>2.7)confirmation(m,.595,1.293,1.49,.384)
-    if(r.action===2)dutyWorker(m,-1.293,1.382,0,a-.39,-1,.33)
+    if(d.live&&r.action===0&&a>2.7){
+      fieldPost(m,.596,1.487,1.296,PROP.ink)
+      confirmation(m,.595,1.293,1.526,.384)
+    }
+    if(r.action===2)dutyWorker(m,-1.293,1.618,0,a-.39,-1,-.648,2.419,.873)
   }
-  return [[bagX,.764,bagZ+.324],d.live?[left,1.184,front]:[bagX+.162,1.181,bagZ]]
+  return [[bagX,.648,bagZ+.19],d.live?[x,1.184,z]:[bagX+.083,1.02,bagZ]]
 }
 function claimDesk(m,t,r,d){
   const a=r?.age||0,clock=a+t,offer=smoothRange(.188,1.31,t)
-  const present=smoothRange(2.4,3.763,t),pass=r&&r.action===0?smoothRange(.59,2.876,a):0
+  const present=smoothRange(2.4,3.763,t)
   const drop=r&&r.action!==0?smoothRange(.331,2.42,a):0
   deskUnit(m.child(.057,0,.126),2.278,.837,0x0b7e79)
   for(let s of [-1,1]){
@@ -10453,31 +11862,120 @@ function claimDesk(m,t,r,d){
   m.box(boardX,.855,.062,.739,.872,.075,PROP.ink)
   m.box(boardX,.91,.11,.663,.742,.047,0xb7d2dd)
   for(let j=0;j<3;j++)m.box(.49,1.075+.106*j,.14,.482,.022,.031,PROP.slate)
-  if(d.live&&present>.15)noticePlate(m.child(boardX,boardY+.41*(1-present),.199),d.mark,.61)
-  if(!d.live&&present>.25)m.box(boardX,boardY-.03,.18,.393,.085,.027,cream)
-  const x=-1.432+offer*.498+pass*.755-drop*.487,y=1.056+.322*offer-.132*pass-.326*drop,z=.639-.433*pass
-  noticePlate(m.child(x,y,z),d.mark,.693)
-  const person=m.child(-1.657+offer*.377-drop*.61,.04,.113,PI-.527)
-  figure(person,COAT.coral,{left:holdPoint(person,m,[x-.295,y-.114,z]),turn:.227,walk:.593*sin(offer*PI),phase:clock*8.27})
-  const staff=m.child(-.29,.03,-.489,PI)
-  figure(staff,COAT.navy,{cap:COAT.navy,vest:COAT.aqua,
-    right:pass>.1?holdPoint(staff,m,[x+.239,y-.192,z]):[.196,1.129,-.355],left:holdPoint(staff,m,[.194,1.327,.125])})
-  if(r&&a>2.139)confirmation(m,.205,.514,.511,.463,r.responded)
+  // The record slides out of a blue cover in the fixed display frame.
+  if(d.live)noticePlate(m.child(boardX,boardY,.199),d.mark,.558)
+  else m.box(boardX,boardY-.03,.18,.393,.085,.027,cream)
+  const pullY=1.021+.61*present
+  if(present<1)m.box(boardX,pullY,.307,.65,.623*(1-present),.021,PROP.slate)
+  m.box(boardX,pullY,.319,.655,.027,.019,PROP.gold)
+  m.line([.16,pullY,.317],[.11,pullY,.246],.013,PROP.ink,MAT.METAL)
+  const tab=gripBar(m,'record cover',[-.029,pullY,.245],[.115,pullY,.245],.017,PROP.gold)
+  const handover=r?.action===0
+  const meet=handover?smoothRange(.236,1.638,a):0
+  const accept=handover?smoothRange(1.91,2.842,a):0
+  const give=handover?smoothRange(1.767,2.517,a):0
+  const decline=drop
+  const x=-1.173+.242*offer+.242*meet+.286*accept-.432*decline
+  const y=1.079+.284*offer-.048*meet-.075*accept-.354*decline
+  const z=.611-.464*meet-.045*accept
+  const card=m.child(x,y,z,.083*(1-meet))
+  // A thin card has a plain tear-off stub below the printed mark. Fingers
+  // straddle its lower edge without obscuring the shape under inspection.
+  card.box(0,-.174,0,.451,.356,.012,cream,0,0,cream,true)
+  card.box(0,-.092,.009,.428,.26,.009,PROP.blue)
+  card.box(0,.151,.014,.429,.016,.006,PROP.gold)
+  exhibitSymbol(card.child(0,.026,.024),d.mark,.124)
+  for(let j=0;j<6;j++)card.box(-.072+.026*j,-.157,.009,j%2?.019:.007,.039,.006,PROP.ink)
+  const ticket=spanOn(card,'claim ticket',[-.223,-.159,.004],[.223,-.159,.004])
+  const leave=handover?smoothRange(2.316,3.994,a):decline
+  const person=m.child(-1.655+offer*.232+.05*meet-.441*leave,.005,.226-.202*meet+.207*leave,PI-.421+.251*meet-.106*leave)
+  const visitor={name:'claimant',clock,lean:.106,turn:-.24,nod:.117*(1-accept),
+    ...walking(.291*offer+.496*leave,.388*sin(offer*PI)+.56*sin(leave*PI))}
+  stepPath(visitor,offer,1,f=>[.232*f,0,PI-.421],-1,.341)
+  stepPath(visitor,meet,1,f=>[.05*f,-.202*f,PI-.421+.251*f],1,.273)
+  stepPath(visitor,leave,2,f=>[-.441*f,.207*f,PI-.421+.251*meet-.106*f],1,.427)
+  visitor.left=grasp(person,ticket,.062,1-give,'pinch',.042)
+  visitor.watch=attend(person,lerp3(card.p(0,0,0),m.p(boardX,pullY,.2),smoothRange(1.344,1.996,t)),.736)
+  visitor.say=glance(.273,1.442,t)
+  figure(person,COAT.coral,visitor)
+  const liftCover=smoothRange(1.617,2.384,t)*(1-smoothRange(3.782,4.557,t))
+  const staff=m.child(-.216+.059*liftCover,.007,-.519+.026*meet+.085*liftCover,PI+.13-.103*meet-.268*liftCover)
+  const worker={name:'clerk',clock,beat:1.62,cap:COAT.navy,vest:COAT.aqua,
+    lean:.12+.247*meet-.139*accept+.247*liftCover,turn:.297-.447*present+.369*meet-.453*liftCover,
+    nod:.119+.132*accept+(.118-.514*present)*liftCover}
+  worker.left=grasp(staff,tab,.572,liftCover,'wrap',.096)
+  worker.right=grasp(staff,ticket,.938,meet,'pinch',.125)
+  worker.watch=attend(staff,lerp3(card.p(0,0,0),m.p(boardX,pullY,.2),glance(1.353,4.413,t)),.844)
+  worker.say=glance(2.58,4.283,t)
+  worker.ack=sin(PI*smoothRange(1.111,1.536,t))
+  figure(staff,COAT.navy,worker)
+  if(r&&a>2.139)confirmation(m,.205,.514,.507,.413,r.responded)
   if(r&&r.action===2)dutyWorker(m,1.811,.206,0,a,1,-1.46)
-  return [[x,y,z+.091],[boardX,boardY,.228]]
+  return [[x,y,z+.09],[boardX,boardY,.298]]
 }
+const DRILL_TORSO=sculpt([[0,0],[.03,.215,.306],[.138,.244,.332],[.217,.238,.344],
+  [.278,.189,.306],[.289,0]],[8,12,16],null,.62)
 function rescueDummy(m){
-  m.box(0,.074,0,.548,.211,.736,0xf3a658,0,0,0xffbe7c,true)
-  m.oval(0,.169,-.572,.164,.158,.193,0xffc077)
-  m.box(0,.279,-.073,.375,.045,.299,0xebe4d4)
-  m.box(0,.319,-.061,.263,.023,.062,PROP.red)
-  for(let s of [-1,1]){
-    m.oval(.299*s,.183,-.217,.092,.096,.087,PROP.slate)
-    m.line([.309*s,.163,-.161],[.402*s,.107,.337],.086,0xe88836)
-    m.line([.115*s,.153,.299],[.159*s,.121,.84],.111,0x256086)
-    m.line([.159*s,.121,.863],[.208*s,.142,1.287],.087,0x32688a)
-    m.oval(.159*s,.115,.865,.098,.108,.096,PROP.slate)
+  const q=m.m.actorDetail??0
+  wear(m,bodyFrame([0,0,0]),DRILL_TORSO,0xed9638,q)
+  m.oval(0,.161,-.515,.15,.154,.166,0xffbd64,0,12,7)
+  m.line([0,.153,-.314],[0,.151,-.42],.091,PROP.slate,MAT.RUBBER,10)
+  m.box(0,.279,-.072,.325,.029,.262,cream)
+  m.box(0,.307,-.062,.233,.013,.052,PROP.red)
+  m.box(0,.307,-.062,.053,.013,.199,PROP.red)
+  for(let side of [-1,1]){
+    const limb=(a,b,r,col)=>m.line(a,b,r,col,0,10,r*.84)
+    const pivot=(p,r)=>m.oval(...p,r,r,r,PROP.slate,MAT.RUBBER,9,6)
+    const shoulder=[.276*side,.164,-.225],elbow=[.342*side,.114,.067]
+    const knee=[.154*side,.109,.774]
+    pivot(shoulder,.094);pivot(elbow,.074)
+    limb(shoulder,elbow,.084,0xf4a851);limb(elbow,[.373*side,.105,.336],.076,0xed9638)
+    limb([.114*side,.121,.274],knee,.112,0x226587)
+    limb(knee,[.194*side,.109,1.194],.091,0x317497)
+    pivot(knee,.098);pivot([.194*side,.12,1.194],.073)
+    m.oval(.196*side,.194,1.193,.074,.141,.062,0x244157,MAT.RUBBER)
   }
+  const bars=[]
+  // The orange mannequin has two small lifting loops on the mat's far side.
+  for(let s of [-1,1]){
+    const z=.021+.218*s
+    for(let k of [-1,1])m.line([.188,.219,z+.085*k],[.226,.327,z+.067*k],.017,INK)
+    bars.push(gripBar(m,'training loop '+s,[.226,.327,z-.067],[.226,.327,z+.067],.021,INK))
+  }
+  return bars
+}
+function drillInstructor(m,t,a){
+  const set=smoothRange(.276,1.949,t),release=smoothRange(2.01,2.543,t)
+  const lift=smoothRange(3.044,4.203,t),stand=smoothRange(2.991,4.197,t)
+  const clock=t+a
+  const x=.921,z=-.082
+  const dummy=m.child(x,.012+.746*(1-set),z,-PI/2)
+  const handles=rescueDummy(dummy)
+  const instructor=m.child(.94,.007,-.93,PI)
+  const low=set*(1-stand)
+  const pose={clock,name:'instructor',cap:PROP.ink,vest:hiVis,
+    lean:.339*(1-set)+.703*low+.046*stand,kneel:low,kneeSide:-1,
+    turn:-.271*release+.314*stand,nod:.171*set*(1-stand)}
+  pose.right=grasp(instructor,handles[0],.5,1-release,'wrap',.088)
+  pose.left=grasp(instructor,handles[1],.5,1-release,'wrap',.076)
+  // Rest the sign in a visible holder. Fingers close around its shaft
+  // before it comes out of the socket. An empty socket remains on the mat.
+  const bx=1.492,bz=-.534
+  m.disk(bx,.023,bz,.128,.118,INK,MAT.RUBBER,10)
+  m.post(bx,.025,bz,.057,.327,PROP.metal,MAT.METAL,10)
+  const sign=m.child(bx+.041*lift,.545+.966*lift,bz+.048*lift)
+  const bar=gripBar(sign,'drill sign',[0,-.256,0],[0,.216,0],.023,INK)
+  pose.watch=attend(instructor,lerp3(dummy.p(.19,.306,.103),sign.p(0,0,0),smoothRange(2.17,2.776,t)),.866*(1-stand))
+  pose.say=glance(4.098,5.74,t)
+  sign.box(0,.173,0,.649,.418,.043,PROP.gold)
+  sign.box(0,.206,.024,.578,.353,.023,PROP.ink)
+  sign.box(0,.344,.041,.294,.073,.022,cream,MAT.GLOW)
+  sign.box(0,.238,.041,.076,.284,.022,cream,MAT.GLOW)
+  if(t>=2.543){
+    pose.left=grasp(instructor,bar,.54,smoothRange(2.543,2.997,t),'wrap',.093)
+    pose.right=gesture([.339,1.228,-.382],lift,'point')
+  }
+  figure(instructor,COAT.cobalt,pose)
 }
 function stationCall(m,i,t,r,d){
   const a=r?.age||0,clock=t+a
@@ -10494,18 +11992,7 @@ function stationCall(m,i,t,r,d){
     const witness=m.child(-.258,.029,-.814,PI)
     figure(witness,COAT.aqua,{right:wave(clock,1,signal*(1-stop)),left:wave(clock,-1,signal*(1-stop)),turn:.14})
   }else{
-    const set=smoothRange(.298,2.306,t)
-    rescueDummy(m.child(.906,.022+.546*(1-set),-.132,-PI/2))
-    const instructor=m.child(.782,.036,-.997,PI)
-    figure(instructor,COAT.cobalt,{cap:PROP.ink,vest:hiVis,lean:.392*(1-signal),kneel:set*(1-signal),
-      left:[-.36,1.104+.486*signal,-.268],right:[.33,1.11-.285*set,-.386]})
-    if(signal>.066){
-      const p=m.child(1.379,1.065+.789*signal,-.68)
-      p.box(0,-.275,0,.837,.541,.06,PROP.gold)
-      p.box(0,-.222,.057,.702,.452,.044,PROP.ink)
-      p.box(0,-.038,.087,.377,.098,.025,cream,MAT.GLOW)
-      p.box(0,-.161,.087,.102,.361,.025,cream,MAT.GLOW)
-    }
+    drillInstructor(m,t,a)
   }
   if(r?.action===0)dutyWorker(m,-.983,1.219,2,a,-1,.08,2.631)
   if(r?.action===1&&a>1.336)confirmation(m,-2.614,.98,-.086,.496,r.responded)
@@ -10555,19 +12042,21 @@ function portBanner(m,key,colour){
   }
 }
 function rollingLoad(m,cart=true,show=true){
+  let bar
   if(cart){
     m.box(0,.186,0,1.156,.132,.664,PROP.metal,MAT.METAL)
     for(let s of [-1,1]){
       for(let v of [-1,1])m.line([s*.449,.125,v*.203],[s*.449,.125,v*.309],.112,INK,MAT.RUBBER,8)
       m.post(-.514,.26,s*.239,.029,.74,CHROME,MAT.METAL)
     }
-    m.line([-.514,1,-.239],[-.514,1,.239],.031,PROP.red)
+    bar=gripBar(m,'pier trolley',[-.514,1,-.239],[-.514,1,.239],.027,PROP.red)
   }
   if(show)for(let j=0;j<2;j++){
     const x=(j?-.225:.228),h=cart?.319:.036
     m.box(x,h,0,.428,j?.55:.407,.516,0xca8348,0,0,0xdeaa66)
     m.box(x,h,.019,.069,j?.559:.416,.524,0xf6dca5,MAT.MARK)
   }
+  return bar
 }
 function showBoard(m,t){
   // The board is pivoted about its bottom edge.
@@ -10590,8 +12079,109 @@ function showBoard(m,t){
   for(let s of [-1,1]){
     m.box(s*.969,.083,-.162,.252,.097,.648,PROP.metal)
     for(let z of [-.401,.106])m.line([s*.878,.093,z],[s*1.054,.093,z],.089,INK)
-    m.line(p(s*1.155,0),p(s*1.155,1.502),.047,CHROME,MAT.METAL)
+    m.line(p(s*1.155,0),p(s*1.155,1.502),.031,CHROME,MAT.METAL)
   }
+  // A standoff leaves space between the rail and the panel for the fingers.
+  for(const y of [.958,1.478])m.line(p(1.155,y),p(1.244,y,.018),.022,CHROME,MAT.METAL)
+  const rail=gripBar(m,'display rail',p(1.244,1.478,.018),p(1.244,.958,.018),.026,PROP.gold)
+  rail.order=1
+  return rail
+}
+// The same crew is present before the call at an already staffed post.
+// Otherwise it walks in, makes contact and only then moves the obstruction.
+function checkpointTiming(p,handled,t,since,relief){
+  const active=p.covered||handled&&since>=0
+  const work=p.covered?t:since
+  const enter=p.covered?1:smoothRange(0,1.451,work)
+  const grip=p.covered?1:smoothRange(.97,1.593,work)
+  const letGo=smoothRange(p.covered?1.968:3.797,p.covered?2.544:4.363,work)
+  return {active,work,enter,grip,letGo,touch:grip*(1-letGo),relief}
+}
+function queueGuide(area,clasp,d){
+  if(!d.active)return
+  const {enter,grip,relief:r,work}=d
+  const face=.287+.557*smoothRange(.32,1,r)
+  const staff=area.child(-1.446-1.203*(1-enter)-.528*r,.026,1.643+.728*(1-enter)+.115*r,face)
+  const touch=grip*(1-smoothRange(.173,.386,r))
+  const point=smoothRange(.386,.88,r)
+  const right=r<.386?grasp(staff,clasp,.5,touch,'wrap',.056):gesture([.549,1.536,-.387],point,'point',.049)
+  const pose={name:'queue guide',cap:COAT.navy,vest:hiVis,clock:work,jacket:true,
+    ...walking(1.419*enter+.28*r,sin(enter*PI)+.307*sin(PI*r)),
+    lean:.256*grip*(1-r),nod:.236*grip*(1-r),turn:-.13,right,left:wave(work,-1,point*.57)}
+  stepPath(pose,enter,4,u=>[1.203*u,-.728*u,.287],1,.643)
+  stepPath(pose,r,2,u=>[-.528*u,.115*u,.287+.557*smoothRange(.32,1,u)],-1,.359)
+  figure(staff,COAT.navy,pose)
+}
+function worksPair(staff,rail,d,approach,crouch,kind,route,count){
+  const {work,enter,relief:r,touch,grip}=d
+  const pose={name:kind,clock:work,cap:PROP.gold,vest:safetyOrange,jacket:true,
+    lean:.131*grip+.51*crouch,nod:.115+.234*crouch,kneel:crouch,crouch:.111*crouch,
+    left:grasp(staff,rail,.147,touch,'wrap',.083),right:grasp(staff,rail,.853,touch,'wrap',.083)}
+  stepLine(pose,enter,approach[0],approach[1],3,-1,.76)
+  stepPath(pose,r,count,route,-1,.571)
+  figure(staff,COAT.navy,pose)
+}
+function rollingBarrier(area,d){
+  const r=d.relief
+  const gate=area.child(-.04-1.826*r,.036,.197,r*1.52)
+  railBarrier(gate,2.853)
+  for(const k of [-1,1]){
+    gate.line([1.103*k,.112,-.13],[1.103*k,.112,.13],.086,INK,MAT.RUBBER,9)
+    gate.post(.991+.178*k,.889,.078,.024,.159,CHROME,MAT.METAL)
+  }
+  const bar=gripBar(gate,'pier barrier',[.743,1.028,.079],[1.241,1.028,.079],.024,INK)
+  if(d.active)worksPair(gate.child(.991,0,.562+1.079*(1-d.enter)),bar,d,[0,-1.079],0,'barrier handler',q=>{
+    const a=q*1.52
+    return [-1.826*q+.991*cos(a)-.562*sin(a),.991*sin(a)+.562*cos(a),a]
+  },10)
+}
+function restoreBoard(area,active,d){
+  const tilt=active*(1-d.relief)
+  const rail=showBoard(area.child(0,.026,-.206),tilt)
+  if(!d.active)return
+  const mid=localPoint(area,lerp3(rail.a,rail.b,.5))
+  const low=smoothRange(1.144,.417,mid[1])*smoothRange(.545,1.519,d.work)
+  const staff=area.child(1.574+(1-d.enter)*.954,.027,mid[2]+.153+(1-d.enter)*.756,-1.253)
+  const yaw=-1.253
+  worksPair(staff,rail,d,[-.954*cos(yaw)-.756*sin(yaw),.954*sin(yaw)-.756*cos(yaw)],low,'display handler',q=>{
+    const a=1.396*active*(1-q)
+    return [0,1.218*sin(a)+.018*cos(a),yaw]
+  },4)
+}
+function restowCrates(area,active,d){
+  const cx=-.92,angle=.176
+  rollingLoad(area.child(cx,.035,-.009,angle),true,false)
+  let clue
+  for(let s of [-1,1]){
+    const {work,enter,touch}=d
+    const lift=d.active?smoothRange(1.624,2.242,work):0
+    const stow=d.active?smoothRange(2.191,3.337,work):0
+    const put=d.active?smoothRange(3.338,3.706,work):0
+    const rolled=active*(1-stow)
+    const x=cx+s*.242*cos(angle)+(1.36+.17*s)*rolled
+    const z=-.009+s*.242*sin(angle)+s*.709*rolled
+    const y=mix(.353,.024,smoothRange(.26,.961,active))+.421*lift-.092*put
+    const yaw=angle+s*.332*rolled
+    const box=area.child(x,y,z,yaw)
+    box.box(0,0,0,.452,.509,.543,0xb37846,0,0,0xe3ab6e)
+    box.box(0,.026,0,.114,.492,.552,cream,MAT.MARK)
+    for(const k of [-1,1])box.line([k*.158,.51,s*.134],[k*.158,.586,s*.134],.014,PROP.metal)
+    const rail=gripBar(box,'crate '+s,[-.18,.586,s*.134],[.18,.586,s*.134],.019,INK)
+    if(d.active){
+      const arrival=smoothRange(0,1.423,work)
+      const porter=area.child(x+.756*(1-arrival),.025,z+s*(.595+1.177*(1-arrival)),s===1?0:PI)
+      const low=smoothRange(.583,1.555,work)*(1-lift)
+      const pose={name:'porter '+s,clock:work,cap:PROP.gold,vest:safetyOrange,jacket:true,
+        ...walking(1.421*enter+stow*1.508,clamp(sin(enter*PI)+.974*sin(stow*PI)),s*.71),
+        lean:.216+.274*low+.112*put,crouch:.137+.644*low,nod:.192+.086*low,
+        left:grasp(porter,rail,.5-.354*s,touch,'wrap',.075),right:grasp(porter,rail,.5+.354*s,touch,'wrap',.075)}
+      stepLine(pose,arrival,-.756*s,-1.177,3,-s,.748)
+      stepLine(pose,stow,-(1.36+.17*s)*s,-.709,5,-s,.557)
+      figure(porter,COAT.navy,pose)
+    }
+    if(s>0)clue=[x,y+.427,z]
+  }
+  return clue
 }
 function postScene(m,p,j,i,t,after,site){
   const side=j?1:-1,main=site.road!=null
@@ -10602,8 +12192,8 @@ function postScene(m,p,j,i,t,after,site){
   const since=a-(after?.delayed[j]?1.57:0)
   const handled=!!after&&dispatched===p.kind
   const relief=p.covered?smoothRange(.32,1.835,t):handled?smoothRange(1.63,3.666,since):0
-  const attending=p.covered||handled&&since>=1.67
   const active=smoothRange(.218,1.689,t)
+  const team=checkpointTiming(p,handled,t,since,relief)
   const turn=smoothRange(1.924,3.313,t)
   const palette=[0x176178,0x245166,0x3a596b][mission-5]
   const stripe=main?0xf7ce68:mission===6?0x4bc0d7:0xec9c47
@@ -10634,17 +12224,23 @@ function postScene(m,p,j,i,t,after,site){
     for(let s of [-1,1]){
       for(let n=0;n<2;n++){
         const depth=-.557-n*.789-.138*(1+s)
-        const move=2.534*(p.covered?smoothRange(.881+n*.36,4.096+n*.52,t):
-          handled?smoothRange(1.679+n*.27,3.984+n*.289,since):0)
-        const u=s*(.744-.369*active+.177*n+.428*relief)
-        const v=depth+1.134*active+move-(reversal?.336*turn*(1-relief):0)
-        const yaw=PI+s*(.35-.431*active+(split?.751*relief:0)+(!attending&&reversal?1.721*turn:0))
-        const walk=(t<1.782||move>.01&&move<2.5)?.782:.098
-        if(v<2.762)figure(area.child(u,.031,v,yaw),CROWD[(n*4+j*3+(s+1)+mission)%10],
-          {phase:clock*7.17+n*2.61+s*1.83,walk,simple:n>0,turn:s*.19})
+        const lag=.123*(1+s)
+        const go=p.covered?smoothRange(.881+n*.36+lag,4.096+n*.52+lag,t):
+          handled?smoothRange(1.679+n*.27+lag,3.984+n*.289+lag,since):0
+        const u=s*(.744-.369*active+.129*n+.37*relief+.186*go)
+        const v=depth+1.134*active+1.898*go-(reversal?.336*turn*(1-relief):0)
+        const back=reversal&&!p.covered?1.721*turn*(1-smoothRange(.423,1.747,handled?since:0)):0
+        const yaw=PI+s*(.35-.431*active+(split?.751*relief:0)+back)
+        // Finish on the front of the deck. People do not disappear
+        // halfway through a stride when their route clears.
+        const look=sin(.926*clock+1.27*n+2*s)
+        const walk=clamp(.81*sin(active*PI)+.918*sin(PI*go))
+        figure(area.child(u,.031,v,yaw),CROWD[(n*4+j*3+(s+1)+mission)%10],
+          {...walking(v,walk,n*2.61+s*1.83),clock,simple:n>0,turn:s*.19+.154*look,nod:.044*look})
       }
     }
-    softFence(area,0,1.216,2.451,.863,relief)
+    const clasp=softFence(area,0,1.216,2.451,.863,relief)
+    queueGuide(area,clasp,team)
     if(split)for(let h of [-1,1])groundArrow(area.child(h*.731,0,1.743,PI-h*.29),0,0,.47)
     for(let s of [-1,1])for(let k of [-1,1])area.post(s*1.273,.039,k*.644,.041,.706,PROP.metal)
     if(p.key==='queue')area.box(1.662,.047,-1.191,.751,.574,.585,0xd46837)
@@ -10656,39 +12252,36 @@ function postScene(m,p,j,i,t,after,site){
     clue=[x,.846,relief>.7?.517:1.212]
   }else if(p.kind===1){
     if(p.key==='board'){
-      showBoard(area.child(0,.026,-.206),active*(1-relief))
-      if(!attending)cone(area,-1.594,.644)
+      restoreBoard(area,active,team)
+      cone(area,-2.008,.644)
       clue=[x,.499+.612*relief,.61-.74*relief]
     }else if(p.key==='dock'){
-      railBarrier(area.child(-.04-1.826*relief,.039,.197,relief*1.52),2.853)
+      rollingBarrier(area,team)
       clue=[x-.05-1.758*relief,.75,.252]
     }else if(p.key==='pickup'){
-      rollingLoad(area.child(-1.392+1.353*active-1.713*relief,.01,.218,.097+.743*relief))
+      const truck=area.child((p.covered?-.039:-1.392+1.353*active)-1.713*relief,.017,.218,.097+.743*relief)
+      const rail=rollingLoad(truck)
+      if(team.active)worksPair(truck.child(-1.022-.904*(1-team.enter),0,0,PI/2),rail,team,[0,-.904],0,'trolley handler',q=>{
+        const a=.097+.743*q
+        return [-1.713*q-1.022*cos(a),-1.022*sin(a),a+PI/2]
+      },5)
       cone(area,1.975,-.644)
       clue=[x-.058-1.713*relief,.726,.218]
     }else{
-      const cx=-.92-1.16*relief,angle=.176
-      rollingLoad(area.child(cx,.035,-.009,angle),true,false)
-      const travel=active*(1-relief)
-      // The two parcels leave different positions on the trolley. On a
-      // successful clearance they return to those slots, above the deck.
-      for(let s of [-1,1]){
-        const xx=cx+s*.242*cos(angle)+(1.36+.17*s)*travel
-        const z=-.009+s*.242*sin(angle)+s*.709*travel
-        const yy=.353-.311*smoothRange(.28,.93,travel)
-        const yaw=angle+s*.332*travel
-        area.box(xx,yy,z,.452,.509,.543,0xb37846,0,yaw,0xe3ab6e)
-        area.box(xx,yy+.026,z,.114,.492,.552,cream,MAT.MARK,yaw)
-      }
+      const box=restowCrates(area,active,team)
       groundArrow(area.child(1.797,0,0,site.flow*PI/2),0,0,.912)
-      clue=[x+cx+1.36*travel,.744-.282*travel,.532*travel]
+      clue=[x+box[0],box[1],box[2]]
     }
     if(!main){
       const follow=relief*(p.covered?smoothRange(1.361,4.988,t):smoothRange(2.842,4.991,since))
       const u=p.key==='board'?-1.252:.721
       for(let k=0;k<2;k++){
-        const v=-1.642-.802*k+.709*active+3.528*follow
-        if(v<2.57)figure(area.child(u-.197*k,.031,v,PI),CROWD[1+j+k*3],{walk:.843*sin(follow*PI)+.272*sin(active*PI),phase:clock*6.631+k*1.198,simple:true})
+        const passed=smoothRange(.087*k,1,follow)
+        const v=-1.642-.802*k+.709*active+3.196*passed
+        const pose={simple:true,clock,turn:.154*sin(k*1.54+clock)}
+        stepLine(pose,active,0,-.709,2,k?1:-1,.519)
+        stepLine(pose,passed,0,-3.196,6,k?1:-1)
+        figure(area.child(u-.197*k,.031,v,PI),CROWD[1+j+k*3],pose)
       }
     }
     staffZ=1.01;staffX=1.513
@@ -10710,12 +12303,14 @@ function postScene(m,p,j,i,t,after,site){
     staffX=-.875;staffZ=v+.971;face=.464
     clue=[x+u,1.124-.28*lean,v+.09+.215*(1-sick)]
   }
-  if(p.covered)dutyWorker(area,staffX,staffZ,p.kind,4+clock,1,face)
-  if(dispatched<3){
+  if(p.covered&&p.kind===2)dutyWorker(area,staffX,staffZ,p.kind,4+clock,1,face)
+  if(dispatched<3&&(!handled||p.kind===2||p.covered)){
     const spare=p.covered
     const wx=spare?(staffX>0?-1.759:1.659):staffX
     const wz=spare?1.673:staffZ
-    dutyWorker(area,wx,wz,dispatched,since,wx<0?-1:1,spare?-face:face,1.944,1.301)
+    // Crews at the neighbouring post enter on a parallel, staggered
+    // track. This also keeps a misdirected crew clear of the other one.
+    dutyWorker(area,wx,wz,dispatched,since,wx<0?-1:1,spare?-face:face,1.522,1.301+.587*j)
   }
   if(after&&since>2.113)confirmation(area,main?2.834:2.106,1.704+rise,main?-1.31:-1.44,.713,after.covered[j])
   return clue
@@ -10833,13 +12428,22 @@ function pedestrianFlow(m,site,f){
   causewayQueue(m,site,f,0,1,-3.96)
   for(let j=0;j<s.q[0];j++){
     const k=floor(j/3),u=x+.768*(j%3-1),v=4.714+.705*k
-    const v0=preview?(1-smoothRange(0,1.44,t))*.962:0
-    const walk=move?smoothRange(.027+k*.146,1,p):0
+    const lag=(j%3)*.022+.076*k
+    const arrive=preview?smoothRange(lag,1.44+lag,t):1
+    const v0=(1-arrive)*.962
+    const walk=move?smoothRange(.014+lag,.969+.014*(j%3),p):0
     const z=v+v0-10.422*walk
-    figure(m.child(u,.057,z),CROWD[(j+4)%10],{phase:t*9.246+j*1.33,walk:sin(walk*PI)+v0*.447,simple:j>1})
+    // The whole crossing plays in a short traffic phase. Base the foot
+    // spacing on metres crossed, with shorter arm swings for this replay.
+    const check=sin(t*1.796+j*.714)*.45*(1-smoothRange(.014,.264,walk))
+    const pose={clock:t,beat:j*1.57,simple:j>1,turn:check,nod:.04+.04*sin(t*3.071+j*2.81)}
+    stepLine(pose,arrive,0,-.962,2,j%2?1:-1,.746)
+    stepLine(pose,walk,0,-10.422,18,j%2?-1:1,.567)
+    figure(m.child(u,.057,z),CROWD[(j+4)%10],pose)
   }
   const loc=s.occupied?(preview?3.456-4.297*smoothRange(.124,5.238,t):-.841-4.418*smoothRange(0,.949,p)):0
-  if(s.occupied)wheelchair(m.child(x,.04,loc),t,preview||p>0&&p<.95)
+  if(s.occupied)wheelchair(m.child(x,.04,loc),t,preview||p>0&&p<.95,3.456-loc,
+    preview?rollEffort(3.456-loc,4.297):rollEffort(-.841-loc,4.418))
   if(r&&p>.217)confirmation(m,5.224,1.028,1.159,.986,r.right)
   return [[x,.779,loc],s.q[0]?[x,1.155,4.762]:[-3.96,1.286,.16]]
 }
@@ -10863,9 +12467,12 @@ function eventFlow(m,site,f){
     }
     for(let k=0;k<s.q[j];k++){
       const u=x+((k%3)-1)*1.153,v=floor(k/3)*1.252-1.54
-      const approach=preview?.928*(1-smoothRange(.143,2.547,t)):0
-      figure(m.child(u,.032,v+approach,.065*sin(k*1.978)),CROWD[(k*3+j+s.k)%10],
-        {walk:approach*.716,phase:t*7.4+k*.832,simple:true})
+      const offset=.086*(k%3)+.149*floor(k/3)
+      const progress=preview?smoothRange(.143+offset,2.547+offset,t):1
+      const pose={clock:t,simple:true,turn:.289*sin(.873*t+k*1.374+j*1.77),beat:k+.438*j}
+      const heading=.065*sin(k*1.978)
+      stepPath(pose,progress,2,f=>[0,-.928*f,heading],(k+j)%2?1:-1,.66)
+      figure(m.child(u,.032,v+.928*(1-progress),heading),CROWD[(k*3+j+s.k)%10],pose)
     }
     if(closed)railBarrier(m.child(x,.039,1.014),3.731)
     else groundArrow(m.child(x,.033,1.08),0,0,1.031)
@@ -10873,12 +12480,18 @@ function eventFlow(m,site,f){
     clues.push([x,1.088,closed?1.011:-.79])
   }
   for(let side of [-1,1]){
-    const travel=r?.move?smoothRange(.087,1,p):0
     const base=r?.select===1?1:-1
-    const goal=base*3.142
-    const x=side*.453+travel*goal
-    const z=3.388-2.914*travel-(preview?.508*smoothRange(.411,2.263,t):0)
-    figure(m.child(x,.031,z,travel!==1?base*.812*travel:0),side>0?COAT.coral:COAT.aqua,{walk:sin(travel*PI),phase:t*8.241+side*.844})
+    const lag=side===base?0:.044
+    const travel=r?.move?smoothRange(.046+lag,.949+lag,p):0
+    const goal=base*3.142,arrive=preview?smoothRange(.411+lag,2.263+lag,t):1
+    const route=f=>[side*.487+f*goal,3.388-2.914*f,
+      base*.835*smoothRange(0,.152,f)*(1-smoothRange(.745,1,f))]
+    const [x,z,yaw]=route(travel)
+    const chat=(1-smoothRange(0,.217,travel))*(.5+.5*sin(t*1.716+side*.374))
+    const pose={clock:t,turn:-.57*side*chat,nod:side===1?.116*chat:0,beat:side*1.61}
+    stepLine(pose,arrive,0,-.508,2,side,.457)
+    stepPath(pose,travel,9,route,-side,.686)
+    figure(m.child(x,.031,z+.508*(1-arrive),yaw),side>0?COAT.coral:COAT.aqua,pose)
   }
   const green=r?.right
   if(r&&p>.12)confirmation(m,0,1.794,.145,.837,green)
@@ -10917,6 +12530,7 @@ const glyph={
   sunset:'M4 15h16M8 19h8M7.5 15a4.5 4.5 0 1 1 9 0M12 4v3M3 8l2 2m16-2-2 2',
   move:'M12 3v18M3 12h18M9 6l3-3 3 3M6 9l-3 3 3 3m12-6 3 3-3 3m-9 3 3 3 3-3',
   camera:'M3 7h4l2-3h6l2 3h4v13H3ZM16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0',
+  angle:'M9 3.5h6v8H9zM6 9C.5 10 0 16 9 17.5m0 0-3-3m3 3-3 2M18 9c6 1.5 6 7.5-5 8.5',
   clock:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M12 7v5l3 2',
   settings:'M3 6h5m4 0h9M3 12h10m4 0h4M3 18h4m4 0h10M10 4v4m5 2v4m-6 2v4',
   help:'M21 12a9 9 0 1 1-18 0 9 9 0 0 1 18 0M9 9a3 3 0 1 1 5.4 1.9C13.5 12 12 12.1 12 14m0 3v.1',
@@ -11423,8 +13037,8 @@ function newGoal(i,follow=false){
 }
 // The 2× inspection lens crops a fixed simulated frame. It never moves the
 // aircraft and never follows a moving character. All coordinates are local.
-let enlarged=false,crop=null
-function resetLens(){enlarged=false;crop=null}
+let enlarged=false,crop=null,sideAngle=false
+function resetLens(){enlarged=false;crop=null;sideAngle=false}
 function lensAllowed(){return mode==='reviewClip'||mode==='fly'&&inspect&&!free}
 function magnify(at=null){
   if(!lensAllowed())return
@@ -12743,7 +14357,17 @@ function setOption(group,value){
   }
   ui(true)
 }
-function switchView(){if(inspection()||renderMode==='chart')return;third=!third;ui()}
+function switchView(){
+  if(inspection()){
+    if(!lensAllowed()||!hasSideAngle(district,mission))return
+    sideAngle=!sideAngle;crop=null
+    ui()
+    announce(sideAngle?T('Side angle','側面角度'):T('Original angle','原來角度'))
+    return
+  }
+  if(renderMode==='chart')return
+  third=!third;ui()
+}
 function interact(id){
   if(!ready)return
   if(mode==='retrace')return traceCommand(id)
@@ -12954,6 +14578,10 @@ function updateHud(){
   showEl('playback',details&&!arrivalNow)
   if(details&&!arrivalNow){
     playbackButtons()
+    if(hasSideAngle(district,mission)){
+      const label=sideAngle?T('Return to the original angle','返回原來角度'):T('See the same moment from the side','從側面觀看同一刻')
+      action('view','angle',label,sideAngle?T('Front','正面'):T('Side','側面'),false,sideAngle)
+    }
     const name=enlarged?T('Show the whole scene','顯示完整畫面'):T('Enlarge this view two times','放大畫面兩倍')
     action('magnify','',name,enlarged?'1×':'2×',false,enlarged)
   }else showEl('magnify',false)
@@ -14047,6 +15675,10 @@ function keyboard(e){
     e.preventDefault();if(!e.repeat)magnify()
     return
   }
+  if(code==='KeyV'&&lensAllowed()&&hasSideAngle(district,mission)){
+    e.preventDefault();if(!e.repeat)switchView()
+    return
+  }
   if(inspection()&&['Space','KeyJ','KeyK','KeyL'].includes(code)&&mode!=='arrival'){
     if(code==='Space'&&e.target.closest?.('button'))return
     e.preventDefault()
@@ -14173,6 +15805,7 @@ function initControls(){
 // WebGL-free mode. The pilot, route planning, map and report geometry stay
 // the same. The district chart replaces the 3D horizon for lower-end devices.
 const cssHex=ink=>'#'+(ink&0xffffff).toString(16).padStart(6,'0')
+let projection=new Float64Array(0)
 // A single large triangle of tarmac can span both sides of a vehicle.
 // Sorting whole faces by their centres used to hide half of the signs.
 // The projected scale (focal / depth) varies linearly across a triangle.
@@ -14181,20 +15814,42 @@ function drawEvidence(cam,g,width,height,depth,rgba){
   depth.fill(0);rgba.fill(0)
   const sx=width/cam.w,sy=height/cam.h
   const p=g.pos,b=g.bytes,s=g.signed
-  for(let v=0;v<g.count;v+=3){
-    const i=v*5,j=i*4
-    const a=cam.project(p[i],p[i+1],p[i+2]),d=cam.project(p[i+5],p[i+6],p[i+7]),f=cam.project(p[i+10],p[i+11],p[i+12])
-    if(!a||!d||!f)continue
-    // Pixel centres in scaled coordinates.
-    const x=a[0]*sx-.5,y=a[1]*sy-.5,u=d[0]*sx-.5,r=d[1]*sy-.5,l=f[0]*sx-.5,h=f[1]*sy-.5
+  const order=g.elements,base=g.elementCount?g.elementBase:g.count,count=g.drawCount
+  // Project a shared knuckle or sleeve vertex once, even where six faces
+  // meet. Reuse the scratch storage when the scene is replayed or paused.
+  if(projection.length<g.count*4)projection=new Float64Array(g.count*6)
+  const cache=projection
+  for(let i=0,o=0;i<g.count*5;i+=5,o+=4){
+    const q=cam.project(p[i],p[i+1],p[i+2])
+    if(!q){cache[o+2]=0;continue}
+    cache[o]=q[0]*sx-.5;cache[o+1]=q[1]*sy-.5;cache[o+2]=q[2]
+    const v=i*4,kind=b[v+19]
+    if(kind===MAT.CLOTH||kind===MAT.SKIN||kind===MAT.HAIR)
+      cache[o+3]=s[v+15]/127*(.793+.152*s[v+13]/127+.328*max(0,(-s[v+12]*.5+s[v+13]*.74+s[v+14]*.43)/127))
+  }
+  for(let v=0;v<count;v+=3){
+    const ix=v-base
+    const a=(ix<0?v:order[ix])*4,d=ix<0?a+4:order[ix+1]*4,f=ix<0?a+8:order[ix+2]*4
+    const origin=cache[a+2]
+    if(!origin||!cache[d+2]||!cache[f+2])continue
+    const j=a*5
+    const x=cache[a],y=cache[a+1],u=cache[d],r=cache[d+1],l=cache[f],h=cache[f+1]
     const left=max(0,Math.ceil(min(x,u,l))),right=min(width-1,floor(max(x,u,l)))
     const top=max(0,Math.ceil(min(y,r,h))),bottom=min(height-1,floor(max(y,r,h)))
     if(left>right||top>bottom)continue
     const det=(u-x)*(h-y)-(l-x)*(r-y)
     if(abs(det)<1e-8)continue
     const du=(h-y)/det,dv=(y-r)/det,eu=(x-l)/det,ev=(u-x)/det
-    const dk=d[2]-a[2],ek=f[2]-a[2]
+    const dk=cache[d+2]-origin,ek=cache[f+2]-origin
+    const kind=b[j+19]
+    const figure=kind===MAT.CLOTH||kind===MAT.SKIN||kind===MAT.HAIR
     const light=.705+.374*abs((-s[j+12]*.53+s[j+13]*.77+s[j+14]*.35)/127)
+    let lightA=0,lightD=0,lightF=0
+    if(figure){
+      // Gouraud shading for the character silhouettes. Keep flat artwork
+      // and tiny evidence symbols on their original constant-colour path.
+      lightA=cache[a+3];lightD=cache[d+3]-lightA;lightF=cache[f+3]-lightA
+    }
     const col=b[j+16]*65536+b[j+17]*256+b[j+18]
     const paint=shade(col,b[j+19]===MAT.GLOW?1.089:light)
     const red=paint>>>16,green=paint>>>8&255,blue=paint&255
@@ -14203,11 +15858,15 @@ function drawEvidence(cam,g,width,height,depth,rgba){
       let at=row*width+left
       for(let ix=left;ix<=right;ix++,at++,q+=du,t+=dv){
         if(q< -1e-7||t< -1e-7||q+t>1.0000001)continue
-        const k=a[2]+q*dk+t*ek
+        const k=origin+q*dk+t*ek
         if(k<depth[at])continue
         depth[at]=k
         const n=at*4
-        rgba[n]=red;rgba[n+1]=green;rgba[n+2]=blue;rgba[n+3]=255
+        if(figure){
+          const v=lightA+lightD*q+lightF*t
+          rgba[n]=b[j+16]*v;rgba[n+1]=b[j+17]*v;rgba[n+2]=b[j+18]*v
+        }else{rgba[n]=red;rgba[n+1]=green;rgba[n+2]=blue}
+        rgba[n+3]=255
       }
     }
   }
@@ -14233,7 +15892,7 @@ function paintTriangles(c,cam,g){
 // the inspection camera. Extend the road beyond the stop line as the queue
 // moves or the ambulance leaves the marked area. Never draw over evidence.
 function districtGround(c,cam,site,n,code,night){
-  const [x,z,angle,y]=site.point,rad=angle*DEG
+  const [x,z,angle,y]=site.point,rad=cam.oblique?cam.yaw:angle*DEG
   const point=(u,v)=>{
     const [a,b]=shift(x,z,rad,u,v)
     return cam.project(a,y,b)
@@ -14775,6 +16434,9 @@ function applyQuality(){
   resize()
 }
 function adapt(ts,ms){
+  // A paused inspection intentionally paints at ten Hz so the timer and
+  // distant street can update. Do not mistake that limit for a slow GPU.
+  if(inspection()&&frozen){sinceAdjust=samples=frameCost=slowCount=0;return}
   if(!renderer||requestedQuality!=='auto'||document.hidden||mode!=='fly'||ts<started+740||ms>640)return
   if(ts<holdQuality)return
   samples++;frameCost+=ms;slowCount+=Number(ms>49)
@@ -14821,23 +16483,33 @@ function lobbyCamera(){
 }
 function poseCamera(){
   if(!pilot||!onRun())return lobbyCamera()
-  return pilot.camera(W,H,third,inspection(),time,reduce,focusRect)
+  const cam=pilot.camera(W,H,third,inspection(),time,reduce,focusRect,sideAngle)
+  const current=sceneMode()
+  if(!free&&current==='arrival')return responseLens(cam,run,index,focusRect)
+  if(!free&&current==='reviewClip'&&compareResponse)return responseLens(cam,run,clipIndex,focusRect)
+  return cam
 }
 function localActors(cam){
-  live.clear();frameNotes=null
+  live.clear();live.poseClock=time;frameNotes=null
   const details=inspection()
+  live.actorDetail=0
   if(traffic&&renderMode==='3d')traffic.draw(live,cam,reduce?0:time,quality,details)
   if(pilot&&onRun()){
     if(!free){
       const current=sceneMode(),review=current==='reviewClip',active=review?clipIndex:index
+      if(details)live.beginForms()
       for(let i=0;i<run.sites.length;i++){
         const site=run.sites[i]
         if(i!==active&&(details||renderMode!=='3d'))continue
         if(!details&&hypot(cam.x-site.point[0],cam.z-site.point[1])>173)continue
         const after=review?(compareResponse?continuation(i,clip,activeCall(i)):null):!results[i]?null:continuation(i,current==='arrival'&&i===index?arrival:6)
+        const close=hypot(cam.x-site.point[0],cam.z-site.point[1])<26
+        live.actorDetail=details?(mission===1||mission===4||district==='tst'&&mission>=5?2:1):close?1:0
         const notes=stageReport(live,site,i,reportTime(i),after)
+        live.actorDetail=0
         if(i===active)frameNotes=notes
       }
+      live.endForms()
     }
     if(!details&&pilot.showDrone&&renderMode==='3d')quadcopter(live,pilot,time,reduce)
   }

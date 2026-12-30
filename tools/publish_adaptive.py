@@ -124,6 +124,7 @@ shutil.copyfile(Path(__file__).with_name('harbour-fire-rescue')/'index.html', fi
 patrol = d/'simulations/harbour-police-patrol'
 patrol.mkdir(exist_ok=True)
 shutil.copyfile(Path(__file__).with_name('harbour-police-patrol')/'index.html', patrol/'index.html')
+shutil.copyfile(Path(__file__).with_name('harbour-police-patrol')/'replay.html', patrol/'replay.html')
 menu_path = d/'simulations/index.html'
 menu_path.write_bytes(add_police_patrol(add_fire_rescue(menu_path.read_text('utf8'))).encode())
 
