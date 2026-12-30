@@ -41,6 +41,7 @@ h2{font-size:clamp(22px,2vw,26px)}
 p,li{line-height:1.51;text-wrap:pretty}
 small,.hint{color:var(--muted);font-size:.84rem;line-height:1.43}
 a,.accent{color:var(--mint)}
+#panel a{display:inline-block;max-width:100%;padding:7px 0;text-underline-offset:3px}
 a:hover{text-decoration-thickness:2px}
 hr{width:100%;border:none;border-top:1px solid var(--line);margin:2px 0}
 kbd{display:inline-flex;align-items:center;justify-content:center;font:600 12px/1.2 var(--mono);letter-spacing:0;
@@ -169,6 +170,7 @@ button.clock{color:#e7f4fa;gap:7px;font-size:.83rem;font-variant-numeric:tabular
 .routeCard .hat{color:#c1d6e1}
 .route{list-style:none;margin:12px 0 0;padding:0;display:grid;gap:12px}
 .route li{position:relative;font-size:.945rem}
+.roadFlow,.stop .lines .roadFlow{display:block;color:#8ce7ee;font-size:.84em;font-weight:640;line-height:1.25;margin-top:2px;white-space:nowrap}
 .route li+li:before{position:absolute;left:13px;top:-13px;width:1px;background:#518395;height:13px;content:""}
 .tip{font-size:.92rem;color:#ccdde8;align-items:flex-start;line-height:1.44}
 .tip svg{margin-top:1px;color:var(--mint)}
@@ -207,7 +209,7 @@ button.clock{color:#e7f4fa;gap:7px;font-size:.83rem;font-variant-numeric:tabular
 .steps{gap:16px}
 details{border-top:1px solid var(--line);padding:13px 2px 0}
 details p{margin-top:12px;color:var(--muted);font-size:.92rem}
-summary{font-weight:650}
+summary{font-weight:650;min-height:40px;padding:8px 0}
 .keys{display:grid;grid-template-columns:auto 1fr;gap:11px 16px;margin:16px 0 0}
 .keys dd{color:#c6dbe5;font-size:.913rem}
 body[data-mode=chart] #panel,body[data-mode=atlas] #panel{width:min(702px,100%);gap:11px}
@@ -1041,13 +1043,13 @@ const DISTRICTS={
       {"key":"east","name":"Avenue of Stars · East|星光大道東段","point":[-3020.46,15695.55,-49.59,0.16]},
       {"key":"garden","name":"Salisbury Garden|梳士巴利花園","point":[-3284,15645.84,-2.29,0.14]},
       {"key":"gallery","name":"Museum waterfront|藝術館海濱","point":[-3436.22,15728.75,-4.71,0.14]},
-      {"key":"roadA","name":"Salisbury Road · Peninsula|梳士巴利道 · 半島酒店旁","point":[-3397,15570.02,-2.34,0.26],"road":144},
-      {"key":"roadB","name":"Salisbury Road · Garden|梳士巴利道 · 花園旁","point":[-3252.14,15545.23,-4.24,0.26],"road":145}
+      {"key":"roadA","name":"Salisbury Road · Peninsula|梳士巴利道 · 半島酒店旁","point":[-3397,15570.02,-2.34,0.26],"road":144,"flow":-1,"lanes":4},
+      {"key":"roadB","name":"Salisbury Road · Garden|梳士巴利道 · 花園旁","point":[-3252.14,15545.23,-4.24,0.26],"road":145,"flow":1,"lanes":4}
     ],
     "runs":[
       ["roadA","roadB",[-3313,35,15631]],
       ["west","east",[-3112,32,15832]],
-      ["roadB","roadA",[-3304,34,15651]],
+      ["roadA","roadB",[-3304,34,15651]],
       ["garden","gallery",[-3211,34,15743]],
       ["west","garden",[-3247,30,15821]]
     ],
@@ -1067,8 +1069,8 @@ const DISTRICTS={
       {"key":"west","name":"Pier promenade · West|碼頭海濱西段","point":[-3042.92,16872.55,-6.19,0.13]},
       {"key":"east","name":"Pier promenade · East|碼頭海濱東段","point":[-2862.26,16868.78,-7.13,0.13]},
       {"key":"harbour","name":"HarbourChill plaza|HarbourChill 海濱休閒站","point":[-2840,16879.62,-5.91,0.14]},
-      {"key":"roadA","name":"Hung Hing Road · West|鴻興道西段","point":[-3023.39,16970.95,7.59,0.26],"road":555},
-      {"key":"roadB","name":"Hung Hing Road · East|鴻興道東段","point":[-2881,16955.3,-7.24,0.26],"road":554}
+      {"key":"roadA","name":"Hung Hing Road · West|鴻興道西段","point":[-3023.39,16970.95,7.59,0.26],"road":555,"flow":-1,"lanes":3},
+      {"key":"roadB","name":"Hung Hing Road · East|鴻興道東段","point":[-2881,16955.3,-7.24,0.26],"road":554,"flow":1,"lanes":3}
     ],
     "runs":[
       ["roadA","roadB",[-2952,34,16899]],
@@ -1093,8 +1095,8 @@ const DISTRICTS={
       {"key":"west","name":"Victoria Park · West pitches|維園西面球場","point":[-1725.72,17100.38,-35.96,0.14]},
       {"key":"centre","name":"Victoria Park · Main walk|維園主徑","point":[-1553.97,16975.8,-35.96,0.14]},
       {"key":"east","name":"Victoria Park · East pitches|維園東面球場","point":[-1488.15,16928.05,-35.96,0.14]},
-      {"key":"roadA","name":"Causeway Road · Library|高士威道 · 圖書館旁","point":[-1582.89,17135.83,-36.03,0.26],"road":484},
-      {"key":"roadB","name":"Causeway Road · East|高士威道東段","point":[-1468,17052.27,-36.03,0.26],"road":484}
+      {"key":"roadA","name":"Causeway Road · Library|高士威道 · 圖書館旁","point":[-1582.89,17135.83,-36.03,0.26],"road":484,"flow":1,"lanes":3},
+      {"key":"roadB","name":"Causeway Road · East|高士威道東段","point":[-1468,17052.27,-36.03,0.26],"road":484,"flow":1,"lanes":3}
     ],
     "runs":[
       ["roadA","roadB",[-1632,36,17052]],
@@ -6929,6 +6931,12 @@ class RoutePlanner{
 // pilot.js
 'use strict';
 const FLIGHT={min:3,max:140,pad:1.04,head:1.55,observeMax:15,observeMin:3.5}
+// Site yaw is the inspection axis. Signed flow follows the directed map
+// edge, not the order of A and B or the current heading of the drone.
+// Keep both staging and vehicle placement on the surveyed lane centres.
+const laneStep=3.24
+const laneCentre=(site,n)=>site.flow*laneStep*(n-(site.lanes+1)/2)
+const accessLine=(site,side)=>laneCentre(site,(site.lanes===4?2:1)+(side>0?1:0))
 // Place the temporary loading island beside the lanes. Leave both
 // Causeway Road tram tracks clear, even in the side views.
 function bayOffset(road){
@@ -7193,11 +7201,12 @@ class Pilot{
       const [x,z,bearing,surface]=target.site.point
       const yaw=bearing*DEG
       const type=typeof reportType==='function'?reportType(this.goal):''
-      const van=type==='loading',box=type==='case'
-      const dist=van?7.8:box?8.31:wide?11.3:7.5
-      const rise=van?10.27:box?4.8:wide?(mission===3?8.85:8.4):mission===4?3.95:3.5
+      const van=type==='loading',box=type==='case',lanes=type==='access'
+      const dist=lanes?7.36:van?7.8:box?8.31:wide?11.3:7.5
+      const rise=lanes?13.1:van?10.27:box?4.8:wide?(mission===3?8.85:8.4):mission===4?3.95:3.5
       const [u,v]=shift(x,z,yaw,0,dist)
-      const focus=wide?.77:.94, center=van?bayOffset(target.site.road)-1.223:0
+      const focus=lanes?.26:wide?.77:.94
+      const center=lanes?(accessLine(target.site,-1)+accessLine(target.site,1))*.5:van?bayOffset(target.site.road)-1.223:0
       const fullWidth=type?incidentLens[type]:[13.7,6.5,14.5,14.5,6.1][mission]
       const fullHeight=van?7.48:box?5.11:wide?8.75:3.63
       const lens=min((frame?.w??w)*.94/fullWidth,(frame?.h??h*.85)*.923/fullHeight)*hypot(dist-center,rise-focus)
@@ -7271,7 +7280,7 @@ const L=t=>t.split('|')[+zh], names=['Traffic Patrol|交通巡邏','Crime Preven
 const briefs=[
 'Check the crossing and loading bay. Clear blocked pedestrian routes, but allow authorised deliveries.|查看行人過路處及上落貨區。保持行人通道暢通，容許獲准的送貨安排。',
 'Review two independent bag reports. Watch the replay for contact, who keeps the bag and who needs help. A fall alone does not prove robbery. Never identify or follow people.|分別查看兩宗手袋報告。重看動作，留意身體接觸、手袋去向及誰需要協助。跌倒本身不能證明搶劫。切勿辨認或跟蹤個人。',
-'Check the crash and its access road. In this exercise each team covers one task. Check who is already there, send only the missing teams and choose a clear approach.|查看撞車現場及救援通道。本演習中每隊負責一項任務。先確認已到場的隊伍，只增派尚缺的隊伍，並選擇暢通路線。',
+'Check two sites. At the crash, send only the teams still needed. At the roadworks, follow the arrows and choose the clear rescue lane.|查看兩個現場。在撞車現場，只增派尚缺的隊伍。在道路工程現場，按箭嘴指示的行車方向，選出暢通的救援車道。',
 'An unattended case is reported at a public festival. Keep clear, alert specialists if warranted and choose a safe exit for visitors.|公眾節慶場地內發現無人看管的箱子。保持距離，按需要通知專責人員，並為遊人選擇安全出口。',
 'Check two blue bikes. The caller described an orange basket. Watch what the tools do before calling officers.|查看兩輛藍色單車。報案人提到橙色車籃。通知巡警前先留意工具用途。']
 const cases=[
@@ -7282,7 +7291,7 @@ const cases=[
 ['Bag exchange|交接手袋','A person reaches for a bag.|有人伸手拿袋。','The holder offers the handles and lets go voluntarily.|持袋人主動遞出袋柄並鬆手。','Both people wave goodbye. No distress or force is visible.|兩人揮手道別，未見受驚或強迫跡象。','Close report|結束個案','Stop both people|截查兩人','Seal pier|封鎖碼頭','A voluntary handover ends without interruption.|雙方自願交接，毋須干預。','False alarm. An ordinary exchange is disrupted.|誤報，正常交接受到干擾。'],
 ['Call for help|有人求助','Two people are holding one bag.|兩人同時拉着一個袋。','One shoves the holder and pulls the strap away.|一人推開持袋人，強扯袋帶。','The holder falls and signals for help. The other person leaves with the bag.|持袋人跌倒並揮手求助，另一人拿袋離開。','Send patrol and assist victim|派員支援事主','Dismiss|解除警報','Follow with camera only|只用鏡頭追蹤','Officers reach the person who was pushed and record the report.|警員到場支援被推倒的人並記錄事件。','Help is delayed despite a visible request for assistance.|明明有人求救，支援卻延誤了。']],
 [
-['Access road|救援通道','Two approaches lead to the collision.|兩條通道通往撞車現場。','A works barrier blocks the west approach on the left.|左方西面通道有工程圍欄。','The east lane is open. Traffic is backing up at the west gate.|東面車道暢通，西閘出現車龍。','Direct crews east|指示車隊走東面','Route west|改走西面','Block both lanes|封閉兩線','Traffic officers secure the open east lane for rescue vehicles.|交通警員確保東面通道暢通。','Rescuers lose time rerouting around the barrier.|救援車輛因圍欄而要繞路。'],
+['Rescue lanes|救援車道','Which numbered lane can the response vehicle use?|支援車輛可使用哪條編號車道？'],
 ['Collision|車輛相撞','Two damaged cars block a lane.|兩輛損毀的車堵塞行車線。','One person is down. Smoke rises from a bonnet.|一人倒地，車頭冒煙。','Dispatch confirms a trapped passenger and a second injured person.|控制中心確認一名乘客被困，另有一人受傷。','Police, ambulance and fire rescue|警察、救護及消防','Tow truck only|只派拖車','Police only|只派警察','Crews protect the lane, reach the injured and begin rescue.|救援隊封閉車道，照顧傷者並展開救援。','The injured need medical help and the trapped passenger needs rescue.|傷者需要醫療支援，被困乘客需要救援。']],
 [
 ['Festival exit|活動出口','Visitors gather between two exit signs.|遊人聚集在兩個出口指示牌之間。','A queue fills the east gate on the right.|右方東閘擠滿輪候人群。','Stewards confirm the west path is open and leads away from the cordon.|工作人員確認西面通道暢通，可遠離封鎖區。','Guide groups west in stages|分批引導往西閘','Send all east|全部往東閘','Close both exits|關閉兩個出口','Stewards guide small groups out through the clear gate.|工作人員分批帶領遊人從暢通出口離開。','Visitors are held up and crowd pressure increases.|遊人受阻，人群更擠迫。'],
@@ -7352,16 +7361,24 @@ let team=new Set(),offset=1
 function toggleCrew(j){if(team.has(j))team.delete(j);else team.add(j)}
 const teamLabels=['Police|警察','Ambulance|救護車','Fire rescue|消防救援']
 let presentMask=0,openSide=1
+const rescueNumber=side=>side<0?1:2
+// "1" always selects lane 1 and "2" always selects lane 2. Randomise
+// the obstruction, never the relationship between a button and its lane.
+function responsePick(j){
+  if(mission===2&&!theft())return j===2?2:Number(j+1!==rescueNumber(openSide))
+  return (offset+j)%3
+}
 function accessReport(i){
- const east=openSide===1
- const row=cases[2][0].map(L)
- const directions=['Direct crews west|指示車隊走西面','Direct crews east|指示車隊走東面'].map(L)
- row[2]=east?T('A striped barrier spans the west gate (W).','西閘（W）有條紋路障橫跨車道。'):T('A striped barrier spans the east gate (E).','東閘（E）有條紋路障橫跨車道。')
- row[3]=east?T('The east gate (E) is clear. The west warning lights are flashing.','東閘（E）暢通，西閘警示燈閃動。'):T('The west gate (W) is clear. The east warning lights are flashing.','西閘（W）暢通，東閘警示燈閃動。')
- row[4]=directions[+east];row[5]=directions[+!east]
- row[7]=east?T('The response vehicle passes through the east gate without stopping.','支援車輛經東閘順利通過。'):T('The response vehicle passes through the west gate without stopping.','支援車輛經西閘順利通過。')
- row[8]=results[i]?.pick===2?T('Both gates are closed. The vehicle waits despite a clear approach.','兩閘同時封閉。即使有暢通路線，支援車輛仍要等候。'):T('The driver brakes at the barrier and backs up to reroute.','司機在路障前煞停，需倒車改道。')
- return row
+  const clear=rescueNumber(openSide),blocked=rescueNumber(-openSide)
+  const use=n=>T('Use lane '+n,'使用第 '+n+' 線')
+  return [...cases[2][0].map(L),
+    T('A striped barrier blocks lane '+blocked+'.','第 '+blocked+' 線有條紋路障。'),
+    T('Lane '+clear+' is clear. Both lanes run the same way.','第 '+clear+' 線暢通。兩線的箭嘴指向同一方向。'),
+    use(clear),use(blocked),T('Close both lanes','封閉兩線'),
+    T('The vehicle passes the roadworks in lane '+clear+'.','支援車輛沿第 '+clear+' 線駛過工程範圍。'),
+    results[i]?.pick===2?
+      T('Closing both lanes holds up the vehicle even though lane '+clear+' is clear.','第 '+clear+' 線原本暢通，封閉兩線令支援車輛受阻。'):
+      T('The driver stops at the barrier in lane '+blocked+' and backs up. Lane '+clear+' was clear.','司機在第 '+blocked+' 線的路障前停車，再倒車。第 '+clear+' 線原本暢通。')]
 }
 const units=[0,1,2],onSite=j=>!!(presentMask&(1<<j))
 const teamTasks=['Protect the lane|維持車道安全','Care for the injured|照顧傷者','Free the passenger|救出被困乘客']
@@ -7401,7 +7418,7 @@ function responseCue(i,r){
     return kind===1?T('Shove not reported','漏報推撞'):T('Helper stopped','求助者被截停')
   }
   if(mission===2){
-    if(!theft(i))return r.ok?T('Route clear','通道暢通'):r.pick===2?T('Both lanes closed','兩條通道已封閉'):T('Forced detour','需改道')
+    if(!theft(i))return r.ok?T('Lane '+rescueNumber(openSide)+' clear','第 '+rescueNumber(openSide)+' 線暢通'):r.pick===2?T('Both lanes closed','兩線已封閉'):T('Blocked by barrier','路障阻路')
     const missed=units.filter(j=>!onSite(j)&&!r.crew?.includes(j))
     if(r.ok)return T('All tasks covered','各項任務已安排')
     if(!missed.length)return T('Repeat call denied','拒絕重複派遣')
@@ -7479,7 +7496,7 @@ function reviewQuestion(i){
  const pair=[
  ['What shows whether pedestrians have room to cross?|甚麼線索顯示行人能否通過？','What tells you whether loading is permitted here?|如何判斷這裏是否獲准上落貨？'],
  ['What did each person do before and after the exchange?|交接前後，雙方各有甚麼動作？','Which actions would justify sending help?|哪些行為顯示有需要派員協助？'],
- ['Which approach gives crews a clear route, and why?|哪條通道可讓救援隊順利到達？為甚麼？','Which teams were already there? What was still needed?|哪些隊伍已到場？還需要甚麼支援？'],
+ ['Which lane was clear? What did the arrows and barrier tell you?|哪條行車線暢通？箭嘴和路障分別提示了甚麼？','Which teams were already there? What was still needed?|哪些隊伍已到場？還需要甚麼支援？'],
  ['What made one gate unsuitable for the crowd?|為甚麼其中一道閘不適合疏散人群？','What did control confirm about this case label?|控制中心就這個箱子的標籤確認了甚麼？'],
  ['What shows that someone is repairing the bicycle?|甚麼線索顯示有人在維修單車？','What evidence beyond the tool supports a theft report?|除了工具外，還有甚麼證據支持舉報盜竊？']
  ][mission]
@@ -9103,7 +9120,7 @@ function bikeScene(m,i,t,follow){
 'use strict';
 // Temporary exercises sit on the actual bends of the underlying road or path.
 // Their road markings, people, events and closure instructions are fictional.
-const incidentLens={crosswalk:14.1,loading:15.6,collision:17.28,access:14.6,case:10.7,exit:14.4,handover:6.7,lock:6.2,pump:6.2}
+const incidentLens={crosswalk:14.1,loading:15.6,collision:17.28,access:17.9,case:10.7,exit:14.4,handover:6.7,lock:6.2,pump:6.2}
 function striped(m,u,z,w,d,colour=cream){
   for(let k of [-1,1]){
     m.plate(u+k*.5*w,.031,z,.113,d+.11,colour,MAT.MARK)
@@ -9277,27 +9294,65 @@ function gate(m,side,u=-1.398,kind=0){
   glyphs(m.child(centre,3.012,u+.16),side<0?'W':'E',.674)
   for(let k of [-1,1])m.box(centre+k*1.362,2.924,u+.107,.728,.138,.038,cream,MAT.MARK)
 }
-function accessScene(m,t,follow){
-  const k=openSide,age=follow?.age||0
-  m.plate(0,.004,0,13.78,9.656,0x626a70,MAT.ROAD)
-  for(let side of [-1,1]){
-    gate(m,side,-1.874)
-    for(let x of [-1,1])m.plate(3.271*side+2.059*x,.019,0,.121,9.59,cream,MAT.MARK)
-    groundArrow(m,3.271*side,1.72,1.39)
-    for(let j=0;j<3;j++)cone(m,side*.946,.176+j*1.564)
+// Two temporary rescue lanes on the same carriageway. The numbers face the
+// inspection camera, while the arrows and the vehicle follow the map edge.
+function laneRoundel(m,x,z,side){
+  m.disk(x,.023,z,1.13,1.26,cream,MAT.MARK,32)
+  m.disk(x,.03,z,1.043,1.166,0x154e8e,MAT.MARK,32)
+  const path=side<0?[[-.37,-.446],[0,-.723],[0,.753]]:[
+    [-.426,-.445],[-.396,-.596],[-.291,-.709],[-.126,-.766],[.102,-.766],
+    [.267,-.715],[.389,-.602],[.424,-.467],[.424,-.286],[.359,-.145],
+    [.224,-.006],[-.344,.512],[-.422,.649],[-.433,.746],[.47,.746]]
+  if(side<0)m.plate(x,.038,z+.744,.904,.216,0xffffff,MAT.MARK)
+  for(let i=1;i<path.length;i++){
+    const [u,v]=path[i-1],[a,b]=path[i]
+    m.plate(x+(a+u)*.5,.039,z+(v+b)*.5,hypot(a-u,b-v)+.111,.229,0xffffff,MAT.MARK,atan2(b-v,a-u))
   }
-  const stop=-k*3.271
-  railBarrier(m.child(stop,0,-.82),3.704,sin((t+age)*8.57)>0)
-  for(let x of [-1,1])cone(m,stop+1.242*x,.346)
+}
+function laneBarrier(m,clock){
+  // A tall striped face for a pilot coming down the road and a striped
+  // top for the overhead inspection. Keep the feet inside the lane.
+  const flash=(typeof reduce==='undefined'||!reduce)&&sin(clock*8.57)>0
+  railBarrier(m,2.72,flash)
+  m.box(0,.63,0,2.78,.29,.64,0xfdf4de,MAT.MARK)
+  for(let j=0;j<5;j++){
+    const x=-1.374+j*.554
+    m.face([[x,.93,.32],[x+.284,.93,.32],[x+.531,.93,-.32],[x+.247,.93,-.32]],0xdd3728,MAT.MARK)
+    for(let v of [-.324,.324]){
+      const u=x+(v<0?.247:0)
+      m.face([[u,.923,v],[u+.284,.923,v],[u+.284,.628,v],[u,.628,v]],0xdd3728,MAT.MARK)
+    }
+  }
+  for(const j of [-1,1]){
+    cone(m,j*.96,.955)
+    cone(m,j*.96,-.955)
+    if(flash)m.m.soft(...m.p(j*2.72*.39,1.08,0),.34,0xffac38,.78,-1)
+  }
+}
+function accessVehicle(site,side,pick,age){
+  const travel=pick===0?12.62*smoothRange(.08,3.97,age):
+    pick===1?3.47*smoothRange(.08,1.61,age)-2.44*smoothRange(2.27,3.92,age):0
+  return {x:site.flow*(travel-6.32),z:accessLine(site,pick===1?-side:side),yaw:site.flow<0?PI:0}
+}
+function accessScene(m,t,follow,site){
+  const age=follow?.age||0,k=site.flow
+  const mid=(accessLine(site,-1)+accessLine(site,1))*.5
+  m.plate(0,.004,mid,17.8,2*laneStep,0x505d69,MAT.ROAD)
+  m.plate(0,.018,mid,17.8,.117,cream,MAT.MARK)
+  for(const side of [-1,1]){
+    const z=accessLine(site,side)
+    const edge=mid+side*k*(laneStep-.08)
+    m.plate(0,.017,edge,17.8,.123,0xffcd62,MAT.MARK)
+    for(let i=-3;i<=3;i++)cone(m,i*2.62,edge)
+    laneRoundel(m,-2.06*k,z,side)
+    for(const x of [-5.55,4.62])groundArrow(m.child(x*k,0,z,k*PI*.5),0,0,1.57)
+    if(side!==openSide||follow?.pick===2)laneBarrier(m.child(1.68*k,0,z,k*PI*.5),t+age)
+  }
   if(follow){
-    let correct=follow.ok,both=follow.pick===2
-    let move=correct?7.44*smoothRange(0,3.65,age):both?0:2.193*smoothRange(0,1.724,age)-1.22*smoothRange(1.87,3.042,age)
-    if(both)railBarrier(m.child(-stop,0,-.827),3.5,sin((t+age)*8.56)>0)
-    car(m.child((correct?-1:1)*stop,.044,4.655-move,-PI*.5),'police',age)
+    const p=accessVehicle(site,openSide,follow.pick,age)
+    car(m.child(p.x,.045,p.z,p.yaw),'police',age)
   }
-  const direct=follow?{[k>0?'left':'right']:[-k*.801,1.446,-.263]}:{right:wave(t,1,.415)}
-  figure(m.child(.098,.03,-1.12,PI),COAT.navy,{cap:COAT.navy,vest:hiVis,...direct})
-  return [[stop,.849,-.82],[-stop,.14,1.12]]
+  return [[1.68*k,.847,accessLine(site,-openSide)],[3.83*k,.1,accessLine(site,openSide)]]
 }
 function smoke(m,t,scale=1){
   if(scale<.03)return
@@ -9312,27 +9367,19 @@ function smoke(m,t,scale=1){
 }
 // Give every service a fixed stopping place in this version of the incident.
 // A second dispatch must not move vehicles that are already on the scene.
-// Newly sent vehicles enter from the ends of the reserved length of road.
-function responseSlots(mask,crew=null,age=0){
+// Present vehicles sit downstream. Dispatch always approaches from behind
+// them in a single file, never against the flow of a one-way road.
+function responseSlots(mask,crew=null,age=0,flow=1,z=-3.24){
   const found=j=>!!(mask&(1<<j))
-  const there=units.filter(found),next=units.filter(j=>!found(j))
-  const order=there.length===1?[next[0],there[0],next[1]]:there.concat(next)
+  const order=units.filter(found).concat(units.filter(j=>!found(j)&&crew?.includes(j)))
   const size=[4.54,5.39,6.97],gap=.45
-  let edge=-(size[0]+size[1]+size[2]+gap*2)*.5
-  const all=[]
-  for(let n=0;n<3;n++){
-    const id=order[n],width=size[id]
-    const x=edge+width*.5
-    edge+=width+gap
-    if(!found(id)&&!crew?.includes(id))continue
-    const side=n===2?1:-1
-    const join=found(id)?1:smoothRange(.04,2.66,age)
-    // The middle and outside members of a two-vehicle column keep the
-    // same spacing for the whole move. The last bumper stays off the queue.
-    const offset=side*(1-join)*10.45
-    all.push({id,x:x+offset,yaw:side<0?0:PI,z:-3.26,join,width,old:found(id)})
-  }
-  return all
+  let edge=(size[0]+size[1]+size[2]+gap*2)*.5
+  return order.map(id=>{
+    const width=size[id],old=found(id),join=old?1:smoothRange(.04,2.66,age)
+    const x=flow*(edge-width*.5-(1-join)*10.45)
+    edge-=width+gap
+    return {id,x,yaw:flow<0?PI:0,z,join,width,old}
+  })
 }
 function responseTeam(m,slot,base,age,phase){
   const j=slot.id
@@ -9372,15 +9419,20 @@ function responseTeam(m,slot,base,age,phase){
   }
   figure(m.child(x,.036,z,yaw),[COAT.navy,cream,0x4c514e][j],{walk,phase:step,jacket:true,...pose})
 }
-function crash(m,t,follow){
+function crash(m,t,follow,site){
   const age=follow?.age||0,base=age+t
-  const slots=responseSlots(presentMask,follow?.crew,age)
-  m.plate(0,.005,0,19.81,8.511,0x636d76,MAT.ROAD)
-  for(let i=-1;i<=1;i++)for(let j of [-1.43,1.54])m.plate(i*5.39,.019,j,2.344,.155,cream,MAT.MARK)
-  car(m.child(-2.107,.041,.111,.086),'saloon',base,{dent:1})
-  car(m.child(1.681,.048,-.177,PI-.48),'estate',base,{dent:1})
+  const shoulder=laneCentre(site,site.flow>0?1:site.lanes)
+  const slots=responseSlots(presentMask,follow?.crew,age,site.flow,shoulder)
+  // Leave the mapped outer lanes intact. The accident closes the middle.
+  const offset=site.lanes===4?3.24:1.62
+  m.plate(0,.005,0,19.81,2*offset,0x636d76,MAT.ROAD)
+  for(let i=-1;i<=1;i++)for(let j of [-offset,offset])m.plate(i*5.39,.019,j,2.344,.155,cream,MAT.MARK)
+  // The crumpled bonnet is behind the other car on this one-way road.
+  const k=site.flow,yaw=k<0?PI:0
+  car(m.child(-2.069*k,.041,.079,yaw+.052*k),'saloon',base,{dent:1})
+  car(m.child(2.048*k,.048,-.248,yaw-.199*k),'estate',base,{lamps:false})
   const dispersal=follow&&slots.some(q=>q.id===2)?smoothRange(onSite(2)?.57:3.41,onSite(2)?2.89:5.12,age):0
-  smoke(m.child(-.564,1.011,.197),base,1-dispersal)
+  smoke(m.child(-.564*k,1.011,.197),base,1-dispersal)
   for(let k=0;k<11;k++)m.box(-.14+sin(k*1.717)*1.107,.06,.911+cos(k*2.879)*.511,.129,.033,.089,k%3?0xabc8ce:0x293344,MAT.METAL,k)
   figure(m.child(1.564,.036,1.904,-2.399),COAT.yellow,{fall:1,lean:-.669,turn:-.19,left:[-.322,.136,-.19],right:[.32,.116,-.164]})
   for(let k of [-1,1])for(let v of [1.215,2.987])cone(m,k*4.34,v)
@@ -9393,7 +9445,7 @@ function crash(m,t,follow){
   // Focus on the parked vehicles as a group, or the empty road behind
   // the collision. The text comes from the fictional controller.
   const mid=slots.length?slots.reduce((u,s)=>u+s.x,0)/slots.length:0
-  return [[-.488,1.32,.181],[mid,slots.length?2.18:.076,-3.26]]
+  return [[-.488*k,1.32,.181],[mid,slots.length?2.18:.076,shoulder]]
 }
 function bagCase(m,t,follow){
   const resolved=follow?.ok&&caseStatus===2
@@ -9516,15 +9568,15 @@ function continuation(i,age,r=results[i]){
 function stageReport(g,site,i,t,after=null){
   const [x,z,bearing,surface]=site.point
   const m=new Model(g,x,surface,z,bearing*DEG)
-  const type=reportType(i),direction=site.road===144||site.road===555?-1:1
+  const type=reportType(i),direction=site.flow
   let clues
   switch(type){
     case 'crosswalk':clues=pedestrianCrossing(m,obstructed(i),t,after,direction);break
     case 'loading':clues=delivery(m,obstructed(i),t,after,direction,bayOffset(site.road));break
     case 'handover':clues=bagScene(m,i,t,after);break
     case 'lock':case 'pump':clues=bikeScene(m,i,t,after);break
-    case 'collision':clues=crash(m,t,after);break
-    case 'access':clues=accessScene(m,t,after);break
+    case 'collision':clues=crash(m,t,after,site);break
+    case 'access':clues=accessScene(m,t,after,site);break
     case 'exit':clues=visitors(m,t,after);break
     case 'case':clues=bagCase(m,t,after);break
   }
@@ -9939,6 +9991,16 @@ const currentZone=()=>DISTRICTS[district]
 const zoneName=()=>L(currentZone().name)
 const zoneCode=()=>currentZone().code
 const spotName=(i=index)=>L(free?run.targets[i].name:run.sites[i].name)
+// These are vehicle directions on the two Salisbury Road carriageways.
+// The drone bearing, north-up chart and A/B flight order are independent.
+const salisbury=site=>site?.road===144||site?.road===145
+const roadBound=site=>site.flow<0?T('Westbound','西行'):T('Eastbound','東行')
+function routePlace(site){
+  const name=L(site.name)
+  if(!salisbury(site))return name
+  const arrow=site.flow<0?'← '+roadBound(site):roadBound(site)+' →'
+  return name+'<small class="roadFlow">'+arrow+'</small>'
+}
 const missionKey=i=>district+'-'+i
 const board=()=>scores.get(missionKey(mission))
 let started=0
@@ -10278,7 +10340,9 @@ function show(next,restoreDraft=null){
   planning=restoreDraft
   clearInput()
   clearPin()
-  if(!restoreDraft&&(next==='pause'||next==='chart'))previousMode=mode
+  // Opening a subpage from Pause and returning to it must not replace
+  // the flight, arrival or evidence replay that Resume should restore.
+  if(!restoreDraft&&(next==='chart'||(next==='pause'&&inCab())))previousMode=mode
   if(!restoreDraft&&(next==='atlas'||next==='chart')){
     chartArea=district
     if(next==='chart'&&!free)sceneMap.guideLeg=mode==='fly'&&!near?patrolPath.remaining(pilot):null
@@ -10761,7 +10825,7 @@ function patrolPanel(){
   const issue=!!p.reason,from=home?.length===5
   const intro=p.fixed?'<div class="spread chartHeading">'+titleOf(T('Set launch point','設定起點'))+
     btn('planBack',svg('back',16)+T('Back','返回'),'quiet')+'</div>':mapHead(mode==='atlas')+mapAreas()
-  const points=air.run.sites.map((s,i)=>'<li>'+sp('AB'[i],'node')+sp(L(s.name))+
+  const points=air.run.sites.map((s,i)=>'<li>'+sp('AB'[i],'node')+sp(routePlace(s))+
     sp(rangeText(p.current.book.plan[i].length),'legLength')+'</li>').join('')
   const flightEstimate=T('Guided flight ≈ ','輔助飛行約 ')+round(p.current.times[0]+p.current.times[1])+T(' s',' 秒')
   const namesRow=missionOrder.map(id=>btn('route'+id,svg(icons[id],17)+sp(L(names[id])),'routeType',pressed(id===n))).join('')
@@ -10792,7 +10856,7 @@ function patrolPanel(){
 const highlights=[
   'Crossings and loading bays|過路處與上落貨區',
   'Review two bag reports|查證兩宗手袋報告',
-  'Choose rescue teams and a route|調派救援隊伍及選擇通道',
+  'Choose rescue teams and a clear lane|調派救援隊伍及選擇暢通車道',
   'Check a cordon and guide a crowd|核實封鎖範圍及引導人群',
   'A cut lock or a tyre repair?|剪鎖還是修理輪胎？'
 ]
@@ -10892,7 +10956,7 @@ function launchButtons(){
 function brief(){
   const name=title()
   const subject=T('Two reports','兩宗報告')
-  const points=free?'':run.sites.map((site,i)=>'<li>'+sp('AB'[i],'node')+sp(spotName(i))+'</li>').join('')
+  const points=free?'':run.sites.map((site,i)=>'<li>'+sp('AB'[i],'node')+sp(routePlace(site))+'</li>').join('')
   const note=free?L(postcards[district]):L(briefs[mission])
   const hint=free?T('Choose a landmark to fly there or open the map to set a pin. Move the controls to take over at any time.','選擇地標即飛往該處，或開啟地圖自選地點。移動搖桿或按方向鍵可隨時接手操控。'):
     T('Observe twice at each report before deciding. Move the controls to take over at any time.','到達每個現場後，先觀察兩次再作決定。可隨時移動搖桿或按方向鍵接手。')
@@ -10994,7 +11058,7 @@ function questionPanel(){
       '<div class="choices">'+teamLabels.map((t,j)=>btn('crew'+j,sp(team.has(j)?svg('check',17):'','box')+
       sp('<b>'+L(t)+'</b><small>'+L(teamTasks[j])+'</small>','lines'),team.has(j)?'selected response':'response',pressed(team.has(j)))).join('')+'</div>'+
       btn('deploy',svg('send')+T('Dispatch','派遣')+' · '+team.size,'primary stretch',team.size?'':'disabled')
-  }else body+='<div class="choices">'+[0,1,2].map(j=>btn('c'+j,sp(j+1,'index')+sp(current[4+(offset+j)%3])+svg('next',17),'response')).join('')+'</div>'
+  }else body+='<div class="choices">'+[0,1,2].map(j=>btn('c'+j,sp(j+1,'index')+sp(current[4+responsePick(j)])+svg('next',17),'response')).join('')+'</div>'
   if(stage===2)body+=btn('back',svg('back',17)+T('Review the evidence','重看線索'),'quiet')
   return body
 }
@@ -11071,12 +11135,13 @@ function chartPanel(){
     const status=book.low[i]?T('Low pass','低空飛越'):null
     const sub=[d==null?'':rangeText(d),status].filter(Boolean).join(' · ')
     return '<div class="stop'+(!recap&&!plan&&index===i?' selected':'')+'">'+sp('AB'[i],'node')+
-      sp(L(s.name)+(sub?'<small class="'+(status?'miss':'')+'">'+sub+'</small>':''),'lines')+
+      sp(routePlace(s)+(sub?'<small class="'+(status?'miss':'')+'">'+sub+'</small>':''),'lines')+
       (results[i]?svg('check',17):!plan&&i===index?svg('pin',17):'')+'</div>'
   })
   const caption=plan?T('Planned flight','計劃航線'):recap?T('Your flight','飛行紀錄'):zoneName()
   const stats=plan?legSummary(book.plan):recap?rangeText(book.total()):T('To ','前往 ')+letter()
   const guide=plan?
+    salisbury(run.sites[0])?T('Fly along the gold line from the white arrow to A, then B. Blue arrows show road traffic.','從白色箭嘴出發，沿金色虛線先飛往 A，再到 B。藍色箭嘴代表車流方向。'):
     T('From the white arrow, follow the dashed route to A, then B. Distances include climbs and descents.','由白色箭嘴出發，沿虛線先到 A，再到 B。距離包括升降。'):
     recap?T('The line shows your flight from launch △. Highest point ','線條顯示由起飛點 △ 開始的航線。最高點 ')+round(book.high)+T(' m. ',' 米。')+
        (book.low.length?T('A red ! marks a low pass. Climb above people and zoom in with Inspect.','紅色 ! 代表低空飛越。在人群上方請升高，再使用「查看」放大。'):
@@ -11124,6 +11189,15 @@ function ui(retain=false){
     zoomable:lensAllowed(),enlarged:enlarged&&lensAllowed(),travel:mode==='atlas'||mode==='chart'&&(free||!!planning),planning:!!planning,
     clean:!visibleHud,chartView:renderMode==='chart',review:mode==='reviewClip',dusk,freeFlight:free,inRange:near&&!free}
   for(const key in toggles)classes.toggle(key,!!toggles[key])
+  // Both the launch menu and dialogs contain settings, language and help.
+  // Detach inactive menus so labels and keyboard focus always resolve to the
+  // visible button. The active screen is rebuilt from session state below.
+  const menu=by('lobby'),dialog=by('panel')
+  if(!inLobby&&menu.hasChildNodes())menu.replaceChildren()
+  if(!modal&&dialog.hasChildNodes()){
+    dialog.replaceChildren()
+    dialog.removeAttribute('aria-labelledby')
+  }
   showEl('lobby',inLobby);showEl('flight',flying);showEl('veil',modal);showEl('trace',playingBack)
   layoutDirty=dirty=true
   if(playingBack)traceUI()
@@ -11189,7 +11263,7 @@ function interact(id){
   if(/^m[0-4]$/.test(id))return start(+id.slice(1))
   if(mode==='brief'&&free&&/^quick[0-3]$/.test(id))return selectStop(Number(id.slice(-1)),true)
   if(/^crew[0-2]$/.test(id)){toggleCrew(+id.slice(4));ui(true);return}
-  if(/^c[0-2]$/.test(id))return recordDecision((offset+Number(id[1]))%3)
+  if(/^c[0-2]$/.test(id))return recordDecision(responsePick(Number(id[1])))
   if(/^review[012]$/.test(id)){reviewPage=Number(id.slice(-1));ui();return}
   if(/^clue[01]$/.test(id))return highlightClue(+id.slice(-1))
   if(/^try[01]$/.test(id)){answer=Number(id.slice(-1));ui(true);return}
@@ -11318,8 +11392,13 @@ function updateHud(){
   const log=arrivalNow||review&&compareResponse?activeCall(i):null
   by('destination').classList.toggle('served',!!log)
   by('destination').classList.toggle('incomplete',!!log&&!log.ok)
-  textAt('mission',zoneCode()+'  /  '+(log?spotName(i):title()))
-  textAt('site',log?(log.ok?'✓  ':'!  ')+responseCue(i,log):spotName(i))
+  const site=free?null:run.sites[i],road=salisbury(site)
+  const place=spotName(i)
+  const compact=road&&W<760
+  const street=road?place.split(' · '):null
+  const caption=road?roadBound(site)+' · '+(compact||log?street[1]:title()):zoneCode()+'  /  '+(log?place:title())
+  textAt('mission',caption)
+  textAt('site',log?(log.ok?'✓  ':'!  ')+responseCue(i,log):compact?street[0]:place)
   by('mini').setAttribute('aria-label',free?T('Choose a district or landmark','選擇地區或地標'):T('Open district map','開啟地區地圖'))
   contents('expand',renderMode==='chart'?svg('map',23):svg('expand',15))
   showEl('warning',hadPrivacyWarning&&!details&&!free)
@@ -11705,6 +11784,26 @@ function cartography(c,code,w,h,point,avoid,quota=8){
   }
   c.restore()
 }
+// A pair of cyan chevrons marks vehicle flow along each carriageway.
+// Keep it separate from the gold flight path and white aircraft heading.
+function trafficMarks(c,point,site,w,h,scale,avoid,mini=false){
+  if(!salisbury(site)||scale<.73)return
+  const [x,z,bearing]=site.point,a=bearing*DEG
+  const span=mini?19:31,size=mini?6:9
+  if(span/scale>42)return
+  const [u,v]=point(...shift(x,z,a,-span*site.flow/scale,0))
+  if(u<size+3||v<size+3||u>w-size-3||v>h-size-3||
+    avoid.some(([cx,cy,rw,rh])=>abs(u-cx)<rw+size+1&&abs(v-cy)<rh+size+1))return
+  c.save();c.translate(u,v);c.rotate(a+(site.flow<0?PI:0))
+  c.scale(size/9,size/9);c.lineJoin='round';c.lineCap='round'
+  for(const d of [-3.4,3.4]){
+    const chevron=[d-2.1,-4.12,d+2.1,0,d-2.1,4.12]
+    line2(c,chevron,5.25,'#0b2a43')
+    line2(c,chevron,2.38,'#8ce7ee')
+  }
+  c.restore()
+  avoid.push([u,v,size,size])
+}
 function chartStamp(c,label,x,y,w,h,avoid,colour,rad=15){
   const [a,b]=chartSeat(c,w,h,x,y,avoid,rad+1.3,rad+1.3)
   circle2(c,a,b,rad,colour,'#0c2b43',2.44)
@@ -11855,6 +11954,7 @@ class DistrictChart{
     }
     const trail=pilot.auto?pilot.course.slice(pilot.indexInPath).flatMap(p=>point(p.x,p.z)):[]
     c.setLineDash([3,4]);line2(c,[w/2,h/2,...trail,u,v],2,chartColour.gold);c.setLineDash([])
+    if(!free&&span<90)trafficMarks(c,point,pilot.target.site,w,h,s,[[u,v,8,8],[w/2,h/2,9,9],[11.5,11,10,9]],true)
     c.save();c.translate(w/2,h/2);c.rotate(pilot.yaw)
     c.beginPath();c.moveTo(0,0);c.arc(0,0,w*.31,-2.04,-1.10);c.fillStyle='#a5ffed45';c.fill();c.restore()
     const fit=max(abs(u-w/2)/max(1,w*.5-11),abs(v-h/2)/max(1,h*.5-11),1)
@@ -12042,6 +12142,8 @@ class DistrictChart{
       const [u,v]=places.sort((a,b)=>score(b)-score(a))[0]
       icon.style.left=u-12+'px';icon.style.top=v-12+'px';icon.style.right='auto'
       this.briefPins=avoid.concat([[u,v,12,12]])
+      const blocked=this.briefPins.slice()
+      for(const site of air.run.sites)trafficMarks(c,point,site,w,h,scale,blocked,true)
       return
     }
     this.reportBoxes=avoid.slice()
@@ -12053,6 +12155,7 @@ class DistrictChart{
         avoid.push([a,b,14,14])
       }
     }
+    for(const site of air.run.sites)trafficMarks(c,point,site,w,h,scale,avoid)
     cartography(c,code,w,h,point,avoid)
     this.labels=avoid.slice()
     chartGuide(c,w,h,scale,from)
@@ -12521,24 +12624,61 @@ function initControls(){
 // WebGL-free mode. The pilot, route planning, map and report geometry stay
 // the same. The district chart replaces the 3D horizon for lower-end devices.
 const cssHex=ink=>'#'+(ink&0xffffff).toString(16).padStart(6,'0')
-function paintTriangles(c,cam,g){
-  const p=g.pos,b=g.bytes,s=g.signed,faces=[]
+// A single large triangle of tarmac can span both sides of a vehicle.
+// Sorting whole faces by their centres used to hide half of the signs.
+// The projected scale (focal / depth) varies linearly across a triangle.
+// Compare it per pixel so that paint, barriers and vehicles occlude correctly.
+function drawEvidence(cam,g,width,height,depth,rgba){
+  depth.fill(0);rgba.fill(0)
+  const sx=width/cam.w,sy=height/cam.h
+  const p=g.pos,b=g.bytes,s=g.signed
   for(let v=0;v<g.count;v+=3){
     const i=v*5,j=i*4
     const a=cam.project(p[i],p[i+1],p[i+2]),d=cam.project(p[i+5],p[i+6],p[i+7]),f=cam.project(p[i+10],p[i+11],p[i+12])
     if(!a||!d||!f)continue
-    if(max(a[0],d[0],f[0])<0||min(a[0],d[0],f[0])>cam.w||max(a[1],d[1],f[1])<0||min(a[1],d[1],f[1])>cam.h)continue
+    // Pixel centres in scaled coordinates.
+    const x=a[0]*sx-.5,y=a[1]*sy-.5,u=d[0]*sx-.5,r=d[1]*sy-.5,l=f[0]*sx-.5,h=f[1]*sy-.5
+    const left=max(0,Math.ceil(min(x,u,l))),right=min(width-1,floor(max(x,u,l)))
+    const top=max(0,Math.ceil(min(y,r,h))),bottom=min(height-1,floor(max(y,r,h)))
+    if(left>right||top>bottom)continue
+    const det=(u-x)*(h-y)-(l-x)*(r-y)
+    if(abs(det)<1e-8)continue
+    const du=(h-y)/det,dv=(y-r)/det,eu=(x-l)/det,ev=(u-x)/det
+    const dk=d[2]-a[2],ek=f[2]-a[2]
     const light=.705+.374*abs((-s[j+12]*.53+s[j+13]*.77+s[j+14]*.35)/127)
     const col=b[j+16]*65536+b[j+17]*256+b[j+18]
-    const paint=cssHex(shade(col,b[j+19]===MAT.GLOW?1.089:light))
-    faces.push({a,d,f,z:a[3]+d[3]+f[3],paint})
+    const paint=shade(col,b[j+19]===MAT.GLOW?1.089:light)
+    const red=paint>>>16,green=paint>>>8&255,blue=paint&255
+    for(let row=top;row<=bottom;row++){
+      let q=(left-x)*du+(row-y)*eu,t=(left-x)*dv+(row-y)*ev
+      let at=row*width+left
+      for(let ix=left;ix<=right;ix++,at++,q+=du,t+=dv){
+        if(q< -1e-7||t< -1e-7||q+t>1.0000001)continue
+        const k=a[2]+q*dk+t*ek
+        if(k<depth[at])continue
+        depth[at]=k
+        const n=at*4
+        rgba[n]=red;rgba[n+1]=green;rgba[n+2]=blue;rgba[n+3]=255
+      }
+    }
   }
-  faces.sort((a,b)=>b.z-a.z)
-  c.lineJoin='round';c.lineWidth=.57
-  for(const {a,d,f,paint} of faces){
-    c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(d[0],d[1]);c.lineTo(f[0],f[1]);c.closePath()
-    c.strokeStyle=c.fillStyle=paint;c.fill();c.stroke()
+}
+let inspectionSurface=null
+function paintTriangles(c,cam,g){
+  // Reuse the colour and depth buffers. Limit their combined size even
+  // when the browser is running on a high-density display.
+  const scale=min(2,sqrt(1100000/(cam.w*cam.h)))
+  const w=max(1,round(cam.w*scale)),h=max(1,round(cam.h*scale))
+  if(!inspectionSurface||inspectionSurface.w!==w||inspectionSurface.h!==h){
+    const sheet=document.createElement('canvas')
+    sheet.width=w;sheet.height=h
+    const ctx=sheet.getContext('2d')
+    inspectionSurface={w,h,sheet,ctx,image:ctx.createImageData(w,h),depth:new Float32Array(w*h)}
   }
+  const {sheet,ctx,image,depth}=inspectionSurface
+  drawEvidence(cam,g,w,h,depth,image.data)
+  ctx.putImageData(image,0,0)
+  c.drawImage(sheet,0,0,cam.w,cam.h)
 }
 function chartMode(cam,stage,stamp){
   const canvas=by('sketch'),c=surface2D(canvas,W,H,1.4)
@@ -12589,6 +12729,7 @@ function chartMode(cam,stage,stamp){
   c.save();c.translate(cx,cy);c.rotate(heading)
   c.beginPath();c.moveTo(0,0);c.arc(0,0,min(height*.27,66),-2.093,-1.044);c.fillStyle='#c2fff94c';c.fill();c.restore()
   if(!local)chartStamp(c,free?stopGlyph():letter(),tx,tz,W,H,reserved,near?chartColour.mint:chartColour.gold,13)
+  if(!free)trafficMarks(c,dot,target.site,W,H,k,reserved)
   if(height>=186){
     const caption=T('Chart view','地圖模式')+' · '+rangeText(dist)
     rounded(c,cx-72,cy+25,144,27,12,'#102638e8')
