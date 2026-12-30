@@ -940,6 +940,141 @@ body.freeFlight #console #report{font-weight:630;font-size:1.067rem}
  .routeTypes .routeType{flex-grow:1}
  .plotTools button svg{display:none}
 }
+
+/* District work is a separate shelf from the original five patrols.
+   The same switches are reachable on touch, pointer and keyboard. */
+body{--case:#94e4fc;--tone:#173f55}
+body[data-zone=wc]{--case:#fed28f;--tone:#503e2c}
+body[data-zone=cwb]{--case:#a0efca;--tone:#174444}
+.caseSwitch{display:flex;align-items:stretch;gap:10px;border-bottom:1px solid var(--line)}
+.caseSwitch button.caseTab{flex:1;padding:9px 4px;min-height:44px;background:transparent;border:0;border-radius:4px 4px 0 0;
+  color:#c4d9e8;line-height:1.22;gap:7px;font-size:.96rem}
+.caseSwitch button.caseTab[aria-pressed=true]{background:transparent;color:var(--case);box-shadow:0 2px var(--case)}
+.caseSwitch button.caseTab:hover{background:#8ec7f31a}
+.caseCount{display:grid;place-items:center;flex:none;min-width:21px;height:21px;border-radius:40px;font:700 12px var(--mono);background:#bad9eb28}
+.caseTab[aria-pressed=true] .caseCount{color:var(--deep);background:var(--case)}
+.localList .rowIcon{color:var(--case);background:var(--tone)}
+.localList .missionRow{min-height:70px}
+.caseSwitch+.listLabel{margin-top:-3px}
+.routeBand{display:flex;flex:1 1 100%;gap:5px;flex-wrap:wrap}
+.routeBand:first-child button:not([aria-pressed=true]){color:#dbf6ff;border-color:#90cfee6e}
+.routeBand .routeType{min-width:0;white-space:normal}
+.caseGroup,.observations,.teamStatus,.deskBrief{display:grid;gap:8px;min-width:0}
+.observations,.deskBrief,.teamStatus{padding:12px 14px;border-radius:14px;background:#061b2b91;border:1px solid var(--line)}
+.caseGroup .hat,.dutyCaption .hat{color:var(--case);letter-spacing:.089em;font-size:.775rem}
+.dutyCaption{margin-top:-5px}
+.observations .tip,.deskBrief .tip,.caseGroup .postNote,.teamStatus .tip{line-height:1.38;font-size:.907rem}
+.caseGroup .postNote,.caseGroup>.hint{padding:0 1px}
+.symbolGroup,.photos,.roster,.teamGuide,.actionKey{display:flex;gap:7px;align-items:stretch}
+.symbolGroup button,.roster button,.markTile,.actionKey span{flex:1 1 0;padding:9px 6px;font-size:.93rem;line-height:1.23;min-width:0;gap:6px}
+.symbolGroup .symbolBtn,.roster button,.actionKey span{display:flex;justify-content:center;align-items:center}
+.markTile{background:var(--deep);display:flex;align-items:center;color:#e2f6ff;border:1px solid var(--line);border-radius:10px}
+.markTile svg,.symbolBtn svg{color:var(--case)}
+.decisionGroup{display:grid;gap:6px}
+.decisionLine{justify-content:flex-start;text-align:left;font-size:.961rem;min-height:44px;padding:9px 13px;gap:10px;font-weight:560}
+.radioDot{flex:none;display:grid;place-items:center;width:21px;height:21px;border-radius:50%;border:1px solid #89abc3}
+.decisionLine[aria-pressed=true] .radioDot{border-color:var(--mint);background:var(--mint);color:var(--base)}
+.teamGuide{flex-wrap:wrap;justify-content:space-between}
+.teamGuide span,.actionKey span{display:flex;align-items:center;gap:6px;font-size:.83rem;font-weight:560;color:#d7eaf6}
+.teamGuide svg,.teamBtn svg{color:var(--case)}
+.teamBtn[aria-pressed=true] svg{color:var(--mint)}
+.roster button{flex-direction:column;min-height:76px;gap:4px;font-size:.872rem;padding:9px 3px;font-weight:670}
+.teamBtn small{line-height:1.1;font-size:.712rem;color:var(--gold)}
+.roster button.recall{border-style:dashed}
+.teamStatus{gap:4px}
+.teamStatus .hint{padding-left:28px}
+.actionKey span{border:1px solid var(--line);border-radius:10px;text-align:center;color:var(--case)}
+#panel .dutyReview{display:grid;gap:11px}
+.dutyReview p{line-height:1.4}
+.dutyReview p.accent{color:var(--mint)}
+.dutyReview .explain{font-size:.907rem;color:var(--muted)}
+.dutyReview .dutyLine{display:grid;gap:4px}
+.dutyLine b{display:flex;gap:7px;align-items:center;font-weight:650}
+.dutyLine p{font-size:.91rem;padding-left:24px}
+.dutyReview .dutyLine+.accent{padding-left:24px;font-size:.91rem;margin-top:-7px}
+.dutyHeader h1{font-size:clamp(23px,3vw,31px)}
+body[data-mode=choice] #panel:has(.dutyCaption){gap:14px}
+#panel:has(.dutyCaption) #back,#panel:has(.dutyCaption) #dutySend{min-height:45px}
+body[data-mode=control] #flight #console{background:rgba(8,27,43,.97);pointer-events:auto}
+#deck{display:grid;gap:9px}
+.waveHead,.waveSignal,.waveActions,.lights,.gauges{display:flex;align-items:center;gap:8px}
+.waveHead{font-size:.946rem}
+.waveClock{margin-left:auto;font:650 .92rem var(--mono);color:var(--mint)}
+.lights{gap:5px}
+.lights i,.lights span{width:18px;height:18px;display:grid;place-items:center;border-radius:50%;font-weight:750;background:#2b495e;color:#dce6f0;line-height:1;font-size:.85rem}
+.lights .passed{background:var(--mint);color:#0a2b2d}
+.lights .miss{background:#ffb397;color:#491d19}
+#waveTime{position:relative;height:4px;border-radius:5px;overflow:hidden;background:#456174}
+#waveTime i{display:block;height:100%;width:var(--progress);background:var(--mint)}
+#waveTime.late i{background:#ffad82}
+.gauges{gap:8px}
+.gauge{flex:1;display:grid;align-items:center;gap:5px;grid-template-columns:1fr auto;padding:9px 12px;background:#173748;border:1px solid #365970;border-radius:11px}
+.gauge span{display:flex;align-items:center;gap:6px;font-weight:625;font-size:.92rem}
+.gauge b{font:700 1.08rem var(--mono);color:var(--case)}
+.gauge .blocks{grid-column:1/-1;display:grid;grid-template-columns:repeat(6,1fr);gap:3px}
+.blocks i{height:6px;background:#355d71;border-radius:2px}
+.blocks i.filled{background:var(--case)}
+.gauge.closed{border-color:#ecb585a6;background:#462f29}
+.gauge.closed b,.gauge.closed svg{color:var(--gold)}
+.closed .blocks i{background:#795549}
+.closed .blocks i.filled{background:var(--gold)}
+.waveSignal{color:var(--mint);font-size:.903rem;line-height:1.3;font-weight:700}
+.waveSignal.fault{color:#ffac94}
+.waveSignal.warning{color:var(--gold)}
+#deck .waveReason{line-height:1.33;font-size:.917rem;color:#f0f8fc;min-height:2.66em}
+.waveActions{align-items:stretch}
+#deck .waveBtn{flex:1;gap:6px;min-width:0;padding:9px 3px;color:#ddf6fc;background:#24445b;min-height:49px;font-size:.936rem}
+#deck .waveBtn:last-child{background:#493b2e;color:#ffdda5}
+#deck .waveBtn.good{background:var(--mint);color:var(--base);opacity:1}
+#deck .waveBtn.bad{background:#ffb697;color:#47191b;opacity:1}
+body.touch .waveBtn kbd{display:none}
+@media(max-height:765px),(max-width:720px){
+ .localList .missionRow{min-height:61px}
+ .caseSwitch{gap:5px}
+ .caseSwitch button.caseTab{font-size:.89rem;min-height:42px}
+ body[data-mode=choice] #panel:has(.dutyCaption){gap:11px}
+ .observations,.teamStatus,.deskBrief{padding:10px}
+ .decisionLine,.caseGroup .postNote,.observations .tip,.teamStatus .tip,.deskBrief .tip{font-size:.869rem}
+ #deck{gap:6px}
+ #deck .waveReason{font-size:.85rem}
+ .waveHead,.waveClock,.waveSignal,.gauge span,#deck .waveBtn{font-size:.853rem}
+ .gauge{padding:7px}
+}
+@media(max-width:410px){
+ .caseSwitch button.caseTab{padding:8px 1px;font-size:.84rem;gap:4px}
+ .caseCount{min-width:18px;height:18px;font-size:11px}
+ .symbolGroup,.photos,.roster,.actionKey{gap:4px}
+ .teamGuide{gap:4px}
+ .teamGuide span{font-size:.777rem}
+ .symbolGroup button,.roster button,.markTile,.actionKey span{font-size:.802rem;line-height:1.21}
+ .symbolGroup .symbolBtn:has(svg),.actionKey span{flex-direction:column}
+ .roster .teamBtn small{font-size:.668rem}
+ .markTile{gap:4px}
+ .markTile svg{width:19px}
+ .markTile .node{width:22px;height:22px;font-size:12px}
+ .waveActions,.gauges{gap:5px}
+ #deck .waveBtn{font-size:.8rem}
+ .waveBtn kbd{display:none}
+ .gauge span{font-size:.79rem}
+ .gauge b{font-size:.916rem}
+}
+@media(max-height:530px) and (orientation:landscape){
+ #deck{gap:6px}
+ #deck .waveBtn,.waveHead,.waveSignal,#deck .waveReason,.gauge span{font-size:.788rem}
+ #deck .waveBtn{min-height:41px}
+ .waveBtn kbd{display:none}
+ .gauge{padding:6px 7px}
+ .gauge b{font-size:.95rem}
+ .gauges,.waveActions{gap:4px}
+ .localList .missionRow{min-height:52px}
+}
+@media(max-width:355px),(max-height:530px) and (orientation:landscape){
+ .gauge span svg{display:none}
+ .gauge{gap:3px;padding:7px 6px}
+}
+@media(hover:hover){
+ .symbolBtn:hover,.decisionLine:hover,.teamBtn:hover,.caseSwitch button:hover,#deck .waveBtn:enabled:hover{border-color:var(--case)}
+}
 </style>
 </head>
 <body>
@@ -982,6 +1117,7 @@ body.freeFlight #console #report{font-weight:630;font-size:1.067rem}
     <button id="aim"></button><button id="home"></button>
   </div>
   <section id="console" class="pane">
+    <div id="deck" hidden></div>
     <div id="infoBar"><b id="source"></b><div id="clues"></div></div>
     <p id="report" aria-live="polite"></p>
     <div id="playback" hidden>
@@ -1051,7 +1187,19 @@ const DISTRICTS={
       ["west","east",[-3112,32,15832]],
       ["roadA","roadB",[-3304,34,15651]],
       ["garden","gallery",[-3211,34,15743]],
-      ["west","garden",[-3247,30,15821]]
+      ["west","garden",[-3247,30,15821]],
+      ["gallery","garden",[-3507,40,15812]],
+      ["garden","west",[-3401,46,15748]],
+      ["east","west",[-3006,45,15817]]
+    ],
+    "role":"Detective|偵緝員",
+    "cases":[
+      {"id":"reported-theft","icon":"aperture","title":"Reported theft|失竊疑案","teaser":"Trace a camera case from the exhibition|追查展覽相機箱的去向",
+       "brief":"A photographer reports a missing camera case by the museum. Record its marking, check how it left the stand and compare the sighting in Salisbury Garden.|攝影師報稱在藝術館旁遺失相機箱。記下標記，查看箱子如何離開展架，再比對梳士巴利花園的發現。"},
+      {"id":"lost-property","icon":"tag","title":"Lost property|失物尋蹤","teaser":"Match a travel bag to a collection claim|比對行李袋與認領資料",
+       "brief":"A travel bag is beside a bench in Salisbury Garden. Check whether it was left behind. At the Avenue of Stars, compare the claim tag with the bag without opening it.|梳士巴利花園的長椅旁有個旅行袋。查明是否有人遺下，再到星光大道比對認領牌和袋上標記，無須打開行李。"},
+      {"id":"waterfront","icon":"buoy","title":"Waterfront emergency|海濱緊急求助","teaser":"Separate a drill from a genuine call|辨別演習與真正求助",
+       "brief":"A first-aid exercise is taking place on the Avenue of Stars. Two reports mention a person on the ground. Compare the station markers, then judge each call on what you see.|星光大道正在進行急救演習。兩宗報告都提到有人倒地。比對站點標記，再按各現場的情況決定是否求援。"}
     ],
     "vistas":[
       ["Clock Tower|鐘樓",[-3659,39,15755,38,13],[-3600,30,15681]],
@@ -1077,7 +1225,19 @@ const DISTRICTS={
       ["west","east",[-2979,30,16949]],
       ["roadB","roadA",[-2904,34,16875]],
       ["harbour","west",[-2891,34,16957]],
-      ["west","harbour",[-2972,30,16935]]
+      ["west","harbour",[-2972,30,16935]],
+      ["west","harbour",[-3130,52,16770]],
+      ["east","west",[-2802,41,16756]],
+      ["roadA","roadB",[-3052,40,16852]]
+    ],
+    "role":"Commander|指揮官",
+    "cases":[
+      {"id":"exhibition","icon":"booth","title":"Exhibition crowd|會展人潮","teaser":"Keep two event entrances moving|調配人手疏導入場人流",
+       "brief":"A show at the Convention Centre has just ended. Cover the temporary gates on the promenade, then respond to an update at HarbourChill. Three teams cover both sites.|會展活動剛結束。先照顧海濱的臨時閘口，再處理海濱休閒站的最新情況。兩處共用三支隊伍。"},
+      {"id":"ferry","icon":"ferry","title":"Ferry disruption|渡輪服務受阻","teaser":"Coordinate the pier and shuttle queues|協調碼頭和接駁車人龍",
+       "brief":"A delayed sailing has split the queue at Wan Chai Ferry Pier. Check the waiting area, then cover the shuttle pick-up. Keep a team available for the next call.|灣仔渡輪碼頭有航班延誤，乘客分流等候。先查看候船區，再處理接駁車上客點的情況。預留人手應付下一宗通報。"},
+      {"id":"emergency-access","icon":"rescue","title":"Emergency access|緊急通道","teaser":"Open a route along Hung Hing Road|打通鴻興道救援路線",
+       "brief":"A response vehicle needs a clear route on Hung Hing Road. Check both sides of the staging point, then coordinate the next junction. Avoid sending teams to posts already covered.|救援車輛需要沿鴻興道通行。查看集結點兩側，再協調下一個路口。已有支援的崗位毋須重複派員。"}
     ],
     "vistas":[
       ["Golden Bauhinia Square|金紫荊廣場",[-3130,28,16660,215,14],[-3166,8,16711]],
@@ -1103,7 +1263,19 @@ const DISTRICTS={
       ["west","centre",[-1682,32,17026]],
       ["roadB","roadA",[-1527,39,16967]],
       ["centre","west",[-1496,32,17031]],
-      ["east","centre",[-1442,32,17007]]
+      ["east","centre",[-1442,32,17007]],
+      ["roadA","roadB",[-1694,40,17127]],
+      ["roadB","roadA",[-1442,38,17007]],
+      ["centre","east",[-1674,44,17042]]
+    ],
+    "role":"Traffic Controller|交通指揮員",
+    "cases":[
+      {"id":"congestion","icon":"lanes","title":"Road congestion|交通擠塞","teaser":"Meter two queues on Causeway Road|調節高士威道兩線車流",
+       "brief":"Vehicles are merging outside the library. Give the longer open queue a turn. Signs change between waves, and a backlog can reach the next junction.|圖書館外有車輛匯流。讓輪候較長且暢通的一線先行。每輪路牌可能有變，積壓的車流會影響下一個路口。"},
+      {"id":"crossings","icon":"crossing","title":"Pedestrian crossings|行人過路處","teaser":"Protect the crossing before releasing traffic|先確保行人安全再放行車輛",
+       "brief":"At two Causeway Road crossings, watch the striped area. Wait for anyone already on it, give waiting walkers priority, then move the traffic.|在高士威道兩個過路處留意斑馬線。先等線上行人走完，讓等候過路的人先行，才放行車輛。"},
+      {"id":"park-exit","icon":"trees","title":"Victoria Park dispersal|維園散場","teaser":"Route departing groups to open exits|引導散場人群前往暢通出口",
+       "brief":"An event in Victoria Park is ending. Direct each arriving group to the quieter open exit. Hold the group if both paths are full or closed.|維園活動結束。將每批到達的人群引往較空閒而開放的出口。若兩邊都已滿或關閉，暫緩放行。"}
     ],
     "vistas":[
       ["Central Lawn|中央草坪",[-1605,54,17046,-39,22],[-1692,1,16975]],
@@ -6945,16 +7117,31 @@ function bayOffset(road){
 function siteTarget(site,mission){
   const [x,z,bearing,surface]=site.point
   const yaw=bearing*DEG
-  const standOff=[10.25,8.15,10.4,9.7,8.04][mission]
+  const standOff=mission>=5?(site.road?10.4:9.4):[10.25,8.15,10.4,9.7,8.04][mission]
   const [east,south]=shift(x,z,yaw,0,standOff)
   // Both Causeway Road approaches hover above the tram reservation.
-  const height=site.road===484?8.3:mission===2?6.8:mission===0||mission===3?6.2:5.6
+  const height=site.road===484?8.3:mission>=5?6.45:mission===2?6.8:mission===0||mission===3?6.2:5.6
   return {x:east,y:height+surface,z:south,
     yaw,look:[x,1.1+surface,z],site}
 }
 function stopTarget(vista){
   const [name,[x,y,z,angle,tilt],look]=vista
   return {x,y,z,yaw:headingTo(x,z,look[0],look[2]),pitch:tilt*DEG,look,name}
+}
+// Aim at the same point and the same width in both the GPU inspection
+// and the chart's software lens. The traffic desk needs room for two lanes.
+function dutyCamera(code,n,site,w,h,frame){
+  const [x,z,bearing,surface]=site.point,yaw=bearing*DEG
+  const [dist,rise,width,height,offset,focus]=code==='tst'?
+    (n===7?[8.8,5.75,8.8,4.9,0,.85]:[7.6,4.75,7.45,4.3,0,.84]):
+    code==='wc'?(site.road?[12.2,11.4,18.4,9.2,0,.9]:[11.5,8.7,14.6,7.9,0,.95]):
+    n===7?[11,11,14.8,9.4,0,.65]:[11.5,14.6,20.3,11.5,0,.69]
+  const [u,v]=shift(x,z,yaw,0,dist)
+  const lens=min((frame?.w??w)*.94/width,(frame?.h??h*.85)*.923/height)*hypot(dist-offset,rise-focus)
+  const cam=cameraAt(u,rise+surface,v,yaw,atan2(rise-focus,dist-offset),lens,w,h)
+  cam.subject=[x,z,width*.93]
+  if(frame){cam.cx=frame.x+frame.w/2;cam.cy=frame.y+frame.h/2}
+  return cam
 }
 function mapRun(code,n){
   const district=DISTRICTS[code]
@@ -7197,6 +7384,7 @@ class Pilot{
     const target=this.target,mission=this.run.mission
     let focal=min(w*1.04,h*.94)
     if(detail&&!this.free){
+      if(mission>=5)return dutyCamera(this.run.code,mission,target.site,w,h,frame)
       const wide=mission===0||mission===2||mission===3
       const [x,z,bearing,surface]=target.site.point
       const yaw=bearing*DEG
@@ -7342,6 +7530,7 @@ function bagReport(i){
  return ['Bag report|手袋報告','Two people are near a bag. Watch the sequence.|兩人在手袋附近，請留意動作先後。',detail[0],detail[1],...actions.map(j=>bagActions[j]),detail[2],miss[kind][choice]||detail[2]].map(L)
 }
 function item(i=index){
+ if(mission>=5)return dutyReport(i)
  let b=theft(i)
  if(mission===1)return bagReport(i)
  if(mission===2)return b?collisionReport(i):accessReport(i)
@@ -7356,7 +7545,7 @@ function clue(bad,n){return [
  T('A person bends over a blue bike. A tool glints near the wheel.','有人俯身靠近藍色單車，車輪旁有工具反光。'),
  bad?T('Long handles close around the lock cable. The orange basket matches the report.','長柄工具夾著鎖鏈，橙色車籃與報案描述相符。'):T('A hose runs from the tool to the tyre valve. The basket is grey.','工具的氣喉連著輪胎氣嘴，車籃是灰色的。'),
  bad?T('The cable snaps. The bike moves away, leaving the broken lock on the ground.','鎖鏈斷開，單車被推走，破鎖留在地上。'):T('The rider removes a pump. The lock is intact and opens with a key.','騎車者收起氣泵，用鑰匙打開完好的車鎖。')][n]}
-const title=()=>free?T('Free flight','自由飛行'):L(names[mission])
+const title=()=>free?T('Free flight','自由飛行'):mission>=5?L(dutyInfo().title):L(names[mission])
 let team=new Set(),offset=1
 function toggleCrew(j){if(team.has(j))team.delete(j);else team.add(j)}
 const teamLabels=['Police|警察','Ambulance|救護車','Fire rescue|消防救援']
@@ -7398,10 +7587,11 @@ function collisionReport(i){
  if(results[i]?.crew)row[8]=assessCrew(results[i].crew).feedback
  return row
 }
-function selected(r,i=index){return r.crew?r.crew.map(j=>L(teamLabels[j])).join(' + '):item(i)[4+r.pick]}
+function selected(r,i=index){return mission>=5?dutyChoice(r,i):r.crew?r.crew.map(j=>L(teamLabels[j])).join(' + '):item(i)[4+r.pick]}
 // Short consequences for the replay. The full reasons stay in the
 // report, including calls the controller declines or redirects.
 function responseCue(i,r){
+  if(mission>=5)return dutyCue(r,i)
   if(mission===0){
     const blocked=obstructed(i)
     if(theft(i))return blocked?
@@ -7469,6 +7659,7 @@ function goalCard(goal){
  return '<div class="reviewBox retryGoal"><strong>'+T('Next flight','下次飛行')+(i==null?'':' · '+'AB'[i])+'</strong><br>'+(kind==='decision'?reviewQuestion(i):message[kind])+'</div>'
 }
 function scoreSummary(){
+ if(mission>=5)return dutyScore()
  const good=results.filter(r=>r.ok).length
  const checked=results.filter(r=>r.ok&&r.n>0).length
  const seen=results.reduce((sum,r)=>sum+r.n,0)
@@ -7493,6 +7684,7 @@ function scoreCard(){
 }
 let reviewPage=0
 function reviewQuestion(i){
+ if(mission>=5)return dutyReport(i).question
  const pair=[
  ['What shows whether pedestrians have room to cross?|甚麼線索顯示行人能否通過？','What tells you whether loading is permitted here?|如何判斷這裏是否獲准上落貨？'],
  ['What did each person do before and after the exchange?|交接前後，雙方各有甚麼動作？','Which actions would justify sending help?|哪些行為顯示有需要派員協助？'],
@@ -7507,6 +7699,7 @@ function reviewPanel(){
   '<button id="review'+j+'" aria-pressed="'+(j===reviewPage)+'">'+label+'</button>').join('')+'</div>'
  if(!reviewPage)return nav+scoreCard()+goalCard(nextGoal())+'<p>'+T('Choose A or B to review the response and clues. What personal details can you leave out?','選擇 A 或 B 檢視回應與線索。哪些個人資料可以省略？')+'</p>'
  const i=reviewPage-1,r=results[i],row=item(i)
+ if(mission>=5)return nav+dutyReview(r,i,true)
  return nav+'<div class="reviewBox"><h2>'+'AB'[i]+' · '+row[0]+'</h2><strong class="'+(r.ok?'':'miss')+'">'+(r.ok?T('Correct response','回應恰當'):T('Review the decision','重新檢視決定'))+'</strong><p>'+selected(r,i)+'</p><p>'+row[r.ok?7:8]+'</p>'+
  (r.ok?'':'<strong>'+T('Better choice','較佳選擇')+'</strong><p>'+row[4]+'</p>')+
  [1,2].map(j=>'<strong class="'+(r.n>=j?'':'miss')+'">'+(r.n>=j?T('Seen','已見'):T('Missed','遺漏'))+' · '+j+'</strong><p>'+row[j+1]+'</p>').join('')+
@@ -7557,6 +7750,7 @@ function festivalReport(i){
 'use strict';
 function chooseScenario(i,replay=false){
  free=i<0;mission=Math.max(0,i);swap=replay?!swap:Math.random()<.5
+ if(i>=5)chooseDuty(replay)
  if(i===3){
   festivalLayout=replay?(festivalLayout+1+Math.floor(Math.random()*3))%4:Math.floor(Math.random()*4)
   caseStatus=replay?(caseStatus+1+Math.floor(Math.random()*2))%3:Math.floor(Math.random()*3)
@@ -7572,6 +7766,455 @@ function chooseScenario(i,replay=false){
   if(replay&&pair===exchanges[0]*3+exchanges[1])pair=(pair+1)%9
   exchanges=[Math.floor(pair/3),pair%3];mirror=exchanges.map(()=>Math.random()<.5?-1:1);exchangeStart=time
  }
+}
+
+;
+// duty.js
+'use strict';
+// Local cases use slots 5–7 *within* a district. URL ids are unique across
+// all nine cases. All observations, decisions and replays live in this tab.
+const dutyInfo=(n=mission,code=district)=>DISTRICTS[code].cases[n-5]
+let dutySeed=0,draftDuty=null,signalRun=null
+function chooseDuty(shuffle){
+  const count=district==='tst'?36:district==='wc'?8:12
+  // Change a key clue on Shuffle. Crossing phase and the side of the
+  // larger queue vary independently. The retry button keeps both unchanged.
+  if(!shuffle)dutySeed=floor(Math.random()*count)
+  else if(district==='cwb'&&mission===6){
+    const phase=(floor(dutySeed/2)+1+floor(Math.random()*2))%3
+    dutySeed=2*phase+(1-dutySeed%2)+6*floor(Math.random()*2)
+  }else dutySeed=(dutySeed+1+2*floor(Math.random()*(count/2)))%count
+}
+function resetDuty(){
+  draftDuty={pin:-1,action:-1,posts:[-1,-1]}
+  signalRun=null
+}
+function dutyHint(){
+  if(district==='tst')return T('Observe twice at each stop. Save the symbol at A, compare it at B and choose a response based on what happened.','每站觀察兩次。在 A 記下圖案，到 B 比對，再按所見情況決定如何回應。')
+  if(district==='wc')return T('Observe both posts. Each team can cover one post. Keep spare teams for B. Recalling a team from A takes time.','觀察兩個崗位。每隊可負責一處，預留人手給 B。從 A 召回隊伍會延誤支援。')
+  return T('Observe both clues. Run three waves per stop. ','先觀察兩條線索，每站指揮三輪。')+
+    waveLimitLabel()+T(' Press 1, 2 or 3, or tap the controls.','按 1、2、3 鍵或輕觸指揮按鈕。')
+}
+function dutyReport(i){
+  return district==='tst'?detectiveReport(i):district==='wc'?commandReport(i):flowReport(i)
+}
+function dutyChoice(r,i){
+  return district==='tst'?detectiveChoice(r,i):district==='wc'?commandChoice(r,i):flowChoice(r)
+}
+function dutyCue(r,i){
+  return district==='tst'?detectiveCue(r,i):district==='wc'?commandCue(r):flowCue(r)
+}
+function recommended(i){
+  if(district==='tst'){
+    const info=exhibitData(i)
+    return fileCase(i,info.answer,info.pin,results[i].n)
+  }
+  if(district==='wc')return allocatePosts(i,postNeeds(i),results[i].n)
+  return bestFlow(i,results[i].n)
+}
+function dutyScore(){
+  const good=results.filter(r=>r.ok).length
+  const score=results.reduce((n,r)=>n+r.points,0)
+  const seen=results.reduce((n,r)=>n+r.n,0)
+  const seconds=Math.ceil(elapsed),onTime=!limit||elapsed<=limit
+  const note=district==='tst'?
+    T('Each accurate record earns 10. Each sound response earns 20.','每次準確記錄得 10 分，恰當回應得 20 分。'):
+    district==='wc'?T('Each correctly covered post earns 15. Recalling a team costs 5 at that post.','每個崗位調配恰當得 15 分。召回隊伍會在該崗位扣 5 分。'):
+    T('Each well-timed wave earns 10. A missed wave counts as a delay.','每輪適時作出正確決定得 10 分。錯過時限計作延誤。')
+  const rows=[
+    [L(currentZone().role),score,60,results.map((r,i)=>'AB'[i]+' · '+r.points+'/30').join('   ')+'   '+note],
+    [T('Evidence','線索'),5*seen,20,seen+T('/4 clues checked. Each earns 5 points.','/4 條線索已查看，每條得 5 分。')],
+    [T('Flight time','飛行時間'),onTime?10:0,10,limit?
+      seconds+' / '+limit+T(' s flying or inspecting. ',' 秒飛行及查看時間。')+(onTime?T('Within budget.','未超時。'):T('Over time. You can practise untimed.','已超時，可選不限時練習。')):
+      T('Untimed practice earns all 10 points.','不限時練習自動獲得全部 10 分。')],
+    [T('Privacy','私隱'),privateOK?10:0,10,privateOK?T('You stayed clear of the two low-pass zones.','你避開了兩處低飛範圍。'):privacyReview()]
+  ]
+  return {total:rows.reduce((n,row)=>n+row[1],0),rows,good,seconds}
+}
+
+;
+// detective.js
+'use strict';
+// Three symbols with distinct silhouettes. The B comparison always uses
+// the observed object in A, even if the player copied its label incorrectly.
+const evidenceMarks=['triangle','bars','ring']
+const emblemName=j=>L(['Triangle|三角形','Twin bars|雙直線','Ring|圓環'][j])
+const matchName=j=>j===0?T('Same mark','標記相同'):T('Different mark','標記不同')
+function exhibitData(i,seed=dutySeed,n=mission){
+  const first=floor(seed/4)%3,other=floor(seed/12),same=other===0
+  const alarm=!!(seed&1),second=!!(seed&2)
+  const mark=i?(first+other)%3:first
+  // The emergency at each post is independent. A matching exercise flag
+  // does not prove that somebody on the ground is a training dummy.
+  const live=n===7?(i?second:alarm):!i?alarm:same&&alarm
+  const pin=i?+!same:mark
+  const answer=n===7||!i?+!live:!same?2:alarm?0:1
+  return {mark,first,same,alarm,live,pin,answer,second,side:second?-1:1}
+}
+function fileCase(i,action,pin,n){
+  const d=exhibitData(i)
+  const matched=d.pin===pin,responded=action===d.answer
+  return {n,action,pin,matched,responded,points:10*matched+20*responded,
+    ok:matched&&responded,pick:responded?0:1}
+}
+function detectiveReport(i){
+  const d=exhibitData(i),mark=emblemName(d.mark),alarm=d.alarm
+  let clues,actions,question,why,impact
+  if(mission===5&&!i){
+    clues=[
+      T('Museum display','藝術館展架'),
+      T('A camera case leaves the display. Check the seal and the transfer slip.','有人從展架取走相機箱。留意封條和交收單。'),
+      T('The case has a white symbol on its side. ','相機箱側面有白色標記。')+mark,
+      alarm?T('The tether parts as the case moves. The attendant reaches after it.','相機箱移動時繫帶斷開。工作人員伸手想取回。'):
+        T('The attendant raises a release slip and hands over the case.','工作人員舉起交收單，再交出相機箱。')
+    ]
+    actions=['Request a discreet theft check|請巡邏人員低調查證失竊報告','Log an authorised handover|記錄為獲准交收','Alert everyone to a confirmed theft|向全場宣布已證實失竊']
+    why=alarm?T('The broken tether and the attendant’s reaction justify a check. Theft is still unconfirmed.','繫帶斷開，加上工作人員的反應，值得查證。尚未能確定是失竊。'):
+      T('The release slip and deliberate handover explain the movement.','交收單和主動交收的動作解釋了箱子的去向。')
+    impact=alarm?['A patrol checks the stand and notes the broken tether.|巡邏人員到展架記下繫帶破損的情況。','Nobody checks the damaged stand. The report stays unresolved.|無人查看受損展架，報告未能跟進。','An unverified accusation disrupts the display.|未經核實的指控擾亂展覽。']:
+      ['A legitimate transfer is interrupted.|正常交收被打斷。','The exhibition team finishes the transfer.|展覽人員順利完成交收。','The public alert creates a false alarm.|公開宣布引起誤報。']
+    question=T('What made this different from simply carrying a camera case?','除了拿走相機箱，還有甚麼重要線索？')
+  }else if(mission===5){
+    clues=[
+      T('Garden sighting','花園目擊報告'),
+      T('Another camera case reaches the garden. Compare its symbol and paperwork.','另一個相機箱到達花園。比對箱上圖案和交收文件。'),
+      T('The garden case has this white marking. ','花園裏的相機箱標記為')+mark,
+      d.live?T('A torn strap hangs from the handle. There is no release slip.','手柄垂着斷帶，現場沒有交收單。'):
+       T('A green slip is held up at the desk. The strap is intact.','有人在櫃枱前舉起綠色交收單，繫帶完整。')
+    ]
+    actions=['Pass the location to the patrol for a check|將位置交給巡邏人員查證','Confirm the signed transfer from A|確認是 A 的正式交收','Keep the two cases separate|將兩個相機箱分開處理']
+    why=!d.same?T('This label differs from the one at A. The same colour alone is too weak a link.','這個標記與 A 不同，單憑顏色相近不足以聯繫兩者。'):
+      alarm?T('Both the matching mark and the broken tether support a follow-up.','標記吻合，而且繫帶斷開，值得繼續跟進。'):
+        T('The symbol, slip and intact strap agree with the handover at A.','標記、交收單和完整的繫帶均與 A 的交收相符。')
+    impact=[
+      d.live?'A patrol checks the item with staff, without naming anyone.|巡邏人員與職員查核物件，沒有指認任何人。':'Staff pause a legitimate delivery for an unnecessary check.|職員為了多餘的查證而暫停正常交收。',
+      d.answer===1?'The two exhibition records agree.|兩份展覽交收記錄相符。':'The wrong record is closed. Staff must reopen the enquiry.|一宗記錄被錯誤結案，職員須重新跟進。',
+      !d.same?'The delivery proceeds. The first report keeps its own record.|交收繼續，首宗報告獨立記錄。':'Staff lose the link between the two sightings.|職員未能聯繫兩次目擊資料。'
+    ]
+    question=T('What extra detail besides the symbol helped you decide?','除了圖案，還有哪項資料幫助你判斷？')
+  }else if(mission===6&&!i){
+    clues=[
+      T('Bag at a bench','長椅旁的袋子'),
+      T('A visitor gets up from a bench. Check the bag tag and who stays beside it.','有人從長椅起身。留意行李牌和誰仍留在袋旁。'),
+      T('The blue travel bag carries this label. ','藍色旅行袋有這個標記。')+mark,
+      alarm?T('The last visitor walks away. The bag stays on the bench by itself.','最後一人離開，袋子獨自留在長椅上。'):
+       T('A seated companion takes the handle before the other visitor leaves.','同伴在另一人離開前已坐下接過袋柄。')
+    ]
+    actions=['Ask the lost-property team to attend|請失物處職員跟進','Log that the bag is attended|記錄袋子仍有人看管','Report a theft|當作失竊舉報']
+    why=alarm?T('The bag is unattended. Staff can check it without assuming theft.','行李袋沒有人看管，職員可先查證，毋須假設失竊。'):
+       T('The handle was passed to a companion. This is not evidence of loss.','袋柄已交給同伴，沒有證據顯示失物。')
+    impact=alarm?['A steward secures the bench and logs the tag.|職員到長椅旁看管行李並記錄標記。','The bag remains unattended.|行李袋仍然沒有人看管。','A routine enquiry becomes a false theft alert.|普通查詢變成誤報失竊。']:
+       ['A steward interrupts the companions.|職員打擾正在休息的同伴。','The companions keep their bag.|同行的人繼續保管行李。','An unnecessary patrol delays both visitors.|不必要的巡查耽誤兩人。']
+    question=T('What did you see that established whether someone was looking after the bag?','甚麼動作顯示袋子是否有人看管？')
+  }else if(mission===6){
+    clues=[
+      T('Collection claim','認領失物'),
+      T('A visitor presents a claim ticket. Compare it with the bag and check the desk record.','有人出示認領牌。比對袋上的標記，再查看櫃枱記錄。'),
+      T('The claim ticket shows this symbol. ','認領牌顯示這個圖案。')+mark,
+      d.live?T('The desk displays a matching recovery notice. Staff still need to check the claim.','櫃枱展示吻合的拾獲告示，職員仍須核實認領。'):
+       T('The desk shows no matching recovery notice for this claim.','櫃枱沒有與這次認領相符的拾獲告示。')
+    ]
+    actions=['Refer the matching claim for staff verification|將吻合的認領交給職員核實','Record an attended bag, no recovery|記錄袋子有人看管，並非拾獲失物','Open a separate enquiry for this ticket|另案處理這張認領牌']
+    why=!d.same?T('The ticket belongs to another record. A similar bag is not enough.','認領牌屬於另一項記錄。行李袋外形相似並不足夠。'):
+      alarm?T('The tag and recovery notice match. The desk should verify ownership privately.','標記與拾獲告示相符。職員應私下核實物主身分。'):
+       T('The mark matches but a companion still has the bag. There was no recovery.','標記相符，但袋子仍由同伴保管，沒有拾獲失物。')
+    impact=[
+      d.live?'The desk takes the matching ticket for a private check.|職員接過吻合的認領牌，私下查核。':'Staff spend time checking an unsupported claim.|職員花時間核對缺乏依據的認領。',
+      d.answer===1?'The desk avoids recording a false loss.|櫃枱避免了錯誤的失物記錄。':'An unresolved claim is closed too soon.|尚未解決的認領過早結案。',
+      !d.same?'Staff separate the two records and assist the visitor.|職員分開兩項記錄並協助查詢。':'One item now has two conflicting records.|同一物件有兩份互相矛盾的記錄。'
+    ]
+    question=T('Why should staff verify a claim even if two markings match?','即使兩個標記相符，為何仍要由職員核實？')
+  }else{
+    clues=[
+      i?T('West station','西段站點'):T('East station','東段站點'),
+      T('A report says someone is down. Check the station flag and the movement by the mat.','有人報稱見到有人倒地。查看站旗和地墊旁的動作。'),
+      T('The station flag shows this symbol. ','站旗的圖案是')+mark,
+      d.live?T('Someone stumbles beside the empty mat. A bystander waves both arms for help.','有人在空置地墊旁跌倒，旁人揮動雙臂求助。'):
+       T('An instructor places a jointed training dummy on the mat and raises the drill board.','導師將有關節的訓練人偶放在墊上，並舉起演習牌。')
+    ]
+    actions=['Request immediate medical help|立即召援','Confirm a supervised drill|確認是有導師在場的演習','Wait for another report|等候下一宗報告']
+    why=d.live?T('The fall and call for help are separate from the exercise, regardless of the flag.','即使站旗相同，跌倒和揮手求助仍是演習以外的情況。'):
+       T('A dummy, a mat and the drill board account for the report. The flag alone cannot do that.','人偶、地墊和演習牌解釋了情況，單看站旗不足以判斷。')
+    impact=d.live?['A responder reaches the person who fell.|救援人員到達跌倒者身旁。','The bystander is still signalling for help.|旁人仍在揮手求救。','The wait delays care while the bystander calls again.|旁人再次求助，支援受延誤。']:
+       ['A medical team is drawn away to a drill.|醫療隊因演習誤報而調離。','The instructor continues the exercise.|導師繼續演習。','An explained report stays open and ties up attention.|已查明的報告仍未結案，佔用資源。']
+    question=T('Why must the two calls be assessed separately, even at matching stations?','即使站點標記相同，為何仍要分開評估兩宗求助？')
+  }
+  return Object.assign(clues,{actions:actions.map(L),question,why,impact:impact.map(L)})
+}
+function detectiveChoice(r,i){
+  return (i?matchName(r.pin):emblemName(r.pin))+' · '+detectiveReport(i).actions[r.action]
+}
+function detectiveCue(r,i){
+  if(!r.responded)return T('Review the call','檢視回應')
+  if(!r.matched)return T('Recheck the mark','重核標記')
+  if(mission===7)return r.action===0?T('Help arrives','支援到達'):T('Drill confirmed','確認演習')
+  if(i&&r.action===2)return T('Separate records','分開記錄')
+  return mission===5?(r.action?T('Transfer verified','交收已核實'):T('Patrol checking','巡邏查證中')):
+    r.action?T('Still attended','有人看管'):T('Staff checking','職員查核中')
+}
+
+;
+// command.js
+'use strict';
+// One specialist unit of each kind across both stops. A fourth option,
+// Monitor, assigns no unit. One of the four posts already has cover.
+const staffIcons=['team','works','rescue','eye']
+const staffName=j=>L(['Guides|引導隊','Works|工程隊','Medics|醫療隊','Monitor|觀察'][j])
+const staffTask=j=>L(['Direct queues|疏導人龍','Clear obstacles|清理障礙','Offer first aid|急救','Already covered|已有支援'][j])
+const postSide=j=>j?T('Right','右側'):T('Left','左側')
+// The two posts can exchange sides, but their props, task and animated
+// response always move together. Use local camera left/right, not compass.
+const postsByCase=[
+  [
+    ['exit',0,'Exit queue|出口人龍','The two lines meet at a closed rope. People turn back.|兩條人龍在圍繩前相遇，有人折返。','A steward lifts the rope. Visitors keep moving.|職員提起圍繩，訪客繼續前行。'],
+    ['board',1,'Display stand|展板','A tipped display blocks the path. Its wheels are still loose.|展板傾倒，擋住通道，底輪仍未固定。'],
+    ['rest',2,'Rest point|休息站','A visitor slumps on the seat. A companion waves for help.|訪客在座位上垂頭無力，同伴揮手求助。'],
+    ['split',0,'Plaza fork|廣場分流點','Both groups bunch up in front of the divider.|兩群人在分隔欄前聚集不前。','A steward directs the groups into separate paths.|職員把人流分成兩路。']
+  ],
+  [
+    ['queue',0,'Waiting line|候船隊伍','Two queues merge at one gate without a steward.|兩條人龍在同一道閘匯合，無人疏導。'],
+    ['dock',1,'Pier barrier|碼頭圍欄','The rolling barrier sticks across the entrance. People stop.|活動圍欄卡在入口，途人停步。','A crew member rolls the barrier clear. People pass.|職員把圍欄推開，途人順利通過。'],
+    ['pickup',1,'Shuttle bay|接駁車站','A delivery trolley stalls across the boarding lane.|送貨手推車停在上車通道中間。','A worker wheels the trolley off the boarding lane.|工人把手推車推離上車通道。'],
+    ['traveller',2,'Shelter|候車亭','A waiting passenger sits down suddenly. Another passenger signals for help.|候車乘客突然坐下，旁邊的乘客揮手求助。']
+  ],
+  [
+    ['cart',1,'Access lane|救援車道','Crates roll off a trolley and block the marked lane.|貨箱從手推車滑下，阻塞標示的車道。'],
+    ['driver',2,'Stopped van|停下的客貨車','Someone beside the van sits down and the driver waves for help.|客貨車旁有人坐下，司機揮手求助。','A responder is already kneeling beside the passenger.|救護人員已在乘客身旁蹲下協助。'],
+    ['divert',0,'Diversion|改道路口','Pedestrians bunch up at a temporary diversion. The guide post is empty.|行人聚集在臨時改道口，無人引導。'],
+    ['aid',2,'Passenger stop|乘客等候區','A passenger bends forward and a bystander waves both arms.|乘客向前俯身，旁人揮動雙臂。','A responder is helping the passenger. The bystander lowers both arms.|救護人員已照顧乘客，旁人放下雙手。']
+  ]
+]
+function postLayout(i,seed=dutySeed,n=mission){
+  const spec=postsByCase[n-5]
+  const duplicate=spec[0][1]===spec[3][1]?0:1
+  const quiet=(seed&1)?duplicate:spec.findIndex((s,j)=>j>=2&&s[1]===spec[duplicate][1])
+  const row=[0,1].map(j=>{
+    const k=i*2+j,[key,kind,name,risk,clear]=spec[k],covered=k===quiet
+    return {key,kind,name,covered,need:covered?3:kind,detail:covered?clear:risk}
+  })
+  return seed&(i?4:2)?row.reverse():row
+}
+function postNeeds(i){return postLayout(i).map(p=>p.need)}
+function inUse(id,i=index){return i===1&&id!==3&&!!results[0]?.orders.includes(id)}
+function validOrders(orders){
+  return orders.length===2&&orders.every(v=>Number.isInteger(v)&&v>=0&&v<=3)&&
+    (orders[0]===3||orders[0]!==orders[1])
+}
+function allocatePosts(i,orders,n){
+  if(!validOrders(orders))return null
+  const needs=postNeeds(i)
+  const delayed=orders.map(v=>inUse(v,i))
+  const covered=orders.map((v,j)=>needs[j]===v)
+  const points=covered.reduce((total,safe,j)=>total+(safe?(delayed[j]?10:15):0),0)
+  const ok=covered.every(Boolean)
+  // Once misallocated at A a recall can still be the best possible B call,
+  // so do not invite a misleading comparison with a team we no longer have.
+  return {n,orders:orders.slice(),covered,delayed,points,ok,pick:+!ok}
+}
+function availability(i){
+  const units=[0,1,2].filter(j=>!inUse(j,i))
+  return (i?T('In reserve','預備隊'):T('Available','可調派'))+' · '+units.map(staffName).join(' / ')
+}
+function commandReport(i){
+  const posts=postLayout(i),k=mission-5
+  const title=L([
+    ['Exhibition gates|展覽閘口','Plaza update|廣場最新情況'],
+    ['Pier waiting area|碼頭候船區','Shuttle update|接駁站最新情況'],
+    ['West staging area|西段集結點','East junction update|東段路口最新情況']
+  ][k][i])
+  const check=i?availability(i):T('Check both posts before you assign teams. Watch for help already on site.','調配前查看兩個崗位，留意是否已有人協助。')
+  const clues=posts.map((p,j)=>postSide(j)+' · '+L(p.detail))
+  const question=i?T('How did the teams you sent to A change what you could do at B?','你在 A 派出的隊伍怎樣影響 B 的調配？'):
+    T('Which team did you keep in reserve and what would you need them for?','你保留了哪一支隊伍？甚麼情況下會需要他們？')
+  return Object.assign([title,check,...clues],{posts,question})
+}
+function commandChoice(r){
+  return r.orders.map((v,j)=>postSide(j)+' · '+staffName(v)+(r.delayed[j]?T(' (recall)','（召回）'):'')).join('  /  ')
+}
+function commandCue(r){
+  if(r.ok)return r.delayed.some(Boolean)?T('Late backup','支援延遲'):T('Both posts covered','兩處安排妥當')
+  return r.covered[0]?T('Check right post','檢查右側崗位'):r.covered[1]?T('Check left post','檢查左側崗位'):T('Review both posts','檢查兩個崗位')
+}
+function postResult(r,i,j){
+  const p=postLayout(i)[j],v=r.orders[j]
+  if(p.covered)return v===3?T('Staff already have this covered. No extra team needed.','現場已有支援，無須增派隊伍。'):
+    T('Staff already have this covered. A second team is tied up.','現場已有支援，重複派員佔用人手。')
+  if(!r.covered[j])return L(['The queue stops without guidance.|無人疏導，人龍停滯。','The obstruction stays in the way.|障礙物仍阻塞通道。','The request for care is still open.|仍有人等候醫療協助。'][p.kind])
+  return (r.delayed[j]?T('Recalled from A, five points lost. ','從 A 召回，扣 5 分。'):'')+
+    L(['The guide directs the line through.|引導員指示隊伍通過。','The way is cleared.|通道已恢復暢通。','A medic reaches the visitor.|醫療人員到達求助者身旁。'][p.kind])
+}
+
+;
+// trafficdesk.js
+'use strict';
+// Three short traffic phases per stop. A snapshot retains the actual queues,
+// closure bits and decision for that wave. Neither a language change nor a
+// suggested replay consults a new random number.
+const waveSeconds=()=>limit===0?0:limit===90?8:12
+const waveLabel=n=>T('Wave ','第 ')+n+T('/3',' / 3 輪')
+const waveLimitLabel=()=>waveSeconds()?waveSeconds()+T(' s per wave.',' 秒一輪。'):T('No countdown.','不限時。')
+const flowNames=()=>[
+  ['Lane 1|第 1 線','Lane 2|第 2 線'],
+  ['People|行人','Vehicles|車輛'],
+  ['Left exit|左出口','Right exit|右出口']
+][mission-5].map(L).concat(T('Hold','等候'))
+const flowLabel=j=>j<0?T('Timed out','超時'):flowNames()[j]
+const flowIcons=()=>[['car','car'],['walk','car'],['walk','walk']][mission-5]
+const flowRule=()=>L([
+  'Release the longer open queue. Hold if both are closed.|放行較長的暢通車龍。兩線封閉便等候。',
+  'Hold while occupied. Then people first, vehicles next.|有人正在過路先等候，然後行人優先，最後放車。',
+  'Send two to the quieter open exit. Hold if neither fits.|兩人一組，選人少的開放出口。兩邊都容不下便等候。'
+][mission-5])
+function flowLoads(s,j){
+  if(s.closed&(1<<j))return T('Closed','封閉')
+  if(mission===7&&s.q[j]>4)return T('No room for two','不足兩位')
+  return ''
+}
+function flowStatus(s){
+  if(mission===6)return s.occupied?T('Crossing occupied','有人正在過路'):T('Crossing clear','斑馬線無人')
+  if(s.closed===3)return T('Both closed','兩邊封閉')
+  if(mission===7&&flowLoads(s,0)&&flowLoads(s,1)){
+    if(s.closed===1)return T('Left closed · Right can’t fit two','左出口封閉，右邊不足兩位')
+    if(s.closed===2)return T('Right closed · Left can’t fit two','右出口封閉，左邊不足兩位')
+    return T('No exit fits two','兩邊均無法讓兩人通行')
+  }
+  if(s.closed)return flowNames()[s.closed-1]+T(' closed','封閉')
+  return mission===7?T('Limit 6 per exit','每個出口限 6 人'):T('Both open','兩線開放')
+}
+function flowFacts(s){
+  return flowStatus(s)+' · '+s.q.map((n,j)=>flowNames()[j]+' '+n).join(' / ')
+}
+function nextWave(i,k,previous=null,seed=dutySeed){
+  const carry=i&&results[0]?min(2,results[0].rounds.filter(r=>!r.right).length):0
+  const flip=(seed+i)%2,phase=(floor(seed/2)+k+i)%3
+  const congest=mission===5,walk=mission===6
+  const q=[0,0]
+  let closed=0,occupied=false
+  const before=previous?.after||[0,0]
+  if(walk){
+    // The previous queue persists. Added groups have to wait for their turn.
+    q[0]=min(6,before[0]+(phase===1?2+flip:0))
+    q[1]=min(6,before[1]+(k?1:2+carry+Number(seed>=6)))
+    occupied=phase===0
+  }else if(congest){
+    // Inflow and temporary lane closures change on the same six-wave script.
+    q[flip]=min(6,before[flip]+(k?1+(phase===2?2:0):3+carry))
+    q[1-flip]=min(6,before[1-flip]+(k?1+(phase===1?2:0):1+(seed>>3)))
+    if(q[0]===q[1])q[(k+flip)&1]+=q[0]===6?-1:1
+    if(phase===1)closed=1<<(flip^(seed>=6?1:0))
+    else if(phase===2&&(i||seed>=6))closed=3
+  }else{
+    // An exit has six spaces. A new pair fits only with at least two free.
+    q[flip]=k?max(0,before[flip]-(phase===0?3:1)):1+carry
+    q[1-flip]=k?max(0,before[1-flip]-2):4
+    if(phase===1)closed=1<<(seed>=6?1-flip:flip)
+    if(phase===2){
+      q[1-flip]=5
+      if(seed<6)closed=1<<flip
+      else q[flip]=min(6,5+carry)
+    }
+    if(q[0]===q[1]&&q[0]<5)q[(flip+k)%2]++
+  }
+  return {q,closed,occupied,carry,k,phase}
+}
+function greenChoice(s){
+  if(mission===6)return s.occupied?2:s.q[0]?0:1
+  const a=flowLoads(s,0),b=flowLoads(s,1)
+  if(a||b)return a&&b?2:a?1:0
+  return mission===5?Number(s.q[1]>s.q[0]):Number(s.q[1]<s.q[0])
+}
+function applyWave(s,select){
+  const target=greenChoice(s),right=select===target
+  const after=s.q.slice()
+  const chosen=select>=0&&select<2
+  // A safety interlock never sends people through a closed exit or a car
+  // across an occupied crossing. A bad command can still cost a whole turn.
+  const blocked=chosen&&(!!flowLoads(s,select)||mission===6&&s.occupied)
+  const move=chosen&&!blocked&&s.q[select]+(mission===7?1:0)>0
+  if(move){
+    if(mission===7)after[select]+=2
+    else if(mission===6&&select===0)after[0]=0
+    else after[select]=max(0,after[select]-2)
+  }
+  return {s,select,target,right,after,move,blocked}
+}
+function waveReason(r){
+  const {s,target,select}=r
+  if(r.right&&target===2&&mission===5)return T('Both lanes are closed. Traffic waits.','兩條車線均封閉，車輛繼續等候。')
+  if(select<0)return T('Time ran out. The signals stayed on hold.','超時，訊號維持等候。')
+  if(mission===6){
+    if(s.occupied)return r.right?T('The person reaches the far side.','行人抵達對面。'):T('Interlock active. Someone is still crossing.','安全裝置截停放行，仍有人正在過路。')
+    if(s.q[0])return r.right?T('The waiting group crosses.','等候的人群順利過路。'):T('The waiting group loses its turn.','等候的行人錯過了這一輪。')
+    return r.right?T('Traffic moves across a clear junction.','路口暢通，車輛通過。'):T('The empty crossing costs a traffic phase.','斑馬線上無人，白白浪費一輪通車時間。')
+  }
+  if(target===2)return r.right?T('Both sides unavailable. The group waits.','兩邊都無法通行，暫停放行。'):T('Neither route was open with space. The signal held.','兩路都未能通行，訊號維持等候。')
+  if(r.blocked)return T('This side was closed or full. The signal held.','這一邊已封閉或已滿，訊號維持等候。')
+  if(select===2)return T('An open route went unused.','未有利用暢通的路線。')
+  if(mission===5)return r.right?T('The priority queue moves.','優先車龍向前移。'):T('The longer queue backs up.','較長的車龍繼續積壓。')
+  return r.right?T('Two visitors join the quieter exit.','兩名訪客走向較空閒的出口。'):T('More people join the busier exit.','較繁忙的出口更加擠迫。')
+}
+function flowRecord(rounds,n){
+  const hits=rounds.filter(r=>r.right).length
+  return {n,rounds:rounds.slice(),hits,ok:hits===3,pick:+(hits!==3),points:hits*10}
+}
+function bestFlow(i){
+  const turns=[]
+  for(let k=0;k<3;k++){
+    const s=nextWave(i,k,turns[k-1])
+    turns.push(applyWave(s,greenChoice(s)))
+  }
+  return flowRecord(turns,results[i].n)
+}
+function flowReport(i){
+  const s=nextWave(i,0),names=flowNames()
+  const title=L([['Library merge|圖書館匯流處','East merge|東段匯流處'],['East crossing|東段過路處','Library crossing|圖書館過路處'],['Main walk|主徑','East pitches|東面球場']][mission-5][i])
+  const intro=s.carry?T('Delays at A added to the load here. Check the next three waves.','A 的延誤增加了這裏的負荷。請查看接下來三輪的情況。'):flowRule()
+  const a=mission===6?(s.occupied?T('Someone is crossing. Wait for them to reach the far side.','斑馬線上有行人，要等行人通過。'):
+    T('The stripes are clear. Check the waiting area behind the yellow line.','斑馬線已清空。查看黃線後的等候區。')):
+    names[0]+' · '+s.q[0]+(mission===7?T(' of 6 places in use.',' / 6 個位置已佔用。'):T(s.q[0]===1?' vehicle waiting.':' vehicles waiting.',' 輛車等候。'))+' '+flowStatus(s)
+  const b=mission===6?T('Waiting at the kerb ','在路旁等候 ')+s.q[0]+T(' · Vehicles queued ',' 人 · 輪候車輛 ')+s.q[1]:
+    names[1]+' · '+s.q[1]+(mission===7?T(' of 6 places in use. Count two places for the next pair.',' / 6 個位置已佔用。預留兩個位置給下一組。'):T((s.q[1]===1?' vehicle':' vehicles')+' waiting. Recheck lane signs each wave.',' 輛車等候。每輪重新查看車道標誌。'))
+  return Object.assign([title,intro,a,b],{question:L([
+    'When did a closed lane take priority over queue length?|哪一刻你要先考慮封路，再比較車龍長度？',
+    'When should a person on the crossing take priority over the queue behind the line?|正在過路與等候過路的行人，如何影響你的指揮？',
+    'Why would you hold a group when an exit still has one space?|出口仍有一個空位，為何要暫緩放行？'
+  ][mission-5])})
+}
+const flowChoice=r=>r.rounds.map(v=>flowLabel(v.select)).join(' → ')
+const flowCue=r=>r.hits+T('/3 on target',' / 3 輪正確')
+function openControl(){
+  if(mode!=='choice'||mission<5||district!=='cwb')return
+  signalRun={s:nextWave(index,0),rounds:[],remaining:waveSeconds(),age:0,showing:null}
+  frozen=inspect=true;highlight=-1;resetLens()
+  show('control')
+}
+function sendWave(select){
+  if(mode!=='control'||!signalRun||signalRun.showing||select< -1||select>2||!Number.isInteger(select))return
+  const r=applyWave(signalRun.s,select)
+  signalRun.rounds.push(r);signalRun.showing=r;signalRun.age=0
+  ui(true)
+}
+const changeInterval=()=>reduce?.85:1.85
+function tickControl(real){
+  if(signalRun.showing){
+    signalRun.age+=real
+    if(signalRun.age<changeInterval())return
+    if(signalRun.rounds.length===3){
+      const last=flowRecord(signalRun.rounds,stage)
+      signalRun=null
+      logResponse(last)
+      return
+    }
+    signalRun.s=nextWave(index,signalRun.rounds.length,signalRun.showing)
+    signalRun.remaining=waveSeconds();signalRun.showing=null;signalRun.age=0
+    ui(true)
+  }else{
+    signalRun.age+=real
+    if(!waveSeconds())return
+    signalRun.remaining=max(0,signalRun.remaining-real)
+    if(!signalRun.remaining)sendWave(-1)
+    else updateWaveTime()
+  }
 }
 
 ;
@@ -8882,6 +9525,7 @@ class CityLife{
 // during inspection and in the debrief. Follow-up actions use a separate clock.
 const PLAY=6
 function reportType(i){
+  if(mission>=5)return dutyInfo().id
   const one=theft(i)
   return [one?'crosswalk':'loading','handover',one?'collision':'access',one?'case':'exit',one?'lock':'pump'][mission]
 }
@@ -8891,6 +9535,7 @@ const moments={
   lock:[1.89,4.64],pump:[1.83,4.43]
 }
 function momentOf(i,j){
+  if(mission>=5)return (district==='wc'?[2.32,4.78]:district==='cwb'?[1.62,4.35]:[1.46,4.56])[j]
   if(mission===1&&exchanges[i]===2)return [1.69,4.4][j]
   return moments[reportType(i)][j]
 }
@@ -9569,6 +10214,10 @@ function stageReport(g,site,i,t,after=null){
   const [x,z,bearing,surface]=site.point
   const m=new Model(g,x,surface,z,bearing*DEG)
   const type=reportType(i),direction=site.flow
+  if(mission>=5){
+    const points=(district==='tst'?investigation:district==='wc'?commandScene:flowScene)(m,site,i,t,after)
+    return {type,clues:points.map(p=>m.p(...p))}
+  }
   let clues
   switch(type){
     case 'crosswalk':clues=pedestrianCrossing(m,obstructed(i),t,after,direction);break
@@ -9584,10 +10233,679 @@ function stageReport(g,site,i,t,after=null){
 }
 
 ;
+// props.js
+'use strict';
+// Portable training props. Everything is made out of the same indexed scene
+// primitives as the map. No fonts, models or external images are required.
+const PROP={blue:0x1261a0,ink:0x112f4b,bright:0x26b4cc,light:0xfaf6e8,gold:0xffbe34,peach:0xc96737,
+  metal:0x637788,green:0x087a63,red:0xd33738,grass:0x36a771,slate:0x39546a}
+function exhibitSymbol(m,j,r=.25){
+  const c=PROP.light
+  if(j===0){
+    const u=.94*r
+    const p=[[-u,-.65*r,0],[0,r,0],[u,-.65*r,0],[-u,-.65*r,0]]
+    for(let i=0;i<3;i++)m.line(p[i],p[i+1],r*.165,c,MAT.GLOW,5)
+  }else if(j===1){
+    for(const k of [-1,1])m.box(.52*r*k,-.88*r,0,r*.46,1.76*r,.016,c,MAT.GLOW)
+  }else hoop(m,0,.04*r,0,.79*r,.19*r,c,14,MAT.GLOW)
+}
+function noticePlate(m,mark,size=1){
+  m.box(0,-size*.46,0,size*1.13,size*.98,.063,PROP.ink,0,0,PROP.gold,true)
+  m.box(0,-size*.4,.04,size*1.012,size*.86,.018,PROP.blue)
+  exhibitSymbol(m.child(0,0,.088),mark,.374*size)
+}
+function confirmation(m,x,y,z,h,on=true){
+  const p=m.child(x,y,z)
+  p.box(0,-h*.5,0,h*1.09,h,.045,on?PROP.green:PROP.red,0,0,cream,true)
+  const w=h*.084
+  if(on){
+    p.line([-.324*h,.032*h,.04],[-.114*h,-.207*h,.04],w,cream,MAT.GLOW,6)
+    p.line([-.114*h,-.207*h,.04],[.311*h,.241*h,.04],w,cream,MAT.GLOW,6)
+  }else for(let k of [-1,1])p.line([k*h*.235,-.23*h,.04],[-k*h*.235,.23*h,.04],w,cream,MAT.GLOW,6)
+}
+function fieldPost(m,x,z,height=1.73,colour=PROP.ink){
+  m.disk(x,.027,z,.29,.26,INK,MAT.RUBBER,9)
+  m.post(x,.027,z,.158,.134,PROP.metal,MAT.METAL,7,.106)
+  m.post(x,.12,z,.045,height-.1,colour,MAT.METAL)
+  m.post(x,height-.125,z,.054,.123,PROP.gold)
+}
+function deskUnit(m,w=2,h=.86,colour=PROP.blue){
+  m.shadow(0,.012,.002,w*.63,.56)
+  m.box(0,.06,0,w,.085,.71,PROP.ink)
+  m.box(0,.143,0,w-.04,h-.185,.688,colour)
+  m.box(0,h-.057,0,w+.09,.057,.821,cream,0,0,0xe9dfc4)
+  m.box(0,.166,.35,w-.041,.061,.014,PROP.gold,MAT.MARK)
+  for(let k of [-1,1]){
+    m.box(k*(w/2-.082),.035,0,.059,h-.096,.708,PROP.metal,MAT.METAL)
+    m.post(k*(w/2-.117),.015,.274,.056,.072,INK)
+  }
+}
+function waitingBench(m,w=2.97){
+  m.shadow(0,.009,0,w*.56,.452)
+  for(let x of [-w*.39,w*.39]){
+    m.box(x,.022,0,.1,.409,.56,PROP.ink)
+    m.box(x,.426,-.246,.085,.521,.055,PROP.metal)
+  }
+  for(let j=0;j<5;j++){
+    m.box(0,.409,(j-2)*.123,w,.062,.108,0xd29557,0,0,j%2?0xaf653e:0xc68052)
+    if(j<3)m.box(0,.57+j*.134,-.216,w,.113,.055,j===0?0xa75e33:0xbf794a)
+  }
+}
+function softFence(m,x,z,w,h=.87,lower=0,col=PROP.red){
+  for(let k of [-1,1])fieldPost(m,x+k*w*.5,z,h+.137)
+  const rope=[[x-w*.5,h,z],[x-w*.246,h-.112-.42*lower,z],[x,h-.156-.576*lower,z],[x+w*.246,h-.112-.42*lower,z],[x+w*.5,h,z]]
+  if(lower<.97)for(let j=1;j<rope.length;j++)m.line(rope[j-1],rope[j],.038,col,MAT.MARK)
+}
+function aidPack(m,x,y,z){
+  m.box(x,y,z,.45,.345,.244,PROP.red)
+  m.box(x,y+.343,z,.217,.051,.06,INK)
+  for(const k of [-1,1]){
+    m.box(x,y+.14,z+.128*k,.252,.072,.026,PROP.light,MAT.GLOW)
+    m.box(x,y+.058,z+.128*k,.076,.239,.026,PROP.light,MAT.GLOW)
+  }
+}
+// Enter from the side using a smooth path. After arrival the front-facing
+// rig signals, carries a tool case or kneels beside the caller.
+function dutyWorker(m,x,z,kind,t,k=1,turn=0,walkIn=2.55,depth=0){
+  if(t<0||kind===3)return
+  const move=smoothRange(0,1.84,t),act=smoothRange(1.48,2.574,t)
+  const u=x+(1-move)*k*walkIn,v=z+(1-move)*depth
+  const yaw=turn+(1-move)*deltaYaw(turn,atan2(-k*walkIn,depth))
+  const hand=kind===0?wave(t,1,act*.82):kind===2?[.199,1.1-.508*act,-.51]:[.345,1.02,-.26]
+  const suit=m.child(u,.032,v,yaw)
+  const cap=[PROP.ink,PROP.gold,cream][kind],vest=[hiVis,safetyOrange,0x79d5bb][kind]
+  figure(suit,kind===2?cream:COAT.navy,{phase:move*walkIn*6.3,walk:sin(move*PI),vest,cap,kneel:kind===2?act:0,
+    lean:act*(kind===1?.278:kind===2?.481:0),right:hand,jacket:true})
+  if(kind===1){
+    suit.box(-.34,.431,0,.16,.313,.48,0x4c6278)
+    suit.box(-.34,.636,0,.17,.074,.491,PROP.gold)
+  }
+  if(kind===2)aidPack(m,u+.346*k,.06+.4*(1-act),v+.197)
+}
+function platform(m,x,z,w,d,palette){
+  m.plate(x,.005,z,w,d,palette)
+  m.plate(x,.009,z+d/2-.063,w,.095,cream,MAT.MARK)
+  for(const k of [-1,1])m.plate(x+(w/2-.065)*k,.011,z,.093,d,cream,MAT.MARK)
+}
+
+;
+// exhibits.js
+'use strict';
+// All positions below are relative to a surveyed observation point. The
+// marker on a physical object is the same glyph as in the evidence book.
+function equipment(m,d,soft=false,torn=false){
+  const colour=soft?0x207fc4:PROP.blue
+  if(soft){
+    m.oval(0,.29,0,.61,.337,.306,colour,0,12,6)
+    m.box(0,.021,0,.98,.333,.507,colour)
+    for(let k of [-1,1])m.box(k*.406,.111,.179,.162,.277,.219,PROP.ink)
+  }else{
+    m.box(0,0,0,1.033,.59,.497,colour,MAT.METAL,0,0x2c83b2)
+    for(let h of [.01,.459,.551])m.box(0,h,0,1.049,.044,.507,INK,MAT.METAL)
+    for(let k of [-1,1]){
+      m.box(k*.488,.016,0,.072,.565,.51,INK,MAT.METAL)
+      m.box(k*.353,.387,.264,.093,.145,.057,CHROME,MAT.METAL)
+      m.box(k*.353,.389,.294,.047,.075,.012,INK)
+    }
+  }
+  for(let k of [-1,1]){
+    m.line([.177*k,.558,0],[.143*k,.721,0],.03,INK)
+    m.box(.337*k,.035,.25,.051,.395,.029,PROP.gold)
+  }
+  m.line([-.148,.721,0],[.148,.721,0],.041,INK)
+  exhibitSymbol(m.child(0,.283,.329),d.mark,.228)
+  if(torn){
+    m.line([-.168,.689,.013],[-.532,.61,.317],.038,PROP.red)
+    m.line([-.532,.61,.317],[-.587,.122,.369],.038,PROP.red)
+  }
+}
+function cameraTransfer(m,i,t,r,d){
+  const a=r?.age||0,clock=t+a,approach=smoothRange(.075,1.71,t)
+  const lift=smoothRange(1.86,2.62,t),move=smoothRange(2.46,5.41,t)
+  const hold=r&&(r.action===0||r.action===2&&!i)
+  const depart=r?smoothRange(.62,4.87,a):0
+  const dx=depart*(hold?.226:1.982)
+  const x=i?-.97+.73*approach:-.398+1.978*move+dx
+  const h=i?.708:.721+.142*lift-.465*move
+  const z=i?.329:.047+.612*move
+  const k=d.side
+  if(i){
+    deskUnit(m.child(.19,0,.15),2.642,h,PROP.green)
+    m.box(.693,h+.002,.179,.704,.033,.467,PROP.light)
+    for(let j=0;j<3;j++)m.plate(.67,h+.05,.034+.12*j,.433,.029,PROP.ink)
+  }else{
+    const desk=m.child(-1.04,0,-.087)
+    deskUnit(desk,2.64,.721)
+    const mount=desk.child(-.782,.744,0)
+    mount.box(0,.06,0,.496,.282,.268,INK)
+    mount.box(.08,.339,0,.249,.068,.141,INK)
+    for(let j=0;j<3;j++)mount.line([0,.203,.117+j*.064],[0,.203,.177+j*.064],.122-j*.013,j===1?CHROME:INK,MAT.METAL,10)
+    mount.oval(0,.207,.317,.093,.093,.023,0x178ca3)
+    for(let j=0;j<4;j++)desk.box(-.769+.189*j,.302,.357,.084,.172,.017,0xf0ce72,MAT.MARK)
+    for(let j=0;j<2;j++)desk.box(.365+j*.31,.306,.358,.169,.109,.021,cream)
+  }
+  equipment(m.child(x,h,z),d,false,!!(i&&d.live||!i&&d.live&&move>.29))
+  const client=m.child(i?-1.469+.684*approach:x+.112+.612*(1-approach)+.356*move,.017,i?-.558:z-.542,PI-(i?.655:.12+.9*move))
+  const grip=holdPoint(client,m,[x+.087,h+.702,z])
+  figure(client,COAT.coral,{walk:i?sin(approach*PI):.542*sin(approach*PI)+.731*sin(move*PI),phase:clock*6.3,
+    left:i?null:grip,right:i?[.227,1.1,-.421]:null,lean:.207*lift*(1-move)})
+  const clerk=m.child(i?1.29:-1.314,.024,i?-.516:-.866,PI+(i?.417:-.297))
+  const showSlip=smoothRange(2.12,3.218,t)
+  const paperX=i?.692:-.822,paperY=1.03+.739*showSlip,paperZ=i?-.14:-.393
+  const target=d.live?wave(clock,i?-1:1,.959):holdPoint(clerk,m,[paperX,paperY-.194,paperZ])
+  figure(clerk,COAT.aqua,{cap:PROP.ink,vest:0x4782a2,right:!i?target:null,left:i?target:null,turn:-k*.145,lean:d.live?.118:0})
+  if(!d.live)confirmation(m,paperX,paperY,paperZ,.506)
+  if(!i){
+    const cut=d.live&&move>.29,open=!d.live&&lift>.052
+    m.post(-1.22,.724,.283,.043,.355,PROP.metal)
+    const end=cut||open?[-1.076,.178,.462]:[x-.462,h+.243,z+.193]
+    const mid=cut||open?[-1.059,.763,.482]:[-.948,.847,.426]
+    m.line([-1.22,1.032,.283],mid,.035,cut?PROP.red:PROP.gold)
+    m.line(mid,end,.038,cut?PROP.red:PROP.gold)
+  }
+  if(r&&hold)dutyWorker(m,i?-1.952:-1.625,1.079,0,a,-1,.45)
+  if(r&&i&&r.action===1)confirmation(m,.856,.667,.69,.398,r.responded)
+  if(r&&i&&r.action===2){
+    m.box(-.801,.731,.386,.272,.026,.31,0xfdd179)
+    m.box(.904,.747,.401,.302,.029,.356,0xe19141)
+  }
+  return [[x,h+.289,z+.327],d.live?(i?[x-.535,h+.382,z+.326]:[-1.094,.582,.43]):[paperX,paperY,paperZ]]
+}
+function holdPoint(actor,root,p){return localPoint(actor,root.p(...p))}
+function bagAtBench(m,t,r,d){
+  const a=r?.age||0,clock=a+t
+  const rise=smoothRange(.764,1.88,t),walk=smoothRange(1.83,5.492,t)
+  const wait=r?.action===2
+  const extra=wait?0:smoothRange(.53,4.2,a)*1.652
+  const left=-.918-1.842*walk-extra,front=.018+.796*rise
+  waitingBench(m.child(0,0,0),3.39)
+  const settle=smoothRange(.911,2.21,t)
+  const bagX=.006+.206*settle*Number(!d.live),bagZ=.074
+  equipment(m.child(bagX,.486,bagZ),d,true)
+  const dep=m.child(left,.027,front,PI+1.542*walk)
+  const hold=1-smoothRange(.503,1.132,t)
+  const handle=holdPoint(dep,m,[bagX-.14,1.18,bagZ])
+  figure(dep,COAT.plum,{sit:1-rise,walk:sin(walk*PI),phase:t*7.99,lean:.279*sin(rise*PI),
+    left:hold?[handle[0]*hold-.28*(1-hold),handle[1]*hold+.73*(1-hold),handle[2]*hold]:undefined})
+  if(!d.live){
+    const parent=m.child(.883,.03,.045,PI+.386)
+    figure(parent,COAT.yellow,{sit:1,lean:.18*settle,right:holdPoint(parent,m,[bagX+.164,1.188,bagZ]),turn:.11})
+  }
+  if(r&&r.action!==1){
+    dutyWorker(m,.833,1.232,0,a,1,-.43)
+    if(d.live&&r.action===0&&a>2.7)confirmation(m,.595,1.293,1.49,.384)
+    if(r.action===2)dutyWorker(m,-1.293,1.382,0,a-.39,-1,.33)
+  }
+  return [[bagX,.764,bagZ+.324],d.live?[left,1.184,front]:[bagX+.162,1.181,bagZ]]
+}
+function claimDesk(m,t,r,d){
+  const a=r?.age||0,clock=a+t,offer=smoothRange(.188,1.31,t)
+  const present=smoothRange(2.4,3.763,t),pass=r&&r.action===0?smoothRange(.59,2.876,a):0
+  const drop=r&&r.action!==0?smoothRange(.331,2.42,a):0
+  deskUnit(m.child(.057,0,.126),2.278,.837,0x0b7e79)
+  for(let s of [-1,1]){
+    m.box(.934*s,.846,-.198,.083,1.517,.076,PROP.ink)
+    m.box(.887*s,.927,-.198,.077,.651,.117,cream)
+  }
+  m.box(0,2.267,-.196,2.366,.117,.62,PROP.bright)
+  for(let j=-3;j<=3;j++)m.box(j*.331,2.145,.08,.334,.181,.08,j%2?PROP.bright:cream)
+  const boardX=.48,boardY=1.34
+  m.box(boardX,.855,.062,.739,.872,.075,PROP.ink)
+  m.box(boardX,.91,.11,.663,.742,.047,0xb7d2dd)
+  for(let j=0;j<3;j++)m.box(.49,1.075+.106*j,.14,.482,.022,.031,PROP.slate)
+  if(d.live&&present>.15)noticePlate(m.child(boardX,boardY+.41*(1-present),.199),d.mark,.61)
+  if(!d.live&&present>.25)m.box(boardX,boardY-.03,.18,.393,.085,.027,cream)
+  const x=-1.432+offer*.498+pass*.755-drop*.487,y=1.056+.322*offer-.132*pass-.326*drop,z=.639-.433*pass
+  noticePlate(m.child(x,y,z),d.mark,.693)
+  const person=m.child(-1.657+offer*.377-drop*.61,.04,.113,PI-.527)
+  figure(person,COAT.coral,{left:holdPoint(person,m,[x-.295,y-.114,z]),turn:.227,walk:.593*sin(offer*PI),phase:clock*8.27})
+  const staff=m.child(-.29,.03,-.489,PI)
+  figure(staff,COAT.navy,{cap:COAT.navy,vest:COAT.aqua,
+    right:pass>.1?holdPoint(staff,m,[x+.239,y-.192,z]):[.196,1.129,-.355],left:holdPoint(staff,m,[.194,1.327,.125])})
+  if(r&&a>2.139)confirmation(m,.205,.514,.511,.463,r.responded)
+  if(r&&r.action===2)dutyWorker(m,1.811,.206,0,a,1,-1.46)
+  return [[x,y,z+.091],[boardX,boardY,.228]]
+}
+function rescueDummy(m){
+  m.box(0,.074,0,.548,.211,.736,0xf3a658,0,0,0xffbe7c,true)
+  m.oval(0,.169,-.572,.164,.158,.193,0xffc077)
+  m.box(0,.279,-.073,.375,.045,.299,0xebe4d4)
+  m.box(0,.319,-.061,.263,.023,.062,PROP.red)
+  for(let s of [-1,1]){
+    m.oval(.299*s,.183,-.217,.092,.096,.087,PROP.slate)
+    m.line([.309*s,.163,-.161],[.402*s,.107,.337],.086,0xe88836)
+    m.line([.115*s,.153,.299],[.159*s,.121,.84],.111,0x256086)
+    m.line([.159*s,.121,.863],[.208*s,.142,1.287],.087,0x32688a)
+    m.oval(.159*s,.115,.865,.098,.108,.096,PROP.slate)
+  }
+}
+function stationCall(m,i,t,r,d){
+  const a=r?.age||0,clock=t+a
+  const stumble=smoothRange(1.151,2.512,t),signal=smoothRange(2.428,3.477,t)
+  fieldPost(m,-2.62,-.274,2.547,PROP.ink)
+  const flag=m.child(-2.147,1.88,-.263,.09*sin(clock*2.789))
+  noticePlate(flag,d.mark,.916)
+  platform(m,1.175,-.063,2.449,1.64,0x127c8d)
+  aidPack(m,2.26,.058,.861)
+  if(d.live){
+    const x=-1.047+.319*stumble,z=-.011+.351*stumble
+    figure(m.child(x,.041,z,-1.511),COAT.berry,{lean:-.699*stumble,fall:stumble,phase:t*7,walk:.34*(1-stumble),turn:-.137})
+    const stop=r?.action===0?smoothRange(1.344,2.568,a):0
+    const witness=m.child(-.258,.029,-.814,PI)
+    figure(witness,COAT.aqua,{right:wave(clock,1,signal*(1-stop)),left:wave(clock,-1,signal*(1-stop)),turn:.14})
+  }else{
+    const set=smoothRange(.298,2.306,t)
+    rescueDummy(m.child(.906,.022+.546*(1-set),-.132,-PI/2))
+    const instructor=m.child(.782,.036,-.997,PI)
+    figure(instructor,COAT.cobalt,{cap:PROP.ink,vest:hiVis,lean:.392*(1-signal),kneel:set*(1-signal),
+      left:[-.36,1.104+.486*signal,-.268],right:[.33,1.11-.285*set,-.386]})
+    if(signal>.066){
+      const p=m.child(1.379,1.065+.789*signal,-.68)
+      p.box(0,-.275,0,.837,.541,.06,PROP.gold)
+      p.box(0,-.222,.057,.702,.452,.044,PROP.ink)
+      p.box(0,-.038,.087,.377,.098,.025,cream,MAT.GLOW)
+      p.box(0,-.161,.087,.102,.361,.025,cream,MAT.GLOW)
+    }
+  }
+  if(r?.action===0)dutyWorker(m,-.983,1.219,2,a,-1,.08,2.631)
+  if(r?.action===1&&a>1.336)confirmation(m,-2.614,.98,-.086,.496,r.responded)
+  return [[-2.147,1.88,-.177],d.live?[-.779,.334,.325]:[.94,.301,-.079]]
+}
+function investigation(m,site,i,t,after){
+  const d=exhibitData(i)
+  const clues=mission===5?cameraTransfer(m,i,t,after,d):mission===6?
+    (i?claimDesk(m,t,after,d):bagAtBench(m,t,after,d)):stationCall(m,i,t,after,d)
+  // The receipt distinguishes a correct call with an incorrect case note.
+  if(after&&after.age>1.13){
+    const lift=smoothRange(1.13,1.67,after.age)
+    const panel=m.child(-2.42,.094+lift*.42,1.048)
+    if(!i)noticePlate(panel,after.pin,.468)
+    else{
+      panel.box(0,-.213,0,.663,.443,.048,PROP.ink)
+      for(let k of [-1,1])hoop(panel,.174*k,0,.069,.12,.026,cream,10,MAT.GLOW)
+      if(!after.pin)panel.box(0,-.031,.084,.239,.066,.043,cream,MAT.GLOW)
+    }
+    confirmation(panel,.427,-.044,0,.288,after.matched)
+    panel.post(0,-.502,-.034,.042,.369,PROP.metal)
+  }
+  return clues
+}
+
+;
+// posts.js
+'use strict';
+// Wan Chai. Each post occupies one half of the camera frame. Direction is
+// relative to the inspection, even when a vehicle faces the other way.
+function portBanner(m,key,colour){
+  for(let k of [-1,1])fieldPost(m,k*1.166,0,2.224)
+  m.box(0,1.51,0,2.512,.821,.123,colour)
+  m.box(0,1.52,.074,2.447,.055,.064,PROP.gold)
+  if(key==='ferry'){
+    m.face([[-.716,1.987,.074],[.711,1.987,.074],[.398,1.725,.074],[-.459,1.725,.074]],PROP.light,MAT.MARK)
+    m.box(0,2.003,.075,.825,.195,.026,PROP.light)
+    for(let k=-1;k<=1;k++)m.box(k*.23,2.056,.095,.139,.086,.035,colour)
+    for(let j=0;j<5;j++)m.box((j-2)*.299,1.621,.081,.218,.048,.042,PROP.bright)
+  }else if(key==='show'){
+    for(let k=-2;k<=2;k++)m.box(k*.321,1.741,.079,.147,.493-.093*abs(k),.027,k?cream:PROP.gold)
+    m.box(0,1.673,.081,1.769,.046,.036,cream)
+  }else{
+    m.box(0,1.89,.084,.59,.132,.036,cream,MAT.GLOW)
+    m.box(0,1.664,.084,.132,.578,.036,cream,MAT.GLOW)
+    for(let k of [-1,1])for(let j=0;j<2;j++)m.line([k*.681,1.974+(j?.218:-.218),.104],[k*.921,1.974,.104],.046,cream,MAT.MARK)
+  }
+}
+function rollingLoad(m,cart=true,show=true){
+  if(cart){
+    m.box(0,.186,0,1.156,.132,.664,PROP.metal,MAT.METAL)
+    for(let s of [-1,1]){
+      for(let v of [-1,1])m.line([s*.449,.125,v*.203],[s*.449,.125,v*.309],.112,INK,MAT.RUBBER,8)
+      m.post(-.514,.26,s*.239,.029,.74,CHROME,MAT.METAL)
+    }
+    m.line([-.514,1,-.239],[-.514,1,.239],.031,PROP.red)
+  }
+  if(show)for(let j=0;j<2;j++){
+    const x=(j?-.225:.228),h=cart?.319:.036
+    m.box(x,h,0,.428,j?.55:.407,.516,0xca8348,0,0,0xdeaa66)
+    m.box(x,h,.019,.069,j?.559:.416,.524,0xf6dca5,MAT.MARK)
+  }
+}
+function showBoard(m,t){
+  // The board is pivoted about its bottom edge.
+  const theta=t*1.396,up=cos(theta),depth=sin(theta)
+  const p=(x,y,z=0)=>[x,.148+y*up-z*depth,z*up+y*depth-.226]
+  const rect=(x,y,w,h,z,c)=>m.face([p(x-w/2,y,z),p(x+w/2,y,z),p(x+w/2,y+h,z),p(x-w/2,y+h,z)],c,MAT.MARK)
+  rect(0,0,2.316,1.528,0,PROP.ink)
+  rect(0,.067,2.134,1.41,.014,0x1f87a8)
+  for(let j=-2;j<=2;j++)rect(j*.31,.369,.153,.94-abs(j)*.156,.028,j?cream:PROP.gold)
+  rect(0,.161,1.59,.065,.036,PROP.gold)
+  // The board tips towards the viewer. The upper face of a fallen board
+  // is its back. Keep its hinged frame and braces visible from above.
+  rect(0,.054,2.164,1.405,-.016,0x32869d)
+  for(let j of [-1,1]){
+    rect(j*.899,.103,.073,1.314,-.027,CHROME)
+    m.line(p(.909*j,.141,-.038),p(-.909*j,1.357,-.038),.046,cream,MAT.METAL)
+    rect(j*.931,1.346,.19,.084,-.058,PROP.gold)
+  }
+  rect(0,1.46,2.262,.055,-.029,PROP.gold)
+  for(let s of [-1,1]){
+    m.box(s*.969,.083,-.162,.252,.097,.648,PROP.metal)
+    for(let z of [-.401,.106])m.line([s*.878,.093,z],[s*1.054,.093,z],.089,INK)
+    m.line(p(s*1.155,0),p(s*1.155,1.502),.047,CHROME,MAT.METAL)
+  }
+}
+function postScene(m,p,j,i,t,after,site){
+  const side=j?1:-1,main=site.road!=null
+  const ext=main?3.944:3.093
+  const z=0,x=ext*side,a=after?.age||0,clock=t+a
+  const area=m.child(x,0,z)
+  const dispatched=after?.orders[j]??3
+  const since=a-(after?.delayed[j]?1.57:0)
+  const handled=!!after&&dispatched===p.kind
+  const relief=p.covered?smoothRange(.32,1.835,t):handled?smoothRange(1.63,3.666,since):0
+  const attending=p.covered||handled&&since>=1.67
+  const active=smoothRange(.218,1.689,t)
+  const turn=smoothRange(1.924,3.313,t)
+  const palette=[0x176178,0x245166,0x3a596b][mission-5]
+  const stripe=main?0xf7ce68:mission===6?0x4bc0d7:0xec9c47
+  if(!main){
+    platform(area,0,.014,5.574,5.197,0x728693)
+    area.plate(0,.019,-2.126,5.42,.742,palette)
+    area.plate(-2.603,.021,.198,.082,4.364,stripe)
+    area.plate(2.603,.021,.198,.082,4.364,stripe)
+  }else{
+    striped(area,0,-.07,7.237,5.18,0xf4cd77)
+    cone(area,-3.206,-2.183);cone(area,3.206,-2.183)
+    cone(area,-3.193,2.18);cone(area,3.193,2.18)
+  }
+  // Top signs identify the setting, not the correct team.
+  if(!main)portBanner(area.child(-.118,.018,-2.128),mission===6?'ferry':'show',palette)
+  // Road signs stand beside the van, outside the doors. The shelter can
+  // hide the standard post at the rear, so put its label on a taller pole.
+  const shelter=p.key==='traveller',rise=shelter?.868:0
+  const badge=area.child(main?-2.834:shelter?-2.228:-1.973,0,main?-1.593:-2.2)
+  fieldPost(badge,0,0,2.205+rise)
+  badge.box(0,1.319+rise,0,.791,.855,.141,PROP.ink)
+  glyphs(badge.child(0,1.719+rise,.084),String(j+1),.54)
+  let clue,staffX=1.57,staffZ=1.217,face=-.79
+  if(p.kind===0){
+    const split=p.key==='split',reversal=p.key==='exit'
+    // People approach two independently roped lines. The front group backs
+    // up if there is still no guide. Clear lanes pass in staggered groups.
+    for(let s of [-1,1]){
+      for(let n=0;n<2;n++){
+        const depth=-.557-n*.789-.138*(1+s)
+        const move=2.534*(p.covered?smoothRange(.881+n*.36,4.096+n*.52,t):
+          handled?smoothRange(1.679+n*.27,3.984+n*.289,since):0)
+        const u=s*(.744-.369*active+.177*n+.428*relief)
+        const v=depth+1.134*active+move-(reversal?.336*turn*(1-relief):0)
+        const yaw=PI+s*(.35-.431*active+(split?.751*relief:0)+(!attending&&reversal?1.721*turn:0))
+        const walk=(t<1.782||move>.01&&move<2.5)?.782:.098
+        if(v<2.762)figure(area.child(u,.031,v,yaw),CROWD[(n*4+j*3+(s+1)+mission)%10],
+          {phase:clock*7.17+n*2.61+s*1.83,walk,simple:n>0,turn:s*.19})
+      }
+    }
+    softFence(area,0,1.216,2.451,.863,relief)
+    if(split)for(let h of [-1,1])groundArrow(area.child(h*.731,0,1.743,PI-h*.29),0,0,.47)
+    for(let s of [-1,1])for(let k of [-1,1])area.post(s*1.273,.039,k*.644,.041,.706,PROP.metal)
+    if(p.key==='queue')area.box(1.662,.047,-1.191,.751,.574,.585,0xd46837)
+    if(p.key==='divert'){
+      railBarrier(area.child(-2.218,0,0,PI/2),2.623)
+      groundArrow(area.child(.062,.023,1.995,PI*.56),0,0,.73)
+    }
+    staffX=-1.655;staffZ=1.364;face=1.138
+    clue=[x,.846,relief>.7?.517:1.212]
+  }else if(p.kind===1){
+    if(p.key==='board'){
+      showBoard(area.child(0,.026,-.206),active*(1-relief))
+      if(!attending)cone(area,-1.594,.644)
+      clue=[x,.499+.612*relief,.61-.74*relief]
+    }else if(p.key==='dock'){
+      railBarrier(area.child(-.04-1.826*relief,.039,.197,relief*1.52),2.853)
+      clue=[x-.05-1.758*relief,.75,.252]
+    }else if(p.key==='pickup'){
+      rollingLoad(area.child(-1.392+1.353*active-1.713*relief,.01,.218,.097+.743*relief))
+      cone(area,1.975,-.644)
+      clue=[x-.058-1.713*relief,.726,.218]
+    }else{
+      const cx=-.92-1.16*relief,angle=.176
+      rollingLoad(area.child(cx,.035,-.009,angle),true,false)
+      const travel=active*(1-relief)
+      // The two parcels leave different positions on the trolley. On a
+      // successful clearance they return to those slots, above the deck.
+      for(let s of [-1,1]){
+        const xx=cx+s*.242*cos(angle)+(1.36+.17*s)*travel
+        const z=-.009+s*.242*sin(angle)+s*.709*travel
+        const yy=.353-.311*smoothRange(.28,.93,travel)
+        const yaw=angle+s*.332*travel
+        area.box(xx,yy,z,.452,.509,.543,0xb37846,0,yaw,0xe3ab6e)
+        area.box(xx,yy+.026,z,.114,.492,.552,cream,MAT.MARK,yaw)
+      }
+      groundArrow(area.child(1.797,0,0,site.flow*PI/2),0,0,.912)
+      clue=[x+cx+1.36*travel,.744-.282*travel,.532*travel]
+    }
+    if(!main){
+      const follow=relief*(p.covered?smoothRange(1.361,4.988,t):smoothRange(2.842,4.991,since))
+      const u=p.key==='board'?-1.252:.721
+      for(let k=0;k<2;k++){
+        const v=-1.642-.802*k+.709*active+3.528*follow
+        if(v<2.57)figure(area.child(u-.197*k,.031,v,PI),CROWD[1+j+k*3],{walk:.843*sin(follow*PI)+.272*sin(active*PI),phase:clock*6.631+k*1.198,simple:true})
+      }
+    }
+    staffZ=1.01;staffX=1.513
+  }else{
+    const van=p.key==='driver'
+    if(van)car(area.child(0,.063,-1.542,site.flow<0?PI:0),'van',clock,{detail:false})
+    if(p.key==='traveller'){
+      area.box(-1.909,.062,-.636,.077,2.294,.118,PROP.metal)
+      area.box(1.849,.062,-.636,.077,2.294,.118,PROP.metal)
+      area.box(-.03,2.324,-.738,4.118,.142,.729,0x3b8695)
+    }
+    const v=van?.84:.19,u=-.329
+    waitingBench(area.child(u,.032,v),1.767)
+    const sick=p.covered?1:active
+    const lean=(.11+.429*sick+.034*sin(clock*3))*(1-.736*relief)
+    figure(area.child(u,.051,v+.09+.215*(1-sick),PI),COAT.berry,{sit:sick,lean,turn:.083})
+    const call=active*(1-relief)
+    figure(area.child(1.08,.036,v-.187,PI+.476),COAT.cobalt,{left:wave(clock,-1,call),right:wave(clock,1,call),turn:.14})
+    staffX=-.875;staffZ=v+.971;face=.464
+    clue=[x+u,1.124-.28*lean,v+.09+.215*(1-sick)]
+  }
+  if(p.covered)dutyWorker(area,staffX,staffZ,p.kind,4+clock,1,face)
+  if(dispatched<3){
+    const spare=p.covered
+    const wx=spare?(staffX>0?-1.759:1.659):staffX
+    const wz=spare?1.673:staffZ
+    dutyWorker(area,wx,wz,dispatched,since,wx<0?-1:1,spare?-face:face,1.944,1.301)
+  }
+  if(after&&since>2.113)confirmation(area,main?2.834:2.106,1.704+rise,main?-1.31:-1.44,.713,after.covered[j])
+  return clue
+}
+function commandScene(m,site,i,t,after){
+  if(site.road){
+    m.plate(0,.003,0,18.378,9.47,0x586575,MAT.ROAD)
+    for(let u=-8;u<9;u+=3.62)for(let v of [-3.09,3.09])m.plate(u,.016,v,2.323,.09,cream,MAT.MARK)
+    const a=after?.age||0
+    const pass=!!after&&after.covered.every(Boolean)
+    const slow=after?.delayed.some(Boolean)
+    const shift=pass?17.946*smoothRange(slow?3.43:2.05,5.551,a):0
+    car(m.child(site.flow*(-5.676+shift),.03,-3.639,site.flow>0?0:PI),'ambulance',t+a,{detail:false})
+  }
+  return postLayout(i).map((p,j)=>postScene(m,p,j,i,t,after,site))
+}
+
+;
+// signals.js
+'use strict';
+// Causeway Bay uses the same queues for the 3D scene, the HTML controls
+// and the software replay. A red interlock never animates a collision.
+function signalFrame(i,t,after){
+  if(after){
+    const k=clamp(floor(after.age/2),0,2),r=after.rounds[k]
+    return {s:r.s,r,progress:clamp((after.age-2*k)/1.81),clock:after.age,preview:false}
+  }
+  if(signalRun&&index===i&&sceneMode()==='control'){
+    return {s:signalRun.s,r:signalRun.showing,progress:signalRun.showing?(reduce?1:clamp(signalRun.age/changeInterval())):0,
+      clock:reduce?0:signalRun.age,preview:false}
+  }
+  return {s:nextWave(i,0),r:null,progress:0,clock:t,preview:true}
+}
+function routeSignal(m,x,z,closed,on,number,heading=0){
+  const sign=m.child(x,0,z,heading)
+  fieldPost(sign,0,0,1.099)
+  sign.box(0,.938,0,1.072,1.05,.183,PROP.ink)
+  sign.box(0,.964,.096,1.021,.983,.042,0x245784)
+  if(closed){
+    for(let k of [-1,1])sign.line([.339,.153*k+1.457+.168*k,.156],[-.339,1.457-.321*k,.156],.086,0xff5341,MAT.GLOW)
+  }else glyphs(sign.child(0,1.468,.161),String(number),.617)
+  sign.box(0,1.984,0,1.16,.107,.327,closed?PROP.red:on?0x48f3a6:PROP.gold,MAT.GLOW)
+  for(let j=0;j<3;j++){
+    const bright=closed?j===0:on?j===2:j===1
+    const colour=bright?[0xff382d,0xffb329,0x1dfdb6][j]:0x29394b
+    sign.oval((j-1)*.317,2.176,0,.139,.137,.128,colour,bright?MAT.GLOW:MAT.RUBBER)
+  }
+}
+function queueDeck(m,x,z,n,k,green,closed){
+  // The counters include vehicles beyond the near edge of the camera crop.
+  m.box(x,.021,z,1.957,.06,1.92,PROP.ink)
+  for(let h=0;h<6;h++){
+    const u=x-.697+.281*h
+    m.box(u,.093,z,.192,.032,1.284,h<n?closed?0xe98652:green?0x1ddcb1:k?0xffcb54:0x36c9f4:0x4f6073,MAT.MARK)
+  }
+}
+function causewayQueue(m,site,f,z,slot,start,flow=1){
+  const {s,r,progress:p,clock:t,preview}=f
+  const move=r&&r.select===slot&&r.move
+  const cars=s.q[slot],shift=preview?1.916*(1-smoothRange(.064,1.666,t)):0
+  // Keep the first four queued vehicles inside the reserved road section.
+  // Rim counters and the desk give the full count, including off-frame cars.
+  for(let j=0;j<min(cars,move?6:4);j++){
+    const go=move?smoothRange(.047+min(j,2)*.066,.949,p):0
+    const travel=j<2?18.549-2.214*j:9.742
+    const u=(start-4.873*j+travel*go-shift)*flow
+    if(abs(u)>17.64)continue
+    const taxi=(j+s.k+slot)%3===0
+    const colour=[0xf0d9ac,0x1d79a7,0xe68336,0x30746d,0x94adb0,0x763d55][(j*3+slot+s.k)%6]
+    car(m.child(u,.031,z,flow<0?PI:0),taxi?'taxi':'saloon',t,{paint:taxi?LIVERY.taxi:colour,detail:j<2,lamps:true})
+  }
+}
+function mergeFlow(m,site,f){
+  const {s,r,clock:t,progress:p}=f
+  m.plate(0,.009,0,22.475,9.332,0x596571,MAT.ROAD)
+  for(let z of [-1.62,1.62])for(let j=-2;j<=2;j++)m.plate(j*4.284,.019,z,2.298,.123,cream,MAT.MARK)
+  const clues=[]
+  for(let j=0;j<2;j++){
+    const z=laneCentre(site,j+1),green=r?.select===j&&r.move
+    const closed=!!flowLoads(s,j)
+    const bar=4.241
+    m.plate(.368,.024,z,.189,3.02,cream,MAT.MARK)
+    laneRoundel(m,2.154,z,j?1:-1)
+    if(closed)laneBarrier(m.child(bar,.02,z,PI/2),t)
+    else groundArrow(m.child(5.262,0,z,PI/2),0,0,1.086)
+    const count=green&&p>.558?r.after[j]:s.q[j]
+    queueDeck(m,8.153,z,count,j,green,closed)
+    // Keep both the number and the red cross readable from above.
+    const poleX=.446,poleZ=z+1.366
+    routeSignal(m,poleX,poleZ,closed,green,j+1)
+    causewayQueue(m,site,f,z,j,-2.116)
+    clues.push([j?4.2:-2.36,1.25,z])
+  }
+  for(let j=0;j<6;j++)cone(m,-8.231+j*3.011,2.213)
+  if(r&&p>.23)confirmation(m,4.383,1.808,3.138,.936,r.right)
+  return clues
+}
+function pedestrianFlow(m,site,f){
+  const {s,r,progress:p,clock:t,preview}=f
+  const x=.59,move=r?.move&&r.select===0,green=r?.move&&r.select===1
+  m.plate(0,.008,0,21.437,9.647,0x535e69,MAT.ROAD)
+  for(let j=-6;j<=5;j++)m.plate(x,.024,j*.719,3.472,.392,cream,MAT.MARK)
+  for(let z of [-1.62,1.62])for(let k of [-1,1]){
+    m.plate(x+k*5.733,.016,z,5.346,.117,cream,MAT.MARK)
+  }
+  m.plate(x-2.186,.027,0,.201,9.514,cream,MAT.MARK)
+  // Paint the waiting bay over the roadway. A single unbroken amber
+  // edge separates the queue from the white stripes even on small screens.
+  m.plate(x,.034,4.91,4.349,1.786,0x236772,MAT.MARK)
+  m.plate(x,.039,4.049,4.35,.146,PROP.gold,MAT.MARK)
+  for(let side of [-1,1])m.plate(x+2.126*side,.041,4.91,.096,1.786,cream,MAT.MARK)
+  for(let j=-5;j<=5;j++)m.plate(x+j*.34,.04,4.268,.143,.066,PROP.gold,MAT.MARK)
+  routeSignal(m,-1.472,-3.71,s.occupied,green,2)
+  routeSignal(m,3.494,3.718,s.occupied,move,1)
+  causewayQueue(m,site,f,0,1,-3.96)
+  for(let j=0;j<s.q[0];j++){
+    const k=floor(j/3),u=x+.768*(j%3-1),v=4.714+.705*k
+    const v0=preview?(1-smoothRange(0,1.44,t))*.962:0
+    const walk=move?smoothRange(.027+k*.146,1,p):0
+    const z=v+v0-10.422*walk
+    figure(m.child(u,.057,z),CROWD[(j+4)%10],{phase:t*9.246+j*1.33,walk:sin(walk*PI)+v0*.447,simple:j>1})
+  }
+  const loc=s.occupied?(preview?3.456-4.297*smoothRange(.124,5.238,t):-.841-4.418*smoothRange(0,.949,p)):0
+  if(s.occupied)wheelchair(m.child(x,.04,loc),t,preview||p>0&&p<.95)
+  if(r&&p>.217)confirmation(m,5.224,1.028,1.159,.986,r.right)
+  return [[x,.779,loc],s.q[0]?[x,1.155,4.762]:[-3.96,1.286,.16]]
+}
+function eventFlow(m,site,f){
+  const {s,r,progress:p,clock:t,preview}=f
+  const clues=[]
+  for(let j=0;j<2;j++){
+    const side=j?1:-1,x=side*3.115
+    const open=r?.select===j&&r.move,closed=!!flowLoads(s,j)
+    platform(m,x,-.275,4.886,6.734,j?0x997343:0x2c798d)
+    const arch=m.child(x,0,-2.86)
+    for(let k of [-1,1]){
+      arch.box(k*2.147,.021,0,.167,2.539,.193,PROP.ink)
+      arch.box(k*2.147,1.51,0,.187,.644,.203,cream)
+      for(let c=0;c<2;c++)arch.box(k*2.147,.543+c*.282,0,.187,.139,.201,PROP.gold)
+    }
+    arch.box(0,2.307,0,4.523,.42,.412,closed?PROP.red:PROP.green)
+    for(let k=-2;k<=2;k++){
+      arch.box(k*.793,2.385,.218,.189,.217,.034,cream,MAT.MARK)
+      if(!closed)arch.box(k*.793,2.488,.247,.312,.041,.03,PROP.green,MAT.MARK)
+    }
+    for(let k=0;k<s.q[j];k++){
+      const u=x+((k%3)-1)*1.153,v=floor(k/3)*1.252-1.54
+      const approach=preview?.928*(1-smoothRange(.143,2.547,t)):0
+      figure(m.child(u,.032,v+approach,.065*sin(k*1.978)),CROWD[(k*3+j+s.k)%10],
+        {walk:approach*.716,phase:t*7.4+k*.832,simple:true})
+    }
+    if(closed)railBarrier(m.child(x,.039,1.014),3.731)
+    else groundArrow(m.child(x,.033,1.08),0,0,1.031)
+    routeSignal(m,x+1.84*side,1.452,closed,open,j+1)
+    clues.push([x,1.088,closed?1.011:-.79])
+  }
+  for(let side of [-1,1]){
+    const travel=r?.move?smoothRange(.087,1,p):0
+    const base=r?.select===1?1:-1
+    const goal=base*3.142
+    const x=side*.453+travel*goal
+    const z=3.388-2.914*travel-(preview?.508*smoothRange(.411,2.263,t):0)
+    figure(m.child(x,.031,z,travel!==1?base*.812*travel:0),side>0?COAT.coral:COAT.aqua,{walk:sin(travel*PI),phase:t*8.241+side*.844})
+  }
+  const green=r?.right
+  if(r&&p>.12)confirmation(m,0,1.794,.145,.837,green)
+  return clues
+}
+function flowScene(m,site,i,t,after){
+  const f=signalFrame(i,t,after)
+  return (mission===5?mergeFlow:mission===6?pedestrianFlow:eventFlow)(m,site,f)
+}
+
+;
 // kit.js
 'use strict';
 const $=s=>document.querySelector(s),by=id=>document.getElementById(id)
 const glyph={
+  aperture:'M3 7h4l2-3h6l2 3h4v13H3zM16 13a4 4 0 1 1-8 0 4 4 0 1 1 8 0M18 10h.4',
+  tag:'M3 4h9l9 9-8 8-10-10ZM9 8a1 1 0 1 1-2 0 1 1 0 1 1 2 0',
+  buoy:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0M16 12a4 4 0 1 1-8 0 4 4 0 1 1 8 0M5.6 5.6l3.6 3.6m5.6 5.6 3.6 3.6m0-12.8-3.6 3.6m-5.6 5.6-3.6 3.6',
+  booth:'M3 21V7h18v14M1 7l11-5 11 5M7 7v14m10-14v14m-7-4v-5h4v5M1 21h22',
+  ferry:'M2 21q2.5-3 5 0 2.5-3 5 0 2.5-3 5 0 2.5-3 5 0M6 17l-3-5 9-3 9 3-3 5m-6-8v8M6 10V5h12v5M10 2h4v3',
+  lanes:'M4 21V4m16 17V4M8 20v-7m8 7v-7q0-2-4-4T8 4M5 7l3-4 3 4',
+  crossing:'M2 4h20M2 20h20M4 9v6m4-6v6m4-6v6m4-6v6m4-6v6',
+  trees:'M3 16l3-5H4l5-8 5 8h-2l3 5ZM9 16v5m7-5h6l-3-5h2l-4-7-2 3m2 9v5M4 21h16',
+  triangle:'M12 3 22 20H2Z',bars:'M5 4h4v16H5zM15 4h4v16h-4z',ring:'M21 12a9 9 0 1 1-18 0 9 9 0 1 1 18 0',
+  team:'M16 21v-3q0-4-6-4T4 18v3M14 7a4 4 0 1 1-8 0 4 4 0 1 1 8 0M18 5q4 3 0 6m0 4q3 1 3 4v2',
+  works:'M10 4 4 10l3 3 6-6zM9 8l11 11-2 2L7 10M3 17l4 4m-2-2 5-5',
+  walk:'M14 4a2 2 0 1 1-4 0 2 2 0 1 1 4 0M5 13l2-4 5-1 4 4h4M12 8l-2 7 5 2 2 5m-7-7-2 4-4 2',
   brand:'M2 6h6M16 6h6M5 6v4l5 2h4l5-2V6M9 8h6M7 16l1-4m9 4-1-4M12 13v2M2 20q2.5 1.6 5 0t5 0 5 0 5 0',
   drone:'M1.5 5h7m7 0h7M5 5v5l5 2h4l5-2V5M9.5 8.2h5M7 17l1-5m9 5-1-5M12 13v2M14 17a2 2 0 1 1-4 0 2 2 0 0 1 4 0',
   car:'M3 10l2-5h14l2 5v8H3zM5 18v2m14-2v2M3 10h18M6 14h2m8 0h2M2 8h1.5m17 0H22',
@@ -9976,7 +11294,10 @@ const params=new URLSearchParams(location.search)
 const districtIds=Object.keys(DISTRICTS)
 const missionIds=['traffic','crime','rescue','festival','bike']
 const validDistrict=code=>districtIds.includes(code)
-let district=validDistrict(params.get('district'))?params.get('district'):'tst'
+const deepCase=districtIds.find(code=>DISTRICTS[code].cases?.some(c=>c.id===params.get('mission')))
+const localOrder=[5,6,7]
+let localList=true
+let district=deepCase||(validDistrict(params.get('district'))?params.get('district'):'tst')
 zh=/^(zh|tc|hk|繁)/i.test(params.get('lang')||'en')
 const coarse=matchMedia('(any-pointer: coarse)')
 let dusk=params.get('light')==='dusk',third=true,showPads='auto',reduce=matchMedia('(prefers-reduced-motion: reduce)').matches
@@ -10012,8 +11333,8 @@ const rangeText=n=>n>=1000?(n*.001).toFixed(1)+' km':round(n)+' m'
 const tourRange=()=>pilot?.toViewpoint()||0
 let freeLook=false
 let clockLast=0,renderStamp=0
-const motionState=()=>['fly','arrival','reviewClip'].includes(mode)||mode==='retrace'&&!recapFlight?.paused
-const inCab=()=>['fly','arrival','reviewClip'].includes(mode)
+const inCab=()=>['fly','arrival','reviewClip','control'].includes(mode)
+const motionState=()=>inCab()||mode==='retrace'&&!recapFlight?.paused
 const onRun=()=>!['intro','boot'].includes(mode)&&!!run
 const inspection=()=>mode==='arrival'||mode==='reviewClip'||(inspect&&!free)
 const targetSpeed=()=>reduce?0:1
@@ -10051,14 +11372,16 @@ function switchLight(){
 }
 function goHome(){
   free=false;inspect=false;near=false;visibleHud=true;index=stage=0
+  resetDuty()
   tour=null;atVista=false
   results=[];run=pilot=patrolPath=recapFlight=attemptOrigin=null;introTime=0
   traffic?.reserve(null)
   show('intro')
 }
 function start(n,replay=false,home=null){
-  if(!ready||!Number.isInteger(n)||n< -1||n>=names.length)return
+  if(!ready||!Number.isInteger(n)||n< -1||n>=currentZone().runs.length)return
   attemptOrigin=n<0?null:home
+  if(n>=0)localList=n>=5
   chooseScenario(n,replay)
   launchArea=district
   beginAttempt()
@@ -10066,6 +11389,7 @@ function start(n,replay=false,home=null){
 function beginAttempt(previous=null){
   retryGoal=previous===null?null:nextGoal()
   previousScore=previous
+  if(mission>=5)resetDuty()
   tour=null;atVista=false
   results=[];index=stage=elapsed=arrival=reviewPage=stop=0
   near=inspect=hadPrivacyWarning=false;visibleHud=true
@@ -10092,6 +11416,7 @@ function newGoal(i,follow=false){
   inspect=near=false
   resetClip()
   team.clear();stage=0
+  if(mission>=5)resetDuty()
   offset=floor(Math.random()*3)
   show('fly')
   if(follow)guide(true)
@@ -10287,9 +11612,13 @@ function respond(){
 }
 function recordDecision(pick,crew=null){
   if(mode!=='choice'||results.length!==index)return
-  if(crew&&!crew.length)return
+  if(mission>=5||crew&&!crew.length)return
   const ok=crew?assessCrew(crew).ok:pick===0
-  results.push({n:stage,pick:crew?(ok?0:1):pick,ok,crew})
+  logResponse({n:stage,pick:crew?(ok?0:1):pick,ok,crew})
+}
+function logResponse(record){
+  if(!record||results.length!==index)return
+  results.push(record)
   arrival=0;highlight=-1;inspect=true;visibleHud=true;resetLens()
   show(reduce?'result':'arrival')
 }
@@ -10310,6 +11639,7 @@ function sceneMode(){
 }
 function activeCall(i){
   if(sceneMode()!=='reviewClip'||!compareResponse||!betterChoice)return results[i]
+  if(mission>=5)return recommended(i)
   const crew=mission===2&&theft(i)?units.filter(j=>!onSite(j)):null
   return {...results[i],ok:true,pick:0,crew}
 }
@@ -10360,7 +11690,7 @@ function show(next,restoreDraft=null){
 }
 function pause(){
   if(mode==='retrace')return pauseTrace()
-  if(mode==='fly'||mode==='arrival'||mode==='reviewClip')show('pause')
+  if(inCab())show('pause')
   else if(mode==='pause')show(previousMode)
 }
 function escape(){
@@ -10368,7 +11698,7 @@ function escape(){
   if(planning)return discardPlan()
   if(editingPin())return closePin()
   if(!visibleHud){visibleHud=true;ui();return}
-  if(mode==='pause'||mode==='fly')return pause()
+  if(mode==='pause'||mode==='fly'||mode==='control')return pause()
   if(mode==='chart')return show(previousMode)
   if(mode==='atlas')return goHome()
   if(mode==='reviewClip')return show(clipReturn)
@@ -10499,16 +11829,16 @@ function nudgePin(dx,dz){
   const x=clamp(a+dx,8,w-8),y=clamp(b+dz,8,h-8)
   choosePin(...world(x,y),pinDraft.wide,true)
 }
-function pinKey(e){
+function pinKey(e,code=e.code){
   if(!travelOpen()||e.target!==by('chartLarge'))return false
   const moves={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}
-  if(moves[e.code]){
-    const [a,b]=moves[e.code],speed=e.shiftKey?22:5
+  if(moves[code]){
+    const [a,b]=moves[code],speed=e.shiftKey?22:5
     e.preventDefault()
     nudgePin(a*speed,b*speed)
     return true
   }
-  if(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'){
+  if(code==='Enter'||code==='Space'||code==='NumpadEnter'){
     e.preventDefault()
     if(!e.repeat){
       if(!pinDraft)openPin()
@@ -10701,7 +12031,7 @@ function openPlanner(fixed=false){
   if(fixed&&!(mode==='chart'&&!free&&previousMode==='brief'))return
   if(!fixed&&!travelOpen())return
   clearPin()
-  planReset(fixed?mission:missionOrder[0],fixed?originPose(attemptOrigin):null)
+  planReset(fixed?mission:localList?localOrder[0]:missionOrder[0],fixed?originPose(attemptOrigin):null)
   ui()
   by(fixed?'chartLarge':'reportsMap')?.focus({preventScroll:true})
 }
@@ -10777,7 +12107,7 @@ function planCommand(id){
       }
       return true
     }
-    if(/^route[0-4]$/.test(id)){
+    if(/^route[0-7]$/.test(id)){
       const choice=Number(id.slice(5))
       const from=originPose(p.current.home)
       const old=p.wide
@@ -10797,9 +12127,9 @@ function tapPatrol(e){
   if(x>=0&&x<h.w&&z>=0&&z<h.h)setPlanOrigin(h.world(x,z))
   return true
 }
-function planKey(e){
+function planKey(e,code=e.code){
   if(!planning||!planning.hit||e.target!==by('chartLarge'))return false
-  const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[e.code]
+  const delta={ArrowUp:[0,-1],ArrowDown:[0,1],ArrowLeft:[-1,0],ArrowRight:[1,0]}[code]
   if(delta){
     e.preventDefault()
     if(e.repeat&&performance.now()-(planning.lastNudge||0)<52)return true
@@ -10809,7 +12139,7 @@ function planKey(e){
     setPlanOrigin({x:at.x+delta[0]*step,z:at.z+delta[1]*step},true)
     return true
   }
-  if(e.code==='Enter'||e.code==='Space'||e.code==='NumpadEnter'){
+  if(code==='Enter'||code==='Space'||code==='NumpadEnter'){
     e.preventDefault()
     if(!e.repeat){
       if(planning.reason)announce(planReason(planning.reason))
@@ -10828,7 +12158,8 @@ function patrolPanel(){
   const points=air.run.sites.map((s,i)=>'<li>'+sp('AB'[i],'node')+sp(routePlace(s))+
     sp(rangeText(p.current.book.plan[i].length),'legLength')+'</li>').join('')
   const flightEstimate=T('Guided flight ≈ ','輔助飛行約 ')+round(p.current.times[0]+p.current.times[1])+T(' s',' 秒')
-  const namesRow=missionOrder.map(id=>btn('route'+id,svg(icons[id],17)+sp(L(names[id])),'routeType',pressed(id===n))).join('')
+  const routeSet=ids=>ids.map(id=>btn('route'+id,svg(caseIcon(id,chartArea),17)+sp(caseName(id,chartArea)),'routeType',pressed(id===n))).join('')
+  const namesRow='<div class="routeBand">'+routeSet(localOrder)+'</div><div class="routeBand">'+routeSet(missionOrder)+'</div>'
   const options=p.fixed?'':'<div class="routeTypes" role="group" aria-label="'+T('Mission','任務')+'">'+namesRow+'</div>'
   const tip=T('Tap the map to move the launch arrow.','輕觸地圖以移動起飛箭嘴。')
   const keyboard=T('Arrow keys adjust the launch point. Hold Shift for larger steps.','方向鍵可以調整起點，按住 Shift 以加大移動距離。')
@@ -10838,7 +12169,7 @@ function patrolPanel(){
     '</div><div class="plotTools">'+btn('planZoom',svg('map',16)+zoom,'',pressed(p.wide))+
     btn('planDefault',svg('refresh',16)+T('Suggested','建議起點'),'',pressed(!home&&!issue))+
     (canHandoff()?btn('planHere',svg('drone',17)+T('Use drone','沿用現址'),'',pressed(from&&!issue)):'')+'</div></div>'
-  const side='<div class="takeoffInfo"><div class="spread">'+hat(L(names[n]))+sp(timeName(),'pill')+'</div>'+
+  const side='<div class="takeoffInfo"><div class="spread">'+hat(caseName(n,chartArea))+sp(timeName(),'pill')+'</div>'+
     '<ol class="route">'+points+'</ol>'+
     '<div class="plotNote">'+para(proposalLine(),issue?'miss':'planStats')+
     (issue?'':para(svg('auto',14)+sp(flightEstimate),'plotTime'))+
@@ -10883,6 +12214,7 @@ const controlPairs=[
   ['I','Inspect or return to flight|查看細節或返回飛行'],
   ['Z','Switch between 1× and 2× during inspection|查看時切換原大和兩倍放大'],
   ['O / E','Observe a clue or respond|觀察線索或回應'],
+  ['1 / 2 / 3','Choose a signal during a traffic wave|交通指揮時選擇訊號'],
   ['J K L','In inspection, restart, pause or play at half speed|查看時重新播放、暫停或半速播放'],
   ['J K L','In flight replay, back one second, play or pause, or forward one second|飛行重播時後退一秒、播放或暫停、前進一秒'],
   ['1 / 2','In flight replay, jump to leg A or B|飛行重播時跳到航段 A 或 B'],
@@ -10897,6 +12229,14 @@ const colourToggle=()=>btn('sun',svg(dusk?'sun':'sunset',19)+(dusk?T('Daylight',
 const mainMenu=()=>btn('menu',svg('home',17)+T('Mission menu','任務選單'),'quiet')
 const drillTitle=()=>T('Privacy practice','私隱練習')
 const timeName=()=>limit?T(limit+' s',limit+' 秒'):T('Untimed','不限時')
+const generalLabel=()=>T('General Patrol','一般巡邏')
+const caseName=(n,code=district)=>L(n<5?names[n]:DISTRICTS[code].cases[n-5].title)
+const caseIcon=(n,code=district)=>n<5?icons[n]:DISTRICTS[code].cases[n-5].icon
+function caseSwitch(){
+  const choice=(local,label,n)=>btn(local?'localTab':'generalTab',sp(label)+sp(n,'caseCount'),'caseTab',pressed(localList===local)+' aria-controls="caseList"')
+  return '<div class="caseSwitch" role="group" aria-label="'+T('Mission group','任務類別')+'">'+
+    choice(true,L(currentZone().role),3)+choice(false,generalLabel(),5)+'</div>'
+}
 function lobby(){
   const tools='<div class="tools">'+languageSwitch()+chip('settings','settings',T('Settings','設定'))+'</div>'
   const districts=districtIds.map(k=>{
@@ -10904,19 +12244,20 @@ function lobby(){
     return btn('zone-'+k,name,'zone',pressed(district===k))
   }).join('')
   const logo=sp(svg('brand',30),'brandIcon')+'<strong>'+T('Harbour Dispatch','海港調度')+'</strong>'
-  const rows=missionOrder.map(i=>{
+  const rows=(localList?localOrder:missionOrder).map(i=>{
     const best=scores.get(missionKey(i))
-    const details='<b>'+L(names[i])+'</b><small>'+L(highlights[i])+'</small>'
+    const sub=L(localList?currentZone().cases[i-5].teaser:highlights[i])
+    const details='<b>'+caseName(i)+'</b><small>'+sub+'</small>'
     const badge=best===undefined?'':sp(best+'/100','badge')
-    return btn('m'+i,sp(svg(icons[i],23),'rowIcon')+sp(details,'lines')+badge+svg('next',19),'missionRow')
+    return btn('m'+i,sp(svg(caseIcon(i),23),'rowIcon')+sp(details,'lines')+badge+svg('next',19),'missionRow')
   }).join('')
   const mark=sp(svg('pin',19)+zoneName(),'geo')+'<h2>'+L(mapPlace[district])+'</h2>'
   const intro='<header class="brand"><div>'+logo+'</div>'+tools+'</header>'+
     '<div class="front"><section class="catalogue">'+
       '<div class="heading"><h1>'+T('Police Patrol','警察巡邏')+'</h1>'+sp(T('DRONE SIMULATOR','無人機模擬'),'edition')+'</div>'+
       '<div class="zones" role="group" aria-label="'+T('District','地區')+'">'+districts+'</div>'+
-      '<div class="listLabel">'+hat(T('Select a mission','選擇任務'))+btn('clock',svg('clock',14)+timeName(),'quiet clock',labelAttr(T('Change time limit','更改時限')))+'</div>'+
-      '<div class="missionList">'+rows+'</div>'+
+      caseSwitch()+'<div class="listLabel">'+hat(localList?T('District cases','地區專屬任務'):T('All districts','各區通用任務'))+btn('clock',svg('clock',14)+timeName(),'quiet clock',labelAttr(T('Change time limit','更改時限')))+'</div>'+
+      '<div id="caseList" class="missionList'+(localList?' localList':'')+'">'+rows+'</div>'+
       btn('free',svg('drone',24)+sp('<b>'+T('Free flight','自由飛行')+'</b>'+sp(T('12 landmarks','12 個地標')),'lines')+svg('arrow',22),'primary free')+
       '<footer>'+helpLinks()+'</footer>'+
     '</section></div>'+
@@ -10955,16 +12296,16 @@ function launchButtons(){
 }
 function brief(){
   const name=title()
-  const subject=T('Two reports','兩宗報告')
+  const subject=mission>=5?L(currentZone().role):T('Two reports','兩宗報告')
   const points=free?'':run.sites.map((site,i)=>'<li>'+sp('AB'[i],'node')+sp(routePlace(site))+'</li>').join('')
-  const note=free?L(postcards[district]):L(briefs[mission])
+  const note=free?L(postcards[district]):L(mission>=5?dutyInfo().brief:briefs[mission])
   const hint=free?T('Choose a landmark to fly there or open the map to set a pin. Move the controls to take over at any time.','選擇地標即飛往該處，或開啟地圖自選地點。移動搖桿或按方向鍵可隨時接手操控。'):
-    T('Observe twice at each report before deciding. Move the controls to take over at any time.','到達每個現場後，先觀察兩次再作決定。可隨時移動搖桿或按方向鍵接手。')
+    mission>=5?dutyHint():T('Observe twice at each report before deciding. Move the controls to take over at any time.','到達每個現場後，先觀察兩次再作決定。可隨時移動搖桿或按方向鍵接手。')
   const titleBlock=free?'<div class="spread">'+titleOf(name)+sp(T('Untimed','不限時'),'pill')+'</div>':titleOf(name)
   return titleBlock+para(note,'lead')+
     (free?airTourCard():plannedRoute(points,subject))+
     (retryGoal?goalCard(retryGoal):'')+
-    line('focus',hint,'tip')+
+    line(mission>=5?dutyInfo().icon:'focus',hint,'tip')+
     (free?'':line('shield',T('Stay at 6 m or higher above people. Use Inspect for detail.','在人群上方保持最少 6 米高度。用「查看」了解細節。'),'tip'))+
     '<div class="bottom">'+launchButtons()+
     '<div class="spread">'+mainMenu()+btn('learn',svg('help',17)+T('Controls','操作指南'),'quiet')+'</div></div>'
@@ -10994,12 +12335,17 @@ function learn(){
       ['radio',T('Decide and explain','決定及解釋'),T('Respond to the actions you see. Check both reports. Review missed clues and try the same incidents again.','根據可見行為作出回應。完成兩宗報告，再檢視遺漏線索及重試相同事件。')]
     ].map(([i,h,s])=>'<div class="step">'+sp(svg(i),'rowIcon')+'<div><b>'+h+'</b>'+para(s)+'</div></div>').join('')+'</div>'+
     line('move',T('Left stick to move. Right stick to turn and change height. Drag the scene to look around.','左搖桿移動，右搖桿轉向及升降。拖動畫面環顧四周。'),'tip')+
+    '<details><summary>'+T('District cases','地區專屬任務')+'</summary>'+
+    para(T('Tsim Sha Tsui · Record a symbol, then compare the two sightings. Check the movement as well as the marking.','尖沙咀 · 記下標記，然後比對兩地所見。判斷時要兼顧動作和標記。'))+
+    para(T('Wan Chai · Cover four posts with three teams. Choose Monitor where staff already have control. Recalling a team from A delays its arrival at B.','灣仔 · 三隊人手負責四個崗位。崗位已有支援時選擇「觀察」。從 A 召回隊伍會延誤到達 B 的時間。'))+
+    para(T('Causeway Bay · Make three decisions at each stop. Read the signs and live counts. Choose Hold to wait. Set the mission clock to Untimed on the menu to practise without a countdown.','銅鑼灣 · 每站指揮三輪。查看標誌及當前數目，需要時按「等候」。在任務選單把時限調至「不限時」可免倒數練習。'))+'</details>'+
     '<details><summary>'+T('Reading the map','地圖圖例')+'</summary>'+para(T('The white arrow is your drone. The dotted line points to a report or follows the assisted route. Close to a report, the green ring marks the viewing area. Avoid the orange circle over people. In Free flight, tap the map to set a gold pin. The green arrow shows where the drone will hover to frame your view.','白色箭嘴是你的無人機。虛線指向報告位置或顯示輔助飛行路線。接近現場時，綠圈標示觀察範圍。請避開人群上方的橙色小圈。自由飛行時可點按地圖放置金色標記，綠色箭嘴顯示無人機觀察該處時的懸停位置。'))+'</details>'+
     '<details><summary>'+T('Plan a patrol','規劃巡邏航線')+'</summary>'+para(T('Open Explore map and choose Patrol routes. Select a mission, then tap the map to set a start. Preview shows the route without revealing any clues or starting the clock. From Free flight, Use drone keeps your current position if the route is clear. The briefing map also lets you change the start. Choose Suggested to return to the original route.','開啟「查看地圖」，選擇「巡邏航線」。選好任務後，點按地圖設定起點。「預覽」可先看航線，期間不會出現線索或開始計時。在自由飛行中可選「沿用現址」，若航線暢通就從原位開始。任務簡介的地圖也可更改起點。「建議起點」可還原原有航線。'))+'</details>'+
     '<details><summary>'+T('Replay a flight','重看航程')+'</summary>'+para(T('After both reports, open Flight path & replay. Choose A or B, drag the time slider or tap a point on the expanded map. Amber marks show your first low pass at each report. Inspection stops are skipped. Your original decisions and score stay the same.','完成兩宗報告後，開啟「航線及飛行重播」。選擇 A 或 B、拖動時間軸或在放大的地圖上輕觸航線。橙色標記代表在每宗報告位置首次低飛的時刻。重播會略過查看報告的時間，原來的決定及分數維持不變。'))+'</details>'+
     '<details><summary>'+T('Keyboard shortcuts','鍵盤快捷鍵')+'</summary><dl class="keys">'+controlPairs.map(([key,s])=>'<dt><kbd>'+key+'</kbd></dt><dd>'+L(s)+'</dd>').join('')+'</dl></details>'+
     '<details><summary>'+T('Scoring and privacy','計分與私隱')+'</summary>'+
-    para(T('Decisions 35 · Safe responses 25 · Evidence 20 · Time 10 · Privacy 10. Pausing stops the clock. If you run out of time, finish both reports. Only the time points are at risk.','決定 35 分、回應安全 25 分、線索 20 分、時間 10 分、私隱 10 分。暫停會停止計時。超時仍可完成兩宗報告，只會失去時間分。'))+
+    para(T('General Patrol gives 35 points for decisions and 25 for safe responses. District cases give 60 points for role decisions. Both add up to 20 for evidence, 10 for flight time and 10 for privacy.','一般巡邏的決定佔 35 分、回應安全佔 25 分。地區專屬任務按角色決策評分，共 60 分。另各有線索 20 分、飛行時間 10 分、私隱 10 分。'))+
+    para(T('Pausing stops the clocks. Going over the flight budget costs 10 points. Traffic waves have a separate clock. Missing a wave costs the 10 points for that wave.','暫停會停止計時。超過飛行時限扣 10 分。交通指揮每輪另設倒數，每錯過一輪損失該輪的 10 分。'))+
     para(T('Use the inspection camera instead of descending over people. This game deducts 10 points for flying below 5 m within 3 m of either marker. Replays use only the simulated flight path in this attempt. No images are recorded.','請用查看鏡頭，避免在人群上方下降。本遊戲中，在距離標記 3 米內低飛至 5 米以下，會失去 10 分私隱分。重播只使用今次模擬的飛行路線，不會錄影。'))+'</details>'+
     '<div class="choices">'+btn('drill',svg('shield')+drillTitle())+btn('return',T('Back','返回'),'primary')+'</div>'
 }
@@ -11035,6 +12381,172 @@ function exportMap(){
 }
 
 ;
+// casework.js
+'use strict';
+// Response boards keep the draft separate from a committed, replayable call.
+function dutyPanel(){
+  const report=dutyReport(index)
+  const check=stage<2,desk=district==='cwb'
+  const action=district==='tst'?T('Evidence board','線索比對板'):district==='wc'?T('Deploy teams','調配隊伍'):T('Signal desk','交通指揮台')
+  const ready=district==='tst'?draftDuty.pin>=0&&draftDuty.action>=0:
+    district==='wc'?validOrders(draftDuty.posts):true
+  const label=district==='tst'?T('File finding','提交判斷'):district==='wc'?T('Confirm orders','確認調配'):T('Start three waves','開始三輪指揮')
+  const back=btn('back',svg('back',16)+(check?T('Observe remaining clues','查看其餘線索')+' · '+stage+'/2':T('Review the evidence','重看線索')),check?'stretch':'quiet')
+  const seen=stage&&district!=='wc'?'<div class="observations">'+report.slice(2,stage+2).map((s,j)=>line(j?'eye':'focus',s,'tip')).join('')+'</div>':''
+  return titleOf(action)+
+    '<div class="spread dutyCaption">'+hat(letter()+' · '+report[0])+sp(stage+'/2','pill')+'</div>'+
+    (check?back:'')+seen+
+    (desk?deskIntro():district==='tst'?pinBoard(report):teamBoard(report))+
+    (check?para(T('Each unchecked clue costs 5 points.','每條未查看的線索扣 5 分。'),'hint warn'):'')+
+    btn('dutySend',svg(desk?'play':'check',19)+label,'primary stretch',ready?'':'disabled')+
+    (check?'':back)
+}
+function markTile(j,tag){
+  return '<div class="markTile">'+sp(tag,'node')+svg(evidenceMarks[j],23)+sp(emblemName(j))+'</div>'
+}
+function pinBoard(report){
+  const d=exhibitData(index)
+  const journal=index?'<div class="photos">'+
+    (results[0].n?markTile(d.first,'A'):sp('A · '+T('No photo','未記錄'),'markTile'))+
+    (stage?markTile(d.mark,'B'):sp('B · '+T('Not seen','未查看'),'markTile'))+'</div>':''
+  const caption=index?T('Compare the marks','比對兩個標記'):T('Record the symbol','記下圖案')
+  const choice=index?[0,1]:[0,1,2]
+  const marks=choice.map(j=>btn('pinCase'+j,(index?'':svg(evidenceMarks[j],23))+sp(index?matchName(j):emblemName(j)),
+    'symbolBtn',pressed(draftDuty.pin===j))).join('')
+  const picks=[0,1,2].map(j=>{
+    const code=(offset+j)%3,active=draftDuty.action===code
+    return btn('actCase'+code,sp(active?svg('check',16):'','radioDot')+sp(report.actions[code]),'decisionLine',pressed(active))
+  }).join('')
+  return '<div class="caseGroup">'+hat('1 · '+caption)+journal+
+    '<div class="symbolGroup" role="group" aria-label="'+caption+'">'+marks+'</div></div>'+
+    '<div class="caseGroup">'+hat('2 · '+T('Choose a response','選擇回應'))+'<div class="decisionGroup">'+picks+'</div></div>'
+}
+function teamBoard(report){
+  const guide=[0,1,2].map(v=>sp(svg(staffIcons[v],16)+staffTask(v))).join('')
+  const header='<div class="teamGuide">'+guide+'</div>'
+  const assignments=report.posts.map((post,j)=>{
+    const tag=postSide(j)+' · '+L(post.name)
+    const buttons=[0,1,2,3].map(v=>{
+      const assigned=draftDuty.posts[j]===v,recall=inUse(v)
+      const move=!assigned&&v!==3&&draftDuty.posts[1-j]===v
+      const note=move?T('Move here','調到此處'):recall?T('Recall −5','召回 −5'):''
+      return btn('post'+j+v,svg(staffIcons[v],18)+sp(staffName(v))+
+        (note?'<small>'+note+'</small>':''),'teamBtn'+(recall?' recall':''),pressed(assigned)+' '+labelAttr(tag+' · '+staffName(v)+' · '+staffTask(v)+(note?' · '+note:'')))
+    }).join('')
+    return '<div class="caseGroup">'+hat(tag)+
+      (stage>j?para(L(post.detail),'postNote'):para(T('Not yet observed','尚未觀察'),'hint warn'))+
+      '<div class="roster" role="group" aria-label="'+tag+'">'+buttons+'</div></div>'
+  }).join('')
+  const reserve=[0,1,2].filter(v=>!draftDuty.posts.includes(v)&&!inUse(v)).map(staffName)
+  const free=reserve.length?reserve.join(' · '):T('None','沒有')
+  const status=index&&results[0].orders.some(v=>v<3)?T('Recall from A costs 5 per team.','每召回一隊扣 5 分。'):T('One team per post. Monitor if covered.','每處一隊，已有支援則觀察。')
+  return header+assignments+'<div class="teamStatus" role="status">'+line('radio',T('Reserve','預備隊')+' · '+free,'tip')+para(status,'hint')+'</div>'
+}
+function deskIntro(){
+  const choice=flowNames()
+  return '<div class="deskBrief">'+line('lanes',flowRule(),'tip')+
+    '<div class="actionKey">'+choice.map((s,j)=>sp('<kbd>'+(j+1)+'</kbd>'+s)).join('')+'</div>'+
+    line('clock',waveLimitLabel()+' '+(waveSeconds()?T('Timeout holds the signal and loses the wave. Pause at any time.','超時會維持等候，並失去該輪分數。可隨時暫停。'):T('Each wave waits for you.','每輪都會等候你的選擇。')),'tip')+'</div>'
+}
+function dutyInput(id){
+  if(mode==='control'){
+    if(!/^wave[012]$/.test(id))return false
+    sendWave(+id.slice(-1))
+    return true
+  }
+  if(id==='dutySend'){
+    if(district==='cwb')openControl()
+    else if(district==='wc')logResponse(allocatePosts(index,draftDuty.posts,stage))
+    else if(draftDuty.action>=0&&draftDuty.pin>=0)logResponse(fileCase(index,draftDuty.action,draftDuty.pin,stage))
+    return true
+  }
+  if(district==='tst'&&/^pinCase[0-2]$/.test(id))draftDuty.pin=+id.slice(-1)
+  else if(district==='tst'&&/^actCase[0-2]$/.test(id))draftDuty.action=+id.slice(-1)
+  else if(district==='wc'&&/^post[01][0-3]$/.test(id)){
+    const j=+id[4],v=+id[5],list=draftDuty.posts
+    if(v!==3&&list[1-j]===v)list[1-j]=-1
+    list[j]=list[j]===v?-1:v
+  }else return false
+  const scroll=by('panel').scrollTop
+  ui(true);by('panel').scrollTop=scroll
+  return true
+}
+function updateWaveTime(){
+  const bar=by('waveTime')
+  if(!bar||!signalRun)return
+  bar.style.setProperty('--progress',waveSeconds()?100*signalRun.remaining/waveSeconds()+'%':'100%')
+  bar.classList.toggle('late',!!waveSeconds()&&signalRun.remaining<=3)
+  textAt('waveClock',waveSeconds()?Math.ceil(signalRun.remaining)+' s':T('Untimed','不限時'))
+}
+function controlDeck(){
+  const {s,showing:r}=signalRun
+  const names=flowNames(),icons=flowIcons()
+  const ribbon=signalRun.rounds.map(v=>sp(v.right?'✓':'×',v.right?'passed':'miss')).join('')+
+    '<i></i>'.repeat(3-signalRun.rounds.length)
+  const warning=s.occupied||flowLoads(s,0)||flowLoads(s,1)
+  const gauges=(r?r.after:s.q).map((n,j)=>{
+    const state=r?null:flowLoads(s,j)
+    return '<div aria-label="'+names[j]+' '+n+(state?' · '+state:'')+'" class="gauge'+(state?' closed':'')+'">'+sp(svg(icons[j],17)+names[j])+
+      '<b>'+n+(mission===7?'/6':'')+'</b><div class="blocks">'+Array.from({length:6},(_,k)=>'<i'+(k<n?' class="filled"':'')+'></i>').join('')+'</div></div>'
+  }).join('')
+  const buttons=names.map((name,j)=>btn('wave'+j,'<kbd>'+(j+1)+'</kbd>'+sp(name),
+    'waveBtn'+(r&&r.select===j?r.right?' good':' bad':''),'aria-keyshortcuts="'+(j+1)+'"'+(r?' disabled':''))).join('')
+  const current=waveLabel(s.k+1)
+  const cue=flowStatus(s)
+  const hint=r?waveReason(r):flowRule()
+  by('deck').innerHTML='<div class="waveHead"><b>'+current+'</b><span class="lights" aria-hidden="true">'+ribbon+'</span>'+
+    '<span class="waveClock" id="waveClock"></span></div><div id="waveTime"><i></i></div>'+
+    '<div class="gauges">'+gauges+'</div>'+
+    '<div class="waveSignal'+(r?r.right?' correct':' fault':warning?' warning':'')+'">'+
+    svg(r?r.right?'check':'alert':warning?'alert':'eye',17)+
+    sp(r?(r.right?T('Correct','正確'):T('Review','需檢討'))+' · '+flowLabel(r.select):cue)+'</div>'+
+    para(hint,'waveReason')+'<div class="waveActions">'+buttons+'</div>'
+  updateWaveTime()
+  announce(current+' · '+(r?hint+' '+r.after.map((n,j)=>names[j]+' '+n).join(' / '):flowFacts(s)))
+  layoutDirty=true
+}
+function dutyResult(r){
+  const good=r.ok
+  return '<div class="spread dutyHeader">'+titleOf(dutyCue(r,index))+sp(r.points+'/30','pill '+(good?'':'warn'))+'</div>'+
+    hat(letter()+' · '+spotName())+dutyReview(r,index,false)+
+    (r.n===2?'':line('eye',(2-r.n)+T(' unchecked clue(s). Review them in the debrief.',' 條線索未查看，可在任務總結重看。'),'tip warn'))+
+    btn('next',(index?T('Debrief','任務總結'):T('Continue to B','前往 B'))+svg('arrow'),'primary stretch')+
+    btn('outcome',svg('play',16)+(r.ok?T('Replay response','重看回應'):T('Compare responses','比較回應')),'quiet')
+}
+function summaryLine(good,label,body){
+  return '<div class="dutyLine"><b class="'+(good?'accent':'miss')+'">'+svg(good?'check':'alert',17)+sp(label)+'</b>'+para(body)+'</div>'
+}
+function dutyReview(r,i,full){
+  const t=dutyReport(i)
+  const heading=full?'<div class="spread"><h2>'+'AB'[i]+' · '+t[0]+'</h2>'+sp(r.points+'/30','pill')+'</div>':''
+  const better=T('Better choice','較佳選擇')+' · '
+  let detail=''
+  if(district==='tst'){
+    const data=exhibitData(i)
+    const mark=i?matchName:emblemName
+    const link=i?'A · '+emblemName(data.first)+' / B · '+emblemName(data.mark):
+      T('Mark on file','現場標記')+' · '+emblemName(data.mark)
+    detail=summaryLine(r.matched,mark(r.pin),link)+
+      summaryLine(r.responded,t.actions[r.action],t.impact[r.action])+
+      (r.responded?'':para(better+t.actions[data.answer],'accent'))+para(t.why,'explain')
+  }else if(district==='wc'){
+    detail=t.posts.map((p,j)=>{
+      const label=postSide(j)+' · '+L(p.name)+' / '+staffName(r.orders[j])
+      return summaryLine(r.covered[j],label,postResult(r,i,j))+(r.covered[j]?'':para(better+staffName(p.need),'accent'))
+    }).join('')
+    if(!i)detail+=line('radio',T('Next call','下一站')+' · '+availability(1),'tip')
+  }else{
+    detail=r.rounds.map((v,k)=>summaryLine(v.right,waveLabel(k+1)+' · '+flowLabel(v.select),
+      (full?'<small>'+flowFacts(v.s)+'</small><br>':'')+waveReason(v))+
+      (v.right?'':para(better+flowLabel(v.target),'accent'))).join('')
+    if(!i&&r.hits<3)detail+=line('clock',T('Delays add pressure to the first wave at B.','延誤增加了 B 第一輪的負荷。'),'tip warn')
+  }
+  const clues=full?[0,1].map(j=>summaryLine(r.n>j,(r.n>j?T('Seen','已見'):T('Missed','遺漏'))+' · '+(j+1),t[j+2])).join(''):''
+  return '<div class="reviewBox dutyReview">'+heading+detail+(full?rule+clues+
+    rule+'<strong>'+T('Discuss','討論')+'</strong>'+para(t.question):'')+'</div>'
+}
+
+;
 // panel.js
 'use strict';
 function pauseMenu(){
@@ -11048,6 +12560,7 @@ function pauseMenu(){
     (previousMode==='fly'&&!free?para(T('Leaving the mission clears this attempt.','離開任務會清除這次進度。'),'hint'):'')
 }
 function questionPanel(){
+  if(mission>=5)return dutyPanel()
   let current=item()
   let body=titleOf(T('Your response','你的回應'))+hat(letter()+' · '+spotName())+para(current[0],'lead')
   if(stage>0)body+='<div class="evidence">'+Array.from({length:stage},(_,i)=>'<div>'+sp(i+1,'node')+sp(current[i+2])+'</div>').join('')+'</div>'
@@ -11064,6 +12577,7 @@ function questionPanel(){
 }
 function resultPanel(){
   const r=results[index]
+  if(mission>=5)return dutyResult(r)
   return sp(svg(r.ok?'check':'alert',27),'stamp '+(r.ok?'':'bad'))+
     titleOf(r.ok?T('Response confirmed','回應恰當'):T('Review the call','重新檢視決定'))+
     hat(letter()+' · '+spotName())+para(selected(r),'lead')+
@@ -11166,7 +12680,7 @@ function panel(){
     result:resultPanel,end:endPanel,chart:chartPanel,atlas:chartPanel}
   const content=templates[mode]()
   const title=by('panel')
-  const role=onRun()?(free?zoneName():zoneName()+' / '+T('Patrol','巡邏')):T('Harbour Dispatch','海港調度')
+  const role=onRun()?(free?zoneName():zoneName()+' / '+(mission>=5?L(currentZone().role):T('Patrol','巡邏'))):T('Harbour Dispatch','海港調度')
   title.innerHTML='<div class="spread miniHeader">'+hat(role)+languageSwitch()+'</div>'+content+
    '<div class="disclaimer">'+T('Fictional classroom simulation · No video or live feeds','虛構教學模擬 · 無錄影或實時影像')+'</div>'
   const h=title.querySelector('h1,h2')
@@ -11183,6 +12697,7 @@ function ui(retain=false){
   const details=inspection()
   const body=document.body,classes=body.classList
   body.dataset.mode=mode
+  body.dataset.zone=district
   document.documentElement.lang=zh?'zh-Hant':'en'
   document.title=T('Harbour Police Patrol','海港警察巡邏')+' · '+zoneName()
   const toggles={lobby:inLobby,flying,modal,detail:details,touch:sticks(),still:reduce,
@@ -11260,7 +12775,11 @@ function interact(id){
     if(/^(stop|mark)[0-3]$/.test(id))return launchVista(Number(id.slice(-1)))
   }
   if(id.includes('-'))return setOption(...id.split('-'))
-  if(/^m[0-4]$/.test(id))return start(+id.slice(1))
+  if(mode==='intro'&&(id==='localTab'||id==='generalTab')){
+    localList=id==='localTab';ui(true);return
+  }
+  if(mission>=5&&(mode==='choice'||mode==='control')&&dutyInput(id))return
+  if(/^m[0-7]$/.test(id))return start(+id.slice(1))
   if(mode==='brief'&&free&&/^quick[0-3]$/.test(id))return selectStop(Number(id.slice(-1)),true)
   if(/^crew[0-2]$/.test(id)){toggleCrew(+id.slice(4));ui(true);return}
   if(/^c[0-2]$/.test(id))return recordDecision(responsePick(Number(id[1])))
@@ -11424,6 +12943,14 @@ function updateHud(){
       ' <kbd>↑ ↓</kbd> '+T('Height','升降')+' <kbd>H</kbd> '+T('Hide','隱藏'))
   }
   for(const id of ['guide','prevStop','nextStop','lens','observe','send','skip','clues'])showEl(id,false)
+  const directing=mode==='control'
+  showEl('deck',directing)
+  for(const id of ['infoBar','report','buttons'])showEl(id,!directing)
+  if(directing){
+    showEl('magnify',false);showEl('playback',false)
+    controlDeck()
+    return
+  }
   showEl('playback',details&&!arrivalNow)
   if(details&&!arrivalNow){
     playbackButtons()
@@ -11463,7 +12990,8 @@ function updateHud(){
       action('lens',details?'back':'search',details?T('Return to drone','返回飛行'):T('Inspect','查看'),details?T('Return','返回'):T('Inspect','查看'),false,details)
       if(stage<2)action('observe','eye',T('Observe','觀察')+' '+stage+'/2',T('Observe','觀察')+' '+stage+'/2',true)
       else showEl('observe',false)
-      action('send','send',T('Respond','回應'),T('Respond','回應'),stage===2)
+      const reply=mission<5?T('Respond','回應'):district==='tst'?T('Compare','比對'):district==='wc'?T('Assign','調配'):T('Control','指揮')
+      action('send',mission<5?'send':district==='tst'?'tag':district==='wc'?'radio':'lanes',reply,reply,stage===2)
     }else{
       report=courseText(true)
     }
@@ -12482,34 +14010,55 @@ function controls(){
     right:clamp(k('KeyD')-k('KeyA')+l.x,-1,1),lift:clamp(k('ArrowUp')-k('ArrowDown')-r.y,-1,1),
     turn:clamp(k('ArrowRight')-k('ArrowLeft')+r.x,-1,1),boost:!!(k('ShiftLeft')||k('ShiftRight'))}
 }
+// Keep physical controls on keyboards with a layout code. Soft keyboards
+// and switches may report only a character. Normalise the same way on
+// keyup so that a missing code cannot leave the drone moving.
+function inputCode(e){
+  if(e.code&&e.code!=='Unidentified')return e.code
+  const k=e.key||''
+  if(/^[a-z]$/i.test(k))return 'Key'+k.toUpperCase()
+  if(/^[123１２３]$/.test(k))return 'Digit'+k.normalize('NFKC')
+  if(k===' '||k==='Spacebar')return 'Space'
+  if(k==='Shift')return 'ShiftLeft'
+  if(k==='['||k===']')return k==='['?'BracketLeft':'BracketRight'
+  return ['ArrowLeft','ArrowRight','ArrowUp','ArrowDown','Escape','Enter','Home','End'].includes(k)?k:''
+}
 function keyboard(e){
   if(!ready||e.ctrlKey||e.altKey||e.metaKey||e.isComposing)return
-  if(mode==='retrace')return traceKey(e)
-  if(planKey(e)||pinKey(e))return
-  if(e.key==='Escape'&&!e.repeat){e.preventDefault();escape();return}
-  if(e.code==='KeyM'&&['brief','end','chart'].includes(mode)){
+  const code=inputCode(e)
+  if(mode==='retrace')return traceKey(e,code)
+  if(planKey(e,code)||pinKey(e,code))return
+  if((e.key==='Escape'||code==='Escape')&&!e.repeat){e.preventDefault();escape();return}
+  if(code==='KeyM'&&['brief','end','chart'].includes(mode)){
     e.preventDefault()
     if(!e.repeat)show(mode==='chart'?previousMode:'chart')
     return
   }
   if(!inCab())return
-  if(e.target===by('seek')&&(e.code.startsWith('Arrow')||e.code==='Home'||e.code==='End'))return
-  if(e.code==='KeyZ'&&lensAllowed()){
+  if(mode==='control'){
+    if(/^(?:Digit|Numpad)[123]$/.test(code)){
+      e.preventDefault()
+      if(!e.repeat)sendWave(+code.slice(-1)-1)
+    }
+    return
+  }
+  if(e.target===by('seek')&&(code.startsWith('Arrow')||code==='Home'||code==='End'))return
+  if(code==='KeyZ'&&lensAllowed()){
     e.preventDefault();if(!e.repeat)magnify()
     return
   }
-  if(inspection()&&['Space','KeyJ','KeyK','KeyL'].includes(e.code)&&mode!=='arrival'){
-    if(e.code==='Space'&&e.target.closest?.('button'))return
+  if(inspection()&&['Space','KeyJ','KeyK','KeyL'].includes(code)&&mode!=='arrival'){
+    if(code==='Space'&&e.target.closest?.('button'))return
     e.preventDefault()
-    if(!e.repeat)interact(e.code==='Space'?'freeze':commands[e.code])
+    if(!e.repeat)interact(code==='Space'?'freeze':commands[code])
     return
   }
-  if(mode==='reviewClip'&&['Digit1','Digit2'].includes(e.code)){
-    if(!e.repeat){if(compareResponse)switchCall(e.code==='Digit2');else highlightClue(Number(e.code[5])-1)}
+  if(mode==='reviewClip'&&['Digit1','Digit2'].includes(code)){
+    if(!e.repeat){if(compareResponse)switchCall(code==='Digit2');else highlightClue(Number(code[5])-1)}
     return
   }
   if(mode!=='fly')return
-  if(e.code==='Space'&&!inspection()&&!e.target.closest?.('button')){
+  if(code==='Space'&&!inspection()&&!e.target.closest?.('button')){
     e.preventDefault()
     if(!e.repeat){
       clearInput();tour=null;pilot.abort()
@@ -12517,17 +14066,17 @@ function keyboard(e){
     }
     return
   }
-  if(!e.repeat&&e.code==='KeyH'&&!inspection()){photoView();return}
-  if(!e.repeat&&e.code==='KeyM'&&!inspection()){show('chart');return}
-  if(!e.repeat&&e.code==='KeyR'&&!inspection()){resetDrone();return}
-  if(!e.repeat&&e.code==='KeyG'&&!inspection()){guide();return}
-  if(keysMap[e.code]){
+  if(!e.repeat&&code==='KeyH'&&!inspection()){photoView();return}
+  if(!e.repeat&&code==='KeyM'&&!inspection()){show('chart');return}
+  if(!e.repeat&&code==='KeyR'&&!inspection()){resetDrone();return}
+  if(!e.repeat&&code==='KeyG'&&!inspection()){guide();return}
+  if(keysMap[code]){
     e.preventDefault()
-    if(!inspection())held.add(e.code)
+    if(!inspection())held.add(code)
     return
   }
   if(e.repeat)return
-  const id=commands[e.code]
+  const id=commands[code]
   if(!id)return
   const target=by(id)
   if(target&&!target.hidden&&!target.disabled&&!target.closest('[hidden]')){e.preventDefault();interact(id)}
@@ -12552,7 +14101,7 @@ function initControls(){
     interact(b.id)
   })
   document.addEventListener('keydown',keyboard)
-  document.addEventListener('keyup',event=>held.delete(event.code))
+  document.addEventListener('keyup',event=>held.delete(inputCode(event)))
   const pad=by('stage')
   pad.addEventListener('pointerdown',e=>{
     if(mode!=='fly'||inspection()||e.button>0||aimInput.pointer!=null)return
@@ -12680,6 +14229,73 @@ function paintTriangles(c,cam,g){
   ctx.putImageData(image,0,0)
   c.drawImage(sheet,0,0,cam.w,cam.h)
 }
+// Chart mode has no city mesh behind the actors. Project the paving with
+// the inspection camera. Extend the road beyond the stop line as the queue
+// moves or the ambulance leaves the marked area. Never draw over evidence.
+function districtGround(c,cam,site,n,code,night){
+  const [x,z,angle,y]=site.point,rad=angle*DEG
+  const point=(u,v)=>{
+    const [a,b]=shift(x,z,rad,u,v)
+    return cam.project(a,y,b)
+  }
+  const middle=point(0,0)
+  if(!middle)return
+  const back=-65,front=(middle[3]-.86)/cos(cam.pitch)
+  const area=(l,t,r,b,color)=>{
+    const a=point(l,t),d=point(l,b),e=point(r,b),f=point(r,t)
+    if(!a||!d||!e||!f)return
+    c.beginPath();c.moveTo(a[0],a[1]);c.lineTo(d[0],d[1]);c.lineTo(e[0],e[1])
+    c.lineTo(f[0],f[1]);c.closePath();c.fillStyle=color;c.fill()
+  }
+  const court=code==='cwb'&&!site.road,pier=code==='wc'&&!site.road
+  c.save()
+  const stone=court?0xc4ab88:pier?0x9fafaf:site.road?0xb0b2a7:0xc5bca9
+  c.fillStyle=cssHex(night?tint(stone,0x354359,.53):stone)
+  c.fillRect(0,0,cam.w,cam.h)
+  const tile=site.road?2.13:pier?1.48:1.17
+  const line=(u,v,s,t)=>{
+    const a=point(u,v),b=point(s,t)
+    if(a&&b){c.moveTo(a[0],a[1]);c.lineTo(b[0],b[1])}
+  }
+  c.lineWidth=.95;c.strokeStyle=night?'#202b3d22':'#3948541e';c.beginPath()
+  for(let j=-18;j<=18;j++){
+    line(j*tile,back,j*tile,front)
+    if(j*tile<front)line(-56,j*tile,56,j*tile)
+  }
+  c.stroke()
+  if(site.road){
+    const commander=code==='wc',wide=commander?4.735:n===5?4.666:4.8235
+    // Match the horizontal road plate's flat lighting exactly.
+    const asphalt=commander?0x586575:n===5?0x596571:0x535e69
+    area(-94,-wide,94,wide,cssHex(shade(asphalt,.705+.374*.77)))
+    for(const sign of [-1,1]){
+      const edge=wide*sign
+      area(-94,edge,94,edge+sign*.19,night?'#c2b394':'#e8debe')
+      area(-94,edge+sign*.19,94,edge+sign*.29,'#5c686c')
+      area(-94,edge+sign*.29,94,edge+sign*.57,'#8a928e')
+      const stripe=(commander?3.09:1.62)*sign
+      const mid=commander?-.76:n===5?0:.59,step=commander?3.62:4.284
+      for(let j=3;j<=12;j++)for(const side of [-1,1]){
+        const u=mid+side*j*step
+        area(u-1.15,stripe-.055,u+1.15,stripe+.055,cssHex(shade(cream,.705+.374*.77)))
+      }
+    }
+  }else if(court){
+    const turf=night?'#435d51':'#77986a'
+    for(const side of [-1,1]){
+      area(6.16*side,back,82*side,front,turf)
+      area(6.02*side,back,6.16*side,front,'#e6d4af')
+    }
+    area(-.668,back,.668,-3.687,turf)
+  }else{
+    const span=pier?7.48:4.24
+    for(const side of [-1,1]){
+      area(span*side,back,(span+.21)*side,front,'#52656b65')
+      area((span+.28)*side,back,(span+.37)*side,front,'#e5e1cd82')
+    }
+  }
+  c.restore()
+}
 function chartMode(cam,stage,stamp){
   const canvas=by('sketch'),c=surface2D(canvas,W,H,1.4)
   const zone=currentZone()
@@ -12691,7 +14307,8 @@ function chartMode(cam,stage,stamp){
     return
   }
   if(inspection()){
-    c.fillStyle=dusk?'#746d68':'#adafa4';c.fillRect(0,0,W,H)
+    if(mission>=5)districtGround(c,cam,run.sites[sceneMode()==='reviewClip'?clipIndex:index],mission,district,dusk)
+    else{c.fillStyle=dusk?'#746d68':'#adafa4';c.fillRect(0,0,W,H)}
     paintTriangles(c,cam,stage)
     for(const [x,y,z,r,ink,a,age] of stage.effects||[]){
       if(age<0)continue
@@ -12789,12 +14406,12 @@ function pauseTrace(){
   updateTracePlay()
   dirty=true
 }
-function traceKey(e){
+function traceKey(e,code=e.code){
   if(e.target===by('traceSeek')&&['Home','End','ArrowDown','ArrowUp','ArrowLeft','ArrowRight'].includes(e.key))return
-  if(e.code==='Space'&&e.target.closest?.('button'))return
+  if(code==='Space'&&e.target.closest?.('button'))return
   const keys={Escape:'traceBack',KeyM:'traceMap',KeyV:'traceView',KeyK:'tracePlay',Space:'tracePlay',
     KeyJ:'stepBack',KeyL:'stepAhead',Digit1:'traceA',Digit2:'traceB',KeyR:'traceRestart'}
-  const id=keys[e.code]
+  const id=keys[code]
   if(!id)return
   e.preventDefault()
   if(!e.repeat||id.startsWith('step'))traceCommand(id)
@@ -13260,6 +14877,8 @@ function tick(dt,real){
       if(free)travelTick(dt)
     }
     updateInstruments()
+  }else if(mode==='control'){
+    time+=dt;tickControl(real)
   }else if(mode==='arrival'){
     time+=dt;arrival+=real
     if(arrival>5.59)show('result')
@@ -13284,7 +14903,7 @@ function animate(ts){
   const ms=max(0,ts-clockLast)
   const real=min(.39,ms*.001),dt=min(.188,real)
   const running=motionState()||mode==='intro'&&!reduce
-  const minGap=mode==='intro'?72:inspection()&&frozen?99:0
+  const minGap=mode==='intro'?72:inspection()&&mode!=='arrival'&&mode!=='control'&&frozen?99:0
   if(!document.hidden&&!restoring&&(dirty||running&&ts-renderStamp>=minGap)){
     clockLast=ts
     if(running)tick(dt,real)
@@ -13404,7 +15023,8 @@ async function initialise(){
   initControls()
   ready=true;show('intro')
   const requested=params.get('mission')
-  if(requested==='free')start(-1)
+  if(deepCase)start(5+currentZone().cases.findIndex(c=>c.id===requested))
+  else if(requested==='free')start(-1)
   else if(missionIds.includes(requested))start(missionIds.indexOf(requested))
   render(performance.now())
   initStats.first=performance.now()-t0
