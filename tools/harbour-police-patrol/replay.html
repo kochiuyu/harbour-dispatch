@@ -150,7 +150,31 @@ pre{font:14px/1.45 system-ui;white-space:pre-wrap;overflow-wrap:anywhere}
   nav button small{font-size:11px}
   #hint{margin:8px 0 0;padding:8px 0 0;font-size:12px}
 }
-</style>
+
+/* Keep the comparison beside the scrubber. It is part of the clip, so
+   the same film frame stays selected as the viewer changes the call. */
+.lesson.branch{grid-template-rows:auto minmax(258px,1fr) auto auto auto}
+#compare{display:flex;flex-wrap:wrap;align-items:stretch;gap:6px;padding-top:12px}
+#compare button{flex:1 1 98px;min-height:41px;font-size:14px;padding:7px 10px;border-color:#35576d;background:#122f42}
+#compare button[aria-pressed=true]{color:#062b2e;background:var(--mint);border-color:var(--mint);font-weight:700}
+#compare button[aria-pressed=false]:hover{background:#235367}
+@media(min-width:821px) and (min-height:531px){
+  nav{gap:3px}
+  nav button{min-height:45px;padding:6px 11px}
+  #hint{padding-top:9px;margin-top:9px}
+}
+@media(max-width:820px),(max-height:530px){
+  .lesson.branch{grid-template-rows:auto auto auto auto auto}
+  #compare button{font-size:13px;padding:6px 8px}
+}
+@media(max-width:455px){
+  #compare button{flex-basis:42%;min-height:41px}
+  #compare{padding-top:9px;gap:5px}
+}
+@media(max-height:530px){
+  #compare{padding-top:6px;gap:4px}
+  #compare button{font-size:12px;min-height:34px;flex-basis:76px;padding:5px}
+}</style>
 </head>
 <body>
 <header>
@@ -192,6 +216,7 @@ pre{font:14px/1.45 system-ui;white-space:pre-wrap;overflow-wrap:anywhere}
         <button id="focus"><i></i><span></span></button>
       </div>
     </div>
+    <div id="compare" hidden role="group" aria-label="Compare"></div>
     <div class="ask"><strong id="watch">Watch the hands</strong><p id="question"></p></div>
   </section>
   <aside>
@@ -302,7 +327,7 @@ const DISTRICTS={
       {"id":"lost-property","icon":"tag","title":"Lost property|失物尋蹤","teaser":"Match a travel bag to a collection claim|比對行李袋與認領資料",
        "brief":"A travel bag is beside a bench in Salisbury Garden. Check whether it was left behind. At the Avenue of Stars, compare the claim tag with the bag without opening it.|梳士巴利花園的長椅旁有個旅行袋。查明是否有人遺下，再到星光大道比對認領牌和袋上標記，無須打開行李。"},
       {"id":"waterfront","icon":"buoy","title":"Waterfront emergency|海濱緊急求助","teaser":"Separate a drill from a genuine call|辨別演習與真正求助",
-       "brief":"A first-aid exercise is taking place on the Avenue of Stars. Two reports mention a person on the ground. Compare the station markers, then judge each call on what you see.|星光大道正在進行急救演習。兩宗報告都提到有人倒地。比對站點標記，再按各現場的情況決定是否求援。"}
+       "brief":"A report interrupts a first-aid drill on the Avenue of Stars. Check the east post, then relay the same call at the west post. Make sure the destination is right.|星光大道的急救演習期間收到求助。請查看東面崗位，再到西面崗位轉達同一宗通報，確認目的地正確。"} 
     ],
     "vistas":[
       ["Clock Tower|鐘樓",[-3659,39,15755,38,13],[-3600,30,15681]],
@@ -338,7 +363,7 @@ const DISTRICTS={
       {"id":"exhibition","icon":"booth","title":"Exhibition crowd|會展人潮","teaser":"Keep two event entrances moving|調配人手疏導入場人流",
        "brief":"A show at the Convention Centre has just ended. Cover the temporary gates on the promenade, then respond to an update at HarbourChill. Three teams cover both sites.|會展活動剛結束。先照顧海濱的臨時閘口，再處理海濱休閒站的最新情況。兩處共用三支隊伍。"},
       {"id":"ferry","icon":"ferry","title":"Ferry disruption|渡輪服務受阻","teaser":"Coordinate the pier and shuttle queues|協調碼頭和接駁車人龍",
-       "brief":"A delayed sailing has split the queue at Wan Chai Ferry Pier. Check the waiting area, then cover the shuttle pick-up. Keep a team available for the next call.|灣仔渡輪碼頭有航班延誤，乘客分流等候。先查看候船區，再處理接駁車上客點的情況。預留人手應付下一宗通報。"},
+       "brief":"A delayed sailing has split the queue at Wan Chai Ferry Pier. Check the waiting area, then cover the shuttle pick-up. Keep a team available for the shuttle queue.|灣仔渡輪碼頭有航班延誤，乘客分流等候。先查看候船區，再處理接駁車上客點的情況。預留人手照顧接駁車人龍。"},
       {"id":"emergency-access","icon":"rescue","title":"Emergency access|緊急通道","teaser":"Open a route along Hung Hing Road|打通鴻興道救援路線",
        "brief":"A response vehicle needs a clear route on Hung Hing Road. Check both sides of the staging point, then coordinate the next junction. Avoid sending teams to posts already covered.|救援車輛需要沿鴻興道通行。查看集結點兩側，再協調下一個路口。已有支援的崗位毋須重複派員。"}
     ],
@@ -6686,82 +6711,82 @@ let privateOK=true,limit=180,elapsed=0,time=0,arrival=0,clip=0,frozen=false,slow
 let inspect=false,near=false
 const T=(en,tc)=>zh?tc:en
 const letter=()=>'AB'[index],theft=(i=index)=>Boolean(i)===swap
-const L=t=>t.split('|')[+zh], names=['Traffic Patrol|交通巡邏','Crime Prevention|罪案預防','Emergency Response|緊急救援','Major Incidents|重大事故','Bicycle theft|單車盜竊']
+const L=t=>t.split('|')[+zh], names=['Traffic Patrol|交通巡邏','Crime Prevention|罪案預防','Emergency Response|緊急救援','Major Incidents|重大事故','Bicycle enquiry|單車查詢']
 const briefs=[
-'Check the crossing and loading bay. Clear blocked pedestrian routes, but allow authorised deliveries.|查看行人過路處及上落貨區。保持行人通道暢通，容許獲准的送貨安排。',
-'Review two independent bag reports. Watch the replay for contact, who keeps the bag and who needs help. A fall alone does not prove robbery. Never identify or follow people.|分別查看兩宗手袋報告。重看動作，留意身體接觸、手袋去向及誰需要協助。跌倒本身不能證明搶劫。切勿辨認或跟蹤個人。',
-'Check two sites. At the crash, send only the teams still needed. At the roadworks, follow the arrows and choose the clear rescue lane.|查看兩個現場。在撞車現場，只增派尚缺的隊伍。在道路工程現場，按箭嘴指示的行車方向，選出暢通的救援車道。',
-'An unattended case is reported at a public festival. Keep clear, alert specialists if warranted and choose a safe exit for visitors.|公眾節慶場地內發現無人看管的箱子。保持距離，按需要通知專責人員，並為遊人選擇安全出口。',
-'Check two blue bikes. The caller described an orange basket. Watch what the tools do before calling officers.|查看兩輛藍色單車。報案人提到橙色車籃。通知巡警前先留意工具用途。']
-const cases=[
-[
-['Van at the kerb|路旁客貨車','A van is stopped near a pedestrian crossing.|客貨車停在過路處附近。','All wheels are inside the marked loading bay.|車輪全部在上落貨區內。','A loaded trolley moves beside the van. Dispatch confirms an active permit.|手推車正在送貨，控制中心確認許可證有效。','Allow delivery|容許送貨','Issue ticket|發告票','Tow van|拖車','The crossing stays clear and the delivery continues.|過路處暢通，送貨繼續。','An authorised delivery is interrupted for no reason.|合規送貨無故受阻。'],
-['Blocked crossing?|過路處受阻？','A red car is stationary by a crossing.|紅色私家車停在過路處旁。','The car covers the stripes. Dispatch reports no driver present.|車身擋住斑馬線，控制中心指司機不在場。','A wheelchair user stops at the blocked crossing.|輪椅使用者在受阻的過路處前停下。','Clear crossing and arrange removal|疏導行人並安排移車','Leave it|不用處理','Ticket only|只發告票','Traffic officers protect the crossing and arrange removal.|交通警員守護過路處並安排移車。','The obstruction remains. A ticket alone cannot restore access.|障礙仍在，單靠告票無法恢復通行。']],
-[
-['Bag exchange|交接手袋','A person reaches for a bag.|有人伸手拿袋。','The holder offers the handles and lets go voluntarily.|持袋人主動遞出袋柄並鬆手。','Both people wave goodbye. No distress or force is visible.|兩人揮手道別，未見受驚或強迫跡象。','Close report|結束個案','Stop both people|截查兩人','Seal pier|封鎖碼頭','A voluntary handover ends without interruption.|雙方自願交接，毋須干預。','False alarm. An ordinary exchange is disrupted.|誤報，正常交接受到干擾。'],
-['Call for help|有人求助','Two people are holding one bag.|兩人同時拉着一個袋。','One shoves the holder and pulls the strap away.|一人推開持袋人，強扯袋帶。','The holder falls and signals for help. The other person leaves with the bag.|持袋人跌倒並揮手求助，另一人拿袋離開。','Send patrol and assist victim|派員支援事主','Dismiss|解除警報','Follow with camera only|只用鏡頭追蹤','Officers reach the person who was pushed and record the report.|警員到場支援被推倒的人並記錄事件。','Help is delayed despite a visible request for assistance.|明明有人求救，支援卻延誤了。']],
-[
-['Rescue lanes|救援車道','Which numbered lane can the response vehicle use?|支援車輛可使用哪條編號車道？'],
-['Collision|車輛相撞','Two damaged cars block a lane.|兩輛損毀的車堵塞行車線。','One person is down. Smoke rises from a bonnet.|一人倒地，車頭冒煙。','Dispatch confirms a trapped passenger and a second injured person.|控制中心確認一名乘客被困，另有一人受傷。','Police, ambulance and fire rescue|警察、救護及消防','Tow truck only|只派拖車','Police only|只派警察','Crews protect the lane, reach the injured and begin rescue.|救援隊封閉車道，照顧傷者並展開救援。','The injured need medical help and the trapped passenger needs rescue.|傷者需要醫療支援，被困乘客需要救援。']],
-[
-['Festival exit|活動出口','Visitors gather between two exit signs.|遊人聚集在兩個出口指示牌之間。','A queue fills the east gate on the right.|右方東閘擠滿輪候人群。','Stewards confirm the west path is open and leads away from the cordon.|工作人員確認西面通道暢通，可遠離封鎖區。','Guide groups west in stages|分批引導往西閘','Send all east|全部往東閘','Close both exits|關閉兩個出口','Stewards guide small groups out through the clear gate.|工作人員分批帶領遊人從暢通出口離開。','Visitors are held up and crowd pressure increases.|遊人受阻，人群更擠迫。'],
-['Unattended case|無人看管的箱子','A closed case sits beside a festival barrier.|活動圍欄旁有一個箱子。','Stewards confirm the case is outside the equipment list.|工作人員確認箱子不在器材清單上。','Control confirms a related threat report. Contents remain unknown.|控制中心確認收到相關威脅報告，箱內物件仍未明。','Keep clear and call specialists|保持距離並通知專責人員','Ask staff to open it|請職員打開','Ignore report|忽略報告','The area is kept clear for specialists. No claim is made about the contents.|現場已隔離，留待專責人員處理，未有猜測箱內物件。','The unresolved risk needs specialist assessment from a safe distance.|風險未明，應保持距離並交由專責人員評估。']]
-]
+'Check one accessible route from a loading bay to a crossing. The delivery affects who can help at the crossing.|由上落貨區到過路處，巡查同一條無障礙路線。送貨安排會影響過路處可用的人手。',
+'A caller saw two people reach for a yellow bag. Decide whether to send help. A few minutes later, the help desk calls back from the rest point. What still needs attention?|有人見到兩人伸手拿黃袋。先決定派出甚麼支援，稍後在休息處按同一宗求助的最新消息跟進。',
+'A collision has blocked a lane. Identify the missing crews, then guide a support vehicle through roadworks on the relief route.|撞車令一條行車線受阻。找出尚缺的隊伍，再指引支援車輛通過救援路線上的工程路段。',
+'A festival steward reports an unattended case. Check the latest alert, then help visitors leave through the available gate.|節慶場地內發現無人看管的箱子。查證警報狀態，再按活動出口安排引導人流。',
+'A caller is looking for a blue bike with an orange basket. Check what happens at the rack. The cycle desk will have an update about the same rider and bike.|報案人正尋找一輛有橙色車籃的藍色單車。查看單車架旁發生的事，再到服務站了解同一名騎車者和單車的最新消息。']
 let trafficMask=0
 const obstructed=i=>!!(trafficMask&(theft(i)?2:1))
-const trafficAlternates=[
- ['Loading bay|上落貨區','A van has stopped inside the bay.|客貨車停在上落貨區內。','The van is within the lines, but boxes span the footpath.|車輛在界線內，但紙箱橫放在行人路上。','A wheelchair user stops at the boxes. The permit covers loading only.|輪椅使用者被紙箱擋住。許可證只准上落貨。','Ask crew to clear the path|請送貨員移開紙箱','Allow delivery unchanged|讓送貨員照常送貨','Tow the van only|只拖走客貨車','The crew moves the boxes and opens the path.|送貨員移走紙箱，行人路恢復暢通。','The boxes still block access. Moving the van alone cannot help.|紙箱仍然擋路，單靠移車無法解決問題。'],
- ['Crossing|過路處','A car has stopped near the crossing.|私家車在過路處附近停下。','The front bumper stops short of the stripes.|前保險桿停在斑馬線前。','A wheelchair user crosses while the car waits.|車輛停下讓輪椅使用者通過。','Let the crossing finish|讓行人先通過','Order the car forward|指示車輛駛前','Tow the car|拖走私家車','The driver gives way and the crossing stays clear.|司機讓路，過路處保持暢通。','The car is yielding. Intervention interrupts a safe crossing.|車輛正在讓路，干預反而打斷安全通行。']
-]
 function trafficItem(i){
  const crossing=theft(i),blocked=obstructed(i)
- const row=(blocked===crossing?cases[0]:trafficAlternates)[+crossing].map(L)
- const choices=crossing
-  ?['Let the crossing finish|讓行人先通過','Clear crossing and arrange removal|疏導行人並安排移車','Ticket only|只發告票']
-  :['Allow delivery|容許送貨','Ask crew to clear the path|請送貨員移開紙箱','Tow van only|只拖走客貨車']
- row[0]=L(crossing?'Crossing|過路處':'Loading bay|上落貨區')
- row[1]=L(crossing?'A car has stopped near the crossing.|私家車在過路處附近停下。':'A van has stopped inside the bay.|客貨車停在上落貨區內。')
- row.splice(4,3,L(choices[+blocked]),L(choices[+!blocked]),L(choices[2]))
- if(results[i]&&!results[i].ok){
-  const other=results[i].pick===2
-  row[8]=L(crossing
+ const scene=crossing?[
+   'Crossing|過路處','A car has stopped near the crossing.|私家車在過路處附近停下。',
+   blocked?'The car covers the stripes. Dispatch reports no driver present.|車身擋住斑馬線，控制中心指司機不在場。':
+     'The front bumper stops short of the stripes.|前保險桿停在斑馬線前。',
+   blocked?'A wheelchair user stops at the blocked crossing.|輪椅使用者在受阻的過路處前停下。':
+     'A wheelchair user crosses while the car waits.|司機停車讓輪椅使用者過路。'
+ ]:[
+   'Loading bay|上落貨區','A van has stopped inside the bay.|客貨車停在上落貨區內。',
+   blocked?'The van is within the lines, but boxes span the pavement.|車輛在界線內，紙箱卻橫放在行人路上。':
+     'All wheels are inside the marked loading bay.|車輪全部在上落貨區內。',
+   blocked?'A wheelchair user stops at the boxes. The permit covers loading only.|紙箱擋住輪椅使用者，許可證只准上落貨。':
+     'A trolley passes freely. Dispatch confirms an active permit.|手推車暢通無阻，控制中心確認許可證有效。'
+ ]
+ const late=crossing&&handoff(i)&&!results[0].ok&&obstructed(0)
+ const choices=crossing?late
+  ?['Cover the detour while the driver gives way|司機讓路時協助改道的行人過路','Protect the detour and request removal|保護改道的行人並要求移車','Record the obstruction and wait for the steward|記錄阻塞情況，等候職員到場']
+  :['Let the driver wait for people to cross|讓司機等候行人過路','Protect the crossing and request removal|守護過路處並要求移車','Ask a patrol to record the obstruction|請巡警記錄阻塞情況']
+  :['Allow loading to continue inside the bay|讓貨車在上落貨區內繼續送貨','Ask the crew to clear the pavement first|請送貨員先清理行人路','Ask the driver to move to the next bay|請司機駛到下一個上落貨區']
+ const success=crossing
+   ?blocked?'Officers protect the crossing while the car is removed. The route through B is open again.|警員守護過路處，車輛移走後，B 的通道恢復暢通。':
+     'The driver gives way. The wheelchair user crosses safely.|司機讓路，輪椅使用者安全過路。'
+   :blocked?'The crew moves the boxes. The wheelchair user can continue to the crossing.|送貨員移開紙箱，輪椅使用者可繼續前往過路處。':
+     'The pavement stays clear as the delivery continues.|送貨繼續，行人路保持暢通。'
+ const other=results[i]?.pick===2
+ const delay=crossing
    ?blocked
-    ?other?'A ticket leaves the car on the stripes. The wheelchair user still cannot cross.|發告票後車輛仍佔用斑馬線，輪椅使用者無法通過。':'The driver is absent. Waiting leaves the crossing blocked.|司機不在場，等候無法令過路處回復暢通。'
-    :other?'The driver was giving way. A ticket penalises a safe stop.|司機正讓路，發告票反而懲罰安全停車。':'The car stopped before the stripes. Removal interrupts a safe crossing.|車輛在斑馬線前停下，移車反而妨礙安全過路。'
+     ?other?'The officer records the obstruction. The car still blocks the stripes and the wheelchair user is waiting.|警員記錄了阻塞情況，私家車仍然佔用斑馬線，輪椅使用者要繼續等候。':'The driver is absent. Waiting leaves the crossing blocked.|司機不在場，等候無法令過路處回復暢通。'
+     :other?'The patrol finds the driver was giving way. The check takes an officer away from other calls.|巡警發現司機只是在讓路，這次查核佔用了人手。':'The officer cancels removal. The car had stopped before the stripes to let someone cross.|警員取消移車要求，司機原本在斑馬線前停車讓路。'
    :blocked
-    ?other?'The van moves, but the boxes still block the path.|客貨車移走了，紙箱仍然擋路。':'The permit covers loading. The boxes still prevent passage.|許可證只准上落貨，紙箱仍阻礙通行。'
-    :other?'Towing halts a permitted delivery. The path was clear.|拖車令獲准的送貨中斷，行人路原本暢通。':'The crew stops to check an already clear path. The delivery is delayed.|行人路原本暢通，送貨員停下檢查，延誤送貨。')
- }
- return row
+     ?other?'The van moves. The boxes still block the pavement.|客貨車駛走，紙箱仍阻塞行人路。':'The permit covers loading. The boxes still prevent passage.|許可證只准上落貨，紙箱仍然阻塞通道。'
+     :other?'Moving the van interrupts a permitted delivery. The path was clear.|客貨車移位令獲准的送貨中斷，行人路原本暢通。':'The crew stops to check an already clear path. The delivery is delayed.|行人路原本暢通，再檢查令送貨延誤。'
+ return [...scene,choices[+blocked],choices[+!blocked],choices[2],success,delay].map(L)
 }
-let exchanges=[0,1],mirror=[1,-1],exchangeStart=0
-const bagActions=['Close report|結束個案','Send patrol and assist victim|派巡警並支援事主','Request first aid for a fall|為跌倒者召援急救']
+let exchanges=[0,0],mirror=[1,1],exchangeStart=0
+// Each set is indexed by the resource dispatched (desk, patrol, first aid).
+// Record a specific request so that the debrief can explain what was left out.
+const bagActions=[
+ ['Log the handover and ask the desk to confirm|記錄交接，請服務站確認','Send a patrol to check that both agreed|派巡警確認雙方是否同意','Ask first aid to check for signs of distress|請急救員查看有沒有人不適'],
+ ['Check with lost property before sending help|先向失物處查詢，再決定是否派人','Send a patrol to assist and take a report|派巡警協助並受理報案','Send first aid for the fall and defer the report|先派急救員處理跌傷，稍後再報案'],
+ ['Ask desk staff for a second account first|先請服務站找另一名目擊者核實','Ask a patrol to find out how the visitor fell|派巡警查問跌倒經過','Send a first aider to the fallen visitor|派急救員協助跌倒的遊人']
+]
+const bagEvidence=[
+ ['The holder offers the handles and lets go voluntarily.|持袋人主動遞出袋柄並鬆手。','Both visitors wave. No distress or force is visible.|雙方揮手，未見受驚或強迫跡象。','The desk logs a voluntary handover. Both visitors continue to the rest point.|服務站記錄了自願交接，兩名遊人繼續前往休息處。'],
+ ['One visitor shoves the holder and pulls the strap away.|一名遊人推開持袋人，強扯袋帶。','The holder falls and signals for help. The other person leaves with the bag.|持袋人跌倒並揮手求助，另一人拿袋離開。','A patrol reaches the caller and starts a report about the push and the bag.|巡警到場協助求助人，開始記錄推撞及取袋的經過。'],
+ ['The holder falls before the two people touch. The bag stays beside them.|持袋人在兩人接觸前已跌倒，袋仍在身旁。','The other visitor signals for help and stays beside the holder.|另一名遊人揮手求助，留在持袋人身旁。','First aid reaches the fallen visitor. The bag stays with its holder.|急救員到場，袋仍在持袋人身邊。']
+]
 function bagReport(i){
  const kind=exchanges[i],actions=[kind,(kind+1)%3,(kind+2)%3]
- const detail=kind===2?[
-  'The holder falls before the two people touch. The bag stays beside them.|兩人尚未接觸，持袋人已跌倒。手袋仍在身旁。',
-  'The other person signals for help without taking the bag. No shove is visible.|另一人揮手求助，沒有取袋。未見推撞。',
-  'First aid reaches the fallen person. No theft is alleged.|救護人員到場協助跌倒者，沒有指控他人盜竊。'
- ]:[cases[1][kind][2],cases[1][kind][3],cases[1][kind][7]]
- const choice=actions[results[i]?.pick||0]
+ const detail=bagEvidence[kind],choice=actions[results[i]?.pick||0]
  const miss=[
-  ['','An unnecessary stop interrupts a voluntary exchange.|無必要的截查打斷了自願交接。','Nobody fell. The first aid team was diverted unnecessarily.|無人跌倒，急救人員被無故調派。'],
-  ['The person who was shoved is left without help.|被推倒的人未獲協助。','','First aid helps with the fall, but the force and bag taking go unreported.|急救人員照顧跌倒者，但推撞及搶袋未獲通報。'],
-  ['Closing the report delays help for the fallen person.|結束個案延誤了對跌倒者的救援。','A helper is mistaken for a suspect. First aid is delayed.|求助者被誤當成疑犯，急救因而延誤。','']
+  ['','The patrol checks that both agree. Their gestures already suggested a voluntary transfer.|巡警確認雙方意願，兩人的動作已顯示是自願交接。','Nobody signalled distress. A first aider was diverted unnecessarily.|沒有人表示不適，這次調派佔用了急救人手。'],
+  ['The caller is still waiting for help. A lost-property check overlooks the push.|求助人仍在等候支援，失物查詢忽略了推撞。','','First aid helps with the fall. No officer has taken the report of force and loss.|急救員照顧傷者，仍未有警員受理推撞及失物報告。'],
+  ['Waiting for another account delays help for the visitor who fell.|等候另一名目擊者核實，延誤了對跌倒者的支援。','A patrol takes the account. Nobody has called a first aider.|巡警查問了經過，仍未有人召喚急救員。','']
  ]
- return ['Bag report|手袋報告','Two people are near a bag. Watch the sequence.|兩人在手袋附近，請留意動作先後。',detail[0],detail[1],...actions.map(j=>bagActions[j]),detail[2],miss[kind][choice]||detail[2]].map(L)
+ return ['Bag report|手袋報告','Two people are near a yellow bag. Watch the order of events.|兩人在黃袋附近，請留意動作先後。',detail[0],detail[1],...actions.map(j=>bagActions[kind][j]),detail[2],miss[kind][choice]||detail[2]].map(L)
 }
 function item(i=index){
  if(mission>=5)return dutyReport(i)
  let b=theft(i)
- if(mission===1)return bagReport(i)
+ if(mission===1)return handoff(i)?followBag():bagReport(i)
  if(mission===2)return b?collisionReport(i):accessReport(i)
  if(mission===3)return b?caseReport(i):festivalReport(i)
  if(!mission)return trafficItem(i)
- if(mission===4)return ['Blue bike · orange basket|藍色單車配橙色車籃',...Array.from({length:3},(_,n)=>clue(b,n)),b?'Send patrol|派員查看':'Dismiss|排除警報',b?'Dismiss|排除警報':'Send patrol|派員查看','Stop everyone|截查所有人',b?'A ground patrol responds to the broken lock and recovers the bicycle.|巡警按破鎖的證據到場，尋回單車。':'Routine repair. No unnecessary stop.|只是維修，避免無理截查。',results[i]?.pick===2?
-    (b?'Officers recover the bicycle, but an unrelated passer-by is stopped too. The evidence only concerns the broken lock.|警員尋回單車，卻同時截停無關的路人。證據只涉及被剪斷的車鎖。':'False alarm. The rider and a passer-by are held up over a routine repair.|誤報，例行維修卻令騎車者和路人受到耽誤。'):
-    (b?'Missed theft. The bike leaves the scene.|漏報盜竊，單車被推走。':'False alarm. A rider is delayed.|誤報，騎車者受到耽誤。')].map((v,k)=>k>0&&k<4?v:L(v))
- return cases[mission][+b].map(L)
+ if(mission===4)return handoff(i)?followBike():bikeReport()
+ throw new RangeError('Unknown patrol route '+mission)
 }
 function clue(bad,n){return [
  T('A person bends over a blue bike. A tool glints near the wheel.','有人俯身靠近藍色單車，車輪旁有工具反光。'),
@@ -6782,13 +6807,14 @@ function responsePick(j){
 function accessReport(i){
   const clear=rescueNumber(openSide),blocked=rescueNumber(-openSide)
   const use=n=>T('Use lane '+n,'使用第 '+n+' 線')
-  return [...cases[2][0].map(L),
+  const vehicle=handoff(i)?L(teamLabels[leadVehicle()]):T('Response vehicle','支援車輛')
+  return [T('Rescue lanes','救援車道'),vehicle+T(' · Which lane is clear?',' · 哪條行車線暢通？'),
     T('A striped barrier blocks lane '+blocked+'.','第 '+blocked+' 線有條紋路障。'),
     T('Lane '+clear+' is clear. Both lanes run the same way.','第 '+clear+' 線暢通。兩線的箭嘴指向同一方向。'),
-    use(clear),use(blocked),T('Close both lanes','封閉兩線'),
-    T('The vehicle passes the roadworks in lane '+clear+'.','支援車輛沿第 '+clear+' 線駛過工程範圍。'),
+    use(clear),use(blocked),T('Hold the vehicle for an escort','請車輛等候帶路'),
+    vehicle+T(' passes the roadworks in lane '+clear+'.','沿第 '+clear+' 線駛過工程範圍。'),
     results[i]?.pick===2?
-      T('Closing both lanes holds up the vehicle even though lane '+clear+' is clear.','第 '+clear+' 線原本暢通，封閉兩線令支援車輛受阻。'):
+      T('An escort takes time. Lane '+clear+' is already clear.','等候帶路需時。第 '+clear+' 線已經暢通。'):
       T('The driver stops at the barrier in lane '+blocked+' and backs up. Lane '+clear+' was clear.','司機在第 '+blocked+' 線的路障前停車，再倒車。第 '+clear+' 線原本暢通。')]
 }
 const units=[0,1,2],onSite=j=>!!(presentMask&(1<<j))
@@ -6802,35 +6828,37 @@ function assessCrew(sent){
  return {ok:!feedback.length,feedback:feedback.join(' ')}
 }
 function collisionReport(i){
- const row=cases[2][1].map(L),here=units.filter(onSite)
- row[2]=T('A lane is blocked. One person is injured and another is trapped in a smoking car.','車道受阻，一人受傷，另有一人被困在冒煙的車內。')
- row[3]=here.length?T('Dispatch confirms teams already on site · ','控制中心確認已到場隊伍 · ')+unitNames(here):T('Dispatch confirms no teams have arrived.','控制中心確認尚無隊伍到場。')
- row[4]=unitNames(units.filter(j=>!onSite(j)))
- if(results[i]?.crew)row[8]=assessCrew(results[i].crew).feedback
- return row
+ const here=units.filter(onSite)
+ const dispatch=here.length?T('Dispatch confirms teams already on site · ','控制中心確認已到場隊伍 · ')+unitNames(here):T('Dispatch confirms no teams have arrived.','控制中心確認尚未有隊伍到場。')
+ return [T('Collision','交通意外'),T('Two damaged cars block a lane.','兩輛損毀的車堵塞行車線。'),
+  T('One person is injured and another is trapped in a smoking car.','一人受傷，另一人被困在冒煙的車內。'),dispatch,
+  unitNames(units.filter(j=>!onSite(j))),null,null, // The crew selector replaces the three calls here.
+  T('Crews protect the lane, reach the injured and begin rescue.','各隊保護車道、照顧傷者並展開救援。'),
+  assessCrew(results[i]?.crew||[]).feedback]
 }
 function selected(r,i=index){return mission>=5?dutyChoice(r,i):r.crew?r.crew.map(j=>L(teamLabels[j])).join(' + '):item(i)[4+r.pick]}
 // Short consequences for the replay. The full reasons stay in the
 // report, including calls the controller declines or redirects.
 function responseCue(i,r){
   if(mission>=5)return dutyCue(r,i)
+  if(handoff(i)&&(mission===1||mission===4))return followCue(i,r)
   if(mission===0){
     const blocked=obstructed(i)
     if(theft(i))return blocked?
       r.ok?T('Crossing cleared','過路處已暢通'):T('Still blocked','過路處仍受阻'):
-      r.ok?T('Safe crossing','安全過路'):r.pick===2?T('Unfair ticket','誤發告票'):T('Needless tow','無須拖車')
+      r.ok?T('Safe crossing','安全過路'):r.pick===2?T('No obstruction','沒有阻塞'):T('Removal cancelled','取消移車')
     return blocked?r.ok?T('Path cleared','行人路已暢通'):T('Path still blocked','行人路仍受阻'):
       r.ok?T('Delivery continues','送貨繼續'):T('Delivery delayed','送貨延誤')
   }
   if(mission===1){
     const kind=exchanges[i],action=(kind+r.pick)%3
     if(r.ok)return L(['Handover complete|交接完成','Patrol assists|巡警到場支援','Help for the fall|跌倒者獲協助'][kind])
-    if(!kind)return action===1?T('Needless stop','無須截查'):T('Aid diverted','誤調急救人員')
+    if(!kind)return action===1?T('Extra check','額外查詢'):T('Aid diverted','誤調急救人員')
     if(!action)return T('Help delayed','支援延誤')
-    return kind===1?T('Shove not reported','漏報推撞'):T('Helper stopped','求助者被截停')
+    return kind===1?T('Shove not reported','漏報推撞'):T('Awaiting first aid','等候急救')
   }
   if(mission===2){
-    if(!theft(i))return r.ok?T('Lane '+rescueNumber(openSide)+' clear','第 '+rescueNumber(openSide)+' 線暢通'):r.pick===2?T('Both lanes closed','兩線已封閉'):T('Blocked by barrier','路障阻路')
+    if(!theft(i))return r.ok?T('Lane '+rescueNumber(openSide)+' clear','第 '+rescueNumber(openSide)+' 線暢通'):r.pick===2?T('Waiting for escort','等候帶路'):T('Blocked by barrier','路障阻路')
     const missed=units.filter(j=>!onSite(j)&&!r.crew?.includes(j))
     if(r.ok)return T('All tasks covered','各項任務已安排')
     if(!missed.length)return T('Repeat call denied','拒絕重複派遣')
@@ -6838,12 +6866,13 @@ function responseCue(i,r){
     return L(['Lane unprotected|車道欠缺保護','Care delayed|延誤救護','Rescue delayed|拯救延誤'][missed[0]])
   }
   if(mission===3){
+    if(!theft(i)&&heldAtGate(r.pick))return T('Group waiting','遊人等候中')
     if(!theft(i))return r.ok?T('All pairs clear','各組已離開'):r.pick===2?T('One pair returns','一組折返'):T('Groups held back','各組被截停')
     if(r.ok)return L(['Specialists called|已召專責隊伍','Team updated|隊伍已獲更新','Section reopened|通道已重開'][caseStatus])
     return caseStatus===2?T('Reopening delayed','重開延誤'):r.pick===1&&caseStatus===0?T('No team assigned','未有指派隊伍'):caseStatus===1&&r.pick===2?T('Duplicate request','重複要求支援'):T('Alert still open','警報仍然生效')
   }
-  if(r.pick===2)return T('Bystander stopped','路人被截停')
-  if(theft(i))return r.ok?T('Bike recovered','尋回單車'):T('Bike taken','單車被取走')
+  if(r.pick===2)return T('Desk checking','服務站查證中')
+  if(theft(i))return r.ok?T('Lock documented','已記錄斷鎖'):T('Lock unchecked','斷鎖未查')
   return r.ok?T('Repair complete','維修完成'):T('Rider delayed','騎車者受阻')
 }
 let drill=0,answer=-1,lowSites=new Set()
@@ -6883,46 +6912,58 @@ function goalCard(goal){
 function scoreSummary(){
  if(mission>=5)return dutyScore()
  const good=results.filter(r=>r.ok).length
- const checked=results.filter(r=>r.ok&&r.n>0).length
+ const credit=r=>r.ok?1:(r.partial||0)
+ const judgement=results.reduce((n,r)=>n+credit(r),0)
+ const checked=results.reduce((n,r)=>n+(r.n>0?credit(r):0),0)
  const seen=results.reduce((sum,r)=>sum+r.n,0)
  const seconds=Math.ceil(elapsed),onTime=!limit||elapsed<=limit
  const rows=[
-  [T('Decisions','決定'),Math.round(35*good/2),35,good+T('/2 correct. One earns 18 points and both earn 35.','/2 項正確。答對一項得 18 分，兩項得 35 分。')],
-  [T('Safety','安全'),Math.round(25*checked/2),25,checked+T('/2 correct after at least one observation each. One earns 13 points and both earn 25.','/2 項在至少觀察一次後答對。一項得 13 分，兩項得 25 分。')],
+  [T('Decisions','決定'),Math.round(35*judgement/2),35,judgement+T('/2. An effective call earns 1. Useful but incomplete help earns ½.','/2。恰當回應得 1，部分有用但未足夠的支援得 ½。')],
+  [T('Safety','安全'),Math.round(25*checked/2),25,checked+T('/2. Only decisions based on at least one observation earn safety credit.','/2。必須先觀察至少一次，該決定才可獲安全分。')],
   [T('Evidence','線索'),5*seen,20,seen+T('/4 clues checked. Each earns 5 points.','/4 條線索已查看，每條得 5 分。')],
   [T('Efficiency','效率'),onTime?10:0,10,limit?seconds+' / '+limit+T(' s of flight time. ',' 秒飛行時間。')+(onTime?T('Within the limit.','未超時。'):T('Over time. Only efficiency points are lost for this.','超時只會扣除效率分。')):T('Untimed practice earns all 10 points.','不限時練習自動獲得全部 10 分。')],
   [T('Privacy','私隱'),privateOK?10:0,10,privateOK?T('No low passes below 5 m within 3 m of either marker.','沒有在距任一標記不足 3 米處低於 5 米飛行。'):privacyReview()]
  ]
  const total=rows.reduce((sum,row)=>sum+row[1],0)
- return {total,rows,good,seconds}
+ return {total,rows,good,seconds,judgement}
 }
 function scoreCard(){
- const {total,rows,good,seconds}=scoreSummary()
+ const {total,rows,good,seconds,judgement}=scoreSummary()
+ const credit=mission<5?T('Decision credit ','判斷得分 ')+judgement+'/2':good+T('/2 correct','/2 項正確')
  const delta=total-previousScore
  const comparison=previousScore===null?'':'<p>'+T('Previous attempt','上次得分')+' · '+previousScore+'/100 · '+T('Change','分數變化')+' '+(delta>0?'+':'')+delta+'</p>'
- return '<h1>'+T('Debrief','任務總結')+' · '+total+'/100</h1><strong>'+title()+' · '+good+'/2 · '+seconds+' s</strong>'+comparison+'<div class="scoreCard">'+rows.map(([label,value,max,reason])=>
+ return '<h1>'+T('Debrief','任務總結')+' · '+total+'/100</h1><strong>'+title()+' · '+credit+' · '+seconds+' s</strong>'+comparison+'<div class="scoreCard">'+rows.map(([label,value,max,reason])=>
   '<div class="scoreLine'+(value<max?' partial':'')+'"><strong>'+label+'</strong><b>'+value+'/'+max+'</b><i aria-hidden="true" style="--earned:'+100*value/max+'%"></i><span>'+reason+'</span></div>'
  ).join('')+'</div>'
 }
 let reviewPage=0
 function reviewQuestion(i){
  if(mission>=5)return dutyReport(i).question
- const pair=[
- ['What shows whether pedestrians have room to cross?|甚麼線索顯示行人能否通過？','What tells you whether loading is permitted here?|如何判斷這裏是否獲准上落貨？'],
- ['What did each person do before and after the exchange?|交接前後，雙方各有甚麼動作？','Which actions would justify sending help?|哪些行為顯示有需要派員協助？'],
- ['Which lane was clear? What did the arrows and barrier tell you?|哪條行車線暢通？箭嘴和路障分別提示了甚麼？','Which teams were already there? What was still needed?|哪些隊伍已到場？還需要甚麼支援？'],
- ['What made one gate unsuitable for the crowd?|為甚麼其中一道閘不適合疏散人群？','What did control confirm about this case label?|控制中心就這個箱子的標籤確認了甚麼？'],
- ['What shows that someone is repairing the bicycle?|甚麼線索顯示有人在維修單車？','What evidence beyond the tool supports a theft report?|除了工具外，還有甚麼證據支持舉報盜竊？']
- ][mission]
- return L(pair[mission===0?+!theft(i):mission===1?i:+theft(i)])
+ if(handoff(i)&&(mission===1||mission===4))return item(i).question
+ if(mission===1)return L([
+  'What showed that both people agreed to the handover? Which detail did you still need to check?|甚麼動作顯示雙方同意交接？還有甚麼細節需要核實？',
+  'What did you see before the fall? What did the caller ask for? Which part of the call did you address first?|跌倒前發生了甚麼事？求助者提出甚麼要求？你先處理哪一項？',
+  'Did anyone touch the visitor before the fall? Where was the bag when the other person raised a hand?|遊人跌倒前有人碰過他嗎？另一人舉手時，袋子在哪裏？'
+ ][exchanges[0]])
+ if(mission===4)return theft(0)?
+  T('What justified checking the lock? Why did you still need the repair record?','甚麼跡象值得查證車鎖？為甚麼仍要核對維修紀錄？'):
+  T('How did the hose, key and basket help you rule out this bicycle?','氣喉、鑰匙和車籃如何幫助你排除這輛單車？')
+ if(mission===0)return theft(i)?
+  T('Was the driver giving way or blocking the crossing? What was happening on the pavement?','司機是在讓路，還是阻塞過路處？行人路上發生了甚麼事？'):
+  T('What does the permit cover? Is there room to pass the delivery?','許可證適用於哪裏？行人能否經過卸貨位置？')
+ if(mission===2)return theft(i)?
+  T('Which teams were already there? What was still needed?','哪些隊伍已到場？還需要甚麼支援？'):
+  T('Which lane was clear? What did the arrows and barrier tell you?','哪條車道暢通？箭嘴和路障反映甚麼？')
+ return theft(i)?T('What did control confirm about this case label?','控制中心就這個箱子的標籤確認了甚麼？'):
+  T('Which gate could take the next pair? What changed after your first call?','哪個出口可讓下一組遊人通過？首次回應後有甚麼改變？')
 }
 function reviewPanel(){
- const nav='<div class="reviewNav" role="group" aria-label="'+T('Review','檢視')+'">'+[T('Score','分數'),...results.map((r,i)=>'AB'[i]+(r.ok?' ✓':' ✕')+' · '+r.n+'/2')].map((label,j)=>
+ const nav='<div class="reviewNav" role="group" aria-label="'+T('Review','檢視')+'">'+[T('Score','分數'),...results.map((r,i)=>'AB'[i]+(r.ok?' ✓':r.partial?' ½':' ✕')+' · '+r.n+'/2')].map((label,j)=>
   '<button id="review'+j+'" aria-pressed="'+(j===reviewPage)+'">'+label+'</button>').join('')+'</div>'
- if(!reviewPage)return nav+scoreCard()+goalCard(nextGoal())+'<p>'+T('Choose A or B to review the response and clues. What personal details can you leave out?','選擇 A 或 B 檢視回應與線索。哪些個人資料可以省略？')+'</p>'
+ if(!reviewPage)return nav+scoreCard()+caseRibbon(1)+goalCard(nextGoal())+'<p>'+T('Choose A or B to review the response and clues. What personal details can you leave out?','選擇 A 或 B 檢視回應與線索。哪些個人資料可以省略？')+'</p>'
  const i=reviewPage-1,r=results[i],row=item(i)
  if(mission>=5)return nav+dutyReview(r,i,true)
- return nav+'<div class="reviewBox"><h2>'+'AB'[i]+' · '+row[0]+'</h2><strong class="'+(r.ok?'':'miss')+'">'+(r.ok?T('Correct response','回應恰當'):T('Review the decision','重新檢視決定'))+'</strong><p>'+selected(r,i)+'</p><p>'+row[r.ok?7:8]+'</p>'+
+ return nav+caseRibbon(i)+'<div class="reviewBox"><h2>'+'AB'[i]+' · '+row[0]+'</h2><strong class="'+(r.ok?'':'miss')+'">'+(r.ok?T('Correct response','回應恰當'):decisionWord(r))+'</strong><p>'+selected(r,i)+'</p><p>'+row[r.ok?7:8]+'</p>'+
  (r.ok?'':'<strong>'+T('Better choice','較佳選擇')+'</strong><p>'+row[4]+'</p>')+
  [1,2].map(j=>'<strong class="'+(r.n>=j?'':'miss')+'">'+(r.n>=j?T('Seen','已見'):T('Missed','遺漏'))+' · '+j+'</strong><p>'+row[j+1]+'</p>').join('')+
  '<hr><strong>'+T('Discuss','討論')+'</strong><p>'+reviewQuestion(i)+'</p></div>'
@@ -6931,10 +6972,10 @@ let festivalLayout=0,caseStatus=0,caseTag='F7'
 const caseActions=[
  'Keep clear and request specialists|保持距離並要求專責支援',
  'Keep clear and update the assigned team|保持距離並向已指派的隊伍更新情況',
- 'Log the confirmed clearance|記錄已確認解除警報'
+ 'Record the clearance and reopen the section|記錄解除警報，重開該段通道'
 ]
 function caseReport(i){
- const row=cases[3][1].map(L)
+ const row=[T('Unattended case','無人看管的箱子'),T('A closed case sits beside a festival barrier.','節慶圍欄旁有一個未開啟的箱子。')]
  row[2]=T('The case label reads ','箱上標籤為 ')+caseTag+T('. It does not establish what is inside.','，不能憑標籤判斷箱內物品。')
  row[3]=caseTag+' · '+L([
   'Control confirms a related threat report. No specialist team is assigned.|控制中心確認收到相關威脅報告，尚未指派專責隊伍。',
@@ -6947,6 +6988,7 @@ function caseReport(i){
   'The assigned team receives the update. The cordon stays in place.|已指派的隊伍收到最新情況，封鎖線維持不變。',
   'The steward records the clearance and reopens this section.|工作人員記錄解除警報，重新開放這一區。'
  ][caseStatus])
+ row[8]=row[7]
  if(results[i]&&!results[i].ok){
   const action=(caseStatus+results[i].pick)%3
   row[8]=L(action===2?'Control has not cleared the case. The steward keeps the cordon in place.|控制中心尚未解除警報，工作人員維持封鎖。':caseStatus===2?'Control already closed this alert. A repeat call delays reopening.|控制中心已解除警報，重複通報延誤重開。':action===1?'No team was assigned. The update reaches nobody and the request is delayed.|尚未指派隊伍，無人接收更新，延誤支援。':'The second request duplicates an assignment. The team still needs your update.|重複要求支援，已指派的隊伍仍在等候最新情況。')
@@ -6954,25 +6996,321 @@ function caseReport(i){
  return row
 }
 const clearExit=()=>festivalLayout%2?1:-1
+// A delayed decision holds visitors back. It cannot move a physical fence.
+const gateRestricted=()=>festivalLayout>=2
+const heldAtGate=pick=>gateRestricted()&&pick===2
 function festivalReport(i){
- const row=cases[3][0].map(L),east=clearExit()>0
+ const row=[T('Festival exit','節慶出口'),T('Visitors gather between two exit signs.','遊人在兩個出口指示牌之間聚集。')],east=clearExit()>0
  const busy=east?T('west (W)','西閘（W）'):T('east (E)','東閘（E）')
  const open=east?T('east (E)','東閘（E）'):T('west (W)','西閘（W）')
- row[2]=(festivalLayout<2?T('The queue reaches the gate · ','人龍延伸至閘口 · '):T('A maintenance fence closes the path · ','維修圍欄封閉通道 · '))+busy
- row[3]=T('Stewards confirm a clear route away from the cordon · ','工作人員確認通道暢通，可遠離封鎖區 · ')+open
- const options=['Guide pairs west (W)|分批引導兩人一組往西閘（W）','Guide pairs east (E)|分批引導兩人一組往東閘（E）'].map(L)
- row[4]=options[+east];row[5]=options[+!east];row[6]=T('Split groups between both gates','分流至兩個閘口')
- row[7]=T('All three pairs leave in stages via ','三組遊人已分批離開，途經')+open+T('. The other gate stays clear of new arrivals.','。另一閘口沒有新增人流。')
- row[8]=(results[i]?.pick===2?T('One pair must turn back. ','一組遊人要折返。'):T('Stewards stop the group. ','工作人員截停人群。'))+(festivalLayout<2?T('The queue has no space for more visitors.','人龍已無空間容納更多遊人。'):T('The fence blocks the route.','圍欄阻塞通道。'))
+ row[2]=(!gateRestricted()?T('The queue reaches the gate · ','人龍延伸至閘口 · '):T('A maintenance fence closes the path · ','維修圍欄封閉通道 · '))+busy
+ const late=handoff(i)&&!results[0].ok
+ row[3]=caseTag+(late?T(' · Visitors are waiting for the delayed update. Stewards can use ',' · 遊人正在等候延遲的通報。職員可使用'):T(' · Stewards confirm a clear route · ',' · 工作人員確認通道暢通 · '))+open
+ const options=(late?['Relay the update, then use the west gate (W)|先轉達消息，再引導遊人往西閘（W）','Relay the update, then use the east gate (E)|先轉達消息，再引導遊人往東閘（E）']:
+   ['Guide pairs west (W)|分批引導兩人一組往西閘（W）','Guide pairs east (E)|分批引導兩人一組往東閘（E）']).map(L)
+ row[4]=options[+east];row[5]=options[+!east]
+ row[6]=gateRestricted()?T('Hold the group until both routes reopen','等候兩條路線都重開才放行'):T('Split groups between both gates','把遊人分流到兩個閘口')
+ row[7]=(late?T('The update reaches the steward. ','職員已收到通報。'):'')+T('All three pairs leave in stages via ','三組遊人分批離開，使用')+open+T('. The other gate stays clear of new arrivals.','。另一閘口沒有新增人流。')
+ row[8]=heldAtGate(results[i]?.pick)?T('Nobody enters the fenced area. Waiting for both gates keeps people in the queue while one route is open.','沒有人進入圍欄範圍。已有一條通道可使用，等候兩個閘口重開會令遊人滯留。'):
+    (results[i]?.pick===2?T('One pair must turn back. ','一組遊人要折返。'):T('Stewards stop the group. ','職員截停遊人。'))+(!gateRestricted()?T('The queue has no space for more visitors.','人龍已沒有空間容納更多遊人。'):T('The fence blocks the route.','圍欄阻擋通道。'))
  return row
+}
+
+;
+// casefile.js
+'use strict';
+// A new flight varies the follow-up. Retry preserves the facts and resets the calls.
+let followNote=0,radioHeard=[false,false],radioShown=false,notesOpen=false
+function handoff(i){return i===1&&!!results[0]}
+function bagCall(r=results[0]){return r?(exchanges[0]+r.pick)%3:0}
+function bikeCall(r=results[0]){return r?(theft(0)?[1,0,2]:[0,1,2])[r.pick]:0}
+function followTeam(r=results[0]){
+  if(mission===1)return bagCall(r)
+  if(mission===4)return bikeCall(r)
+  return 0
+}
+
+// A short record that survives a language change, a retry and a replay.
+// The response index is internal. The player sees a shuffled set of radio calls.
+function caseBeat(title,lead,first,second,choices,radio,ask){
+  const row=[title,lead,first,second,...choices.map(c=>c[0]),choices[0][1],
+    choices[results[1]?.pick??2][1]].map(L)
+  row.calls=choices
+  row.radio=L(radio)
+  row.question=L(ask)
+  return row
+}
+function followBag(){
+  const kind=exchanges[0],sent=bagCall(),officer=sent===1,aid=sent===2
+  const title='At the rest point|休息處跟進'
+  if(kind===0){
+    const who='The same two visitors stop at the help point. Check what they agree on.|剛才兩人來到服務站。留意雙方確認了甚麼。'
+    const first='The recipient still holds the yellow bag. Both visitors speak freely.|接袋人仍拿着黃袋，兩人都能自在交談。'
+    if(followNote)return caseBeat(title,who,first,
+      'The first visitor points inside the bag. The recipient stops and asks staff to help.|原持袋人指向袋內，接袋人停下來向職員求助。',[
+      [officer?'Ask the officer to arrange a private check|請在場警員安排私下核對':'Ask desk staff to compare the parcels privately|請職員私下核對包裹',
+       'Staff find two similar parcels. Both visitors agree on the exchange and keep their details private.|職員發現兩件相似包裹。雙方確認換回物品，個人資料得以保密。','desk'],
+      ['Log a possible missing item for later enquiry|先登記失物，稍後跟進',
+       'There is a record, but both visitors are here and have asked to compare the parcels now.|已備案，但兩人都在場，並要求現在核對包裹。','note',.5],
+      ['Close the enquiry as a voluntary transfer|確認雙方自願交接，結束查詢',
+       'They agreed to pass the bag. They still need help checking what went inside.|雙方自願交接手袋，但仍需要協助核對袋內物品。','close']],
+      'Both visitors say the transfer was agreed. They may have mixed up two parcels.|兩人都確認自願交接，可能弄錯了兩件包裹。',
+      'How can you help with a mix-up without making an accusation?|如何協助處理錯拿物品，又避免妄下指控？')
+    return caseBeat(title,who,first,
+      'They both nod and wave. The desk confirms that neither needs help.|兩人點頭揮手，服務站確認雙方均毋須協助。',[
+      [sent?'Stand down the team and log the handover|通知隊伍撤回，記錄交接':'Log their confirmation and close the enquiry|記錄雙方確認，結束查詢',
+       'The desk closes the enquiry. Both visitors go on their way with no extra personal details recorded.|服務站結束查詢。兩人繼續行程，沒有額外記錄個人資料。','close'],
+      ['Ask the desk to reconfirm with each person|請職員分別向兩人再確認',
+       'Staff respect their privacy, but repeat a check both visitors just completed.|職員尊重私隱，但重複了兩人剛完成的確認程序。','desk',.5],
+      ['Keep a missing-property enquiry open|保留失物查詢紀錄，繼續跟進',
+       'Both have confirmed the handover. An open enquiry leaves staff looking for an item nobody has lost.|兩人均已確認交接。查詢未結束，職員繼續尋找無人報失的物品。','note']],
+      'Both visitors arranged the handover. No property has been reported missing.|雙方事先約好交收，沒有人報失物品。',
+      'What would justify keeping this enquiry open?|甚麼新資料才足以讓查詢繼續？')
+  }
+  if(kind===1){
+    const lead='The caller arrives at the rest point without the bag. Check which help is still missing.|求助者自行到達休息處，手袋已不在身邊。查看仍欠哪項支援。'
+    const first='The seated caller points back towards A. The bag and the person who left are absent.|求助者坐下，指向 A。手袋及取袋離開的人均不在場。'
+    if(officer)return caseBeat(title,lead,first,
+      'A patrol is taking the account. The caller rubs an arm and asks for first aid.|巡警正在記錄經過，求助者揉着手臂，要求急救。',[
+      ['Send first aid and pause the interview|派急救員到場，暫停問話','The officer pauses. A first aider reaches the caller while the report stays open.|警員暫停問話，急救員到場協助，個案繼續跟進。','aid'],
+      ['Let the officer finish the account before calling aid|先讓警員記錄經過，再召急救員','The account is preserved, but the request for care waits behind the interview.|經過已記錄，但求助者要等問話結束才能獲得協助。','lateAid',.5],
+      ['Assign a second patrol to take a witness account|再派巡警記錄目擊者口供','One officer already has the report. The second call leaves the request for care unanswered.|已有警員在處理報告。再派巡警仍未回應急救要求。','patrol']],
+      'One patrol is with the caller. No first aider has been sent.|一隊巡警在場，尚未派急救員。',
+      'Which part of the request is still outstanding?|求助者尚欠哪一項支援？')
+    if(aid)return caseBeat(title,lead,first,
+      'A first aider is present. The caller wants to report being pushed and losing the bag.|急救員已在場。求助者想報告被推倒及失去手袋的經過。',[
+      ['Send a patrol to take the account when ready|派巡警到場，待求助者準備好才記錄經過',
+       'Care continues. A patrol records what was seen and what the caller says separately.|急救繼續。巡警分開記錄目擊情況及求助者的說法。','patrol'],
+      ['Arrange a later call about the missing bag|安排稍後致電跟進失袋','There is a follow-up, but it delays the report of force the caller wants to make now.|已安排跟進，但延誤了求助者希望即時作出的推撞報告。','note',.5],
+      ['Refer the bag to lost property only|只轉交失物處跟進','A property note leaves the reported push unaddressed.|失物紀錄沒有處理推撞報告。','close']],
+      'The first aider is already helping. No officer has the account of the push.|急救員正提供協助，尚未有警員記錄推撞經過。',
+      'What can a patrol do here that first aid alone cannot?|在這個情況下，巡警能提供甚麼額外協助？')
+    return caseBeat(title,lead,first,
+      'The caller asks for help with a sore arm and wants to report the push. Nobody has arrived.|求助者表示手臂疼痛，並想報告被推倒的經過。尚未有人到場。',[
+      ['Send first aid and a patrol to the caller|派急救員及巡警到求助者身旁','A first aider attends while a patrol waits to take the caller’s account.|急救員先提供協助，巡警在旁等候記錄經過。','both'],
+      ['Send first aid and note the missing bag|派急救員並記錄失袋','Care arrives. The request to report force still needs a patrol.|急救員到場，仍須巡警處理推撞報告。','aid',.5],
+      ['Ask the desk to check for a returned bag|請職員查看有否人交還手袋','Checking the desk delays care and leaves the call for a patrol unanswered.|查詢失物延誤了支援，巡警仍未接報。','desk']],
+      'No unit is assigned. The caller has asked both for care and to make a report.|尚未派出隊伍。求助者要求急救及報案。',
+      'How did the decision at A affect the help needed here?|A 的決定如何影響這裏需要的支援？')
+  }
+  const where='The caller has reached a seat with the helper. Check the latest request.|當事人已與協助者自行到達座位。查看最新需要。'
+  const first='The yellow bag rests beside its holder. The other visitor stays to help.|黃袋放在持袋人身旁，另一人留在旁邊協助。'
+  if(aid&&!followNote)return caseBeat(title,where,first,
+    'The first aider is beside the seated visitor. They nod to each other and the helper lowers their hand.|急救員在當事人身旁，雙方點頭，協助者放下求助手勢。',[
+    ['Confirm the handover to the first aider|確認已交由在場急救員跟進','The first aider stays with the visitor. The helper is thanked and no extra team is diverted.|急救員繼續照顧當事人。協助者獲致謝，毋須額外調派隊伍。','finish'],
+    ['Keep the desk on standby for a second update|請職員候命，再等一次匯報','Care continues. The desk waits even though the first aider accepted the handover.|急救繼續。急救員已接手，服務站仍在候命。','note',.5],
+    ['Send another first aider to take over|再派一名急救員接手','The current first aider has accepted the handover. The extra request ties up another team.|在場急救員已接手，重複召援佔用了另一隊人手。','aid']],
+    'The first aider has taken over. The helper confirms no property was lost.|急救員已接手。協助者確認沒有失物。',
+    'What changed once a first aider accepted the handover?|急救員接手後，情況有何改變？')
+  if(aid)return caseBeat(title,where,first,
+    'The first aider raises a hand and requests ambulance support. The visitor stays seated.|急救員舉手要求救護車支援，當事人繼續坐着。',[
+    ['Relay the ambulance request with the location|轉達救護車要求及所在位置','Control confirms the location. An ambulance crew joins the first aider.|控制中心確認位置，救護人員到場支援急救員。','ambulance'],
+    ['Send a second first aider to assess the request|再派一名急救員評估需要','A second assessment uses time while the ambulance request is still waiting.|再次評估需時，救護車要求仍未轉達。','aid',.5],
+    ['Mark the first-aid handover complete|記錄急救交接完成','An earlier handover does not cover the new request for an ambulance.|先前的急救交接未涵蓋新的救護車要求。','finish']],
+    'The first aider has requested an ambulance at the rest point. Control is waiting for the location.|急救員要求救護車到休息處，控制中心正等候位置資料。',
+    'Which new message changed the level of help requested?|哪一項新消息改變了所需的支援？')
+  return caseBeat(title,where,first,
+    officer?'A patrol is here. The helper signals again and asks for a first aider.|巡警已到場。協助者再次揮手，要求急救員到場。':'The helper waves again. The seated visitor asks for a first aider.|協助者再次揮手，當事人要求急救員到場。',[
+    [officer?'Ask the patrol to meet first aid here|請巡警在此接應急救員':'Direct a first aider to the seat|指引急救員到座位旁','The helper shows the first aider where to go. The bag stays with its holder.|協助者帶領急救員到場，黃袋仍在持袋人身旁。','aid'],
+    ['Ask the desk for another welfare check|請職員再確認當事人的情況','Staff check again. The visitor has already asked for a first aider and must wait.|職員再次查看，當事人已要求急救，仍須等候。','desk',.5],
+    ['Confirm the bag is safe and close the call|確認手袋安全，結束通報','The bag is accounted for. The person still needs help.|手袋去向已清楚，當事人仍需要協助。','close']],
+    'The person wants assistance with the fall. There is no report of missing property.|當事人因跌倒而求助，沒有人報失物品。',
+    'Why does the bag’s location matter less than the latest request?|為甚麼當事人的最新要求比手袋的位置更重要？')
+}
+
+function bikeReport(){
+  const cut=theft(0),listed=results[0]?.pick===2
+  const clear='Log the repair and let the rider continue|記錄維修，讓騎車者繼續行程'
+  const send='Request a quiet check of the damaged lock|請巡警低調查證車鎖受損情況'
+  const desk='Ask the cycle desk to check its repair list|請單車服務站核對維修紀錄'
+  const record=['Blue bicycle at the rack|單車架旁的藍色單車',...Array.from({length:3},(_,n)=>clue(cut,n)),
+    cut?send:clear,cut?clear:send,desk,
+    cut?'A patrol notes the cut cable and asks the rider about the repair. Ownership is still unconfirmed.|巡警記下車鎖被剪斷，向騎車者了解維修情況。車主身份仍未確認。':
+      'A tyre was inflated and the rider used a key. The rider continues to the cycle desk.|騎車者為輪胎充氣，並用鑰匙開鎖，再前往單車服務站。',
+    listed?(cut?'The desk starts a check. Nobody has documented the cut cable at the rack.|服務站開始核對，但還沒有人在單車架記錄被剪斷的車鎖。':
+      'The desk checks a routine repair. The key and grey basket already distinguish this bike from the report.|服務站查核日常維修。鑰匙和灰色車籃已顯示這不是報案描述的單車。'):
+      cut?'The damaged cable remains at the rack without a record. The desk can still check the bike.|單車架的斷鎖尚未記錄，服務站仍可核對單車。':
+      'The rider is delayed. The tool was connected to the tyre and the lock opened with a key.|騎車者受到耽誤。工具接着輪胎，車鎖亦用鑰匙打開。']
+  return record.map((v,k)=>k>0&&k<4?v:L(v))
+}
+function followBike(){
+  const cut=theft(0),team=bikeCall(),title='At the cycle desk|單車服務站'
+  const lead='The rider stops at the desk with the same bike. Check the basket and the repair slip.|騎車者推着同一輛單車到服務站。查看車籃和維修單。'
+  const first=cut?'The blue bike still has the orange basket. The cut cable stayed at A.|藍色單車仍配有橙色車籃。斷鎖留在 A。':'It is the blue bike with a grey basket. The report described an orange one.|這輛藍色單車配有灰色車籃。報案提到的是橙色車籃。'
+  if(!cut)return caseBeat(title,lead,first,
+    'The rider shows a tyre-service slip. The desk confirms the report concerns a different bike.|騎車者出示輪胎維修單。服務站確認報案涉及另一輛單車。',[
+    [team===1?'Release the patrol and keep the original report open|通知巡警撤回，保留原來的報案':'Exclude this bike and keep the orange-basket report open|排除這輛車，繼續跟進橙色車籃報案',
+      'This rider continues. The original report remains open for the correct bike.|這名騎車者繼續行程。原來的報案仍在跟進，以尋找正確的單車。','ride'],
+    ['Ask for a second check of this repair slip|請職員再次核對這張維修單','The desk already verified the repair. A second check delays the rider.|服務站已核實維修紀錄。再次查證令騎車者受到耽誤。','desk',.5],
+    ['Close the original report as a routine repair|把原來的報案列作一般維修結案','This was a repair, but the report about an orange basket is still unresolved.|這是一般維修，但有關橙色車籃的報案仍未解決。','close']],
+    'The grey-basket bike has a tyre booking. The original caller is still looking for a different bike.|灰籃單車有輪胎維修預約。原報案人仍在尋找另一輛單車。',
+    'Which enquiry can be closed and which one must stay open?|哪一項查詢可以結束？哪一項仍須跟進？')
+  if(followNote)return caseBeat(title,lead,first,
+    'A green slip is raised. The desk confirms a booked lock removal and the caller withdraws the report.|騎車者舉起綠色維修單。服務站確認已預約拆鎖，報案人撤回報案。',[
+    [team===1?'Update the patrol and close the lock report|通知巡警已核實，結束車鎖報案':'Log the verified repair and close the enquiry|記錄已核實的維修並結束查詢',
+      'The rider leaves with the bike. The record explains the cut cable without alleging theft.|騎車者推車離開。紀錄交代剪鎖原因，沒有指控他人盜竊。','ride'],
+    ['Request another check with the workshop|請維修人員再次核實','The booking and the caller already confirm the explanation. The additional check delays the rider.|預約和報案人均已確認原因。額外查證耽誤了騎車者。','desk',.5],
+    ['Keep the possible theft report active|保留懷疑失竊報案','The verified repair and withdrawal have not been added to the record. An unnecessary search continues.|紀錄沒有反映已核實的維修及撤回報案，導致不必要的搜尋。','note']],
+    'The booking covers this bike and this lock. A broken cable alone cannot establish theft.|預約包括這輛單車及這把鎖。單憑斷鎖不能確認失竊。',
+    'Which new fact changes how you interpret the cut cable?|哪一項新資料改變了你對斷鎖的理解？')
+  return caseBeat(title,lead,first,
+    'The amber slip covers a tyre only. The desk has no record of lock removal. The caller still wants a check.|琥珀色單據只涉及輪胎。服務站沒有拆鎖紀錄。報案人仍要求查證。',[
+    [team===1?'Update the officer and check the lock privately|向在場警員更新資料，私下核對車鎖':'Request a patrol to check the lock privately|請巡警私下核對車鎖',
+      'A patrol compares the service details with the report. Nobody is accused on the strength of the basket alone.|巡警核對維修資料和報案內容，沒有單憑車籃便作出指控。','check'],
+    ['Ask the desk to look for another booking|請服務站再找其他預約','Checking the register is useful. The caller is still waiting for the unexplained damage to be checked.|查冊有用，報案人仍等候查證未解釋的車鎖損毀。','desk',.5],
+    ['Accept the tyre slip and close the report|接納輪胎單據，結束報案','The slip explains work on a tyre. It leaves the cut lock unexplained.|單據解釋了輪胎維修，未能解釋剪鎖原因。','close']],
+    'A tyre-service receipt is on file. Staff cannot verify the cut lock from it.|紀錄中有輪胎維修單，職員無法由此核實剪鎖安排。',
+    'What can the slip establish, and what still needs checking?|單據能確認甚麼？還須查證甚麼？')
+}
+// The route, evidence replay and outcome all read the committed first call.
+// No follow-up writes into the first result, including in comparison mode.
+function missingAtCrash(r=results[0]){return units.filter(j=>!onSite(j)&&!r?.crew?.includes(j))}
+function leadVehicle(r=results[0]){
+  const need=missingAtCrash(r)
+  return [1,2,0].find(j=>need.includes(j))??[1,2,0].find(j=>r?.crew?.includes(j)&&!onSite(j))??0
+}
+function carryForward(r=results[0]){
+  if(!r)return ''
+  if(mission===0){
+    if(obstructed(0)&&!r.ok)return T('A is still blocked. A steward diverts people to B.','A 仍受阻，職員引導行人改經 B。')
+    return r.ok?T('The path at A is clear. Check the crossing on the same route.','A 的通道暢通。請查看同一路線上的過路處。'):
+      T('Staff are held up at A. Check the crossing at B.','職員滯留在 A。查看 B 的過路處。')
+  }
+  if(mission===1){
+    const unit=L(['No team assigned.|尚未派出隊伍。','Patrol on scene.|巡警已到場。','First aider on scene.|急救員已到場。'][bagCall(r)])
+    return L(['A few minutes later, both visitors stop at B.|幾分鐘後，兩人來到 B。','A few minutes later, the caller is at B without the bag.|幾分鐘後，求助者在 B 休息，手袋已不在身邊。','A few minutes later, the visitor and helper reach B together.|幾分鐘後，當事人與協助者一起到達 B。'][exchanges[0]])+(zh?'':' ')+unit
+  }
+  if(mission===2){
+    const missing=missingAtCrash(r)
+    return (missing.length?T('Control adds ','控制中心補派')+unitNames(missing)+T('. ','。'):T('Teams confirmed. ','隊伍已確認。'))+
+      L(teamLabels[leadVehicle(r)])+T(' · Route needed at B.','車輛需要在 B 通過。')
+  }
+  if(mission===3){
+    const status=caseStatus===2?(r.ok?T('Section reopened','場地已重開'):T('Reopening delayed','重開延誤')):
+      r.ok?T('Cordon in place','封鎖線已設置'):T('Cordon held pending a check','維持封鎖線待查')
+    return caseTag+' · '+status+T('. Check the gate flow at B.','。請查看 B 的出口人流。')
+  }
+  if(mission===4)return T('A few minutes later at B · ','幾分鐘後在 B · ')+
+    L(['The rider arrives. No check is on file.|騎車者到達，尚未有查證紀錄。','The patrol meets the rider.|巡警與騎車者會合。','The cycle desk has started your records check.|單車服務站已按要求核對紀錄。'][bikeCall(r)])
+  return districtContinuity(r)
+}
+
+function partialCredit(i,pick,crew){
+  if(crew){
+    const needed=units.filter(j=>!onSite(j))
+    return needed.some(j=>crew.includes(j))?.5:0
+  }
+  if(pick===0)return 0
+  if(handoff(i)&&(mission===1||mission===4))return item(i).calls[pick][3]||0
+  if(mission===1){
+    const action=(exchanges[i]+pick)%3
+    return action===1||action===2&&exchanges[i]===1?.5:0
+  }
+  if(mission===4&&pick===2)return .5
+  if(mission===0&&(!theft(i)&&!obstructed(i)&&pick===1||theft(i)&&obstructed(i)&&pick===2))return .5
+  if(mission===2&&pick===2)return .5
+  if(mission===3&&!theft(i)&&pick===2)return .5
+  if(mission===3&&theft(i)&&caseStatus!==2&&(caseStatus+pick)%3!==2)return .5
+  return 0
+}
+function followCue(i,r){
+  if(!r.ok)return r.partial||item(i).calls[r.pick][3]?T('More to do','尚待跟進'):T('Unresolved','尚未解決')
+  return L(({ride:'Rider continues|騎車者繼續行程',check:'Lock check|查證車鎖',close:'Enquiry closed|查詢結束',
+    desk:'Private check|私下核對',finish:'Care confirmed|已確認接手',ambulance:'Crew arrives|救護員到場',
+    both:'Care and report|急救及報案',aid:'First aid arrives|急救員到場',patrol:'Patrol arrives|巡警到場'})[item(i).calls[0][2]])
+}
+function radioReply(i=index){
+  if(mission>=5)return dutyRadio(i)
+  if(handoff(i)&&(mission===1||mission===4))return item(i).radio
+  if(mission===1)return L([
+    'The caller saw a bag change hands. Neither visitor has reported a loss.|報案人見到有人交接手袋，兩人均沒有報失。',
+    'A visitor asks to report a push. The other person has left with the bag.|有人要求報告被推撞的經過，另一人已拿袋離開。',
+    'The caller asks for help after a fall. The bag is still beside its holder.|有人因跌倒而求助。手袋仍在持袋人身旁。'
+  ][exchanges[i]])
+  if(mission===4)return T('The report mentions an orange basket. A tool alone cannot establish who owns a bike.','報案提到橙色車籃。不能單憑工具判斷單車誰屬。')
+  if(mission===0){
+    if(theft(i)&&handoff(i)&&!results[0].ok&&obstructed(0))return obstructed(i)?
+      T('People are being diverted here from A. The driver cannot be found.','行人由 A 改道來到這裏，暫未能找到司機。'):
+      T('People are being diverted here from A. The driver has stopped to let them cross.','行人由 A 改道來到這裏，司機正停車讓行人通過。')
+    if(theft(i))return obstructed(i)?T('The car is unattended. The crossing is still in use.','車內無人，仍有行人使用過路處。'):T('The driver is waiting for the crossing to clear.','司機正在等候行人通過。')
+    return T('A loading permit is active. It covers the bay only. The pavement must remain usable.','上落貨許可證仍然有效，範圍只限車位。行人路須保持暢通。')
+  }
+  if(mission===2)return theft(i)?collisionReport(i)[3]:T('Both lanes run the same way. The barrier is fixed in place.','兩線同向，路障已固定。')
+  if(mission===3)return theft(i)?caseReport(i)[3]:festivalReport(i)[3]
+  return ''
+}
+
+function districtContinuity(r){
+  if(district==='wc'){
+    const count=r.orders.filter(id=>id!==3).length
+    return T(count+(count===1?' team at A. ':' teams at A. '),'A 已調派 '+count+' 隊。')+availability(1)
+  }
+  if(district==='cwb'){
+    const carry=nextWave(1,0).carry
+    if(!carry)return T('No delays from A. A fresh wave is approaching B.','A 沒有延誤，新一輪人車正抵達 B。')
+    return [T('Extra traffic from A','A 帶來額外車流'),T('More people waiting after A','A 令更多人等候'),T('Added pressure at the exit','出口壓力增加')][mission-5]+' · +'+carry
+  }
+  const mark=emblemName(r.pin)
+  if(mission===7){
+    return mark+' · '+L(['Aid was called to A. Check the relay board at B.|已召援到 A。請查看 B 的通報板。','A was logged as a drill. Check the relay board at B.|A 已記錄為演習。請查看 B 的通報板。','The response is on hold. Check the relay board at B.|支援暫緩。請查看 B 的通報板。'][r.action])
+  }
+  if(!r.matched)return mark+T(' · Your entry differs from the scene. The desk needs a comparison.',' · 你的紀錄與現場不同。服務站需要核對。')
+  return mark+' · '+L((mission===5?[
+    'Patrol checking the display. Compare the garden sighting.|巡警正在查看展架，請比對花園的發現。',
+    'A transfer was logged. Check the paperwork at B.|已記錄交收，請查看 B 的文件。',
+    'A second inventory check is in progress.|正在再次點算器材。'
+  ]:[
+    'Staff checked the bench. Compare the ticket at B.|職員已查看長椅，請比對 B 的認領票。',
+    'No recovery was logged at A. Check the claim at B.|A 沒有拾獲物品的紀錄，請查看 B 的認領要求。',
+    'A desk enquiry is open. Compare the claim ticket.|已開立查詢，請比對認領票。'
+  ])[r.action])
+}
+function dutyRadio(i){
+  if(district==='wc')return availability(i)+T('. Recalling a team takes time.','。召回隊伍需要時間。')
+  if(district==='cwb')return flowRule()
+  if(i){
+    const d=exhibitData(1),a=results[0]
+    const photo=a.n?T('A photo','A 照片')+' · '+emblemName(d.first):T('No photo at A','A 沒有照片')
+    return photo+'   /   '+T('Filed','已記錄')+' · '+emblemName(a.pin)
+  }
+  return L(['Check the seal against the release slip. A symbol alone cannot confirm a transfer.|請核對封條及交收單。單憑圖案未能確認交收。','A companion can take charge of a bag. Check who remains by the bench.|同行者可能接手看管行李。留意誰留在長椅旁。','A drill is scheduled. Staff still need to check whether someone is asking for help.|現場已安排演習，職員仍須查看是否有人求助。'][mission-5])
+}
+function relayReport(d){
+  const a=results[0],name=emblemName(d.mark),called=a.action===0
+  const sent=called?T('The team has been called. ','隊伍已接報。'):T('No team was called. ','尚未召援。')
+  const board=[
+    T('West relay board','西面通報板'),
+    T('The west post has a message about A. Check its destination and the update.','西面崗位有關於 A 的通報，請查看目的地及最新消息。'),
+    T('The destination symbol on the board is ','通報板上的目的地圖案為')+name+T('.','。'),
+    d.live?sent+T('The east post confirms a visitor fell beside the drill and still needs care.','東面崗位確認有訪客在演習場旁跌倒，仍需要協助。'):
+      T('The instructor shows the drill board. The east post confirms a dummy exercise and no request for care.','導師展示演習牌，東面崗位確認是使用假人的演習，沒有人求助。')
+  ]
+  const actions=[
+    called?'Confirm the board destination for the relief crew|向支援隊伍確認通報板所示目的地':'Send aid to the destination on the board|派急救員到通報板所示目的地',
+    called?'Relay the drill confirmation and release the crew|轉達演習確認，讓隊伍回復候命':'Record the drill and keep the team available|記錄演習，讓隊伍候命',
+    called?'Correct the destination and direct relief to A|更正目的地，指引支援隊伍到 A':'Correct the board and send aid directly to A|更正通報板，派急救員直往 A'
+  ].map(L)
+  const why=d.live?d.same?T('The board matches the original station. The visitor, separate from the exercise, needs help.','通報板與原來崗位相符。訪客在演習場旁跌倒，需要協助。'):
+    T('The east post needs aid, but the board points to another station. Correcting the symbol avoids a detour.','東面崗位需要急救，但通報板指向另一崗位。更正圖案可免繞路。'):
+    T('The instructor and the station have confirmed a drill. A flag by itself cannot establish that.','導師和崗位均已確認演習，單憑旗號無法作出這個判斷。')
+  const impact=d.live?[
+    d.same?'The team has the correct destination.|隊伍已獲正確目的地。':'The board sends help towards a different station.|通報板引導支援前往另一個崗位。',
+    'A genuine request is recorded as a drill. Help is delayed.|真正的求助被記錄為演習，延誤支援。',
+    d.same?'The correct board is checked twice, delaying the message.|重複核對正確的通報板，延誤訊息。':'The corrected destination reaches the team.|隊伍收到已更正的目的地。'
+  ]:['A standby team is diverted to the drill.|候命隊伍被調往演習場。','The drill continues and the team remains available.|演習繼續，隊伍可供調派。','The correction still sends a crew to a confirmed drill.|更正後仍派隊前往已確認的演習。']
+  return Object.assign(board,{actions,why,impact:impact.map(L),question:T('Which evidence tells you if help is needed, and which tells you where?','哪些線索說明是否需要協助？哪些說明目的地？')})
 }
 
 ;
 // scenario.js
 'use strict';
-function chooseScenario(i,replay=false){
+function chooseScenario(i,replay=false,scene=null){
  free=i<0;mission=Math.max(0,i);swap=replay?!swap:Math.random()<.5
+ // Arrival order is part of the story. A always establishes the situation.
+ if(i===0)swap=true
+ if(i===2||i===3)swap=false
  if(i>=5)chooseDuty(replay)
+ followNote=replay?1-followNote:Number(Math.random()<.5)
  if(i===3){
   festivalLayout=replay?(festivalLayout+1+Math.floor(Math.random()*3))%4:Math.floor(Math.random()*4)
   caseStatus=replay?(caseStatus+1+Math.floor(Math.random()*2))%3:Math.floor(Math.random()*3)
@@ -6984,9 +7322,24 @@ function chooseScenario(i,replay=false){
   openSide=Math.random()<.5?-1:1
  }
  if(i===1){
-  let pair=Math.floor(Math.random()*9)
-  if(replay&&pair===exchanges[0]*3+exchanges[1])pair=(pair+1)%9
-  exchanges=[Math.floor(pair/3),pair%3];mirror=exchanges.map(()=>Math.random()<.5?-1:1);exchangeStart=time
+  const kind=replay?(exchanges[0]+1+Math.floor(Math.random()*2))%3:Math.floor(Math.random()*3)
+  const side=Math.random()<.5?-1:1
+  exchanges=[kind,kind];mirror=[side,side];exchangeStart=time
+  }
+  // Optional classroom openings correspond to scenes in the separate replay.
+  // Retry keeps the case and changing the variation returns to normal play.
+  if(!replay&&scene){
+    if(i===1){
+      const code=['handover','mixup','pull','follow','trip','response'].indexOf(scene)
+      if(code>=0){
+        const kind=floor(code/2)
+        exchanges=[kind,kind];mirror=[1,1];followNote=code%2
+      }
+    }
+    if(i===4&&['pump','receipt','tyre'].includes(scene)){
+      swap=scene==='pump'
+      followNote=Number(scene==='receipt')
+    }
  }
 }
 
@@ -7066,12 +7419,13 @@ function exhibitData(i,seed=dutySeed,n=mission){
   const first=floor(seed/4)%3,other=floor(seed/12),same=other===0
   const alarm=!!(seed&1),second=!!(seed&2)
   const mark=i?(first+other)%3:first
-  // The emergency at each post is independent. A matching exercise flag
-  // does not prove that somebody on the ground is a training dummy.
-  const live=n===7?(i?second:alarm):!i?alarm:same&&alarm
+  // Both stations belong to one drill. B relays the outcome from A.
+  // A wrong destination can be corrected without inventing a second fall.
+  const live=n===7?alarm:!i?alarm:same&&alarm
   const pin=i?+!same:mark
-  const answer=n===7||!i?+!live:!same?2:alarm?0:1
-  return {mark,first,same,alarm,live,pin,answer,second,side:second?-1:1}
+  const answer=!i?+!live:n===7?!alarm?1:same?0:2:!same?2:alarm?0:1
+  const logged=!!(results[0]?.action===0&&results[0].matched)
+  return {mark,first,same,alarm,live,pin,answer,second,side:second?-1:1,logged}
 }
 function fileCase(i,action,pin,n){
   const d=exhibitData(i)
@@ -7081,6 +7435,7 @@ function fileCase(i,action,pin,n){
 }
 function detectiveReport(i){
   const d=exhibitData(i),mark=emblemName(d.mark),alarm=d.alarm
+  if(mission===7&&i)return relayReport(d)
   let clues,actions,question,why,impact
   if(mission===5&&!i){
     clues=[
@@ -7090,21 +7445,21 @@ function detectiveReport(i){
       alarm?T('The tether parts as the case moves. The attendant reaches after it.','相機箱移動時繫帶斷開。工作人員伸手想取回。'):
         T('The attendant raises a release slip and hands over the case.','工作人員舉起交收單，再交出相機箱。')
     ]
-    actions=['Request a discreet theft check|請巡邏人員低調查證失竊報告','Log an authorised handover|記錄為獲准交收','Alert everyone to a confirmed theft|向全場宣布已證實失竊']
+    actions=['Request a discreet check of the transfer|請巡警低調查證交收情況','Log an authorised handover|記錄為獲准交收','Pause the display for a full inventory check|暫停展覽，全面點算器材']
     why=alarm?T('The broken tether and the attendant’s reaction justify a check. Theft is still unconfirmed.','繫帶斷開，加上工作人員的反應，值得查證。尚未能確定是失竊。'):
       T('The release slip and deliberate handover explain the movement.','交收單和主動交收的動作解釋了箱子的去向。')
-    impact=alarm?['A patrol checks the stand and notes the broken tether.|巡邏人員到展架記下繫帶破損的情況。','Nobody checks the damaged stand. The report stays unresolved.|無人查看受損展架，報告未能跟進。','An unverified accusation disrupts the display.|未經核實的指控擾亂展覽。']:
-      ['A legitimate transfer is interrupted.|正常交收被打斷。','The exhibition team finishes the transfer.|展覽人員順利完成交收。','The public alert creates a false alarm.|公開宣布引起誤報。']
+    impact=alarm?['A patrol checks the display and notes the broken tether.|巡警查看展架，記下繫帶破損的情況。','Nobody checks the damaged stand. The report stays unresolved.|尚未有人查看受損展架，個案未解決。','A full count delays a check on the one broken tether.|全面點算器材延誤了對受損繫帶的查證。']:
+      ['A legitimate transfer is interrupted.|正常交收受到干擾。','The exhibition team finishes the transfer.|展覽團隊完成交收。','An unnecessary count delays a signed handover.|不必要的點算令已簽署的交收受到耽誤。']
     question=T('What made this different from simply carrying a camera case?','除了拿走相機箱，還有甚麼重要線索？')
   }else if(mission===5){
     clues=[
       T('Garden sighting','花園目擊報告'),
-      T('Another camera case reaches the garden. Compare its symbol and paperwork.','另一個相機箱到達花園。比對箱上圖案和交收文件。'),
+      T('A camera case reaches the garden. Compare its symbol and paperwork with A.','相機箱到達花園。請比對 A 的標記及交收文件。'),
       T('The garden case has this white marking. ','花園裏的相機箱標記為')+mark,
       d.live?T('A torn strap hangs from the handle. There is no release slip.','手柄垂着斷帶，現場沒有交收單。'):
        T('A green slip is held up at the desk. The strap is intact.','有人在櫃枱前舉起綠色交收單，繫帶完整。')
     ]
-    actions=['Pass the location to the patrol for a check|將位置交給巡邏人員查證','Confirm the signed transfer from A|確認是 A 的正式交收','Keep the two cases separate|將兩個相機箱分開處理']
+    actions=[results[0]?.action===0?'Update the patrol with the new location|向巡警更新所在位置':'Request a patrol check at the garden|請巡警到花園查證','Confirm the signed transfer from A|確認 A 已簽署的交收','Keep the two records separate|分開處理兩項紀錄']
     why=!d.same?T('This label differs from the one at A. The same colour alone is too weak a link.','這個標記與 A 不同，單憑顏色相近不足以聯繫兩者。'):
       alarm?T('Both the matching mark and the broken tether support a follow-up.','標記吻合，而且繫帶斷開，值得繼續跟進。'):
         T('The symbol, slip and intact strap agree with the handover at A.','標記、交收單和完整的繫帶均與 A 的交收相符。')
@@ -7122,44 +7477,46 @@ function detectiveReport(i){
       alarm?T('The last visitor walks away. The bag stays on the bench by itself.','最後一人離開，袋子獨自留在長椅上。'):
        T('A seated companion takes the handle before the other visitor leaves.','同伴在另一人離開前已坐下接過袋柄。')
     ]
-    actions=['Ask the lost-property team to attend|請失物處職員跟進','Log that the bag is attended|記錄袋子仍有人看管','Report a theft|當作失竊舉報']
+    actions=['Ask the lost-property team to attend|請失物處人員到場','Log that the bag is attended|記錄行李有人看管','Call a patrol to check for possible theft|請巡警查證是否涉及盜竊']
     why=alarm?T('The bag is unattended. Staff can check it without assuming theft.','行李袋沒有人看管，職員可先查證，毋須假設失竊。'):
        T('The handle was passed to a companion. This is not evidence of loss.','袋柄已交給同伴，沒有證據顯示失物。')
-    impact=alarm?['A steward secures the bench and logs the tag.|職員到長椅旁看管行李並記錄標記。','The bag remains unattended.|行李袋仍然沒有人看管。','A routine enquiry becomes a false theft alert.|普通查詢變成誤報失竊。']:
-       ['A steward interrupts the companions.|職員打擾正在休息的同伴。','The companions keep their bag.|同行的人繼續保管行李。','An unnecessary patrol delays both visitors.|不必要的巡查耽誤兩人。']
+    impact=alarm?['A steward stays by the bench and logs the tag.|職員留在長椅旁，記下行李牌。','The bench has no cover. A collection check is still needed.|長椅無人看管，仍須查核是否需要收回行李。','The patrol finds no sign of theft. The desk still needs a property record.|巡警未見失竊跡象，服務站仍須登記行李。']:
+      ['A steward interrupts the companions.|職員打擾了同行者。','The companions keep their bag.|行李仍由同行者保管。','An unnecessary patrol delays both visitors.|不必要的巡查令兩人受到耽誤。']
     question=T('What did you see that established whether someone was looking after the bag?','甚麼動作顯示袋子是否有人看管？')
   }else if(mission===6){
     clues=[
       T('Collection claim','認領失物'),
       T('A visitor presents a claim ticket. Compare it with the bag and check the desk record.','有人出示認領牌。比對袋上的標記，再查看櫃枱記錄。'),
       T('The claim ticket shows this symbol. ','認領牌顯示這個圖案。')+mark,
-      d.live?T('The desk displays a matching recovery notice. Staff still need to check the claim.','櫃枱展示吻合的拾獲告示，職員仍須核實認領。'):
+      d.live?(d.logged?T('The desk has your tag record. Staff still need to check the claim.','服務站已收到你的行李牌紀錄，職員仍須核對認領。'):
+       T('The desk has no verified entry from the bench. The tag needs checking before collection.','服務站未收到長椅的已核實紀錄。領取前要先核對行李牌。')):
        T('The desk shows no matching recovery notice for this claim.','櫃枱沒有與這次認領相符的拾獲告示。')
     ]
-    actions=['Refer the matching claim for staff verification|將吻合的認領交給職員核實','Record an attended bag, no recovery|記錄袋子有人看管，並非拾獲失物','Open a separate enquiry for this ticket|另案處理這張認領牌']
+    actions=[d.logged?'Refer the matching claim for staff verification|把吻合的認領交由職員核對':'Ask staff to verify the tag at the bench|請職員到長椅核實行李牌','Record an attended bag, no recovery|記錄行李有人看管，並非失物','Open a separate enquiry for this ticket|另案處理這張認領票']
     why=!d.same?T('The ticket belongs to another record. A similar bag is not enough.','認領牌屬於另一項記錄。行李袋外形相似並不足夠。'):
-      alarm?T('The tag and recovery notice match. The desk should verify ownership privately.','標記與拾獲告示相符。職員應私下核實物主身分。'):
+      alarm?(d.logged?T('The tag record matches the ticket. Ownership still needs a private check.','行李牌紀錄與認領票相符，仍須私下核實物主。'):
+        T('The symbols match, but a reliable entry is missing. Send staff back to the bench before releasing anything.','圖案相符，但欠缺可靠紀錄。交還物品前先派員返回長椅。')):
        T('The mark matches but a companion still has the bag. There was no recovery.','標記相符，但袋子仍由同伴保管，沒有拾獲失物。')
     impact=[
-      d.live?'The desk takes the matching ticket for a private check.|職員接過吻合的認領牌，私下查核。':'Staff spend time checking an unsupported claim.|職員花時間核對缺乏依據的認領。',
+      d.live?(d.logged?'Staff take the ticket for a private check.|職員接過認領票，私下查證。':'Staff keep the ticket pending a fresh check at the bench.|職員接過認領票，等候再次查看長椅。'):'Staff spend time checking an unsupported claim.|職員花時間核對缺乏依據的認領。',
       d.answer===1?'The desk avoids recording a false loss.|櫃枱避免了錯誤的失物記錄。':'An unresolved claim is closed too soon.|尚未解決的認領過早結案。',
       !d.same?'Staff separate the two records and assist the visitor.|職員分開兩項記錄並協助查詢。':'One item now has two conflicting records.|同一物件有兩份互相矛盾的記錄。'
     ]
     question=T('Why should staff verify a claim even if two markings match?','即使兩個標記相符，為何仍要由職員核實？')
   }else{
     clues=[
-      i?T('West station','西段站點'):T('East station','東段站點'),
+      T('East station','東面崗位'),
       T('A report says someone is down. Check the station flag and the movement by the mat.','有人報稱見到有人倒地。查看站旗和地墊旁的動作。'),
       T('The station flag shows this symbol. ','站旗的圖案是')+mark,
       d.live?T('Someone stumbles beside the empty mat. A bystander waves both arms for help.','有人在空置地墊旁跌倒，旁人揮動雙臂求助。'):
        T('An instructor places a jointed training dummy on the mat and raises the drill board.','導師將有關節的訓練人偶放在墊上，並舉起演習牌。')
     ]
-    actions=['Request immediate medical help|立即召援','Confirm a supervised drill|確認是有導師在場的演習','Wait for another report|等候下一宗報告']
+    actions=['Request immediate medical help|立即要求醫療支援','Confirm a supervised drill|確認有人督導的演習','Ask a steward to check before calling for aid|請職員先查證，再決定是否召援']
     why=d.live?T('The fall and call for help are separate from the exercise, regardless of the flag.','即使站旗相同，跌倒和揮手求助仍是演習以外的情況。'):
        T('A dummy, a mat and the drill board account for the report. The flag alone cannot do that.','人偶、地墊和演習牌解釋了情況，單看站旗不足以判斷。')
     impact=d.live?['A responder reaches the person who fell.|救援人員到達跌倒者身旁。','The bystander is still signalling for help.|旁人仍在揮手求救。','The wait delays care while the bystander calls again.|旁人再次求助，支援受延誤。']:
        ['A medical team is drawn away to a drill.|醫療隊因演習誤報而調離。','The instructor continues the exercise.|導師繼續演習。','An explained report stays open and ties up attention.|已查明的報告仍未結案，佔用資源。']
-    question=T('Why must the two calls be assessed separately, even at matching stations?','即使站點標記相同，為何仍要分開評估兩宗求助？')
+    question=T('What did the people beside the mat do? What did that tell you?','墊子旁的人做了甚麼？你從中得知甚麼？')
   }
   return Object.assign(clues,{actions:actions.map(L),question,why,impact:impact.map(L)})
 }
@@ -7169,7 +7526,8 @@ function detectiveChoice(r,i){
 function detectiveCue(r,i){
   if(!r.responded)return T('Review the call','檢視回應')
   if(!r.matched)return T('Recheck the mark','重核標記')
-  if(mission===7)return r.action===0?T('Help arrives','支援到達'):T('Drill confirmed','確認演習')
+  if(mission===7)return !i?(r.action===0?T('Help arrives','支援到場'):T('Drill confirmed','確認演習')):
+    L(['Relief directed|已指引支援隊伍','Team available|隊伍候命','Destination corrected|目的地已更正'][r.action])
   if(i&&r.action===2)return T('Separate records','分開記錄')
   return mission===5?(r.action?T('Transfer verified','交收已核實'):T('Patrol checking','巡邏查證中')):
     r.action?T('Still attended','有人看管'):T('Staff checking','職員查核中')
@@ -7585,8 +7943,8 @@ const CUT={
   hem:sculpt([[-.017,.204,.158],[-.01,.206,.16],[.002,.205,.159]],[7,11,16]),
   collar:sculpt([[.497,.111,.091],[.511,.116,.094],[.528,.09,.073],[.529,.07,.06]],[7,11,16]),
   neck:sculpt([[0,.075,.069],[.061,.064,.063],[.15,.065,.066]],[6,9,12]),
-  jacket:sculpt([[.048,.193,.145],[.111,.19,.146],[.214,.193,.149,-.008],
-    [.361,.22,.158,-.009],[.437,.222,.142],[.491,.187,.123],[.51,.117,.093]],[7,11,16]),
+  jacket:sculpt([[.044,.201,.157,.003],[.054,.201,.156,.003],[.111,.19,.146],[.214,.193,.149,-.008],
+    [.361,.22,.158,-.009],[.437,.226,.142],[.491,.191,.123],[.51,.117,.093]],[7,11,16]),
   stripe:sculpt([[.115,.197,.153],[.136,.196,.153],[.17,.194,.154,-.004]],[7,11,16]),
   seat:sculpt([[-.112,0,0,.013],[-.091,.122,.088,.015],[-.044,.175,.125,.015],
     [.021,.183,.134,.011],[.091,.168,.12],[.113,0]],[6,10,14],
@@ -7939,7 +8297,11 @@ function solveArm(b,p,k){
   const lift=smoothRange(.03,.49,target[1]-base[1])
   const out=k*(.45+.44*lift)
   const room=(request?.clearance||0)*smoothRange(.03,.428,weight)
-  const pole=bodyVector(body,mix(out,.846*k,room),mix(-.97+.58*lift,.386,room),mix(.67-.68*lift,.985,room))
+  // A hand crossing the chest needs the elbow in front of the ribs.
+  // Ease toward that plane before it crosses the centre of the body.
+  const cradle=(request?.cradle||0)*smoothRange(.04,.669,weight)
+  const pole=bodyVector(body,mix(mix(out,.846*k,room),k*.86,cradle),
+    mix(mix(-.97+.58*lift,.386,room),-1.117,cradle),mix(mix(.67-.68*lift,.985,room),-1.331,cradle))
   const [elbow,hand]=joint(shoulder,target,pole,ARM_UPPER,ARM_FORE+HAND_REACH)
   const wrist=add3(hand,unit3(diff3(elbow,hand)),HAND_REACH)
   const open=request?.style==='open'&&weight>.31
@@ -8187,44 +8549,66 @@ const hiVis=0xd8e938,safetyOrange=0xf96025,cream=0xf8f1d9
 const lerp3=(a,b,t)=>[mix(a[0],b[0],t),mix(a[1],b[1],t),mix(a[2],b[2],t)]
 const diff3=(a,b)=>[a[0]-b[0],a[1]-b[1],a[2]-b[2]]
 const unit3=a=>norm3(a[0],a[1],a[2])
-// An in-between outline for incidental walkers, also pre-baked into the
-// street library. A rounded head, shoulder slope and shoes matter at 30 m.
-// A single tapered ring at the knee and elbow keeps the library small.
-const WALKER={
-  top:sculpt([[-.084,0],[-.016,.194,.133],[.166,.176,.13],[.396,.223,.136],[.463,.205,.113],[.534,.073,.064]],[6]),
-  leg:sculpt([[0,.098,.108],[.417,.078,.08,-.042],[.853,.052,.056]],[5]),
-  shoe:sculpt([[-.091,.069,.143,-.048],[-.059,.077,.149,-.048],[.039,.052,.072],[.066,0]],[5]),
-  sleeve:sculpt([[-.063,0],[0,.085],[.218,.064]],[5]),
-  arm:sculpt([[.146,.057],[.32,.054,.052,-.034],[.597,.042,.044],[.662,0]],[5]),
-  face:sculpt([[-.163,.067,.07],[-.042,.108,.111,-.014],[.066,.103,.12],[.111,0]],[6])
+// Everyone uses the same joints, head proportions, hands and shoes. Below
+// roughly 18 pixels we drop seams and a few rings, never a limb or a pose.
+const STREET_TONES=[0x478c98,0xc8755f,0xc9dbd2,0x435b79,0xb99061,0x6285bc,
+  0xd4a649,0x5d947e,0x8c75a4,0xa5546a,0x667c8d,0xe0b096]
+const STREET_LOOKS=[
+  {style:0,skin:0xd9a57c,hair:0x2a2b34,trousers:0x2d4256,shoe:INK,sneakers:0xe7eaed},
+  {style:1,skin:0xedbd93,hair:0x412f2d,trousers:0x384e65,shoe:0xe9dfc8,sneakers:0xc2b7a8},
+  {style:2,skin:0xba805a,hair:0x312d38,trousers:0x404558,shoe:0x39495a,sneakers:0xd2dce0}
+]
+function hairStyle(shirt){
+  return [COAT.ice,COAT.coral,COAT.plum].includes(shirt)?1:
+    [COAT.yellow,COAT.berry,COAT.sand].includes(shirt)?2:0
+}
+const SMALL={
+  tee:sculpt([[-.081,0],[0,.201,.152],[.214,.18,.133],[.42,.227,.137],[.488,.188,.111],[.549,.066,.061]],[5]),
+  collar:sculpt([[.496,.114,.097],[.531,.095,.081]],[6]),
+  neck:sculpt([[0,.072,.062],[.114,.066,.061]],[4]),
+  head:sculpt([[-.124,0,0,-.035],[-.068,.096,.106,-.013],[.027,.108,.122],[.111,.065,.086],[.132,0]],[6]),
+  crop:sculpt([[-.062,0,0,.082],[.007,.113,.092,.047],[.073,.121,.127,.011],[.128,.072,.092,.009],[.156,0]],[6]),
+  bob:sculpt([[-.138,.095,.071,.077],[-.01,.12,.097,.057],[.066,.124,.133,.008],[.121,.083,.097],[.151,0]],[6]),
+  thigh:sculpt([[-.055,.089,.105],[.123,.099,.104],[.448,.076,.079]],[4]),
+  shin:sculpt([[-.06,.071],[.144,.078,.081],[.423,.058]],[4]),
+  sole:sculpt([[-.096,.065,.138,-.057],[-.082,.072,.146,-.06],[-.061,.073,.146,-.061]],[6]),
+  shoe:sculpt([[-.096,.068,.139,-.061],[-.049,.075,.145,-.056],[.043,.058,.068],[.044,0]],[5]),
+  upper:sculpt([[-.058,0],[.008,.093,.096],[.228,.074,.072]],[4]),
+  arm:sculpt([[.19,.064],[.327,.05]],[4]),
+  wrist:sculpt([[-.029,.055],[.223,.039],[.344,.043],[.391,0]],[4]),
+  knot:sculpt([[-.063,0],[-.024,.066],[.042,.055],[.073,0]],[5])
+}
+function distantPerson(m,shirt,pose={}){
+  const s=skeleton(pose),skin=pose.skin??FIGURE_SKIN,hair=pose.hair??HAIR
+  const style=pose.style??hairStyle(shirt),shoe=pose.shoe??INK,legs=pose.trousers??JEANS
+  const put=(f,shape,colour,mat=MAT.CLOTH)=>wear(m,f,shape,colour,0,1,1,1,mat)
+  if(pose.shadow!==false)m.shadow(0,.013,0,.303,.191+.089*abs(s.swing))
+  put(s.body,SMALL.tee,shirt)
+  put(frameAt(s.body,0,0,-.006),SMALL.collar,shade(shirt,.776))
+  put(frameAt(s.body,0,.483,-.012),SMALL.neck,skin,MAT.SKIN)
+  put(s.head,SMALL.head,skin,MAT.SKIN)
+  put(s.head,style===2&&!pose.cap?SMALL.bob:SMALL.crop,hair,MAT.HAIR)
+  if(pose.cap)put(s.head,CUT.cap,pose.cap)
+  else if(style===1)put(frameAt(s.head,0,.074,.159),SMALL.knot,hair,MAT.HAIR)
+  for(const l of s.legs){
+    put(alongAxis(l.hip,l.knee),SMALL.thigh,legs)
+    put(alongAxis(l.knee,l.foot),SMALL.shin,legs)
+    put(l.shoe,SMALL.shoe,shoe,MAT.RUBBER)
+  }
+  for(const arm of s.arms){
+    const upper=alongAxis(arm.shoulder,arm.elbow)
+    put(upper,SMALL.upper,shirt);put(upper,SMALL.arm,skin,MAT.SKIN)
+    put(alongAxis(arm.elbow,arm.wrist),SMALL.wrist,skin,MAT.SKIN)
+  }
 }
 function passerBy(m,shirt,phase=0,walk=1){
-  if(m.m.actorDetail)return figure(m,shirt,{phase,walk,detail:0})
-  const stride=sin(phase)*walk
-  const y=.938-.046*stride*stride
-  const torso=bodyFrame([0,y,0],-.115*stride,.047)
-  m.shadow(0,.012,.01,.277,.169+.078*abs(stride))
-  wear(m,torso,WALKER.top,shirt,0,1,1,1,MAT.CLOTH)
-  const head=bodyFrame([0,y+.641,-.037])
-  wear(m,head,WALKER.face,FIGURE_SKIN,0,1,1,1,MAT.SKIN)
-  wear(m,head,CUT.crop,HAIR,0,1,1,1,MAT.HAIR)
-  for(const k of [-1,1]){
-    const step=k*stride,foot=[k*.116,.093,step*.284]
-    const hip=[k*.092,y,.003]
-    const a=alongAxis(hip,foot)
-    wear(m,a,WALKER.leg,JEANS,0,1,hypot(...diff3(foot,hip))/.853,1,MAT.CLOTH)
-    wear(m,bodyFrame(foot,.095*k),WALKER.shoe,INK,0,1,1,1,MAT.RUBBER)
-    const b=alongAxis(bodyPoint(torso,.192*k,.421,0),[k*.282,y-.135,-.099-step*.302])
-    wear(m,b,WALKER.arm,FIGURE_SKIN,0,1,1,1,MAT.SKIN)
-    wear(m,b,WALKER.sleeve,shade(shirt,.9),0,1,1,1,MAT.CLOTH)
-  }
+  return figure(m,shirt,{phase,walk,simple:true})
 }
 // Anonymous stylised characters. The same clothing and hair appear in
 // contrasting variants. Only motion and evidence distinguish the reports.
 function faceModel(m,s,shirt,skin,p,q){
   const head=s.head,ink=p.hair||HAIR,cap=p.cap
-  const style=p.style??([COAT.ice,COAT.coral,COAT.plum].includes(shirt)?1:
-    [COAT.yellow,COAT.berry,COAT.sand].includes(shirt)?2:0)
+  const style=p.style??hairStyle(shirt)
   wear(m,head,CUT.head,skin,q,1,1,1,MAT.SKIN)
   const long=!cap&&style===2
   const hairTint=style===1&&ink===HAIR?0x422e2c:ink
@@ -8246,7 +8630,19 @@ function faceModel(m,s,shirt,skin,p,q){
       ellipsoid(m,head,.039,.107,-.059,.059,.029,.058,shade(hairTint,1.103),1,MAT.HAIR)
     }
   }
-  if(!q)return
+  if(!q){
+    // Keep recognisable hair, the gaze line and a mouth in the flight model.
+    // The inspection rig adds the eyelids, small finger joints and stitching.
+    if(!cap&&style===1)wear(m,frameAt(head,0,.074,.159),SMALL.knot,hairTint,0,1,1,1,MAT.HAIR)
+    const look=clamp(s.eye,-.005,.005)
+    for(const k of [-1,1]){
+      if(long)ellipsoid(m,head,k*.101,-.04,.01,.026,.105,.054,hairTint,0,MAT.HAIR)
+      ellipsoid(m,head,k*.045+look,-.008-s.lookDown,-.115+k*.47*look,.011,.012,.007,ink,0)
+    }
+    ellipsoid(m,head,0,-.036,-.118,.016,.018,.016,skin,0,MAT.SKIN)
+    ellipsoid(m,head,0,-.066,-.112,.024,.005+.006*(p.say||0),.007,tint(skin,0x7b392c,.674),0)
+    return
+  }
   const blush=tint(skin,0xb24735,.207),shadow=shade(skin,.8),features=tint(ink,skin,.132)
   // A small, untextured profile makes the direction of a glance readable.
   for(const k of [-1,1]){
@@ -8287,6 +8683,7 @@ function renderLeg(m,l,p,q){
   }
   if(q)wear(m,shin,CUT.cuff,shade(pants,.84),q)
   wear(m,l.shoe,CUT.trainer,shoe,q,1,1,1,MAT.RUBBER)
+  if(!q)wear(m,l.shoe,SMALL.sole,sole,0,1,1,1,MAT.RUBBER)
   if(q){
     wear(m,l.shoe,CUT.sole,sole,q,1,1,1,MAT.RUBBER)
     if(q===2){
@@ -8303,12 +8700,13 @@ function renderTee(m,s,shirt,skin,p,q){
   const tuck=clamp((p.sit||0)*.103+(p.crouch||0)*.051+(p.kneel||0)*.062+(p.fall||0)*.059,0,.115)
   const garment=tuck?frameAt(f,0,tuck,0):f
   const scale=1-tuck/.525
-  const roomy=p.vest?.94:shirt===COAT.aqua||shirt===COAT.navy?1.034:.987
-  wear(m,s.hips,CUT.seat,p.trousers??JEANS,q,1,1,1,MAT.CLOTH)
-  wear(m,garment,CUT.tee,shirt,q,roomy,scale,p.vest?.894:1,MAT.CLOTH)
+  const roomy=p.vest?.963:shirt===COAT.aqua||shirt===COAT.navy?1.034:.987
+  wear(m,s.hips,CUT.seat,p.trousers??JEANS,q,p.vest?.956:1,1,1,MAT.CLOTH)
+  wear(m,garment,CUT.tee,shirt,q,roomy,scale,p.vest?.953:1,MAT.CLOTH)
   wear(m,frameAt(f,0,.476,-.012),CUT.neck,skin,q,1,1,1,MAT.SKIN)
+  if(!q)wear(m,frameAt(f,0,0,-.006),SMALL.collar,trim,0,1,1,1,MAT.CLOTH)
   if(q){
-    wear(m,garment,CUT.hem,trim,q,roomy,scale,1,MAT.CLOTH)
+    wear(m,garment,CUT.hem,trim,q,roomy,scale,p.vest?.953:1,MAT.CLOTH)
     wear(m,frameAt(f,0,0,-.006),CUT.collar,trim,q,1,1,1,MAT.CLOTH)
     if(!p.vest&&[COAT.aqua,COAT.leaf,COAT.sand].includes(shirt)){
       wear(m,garment,CUT.yoke,tint(shirt,trim,.931),q,roomy,scale,1,MAT.CLOTH)
@@ -8333,7 +8731,7 @@ function renderTee(m,s,shirt,skin,p,q){
 function figureFrame(m,shirt,pose,q){
   if(pose.clock==null&&m.m.poseClock!=null)pose={...pose,clock:m.m.poseClock,beat:shirt%7}
   const s=skeleton(pose)
-  if(q){
+  if(q||pose.simple&&m.m.actorDetail){
     // Stagger quick blinks without using a mutable timer or random numbers.
     const t=s.t+(shirt%217)*.072
     const dt=abs(t-round(t/3.879)*3.879)
@@ -8342,8 +8740,10 @@ function figureFrame(m,shirt,pose,q){
   return s
 }
 function figure(m,shirt,pose={}){
-  if(pose.simple&&!m.m.actorDetail){passerBy(m,shirt,pose.phase||0,pose.walk||0);return}
-  const q=pose.detail??(pose.simple?0:m.m.actorDetail??0)
+  // A visitor in a queue has the same close-up body, shoes and hands as
+  // the nearby steward. Keep facial proportions and clothing through zoom.
+  if(pose.simple)pose={...STREET_LOOKS[hairStyle(shirt)],...pose}
+  const q=pose.detail??(pose.simple?min(1,m.m.actorDetail||0):m.m.actorDetail??0)
   const s=figureFrame(m,shirt,pose,q)
   const skin=pose.skin??FIGURE_SKIN,fall=pose.fall||0
   if(pose.shadow!==false){
@@ -9071,7 +9471,7 @@ function stepAlong(person,t){
   const yaw=a[2]+k*a[4]
   const x=mix(a[0],b[0],k),z=mix(a[1],b[1],k)
   const side=min(.61,max(0,w.width-.65)*.38)*sin(seed*4.1+t*.27)*mix(a[5],b[5],k)
-  return [x+cos(yaw)*side,z+sin(yaw)*side,yaw,seed+dist*(w.jog?3.2:4.64)]
+  return [x+cos(yaw)*side,z+sin(yaw)*side,yaw,seed+dist*PI/(w.jog?.684:.552)]
 }
 function toWalks(world,index){
   const options=[]
@@ -9132,12 +9532,95 @@ function toWalks(world,index){
   add([[-1940,16740.7],[-1884,16721.12],[-1866,16723.36],[-1654,16663.71]],.97,16,.142)
   return options
 }
-function backgroundFigure(m,shirt,phase){
-  // Distant silhouettes use very few triangles and keep a walking cadence.
-  m.box(0,.807,0,.412,.59,.285,shirt)
-  m.box(0,1.4,0,.266,.286,.24,FIGURE_SKIN,0,0,HAIR)
-  const fwd=.244*sin(phase)
-  for(const k of [-1,1])m.face([[k*.036,.845,0],[k*.178,.845,0],[k*.167,.031,k*fwd],[k*.047,.031,k*fwd]],JEANS)
+// Walkers are keyed by their clothing and gait, never by a frame counter.
+// The pose is the same when moving through a detail boundary or replaying.
+function streetPose(style,phase,jog=false,detail=0){
+  const pose={...STREET_LOOKS[style],phase,walk:jog?1.24:1,clock:phase/3.1,detail}
+  // Match cadence to the distance of one planted shoe. Use the same
+  // ground contact in the live skeleton and the two cached gait levels.
+  pose.steps=[-1,1].map(k=>{
+    const foot=footCycle(phase,k)
+    return {position:[k*.119,.098+foot.lift*.129,(jog?.342:.276)*foot.foot],
+      yaw:k*.083,tip:.184*foot.roll,fixed:true}
+  })
+  if(jog){
+    pose.lean=.138
+    pose.left=[-.297,1.19-.106*sin(phase),-.188+.291*sin(phase)]
+    pose.right=[.297,1.19+.106*sin(phase),-.188-.291*sin(phase)]
+  }
+  return pose
+}
+function streetFigure(m,shirt,style,phase,distant,detail=0,jog=false){
+  const pose=streetPose(style,phase,jog,detail)
+  if(distant)return distantPerson(m,shirt,pose)
+  return figure(m,shirt,pose)
+}
+// Both mesh sizes share the same phase samples. Crossing a zoom threshold
+// must keep the same knee bend and footfall even between key poses.
+const GAIT_SAMPLES=12
+function gaitSample(library,style,distant,sample){
+  const id='pedestrian/'+style+(distant?'/far/':'/near/')+sample
+  let mesh=library.get(id)
+  if(mesh)return mesh
+  const shape=new Geometry(1024)
+  streetFigure(new Model(shape,0,0,0),0xff0000,style,sample*TAU/GAIT_SAMPLES,distant)
+  const src=shape.dataView(),torso=[],band=[]
+  for(let j=16;j<src.length;j+=STRIDE){
+    if(src[j+3]!==MAT.CLOTH||src[j+1]||src[j+2])continue
+    if(src[j]===255)torso.push(j)
+    else band.push(j)
+  }
+  // Offsets are bytes. They must still work if a seam crosses 64 KB.
+  mesh=new Geometry(shape.count)
+  mesh.bytes.set(src);mesh.count=shape.count
+  mesh.remap=[new Uint32Array(torso),new Uint32Array(band)]
+  library.set(id,mesh)
+  return mesh
+}
+function projectedHeight(cam,distance){
+  return cam.focal*1.735/max(.2,distance)
+}
+function detailForPerson(pixels,quality){
+  return pixels>(quality?258:345)?2:pixels>(quality?98:151)?1:0
+}
+function coversEvidence(cam,x,y,z,details){
+  if(!details)return false
+  if(!cam.subject)return true
+  const [cx,cz]=cam.subject
+  // Keep people behind the active stage in the scene. Only hide passers
+  // between the fixed evidence lens and its subject.
+  return (x-cx)*cam.fwd[0]+(z-cz)*cam.fwd[2]<2.87
+}
+// Both hands hold the lower edges of the same open book. The visible
+// pages, cover and grip points move on the same frame as the reader.
+function openBook(m,pose,t){
+  const rise=.014*cos(t*1.92),tilt=.041*sin(t*1.073)
+  const h=1.086+rise
+  const far=[0,.121+tilt*.193,-.193],up=[0,.0049,.0032]
+  pose.name='reader';pose.turn=.028*sin(1.024*t);pose.lean=.146+rise
+  pose.watch=attend(m,m.p(0,h+.013,-.416),.994)
+  for(const k of [-1,1]){
+    const inner=[0,h-.062,-.298],outer=[.184*k,h-.034,-.298]
+    const edge=f=>lerp3(inner,outer,f)
+    const line=(u,v,w)=>add3(add3(edge(u),far,v),up,w)
+    const face=(extent,height,colour,offset=0,top=.99)=>{
+      const p=[line(offset,.008,height),line(offset,top,height),line(extent,top,height),line(extent,.008,height)]
+      m.face(k>0?p.slice().reverse():p,colour,MAT.CLOTH)
+    }
+    face(1,-1,0x8d403c,0,1)
+    face(1,1,0xab5b44,0,1)
+    face(.956,1.22,0xffedd0,.026,.97)
+    m.face([line(0,0,-1),line(1,0,-1),line(1,0,1),line(0,0,1)],0x915349)
+    m.face([line(1,0,-1),line(1,1,-1),line(1,1,1),line(1,0,1)],0xe0b59b)
+    if(pose.detail)for(let j=0;j<4;j++){
+      const row=.789-j*.146
+      m.face([line(.148,row,1.48),line(.807,row,1.48),line(.807,row+.026,1.48),line(.148,row+.026,1.48)],0x977e79)
+    }
+    const bind=spanOn(m,'book edge '+k,inner,outer)
+    const hand=grasp(m,bind,.722,1,'pinch',.025)
+    hand.along=far;hand.order=-k;hand.radius=.006
+    handOff(pose,k,hand)
+  }
 }
 // The coloured courts in the shared packet supply each game's centre,
 // orientation and scale. Actions are short loops in court coordinates;
@@ -9172,12 +9655,27 @@ function tennisMotion(f,t){
   }
   return {players,ball}
 }
-function rally(m,f,t,dist,quality){
+// A runner may be seventy metres nearer the drone than the centre
+// of the field. Choose the same detail as a neighbour on the pavement.
+function courtHeight(cam,model,range){
+  if(!cam)return 667*1.735/max(.2,range)
+  const d=nearMotion(cam,model.x,model.y+.93,model.z,1.986,366)
+  return d?projectedHeight(cam,d):0
+}
+function courtFigure(m,col,pose,style,pixels,quality){
+  const person={...STREET_LOOKS[style],...pose,detail:detailForPerson(pixels,quality)}
+  if(pixels<(quality?19:25))distantPerson(m,col,person)
+  else figure(m,col,person)
+}
+function rally(m,f,t,dist,quality,cam=null){
+  let countOnScreen=0
   const {players,ball}=tennisMotion(f,t)
   for(const {x,z,sign,phase,hand,cue,phi,speed,stroke} of players){
     const p=m.child(x,0,z,sign>0?0:PI)
+    const pixels=courtHeight(cam,p,dist)
+    if(!pixels)continue
+    countOnScreen++
     const shirt=sign>0?0xf46c4c:0xf5f1dd
-    if(dist>(quality?54:38)){backgroundFigure(p,shirt,phase);continue}
     const a=phi*cue,ax=mix(-.662,0,cue)
     // The grip and the strings use the same frame, even at medium range.
     const q=p.child(...hand,-a)
@@ -9186,27 +9684,28 @@ function rally(m,f,t,dist,quality){
     const grip=gripBar(q,'racquet',start,finish,.021,INK,MAT.RUBBER)
     grip.order=1
     const shirtSide=sin(stroke)*cue
-    figure(p,shirt,{name:'player '+sign,clock:t,turn:-shirtSide*.31,right:grasp(p,grip,.209/.411),
+    const appearance={name:'player '+sign,clock:t,turn:-shirtSide*.31,right:grasp(p,grip,.209/.411),
       left:[-.301,.981+.123*cue,-.318+.159*shirtSide],lean:.137+.069*speed,twist:-.331*cue,
-      walk:speed,phase,cap:0xfdf8ea,shuffle:true,trousers:0x214862,detail:dist<(quality?12:7)?1:0})
+      walk:speed,phase,cap:0xfdf8ea,shuffle:true,trousers:0x214862}
+    courtFigure(p,shirt,appearance,sign>0?0:1,pixels,quality)
     q.line(finish,lerp3(end,finish,.595),.016,0x716454,MAT.METAL,5)
     const ink=sign>0?0x1b5454:0xfe7344
-    const count=dist<20?16:8
+    const count=pixels>50?16:8
     const pt=j=>[end[0]+.164*cos(j*TAU/count),end[1]+.133*sin(j*TAU/count),0]
     for(let side of [-1,1])q.line(lerp3(end,finish,.595),pt(count*(.5+.107*side)),.012,ink,MAT.METAL,4)
     for(let j=0;j<count;j++)q.line(pt(j),pt(j+1),.011,ink,MAT.METAL,4,.011,false)
-    if(dist<20)for(let i=-2;i<=2;i++){
+    if(pixels>50)for(let i=-2;i<=2;i++){
       const dx=.164*sqrt(1-i*i*.112),dy=.133*sqrt(1-i*i*.112)
       const [u,v]=end
       q.line([u-dx,v+.044*i,0],[u+dx,v+.044*i,0],.0035,0xe4eeee,MAT.PAINT,3,.0035,false)
       q.line([u+.054*i,v-dy,0],[u+.054*i,v+dy,0],.0035,0xe4eeee,MAT.PAINT,3,.0035,false)
     }
   }
-  if(dist<55){
+  if(courtHeight(cam,m.child(...ball),dist)>17){
     m.oval(...ball,.054,.054,.054,0xdcec47,MAT.PAINT,6,3)
     m.shadow(ball[0],.03,ball[2],.079,.064)
   }
-  return 2
+  return countOnScreen
 }
 const PASS_STATIONS=[[-10.55,-19.43],[9.09,-16.69],[13.417,.33],[-3.023,4.466],[-14.154,-4.34]]
 const PASS_T=2.589
@@ -9252,34 +9751,40 @@ function trackRunner(t,i){
   const amp=clamp(min(t0,v)*.5)
   return {x,z,a,amp,phase:3.392*s+i}
 }
-function sprintTrack(m,t,dist,quality){
+function sprintTrack(m,t,dist,quality,cam=null){
+  let countOnScreen=0
   for(let i=0;i<3;i++){
     const r=trackRunner(t,i),p=m.child(r.x,0,r.z,r.a)
+    const pixels=courtHeight(cam,p,dist)
+    if(!pixels)continue
+    countOnScreen++
     const shirt=[0x237dad,0xffcd55,0xbb4445][i]
-    if(dist>(quality?74:57))backgroundFigure(p,shirt,r.amp*sin(r.phase))
-    else if(dist>35)passerBy(p,shirt,r.phase,r.amp*1.26)
-    else{
-      const wave=sin(r.phase)*r.amp,h=.97+.321*r.amp
-      figure(p,shirt,{walk:r.amp*1.363,phase:r.phase,lean:.044+.159*r.amp,
-        left:[-.288,h-.102*wave,-.206+.318*wave],right:[.288,h+.102*wave,-.206-.318*wave]})
-    }
+    const wave=sin(r.phase)*r.amp,h=.97+.321*r.amp
+    const pose={walk:r.amp*1.363,phase:r.phase,lean:.044+.159*r.amp,clock:t,
+      left:[-.288,h-.102*wave,-.206+.318*wave],right:[.288,h+.102*wave,-.206-.318*wave]}
+    courtFigure(p,shirt,pose,i,pixels,quality)
   }
-  return 3
+  return countOnScreen
 }
-function footballPractice(m,f,t,dist,quality){
+function footballPractice(m,f,t,dist,quality,cam=null){
+  let countOnScreen=0
   const {players,ball}=passingMotion(t)
   for(const [i,p] of players.entries()){
     const actor=m.child(p.x,0,p.z,p.face)
+    const pixels=courtHeight(cam,actor,dist)
+    if(!pixels)continue
+    countOnScreen++
     const ink=i%2?(f.i===0?0xfabe49:0xff6b45):0xe6f3e8
     const phase=7.38*t+2*i
-    if(dist>(quality?52:39))backgroundFigure(actor,ink,p.run*sin(phase))
-    else if(dist>24)passerBy(actor,ink,phase,p.run)
-    else figure(actor,ink,{walk:p.run,phase,kick:p.kick,lean:.148-.227*p.kick,left:[-.39,1.104,-.28],right:[.37,1.107,.21]})
+    const pose={walk:p.run,phase,kick:p.kick,lean:.148-.227*p.kick,left:[-.39,1.104,-.28],right:[.37,1.107,.21],
+      clock:t}
+    courtFigure(actor,ink,pose,(i+f.i)%3,pixels,quality)
   }
-  if(dist<76){
+  const ballSize=courtHeight(cam,m.child(...ball),dist)
+  if(ballSize>13){
     m.oval(...ball,.119,.119,.119,0xeceadd,MAT.PAINT,7,4)
     m.shadow(ball[0],.016,ball[2],.141,.133)
-    if(dist<24)for(let j=0;j<4;j++){
+    if(ballSize>47)for(let j=0;j<4;j++){
       const a=.5*j*PI+t*9.942
       m.oval(ball[0]+.1*cos(a),ball[1]+.1*sin(a),ball[2],.038,.04,.046,0x272f49,MAT.PAINT,4,2)
     }
@@ -9289,21 +9794,26 @@ function footballPractice(m,f,t,dist,quality){
     const u=(t*.458+(k>0?PI:0)),x=sin(u)*10.56,v=cos(u)*5.87+19.36
     const p=m.child(x,0,v,atan2(10.56*cos(u),5.87*sin(u)))
     const ink=k>0?0xe07050:0xf5d553,phase=t*9.82
-    if(dist<22)figure(p,ink,{walk:1,phase,lean:.16})
-    else if(dist<54)passerBy(p,ink,phase,1)
-    else backgroundFigure(p,ink,phase)
+    const pixels=courtHeight(cam,p,dist)
+    if(!pixels)continue
+    countOnScreen++
+    courtFigure(p,ink,{walk:1,phase,lean:.16,clock:t},k>0?2:0,pixels,quality)
   }
-  return players.length+2
+  return countOnScreen
 }
-function basketPractice(m,t,dist,quality){
+function basketPractice(m,t,dist,quality,cam=null){
+  let countOnScreen=0
   for(let j=0;j<2;j++){
     // A pair of runners dribbles around opposite arcs of a full court.
     const u=.716*t+j*PI
     const p=m.child(3.566*sin(u),0,7.144*cos(u),atan2(3.566*cos(u),7.144*sin(u)))
+    const pixels=courtHeight(cam,p,dist)
+    if(!pixels)continue
+    countOnScreen++
     const stroke=t*1.637+j*.137,phase=stroke*TAU
     const k=2*(stroke-floor(stroke))-1,h=.124+.927*(1-k*k)
     const ink=j?0x258599:0xf1ce6a
-    if(dist<56){
+    {
       const crown=spanOn(p,'basketball',[.402,h+.124,-.382],[.45,h+.124,-.382])
       const contact=grasp(p,crown,.5,1,'open')
       // Match the velocity at release. The hand follows through a few
@@ -9312,12 +9822,12 @@ function basketPractice(m,t,dist,quality){
       const hand=.248+.927*(1-end*end)-.927*2*end*width/3*(1-(1-f)**3)
       const touch=palmOn(abs(k)<=end?contact:gesture([.426,hand,-.382],1,'open'),axY,[0,0,-1],.014,.124)
       const guard=gesture([-.308-.037*cos(phase),1.036+.086*cos(phase),-.327+.111*sin(phase)],1,'relax')
-      figure(p,ink,{name:'dribbler '+j,walk:1,phase,lean:.189,clock:t,right:touch,left:guard,
-        detail:dist<(quality?12:7)?1:0,turn:.213,nod:.162})
+      const pose={name:'dribbler '+j,walk:1,phase,lean:.189,clock:t,right:touch,left:guard,
+        turn:.213,nod:.162}
+      courtFigure(p,ink,pose,j+1,pixels,quality)
     }
-    else backgroundFigure(p,ink,phase)
-    if(dist<64){
-      if(dist<(quality?17:9)){
+    if(pixels>13){
+      if(pixels>(quality?60:120)){
         const ball=p.child(.426,h,-.382,t*2.496)
         ellipsoid(ball,poseOrigin,0,0,0,.124,.124,.124,0xe36639,2,MAT.PAINT)
         for(const angle of [0,PI*.5])hoop(ball.child(0,0,0,angle),0,0,0,.123,.005,0x56332c,16)
@@ -9325,7 +9835,7 @@ function basketPractice(m,t,dist,quality){
       p.shadow(.426,.02,-.382,.13,.122)
     }
   }
-  return 2
+  return countOnScreen
 }
 function toyPose(i,t){
   // Two launches on the long loop and a sailing dinghy in the round bay.
@@ -9399,8 +9909,9 @@ class CityLife{
       const stagger=rnd()*walk.total
       for(let j=0;j<n;j++){
         const seed=stagger+(j+rnd()*.69)*walk.total/n
-        const shirt=CROWD[floor(rnd()*CROWD.length)]
-        this.foot.push({walk,seed,shirt,pace})
+        const shirt=STREET_TONES[floor(rnd()*STREET_TONES.length)]
+        const style=floor(hash(seed,walk.len)*3)%3
+        this.foot.push({walk,seed,shirt,pace,style})
       }
     }
   }
@@ -9529,40 +10040,35 @@ class CityLife{
     g.reflected=g.count
     for(const [line,state] of wakes)vesselWake(g,line,state,t,quality)
   }
-  walker(g,x,y,z,heading,shirt,step,distant){
-    // A distant walk cycle is parameterized by the stride, not a full
-    // rotation. At 80 m one step of this cache is under one screen pixel.
-    const steps=distant?5:16
-    const shift=round(steps*step)
-    const key=(distant?'walk/':'stride/')+shift
-    let mesh=this.library.get(key)
-    if(!mesh){
-      mesh=new Geometry(128)
-      const m=new Model(mesh,0,0,0)
-      if(distant)backgroundFigure(m,0xff0000,Math.asin(clamp(shift/steps,-1,1)))
-      else passerBy(m,0xff0000,PI*.5,shift/steps)
-      const torso=[],sleeves=[]
-      for(let j=16;j<mesh.count*STRIDE;j+=STRIDE){
-        const bytes=mesh.bytes
-        if(bytes[j+1]===0&&bytes[j+2]===0){
-          if(bytes[j]===255)torso.push(j)
-          else sleeves.push(j)
-        }
+  walker(g,x,y,z,heading,shirt,phase,distant,style=hairStyle(shirt)){
+    const steps=GAIT_SAMPLES,position=((phase/TAU)%1+1)%1*steps
+    const slot=floor(position),progress=position-slot
+    const u=gaitSample(this.library,style,distant,slot%steps)
+    const v=gaitSample(this.library,style,distant,(slot+1)%steps)
+    const begin=g.count*STRIDE
+    if(u.count!==v.count)throw Error('Incompatible gait frames')
+    // Interpolate in body space before the one world transform. Use
+    // matching rings so elbows and knees keep moving between samples.
+    if(progress<.00001||progress>.99999)placeMesh(g,progress<.5?u:v,x,y,z,heading)
+    else{
+      const n=u.count,offset=g.count,c=cos(heading),s=sin(heading)
+      g.reserve(n)
+      g.bytes.set(u.dataView(),begin)
+      const p=g.pos,b=g.signed,f=u.pos,t=v.pos,a=u.signed,h=v.signed
+      for(let j=0,k=offset*5;j<n*5;j+=5,k+=5){
+        const ax=mix(f[j],t[j],progress),az=mix(f[j+2],t[j+2],progress)
+        p[k]=x+c*ax-s*az;p[k+1]=y+mix(f[j+1],t[j+1],progress);p[k+2]=z+c*az+s*ax
+        const d=j*4+12,w=k*4+12,nx=mix(a[d],h[d],progress),nz=mix(a[d+2],h[d+2],progress)
+        b[w]=clamp(round(c*nx-s*nz),-127,127);b[w+1]=round(mix(a[d+1],h[d+1],progress))
+        b[w+2]=clamp(round(c*nz+s*nx),-127,127)
       }
-      mesh.torso=new Uint16Array(torso);mesh.sleeves=new Uint16Array(sleeves)
-      this.library.set(key,mesh)
+      g.count+=n
     }
-    // Re-colour only the garment. All walkers share these pose buffers.
-    const start=g.count*STRIDE
-    placeMesh(g,mesh,x,y,z,heading)
-    const bytes=g.bytes
     for(let k=0;k<2;k++){
-      const part=k?mesh.sleeves:mesh.torso
-      if(!part.length)continue
-      const color=k?shade(shirt,.9):shirt
-      const r=color>>16,b=color&255,f=color>>8
-      for(let j=0;j<part.length;j++){
-        const off=start+part[j]
+      const indices=u.remap[k],color=k?shade(shirt,.776):shirt
+      const r=color>>16,b=color&255,f=color>>8,bytes=g.bytes
+      for(let j=0;j<indices.length;j++){
+        const off=begin+indices[j]
         bytes[off]=r;bytes[off+1]=f;bytes[off+2]=b
       }
     }
@@ -9575,41 +10081,29 @@ class CityLife{
       const [x,z,head,phase]=stepAlong(person,t)
       const y=walk.level+this.world.floor(x,z)
       const dist=nearMotion(cam,x,y+.83,z,1.04,range)
-      if(!dist||details&&dist<23)continue
-      if(dist<20){
-        const p={phase,walk:walk.jog?1.24:1}
-        if(walk.jog){
-          p.lean=.138
-          p.left=[-.297,1.19-.106*sin(phase),-.188+.291*sin(phase)]
-          p.right=[.297,1.19+.106*sin(phase),-.188-.291*sin(phase)]
-        }
-        figure(new Model(g,x,y,z,head),shirt,p)
-      }
-      else this.walker(g,x,y,z,head,shirt,sin(phase)*(dist<88&&walk.jog?1.28:1),dist>=88)
+      if(!dist||coversEvidence(cam,x,y,z,details))continue
+      const pixels=projectedHeight(cam,dist)
+      const far=pixels<(quality?19:25)
+      if(pixels>(quality?63:84)||walk.jog)
+        streetFigure(new Model(g,x,y,z,head),shirt,person.style,phase,far,detailForPerson(pixels,quality),walk.jog)
+      else this.walker(g,x,y,z,head,shirt,phase,far,person.style)
       this.stats.people++
     }
   }
   community(g,cam,t,quality,details){
     for(const [x,y,z,heading,action,id] of this.world.extrasCast){
       const dist=nearMotion(cam,x,y+.79,z,1.1,quality?127:81)
-      if(!dist||details&&dist<28)continue
-      const col=CROWD[id%CROWD.length]
+      if(!dist||coversEvidence(cam,x,y,z,details))continue
+      const col=STREET_TONES[id%STREET_TONES.length],look=STREET_LOOKS[id%3]
+      const pixels=projectedHeight(cam,dist)
       const m=new Model(g,x,y,z,heading)
       const seat=action===2,mat=action===3,shop=action===0,k=6.31*hash(x,z)+t
-      if(dist<(quality?28:18)){
+      {
         const s=sin(k*1.12),b=max(0,cos(k*1.92))
-        const pose={turn:s*(seat?.51:.26),lean:.058+.045*b,sit:seat?1:0}
+        const pose={...look,turn:s*(seat?.51:.26),lean:.058+.045*b,sit:seat?1:0,
+          clock:t,beat:id*.804,detail:detailForPerson(pixels,quality)}
         if(action===4){
-          pose.turn=s*.046
-          pose.lean=.156+.024*b
-          const y=1.091+.026*b
-          pose.left=[-.191,y,-.347]
-          pose.right=[.191,y,-.347]
-          for(let side of [-1,1]){
-            const cover=side<0?0x964a42:0x86553c
-            m.face([[0,y-.055,-.26],[0,y+.063,-.487],[side*.202,y+.105,-.487],[side*.202,y-.017,-.26]],cover)
-            m.face([[side*.007,y-.042,-.273],[side*.007,y+.065,-.474],[side*.185,y+.104,-.474],[side*.185,y-.005,-.273]],0xffedc4)
-          }
+          openBook(m,pose,k)
         }else if(shop){
           pose.cap=0xede7d5
           pose.left=[-.18,1.035+.148*b,-.482]
@@ -9622,16 +10116,9 @@ class CityLife{
           pose.right=[.195,.781+.173*b,-.454]
           pose.left=[-.11,.735,-.399]
         }else pose.left=[-.22,.987+.144*b,-.26-.133*b]
-        figure(m,col,pose)
-      }else if(mat){
-        m.box(0,.127,0,.422,.546,.328,col)
-        m.box(0,.652,-.052,.233,.3,.235,FIGURE_SKIN,0,0,HAIR)
-        for(const k of [-.181,.181])m.box(k,.09,-.361,.144,.174,.72,JEANS)
-      }else if(seat){
-        m.box(0,.517,0,.417,.534,.327,col)
-        m.box(0,1.038,-.032,.253,.289,.243,FIGURE_SKIN,0,0,HAIR)
-        for(let k of [-1,1])m.box(k*.118,.166,-.29,.127,.393,.149,JEANS)
-      }else this.walker(g,x,y,z,heading,col,0,dist>=51)
+        if(pixels<(quality?18:24))distantPerson(m,col,pose)
+        else figure(m,col,pose)
+      }
       this.stats.people++
     }
   }
@@ -9644,8 +10131,8 @@ class CityLife{
       if(!dist)continue
       const m=new Model(g,f.x,.164,f.z,f.yaw)
       const seconds=t+f.i*3.729
-      const n=wide?footballPractice(m,f,seconds,dist,quality)+(f.ground?sprintTrack(m,t,max(0,dist-32),quality):0):
-        f.kind==='tennis'?rally(m,f,seconds,dist,quality):basketPractice(m,seconds,dist,quality)
+      const n=wide?footballPractice(m,f,seconds,dist,quality,cam)+(f.ground?sprintTrack(m,t,dist,quality,cam):0):
+        f.kind==='tennis'?rally(m,f,seconds,dist,quality,cam):basketPractice(m,seconds,dist,quality,cam)
       this.stats.people+=n
       this.stats.players+=n
     }
@@ -9674,6 +10161,8 @@ class CityLife{
 const PLAY=6
 function reportType(i){
   if(mission>=5)return dutyInfo().id
+  if(handoff(i)&&mission===1)return 'checkin'
+  if(handoff(i)&&mission===4)return 'receipt'
   const one=theft(i)
   return [one?'crosswalk':'loading','handover',one?'collision':'access',one?'case':'exit',one?'lock':'pump'][mission]
 }
@@ -9687,6 +10176,8 @@ function momentOf(i,j){
   // the grip. In the other version wait until the tether has separated.
   if(mission===5&&district==='tst'&&!i&&j===1)return exhibitData(0).live?3.425:1.973
   if(mission>=5)return (district==='wc'?[2.32,4.78]:district==='cwb'?[1.62,4.35]:[1.46,4.56])[j]
+  if(handoff(i)&&mission===1)return [1.846,4.193][j]
+  if(handoff(i)&&mission===4)return [1.786,4.29][j]
   if(mission===1&&exchanges[i]===2)return [1.69,4.4][j]
   return moments[reportType(i)][j]
 }
@@ -9848,18 +10339,19 @@ function bagResponder(m,p,follow,t){
   const x=assist?left[0]-.472*side:kind===0?.369*side:right[0]+.731*side
   const z=assist?-.759:-.689
   const dir=assist?side*2.581:kind===0?-side*1.789:-side*2.31
-  const u=mix((x<0?-1:1)*4.29,x,walk),v=mix(-1.896,z,walk)
+  const approachZ=district==='cwb'?-.768:-1.896
+  const u=mix((x<0?-1:1)*4.29,x,walk),v=mix(approachZ,z,walk)
   const arrive=smoothRange(.527,1,walk)
-  const from=x<0?2.074:-2.074
+  const from=atan2(x-(x<0?-4.29:4.29),approachZ-z)
   const orientation=from+deltaYaw(from,dir)*arrive
   const suit=m.child(u,0,v,orientation)
-  const pose={name:medic?'medic':'patrol',clock:t,...walking(walk*hypot(4.29-abs(x),z+1.896),sin(PI*walk)),
+  const pose={name:medic?'medic':'patrol',clock:t,...walking(walk*hypot(4.29-abs(x),z-approachZ),sin(PI*walk)),
     vest:medic?safetyOrange:hiVis,cap:medic?cream:COAT.navy,
     lean:(assist?.445:.081)*tend,kneel:assist?tend:0,nod:assist?.216*tend:0,
     right:assist?gesture([.179,.651,-.466],tend,'open'):wave(t,1,.736*arrive),
     left:assist?gesture([-.232,.664,-.433],tend,'open'):null}
-  stepPath(pose,walk,round(hypot(4.29-abs(x),z+1.896)/.502),
-    f=>[mix(x<0?-4.29:4.29,x,f),mix(-1.896,z,f),from+deltaYaw(from,dir)*smoothRange(.527,1,f)],side)
+  stepPath(pose,walk,round(hypot(4.29-abs(x),z-approachZ)/.502),
+    f=>[mix(x<0?-4.29:4.29,x,f),mix(approachZ,z,f),from+deltaYaw(from,dir)*smoothRange(.527,1,f)],side)
   if(medic)carryKit(suit,pose,true,-side,assist?tend:0,assist?smoothRange(3.905,4.531,age):0)
   figure(suit,medic?cream:COAT.navy,pose)
 }
@@ -10103,16 +10595,256 @@ function bikeScene(m,i,t,follow){
   figure(pivot,COAT.leaf,pose)
   if(follow?.help){
     const move=smoothRange(.02,2.6,age)
-    figure(m.child(3.85-move*1.661,0,-2.12+move*1.43,-2.446),COAT.navy,{vest:hiVis,cap:COAT.navy,
-      ...walking(move*2.191,sin(move*PI)),clock:age,right:wave(age,1,.587*smoothRange(.637,1,move))})
-    if(follow.pick===2){
-      const stop=smoothRange(.12,2.267,age)
-      figure(m.child(-3.88+stop*1.42,0,-1.97+stop*1.031,1.98),COAT.navy,
-        {vest:hiVis,cap:COAT.navy,...walking(stop*1.737,sin(stop*PI)),clock:age,left:wave(age,-1,.736*smoothRange(.601,.971,stop))})
-      figure(m.child(-.197-stop*1.254,0,-1.436+stop*.452,-1.751),COAT.sand,{walk:sin(stop*PI),phase:age*6.18})
-    }
+    const pose={name:'patrol',vest:hiVis,cap:COAT.navy,clock:age,right:wave(age,1,.587*smoothRange(.637,1,move))}
+    const depth=district==='cwb'?.184:1.43
+    const face=q=>mix(atan2(-1.661,-depth),-2.446,smoothRange(.69,1,q))
+    stepPath(pose,move,4,q=>[-1.661*q,depth*q,face(q)])
+    figure(m.child(3.85-move*1.661,0,-.69-depth*(1-move),face(move)),COAT.navy,pose)
   }
   return [clue,bad?[-1.313,.118,.376]:add3(lock.lock,[.011,.019,.13])]
+}
+
+;
+// followup.js
+'use strict';
+// Person-to-person follow-ups use the original positions of the hands and the same wardrobe.
+// Motion at the rest point a few minutes after A.
+// Only the caller's update moves the story on. No subject tracking is used.
+function checkInWorker(m,job,x,z,target,t,age,delay,waiting=false,signal=0){
+  if(!waiting&&age<delay)return
+  const k=x<0?-1:1,med=job==='aid'||job==='ambulance'
+  const clock=t+age,elapsed=waiting?clock:age-delay
+  const distance=waiting?0:2.094,walk=waiting?1:smoothRange(.012,2.47,elapsed)
+  const ready=waiting?1:smoothRange(1.987,3.125,elapsed)
+  const end=atan2(target[0]-x,z-target[2])
+  const turn=-k*PI/2
+  const heading=q=>turn+deltaYaw(turn,end)*smoothRange(.56,1,q)
+  const pose={name:job,clock,beat:.722+abs(x),vest:job==='aid'?safetyOrange:
+    job==='ambulance'?0x81d5bc:job==='desk'?0x43879b:hiVis,cap:med?cream:job==='desk'?0xf8c34f:COAT.navy,
+    jacket:job==='ambulance',say:glance(1.2,3.461,elapsed),nod:.041*ready,lean:med?.134*ready:.027,
+    ack:glance(2.48,3.56,elapsed)}
+  // The kit occupies one hand. Keep it down while the other hand signals.
+  const freeHand=med?-k:1
+  const offer=[.281*freeHand,1.04+.191*sin(clock*2.63),-.391]
+  const indicate=wave(clock,freeHand,signal)
+  handOff(pose,freeHand,gesture(lerp3(offer,indicate.goal,signal),
+    mix(ready*glance(.735,4.964,elapsed),1,signal),'open',.092*signal))
+  const suit=m.child(x+k*(1-walk)*distance,0,z,heading(walk))
+  pose.watch=attend(suit,m.p(...target),.89*ready)
+  if(!waiting)stepPath(pose,walk,4,q=>[-k*distance*q,0,heading(q)],-k)
+  if(med)carryKit(suit,pose,true,k)
+  figure(suit,med?cream:COAT.navy,pose)
+}
+// The continuous paths behind the seat are checked against the map mesh.
+// The Victoria Park lawn is 90 mm below the main walk. Continue walking
+// across the change from observation to response, including in a wide frame.
+// The person is scenery, and no clue or interaction targets them.
+function promenadeWalker(m,t,s){
+  const park=district==='cwb',distance=1.29*t
+  const actor=m.child(s*(distance-3.87),park?-.09:0,park?-4.25:-2.74,s*PI/2)
+  const pose=streetPose(park?1:2,distance*PI/.552,false,m.m.actorDetail??0)
+  pose.name='passer-by'
+  pose.turn=s*glance(2.43,4.371,t)*.271
+  figure(actor,STREET_TONES[park?8:5],pose)
+}
+function laterBag(m,t,after){
+  const s=mirror[0],kind=exchanges[0],sent=bagCall(),calm=kind===0,trip=kind===2
+  const age=after?.age||0,clock=t+age
+  const plan=after?.plan||'',done=after?.ok?smoothRange(.93,3.508,age):0
+  const agree=calm&&!followNote,compare=calm&&!agree
+  const away=agree&&plan==='close'?smoothRange(.446,3.709,age):0
+  const ask=glance(.312,2.674,t),reply=glance(2.599,5.461,t),point=smoothRange(.95,1.585,t)
+  const pause=1-smoothRange(.394,1.214,age)
+  const firstAid=sent===2,urgent=trip&&firstAid&&followNote
+  const seat=-.249*s
+  if(!calm)waitingBench(m.child(0,0,-.149),2.21)
+  const first=[calm?(-.62-1.733*away)*s:seat,0,calm?.067+.409*away:-.113]
+  const other=[(calm?.609+1.733*away:1.468)*s,0,(calm?.046+.409*away:.338)]
+  const halfTurn=(side,q,angle)=>side*mix(angle,4.467,smoothRange(0,.466,q))
+  const alpha=calm?halfTurn(s,away,2.127):s*(trip?2.849:2.933)
+  const beta=calm?halfTurn(-s,away,2.271):-s*1.466
+  const a=m.child(...first,alpha),b=m.child(...other,beta)
+  const holder={name:'holder',sit:calm?0:1,lean:calm?.044:.087+.091*ask,clock,beat:.15,
+    say:ask*(1-away),ack:agree?glance(2.783,3.326,t):done*.8,brow:kind===1?1-done:0}
+  const partner={name:'visitor',clock,beat:.916,say:reply*(1-away),ack:agree?glance(3.054,3.741,t):.42*done}
+  const faceA=a.p(...chestMotion(holder).head.o),faceB=b.p(...chestMotion(partner).head.o)
+  const release=1-smoothRange(.018,.409,away)
+  let focus,answer
+  if(calm){
+    for(const [pose,k] of [[holder,s],[partner,-s]])stepPath(pose,away,4,
+      q=>[-1.733*k*q,.409*q,halfTurn(k,q,k===s?2.127:2.271)],k)
+    // A single suspension point drives the handle, the body and the palm.
+    const offer=glance(.456,4.997,t)*release
+    // On the turn the trailing knee crosses the old bag line. Lift and
+    // arc the wrist out with the stride, keeping both handles in the palm.
+    const stride=partner.walk||0,swing=sin((partner.phase||0)-.88)*stride
+    const suspension=b.child(s*(.36-.268*offer+.09*stride),.867+.289*offer+.018*stride+.029*swing,-.204-.32*offer-.074*swing,
+      s*1.41)
+    const handle=tote(suspension,0,.028*swing,.047*sin(clock*3.74)*offer)
+    handOff(partner,s,grasp(b,handle,.5,1,'wrap',.075))
+    const mark=lerp3(handle.a,handle.b,.5)
+    holder.watch=attend(a,lerp3(faceB,mark,ask),.923*release)
+    partner.watch=attend(b,lerp3(faceA,mark,glance(1.33,3.015,t)),.879*release)
+    handOff(holder,-s,compare?gesture([-.23*s,1.154,-.555],point*pause,'point'):goodbye(clock,-s,reply*pause))
+    handOff(partner,-s,compare?wave(clock,-s,reply*pause):goodbye(clock+.23,-s,reply*pause))
+    focus=localPoint(m,mark)
+    answer=compare?[other[0],1.832,other[2]]:[first[0],1.61,first[2]]
+  }else{
+    const bag=[.545*s,.471+.515,-.085]
+    if(trip){
+      tote(m.child(...bag,-s*.082),1)
+      const level=smoothRange(1.302,2.201,t)*(1-(firstAid?smoothRange(2.188,3.239,t):done))
+      handOff(partner,-s,wave(clock,-s,level))
+      handOff(partner,s,gesture([.242*s,1.138,-.379],ask,'open'))
+      partner.watch=attend(b,faceA,.778)
+      holder.watch=attend(a,firstAid?m.p(-1.266*s,1.512,.726):faceB,.874)
+      holder.ack=firstAid?glance(3.248,4.233,t):done
+      focus=[bag[0],.718,bag[2]]
+      answer=firstAid?[-1.394*s,urgent?1.778:1.428,.757]:[other[0],1.74,other[2]]
+    }else{
+      // Only the visitor who requested help appears. There is no invented
+      // return of the other person, recovery of the bag or arrest.
+      handOff(holder,-s,gesture([-.635*s,1.22,-.191],glance(.52,2.823,t),'point'))
+      const ache=smoothRange(2.609,3.692,t)*(1-.682*done)
+      handOff(holder,s,gesture([.176*s,.917,-.401],ache,'relax'))
+      if(t>2.825)handOff(holder,-s,{...gesture([s*.134,.971+.011*sin(7.14*clock),-.377],smoothRange(2.825,3.517,t)*(1-.752*done),'open'),cradle:1})
+      holder.watch=attend(a,m.p(-1.399*s,1.49,.733),.732*point)
+      focus=[first[0]+s*.638,1.14,.129];answer=[first[0],.953,.176]
+    }
+  }
+  figure(a,COAT.aqua,holder)
+  if(kind!==1)figure(b,COAT.coral,partner)
+  const target=[first[0],calm?1.544:1.21,first[2]]
+  const X=(calm?1.506:1.464)*s
+  if(sent)checkInWorker(m,firstAid?'aid':'patrol',-X,calm?-.639:.604,target,t,age,0,true,
+    urgent?smoothRange(2.045,3.469,t)*(1-done):0)
+  if(plan==='desk'||plan==='both'||plan==='patrol'||plan==='aid'||plan==='lateAid'||plan==='ambulance'){
+    const extra=!!sent||plan==='both',behind=extra&&(calm||trip)
+    const side=extra?s:-s
+    const px=behind?(trip?.699:1.59)*s:1.409*side
+    const pz=behind?(district==='cwb'?-.947:-1.115):calm?-.589:.752
+    const job=plan==='lateAid'?'aid':plan==='both'?'patrol':plan
+    if(!(job==='desk'&&sent===1&&after?.ok))checkInWorker(m,job,px,pz,target,t,age,plan==='lateAid'?2.83:plan==='both'?.876:.07)
+    if(plan==='both')checkInWorker(m,'aid',-X,.694,target,t,age,.067)
+  }
+  promenadeWalker(m,clock,s)
+  return [focus,answer]
+}
+
+function cycleReceipt(rider,pose,valid,t,age){
+  const lift=smoothRange(1.417,3.388,t)*(1-.88*smoothRange(.668,2.114,age))
+  const swing=(pose.walk||0)*sin((pose.phase||0)-.4)
+  // Carry the slip clear of the forearm at waist height. Turn the face
+  // towards the desk as the elbow bends, without changing the grip.
+  const hand=rider.child(.335+.068*lift,1.155+.36*lift+.021*swing,-.34-.126*lift-.064*swing,-.619-.932*lift+.07*sin(t+age))
+  // The fingers pinch the paper along the same bottom edge in both views.
+  const ink=valid?0x158268:0xd98216
+  hand.box(0,0,0,.324,.313,.014,0xfff4d9,MAT.CLOTH,0,cream,true)
+  for(const k of [-1,1]){
+    hand.box(0,.219,.01*k,.308,.087,.008,ink)
+    for(let j=0;j<3;j++)hand.box(-.021,.072+j*.041,.01*k,.218-.021*j,.011,.008,INK)
+    if(valid){
+      hand.line([-.06,.263,.018*k],[-.012,.235,.018*k],.011,cream)
+      hand.line([-.012,.235,.018*k],[.067,.289,.018*k],.011,cream)
+    }else hoop(hand,0,.262,.02*k,.028,.008,cream,10,MAT.MARK)
+  }
+  const grip=spanOn(hand,'repair slip',[-.117,.012,0],[.117,.012,0])
+  grip.order=-1
+  grip.radius=.007
+  pose.right=grasp(rider,grip,.5,1,'pinch',.094)
+  return hand.p(0,.184,0)
+}
+function laterBike(m,t,after){
+  const cut=theft(0),valid=!cut||!!followNote,team=bikeCall()
+  const age=after?.age||0,clock=t+age,plan=after?.plan
+  const approach=smoothRange(.035,1.786,t)
+  const go=plan==='ride'?smoothRange(.372,4.233,age):0
+  const x=-.986+approach*.861+go*3.802
+  const cycleBase=m.child(x,0,-.069)
+  const bar=cycle(cycleBase,cut,(approach*.861+go*3.802)/.349)
+  const rider=m.child(x+.003,0,.548,1.51)
+  const pose={name:'rider',clock,lean:.079,say:glance(2.188,4.773,t),nod:.026,ack:glance(4.811,5.77,t)}
+  if(approach<1)stepPath(pose,approach,2,q=>[.861*q,0,1.51],-1)
+  else stepPath(pose,go,8,q=>[3.802*q,0,1.51],1)
+  pose.left=grasp(rider,bar,.867,1,'wrap',.08)
+  const paper=cycleReceipt(rider,pose,valid,t,age)
+  pose.watch=attend(rider,lerp3(paper,m.p(1.447,1.559,-.916),smoothRange(2.36,3.836,t)),.857*(1-smoothRange(.068,.388,go)))
+  figure(rider,COAT.leaf,pose)
+  const target=[x,1.558,.557]
+  // The temporary counter spans the edge of the paved walk. The clerk
+  // stands on the actual lower surface behind it in two of the districts.
+  const level=district==='tst'?-.074:district==='cwb'?-.09:0
+  const counter=m.child(.874,0,-1.139)
+  counter.shadow(0,.009,0,.714,.415)
+  for(const side of [-1,1]){
+    counter.box(side*.512,level,0,.063,.89-level,.469,0x47647c)
+    counter.box(side*.512,level,0,.149,.06-level,.492,INK)
+  }
+  counter.box(0,.123,.01,1.021,.657,.379,0x267986)
+  counter.box(0,.857,0,1.272,.061,.581,0xf1debe,0,0,0xfaf6ea)
+  // One palm actually meets the register before its status changes.
+  // An enquiry phoned ahead already has the record on screen.
+  const open=team===2?1:smoothRange(1.625,1.896,t)
+  const book=counter.child(-.193,.918,-.011,-.084)
+  book.box(0,0,0,.783,.071,.453,INK)
+  book.box(0,.071,0,.746,.006,.418,0x325064,MAT.GLOW)
+  book.box(-.161,.077,-.108,.351,.006,.169,0xaccbd3,MAT.MARK)
+  book.box(-.161,.077,.084,.351,.006,.159,0x6f949e)
+  const touch=spanOn(book,'desk register',[-.294,.083,-.108],[-.048,.083,-.108])
+  for(let j=0;j<3;j++)book.box(.179,.078,.145-j*.073,.241-j*.031,.006,.031,cream)
+  book.box(.177,.077,-.123,.295,.006,.074,open>.5?(valid?0x33cfac:0xf3b258):0x647e8a,MAT.GLOW)
+  const clerk=m.child(.821,level,-1.873,PI+.317)
+  const tap=smoothRange(.333,1.472,t)*(1-smoothRange(2.195,2.979,t))
+  const hosting={name:'cycle clerk',clock,beat:.84,vest:0x43879b,cap:0xf8c34f,
+    lean:.031+.328*smoothRange(.086,1.304,t)*(1-smoothRange(2.419,3.139,t)),
+    say:glance(3.298,5.863,t),ack:valid?glance(4.327,5.297,t):0,
+    right:palmOn(grasp(clerk,touch,.5,tap,'open',.163),axY,[.062,0,-.998]),
+    left:gesture([-.265,1.209,-.426],glance(2.163,4.947,t),valid?'open':'point')}
+  hosting.watch=attend(clerk,lerp3(book.p(0,.076,0),paper,glance(2.191,4.863,t)),.892)
+  if(plan==='desk'||plan==='check')hosting.nod=.219*glance(1.36,3.74,age)
+  figure(clerk,COAT.cobalt,hosting)
+  if(team===1||plan==='check')checkInWorker(m,'patrol',1.947,-.379,target,t,age,.152,team===1)
+  return [[x+.761,1.072,-.033],localPoint(m,paper)]
+}
+
+function relayPoint(m,t,after,d){
+  // One call is relayed between two waterfront posts, never two unrelated falls.
+  const age=after?.age||0,clock=t+age,alert=results[0]?.action===0
+  const send=after&&after.action!==1,go=send?smoothRange(.445,3.992,age):0
+  const turn=go?1-smoothRange(0,.28,go):1
+  const corrected=after?.action===2?smoothRange(.153,1.286,age):0
+  fieldPost(m,-1.7,-.224,2.255)
+  const angular=PI*corrected
+  const board=m.child(-1.7,1.966,-.224,angular)
+  noticePlate(board,d.mark,1.03)
+  noticePlate(board.child(0,0,-.069,PI),d.first,1.03)
+  const a=m.child(-.387,0,-.124,PI+.427)
+  const lift=smoothRange(.389,1.588,t)*(1-smoothRange(4.917,5.834,t))
+  const arms={name:'relay clerk',vest:COAT.aqua,cap:COAT.navy,clock,lean:.029,say:glance(1.466,4.714,t),
+    right:gesture([.587,1.396,-.248],glance(1.472,3.855,t),'point')}
+  const unit=a.child(-.292+.149*lift,1.148+.346*lift,-.332+.115*lift,.36)
+  const grip=gripBar(unit,'radio', [0,-.092,0],[0,.08,0],.031,INK)
+  unit.box(0,.044,0,.085,.094,.059,INK)
+  unit.post(-.018,.116,0,.009,.109,CHROME)
+  unit.box(0,.075,-.032,.049,.029,.009,0x74d6aa,MAT.GLOW)
+  arms.left=grasp(a,grip,.5,1,'wrap',.061)
+  arms.watch=attend(a,m.p(-1.7,1.527,-.172),.728*lift)
+  figure(a,COAT.navy,arms)
+  if(d.live){
+    const x=1.057+2.874*go,base=alert?0:.72
+    const run=m.child(x,0,base-.077,-2.339*turn+4.712*(turn-1))
+    const worker={name:'relief',clock,cap:cream,vest:0x79d5bb,ack:glance(3.654,4.766,t),
+      right:wave(clock,1,turn*glance(3.045,5.216,t)*.86)}
+    stepPath(worker,go,6,q=>[q*2.874,0,-2.339-2.373*smoothRange(0,.28,q)],-1)
+    carryKit(run,worker,true,-1)
+    figure(run,cream,worker)
+    if(!alert)cone(m,2.006,.253)
+  }else{
+    drillInstructor(m.child(.164,0,-.662),t,age)
+    if(alert)dutyWorker(m,-2.612,.564,2,2.768+t+age,-1,1.063)
+  }
+  if(after&&age>.935)confirmation(m,-1.698,.717,.057,.417,after.responded)
+  return [[-1.7,1.467,-.092],d.live?[1.098,1.348,alert?-.077:.643]:[1.191,.295,-.648]]
 }
 
 ;
@@ -10120,7 +10852,7 @@ function bikeScene(m,i,t,follow){
 'use strict';
 // Temporary exercises sit on the actual bends of the underlying road or path.
 // Their road markings, people, events and closure instructions are fictional.
-const incidentLens={crosswalk:14.1,loading:15.6,collision:17.28,access:17.9,case:10.7,exit:14.4,handover:5.327,lock:5.81,pump:5.81}
+const incidentLens={crosswalk:14.1,loading:15.6,collision:17.28,access:17.9,case:10.7,exit:14.4,handover:5.327,checkin:5.327,receipt:5.81,lock:5.81,pump:5.81}
 function striped(m,u,z,w,d,colour=cream){
   for(let k of [-1,1]){
     m.plate(u+k*.5*w,.031,z,.113,d+.11,colour,MAT.MARK)
@@ -10196,8 +10928,11 @@ function trafficOfficial(m,age,ticket=false,k=1){
 function pedestrianCrossing(m,blocked,t,follow,direction){
   const k=direction
   const age=follow?.age||0
-  const pickup=follow&&(blocked?follow.ok:follow.pick===1)
-  const cite=follow&&follow.pick===2
+  const late=results[0]&&theft(1)&&!results[0].ok
+  const diverted=late&&obstructed(0)
+  const shifted=diverted?.921:late?.469:0
+  const pickup=follow&&blocked&&follow.ok
+  const cite=follow&&blocked&&follow.pick===2
   const u=1.236*k
   m.plate(0,.001,0,15.08,9.662,0x656b73,MAT.ROAD)
   for(let i=-6;i<=6;i++)m.plate(u,.014,.733*i,2.978,.407,0xffefd7,MAT.MARK)
@@ -10214,10 +10949,24 @@ function pedestrianCrossing(m,blocked,t,follow,direction){
     breakdown(m.child(x+2.155*k,.015,0,k===1?0:PI),age)
     trafficOfficial(m.child(-1.371*k,.024,-.396,PI),age)
   }else if(cite)trafficOfficial(m.child(x+k*1.104,.028,0),age,true,k)
-  let z=blocked?4.17-2.18*smoothRange(.015,2.03,t):4.177-8.055*smoothRange(.05,5.884,t)
+  else if(!blocked&&follow&&!follow.ok)trafficOfficial(m.child(x+k*1.117,.028,1.267,k*-.94),age)
+  // A diversion brings the wheelchair user in later. An available steward
+  // can guide them immediately. Do not materialise a second chair at A.
+  const crossingTime=max(0,t-shifted)
+  let z=blocked?4.17-2.18*smoothRange(.015,2.03,crossingTime):4.177-8.055*smoothRange(.05,5.884-shifted,crossingTime)
+  if(results[0]&&theft(1)){
+    const u0=u-2.895*k,guide=late?smoothRange(.79,2.741,age):1
+    const who=m.child(u0,.023,4.24+1.955*(1-guide),k*1.18)
+    const worker={name:'crossing steward',cap:cream,vest:hiVis,clock:t+age,
+      right:gesture([.317,1.479,-.451],guide,'open')}
+    if(guide>0){
+      stepPath(worker,guide,4,q=>[0,-1.955*q,k*1.18*q])
+      figure(who,COAT.navy,worker)
+    }
+  }
   if(blocked&&pickup)z-=6.292*smoothRange(2.697,5.447,age)
   else if(!blocked&&follow)z-=.48*smoothRange(0,1.61,age)
-  const moving=blocked?(t<2.02||pickup&&age>2.697&&age<5.447):!follow||age<1.61
+  const moving=blocked?(crossingTime>.015&&crossingTime<2.02||pickup&&age>2.697&&age<5.447):(!follow&&crossingTime>.05)||follow&&age<1.61
   const covered=(blocked?4.17:4.177)-z,length=blocked?2.18:8.055
   const effort=covered<length?rollEffort(covered,length):rollEffort(covered-length,blocked?6.292:.48)
   wheelchair(m.child(u,.035,z,0),t+age,moving,covered,effort)
@@ -10274,15 +11023,14 @@ function dolly(m,k,path,t,age){
 function delivery(m,blocked,t,follow,k,path){
   const van=path-2.54
   const age=follow?.age||0
-  const tow=follow&&!follow.ok&&follow.pick===2
+  const relocate=follow&&!follow.ok&&follow.pick===2
   m.plate(0,.007,van,14.794,3.212,0x646f79,MAT.ROAD)
   m.box(0,.004,path,14.8,.139,2.139,0xc9bca5,MAT.PAVING)
   m.box(0,.011,path-1.025,14.8,.156,.146,0xfbe5b9,MAT.MARK)
   striped(m,.751*k,van,6.209,2.724,0xf8cb53)
   const x=.737*k
-  const xx=x+(tow?towTravel(age)*k:0)
+  const xx=x+(relocate?7.03*smoothRange(.91,5.84,age)*k:0)
   car(m.child(xx,.017,van,k>0?0:PI),'van',t+age,{paint:0xeee6cd})
-  if(tow)breakdown(m.child(xx+k*2.35,.015,van,k>0?0:PI),age)
   const stand=m.child(3.328*k,.153,path-.778)
   stand.post(0,.023,0,.057,1.676,0x46687e,MAT.METAL)
   stand.box(0,1.476,0,.821,.901,.071,0x296ba8)
@@ -10309,7 +11057,7 @@ function delivery(m,blocked,t,follow,k,path){
     stepLine(pose,proceed/3.39,0,-3.39,7,1,.894)
     figure(porter,COAT.aqua,pose)
   }
-  if(follow&&!blocked&&!follow.ok&&!tow)trafficOfficial(m.child(3.787*k,.158,path,k>0?-PI/2:PI/2),age)
+  if(follow&&!blocked&&!follow.ok&&!relocate)trafficOfficial(m.child(3.787*k,.158,path,k>0?-PI/2:PI/2),age)
   return [blocked?[0,.79,path]:[x,.798,van],blocked?[-1.54*k,1.187,path]:[3.33*k,2.101,path-.779]]
 }
 function gate(m,side,u=-1.398,kind=0){
@@ -10376,11 +11124,11 @@ function accessScene(m,t,follow,site){
     for(let i=-3;i<=3;i++)cone(m,i*2.62,edge)
     laneRoundel(m,-2.06*k,z,side)
     for(const x of [-5.55,4.62])groundArrow(m.child(x*k,0,z,k*PI*.5),0,0,1.57)
-    if(side!==openSide||follow?.pick===2)laneBarrier(m.child(1.68*k,0,z,k*PI*.5),t+age)
+    if(side!==openSide)laneBarrier(m.child(1.68*k,0,z,k*PI*.5),t+age)
   }
   if(follow){
     const p=accessVehicle(site,openSide,follow.pick,age)
-    car(m.child(p.x,.045,p.z,p.yaw),'police',age)
+    car(m.child(p.x,.045,p.z,p.yaw),['police','ambulance','rescue'][leadVehicle()],age)
   }
   return [[1.68*k,.847,accessLine(site,-openSide)],[3.83*k,.1,accessLine(site,openSide)]]
 }
@@ -10575,7 +11323,17 @@ function festivalPair(row,open,pick,t,age){
 }
 function visitors(m,t,follow){
   const k=clearExit(),other=-k*3.271,age=follow?.age||0
-  const blocked=festivalLayout>=2
+  const delayed=results[0]&&!results[0].ok
+  const blocked=gateRestricted(),holding=follow&&heldAtGate(follow.pick)
+  // A delayed update holds the first pair a little longer. A steward
+  // at the other end relays the case reference before the gate opens.
+  if(results[0]){
+    const side=k<0?1:-1
+    const post=m.child(side*5.769,.033,-.526)
+    post.post(0,0,0,.057,2.215,INK)
+    post.box(0,1.357,0,1.004,.754,.07,caseStatus===2&&!delayed?0x23856b:0x285784)
+    glyphs(post.child(0,2.008,.048),caseTag,.431)
+  }
   for(const side of [-1,1]){
     gate(m,side,-2.189,1)
     for(let x of [-1,1]){
@@ -10593,21 +11351,22 @@ function visitors(m,t,follow){
     passerBy(m.child(other+side*.546,.023,-1.69+row*.874,side*.27),CROWD[(n*3+1)%10],t+row,.074)
   }
   for(let row=0;row<3;row++){
-    const path=festivalPair(row,k,follow?.pick||0,t,age)
+    const path=festivalPair(row,k,follow?.pick||0,t,holding?0:delayed?max(0,age-.523)*1.095:age)
     for(let side of [-1,1]){
       const shirt=[COAT.aqua,COAT.yellow,COAT.sand,COAT.plum,COAT.coral,COAT.ice][row*2+(side>0)]
       const pair=m.child(path.u+side*.409,.024,path.v,follow?path.yaw:side*-.139)
       passerBy(pair,shirt,age*10.91+t+row+side*.764,follow?path.walk:.081)
     }
   }
-  const gesture=follow?{[k>0?'left':'right']:[-k*.794,1.417,-.251]}:{right:wave(t,1,.419)}
+  const gesture=holding?{left:wave(t+age,-1,.798),right:wave(t+age,1,.798)}:follow?{[k>0?'left':'right']:[-k*.794,1.417,-.251]}:{right:wave(t,1,.419)}
   figure(m.child(.052,.024,-1.237,PI),COAT.navy,{vest:hiVis,cap:cream,...gesture})
   return [[other,.871,-1.29],[-other,.146,-1.439]]
 }
 function continuation(i,age,r=results[i]){
   if(!r)return null
+  if(handoff(i)&&(mission===1||mission===4))return {...r,age,plan:item(i).calls[r.pick][2]}
   const action=mission===1?(r.pick+exchanges[i])%3:0
-  return {...r,age,help:mission===1?action!==0:mission===4?theft(i)?r.pick!==1:r.pick!==0:false,firstAid:action===2}
+  return {...r,age,help:mission===1?action!==0:mission===4?r.pick!==2&&(theft(i)?r.pick===0:r.pick===1):false,firstAid:action===2}
 }
 function stageReport(g,site,i,t,after=null){
   g.poseClock=t+(after?.age||0)
@@ -10622,7 +11381,9 @@ function stageReport(g,site,i,t,after=null){
   switch(type){
     case 'crosswalk':clues=pedestrianCrossing(m,obstructed(i),t,after,direction);break
     case 'loading':clues=delivery(m,obstructed(i),t,after,direction,bayOffset(site.road));break
+    case 'checkin':clues=laterBag(m,t,after);break
     case 'handover':clues=bagScene(m,i,t,after);break
+    case 'receipt':clues=laterBike(m,t,after);break
     case 'lock':case 'pump':clues=bikeScene(m,i,t,after);break
     case 'collision':clues=crash(m,t,after,site);break
     case 'access':clues=accessScene(m,t,after,site);break
@@ -10854,7 +11615,7 @@ function cameraTransfer(m,i,t,r,d){
   const check=i?smoothRange(1.367,2.825,t):glance(.104,.973,t)
   guest.watch=attend(client,lerp3(grip,clerk.p(0,1.494,0),check),i?.841:.842*(1-smoothRange(2.887,4.45,t)))
   if(!d.live)guest.ack=sin(PI*smoothRange(1.613,2.013,t))
-  figure(client,COAT.coral,guest)
+  figure(client,i&&!d.same?COAT.sand:COAT.coral,guest)
   const pull=smoothRange(2.09,2.68,t)
   const service={clock,beat:1.54,name:'attendant',cap:PROP.ink,vest:0x388aa6,
     lean:i?.168:.269-.173*pull,turn:i?.23:-.196-.347*slide,nod:.154*(1-pull)}
@@ -10875,7 +11636,7 @@ function cameraTransfer(m,i,t,r,d){
   service.watch=attend(clerk,lerp3(grip,client.p(0,1.46,0),smoothRange(1.935,2.621,t)),.815)
   service.say=d.live?glance(2.847,5.1,t):glance(.487,1.847,t)
   service.brow=d.live?smoothRange(2.824,3.346,t):0
-  figure(clerk,COAT.aqua,service)
+  figure(clerk,i?COAT.leaf:COAT.aqua,service)
   if(!i){
     const unclip=d.live?smoothRange(2.92,3.345,t):smoothRange(2.189,2.702,t)
     m.post(-1.065,.724,.231,.041,.317,PROP.metal)
@@ -10884,7 +11645,8 @@ function cameraTransfer(m,i,t,r,d){
     m.line([-1.065,1.021,.231],mid,.028,cut?PROP.red:PROP.gold)
     m.line(mid,end,.029,cut?PROP.red:PROP.gold)
   }
-  if(r&&stopped)dutyWorker(m,i?-1.952:-1.625,1.079,0,a,-1,.45)
+  if(i&&results[0]?.action===0)dutyWorker(m,-1.952,1.079,0,3.67+a+t,-1,.45)
+  else if(r&&stopped)dutyWorker(m,i?-1.952:-1.625,1.079,0,a,-1,.45)
   if(r&&i&&r.action===1)confirmation(m,.856,.452,.513,.313,r.responded)
   if(r&&i&&r.action===2){
     m.box(-.801,.715,.386,.272,.026,.31,0xfdd179)
@@ -10963,7 +11725,7 @@ function claimDesk(m,t,r,d){
   m.box(boardX,.91,.11,.663,.742,.047,0xb7d2dd)
   for(let j=0;j<3;j++)m.box(.49,1.075+.106*j,.14,.482,.022,.031,PROP.slate)
   // The record slides out of a blue cover in the fixed display frame.
-  if(d.live)noticePlate(m.child(boardX,boardY,.199),d.mark,.558)
+  if(d.live&&d.logged)noticePlate(m.child(boardX,boardY,.199),d.mark,.558)
   else m.box(boardX,boardY-.03,.18,.393,.085,.027,cream)
   const pullY=1.021+.61*present
   if(present<1)m.box(boardX,pullY,.307,.65,.623*(1-present),.021,PROP.slate)
@@ -10997,7 +11759,7 @@ function claimDesk(m,t,r,d){
   visitor.left=grasp(person,ticket,.062,1-give,'pinch',.042)
   visitor.watch=attend(person,lerp3(card.p(0,0,0),m.p(boardX,pullY,.2),smoothRange(1.344,1.996,t)),.736)
   visitor.say=glance(.273,1.442,t)
-  figure(person,COAT.coral,visitor)
+  figure(person,d.same&&d.alarm?COAT.plum:COAT.coral,visitor)
   const liftCover=smoothRange(1.617,2.384,t)*(1-smoothRange(3.782,4.557,t))
   const staff=m.child(-.216+.059*liftCover,.007,-.519+.026*meet+.085*liftCover,PI+.13-.103*meet-.268*liftCover)
   const worker={name:'clerk',clock,beat:1.62,cap:COAT.navy,vest:COAT.aqua,
@@ -11010,7 +11772,7 @@ function claimDesk(m,t,r,d){
   worker.ack=sin(PI*smoothRange(1.111,1.536,t))
   figure(staff,COAT.navy,worker)
   if(r&&a>2.139)confirmation(m,.205,.514,.507,.413,r.responded)
-  if(r&&r.action===2)dutyWorker(m,1.811,.206,0,a,1,-1.46)
+  if(r&&(r.action===2||r.action===0&&d.live&&!d.logged))dutyWorker(m,1.811,.206,0,a,1,-1.46)
   return [[x,y,z+.09],[boardX,boardY,.298]]
 }
 const DRILL_TORSO=sculpt([[0,0],[.03,.215,.306],[.138,.244,.332],[.217,.238,.344],
@@ -11101,7 +11863,7 @@ function stationCall(m,i,t,r,d){
 function investigation(m,site,i,t,after){
   const d=exhibitData(i)
   const clues=mission===5?cameraTransfer(m,i,t,after,d):mission===6?
-    (i?claimDesk(m,t,after,d):bagAtBench(m,t,after,d)):stationCall(m,i,t,after,d)
+    (i?claimDesk(m,t,after,d):bagAtBench(m,t,after,d)):(i?relayPoint(m,t,after,d):stationCall(m,i,t,after,d))
   // The receipt distinguishes a correct call with an incorrect case note.
   if(after&&after.age>1.13){
     const lift=smoothRange(1.13,1.67,after.age)
@@ -11843,7 +12605,7 @@ const STUDY_SCENES=[
   {id:'ticket',code:'tst',n:6,i:1,seed:1,post:true,key:51,name:'The claim ticket|認領憑據',
     ask:'How do the fingers hold the ticket without covering its mark?|雙方怎樣用手指捏住憑據而不遮擋圖案？',
     aim:[-.536,1.09,.17,2.465,3.817],zoom:[-.671,1.302,.126,.845,1.508],yaw:6,pitch:11,side:-17},
-  {id:'pump',code:'cwb',n:4,i:1,key:54,name:'A bicycle repair|維修單車',
+  {id:'pump',code:'cwb',n:4,swap:true,key:54,name:'A bicycle repair|維修單車',
     ask:'Where does the hose lead? What does the rider do before moving the bicycle?|氣喉連到哪裏？騎車者移動單車之前做了甚麼？',
     aim:[-1.16,.817,.119,2.38,3.894],zoom:[-1.89,.957,.169,1.095,1.638],yaw:-9,pitch:14,side:-39},
   {id:'practice',code:'tst',n:7,key:42,name:'The training mat|急救訓練',
@@ -11851,7 +12613,13 @@ const STUDY_SCENES=[
     aim:[.943,1.065,-.126,2.364,3.572],zoom:[.924,.539,-.293,1.158,1.647],yaw:11,pitch:22,side:-31},
   {id:'response',code:'tst',n:1,kind:2,post:true,key:95,name:'The first aid kit|急救箱',
     ask:'Where does the responder put the kit before using both hands to help?|救援人員騰出雙手協助之前，先把急救箱放在哪裏？',
-    aim:[-.689,.744,-.12,2.44,3.547],zoom:[-1.192,.601,-.638,1.294,1.762],yaw:-24,pitch:20,side:8}
+    aim:[-.689,.744,-.12,2.44,3.547],zoom:[-1.192,.601,-.638,1.294,1.762],yaw:-24,pitch:20,side:8},
+  {id:'follow',code:'wc',n:1,i:1,kind:1,prior:1,key:126,name:'The caller’s update|求助者的最新消息',
+    ask:'Which help is already here? Change the first call and compare the scene.|哪些支援已到場？改變首次回應，比較現場情況。',
+    aim:[-.428,.924,-.02,2.648,4.21],zoom:[-.798,1.053,.314,1.496,2.906],yaw:8,pitch:11,side:-34},
+  {id:'receipt',code:'cwb',n:4,i:1,prior:0,note:1,key:129,name:'The repair slip|維修單據',
+    ask:'Does the workshop record explain the cut lock? Compare the two slips.|維修紀錄能否解釋剪鎖原因？請比對兩張單據。',
+    aim:[.301,.927,-.182,2.846,4.711],zoom:[.266,1.451,.727,1.421,2.176],yaw:-10,pitch:10,side:31}
 ]
 
 // Camera marks are authored in the site's local coordinate system. No
@@ -11937,7 +12705,7 @@ function openStudy(){
       watch:'Watch the hands|留意雙手',listTitle:'Practice clips|練習片段',
       hint:'Drag the scene to turn the view. The yellow mark shows the key moment.|左右拖動畫面轉換角度。黃色標記表示關鍵一刻。',
       how:'Watch the hands|留意雙手',close:'Close|關閉',
-      explain:'These eight scenes use the actors and objects from Police Patrol. Each opens at a key moment. Press Play to see what led up to it. Pause and use the two step buttons to move by one thirtieth of a second.|八個片段採用遊戲原有的人物和物件，並從關鍵一刻開始。按播放可從頭觀看。暫停後按逐格按鈕，每次可前進或後退三十分之一秒。',
+      explain:'These scenes use the same actors and objects as Police Patrol. Use the last two clips to compare decisions at A and new evidence at B. Each opens at a key moment. Press Play to see what led up to it. Pause and use the two step buttons to move by one thirtieth of a second.|片段採用遊戲原有的人物和物件。最後兩段可比對 A 的決定和 B 的新線索。每段從關鍵一刻開始。按播放可從頭觀看。暫停後按逐格按鈕，每次可前進或後退三十分之一秒。',
       keys:'Space plays or pauses. Left and right step by one frame. K returns to the key moment, V changes angle and Z opens a close-up.|空白鍵播放或暫停。左右方向鍵逐格移動。K 返回關鍵一刻，V 轉換角度，Z 顯示近鏡。',
       fiction:'All people and incidents are fictional. Discuss what you saw and what you still cannot tell. There is no score in this exercise.|所有人物與事件均屬虛構。請討論觀察所得和仍然未能確定的事情。本練習不設評分。',
       source:'Map credits and sources|地圖鳴謝及資料來源'
@@ -11957,12 +12725,40 @@ function openStudy(){
     document.documentElement.lang=zh?'zh-Hant':'en'
     heading();controls();clock()
   }
+  // These buttons switch the *first* radio call while keeping the bag incident
+  // and time at the bench unchanged. The paper comparison varies a single record.
+  function choices(){
+    const group=$('compare'),tab=panels[selected]?.id
+    const opts=tab==='follow'?['A · What happened|A · 事情經過','B · Patrol sent|B · 已派巡警','B · First aid sent|B · 已派急救員','B · No team sent|B · 未派人手']:
+      tab==='receipt'?['A · At the rack|A · 單車架','B · Lock service|B · 拆鎖','B · Tyre only|B · 輪胎']:null
+    group.hidden=!opts
+    box.parentElement.classList.toggle('branch',!!opts)
+    group.setAttribute('aria-label',T('Compare the same case','比對同一宗事件'))
+    if(!opts){group.replaceChildren();group.dataset.tab='';return}
+    const index=active.which??(tab==='follow'?2:1)
+    if(group.dataset.tab!==tab){
+      group.replaceChildren(...opts.map((_,j)=>{
+        const b=document.createElement('button')
+        b.type='button'
+        b.onclick=()=>select(selected,false,j)
+        return b
+      }))
+      group.dataset.tab=tab
+    }
+    for(const [k,b] of [...group.children].entries()){
+      b.textContent=L(opts[k])
+      b.setAttribute('aria-pressed',String(index===k))
+    }
+  }
   function heading(){
+    choices()
     $('title').textContent=L(active.name)
     $('location').textContent=place(active.code)
     $('counter').textContent=pad(selected+1)+' / '+pad(panels.length)
     document.title=L(active.name)+' · '+T('Watch the hands','留意雙手')
-    $('question').textContent=L(active.ask)
+    const linked=panels[selected].id
+    $('watch').textContent=linked==='follow'||linked==='receipt'?T('Dispatch','控制中心'):T('Watch the hands','留意雙手')
+    $('question').textContent=linked==='follow'&&index?followBag()[3]:linked==='receipt'&&index?followBike()[3]:L(active.ask)
     box.setAttribute('aria-label',L(active.name)+' · '+place(active.code))
     $('track').style.setProperty('--cue',active.key/end*100+'%')
     for(const [i,b] of [...$('clips').children].entries())b.setAttribute('aria-current',String(i===selected))
@@ -11984,18 +12780,35 @@ function openStudy(){
     $('prev').disabled=v===0&&!running;$('next').disabled=v===end&&!running
     $('scrub').setAttribute('aria-valuetext',(v/hz).toFixed(2)+T(' seconds',' 秒'))
   }
-  function select(i,go=false){
+  function select(i,go=false,which=null){
     stop()
+    const keep=selected===i&&active?.i===1&&which>0&&frame!=null
+    const point=keep?frame:null
     selected=i;active=panels[i]
-    district=active.code;mission=active.n;index=active.i||0;swap=false
+    if(active.id==='follow'){
+      const j=which??2
+      active=j===0?{...panels[1],which:j,name:'At A · The push|A · 推撞經過',ask:'Who needs help? Choose a response below to see who reaches the caller at B.|誰需要協助？選擇下方的回應，查看誰會在 B 到場協助。'}:
+        {...active,prior:j-1,which:j}
+    }else if(active.id==='receipt'){
+      const j=which??1
+      active=j===0?{...panels[5],which:j,id:'pump',swap:false,key:65,name:'At A · The cable|A · 車鎖',
+        ask:'What touches the lock? Switch to the cycle desk to compare the records.|甚麼工具碰到車鎖？切換到單車服務站比對紀錄。',
+        aim:[-1.023,.813,.052,2.541,3.959],zoom:[-1.253,.555,.331,1.426,2.124]}:
+        {...active,note:Number(j===1),which:j}
+    }
+    district=active.code;mission=active.n;index=active.i||0;swap=!!active.swap
     const kind=active.kind||0
-    exchanges=[kind,kind];mirror=[1,1];mode='fly'
+    exchanges=[kind,kind];mirror=[1,1];mode='fly';followNote=active.note||0
     dutySeed=active.seed||0;resetDuty()
     results=[]
+    if(index)results[0]=mission<5?{n:2,pick:active.prior||0,ok:!active.prior}:
+      fileCase(0,exhibitData(0).answer,exhibitData(0).pin,2)
     if(active.post)results[index]=mission===1?{ok:true,pick:0,n:2,crew:[0,1,2]}:
       fileCase(index,0,exhibitData(index).pin,2)
     site=mapRun(district,mission).sites[index]
-    frame=active.key;side=false;close=false;offsetYaw=0;justOpened=true
+    frame=point??active.key
+    if(!keep){side=false;close=false;offsetYaw=0}
+    justOpened=true
     heading();controls();paint()
     if(go){
       const head=document.querySelector('.intro').getBoundingClientRect()
@@ -12128,7 +12941,7 @@ function openStudy(){
       gpu=null;paint();console.warn('Inspection view active',e.message)
     }finally{if(id===seq)$('message').hidden=true}
   }
-  select(max(0,panels.findIndex(s=>s.id===query.get('scene'))))
+  select(max(0,panels.findIndex(s=>s.id===(query.get('scene')||'follow'))))
   labels()
   $('message').textContent=T('Loading 3D','載入中')
   load()
