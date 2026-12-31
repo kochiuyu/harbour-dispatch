@@ -42,7 +42,7 @@ canvas:active{cursor:grabbing}
 #camera button[aria-pressed=true]{color:var(--mint);border-color:var(--mint)}
 #desk{background:var(--card);padding:7px 20px 17px;border-radius:0 0 17px 17px}
 .bar{height:40px;font:600 14px/1.3 "Segoe UI",system-ui,sans-serif;font-variant-numeric:tabular-nums;color:var(--soft)}
-#stamp{color:var(--ink)}
+#stamp{color:var(--ink);min-width:5ch}
 #track{flex:1;min-width:0;height:38px;display:grid;align-items:center;position:relative;--done:40%;--cue:40%}
 .line{height:5px;border-radius:4px;background:linear-gradient(to right,var(--mint) var(--done),#486676 var(--done))}
 .cue{height:8px;width:8px;transform:translate(-50%,-12px) rotate(45deg);background:var(--gold);border-radius:1px;position:absolute;left:var(--cue)}
@@ -174,6 +174,46 @@ pre{font:14px/1.45 system-ui;white-space:pre-wrap;overflow-wrap:anywhere}
 @media(max-height:530px){
   #compare{padding-top:6px;gap:4px}
   #compare button{font-size:12px;min-height:34px;flex-basis:76px;padding:5px}
+}
+/* Short screens keep the picture and every playback control
+   together. The clip list can scroll independently of the shot. */
+@media(max-height:560px) and (max-width:514px){
+  header{min-height:44px;gap:6px}
+  header button,#about{min-height:32px;height:32px}
+  main{padding-top:8px}
+  #stage{height:clamp(156px,calc(100svh - 223px),238px)}
+  .intro{padding-bottom:9px}
+  .bar{height:34px}
+  .actions button{min-height:38px;padding-block:3px}
+}
+@media(max-height:530px) and (min-width:515px){
+  body{position:relative}
+  header{position:absolute;right:max(13px,env(safe-area-inset-right));top:3px;min-height:39px;border:0;gap:7px}
+  header button{min-height:31px;padding:5px 9px}
+  header>svg{width:26px;height:26px}
+  header .id{display:none}
+  main{padding-top:6px}
+  aside{padding-top:41px}
+  aside h2{display:none}
+  #stage{height:calc(100svh - 136px);min-height:146px}
+  #desk{padding:2px 9px 5px}
+  #camera button{padding:4px 6px;min-width:36px}
+}
+@media(max-height:530px) and (min-width:515px) and (max-width:609px){
+  h1{font-size:15px;line-height:1.12}
+  header>svg{display:none}
+  .intro{min-height:34px}
+  #focus i{display:none}
+  .actions button{min-height:35px;min-width:34px;padding:2px 6px}
+}
+@media(min-width:821px) and (min-height:531px) and (max-height:664px){
+  header{min-height:48px}
+  main{padding-top:9px}
+  .intro{padding-bottom:7px}
+  h1{font-size:21px}
+  .lesson{min-height:0;height:auto;grid-template-rows:auto minmax(174px,calc(100svh - 241px)) auto auto;align-self:start}
+  .lesson.branch{grid-template-rows:auto minmax(167px,calc(100svh - 282px)) auto auto auto}
+  #desk{padding:5px 12px 8px}
 }</style>
 </head>
 <body>
@@ -206,8 +246,8 @@ pre{font:14px/1.45 system-ui;white-space:pre-wrap;overflow-wrap:anywhere}
     <div id="desk">
       <div class="bar">
         <output id="stamp" for="scrub">0.00</output>
-        <div id="track"><div class="line"></div><span class="cue"></span><input id="scrub" type="range" min="0" max="180" step="1" value="74"></div>
-        <div id="end">6.00</div>
+        <div id="track"><div class="line"></div><span class="cue"></span><input id="scrub" type="range" min="0" max="960" step="1" value="0"></div>
+        <div id="end">32.00</div>
       </div>
       <div class="actions">
         <button id="play"></button>
@@ -515,6 +555,23 @@ function nearMotion(cam,x,y,z,r,limit){
   const yScreen=dx*cam.up[0]+dy*cam.up[1]+dz*cam.up[2]
   if(yScreen>k*cam.cy/cam.focal+r||yScreen< -k*(cam.h-cam.cy)/cam.focal-r)return 0
   return max(.01,sqrt(q))
+}
+// Fit the paths of a departing pair, independent of screen ratio and
+// the side chosen by the viewer. No camera movement in reduced motion.
+function frameDeparture(cam,point,width,height,t,steady=false){
+  const ease=steady?1:smoothRange(26.21,31.398,t)
+  if(!ease)return cam
+  const [x,z,bearing,floorY]=point
+  let span=1
+  for(const sign of [-1,1]){
+    const [u,v]=shift(x,z,bearing*DEG,sign*4.029,1.063)
+    for(const h of [.06,1.784]){
+      const p=cam.project(u,floorY+h,v)
+      if(p)span=max(span,abs(p[0]-cam.cx)/(.47*width),abs(p[1]-cam.cy)/(.466*height))
+    }
+  }
+  cam.focal/=mix(1,span,ease)
+  return cam
 }
 function cameraAt(x,y,z,yaw,pitch,focal,w,h,roll=0){
   let s=sin(yaw),c=cos(yaw),p=sin(pitch),q=cos(pitch)
@@ -6755,7 +6812,7 @@ function trafficItem(i){
      :other?'Moving the van interrupts a permitted delivery. The path was clear.|客貨車移位令獲准的送貨中斷，行人路原本暢通。':'The crew stops to check an already clear path. The delivery is delayed.|行人路原本暢通，再檢查令送貨延誤。'
  return [...scene,choices[+blocked],choices[+!blocked],choices[2],success,delay].map(L)
 }
-let exchanges=[0,0],mirror=[1,1],exchangeStart=0
+let exchanges=[0,0],mirror=[1,1]
 // Each set is indexed by the resource dispatched (desk, patrol, first aid).
 // Record a specific request so that the debrief can explain what was left out.
 const bagActions=[
@@ -7045,9 +7102,9 @@ function followBag(){
   const title='At the rest point|休息處跟進'
   if(kind===0){
     const who='The same two visitors stop at the help point. Check what they agree on.|剛才兩人來到服務站。留意雙方確認了甚麼。'
-    const first='The recipient still holds the yellow bag. Both visitors speak freely.|接袋人仍拿着黃袋，兩人都能自在交談。'
+    const first='The two visitors face each other. The recipient still holds the yellow bag.|兩名遊人面向對方，接袋人仍拿着黃袋。'
     if(followNote)return caseBeat(title,who,first,
-      'The first visitor points inside the bag. The recipient stops and asks staff to help.|原持袋人指向袋內，接袋人停下來向職員求助。',[
+      'The first visitor points at the bag. The recipient raises a hand.|原持袋人指向手袋，接袋人舉手示意。',[
       [officer?'Ask the officer to arrange a private check|請在場警員安排私下核對':'Ask desk staff to compare the parcels privately|請職員私下核對包裹',
        'Staff find two similar parcels. Both visitors agree on the exchange and keep their details private.|職員發現兩件相似包裹。雙方確認換回物品，個人資料得以保密。','desk'],
       ['Log a possible missing item for later enquiry|先登記失物，稍後跟進',
@@ -7071,11 +7128,11 @@ function followBag(){
     const lead='The caller arrives at the rest point without the bag. Check which help is still missing.|求助者自行到達休息處，手袋已不在身邊。查看仍欠哪項支援。'
     const first='The seated caller points back towards A. The bag and the person who left are absent.|求助者坐下，指向 A。手袋及取袋離開的人均不在場。'
     if(officer)return caseBeat(title,lead,first,
-      'A patrol is taking the account. The caller rubs an arm and asks for first aid.|巡警正在記錄經過，求助者揉着手臂，要求急救。',[
+      'An officer is with the caller, who cradles one arm. No first aider is visible.|巡警在旁，求助者用手托着另一邊前臂。現場未見急救員。',[
       ['Send first aid and pause the interview|派急救員到場，暫停問話','The officer pauses. A first aider reaches the caller while the report stays open.|警員暫停問話，急救員到場協助，個案繼續跟進。','aid'],
       ['Let the officer finish the account before calling aid|先讓警員記錄經過，再召急救員','The account is preserved, but the request for care waits behind the interview.|經過已記錄，但求助者要等問話結束才能獲得協助。','lateAid',.5],
       ['Assign a second patrol to take a witness account|再派巡警記錄目擊者口供','One officer already has the report. The second call leaves the request for care unanswered.|已有警員在處理報告。再派巡警仍未回應急救要求。','patrol']],
-      'One patrol is with the caller. No first aider has been sent.|一隊巡警在場，尚未派急救員。',
+      'The desk relays a request for first aid. A patrol is already there.|服務站轉達急救要求。巡警已在場。',
       'Which part of the request is still outstanding?|求助者尚欠哪一項支援？')
     if(aid)return caseBeat(title,lead,first,
       'A first aider is present. The caller wants to report being pushed and losing the bag.|急救員已在場。求助者想報告被推倒及失去手袋的經過。',[
@@ -7324,7 +7381,7 @@ function chooseScenario(i,replay=false,scene=null){
  if(i===1){
   const kind=replay?(exchanges[0]+1+Math.floor(Math.random()*2))%3:Math.floor(Math.random()*3)
   const side=Math.random()<.5?-1:1
-  exchanges=[kind,kind];mirror=[side,side];exchangeStart=time
+  exchanges=[kind,kind];mirror=[side,side]
   }
   // Optional classroom openings correspond to scenes in the separate replay.
   // Retry keeps the case and changing the variation returns to normal play.
@@ -8057,7 +8114,7 @@ function flexLimb(m,root,hinge,tip,pattern,q,ink,scale,mat){
 ;
 // movement.js
 'use strict';
-// All animation is a function of the six-second scene clock. No integration,
+// Animation is sampled at a specific instant of scene time. No integration,
 // previous frame or wall clock is needed when seeking or reversing a clip.
 const ARM_UPPER=.311,ARM_FORE=.276,HAND_REACH=.069,THIGH=.423,CALF=.411
 const armSpan=ARM_UPPER+ARM_FORE+HAND_REACH
@@ -8151,6 +8208,13 @@ function walking(distance,amplitude=1,shift=0){
 function attend(actor,point,strength=1){
   return {point:localPoint(actor,point),strength}
 }
+// Fade a sightline without snapping the head at the border between a
+// physical contact and a gesture. Both targets are in actor space.
+function refocus(pose,actor,point,blend,strength=.897){
+  const from=pose.watch,to=attend(actor,point,strength)
+  pose.watch={point:from?lerp3(from.point,to.point,blend):to.point,
+    strength:mix(from?.strength||0,strength,blend)}
+}
 function glance(from,to,t){
   return smoothRange(from,from+.324,t)*(1-smoothRange(to-.327,to,t))
 }
@@ -8170,7 +8234,8 @@ function headPose(origin,yaw,pitch,roll,pose,breath,t){
     lookDown=clamp((elevation-tilt-nod)*.016,-.003,.004)*weight
   }
   const pulse=pose.ack||0
-  const head=bodyFrame(origin,yaw+turn,tilt+nod+.127*pulse,roll+.028*pulse)
+  const look=pose.attention
+  const head=bodyFrame(origin,yaw+turn+(look?.[0]||0),tilt+nod+.127*pulse+(look?.[1]||0),roll+.028*pulse+(look?.[2]||0))
   return {head,eye:eye+.0014*sin(1.54*t),lookDown}
 }
 // Build each footfall at a station on the *actual* route. The support
@@ -8212,7 +8277,7 @@ function chestMotion(pose){
   const step=clamp(pose.walk||0,0,1.42)*max(0,1-max(fall,sit,kneel,mat?1:0))
   const swing=sin(phase)*step,side=cos(phase)*step
   const t=pose.clock??phase*.152
-  const breath=sin(3.1*t+(pose.beat||0))*(1-min(1,step))*(1-fall)
+  const breath=(pose.breathing??sin(3.1*t+(pose.beat||0)))*(1-min(1,step))*(1-fall)
   const centre=mat?.159:.928-.366*sit-.815*fall-.4*kneel-.323*crouch
   let pelvis=centre-.045*swing*swing-.009*step
   if(pose.steps&&max(sit,kneel,fall,crouch)<.001){
@@ -8233,7 +8298,10 @@ function chestMotion(pose){
   const yaw=twist-.094*swing
   const body=bodyFrame(base,yaw,pitch,(pose.bank||0)+side*.046)
   const shoulderH=.448+.0042*breath
-  const look=headPose(bodyPoint(body,0,.647,-.027),yaw,pitch,(pose.bank||0)*.68+side*.021,pose,breath,t)
+  // When the back reclines the neck comes up and forward to keep the
+  // chin clear of the collar while the visitor looks towards the path.
+  const brace=smoothRange(.254,1,fall)
+  const look=headPose(bodyPoint(body,0,.647+.021*brace,-.027-.029*brace),yaw,pitch,(pose.bank||0)*.68+side*.021,pose,breath,t)
   return {hips,body,...look,shoulderH,pitch,step,swing,side,breath,t}
 }
 function solveLeg(bodyPose,p,k){
@@ -8449,6 +8517,20 @@ function handModel(arm,rich=true){
   const touch=request?.contact
   const press=touch?smoothRange(.327,.948,w):0
   const f=freePalm(wrist,hand,k,spread),g=useGrip?gripPlane(arm):press?{}:f
+  if(!press&&!useGrip&&request?.palm){
+    // Blend in the forearm frame so raising the fingers never twists the
+    // thumb to the other side. Bound the free wrist to 60 degrees of bend.
+    const intent=unit3(request.palm.dir)
+    const c=clamp(dot3(f.y,intent),-1,1)
+    const tangent=add3(intent,f.y,-c)
+    const a=min(Math.acos(c),PI/3)*smoothRange(.057,.983,request.palm.w)
+    if(a>.00001&&dot3(tangent,tangent)>1e-8){
+      const oldY=f.y
+      f.y=add3([oldY[0]*cos(a),oldY[1]*cos(a),oldY[2]*cos(a)],unit3(tangent),sin(a))
+      f.x=unit3(add3(f.x,add3(oldY,f.y,1),-dot3(f.x,f.y)/(1+cos(a))))
+      f.z=cross3(f.y,f.x)
+    }
+  }
   if(press){
     const {along,normal}=touch
     g.x=unit3(cross3(along,normal))
@@ -8640,7 +8722,7 @@ function faceModel(m,s,shirt,skin,p,q){
       ellipsoid(m,head,k*.045+look,-.008-s.lookDown,-.115+k*.47*look,.011,.012,.007,ink,0)
     }
     ellipsoid(m,head,0,-.036,-.118,.016,.018,.016,skin,0,MAT.SKIN)
-    ellipsoid(m,head,0,-.066,-.112,.024,.005+.006*(p.say||0),.007,tint(skin,0x7b392c,.674),0)
+    ellipsoid(m,head,0,-.066,-.112,.024,.004+.004*(p.surprise||0),.007,tint(skin,0x7b392c,.674),0)
     return
   }
   const blush=tint(skin,0xb24735,.207),shadow=shade(skin,.8),features=tint(ink,skin,.132)
@@ -8660,17 +8742,22 @@ function faceModel(m,s,shirt,skin,p,q){
     if(q===2){
       if(blink<.47)ellipsoid(m,head,eyeX+.002,eyeY+.003,eyeZ-.004,.0027,.0026,.002,cream,0)
       const brow=.006*(p.brow||0)-.002*blink
-      softRod(m,bodyPoint(head,k*.029,.016+brow,-.119),bodyPoint(head,k*.049,.021+brow,-.11),.0041,features,1)
+      const frown=.0068*(p.tension||0)
+      softRod(m,bodyPoint(head,k*.029,.016+brow-frown,-.119),bodyPoint(head,k*.049,.021+brow,-.11),.0041,features,1)
       softRod(m,bodyPoint(head,k*.049,.021+brow,-.11),bodyPoint(head,k*.064,.017+.614*brow,-.099),.0032,features,1)
       ellipsoid(m,head,k*.059,-.035,-.094,.013,.006,.008,tint(skin,blush,.52),0,MAT.SKIN)
     }
   }
   ellipsoid(m,head,0,-.033,-.119,.015,.019,.016,tint(skin,0xf19f77,.18),1,MAT.SKIN)
-  const talk=(p.say||0)*(.59+.251*sin(21*s.t)+.159*cos(31.9*s.t))
+  // A held frown, half smile or startled breath follows the body's
+  // change of pose. No articulation cycle while an actor is waiting.
+  const surprise=p.surprise||0,stress=p.tension||0,soft=p.relief||0
+  const width=.021+.004*stress+.003*soft-.004*surprise
+  const corners=.001-.0064*stress+.0047*soft-.002*surprise
   const mouth=tint(shadow,0x6b3734,.5)
   for(const k of [-1,1])softRod(m,bodyPoint(head,0,-.072,-.121),
-    bodyPoint(head,k*.02,-.07-talk*.004,-.117),.0035,mouth,0)
-  if(q>1&&talk>.089)ellipsoid(m,head,0,-.072-.003*talk,-.12,.014,.003+.008*talk,.004,mouth,0)
+    bodyPoint(head,k*width,-.072+corners,-.117),.0036,mouth,0)
+  if(q>1&&surprise>.095)ellipsoid(m,head,0,-.073-.002*surprise,-.12,width*.622,.002+.007*surprise,.004,mouth,0)
 }
 
 function renderLeg(m,l,p,q){
@@ -8740,6 +8827,7 @@ function figureFrame(m,shirt,pose,q){
   return s
 }
 function figure(m,shirt,pose={}){
+  if(m.m.storyBeat)pose=actInScene(m,shirt,pose,m.m.storyBeat)
   // A visitor in a queue has the same close-up body, shoes and hands as
   // the nearby steward. Keep facial proportions and clothing through zoom.
   if(pose.simple)pose={...STREET_LOOKS[hairStyle(shirt)],...pose}
@@ -10156,9 +10244,9 @@ class CityLife{
 ;
 // stories.js
 'use strict';
-// Every report uses the same deterministic six-second scene in flight,
-// during inspection and in the debrief. Follow-up actions use a separate clock.
-const PLAY=6
+// The central piece of physical action has six seconds of contact marks.
+// The surrounding action and the on-scene clock live in encounter.js.
+const ACTION_SECONDS=6
 function reportType(i){
   if(mission>=5)return dutyInfo().id
   if(handoff(i)&&mission===1)return 'checkin'
@@ -10220,7 +10308,7 @@ function tote(m,drop=0,sway=0,roll=0){
   }
   return gripBar(m,'tote',add3(crown,[-.138,0,0]),add3(crown,[.138,0,0]),.021,0x582d22)
 }
-function bagPose(kind,side,t,follow=null){
+function bagPose(kind,side,t,follow=null,beat=null){
   const age=follow?.age||0,clock=t+age,trip=kind===2,shove=kind===1
   const meetA=smoothRange(.04,trip?1.21:1.81,t),meetB=smoothRange(.13,trip?2.067:1.91,t)
   const fall=trip?smoothRange(1.014,2.036,t):shove?smoothRange(2.479,3.458,t):0
@@ -10230,22 +10318,46 @@ function bagPose(kind,side,t,follow=null){
   const release=trip?smoothRange(1.473,1.686,t):smoothRange(shove?2.467:2.645,shove?2.799:3.144,t)
   const push=shove?smoothRange(1.91,2.304,t)*(1-smoothRange(2.512,2.961,t)):0
   const greeting=kind===0?smoothRange(3.198,3.824,t)*(1-smoothRange(4.56,5.191,t)):0
-  const turn=trip?0:smoothRange(shove?2.961:4.629,shove?3.868:5.584,t)
-  const retreat=trip?0:smoothRange(shove?3.272:4.801,5.84,t)
+  // The visitors walk into gesturing distance, stop on both feet, then
+  // move in for the short contact. An amicable pair can keep gesturing
+  // after the handover. A fleeing visitor leaves without coming back.
+  const at=beat?.at??0
+  const greetingA=beat?smoothRange(.04,1.476,at):0
+  const greetingB=beat?smoothRange(1.258,3.012,at):0
+  const crowd=shove&&beat?smoothRange(9.521,10.598,at):0
+  const aStep=trip?.319:.589,bStep=trip?.506:.687
+  const startA=1.747-aStep*greetingA+.137*crowd
+  const startB=1.882-bStep*greetingB-.222*crowd
+  const depart=beat&&kind===0?min(t,4.6+max(0,at-26.48)):t
+  const turn=trip?0:smoothRange(shove?2.961:4.629,shove?3.868:5.584,depart)
+  const retreat=trip?0:smoothRange(shove?3.272:4.801,5.84,depart)
   const halt=kind===0&&follow?.help&&!follow.firstAid,look=halt||trip&&follow&&!follow.firstAid?smoothRange(.162,1.512,age):0
-  const leave=trip||halt?0:smoothRange(.379,4.4,age)
-  const a0=mix(1.747,trip?.805:.542,meetA)
-  const b0=mix(1.882,trip?.968:.531,meetB)
+  const leave=trip?0:beat?shove?0:steadyWalk(27.74,31.806,at):halt?0:smoothRange(.379,4.4,age)
+  // Keep a departing visitor moving along the actual promenade until they
+  // are well past the wide inspection view. Stop before the next set.
+  const departure=!!beat&&shove
+  const dash=q=>{
+    const sec=mix(2.961,11.938,q)
+    const run=steadyWalk(3.179,11.938,sec)
+    const bend=smoothRange(3.316,4.683,sec)
+    const turn=smoothRange(2.961,3.868,sec)
+    return [side*(11.817*run+.136*smoothRange(2.502,3.075,sec)),.34*bend+.231*run,
+      -side*(PI*.5+2.727*turn+.393*bend)]
+  }
+  const running=departure?clamp((at-beat.part.lead-2.961)/(11.938-2.961)):0
+  const exit=running?dash(running):null
+  const a0=mix(startA,trip?.805:.542,meetA)
+  const b0=mix(startB,trip?.968:.531,meetB)
   const ua=a0+fall*(shove?.682:.316)+(kind===0?.121*give+.715*retreat+2.08*leave:0)
   const ub=b0-(shove?.206*push:0)-(trip?.247*smoothRange(2.064,3.07,t):0)+
-    (shove?1.36:.724)*retreat+.136*give+2.06*leave
+    (exit?side*exit[0]:(shove?1.36:.724)*retreat+.136*give+2.06*leave)
   // The site origin is the paved surface. The shoe has its own 1 mm
   // clearance and a bracing palm uses this same reference plane.
   const left=[-ua*side,0,.038+fall*.025+(kind===0?.244*retreat+.457*leave:0)]
   const drift=q=>trip?.179*smoothRange(.366,.999,q):0
-  const right=[ub*side,0,.002+(trip?drift(meetB):.283*retreat+.472*leave)]
+  const right=[ub*side,0,.002+(exit?exit[1]:trip?drift(meetB):.283*retreat+.472*leave)]
   const yawA=side*(PI*.5+(kind===0?turn*2.816-look*2.03:fall*.176))
-  const yawB=-side*(PI*.5+(trip?.204+look*1.84:turn*2.727-look*2.174))
+  const yawB=exit?exit[2]:-side*(PI*.5+(trip?.204+look*1.84:turn*2.727-look*2.174))
   const walkA=clamp(.954*sin(PI*meetA)+(kind===0?.91*sin(PI*retreat)+sin(PI*leave):0))*(1-fall)
   const walkB=clamp(.96*sin(PI*meetB)+.95*sin(PI*retreat)+sin(PI*leave))
   const glance=kind===0?smoothRange(1.239,1.854,t)*(1-smoothRange(2.446,3.058,t)):0
@@ -10257,8 +10369,14 @@ function bagPose(kind,side,t,follow=null){
   const other={...walking(1.882-2*b0+ub,walkB,.674),clock,beat:2,
     name:'receiver',lean:.114*take*(1-give)+.235*push+(trip?.148*fall:0),turn:side*(.128*take+.324*turn+(trip?.441*fall:0)),
     nod:.224*take*(1-give)+.113*glance+(trip?.39*fall:0)+.029*sin(6.54*t),gaze:side*.003*glance}
-  stepLine(owner,meetA,0,trip?-.942:-1.205,trip?2:3,-side,.825)
-  stepPath(other,meetB,trip?2:3,f=>[-side*(trip?.914:1.351)*f,drift(f),yawB],side,.869)
+  if(beat){
+    stepLine(owner,greetingA,0,-aStep,2,-side,.693)
+    stepPath(other,greetingB,2,q=>[-side*bStep*q,0,yawB],side,.791)
+    stepLine(owner,crowd,0,.137,1,side,.263)
+    stepLine(other,crowd,0,-.222,1,-side,.386)
+  }
+  stepLine(owner,meetA,0,(trip?.805:.542)-startA,beat?2:trip?2:3,-side,.825)
+  stepPath(other,meetB,beat?2:trip?2:3,f=>[-side*(startB-(trip?.968:.531))*f,drift(f),yawB],side,.869)
   if(trip){
     stepPath(other,smoothRange(2.064,3.07,t),1,q=>[-side*.247*q,0,yawB],side,.357)
   }else{
@@ -10269,7 +10387,7 @@ function bagPose(kind,side,t,follow=null){
     // A pivot followed by a walk, rather than rotating both shoes in
     // place. The route here is the same eased arc as the hips above.
     const start=shove?2.961:4.629
-    const progress=clamp((t-start)/(5.84-start))
+    const progress=clamp((depart-start)/(5.84-start))
     const arc=(q,sign,length,drift,theta)=>{
       const sec=mix(start,5.84,q),spin=smoothRange(start,shove?3.868:5.584,sec)
       const out=smoothRange(shove?3.272:4.801,5.84,sec)
@@ -10277,7 +10395,8 @@ function bagPose(kind,side,t,follow=null){
       return [-sign*(length*out+extra),drift*out,sign*(PI*.5+spin*theta)]
     }
     if(!shove)stepPath(owner,progress,4,q=>arc(q,side,.715,.244,2.816),side,.61)
-    stepPath(other,progress,shove?6:4,q=>arc(q,-side,shove?1.36:.724,.283,2.727),-side,shove?.79:.61)
+    if(departure)stepPath(other,running,27,dash,-side,.967)
+    else stepPath(other,progress,shove?6:4,q=>arc(q,-side,shove?1.36:.724,.283,2.727),-side,shove?.79:.61)
     if(!shove)stepPath(owner,leave,4,q=>[-2.08*side*q,.457*q,yawA],-side,.905)
     stepPath(other,leave,4,q=>[2.06*side*q,.472*q,yawB],side,.884)
   }
@@ -10356,8 +10475,16 @@ function bagResponder(m,p,follow,t){
   figure(suit,medic?cream:COAT.navy,pose)
 }
 function bagScene(m,i,t,follow){
-  const kind=exchanges[i],side=mirror[i],p=bagPose(kind,side,t,follow)
+  const kind=exchanges[i],side=mirror[i],beat=m.m.storyBeat,p=bagPose(kind,side,t,follow,beat)
   const {left,right,trip,shove,clock,push,owner,other,greeting,fall,release,take}=p
+  if(beat&&!follow&&fall){
+    const at=beat.at
+    const call=glance(19.186,23.533,at),hurt=glance(26.894,31.616,at)
+    owner.lean+=fall*(.108*call+.163*hurt)
+    owner.twist=-side*.111*call
+    owner.nod+=.235*hurt
+    owner.turn+=side*.304*hurt
+  }
   const a=m.child(...left,p.yawA),b=m.child(...right,p.yawB)
   const {bar,pos}=bagRail(m,p,a,b)
   handOff(owner,side,grasp(a,bar,.5-side*.269,1-release,'wrap',trip?.097:.041))
@@ -10373,8 +10500,8 @@ function bagScene(m,i,t,follow){
     // The recipient looks down a little later and answers the first wave.
     owner.watch=attend(a,lerp3(faceB,grip,glance(1.161,2.871,t)),.85*watch)
     other.watch=attend(b,lerp3(faceA,grip,glance(1.458,3.291,t)),.906*watch)
-    owner.say=glance(.43,1.439,t)+glance(3.126,4.174,t)
-    other.say=glance(3.61,4.637,t)
+    owner.reaction=glance(.43,1.439,t)+glance(3.126,4.174,t)
+    other.reaction=glance(3.61,4.637,t)
     owner.ack=sin(PI*smoothRange(.717,1.275,t))
     other.ack=sin(PI*smoothRange(3.078,3.591,t))
   }else if(shove){
@@ -10389,7 +10516,7 @@ function bagScene(m,i,t,follow){
     handOff(owner,-side,braceHand(a,-.327*side,.438,fall))
     owner.watch=attend(a,faceB,.847*(1-.886*fall))
     other.watch=attend(b,lerp3(faceA,grip,glance(1.638,3.169,t)),.779*watch)
-    owner.brow=push+signal;owner.say=signal
+    owner.brow=push+signal;owner.reaction=signal
   }else{
     const help=follow?.help?1-smoothRange(1.749,2.934,p.age):1
     const call=help*smoothRange(2.214,2.873,t)
@@ -10399,9 +10526,27 @@ function bagScene(m,i,t,follow){
     if(release>=1)handOff(owner,side,gesture([.141*side,.356,-.261],smoothRange(1.654,2.171,t)))
     const seek=glance(2.653,4.213,t)+glance(4.69,5.731,t)
     other.watch=attend(b,lerp3(faceA,b.p(-.973*side,1.627,-1.509),seek),.91)
-    other.say=call;other.brow=call
+    other.reaction=call;other.brow=call
     owner.watch=attend(a,faceB,.571)
     owner.brow=fall
+  }
+  if(beat&&!follow){
+    const prep=beat.head,late=beat.tail,at=beat.at
+    // Follow the pointing hand to the bag, then meet the gaze again.
+    const down=glance(6.82,8.377,at)+glance(10.109,11.92,at)
+    if(prep){
+      refocus(owner,a,lerp3(faceB,grip,down*.907),prep,.88)
+      refocus(other,b,lerp3(faceA,grip,glance(5.014,7.398,at)),prep,.923)
+    }
+    if(late&&trip){
+      const look=glance(19.34,23.57,at)+glance(26.91,31.77,at)
+      refocus(other,b,lerp3(grip,faceA,look),late,.943)
+      refocus(owner,a,lerp3(faceB,grip,glance(22.703,26.58,at)),late,.819)
+    }
+    if(late&&shove){
+      const callForHelp=glance(19.106,28.411,at)
+      refocus(owner,a,lerp3(faceB,a.p(-side*1.733,1.656,-2.719),callForHelp),late,.881)
+    }
   }
   figure(a,COAT.aqua,owner)
   figure(b,COAT.coral,other)
@@ -10445,7 +10590,7 @@ function cycle(m,orange,phase){
   for(let x=.576;x<.961;x+=.086)m.box(x,.873,.213,.024,.224,.021,shade(basket,.77))
   return bar
 }
-function bikePose(bad,t,follow){
+function bikePose(bad,t,follow,beat=null){
   const age=follow?.age||0,clock=t+age
   const apply=smoothRange(.277,1.347,t)
   const close=smoothRange(1.872,2.623,t)
@@ -10465,7 +10610,10 @@ function bikePose(bad,t,follow){
   const yaw=mix(angle,1.51,stepping)
   const pace=sin(stepping*PI)+sin(push*PI)+sin(leave*PI)
   const stroke=smoothRange(.034,.567,t)*(1-smoothRange(1.993,2.418,t))
-  const pump=.884+.157*sin(7.56*t)*stroke
+  // The rider eases the pump away from their body as the walker
+  // approaches, then pauses to answer before the actual strokes.
+  const adjust=beat&&!follow?glance(2.39,4.739,beat.at)*.06+glance(9.09,10.496,beat.at)*.039:0
+  const pump=.884+.157*sin(7.56*t)*stroke+adjust
   const lean=bad?.202+.251*bend:.391+.081*(.92-pump)*4+(.871-.391)*kneel
   const pose={name:'rider',clock,...walking(px+1.631,clamp(pace)),kneel,kneeSide:1,crouch:bad?.093*bend:.113*(1-getLow),
     lean:mix(lean,.079,stepping),turn:follow?.help?-.536*smoothRange(.544,2.629,age):0,
@@ -10574,8 +10722,36 @@ function tyreService(m,actor,s,lock){
   }
   return [-1.315,.156,.245]
 }
+// A passer-by approaching the rack waits clear of the front wheel and
+// continues behind the bicycle once. Feet and hips follow the same curve.
+function steadyWalk(a,b,t){
+  const f=clamp((t-a)/(b-a))
+  const ease=.168
+  return f<ease?f*f/(2*ease*(1-ease)):
+    f>1-ease?1-(1-f)*(1-f)/(2*ease*(1-ease)):(f-ease*.5)/(1-ease)
+}
+function rackVisitor(m,scene){
+  const t=scene.at,enter=smoothRange(.16,2.448,t)
+  const wait=smoothRange(7.348,8.689,t),clear=smoothRange(13.979,16.507,t)
+  const depart=steadyWalk(26.936,31.993,t)
+  const away=scene.after?steadyWalk(.025,5.94,scene.age):0
+  const route=(a,b,c,d)=>[2.248-1.369*a-.138*b+1.579*c-5.096*d,
+    -.676-.064*b-.047*c-.036*d,-1.546-.528*a+.109*b-.448*c+.843*smoothRange(0,.149,d)]
+  const [u,v,theta]=route(enter,wait,clear,depart)
+  const actor=m.child(u-5.341*away,0,v,theta)
+  const pose={name:'neighbour',clock:scene.key,beat:1.53,skin:0xb87751,style:2,
+    watch:attend(actor,m.p(t<12?-1.787:-1.787+2.887*smoothRange(15.216,17.91,t),
+     1.566-.903*glance(9.17,17.76,t),.34),.904*(1-smoothRange(25.86,27.58,t)))}
+  stepPath(pose,enter,3,a=>route(a,0,0,0),1,.859)
+  stepPath(pose,wait,1,b=>route(1,b,0,0),-1,.271)
+  stepPath(pose,clear,4,c=>route(1,1,c,0),1,.689)
+  stepPath(pose,depart,10,d=>route(1,1,1,d),-1,.916)
+  stepPath(pose,away,12,q=>[-5.341*q,0,theta],-1,.847)
+  figure(actor,COAT.sand,pose)
+  return actor.p(0,1.517,0)
+}
 function bikeScene(m,i,t,follow){
-  const bad=theft(i),s=bikePose(bad,t,follow)
+  const bad=theft(i),s=bikePose(bad,t,follow,m.m.storyBeat)
   const {px,pz,yaw,pose,age,dist,handOn}=s
   const p=m.child(-.272+dist,0,0)
   const handle=cycle(p,bad,dist/.349)
@@ -10590,7 +10766,16 @@ function bikeScene(m,i,t,follow){
   const lock=bicycleCable(m,bad,t)
   const clue=bad?closingTool(m,pivot,s,lock):tyreService(m,pivot,s,lock)
   const aim=lerp3(m.p(...clue),lerp3(handle.a,handle.b,.773),smoothRange(3.573,4.397,t))
-  pose.watch=attend(pivot,aim,.917*(1-smoothRange(4.349,4.91,t)))
+  const scene=m.m.storyBeat
+  let look=aim,amount=.917*(1-smoothRange(4.349,4.91,t))
+  if(scene){
+    const face=rackVisitor(m,scene)
+    const answer=glance(4.33,8.784,scene.at)+glance(10.08,11.574,scene.at)+glance(18.027,27.685,scene.at)
+    pose.turn+=.145*answer
+    look=lerp3(aim,face,answer)
+    amount=max(amount,.883*answer)
+  }
+  pose.watch=attend(pivot,look,amount)
   if(handOn>0)pose.left=grasp(pivot,handle,.867,handOn,'wrap',.08)
   figure(pivot,COAT.leaf,pose)
   if(follow?.help){
@@ -10621,7 +10806,7 @@ function checkInWorker(m,job,x,z,target,t,age,delay,waiting=false,signal=0){
   const heading=q=>turn+deltaYaw(turn,end)*smoothRange(.56,1,q)
   const pose={name:job,clock,beat:.722+abs(x),vest:job==='aid'?safetyOrange:
     job==='ambulance'?0x81d5bc:job==='desk'?0x43879b:hiVis,cap:med?cream:job==='desk'?0xf8c34f:COAT.navy,
-    jacket:job==='ambulance',say:glance(1.2,3.461,elapsed),nod:.041*ready,lean:med?.134*ready:.027,
+    jacket:job==='ambulance',reaction:glance(1.2,3.461,elapsed),nod:.041*ready,lean:med?.134*ready:.027,
     ack:glance(2.48,3.56,elapsed)}
   // The kit occupies one hand. Keep it down while the other hand signals.
   const freeHand=med?-k:1
@@ -10640,6 +10825,13 @@ function checkInWorker(m,job,x,z,target,t,age,delay,waiting=false,signal=0){
 // across the change from observation to response, including in a wide frame.
 // The person is scenery, and no clue or interaction targets them.
 function promenadeWalker(m,t,s){
+  const beat=m.m.storyBeat
+  if(beat){
+    // Enter from beyond the edge of the shot. Avoid a bystander stuck in
+    // mid-stride throughout the exchange, or respawning on a loop.
+    t=beat.at-beat.part.lead+(beat.after?.age||0)
+    if(t< -1.96||t>8.83)return
+  }
   const park=district==='cwb',distance=1.29*t
   const actor=m.child(s*(distance-3.87),park?-.09:0,park?-4.25:-2.74,s*PI/2)
   const pose=streetPose(park?1:2,distance*PI/.552,false,m.m.actorDetail??0)
@@ -10665,8 +10857,8 @@ function laterBag(m,t,after){
   const beta=calm?halfTurn(-s,away,2.271):-s*1.466
   const a=m.child(...first,alpha),b=m.child(...other,beta)
   const holder={name:'holder',sit:calm?0:1,lean:calm?.044:.087+.091*ask,clock,beat:.15,
-    say:ask*(1-away),ack:agree?glance(2.783,3.326,t):done*.8,brow:kind===1?1-done:0}
-  const partner={name:'visitor',clock,beat:.916,say:reply*(1-away),ack:agree?glance(3.054,3.741,t):.42*done}
+    reaction:ask*(1-away),ack:agree?glance(2.783,3.326,t):done*.8,brow:kind===1?1-done:0}
+  const partner={name:'visitor',clock,beat:.916,reaction:reply*(1-away),ack:agree?glance(3.054,3.741,t):.42*done}
   const faceA=a.p(...chestMotion(holder).head.o),faceB=b.p(...chestMotion(partner).head.o)
   const release=1-smoothRange(.018,.409,away)
   let focus,answer
@@ -10706,10 +10898,27 @@ function laterBag(m,t,after){
       // return of the other person, recovery of the bag or arrest.
       handOff(holder,-s,gesture([-.635*s,1.22,-.191],glance(.52,2.823,t),'point'))
       const ache=smoothRange(2.609,3.692,t)*(1-.682*done)
+      holder.cradling=t>2.825
       handOff(holder,s,gesture([.176*s,.917,-.401],ache,'relax'))
       if(t>2.825)handOff(holder,-s,{...gesture([s*.134,.971+.011*sin(7.14*clock),-.377],smoothRange(2.825,3.517,t)*(1-.752*done),'open'),cradle:1})
       holder.watch=attend(a,m.p(-1.399*s,1.49,.733),.732*point)
       focus=[first[0]+s*.638,1.14,.129];answer=[first[0],.953,.176]
+    }
+  }
+  const beat=m.m.storyBeat
+  if(beat&&!after){
+    const when=beat.at
+    if(!calm&&!trip){
+      const quiet=beat.quiet
+      const turn=sent?.958:.71
+      const check=glance(5.912,8.875,when)+glance(17.61,20.239,when)+glance(24.849,27.226,when)
+      const arm=a.p(.094*s,.93,-.373)
+      const face=m.p(-1.44*s,1.512,.679)
+      // Hold the sore forearm in the lap. A gesture toward A is brief.
+      if(quiet)refocus(holder,a,lerp3(face,arm,.787*check),quiet,turn)
+    }else if(calm){
+      const look=glance(6.261,7.994,when)+glance(20.811,22.913,when)
+      if(beat.quiet)refocus(holder,a,lerp3(faceB,m.p(...focus),look),beat.quiet,.893)
     }
   }
   figure(a,COAT.aqua,holder)
@@ -10732,7 +10941,10 @@ function laterBag(m,t,after){
 }
 
 function cycleReceipt(rider,pose,valid,t,age){
-  const lift=smoothRange(1.417,3.388,t)*(1-.88*smoothRange(.668,2.114,age))
+  const beat=rider.m.storyBeat
+  const settle=beat&&!beat.after?smoothRange(19.231,20.336,beat.at)*(1-smoothRange(23.944,25.148,beat.at)):0
+  const show=beat&&!beat.after?glance(7.146,10.791,beat.at):0
+  const lift=(.293*show+smoothRange(1.417,3.388,t))*(1-.88*smoothRange(.668,2.114,age))*(1-.69*settle)
   const swing=(pose.walk||0)*sin((pose.phase||0)-.4)
   // Carry the slip clear of the forearm at waist height. Turn the face
   // towards the desk as the elbow bends, without changing the grip.
@@ -10763,12 +10975,17 @@ function laterBike(m,t,after){
   const cycleBase=m.child(x,0,-.069)
   const bar=cycle(cycleBase,cut,(approach*.861+go*3.802)/.349)
   const rider=m.child(x+.003,0,.548,1.51)
-  const pose={name:'rider',clock,lean:.079,say:glance(2.188,4.773,t),nod:.026,ack:glance(4.811,5.77,t)}
+  const pose={name:'rider',clock,lean:.079,reaction:glance(2.188,4.773,t),nod:.026,ack:glance(4.811,5.77,t)}
   if(approach<1)stepPath(pose,approach,2,q=>[.861*q,0,1.51],-1)
   else stepPath(pose,go,8,q=>[3.802*q,0,1.51],1)
   pose.left=grasp(rider,bar,.867,1,'wrap',.08)
   const paper=cycleReceipt(rider,pose,valid,t,age)
   pose.watch=attend(rider,lerp3(paper,m.p(1.447,1.559,-.916),smoothRange(2.36,3.836,t)),.857*(1-smoothRange(.068,.388,go)))
+  const acting=m.m.storyBeat
+  if(acting&&!after){
+    const check=glance(7.632,9.458,acting.at)+glance(20.376,22.598,acting.at)+glance(25.027,26.906,acting.at)
+    refocus(pose,rider,lerp3(m.p(.821,1.526,-1.873),paper,check),acting.quiet,.926)
+  }
   figure(rider,COAT.leaf,pose)
   const target=[x,1.558,.557]
   // The temporary counter spans the edge of the paved walk. The clerk
@@ -10797,10 +11014,14 @@ function laterBike(m,t,after){
   const tap=smoothRange(.333,1.472,t)*(1-smoothRange(2.195,2.979,t))
   const hosting={name:'cycle clerk',clock,beat:.84,vest:0x43879b,cap:0xf8c34f,
     lean:.031+.328*smoothRange(.086,1.304,t)*(1-smoothRange(2.419,3.139,t)),
-    say:glance(3.298,5.863,t),ack:valid?glance(4.327,5.297,t):0,
+    reaction:glance(3.298,5.863,t),ack:valid?glance(4.327,5.297,t):0,
     right:palmOn(grasp(clerk,touch,.5,tap,'open',.163),axY,[.062,0,-.998]),
     left:gesture([-.265,1.209,-.426],glance(2.163,4.947,t),valid?'open':'point')}
-  hosting.watch=attend(clerk,lerp3(book.p(0,.076,0),paper,glance(2.191,4.863,t)),.892)
+  const beat=m.m.storyBeat
+  const readAgain=beat?glance(18.231,20.968,beat.at)+glance(25.413,27.844,beat.at):0
+  const look=beat&&!after?beat.quiet*(1-readAgain):0
+  const documentPoint=lerp3(book.p(0,.076,0),paper,glance(2.191,4.863,t))
+  hosting.watch=attend(clerk,lerp3(documentPoint,m.p(...target),look),.892)
   if(plan==='desk'||plan==='check')hosting.nod=.219*glance(1.36,3.74,age)
   figure(clerk,COAT.cobalt,hosting)
   if(team===1||plan==='check')checkInWorker(m,'patrol',1.947,-.379,target,t,age,.152,team===1)
@@ -10819,8 +11040,10 @@ function relayPoint(m,t,after,d){
   noticePlate(board,d.mark,1.03)
   noticePlate(board.child(0,0,-.069,PI),d.first,1.03)
   const a=m.child(-.387,0,-.124,PI+.427)
-  const lift=smoothRange(.389,1.588,t)*(1-smoothRange(4.917,5.834,t))
-  const arms={name:'relay clerk',vest:COAT.aqua,cap:COAT.navy,clock,lean:.029,say:glance(1.466,4.714,t),
+  const scene=m.m.storyBeat
+  const second=scene&&!after?smoothRange(19.114,19.877,scene.at)*(1-smoothRange(27.249,28.423,scene.at)):0
+  const lift=smoothRange(.389,1.588,t)*(1-smoothRange(4.917,5.834,t))+.855*second
+  const arms={name:'relay clerk',vest:COAT.aqua,cap:COAT.navy,clock,lean:.029,reaction:glance(1.466,4.714,t),
     right:gesture([.587,1.396,-.248],glance(1.472,3.855,t),'point')}
   const unit=a.child(-.292+.149*lift,1.148+.346*lift,-.332+.115*lift,.36)
   const grip=gripBar(unit,'radio', [0,-.092,0],[0,.08,0],.031,INK)
@@ -10829,6 +11052,10 @@ function relayPoint(m,t,after,d){
   unit.box(0,.075,-.032,.049,.029,.009,0x74d6aa,MAT.GLOW)
   arms.left=grasp(a,grip,.5,1,'wrap',.061)
   arms.watch=attend(a,m.p(-1.7,1.527,-.172),.728*lift)
+  if(scene&&!after){
+    const target=m.p(1.068,1.53,d.live?.225:-1.393)
+    refocus(arms,a,lerp3(target,m.p(-1.7,1.891,-.19),glance(9.331,11.79,scene.at)+glance(22.763,26.311,scene.at)),scene.quiet)
+  }
   figure(a,COAT.navy,arms)
   if(d.live){
     const x=1.057+2.874*go,base=alert?0:.72
@@ -10836,6 +11063,7 @@ function relayPoint(m,t,after,d){
     const worker={name:'relief',clock,cap:cream,vest:0x79d5bb,ack:glance(3.654,4.766,t),
       right:wave(clock,1,turn*glance(3.045,5.216,t)*.86)}
     stepPath(worker,go,6,q=>[q*2.874,0,-2.339-2.373*smoothRange(0,.28,q)],-1)
+    if(scene&&!after)refocus(worker,run,a.p(0,1.587,0),scene.quiet)
     carryKit(run,worker,true,-1)
     figure(run,cream,worker)
     if(!alert)cone(m,2.006,.253)
@@ -10846,6 +11074,715 @@ function relayPoint(m,t,after,d){
   if(after&&age>.935)confirmation(m,-1.698,.717,.057,.417,after.responded)
   return [[-1.7,1.467,-.092],d.live?[1.098,1.348,alert?-.077:.643]:[1.191,.295,-.648]]
 }
+
+;
+// gestures.js
+'use strict';
+// Each cue belongs to one of the people already present. Only time,
+// actor and gesture are stored. Physical grips take priority on both arms.
+const ensemble=new Set([
+  "holder",
+  "receiver",
+  "visitor",
+  "aid",
+  "patrol",
+  "medic",
+  "rider",
+  "neighbour",
+  "cycle clerk",
+  "attendant",
+  "departing",
+  "companion",
+  "claimant",
+  "clerk",
+  "instructor",
+  "bystander",
+  "walker",
+  "relay clerk",
+  "relief",
+  "chair user",
+  "crossing steward",
+  "handler",
+  "porter",
+  "steward",
+  "marshal",
+  "waiting",
+  "road patrol",
+  "ambulance crew",
+  "road rescue",
+  "post helper",
+  "seated guest",
+  "queue guest",
+  "queue guide"
+])
+function gestureCues(type,i,post=false){
+  const cues=[]
+  function cue(from,to,who,beat){cues.push({from,to,who,beat})}
+  if(type==='handover')atTheRail(cue,exchanges[i],post)
+  else if(type==='checkin')atTheSeat(cue,exchanges[0],bagCall())
+  else if(type==='lock'||type==='pump')atTheRack(cue,type==='lock')
+  else if(type==='receipt')atTheWorkshop(cue,theft(0))
+  else if(mission>=5&&district==='tst')atTheMuseum(cue,i,post)
+  else if(mission>=5&&district==='wc')atThePosts(cue,i)
+  else alongTheStreet(cue,type,i)
+  return cues
+}
+function atTheRail(cue,kind,post){
+  if(kind===0){
+    cue(4.14,6.65,'receiver','ask')
+    cue(6.94,9.07,'holder','shake')
+    cue(9.44,11.89,'holder','offer')
+    cue(12.17,14.13,'receiver','nod')
+    cue(15.19,17.43,'holder','point')
+    cue(18.35,20.55,'receiver','ask')
+    cue(21.06,23.91,'holder','sweep')
+    cue(24.33,26.34,'receiver','nod')
+  }else if(kind===1){
+    cue(4.12,6.57,'receiver','indicate')
+    cue(6.85,9.18,'holder','puzzled')
+    cue(9.38,11.61,'receiver','claim')
+    cue(11.83,13.83,'holder','stop')
+    cue(14.15,15.53,'holder','alarm')
+    cue(15.71,17.06,'receiver','insist')
+    cue(17.21,19.38,'holder','call')
+    cue(20.61,23.59,'holder','call')
+    cue(25.14,27.61,'holder','indicate')
+    cue(28.86,31.4,'holder','ache')
+  }else{
+    cue(4.23,6.61,'holder','ask')
+    cue(6.89,9.17,'receiver','point')
+    cue(9.53,11.72,'holder','nod')
+    cue(13.46,14.65,'receiver','alarm')
+    cue(14.98,17.21,'receiver','call')
+    if(post){
+      cue(18.73,21.13,'receiver','point')
+      cue(21.62,24.17,'medic','calm')
+      cue(24.99,27.17,'holder','quiet')
+      cue(27.67,30.84,'medic','nod')
+    }else{
+      cue(18.26,20.57,'receiver','ask')
+      cue(21.1,23.77,'holder','quiet')
+      cue(24.16,26.78,'receiver','point')
+      cue(27.65,30.86,'receiver','calm')
+    }
+  }
+}
+function atTheSeat(cue,kind,sent){
+  if(kind===0){
+    cue(4.19,6.69,'visitor','ask')
+    cue(7.02,9.48,'holder','nod')
+    cue(9.85,12.22,'visitor','offer')
+    if(followNote){
+      cue(12.68,15.08,'holder','point')
+      cue(15.44,18.24,'visitor','shake')
+      cue(18.46,21.27,'holder','insist')
+      cue(21.66,24.53,'visitor','search')
+      cue(25.03,27.74,'holder','calm')
+      cue(28.09,31.23,'visitor','call')
+    }else{
+      cue(12.56,15.02,'holder','nod')
+      cue(15.27,17.54,'visitor','nod')
+      cue(18.16,20.91,'holder','ask')
+      cue(21.28,24.06,'visitor','point')
+      cue(24.55,27.27,'holder','calm')
+      cue(27.88,30.39,'visitor','nod')
+    }
+  }else if(kind===1&&sent===1){
+    cue(4.17,6.82,'patrol','calm')
+    cue(7.27,9.44,'holder','quiet')
+    cue(9.82,12.11,'patrol','ask')
+    cue(12.54,14.8,'holder','point')
+    cue(15.14,17.41,'holder','quiet')
+    cue(18.28,21.38,'patrol','ask')
+    cue(21.83,24.84,'holder','nod')
+    cue(25.42,27.89,'patrol','calm')
+    cue(28.49,31.07,'holder','quiet')
+  }else if(kind===1&&sent===2){
+    cue(4.17,6.8,'aid','ask')
+    cue(7.19,9.57,'holder','quiet')
+    cue(9.94,12.04,'aid','calm')
+    cue(12.54,14.89,'holder','point')
+    cue(15.2,17.65,'holder','insist')
+    cue(18.17,20.87,'aid','nod')
+    cue(21.24,24.09,'holder','ask')
+    cue(24.58,27.45,'aid','ask')
+    cue(27.91,31.1,'holder','nod')
+  }else if(kind===1){
+    cue(4.31,6.8,'holder','call')
+    cue(8.09,10.96,'holder','search')
+    cue(12.59,15.18,'holder','point')
+    cue(16.25,19.15,'holder','quiet')
+    cue(20.65,23.61,'holder','call')
+    cue(25.14,28.63,'holder','insist')
+  }else{
+    cue(4.23,6.97,'visitor','ask')
+    cue(7.32,9.92,'holder','nod')
+    cue(10.32,12.56,'visitor','calm')
+    if(sent===2){
+      cue(12.78,15.02,'aid','ask')
+      if(followNote){
+        cue(15.36,17.78,'holder','quiet')
+        cue(18.28,21.59,'aid','call')
+        cue(22.13,24.64,'visitor','point')
+        cue(25.46,28.94,'aid','calm')
+      }else{
+        cue(15.33,17.84,'holder','nod')
+        cue(18.49,21.41,'aid','calm')
+        cue(21.87,24.59,'visitor','nod')
+        cue(25.38,28.21,'holder','quiet')
+      }
+    }else{
+      cue(12.93,15.47,'visitor','call')
+      cue(16.05,18.83,'holder','quiet')
+      cue(19.76,22.43,'visitor','call')
+      cue(23.1,26.11,'holder','quiet')
+      cue(27.46,30.53,'visitor','calm')
+    }
+  }
+}
+function atTheRack(cue,cut){
+  cue(4.21,6.53,'neighbour','ask')
+  cue(6.82,9.12,'rider','shake')
+  cue(9.54,11.91,'neighbour','search')
+  if(cut){
+    cue(12.24,14.33,'rider','quiet')
+    cue(14.78,16.92,'neighbour','alarm')
+    cue(17.46,20.04,'neighbour','point')
+    cue(20.46,23.15,'rider','nod')
+    cue(23.81,26.44,'neighbour','ask')
+    cue(26.87,29.47,'rider','nod')
+  }else{
+    cue(12.46,14.86,'rider','quiet')
+    cue(15.14,17.82,'neighbour','point')
+    cue(18.21,20.79,'rider','nod')
+    cue(21.21,24.05,'neighbour','shake')
+    cue(25.02,28.14,'rider','calm')
+  }
+}
+function atTheWorkshop(cue,cut){
+  cue(4.17,6.77,'cycle clerk','offer')
+  cue(7.21,9.69,'rider','nod')
+  cue(10.07,12.14,'cycle clerk','invite')
+  cue(12.54,14.69,'rider','offer')
+  cue(15.36,17.97,'cycle clerk','search')
+  if(!cut){
+    cue(18.42,21.37,'cycle clerk','point')
+    cue(21.88,24.04,'rider','nod')
+    cue(24.61,27.28,'cycle clerk','shake')
+    cue(27.86,30.84,'rider','ask')
+  }else if(followNote){
+    cue(18.46,21.12,'cycle clerk','nod')
+    cue(21.67,24.05,'rider','ask')
+    cue(24.48,27.09,'cycle clerk','nod')
+    cue(27.59,30.26,'rider','quiet')
+  }else{
+    cue(18.51,21.52,'cycle clerk','shake')
+    cue(21.86,24.51,'rider','insist')
+    cue(24.94,27.79,'cycle clerk','point')
+    cue(28.13,31.21,'rider','shake')
+  }
+}
+function atTheMuseum(cue,i,post){
+  const d=exhibitData(i)
+  if(mission===5){
+    if(!i){
+      cue(4.23,6.59,'visitor','point')
+      cue(6.99,9.32,'attendant','ask')
+      cue(9.69,12.19,'visitor','sweep')
+      if(d.live){
+        cue(12.62,14.81,'attendant','stop')
+        cue(15.04,17.78,'attendant','alarm')
+        cue(18.44,20.87,'visitor','ask')
+        cue(21.15,24.42,'attendant','point')
+        cue(25.12,28.42,'attendant','call')
+      }else{
+        cue(12.39,14.53,'attendant','nod')
+        cue(15.31,17.66,'visitor','nod')
+        cue(18.49,21.05,'attendant','point')
+        cue(21.62,24.69,'visitor','ask')
+        cue(25.11,27.83,'attendant','sweep')
+      }
+    }else{
+      cue(4.29,6.92,'attendant','invite')
+      cue(7.37,9.62,'visitor','ask')
+      cue(10,12.52,'attendant','nod')
+      cue(13.09,15.62,'visitor','offer')
+      cue(16.06,19.18,'attendant','search')
+      cue(20.12,22.83,'visitor','ask')
+      cue(23.41,26.56,'attendant','point')
+      cue(27.14,30.62,'attendant','calm')
+    }
+  }else if(mission===6){
+    if(!i){
+      if(d.live){
+        cue(4.31,6.63,'departing','search')
+        cue(8.05,10.82,'departing','call')
+        cue(12.39,14.77,'departing','nod')
+        cue(15.73,18.17,'departing','call')
+      }else{
+        cue(4.27,6.75,'departing','ask')
+        cue(7.29,9.64,'companion','nod')
+        cue(10.21,12.33,'departing','offer')
+        cue(13.03,15.53,'companion','nod')
+        cue(16.46,18.57,'departing','ask')
+        cue(19.26,21.71,'companion','shake')
+        cue(23.21,25.99,'companion','call')
+      }
+    }else{
+      cue(4.24,6.71,'claimant','ask')
+      cue(7.17,9.62,'clerk','calm')
+      cue(10.04,12.22,'clerk','invite')
+      cue(12.66,14.94,'claimant','offer')
+      cue(15.33,17.89,'clerk','search')
+      cue(18.45,20.66,'claimant','ask')
+      cue(21.04,24.39,'clerk','shake')
+      cue(25.02,27.68,'claimant','quiet')
+      cue(28.06,30.96,'clerk','calm')
+    }
+  }else if(!i&&d.live){
+    cue(4.24,6.64,'walker','ask')
+    cue(7.13,9.49,'bystander','sweep')
+    cue(10.01,12.19,'walker','nod')
+    cue(13.78,15.48,'bystander','alarm')
+    cue(15.91,18.44,'bystander','call')
+    cue(19.51,22.61,'bystander','call')
+    cue(24.37,27.78,'bystander','calm')
+  }else if(!i){
+    cue(4.23,6.96,'instructor','calm')
+    cue(8.19,11.14,'instructor','search')
+    cue(12.52,15.08,'instructor','quiet')
+    cue(16.37,19.04,'instructor','point')
+    cue(20.84,23.62,'instructor','ask')
+    cue(25.31,28.79,'instructor','invite')
+  }else{
+    const person=d.live?'relief':'instructor'
+    cue(4.24,6.94,'relay clerk','ask')
+    cue(7.29,9.64,person,'point')
+    cue(10.12,12.39,'relay clerk','search')
+    cue(13.08,15.84,'relay clerk','point')
+    cue(16.24,18.64,person,'nod')
+    cue(19.63,22.48,'relay clerk','ask')
+    cue(24.16,27.63,'relay clerk','calm')
+  }
+}
+// Keep observers in service and street scenes concerned with their own
+// situation. The cues never expose the scoring or the right decision.
+function alongTheStreet(cue,type,i){
+  if(mission>=5)return
+  if(type==='loading'){
+    if(obstructed(i)){
+      cue(3.19,5.45,'chair user','ask')
+      cue(6.03,8.26,'handler','search')
+      cue(10.24,12.87,'chair user','shake')
+      cue(14.75,17.33,'handler','nod')
+      cue(18.07,21.11,'chair user','ask')
+    }else{
+      cue(3.37,5.89,'porter','search')
+      cue(7.89,10.51,'porter','call')
+      cue(15.51,18.63,'porter','nod')
+    }
+  }else if(type==='crosswalk'){
+    const here=handoff(i)&&results[0]?.ok
+    if(here)cue(3.16,5.54,'crossing steward','stop')
+    cue(5.97,8.22,'chair user','ask')
+    if(obstructed(i)){
+      cue(10.54,13.31,'chair user','shake')
+      if(here)cue(14.42,17.47,'crossing steward','calm')
+      cue(18.11,20.79,'chair user','search')
+    }else{
+      if(here)cue(9.35,11.75,'crossing steward','sweep')
+      cue(13.51,15.72,'chair user','nod')
+    }
+  }else if(type==='case'){
+    cue(3.12,5.28,'steward','stop')
+    cue(6.25,8.84,'steward','sweep')
+    cue(12.22,15.08,'steward','search')
+    cue(17.87,20.61,'steward','calm')
+  }else if(type==='exit'){
+    cue(3.13,5.41,'waiting','ask')
+    cue(5.78,8.89,'marshal','stop')
+    cue(10.81,13.4,'waiting','search')
+    cue(15.27,18.11,'marshal','calm')
+    cue(19.13,21.87,'waiting','nod')
+  }else if(type==='collision'){
+    if(onSite(0))cue(2.26,4.87,'road patrol','stop')
+    if(onSite(1))cue(5.49,7.88,'ambulance crew','calm')
+    if(onSite(2))cue(8.39,10.88,'road rescue','search')
+    if(onSite(0))cue(12.36,15.33,'road patrol','point')
+  }
+}
+function atThePosts(cue,i){
+  const posts=postLayout(i),medical=posts.find(p=>p.kind===2)
+  if(medical){
+    cue(2.08,4.42,'seated guest','quiet')
+    cue(4.79,7.09,'post helper','calm')
+    cue(7.48,10.09,'post helper',medical.covered?'nod':'call')
+    cue(11.83,14.49,'seated guest','quiet')
+    cue(14.91,17.09,'post helper','nod')
+  }else if(posts.some(p=>p.kind===0)){
+    cue(2.09,4.62,'queue guest','ask')
+    cue(6.05,8.68,'queue guest','search')
+    if(posts.some(p=>p.kind===0&&p.covered))cue(9.17,11.68,'queue guide','sweep')
+    else cue(11.03,13.74,'queue guest','ask')
+  }
+}
+
+;
+// encounter.js
+'use strict';
+// An incident and its recording have distinct playheads. The aircraft can
+// spend minutes away from the marker without using up the visible exchange.
+// The central contacts retain their physical timing at normal speed.
+class Encounter{
+  constructor(i,post=false){
+    this.i=i
+    this.type=reportType(i)
+    this.post=post
+    this.close=mission===1||mission===4||mission>=5&&district==='tst'
+    this.street=mission===0||mission===3
+    this.lead=this.close?12:this.street?8:5
+    this.end=this.close?32:this.street?24:18
+    this.gate=this.close?4:this.street?2.8:1.75
+    this.actionEnd=this.lead+ACTION_SECONDS
+    this.cues=gestureCues(this.type,i,post)
+    this.marks=[0,1].map(j=>this.lead+momentOf(i,j))
+    this.at=0
+    this.lag=0
+    this.watch=0
+    this.approach=false
+    const previous=new Map()
+    for(const row of this.cues){
+      row.leadin=clamp(row.from-(previous.get(row.who)??0)-.071,.04,.416)
+      previous.set(row.who,row.to)
+    }
+    this.participants=[...previous.keys()]
+    this.awayAt=0
+  }
+  // Only entry into observation range permits the main exchange. A glance
+  // while passing doesn't spend the action. Once an object is moving, play
+  // the entire action even if the aircraft changes course.
+  advance(dt,inView,distance){
+    if(dt<=0)return
+    this.approach||=inView||distance<72
+    // If the pilot turns away during the introduction, finish one
+    // gesture, then wait for the next steady look. Never stop a fall
+    // or a hand-off in progress. There is no modulo clock or respawn.
+    if(!inView&&this.watch>0){
+      const current=this.cue(this.at)
+      this.awayAt=max(this.gate,current?min(current.to,this.lead):this.at)
+    }
+    this.watch=inView?this.watch+dt:0
+    const limit=this.at>this.lead||this.watch>=1.15?this.end:
+      this.watch>=.28?this.lead:this.approach?max(this.awayAt,this.gate):0
+    const n=max(0,min(dt,limit-this.at))
+    this.at+=n
+    if(abs(this.at-limit)<1e-9)this.at=limit
+    this.lag+=dt-n
+  }
+  // Fast-forwarding to evidence is intentional. Scrubbing backwards or
+  // returning to launch never sends the live incident back in time.
+  reach(t){
+    this.approach=true
+    this.at=max(this.at,clamp(t,0,this.end))
+    this.watch=1.15
+  }
+  cue(t){
+    for(const cue of this.cues){
+      if(t<cue.from)break
+      if(t<cue.to)return cue
+    }
+    return null
+  }
+  frame(at=this.at,lag=this.lag,after=null){
+    const t=clamp(at,0,this.end)
+    const key=clamp(t-this.lead,0,ACTION_SECONDS)
+    const age=after?.age||0
+    const stamp=t+lag+(!this.post?age:0)
+    const cue=this.cue(t)
+    // Background gestures continue at the observation boundary.
+    // Vary the participants, duration and accents without recycling a scene.
+    let waiting=null
+    if(this.participants.length>=2&&!after&&t>=this.gate-.6&&t<this.gate+.51){
+      const fade=smoothRange(this.gate-.6,this.gate,t)*(1-smoothRange(this.gate,this.gate+.51,t))
+      const group=floor(stamp/7.547),moment=stamp-7.547*group
+      const divide=2.96+hash(group,19)*1.34
+      const second=moment>=divide
+      const phase=second?(moment-divide)/(7.547-divide):moment/divide
+      const order=hash(group,63)
+      const who=this.participants[(floor(order*this.participants.length)+Number(second))%this.participants.length]
+      const level=fade*smoothRange(.04,.27,phase)*(1-smoothRange(.712,.942,phase))
+      waiting={who,phase,level,style:hash(group,second?91:44)>.55?'ask':'offer'}
+    }
+    const head=1-smoothRange(this.lead-.77,this.lead+.02,t)
+    const tail=smoothRange(this.actionEnd-.031,this.actionEnd+.745,t)
+    // The physical shot is sampled at its original times. Quiet motion
+    // continues around that shot, including during a long hold on approach.
+    return {part:this,at:t,key,lag,age,stamp,head,tail,cue,after,waiting,
+      quiet:after&&!this.post?0:max(head,tail),
+      clock:stamp-this.lead,resolve:!!after&&!this.post}
+  }
+}
+function renderEncounter(g,site,part,t,lag=0,after=null){
+  const beat=part.frame(t,lag,after)
+  // The property is local to this draw, including the software lens.
+  // Ordinary street actors and the next scene never inherit these cues.
+  g.storyBeat=beat
+  try{
+    return stageReport(g,site,part.i,after?5.891:beat.key,after)
+  }finally{g.storyBeat=null}
+}
+// Independent movement such as flashers, mist, faces and casual gestures
+// must still progress when there is a wait at either end of the action.
+function setClock(m,normal){
+  return m.m.storyBeat?.stamp??normal
+}
+
+;
+// direction.js
+'use strict';
+// These poses are articulated in a person's local coordinates. Gestures
+// are addressed to the other actor, so changing camera never swaps arms.
+// Gaze, hand gestures and answering reactions have slightly different
+// onset and release times. A held object always owns its respective hand.
+function cueWeight(line,t,lead,tail){
+  return smoothRange(line.from-lead,line.from+.21,t)*(1-smoothRange(line.to-tail,line.to+.04,t))
+}
+function motionSeed(name){
+  let seed=35
+  for(let j=0;j<name.length;j++)seed=(seed*31+name.charCodeAt(j))%2017
+  return seed
+}
+// Smoothly varying intervals for spectators, late arrivals and waits.
+// Sampling by time keeps pausing, rewinding and flight reconstruction exact.
+function quietMovement(clock,seed){
+  const n=clock*.3461+seed*.8123,k=floor(n)
+  const a=hash(k,seed)*2-1,b=hash(k+1,seed)*2-1
+  return mix(a,b,smooth(n-k))
+}
+function gestureArm(f,p){
+  const s=mirror[f.part.i]||1
+  switch(p.name){
+    case 'holder':return p.fall>.34?s:-s
+    case 'receiver':return s
+    case 'visitor':return mission===1?-s:mission===5?(f.part.i?1:-1):1
+    case 'neighbour':return -1
+    case 'departing':return 1
+    case 'companion':return -1
+    case 'clerk':return 1
+    case 'claimant':return 1
+    case 'cycle clerk':return -1
+    case 'attendant':return f.part.i?1:-1
+    case 'aid':case 'medic':return p.kneel?0:p.left?.axis?1:-1
+    case 'relief':return 1
+    case 'instructor':return 1
+    case 'rider':case 'chair user':case 'road rescue':
+    case 'ambulance crew':case 'porter':case 'handler':return 0
+    default:return 1
+  }
+}
+function actorBeat(f,name){
+  // Prepare just before the cue. A glance, nod or defensive reaction
+  // can overlap the end of the other person's movement.
+  let self=null,other=null
+  for(const row of f.part.cues){
+    if(row.from>f.at+.428)break
+    if(row.to<f.at-1.018)continue
+    if(row.who===name){if(!self||self.to<=f.at)self=row}
+    else if(!other||other.to+.408<=f.at)other=row
+  }
+  return {self,other}
+}
+const expressionArcs={
+  // wrist offset from sternum, height, depth, accent, hand shape
+  indicate:[.182,1.028,-.534,.189,'point'],
+  puzzled:[.442,1.248,-.306,.198,'open'],
+  claim:[.14,1.29,-.29,.173,'open'],
+  ache:[.174,1.036,-.278,.076,'relax'],
+  ask:[.34,1.225,-.41,.134,'open'],
+  insist:[.232,1.35,-.473,.228,'point'],
+  offer:[.308,1.14,-.523,.158,'open'],
+  stop:[.298,1.424,-.438,.196,'open'],
+  point:[.467,1.407,-.491,.122,'point'],
+  sweep:[.485,1.19,-.387,.27,'open'],
+  invite:[.341,1.171,-.45,.194,'open'],
+  shake:[.357,1.257,-.278,.128,'open'],
+  nod:[.266,1.131,-.307,.089,'relax'],
+  call:[.368,1.731,-.228,.232,'open'],
+  quiet:[.241,1.054,-.241,.052,'relax'],
+  alarm:[.387,1.527,-.362,.184,'open'],
+  calm:[.276,1.129,-.423,.174,'open'],
+  search:[.212,1.13,-.298,.154,'relax']
+}
+function expressiveHand(p,k,how,progress,weight,seed,clock){
+  const [x,y,z,b,style]=expressionArcs[how]
+  const u=clamp(progress)
+  const point=how==='point',sweep=how==='sweep',call=how==='call'
+  const hard=how==='insist'||how==='stop'
+  // A preparatory curl, a short forward stroke and
+  // a slower recovery. One or two accents according to the intent.
+  const wind=smoothRange(0,.26,u)
+  const beat=sin(PI*smoothRange(.034,.536,u))
+  const again=sin(PI*smoothRange(.413,.942,u))
+  const stress=beat+(hard||call?.82:how==='calm'?.18:.374)*again
+  const draw=sweep||point||how==='indicate'||how==='ache'?smoothRange(.126,.737,u):0
+  const cross=sweep?-.23+.401*draw:point?-.123+.141*draw:
+    how==='shake'?-.068*cos(10.439*u):call?.12*sin(14.47*u):.04*sin(4.331*u+seed)
+  const dy=b*(call?.573*stress:how==='calm'?.179-.48*stress:
+    how==='ask'?.611*u:.497*stress-.281*again)
+  const heightDrop=.357*(p.sit||0)+.768*(p.fall||0)+.328*(p.kneel||0)
+  const side=k*(x+cross+.022*sin(clock*4.191+seed))
+  const height=y+dy-heightDrop-.087*(1-wind)
+  const depth=z+.089*(1-wind)-b*stress*(hard?.481:.206)
+  // Point down the line of sight, then allow the other person to react.
+  // The disputed bag stays in the opposite hand until the physical tug.
+  if(how==='indicate'){
+    if(p.fall>.4)return gesture([k*(.216+.243*draw),.794+.106*stress,-.47-.111*draw],weight,'point',.032)
+    return gesture([k*(.281-.188*draw),1.161-.18*draw+.041*again,
+      -.31-.293*smoothRange(.032,.461,u)+.066*again],weight,'point',.048)
+  }
+  if(how==='puzzled'){
+    const open=smoothRange(.182,.626,u)
+    return gesture([k*(.19+.294*open),1.064+.238*open+.079*stress,-.32-.1*beat],weight,'open',.051)
+  }
+  if(how==='claim'){
+    // Bring the palm to the chest before extending it towards the bag.
+    const reach=smoothRange(.28,.71,u)
+    return gesture([k*(.086+.119*reach),1.329-.213*reach+.046*stress,
+      -.243-.333*reach+.061*again],weight,'open',.054)
+  }
+  if(how==='ache')return gesture([k*(.163-.238*draw),.414+.094*wind,-.023-.018*draw],weight,'relax',.021)
+  return gesture([side,height,depth],weight,style,.048)
+}
+function gestureBlend(p,side,next,amount){
+  if(!side||!amount)return
+  const id=signArm(side),old=asGesture(p[id])
+  if(old&&(old.axis||old.contact||old.rail||old.cradle)&&old.weight>.0001)return
+  const w=(old?.weight||0)*(1-amount),v=next.weight*amount
+  if(w+v<.000001){p[id]=null;return}
+  const blend=w?lerp3(old.goal,next.goal,v/(w+v)):next.goal
+  p[id]=gesture(blend,w+v,w>v?old.style:next.style,mix(old?.arc||0,next.arc||0,amount))
+  if(next.palm&&next.palm.w>0)p[id].palm={dir:next.palm.dir,w:next.palm.w*amount}
+}
+function actInScene(m,shirt,p,f){
+  if(p.name==='passer-by'||p.mat)return p
+  const named=p.name&&ensemble.has(p.name)
+  const seed=named?motionSeed(p.name):(shirt%313)+.417*m.x+.127*m.z
+  const clock=f.clock,breath=quietMovement(clock,seed)
+  const ambient=quietMovement(clock*.783+3.26,seed+17)
+  const resolving=f.part.post&&f.at>=f.part.actionEnd
+  const clean=f.resolve||resolving
+  const free=f.resolve?0:resolving?smoothRange(5.91,6.81,f.at-f.part.actionEnd):f.quiet
+  const rig={...p}
+  // Keep the contact pose and its original centre of gravity at each
+  // physical event. During an exchange the chest and head keep moving.
+  const physical=p.clock??f.key+(p.beat||0)
+  rig.clock=clean?physical+(resolving?max(0,f.at-f.part.actionEnd-6):0):clock+(physical-f.key)
+  if(!clean&&f.part.close){
+    // The shoulder under a bracing palm must match the exact frame used
+    // by the grip solver, even after a long approach. Blend the breathing
+    // offset, never interpolate an unbounded clock.
+    const beat=p.beat||0
+    rig.breathing=mix(sin(3.1*physical+beat),sin(3.1*rig.clock+beat),free)
+  }
+  rig.beat=p.beat??(seed%41)*.17
+  const walk=clamp(abs(p.walk||0)),still=1-walk
+  const protest=p.name==='holder'&&f.part.type==='handover'&&exchanges[0]===1&&!f.after?
+    smoothRange(11.035,11.298,f.at)*(1-smoothRange(12.861,13.736,f.at)):0
+  const quiet=free*still
+  const hands=max(quiet,protest)
+  if(!named){
+    if(quiet){
+      rig.attention=[.218*ambient*quiet,.086*breath*quiet,.031*ambient*quiet]
+      if(!p.fall&&!p.sit&&!p.kneel&&!p.left&&!p.right)rig.twist=(p.twist||0)+.084*quiet*breath
+    }
+    return rig
+  }
+  const {self,other}=actorBeat(f,p.name)
+  const waitTurn=f.waiting,leadIn=waitTurn?.who===p.name?waitTurn.level:0
+  // Keep the arm at rest while waiting for an approaching aircraft.
+  const cueIn=smoothRange(f.part.gate,f.part.gate+.251,f.at)
+  const accent=self?cueWeight(self,f.at,self.leadin,.53)*cueIn:0
+  const u=self?clamp((f.at-self.from)/(self.to-self.from)):0
+  const how=self?.beat||'quiet'
+  const pulse=sin(PI*smoothRange(.026,.394,u))+.548*sin(PI*smoothRange(.482,.734,u))
+  const listen=max(waitTurn&&!leadIn?waitTurn.level:0,other?cueWeight(other,f.at,.181,.204)*cueIn:0)
+  const answer=other?sin(PI*smoothRange(other.to-.36,other.to+.46,f.at)):0
+  const hurt=how==='alarm'||how==='call',cross=how==='insist'||how==='stop'||how==='claim'
+  const unsure=how==='ask'||how==='puzzled'
+  const gestureSide=gestureArm(f,p)
+  const direction=gestureSide||1
+  // Hold the expression through the gesture. The eyes and brows react
+  // first, the wrist follows, then the shoulders relax.
+  rig.emphasis=accent
+  rig.tension=clamp(accent*(cross?1:how==='ache'?.96:hurt?.66:how==='shake'?.46:0)+
+    .26*listen*(other?.beat==='stop'||other?.beat==='alarm'?1:0)+.31*(p.fall||0))
+  rig.surprise=clamp(accent*(hurt?1:unsure?.36:0)+.21*listen*(other?.beat==='alarm'?1:0))
+  rig.relief=clamp(accent*(how==='nod'?.81:how==='calm'?.728:how==='offer'?.617:0))
+  const interest=rig.emphasis*(unsure?1.26:hurt?1.11:cross?-.561:.38)+.272*(p.reaction||0)
+  rig.brow=clamp((p.brow||0)*(1-.76*free)+interest+.26*listen,-.7,1.42)
+  const no=how==='shake'||how==='insist'||how==='stop'
+  const sideLook=(no?.184*sin(14*u):how==='search'?.59*sin(6.19*u):how==='point'?.266*sin(PI*u):.06*ambient)
+  const nod=how==='nod'?.169*sin(PI*smoothRange(0,.339,u))+.109*sin(PI*smoothRange(.31,.657,u)):
+    unsure?-.132*windDown(u):how==='indicate'?.128*windDown(u):cross?.107*pulse:hurt?-.135:.046*pulse
+  rig.attention=[
+    quiet*(.132*ambient+.153*breath*(1-listen)+accent*direction*sideLook),
+    quiet*(.086*breath+nod*accent+.112*answer+.075*leadIn),
+    quiet*direction*(.04*ambient+accent*(unsure?.164:-.046*pulse)+.047*listen)]
+  rig.gaze=(p.gaze||0)+quiet*(.002*ambient+.002*direction*(pulse-.45)*accent)
+  // The departing visitor glances back over one shoulder.
+  if(p.name==='receiver'&&f.part.type==='handover'&&exchanges[0]===1&&!f.after){
+    const backLook=smoothRange(15.48,16.003,f.at)*(1-smoothRange(16.607,17.389,f.at))
+    rig.attention[0]+=direction*.728*backLook
+    rig.attention[1]+=.143*backLook
+    rig.gaze+=direction*.003*backLook
+  }
+  if(protest)rig.attention[0]+=direction*.214*sin(u*12.64)*protest*accent
+  if(how==='puzzled'){
+    rig.attention[0]-=direction*.235*accent*windDown(u)
+    rig.attention[2]+=direction*.082*accent
+  }
+  if(!hands)return rig
+  const linked=[p.left,p.right].some(h=>h?.axis&&h.weight>.001)
+  if(!linked&&!p.kneel&&!p.fall&&!p.crouch){
+    const extent=p.sit?.58:1
+    rig.twist=(p.twist||0)+quiet*extent*(.097*ambient+direction*accent*(how==='sweep'?.263*sin(PI*u):.089*pulse))
+    rig.lean=(p.lean||0)+quiet*extent*(.034*breath+.076*accent*(cross||unsure?1:how==='alarm'?-.73:.375)*pulse)
+    rig.bank=(p.bank||0)+quiet*extent*(.022*ambient-.039*direction*accent*pulse)
+    if(!p.sit&&!p.steps)rig.shift=(p.shift||0)+quiet*.018*ambient
+  }
+  if(!gestureSide||p.kneel||p.cradling)return rig
+  // These free-arm accents end before the scored action begins. The
+  // bracing palm, ticket, pump, strap, radio and wheels keep their grips.
+  const motion=still*(.5+.5*breath)
+  const wait=smoothRange(.49,.962,motion)
+  // Idle gestures never switch on a frame boundary. A hand opens from
+  // its current rest, indicates an object and relaxes continuously.
+  const rest=(.092+.31*wait)*(1-.58*listen)
+  const idle=expressiveHand(p,gestureSide,'quiet',.5+.44*ambient,rest,seed,clock)
+  const intent=expressiveHand(p,gestureSide,how,u,1,seed,clock)
+  // A distant gesture is a separate movement. If a scripted
+  // cue starts as a hand is rising, settle into its new arc continuously.
+  const extra=leadIn?.669*leadIn:0
+  const w=rest*(1-extra),v=w+extra
+  const waiting=extra?expressiveHand(p,gestureSide,waitTurn.style,waitTurn.phase,1,seed,clock):idle
+  const aim=lerp3(idle.goal,waiting.goal,extra/v)
+  const weight=v*(1-accent)+accent
+  const acted=gesture(lerp3(aim,intent.goal,accent/weight),weight,
+    accent>.23?intent.style:idle.style,.048)
+  // The fingertips tell a stop signal from a reach. Stay in actor space
+  // and only change an empty palm, never the fingers gripping a handle.
+  const directionCue=how==='stop'?[.066*gestureSide,1,-.045]:
+    how==='indicate'?[0,p.fall?.193:-.298,-1]:how==='call'?[.18*gestureSide,1,-.185]:
+    how==='puzzled'?[gestureSide*.225,.077,-1]:how==='claim'?[gestureSide*.19,.111,-1]:null
+  if(directionCue)acted.palm={dir:directionCue,w:accent}
+  gestureBlend(rig,gestureSide,acted,hands)
+  if(p.name==='bystander'||p.name==='post helper'||p.name==='receiver'&&f.head>.001){
+    const aux=expressiveHand(p,-gestureSide,hurt?'call':cross||unsure?'ask':'quiet',clamp(u-.06),accent*(hurt?.87:cross?.621:unsure?.74:.154),seed+5,clock-.135)
+    gestureBlend(rig,-gestureSide,aux,quiet)
+  }
+  return rig
+}
+function windDown(u){return smoothRange(.18,.89,u)*(1-smoothRange(.73,1,u))}
 
 ;
 // incidents.js
@@ -10941,7 +11878,7 @@ function pedestrianCrossing(m,blocked,t,follow,direction){
   for(let j of [-1,1]){
     m.post(u+2.295*k,.016,j*4.401,.065,2.136,INK,MAT.METAL)
     for(let h of [.219,.876,1.524])m.post(u+2.295*k,h,j*4.401,.068,.31,0xfabe2b,MAT.MARK)
-    m.oval(u+2.295*k,2.146,j*4.401,.18,.18,.18,0xffb930,sin(5*(t+age))>0?MAT.LAMP:MAT.GLOW)
+    m.oval(u+2.295*k,2.146,j*4.401,.18,.18,.18,0xffb930,sin(5*setClock(m,t+age))>0?MAT.LAMP:MAT.GLOW)
   }
   const x=(blocked?u:u-k*4.719)+(pickup?towTravel(age)*k:0)
   car(m.child(x,.008,0,k===1?0:PI),'saloon',t+age,{lamps:!blocked&&!pickup})
@@ -11124,7 +12061,7 @@ function accessScene(m,t,follow,site){
     for(let i=-3;i<=3;i++)cone(m,i*2.62,edge)
     laneRoundel(m,-2.06*k,z,side)
     for(const x of [-5.55,4.62])groundArrow(m.child(x*k,0,z,k*PI*.5),0,0,1.57)
-    if(side!==openSide)laneBarrier(m.child(1.68*k,0,z,k*PI*.5),t+age)
+    if(side!==openSide)laneBarrier(m.child(1.68*k,0,z,k*PI*.5),setClock(m,t+age))
   }
   if(follow){
     const p=accessVehicle(site,openSide,follow.pick,age)
@@ -11220,7 +12157,7 @@ function crash(m,t,follow,site){
   car(m.child(-2.069*k,.041,.079,yaw+.052*k),'saloon',base,{dent:1})
   car(m.child(2.048*k,.048,-.248,yaw-.199*k),'estate',base,{lamps:false})
   const dispersal=follow&&slots.some(q=>q.id===2)?smoothRange(onSite(2)?.57:3.41,onSite(2)?2.89:5.12,age):0
-  smoke(m.child(-.564*k,1.011,.197),base,1-dispersal)
+  smoke(m.child(-.564*k,1.011,.197),setClock(m,base),1-dispersal)
   for(let k=0;k<11;k++)m.box(-.14+sin(k*1.717)*1.107,.06,.911+cos(k*2.879)*.511,.129,.033,.089,k%3?0xabc8ce:0x293344,MAT.METAL,k)
   figure(m.child(1.564,.036,1.904,-2.399),COAT.yellow,{fall:1,lean:-.669,turn:-.19,left:[-.322,.136,-.19],right:[.32,.116,-.164]})
   for(let k of [-1,1])for(let v of [1.215,2.987])cone(m,k*4.34,v)
@@ -11345,7 +12282,7 @@ function visitors(m,t,follow){
       m.line([a,.85,-1.875],[a,.85,1.281],.03,0xe8b03c)
     }
   }
-  if(blocked)railBarrier(m.child(other,0,-1.591),3.266,sin((t+age)*7.4)>0)
+  if(blocked)railBarrier(m.child(other,0,-1.591),3.266,sin(setClock(m,t+age)*7.4)>0)
   else for(let row=0;row<3;row++)for(let side of [-1,1]){
     const n=row*2+(side===1)
     passerBy(m.child(other+side*.546,.023,-1.69+row*.874,side*.27),CROWD[(n*3+1)%10],t+row,.074)
@@ -11355,11 +12292,12 @@ function visitors(m,t,follow){
     for(let side of [-1,1]){
       const shirt=[COAT.aqua,COAT.yellow,COAT.sand,COAT.plum,COAT.coral,COAT.ice][row*2+(side>0)]
       const pair=m.child(path.u+side*.409,.024,path.v,follow?path.yaw:side*-.139)
-      passerBy(pair,shirt,age*10.91+t+row+side*.764,follow?path.walk:.081)
+      if(!row&&side<0)figure(pair,shirt,{name:'waiting',simple:true,phase:age*10.91+t+row+side*.764,walk:follow?path.walk:.081})
+      else passerBy(pair,shirt,age*10.91+t+row+side*.764,follow?path.walk:.081)
     }
   }
   const gesture=holding?{left:wave(t+age,-1,.798),right:wave(t+age,1,.798)}:follow?{[k>0?'left':'right']:[-k*.794,1.417,-.251]}:{right:wave(t,1,.419)}
-  figure(m.child(.052,.024,-1.237,PI),COAT.navy,{vest:hiVis,cap:cream,...gesture})
+  figure(m.child(.052,.024,-1.237,PI),COAT.navy,{name:'marshal',vest:hiVis,cap:cream,...gesture})
   return [[other,.871,-1.29],[-other,.146,-1.439]]
 }
 function continuation(i,age,r=results[i]){
@@ -11539,7 +12477,9 @@ function equipment(m,d,soft=false,torn=false){
   return gripBar(m,soft?'duffel':'camera case',[-.142,h,0],[.142,h,0],soft?.021:.026,INK)
 }
 function releaseSlip(m,clerk,i,t){
-  const up=smoothRange(.397,1.678,t)
+  const beat=m.m.storyBeat
+  const relax=beat&&!beat.after?smoothRange(19.031,20.512,beat.at)*(1-smoothRange(25.223,26.598,beat.at)):0
+  const up=smoothRange(.397,1.678,t)*(1-.732*relax)
   const u=i?1.296:-1.419,v=i?-.277:-.304
   const y=mix(1.075,1.624,up)+.012*sin(3.12*t)
   const slip=m.child(u,y,v,(i?-.12:.092)+.034*sin(t*3.05))
@@ -11560,7 +12500,9 @@ function cameraTransfer(m,i,t,r,d){
   const stopped=r&&(r.action===0||r.action===2&&!i)
   const depart=r?smoothRange(.485,4.27,a):0
   const dx=depart*(stopped?.159:1.992)
-  let x,h,z,client,guest
+  const scene=m.m.storyBeat
+  const watch=scene&&!r?scene.quiet:0,at=scene?.at||0
+  let x,h,z,client,guest,back=0
   if(i){
     // The case slides along a counter under the visitor's hand and rests
     // on the countertop after release. The station clerk shows the record.
@@ -11585,7 +12527,11 @@ function cameraTransfer(m,i,t,r,d){
     for(let j=0;j<2;j++)desk.box(.365+j*.31,.306,.358,.169,.109,.021,cream)
     const xx=-.292+1.293*slide
     const cx=xx+.463-.349*slide+.758*(1-approach)+.783*step+dx,cz=-.704+.783*roundEnd+.152*step
-    client=m.child(cx,.009,cz,PI+.161-.974*slide-.763*roundEnd)
+    // Turn back to answer the attendant before walking on. Pivot the
+    // case about the carrying hand and place each shoe on the same arc.
+    const pivot=scene&&!r?smoothRange(18.108,19.473,at)*(1-smoothRange(27.732,29.017,at)):0
+    back=pivot*1.595
+    client=m.child(cx,.009,cz,PI+.161-.974*slide-.763*roundEnd+back)
     const pace=clamp(.719*sin(approach*PI)+.924*sin(slide*PI)+.779*sin(step*PI)+.85*sin(depart*PI))
     guest={name:'visitor',...walking(.758*approach+1.18*slide+.826*step+dx,pace),clock,
       lean:.218*reach*(1-roundEnd)+.038*lower,nod:.276*reach*(1-roundEnd),turn:.185*(1-step)}
@@ -11598,22 +12544,27 @@ function cameraTransfer(m,i,t,r,d){
       return [.944*u+.783*w,.783*v+.152*w,PI+.161-.974*u-.763*v]
     },-1,.695)
     stepPath(guest,depart,stopped?1:4,f=>[(stopped?.159:1.992)*f,0,PI-1.576],1,stopped?.237:.833)
+    stepPath(guest,pivot,3,q=>[0,0,PI-1.576+1.595*q],-1,.417)
     // Only lower the case once its inboard edge has cleared the display.
     const pocket=localPoint(m,client.p(.447,.841+.02*pace*sin(guest.phase),-.178-.072*pace*sin(guest.phase-.44)))
-    x=mix(xx,pocket[0]-.078,roundEnd)
+    x=mix(xx,pocket[0]-.078*cos(back),roundEnd)
     h=mix(.724+.112*lift,pocket[1]-.61,lower)
     // Carry the wide shell around the outside of the leading knee as
     // the visitor pivots. A straight interpolation cuts through the leg.
-    z=mix(-.103,pocket[2],roundEnd)+.138*sin(PI*roundEnd)
+    z=mix(-.103,pocket[2]-.078*sin(back),roundEnd)+.138*sin(PI*roundEnd)
   }
   const cut=d.live&&(i||slide>.089)
-  const bar=equipment(m.child(x,h,z),d,false,!!cut)
+  const bar=equipment(m.child(x,h,z,back),d,false,!!cut)
   if(i)guest.left=overRim(grasp(client,bar,.254,1-smoothRange(1.671,2.497,t),'wrap',.243))
   else guest.right=overRim(grasp(client,bar,.775,reach,'wrap',.251),.673*(1-lower))
   const clerk=m.child(i?.849:-.985,.009,i?-.528:-.713,PI+(i?.106:-.128))
   const grip=lerp3(bar.a,bar.b,.5)
   const check=i?smoothRange(1.367,2.825,t):glance(.104,.973,t)
   guest.watch=attend(client,lerp3(grip,clerk.p(0,1.494,0),check),i?.841:.842*(1-smoothRange(2.887,4.45,t)))
+  if(watch){
+    const look=glance(4.58,6.042,at)+glance(10.231,11.266,at)+glance(20.589,22.093,at)
+    refocus(guest,client,lerp3(clerk.p(0,1.54,0),grip,look),watch*(i?1:1-smoothRange(27.75,29.05,at)))
+  }
   if(!d.live)guest.ack=sin(PI*smoothRange(1.613,2.013,t))
   figure(client,i&&!d.same?COAT.sand:COAT.coral,guest)
   const pull=smoothRange(2.09,2.68,t)
@@ -11634,7 +12585,11 @@ function cameraTransfer(m,i,t,r,d){
   }
   if(i)service.right=gesture([.253,1.101,-.446],.928,'point')
   service.watch=attend(clerk,lerp3(grip,client.p(0,1.46,0),smoothRange(1.935,2.621,t)),.815)
-  service.say=d.live?glance(2.847,5.1,t):glance(.487,1.847,t)
+  if(watch){
+    const mark=glance(5.863,7.193,at)+glance(9.484,11.376,at)+glance(19.912,22.691,at)+glance(27.689,30.742,at)
+    refocus(service,clerk,lerp3(client.p(0,1.586,0),grip,mark),watch)
+  }
+  service.reaction=d.live?glance(2.847,5.1,t):glance(.487,1.847,t)
   service.brow=d.live?smoothRange(2.824,3.346,t):0
   figure(clerk,i?COAT.leaf:COAT.aqua,service)
   if(!i){
@@ -11657,7 +12612,10 @@ function cameraTransfer(m,i,t,r,d){
 function bagAtBench(m,t,r,d){
   const a=r?.age||0,clock=a+t
   const rise=smoothRange(1.853,2.892,t),walk=smoothRange(2.984,5.78,t)
-  const wait=r?.action===2,leave=wait?0:smoothRange(.53,4.2,a)
+  const scene=m.m.storyBeat,at=scene?.at||0
+  const wait=r?.action===2
+  const leave=scene?smoothRange(d.live?18.421:25.848,d.live?21.417:29.471,at):wait?0:smoothRange(.53,4.2,a)
+  const turnBack=d.live?0:smoothRange(17.901,19.288,at)*(1-smoothRange(23.981,25.517,at))
   const step=smoothRange(2.142,3.238,t),turn=smoothRange(2.728,3.553,t)
   const x=-.727-1.863*walk-1.652*leave,z=.056+.763*step
   waitingBench(m,3.39)
@@ -11665,7 +12623,7 @@ function bagAtBench(m,t,r,d){
   const settle=smoothRange(1.979,2.814,t)
   const bagX=.009+.089*settle*Number(!d.live),bagZ=.139
   const bar=equipment(m.child(bagX,.473,bagZ),d,true)
-  const dep=m.child(x,.009,z,PI-.266*(1-rise)+1.472*turn)
+  const dep=m.child(x,.009,z,PI-.266*(1-rise)+1.472*turn-1.913*turnBack)
   // Push on the slat beside the hip as the weight comes forward. Both
   // shoes stay on the paving until the first step away from the bench.
   const brace=spanOn(m,'bench slat',[-1.09,.471,.123],[-.98,.471,.123])
@@ -11683,20 +12641,27 @@ function bagAtBench(m,t,r,d){
   const grip=lerp3(bar.a,bar.b,.5)
   const attention=d.live?grip:lerp3(m.p(.762,1.195,.154),grip,glance(.436,1.722,t))
   visitor.watch=attend(dep,attention,.786*(1-smoothRange(1.93,2.53,t)))
-  if(!d.live)visitor.say=glance(.036,1.201,t)
+  if(!d.live)visitor.reaction=glance(.036,1.201,t)
   stepPath(visitor,clamp((t-2.751)/3.029),6,f=>{
     const t=mix(2.751,5.78,f)
     return [-1.863*smoothRange(2.984,5.78,t),.763*smoothRange(2.142,3.238,t),
       PI-.266*(1-smoothRange(1.853,2.892,t))+1.472*smoothRange(2.728,3.553,t)]
   },1,.872)
   stepPath(visitor,leave,3,f=>[-1.652*f,0,PI+1.472],-1,.924)
+  if(turnBack){
+    stepPath(visitor,turnBack,3,f=>[0,0,PI+1.472-1.913*f],1,.362)
+    refocus(visitor,dep,m.p(.762,1.258,.06),turnBack,.906)
+  }
+  if(scene?.head&&d.live)refocus(visitor,dep,m.p(-2.88,1.598,2.67),scene.head,.919)
   figure(dep,COAT.plum,visitor)
   if(!d.live){
     const parent=m.child(.762,.009,.06,PI+.167)
+    const mate=scene&&!r?scene.quiet*(1-glance(11.187,18.733,at))*(1-smoothRange(26.023,28.718,at)):0
+    const focus=max(smoothRange(1.19,1.654,t)*(1-leave),mate)
     figure(parent,COAT.yellow,{sit:1,clock,beat:.873,lean:.077+.093*sin(reach*PI),
       name:'companion',right:seatedReach(parent,bar,.793,reach),
-      watch:attend(parent,lerp3(grip,dep.p(0,1.171+.4*rise,0),smoothRange(1.19,1.654,t)),.814),
-      say:glance(1.186,1.986,t),ack:sin(PI*smoothRange(1.187,1.651,t)),
+      watch:attend(parent,lerp3(grip,dep.p(0,1.171+.4*rise,0),scene?focus:smoothRange(1.19,1.654,t)),.814),
+      reaction:glance(1.186,1.986,t),ack:sin(PI*smoothRange(1.187,1.651,t)),
       turn:.403+.251*walk,nod:.254*(1-walk)})
   }
   if(r&&r.action!==1){
@@ -11737,8 +12702,11 @@ function claimDesk(m,t,r,d){
   const accept=handover?smoothRange(1.91,2.842,a):0
   const give=handover?smoothRange(1.767,2.517,a):0
   const decline=drop
+  const scene=m.m.storyBeat,at=scene?.at||0
+  const waiting=scene&&!r?scene.quiet:0
+  const tilt=waiting*.104*glance(7.861,10.988,at)
   const x=-1.173+.242*offer+.242*meet+.286*accept-.432*decline
-  const y=1.079+.284*offer-.048*meet-.075*accept-.354*decline
+  const y=1.079+.284*offer-.048*meet-.075*accept-.354*decline+tilt
   const z=.611-.464*meet-.045*accept
   const card=m.child(x,y,z,.083*(1-meet))
   // A thin card has a plain tear-off stub below the printed mark. Fingers
@@ -11758,7 +12726,11 @@ function claimDesk(m,t,r,d){
   stepPath(visitor,leave,2,f=>[-.441*f,.207*f,PI-.421+.251*meet-.106*f],1,.427)
   visitor.left=grasp(person,ticket,.062,1-give,'pinch',.042)
   visitor.watch=attend(person,lerp3(card.p(0,0,0),m.p(boardX,pullY,.2),smoothRange(1.344,1.996,t)),.736)
-  visitor.say=glance(.273,1.442,t)
+  if(waiting){
+    const check=glance(7.865,10.463,at)+glance(22.518,24.884,at)
+    refocus(visitor,person,lerp3(m.p(-.217,1.547,-.524),card.p(0,0,0),check),waiting,.904)
+  }
+  visitor.reaction=glance(.273,1.442,t)
   figure(person,d.same&&d.alarm?COAT.plum:COAT.coral,visitor)
   const liftCover=smoothRange(1.617,2.384,t)*(1-smoothRange(3.782,4.557,t))
   const staff=m.child(-.216+.059*liftCover,.007,-.519+.026*meet+.085*liftCover,PI+.13-.103*meet-.268*liftCover)
@@ -11768,7 +12740,11 @@ function claimDesk(m,t,r,d){
   worker.left=grasp(staff,tab,.572,liftCover,'wrap',.096)
   worker.right=grasp(staff,ticket,.938,meet,'pinch',.125)
   worker.watch=attend(staff,lerp3(card.p(0,0,0),m.p(boardX,pullY,.2),glance(1.353,4.413,t)),.844)
-  worker.say=glance(2.58,4.283,t)
+  if(waiting){
+    const check=glance(6.895,8.137,at)+glance(10.832,12.014,at)+glance(19.016,22.449,at)+glance(25.136,28.117,at)
+    refocus(worker,staff,lerp3(person.p(0,1.513,0),card.p(0,0,0),check),waiting)
+  }
+  worker.reaction=glance(2.58,4.283,t)
   worker.ack=sin(PI*smoothRange(1.111,1.536,t))
   figure(staff,COAT.navy,worker)
   if(r&&a>2.139)confirmation(m,.205,.514,.507,.413,r.responded)
@@ -11811,7 +12787,10 @@ function drillInstructor(m,t,a){
   const lift=smoothRange(3.044,4.203,t),stand=smoothRange(2.991,4.197,t)
   const clock=t+a
   const x=.921,z=-.082
-  const dummy=m.child(x,.012+.746*(1-set),z,-PI/2)
+  const scene=m.m.storyBeat,at=scene?.at||0
+  const demonstrate=scene&&!scene.after
+  const shift=demonstrate?.051*(glance(3.078,6.811,at)+glance(8.134,10.255,at)):0
+  const dummy=m.child(x,.012+.746*(1-set)-shift,z,-PI/2)
   const handles=rescueDummy(dummy)
   const instructor=m.child(.94,.007,-.93,PI)
   const low=set*(1-stand)
@@ -11825,10 +12804,16 @@ function drillInstructor(m,t,a){
   const bx=1.492,bz=-.534
   m.disk(bx,.023,bz,.128,.118,INK,MAT.RUBBER,10)
   m.post(bx,.025,bz,.057,.327,PROP.metal,MAT.METAL,10)
-  const sign=m.child(bx+.041*lift,.545+.966*lift,bz+.048*lift)
+  const ease=demonstrate?smoothRange(19.831,21.181,at)*(1-smoothRange(25.416,26.417,at)):0
+  const sign=m.child(bx+.041*lift,.545+.966*lift-.315*ease,bz+.048*lift+.068*ease)
   const bar=gripBar(sign,'drill sign',[0,-.256,0],[0,.216,0],.023,INK)
   pose.watch=attend(instructor,lerp3(dummy.p(.19,.306,.103),sign.p(0,0,0),smoothRange(2.17,2.776,t)),.866*(1-stand))
-  pose.say=glance(4.098,5.74,t)
+  if(demonstrate){
+    const show=glance(3.583,6.977,at)+glance(8.411,10.218,at)+glance(20.552,24.183,at)+glance(25.505,29.872,at)
+    refocus(pose,instructor,m.p(-1.47,1.614,1.624),scene.quiet*show,.927)
+    if(stand)pose.turn+=.161*show
+  }
+  pose.reaction=glance(4.098,5.74,t)
   sign.box(0,.173,0,.649,.418,.043,PROP.gold)
   sign.box(0,.206,.024,.578,.353,.023,PROP.ink)
   sign.box(0,.344,.041,.294,.073,.022,cream,MAT.GLOW)
@@ -11843,16 +12828,29 @@ function stationCall(m,i,t,r,d){
   const a=r?.age||0,clock=t+a
   const stumble=smoothRange(1.151,2.512,t),signal=smoothRange(2.428,3.477,t)
   fieldPost(m,-2.62,-.274,2.547,PROP.ink)
-  const flag=m.child(-2.147,1.88,-.263,.09*sin(clock*2.789))
+  const flag=m.child(-2.147,1.88,-.263,.09*sin(setClock(m,clock)*2.789))
   noticePlate(flag,d.mark,.916)
   platform(m,1.175,-.063,2.449,1.64,0x127c8d)
   aidPack(m,2.26,.058,.861)
   if(d.live){
     const x=-1.047+.319*stumble,z=-.011+.351*stumble
-    figure(m.child(x,.041,z,-1.511),COAT.berry,{lean:-.699*stumble,fall:stumble,phase:t*7,walk:.34*(1-stumble),turn:-.137})
+    const scene=m.m.storyBeat,at=scene?.at||0
+    const halt=scene?smoothRange(.23,2.152,at):1
+    const look=smoothRange(2.538,3.789,at)*(1-smoothRange(9.793,11.85,at))
+    const walker=m.child(x+.941*(1-halt),.041,z+.289*(1-halt),-1.511+1.151*look)
+    const walk={name:'walker',lean:-.699*stumble,fall:stumble,phase:t*7,walk:.34*(1-stumble)*(scene?smoothRange(.04,.749,t):1),turn:-.137}
     const stop=r?.action===0?smoothRange(1.344,2.568,a):0
     const witness=m.child(-.258,.029,-.814,PI)
-    figure(witness,COAT.aqua,{right:wave(clock,1,signal*(1-stop)),left:wave(clock,-1,signal*(1-stop)),turn:.14})
+    const help={name:'bystander',right:wave(clock,1,signal*(1-stop)),left:wave(clock,-1,signal*(1-stop)),turn:.14}
+    if(scene&&!r){
+      stepPath(walk,halt,2,q=>[-.941*q,-.289*q,-1.511],1,.782)
+      stepPath(walk,look,2,q=>[0,0,-1.511+1.151*q],-1,.279)
+      refocus(walk,walker,witness.p(0,1.516,0),scene.quiet)
+      const check=glance(7.827,9.362,at)+glance(18.811,23.132,at)
+      refocus(help,witness,lerp3(walker.p(0,1.55-1.063*stumble,0),m.p(.868,1.626,.379),check),scene.quiet)
+    }
+    figure(walker,COAT.berry,walk)
+    figure(witness,COAT.aqua,help)
   }else{
     drillInstructor(m,t,a)
   }
@@ -12098,7 +13096,7 @@ function postScene(m,p,j,i,t,after,site){
         const look=sin(.926*clock+1.27*n+2*s)
         const walk=clamp(.81*sin(active*PI)+.918*sin(PI*go))
         figure(area.child(u,.031,v,yaw),CROWD[(n*4+j*3+(s+1)+mission)%10],
-          {...walking(v,walk,n*2.61+s*1.83),clock,simple:n>0,turn:s*.19+.154*look,nod:.044*look})
+          {...walking(v,walk,n*2.61+s*1.83),clock,name:!n&&s<0?'queue guest':null,simple:n>0,turn:s*.19+.154*look,nod:.044*look})
       }
     }
     const clasp=softFence(area,0,1.216,2.451,.863,relief)
@@ -12159,9 +13157,9 @@ function postScene(m,p,j,i,t,after,site){
     waitingBench(area.child(u,.032,v),1.767)
     const sick=p.covered?1:active
     const lean=(.11+.429*sick+.034*sin(clock*3))*(1-.736*relief)
-    figure(area.child(u,.051,v+.09+.215*(1-sick),PI),COAT.berry,{sit:sick,lean,turn:.083})
+    figure(area.child(u,.051,v+.09+.215*(1-sick),PI),COAT.berry,{name:'seated guest',sit:sick,lean,turn:.083})
     const call=active*(1-relief)
-    figure(area.child(1.08,.036,v-.187,PI+.476),COAT.cobalt,{left:wave(clock,-1,call),right:wave(clock,1,call),turn:.14})
+    figure(area.child(1.08,.036,v-.187,PI+.476),COAT.cobalt,{name:'post helper',left:wave(clock,-1,call),right:wave(clock,1,call),turn:.14})
     staffX=-.875;staffZ=v+.971;face=.464
     clue=[x+u,1.124-.28*lean,v+.09+.215*(1-sick)]
   }
@@ -12624,7 +13622,7 @@ const STUDY_SCENES=[
 
 // Camera marks are authored in the site's local coordinate system. No
 // people are selected or tracked. Reversing time gives the same view.
-function studyCamera(def,site,w,h,t,side,offsetYaw,close,reduce){
+function studyCamera(def,site,w,h,t,side,offsetYaw,close,reduce,sceneTime=null){
   const lead=def.key/STUDY_RATE
   const open=reduce?1:smoothRange(.003,1.78,t)
   const finish=reduce?0:smoothRange(3.011,5.845,t)
@@ -12648,13 +13646,49 @@ function studyCamera(def,site,w,h,t,side,offsetYaw,close,reduce){
     const walk=reduce?0:smoothRange(1,3.158,t)
     x-=1.11*(1-walk);u+=2.779*(1-walk);v+=.548*(1-walk)
   }
+  if(sceneTime!==null){
+    // Only ease the framing in the handles of the shot. At a clue both
+    // angles and the close-up keep their exact original optical centres.
+    if(def.id==='pump'){
+      const context=reduce?1:1-smoothRange(10.42,13.189,sceneTime)
+      x=mix(x,-.273,context)
+      if(!reduce){const walk=smoothRange(26.965,31.981,sceneTime);x-=1.471*walk;u+=1.354*walk}
+      u=mix(u,reduce?6.612:5.638,context)
+      if(!reduce)u+=.934*smoothRange(14.001,16.136,sceneTime)*(1-smoothRange(26.57,29.379,sceneTime))
+      v=mix(v,2.748,context)
+    }else if((def.id==='handover'||def.id==='pull')&&!reduce){
+      u+=(1-smoothRange(.2,4.107,sceneTime))*1.187
+      const wait=1-smoothRange(25.72,28.431,sceneTime)
+      if(!def.kind){
+        u-=wait*.971*finish
+        v-=wait*.161*finish
+      }else{
+        // The person with the bag has cleared the promenade frame. Ease
+        // towards the seated caller, keeping room for the raised hand.
+        const caller=smoothRange(18.197,22.696,sceneTime)
+        x-=1.17*caller;y-=.298*caller
+        u=mix(u,3.354,caller);v=mix(v,1.927,caller)
+      }
+    }else if(def.id==='bench'&&!reduce){
+      const last=smoothRange(25.57,30.854,sceneTime)
+      x=mix(x,.397,last);y+=.033*last
+      u=mix(u,3.46,last);v=mix(v,2.225,last)
+    }else if(def.id==='response'&&!reduce){
+      const opening=1-smoothRange(15.7,18.956,sceneTime)
+      x=mix(x,0,opening)
+      u=mix(u,5.039,opening)
+      v=mix(v,2.79,opening)
+    }
+  }
   const near=close?(reduce?1:1-smoothRange(.45,1.48,abs(t-lead))):0
   const [a,b,c,d,f]=def.zoom
   x=mix(x,a,near);y=mix(y,b,near);z=mix(z,c,near)
   v=mix(v,d,near);u=mix(u,f,near)
   const [ox,oz,yaw0,floorY]=site.point
   const [tx,tz]=shift(ox,oz,yaw0*DEG,x,z)
-  const az=clamp((side?def.side:def.yaw)+offsetYaw,-41,41)
+  const faceCaller=sceneTime!=null&&def.id==='pull'&&!reduce&&!side?
+    smoothRange(18.36,23.917,sceneTime):0
+  const az=clamp((side?def.side:def.yaw-31*faceCaller)+offsetYaw,-41,41)
   const yaw=(yaw0+az)*DEG,tilt=(def.pitch+2*near+abs(az)*.061)*DEG
   const distance=7.961
   const [px,pz]=shift(tx,tz,yaw,0,distance*cos(tilt))
@@ -12664,6 +13698,7 @@ function studyCamera(def,site,w,h,t,side,offsetYaw,close,reduce){
   const cam=cameraAt(px,floorY+y+distance*sin(tilt),pz,yaw,tilt,focal,w,h)
   cam.cy+=roof*.067
   cam.subject=[ox,oz,5.536];cam.oblique=true
+  if(sceneTime!=null&&def.id==='handover'&&!close)frameDeparture(cam,site.point,w,h,sceneTime,reduce)
   return cam
 }
 
@@ -12696,16 +13731,17 @@ function openStudy(){
   }
   const pad=n=>String(n).padStart(2,'0')
   const place=code=>L(({wc:'Wan Chai|灣仔',tst:'Tsim Sha Tsui|尖沙咀',cwb:'Causeway Bay|銅鑼灣'})[code])
-  const hz=STUDY_RATE,end=STUDY_STEPS
-  let gpu=null,packed=null,seq=0,active,selected,site,frame=0,sp=1,side=false,close=false,offsetYaw=0
+  const hz=STUDY_RATE
+  let part=null,end=0,keyFrame=0
+  let gpu=null,packed=null,seq=0,active,selected,site,frame=0,sp=2,side=false,close=false,offsetYaw=0
   let running=false,stamp=0,ticket=0,justOpened=false,down=null
   function labels(){
     const entries={
       brand:'Harbour Police Patrol|海港警察巡邏',course:'Classroom replay|課堂重播',
       watch:'Watch the hands|留意雙手',listTitle:'Practice clips|練習片段',
-      hint:'Drag the scene to turn the view. The yellow mark shows the key moment.|左右拖動畫面轉換角度。黃色標記表示關鍵一刻。',
+      hint:'Press Play to watch the whole exchange once. Drag the scene to turn the view. The yellow mark shows the key moment.|按播放可從頭觀看一次。左右拖動畫面轉換角度。黃色標記表示關鍵一刻。',
       how:'Watch the hands|留意雙手',close:'Close|關閉',
-      explain:'These scenes use the same actors and objects as Police Patrol. Use the last two clips to compare decisions at A and new evidence at B. Each opens at a key moment. Press Play to see what led up to it. Pause and use the two step buttons to move by one thirtieth of a second.|片段採用遊戲原有的人物和物件。最後兩段可比對 A 的決定和 B 的新線索。每段從關鍵一刻開始。按播放可從頭觀看。暫停後按逐格按鈕，每次可前進或後退三十分之一秒。',
+      explain:'These scenes use the same actors and objects as Police Patrol. Use the last two clips to compare decisions at A and new evidence at B. Each opens at a key moment. Press Play to see what led up to it. Watch the hands, posture and direction of each glance. Pause and use the two step buttons to move by one thirtieth of a second.|片段採用遊戲原有的人物和物件。最後兩段可比對 A 的決定和 B 的新線索。每段從關鍵一刻開始。按播放可從頭觀看。留意人物的手勢、姿勢及視線。暫停後按逐格按鈕，每次可前進或後退三十分之一秒。',
       keys:'Space plays or pauses. Left and right step by one frame. K returns to the key moment, V changes angle and Z opens a close-up.|空白鍵播放或暫停。左右方向鍵逐格移動。K 返回關鍵一刻，V 轉換角度，Z 顯示近鏡。',
       fiction:'All people and incidents are fictional. Discuss what you saw and what you still cannot tell. There is no score in this exercise.|所有人物與事件均屬虛構。請討論觀察所得和仍然未能確定的事情。本練習不設評分。',
       source:'Map credits and sources|地圖鳴謝及資料來源'
@@ -12760,7 +13796,7 @@ function openStudy(){
     $('watch').textContent=linked==='follow'||linked==='receipt'?T('Dispatch','控制中心'):T('Watch the hands','留意雙手')
     $('question').textContent=linked==='follow'&&index?followBag()[3]:linked==='receipt'&&index?followBike()[3]:L(active.ask)
     box.setAttribute('aria-label',L(active.name)+' · '+place(active.code))
-    $('track').style.setProperty('--cue',active.key/end*100+'%')
+    $('track').style.setProperty('--cue',keyFrame/end*100+'%')
     for(const [i,b] of [...$('clips').children].entries())b.setAttribute('aria-current',String(i===selected))
   }
   function controls(){
@@ -12806,9 +13842,14 @@ function openStudy(){
     if(active.post)results[index]=mission===1?{ok:true,pick:0,n:2,crew:[0,1,2]}:
       fileCase(index,0,exhibitData(index).pin,2)
     site=mapRun(district,mission).sites[index]
-    frame=point??active.key
+    part=new Encounter(index,!!active.post)
+    end=part.end*hz
+    keyFrame=active.key+(active.post?part.actionEnd:part.lead)*hz
+    frame=point??keyFrame
+    $('end').textContent=part.end.toFixed(2)
+    $('scrub').max=end
     if(!keep){side=false;close=false;offsetYaw=0}
-    justOpened=true
+    justOpened=!keep
     heading();controls();paint()
     if(go){
       const head=document.querySelector('.intro').getBoundingClientRect()
@@ -12818,11 +13859,13 @@ function openStudy(){
   function paint(){
     const w=box.clientWidth,h=box.clientHeight
     if(!w||!h||!active)return
-    if(close&&abs(frame-active.key)>=(reduce?.745:1.48)*hz){close=false;controls()}
-    const t=frame/hz,cam=studyCamera(active,site,w,h,t,side,offsetYaw,close,reduce)
-    const then=active.post?5.891:t
+    if(close&&abs(frame-keyFrame)>=(reduce?.745:1.48)*hz){close=false;controls()}
+    const t=frame/hz,local=t-(active.post?part.actionEnd:part.lead)
+    const cameraTime=clamp(local,0,ACTION_SECONDS)
+    const cam=studyCamera(active,site,w,h,cameraTime,side,offsetYaw,close,reduce,t)
+    const after=active.post&&local>=0?continuation(index,cameraTime):null
     g.clear();g.beginForms();g.actorDetail=2
-    stageReport(g,site,index,then,active.post?continuation(index,t):null)
+    renderEncounter(g,site,part,t,0,after)
     g.endForms()
     const ss=clamp(max(1.3,devicePixelRatio||1),1,1.88)
     const scale=min(ss,sqrt(1715000/(w*h))),x=round(w*scale),y=round(h*scale)
@@ -12863,7 +13906,7 @@ function openStudy(){
   function seek(v){
     stop();justOpened=false;frame=clamp(round(v),0,end);paint()
   }
-  function keyMoment(){seek(active.key)}
+  function keyMoment(){seek(keyFrame)}
   function turn(){
     side=offsetYaw!==0?false:!side
     offsetYaw=0;controls();paint()
@@ -12941,10 +13984,12 @@ function openStudy(){
       gpu=null;paint();console.warn('Inspection view active',e.message)
     }finally{if(id===seq)$('message').hidden=true}
   }
-  select(max(0,panels.findIndex(s=>s.id===(query.get('scene')||'follow'))))
+  select(max(0,panels.findIndex(s=>s.id===(query.get('scene')||'pull'))))
   labels()
   $('message').textContent=T('Loading 3D','載入中')
-  load()
+  load().then(()=>{
+    if(query.get('play')==='1'&&justOpened&&!document.hidden&&!running&&!$('notes').open)toggle()
+  })
 }
 openStudy()
 
